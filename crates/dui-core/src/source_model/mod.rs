@@ -41,6 +41,7 @@ mod length;
 mod length_sum;
 mod list_items;
 mod list_marker;
+mod mesh_gradient;
 mod model;
 mod motion;
 mod nodes;
@@ -49,6 +50,7 @@ mod page_styles;
 mod particles;
 mod property;
 mod reader;
+mod ripple;
 mod role;
 mod screen;
 mod settled;
@@ -108,9 +110,9 @@ pub use document_style::{
 };
 pub use drawing::{
     DrawBlend, DrawColorSpace, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImagePaint,
-    DrawImageSource, DrawInterpolation, DrawLineCap, DrawLineJoin, DrawPaint, DrawPaintSource,
-    DrawPath, DrawSegment, DrawShadow, DrawSpread, DrawStop, DrawStroke, DrawTextAlign,
-    DrawTextBaseline, DrawTile, Drawing, DrawingSource,
+    DrawImageSource, DrawInterpolation, DrawLineCap, DrawLineJoin, DrawMesh, DrawMeshGradient,
+    DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawSpread, DrawStop,
+    DrawStroke, DrawTextAlign, DrawTextBaseline, DrawTile, Drawing, DrawingSource,
 };
 pub use edge::{
     Edge, EdgeKind, EdgeTarget, RedirectEdge, RedirectResolution, RedirectTarget, normalize_route,
@@ -149,12 +151,16 @@ pub use length_sum::{LengthSum, LengthTerms};
 pub use list_marker::{
     ListMarker, ListMarkerContent, ListMarkerFont, ListMarkerFontResolved, ListMarkerPosition,
 };
+pub use mesh_gradient::{
+    FillMeshCurve, FillMeshGradient, FillMeshHandle, FillMeshPatch, FillMeshPoint,
+};
 pub use model::{Diagnostic, SourceModel, resolve_redirect};
 pub use motion::{Motion, MotionEasing, MotionTrigger, PresencePhase, ReducedMotion};
 pub use page_styles::{PageStyleGroup, PageStyleOffset, PageStyleSource, PageStyles};
 pub use particles::{Particle, ParticleCell, ParticleOrigin, Particles};
 pub use property::StyleProperty;
 pub use reader::{ReaderCapabilities, ReaderFeature};
+pub use ripple::{Ripple, RippleGlitter};
 pub use role::{ElementRole, ElementRoleProvenance};
 pub use screen::Screen;
 pub use settled::{role_tag, settled};

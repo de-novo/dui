@@ -57,13 +57,26 @@ function writeImages(value, dir) {
   for (const item of Object.values(value)) writeImages(item, dir);
 }
 
-/// Copies the font files a model names next to it, so that both sides read the same file.
-function writeFonts(model, dir) {
-  for (const { sources } of model.documentStyle?.fontFaces ?? []) {
-    for (const { path: file, asset } of sources ?? []) {
-      const from = file && path.join(repoRoot, "adapters/render-web", file);
-      if (asset && from && fs.existsSync(from)) fs.copyFileSync(from, path.join(dir, path.basename(asset)));
-    }
+/// The test fonts of the cells by their sha-256 (`adapters/render-web/fixtures/cell-fonts`).
+let cellFonts;
+
+/// Copies the cell fonts a model's faces name into `dir` under their asset names, as the web
+/// check does, so that both sides draw with the face.
+function stageCellFonts(model, dir) {
+  const sources = (model.documentStyle?.fontFaces ?? []).flatMap((face) =>
+    (face.sources ?? []).filter((source) => source?.kind === "asset"));
+  if (!sources.length) return;
+  if (!cellFonts) {
+    const fonts = path.join(repoRoot, "adapters/render-web/fixtures/cell-fonts");
+    cellFonts = new Map(fs.readdirSync(fonts).filter((name) => name.endsWith(".ttf")).map((name) => {
+      const bytes = fs.readFileSync(path.join(fonts, name));
+      return [createHash("sha256").update(bytes).digest("hex"), bytes];
+    }));
+  }
+  for (const source of sources) {
+    const bytes = cellFonts.get(String(source.sha256));
+    const target = path.join(dir, String(source.asset));
+    if (bytes && !fs.existsSync(target)) fs.writeFileSync(target, bytes);
   }
 }
 
@@ -102,7 +115,7 @@ export function prepareModels(out) {
       document.rootFontSize ??= { value: size?.kind === "length" && size.unit === "px" ? size.value : 16, unit: "px" };
       document.colorScheme ??= "light";
       writeImages(model, prepared);
-      writeFonts(model, prepared);
+      stageCellFonts(model, prepared);
       const own = names.has(name) ? `${path.basename(name, ".json")}@${path.basename(dir)}.json` : name;
       fs.writeFileSync(path.join(prepared, own), JSON.stringify(model));
       names.add(own);

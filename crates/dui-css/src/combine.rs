@@ -107,41 +107,11 @@ pub fn finish_concatenated_cascade(
     let remap = |location: &mut m::Location| {
         remap_location(segments, location, line_maps);
     };
-    let groups: Vec<Option<(bool, u32)>> = cascade
-        .model
-        .rules
-        .iter()
-        .map(|rule| {
-            rule.declarations
-                .first()
-                .and_then(|declaration| segment_for(segments, declaration.from.location.start))
-                .map(|index| {
-                    let segment = &segments[index];
-                    (segment.order_tied, segment.order_group)
-                })
-        })
-        .collect();
-    let mut tied_first = BTreeMap::new();
-    for (index, group) in groups.iter().enumerate() {
-        if let Some((true, order_group)) = group {
-            let order = cascade.model.rules[index].source_order;
-            tied_first
-                .entry(*order_group)
-                .or_insert_with(Vec::new)
-                .push(order);
-        }
-    }
-    let tied_order: BTreeMap<u32, u32> = tied_first
-        .into_iter()
-        .map(|(group, orders)| (group, orders.into_iter().min().unwrap_or_default()))
-        .collect();
-    for (index, rule) in cascade.model.rules.iter_mut().enumerate() {
-        if let Some((true, order_group)) = groups.get(index).copied().flatten() {
-            rule.source_order = tied_order
-                .get(&order_group)
-                .copied()
-                .unwrap_or(rule.source_order);
-        }
+    share_tied_order(segments, &mut cascade.model.rules, |rule| {
+        let declaration = rule.declarations.first()?;
+        Some((declaration.from.location.start, &mut rule.source_order))
+    });
+    for rule in &mut cascade.model.rules {
         for declaration in &mut rule.declarations {
             remap(&mut declaration.from.location);
         }
@@ -149,37 +119,10 @@ pub fn finish_concatenated_cascade(
     for registration in &mut cascade.model.registered_properties {
         remap(&mut registration.location);
     }
-    let keyframes_groups: Vec<Option<(bool, u32)>> = cascade
-        .model
-        .keyframes
-        .iter()
-        .map(|keyframes| {
-            segment_for(segments, keyframes.location.start).map(|index| {
-                let segment = &segments[index];
-                (segment.order_tied, segment.order_group)
-            })
-        })
-        .collect();
-    let mut keyframes_tied_first = BTreeMap::new();
-    for (index, group) in keyframes_groups.iter().enumerate() {
-        if let Some((true, order_group)) = group {
-            keyframes_tied_first
-                .entry(*order_group)
-                .or_insert_with(Vec::new)
-                .push(cascade.model.keyframes[index].source_order);
-        }
-    }
-    let keyframes_tied_order: BTreeMap<u32, u32> = keyframes_tied_first
-        .into_iter()
-        .map(|(group, orders)| (group, orders.into_iter().min().unwrap_or_default()))
-        .collect();
-    for (index, keyframes) in cascade.model.keyframes.iter_mut().enumerate() {
-        if let Some((true, order_group)) = keyframes_groups.get(index).copied().flatten() {
-            keyframes.source_order = keyframes_tied_order
-                .get(&order_group)
-                .copied()
-                .unwrap_or(keyframes.source_order);
-        }
+    share_tied_order(segments, &mut cascade.model.keyframes, |keyframes| {
+        Some((keyframes.location.start, &mut keyframes.source_order))
+    });
+    for keyframes in &mut cascade.model.keyframes {
         remap(&mut keyframes.location);
         for declaration in keyframes
             .frames
@@ -204,6 +147,32 @@ pub fn finish_concatenated_cascade(
             .extend(rule_ids);
     }
     cascade.ids = ids;
+}
+
+/// Gives every entry of a tied group the first source order of that group. `place` returns the
+/// byte an entry starts at in the concatenated text, and its source order.
+fn share_tied_order<T>(
+    segments: &[BuiltCssSegment],
+    entries: &mut [T],
+    place: impl Fn(&mut T) -> Option<(u32, &mut u32)>,
+) {
+    let mut groups: BTreeMap<u32, Vec<&mut u32>> = BTreeMap::new();
+    for entry in entries {
+        let Some((start, order)) = place(entry) else {
+            continue;
+        };
+        if let Some(segment) = segment_for(segments, start).map(|index| &segments[index])
+            && segment.order_tied
+        {
+            groups.entry(segment.order_group).or_default().push(order);
+        }
+    }
+    for orders in groups.into_values() {
+        let first = orders.iter().map(|order| **order).min().unwrap_or_default();
+        for order in orders {
+            *order = first;
+        }
+    }
 }
 
 pub fn line_starts(src: &str) -> BTreeMap<usize, (u32, u32)> {

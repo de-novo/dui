@@ -33,6 +33,8 @@ export const BROWSER_PARTS = [
   "multicol",
   // List markers.
   "list-markers",
+  // The rectangle a box paints itself on.
+  "decoration-area-spec",
   // Applying a resolved style to an element, with the passes it needs.
   "apply-style",
   // Placeholders, namespaces, unresolved props and inline styles.

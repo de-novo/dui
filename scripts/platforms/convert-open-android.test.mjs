@@ -227,3 +227,20 @@ test("Compose color matrices, offsets and image fits", () => {
   const image = drawn([C + "foundation.ImageKt.Image", { contentScale: v("FillWidth") }]);
   assert.equal(image.replacedContentFit, "fit-width");
 });
+
+test("the parts of a transition that wait for a gesture are those of a layer", () => {
+  const T = C + "animation.TransformScope.";
+  const { opacity, transform, transformOriginX, transformOriginY } = drawn(
+    [T + "alpha", 0.5],
+    [T + "scale", 0.8],
+    [T + "offset", { x: 0, y: -40 }],
+    [T + "transformOrigin", { pivotFractionX: v(0.5), pivotFractionY: v(1) }],
+  );
+  assert.equal(opacity, 0.5);
+  assert.deepEqual(transform, [
+    { scale: { x: 0.8, y: 0.8 } },
+    { translate: { x: v(0, "px"), y: v(-40, "px") } },
+  ]);
+  assert.deepEqual([transformOriginX, transformOriginY], ["50percent", "100percent"]);
+  open([T + "offset", { x: 0.5, y: 1 }]);
+});

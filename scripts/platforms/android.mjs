@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
 import { outlined, plain } from "./android-outline.mjs";
@@ -202,6 +203,7 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
   const sides = directions(elements, direction);
   const siblings = siblingFacts(elements, sides);
   const library = withLibrary(elements, theme);
+  const anchored = anchoredViews(elements, sides, library.map(({ type }) => type));
   const parents = new Set(elements.map(({ parent }) => parent));
   return elements.map((source, index) => {
     const { facts: _facts, literals, words, opening, ...element } = source;
@@ -213,8 +215,10 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
       direction: PLACED.test(fact.path) && parent ? sides[element.parent] : sides[index],
     }));
     const converted = convertElement(known, span, { unordered: true, values });
-    const constraint = siblings.constraints.get(index);
-    if (constraint)
+    const constraint = siblings.constraints.get(index) ?? anchored.constraints.get(index);
+    if (constraint?.reason)
+      converted.unresolvedStyle.push({ ...constraint.from, reason: constraint.reason });
+    else if (constraint)
       converted.style.push({
         property: "edgeConstraint",
         from: constraint.from,
@@ -228,7 +232,10 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
     // A look rounds the text of its controls; other text says so itself.
     if (words && !drawn.control)
       converted.style.push(...TEXT_VIEW.map((one) => ({ ...one, from: words })));
-    return { ...element, ...drawn, ...converted };
+    const bar = anchored.inBar.get(index);
+    // The bar holds the button as its child, in the place its look has for it.
+    const inside = bar === undefined ? {} : { parent: bar, slot: "floating-button" };
+    return { ...element, ...inside, ...drawn, ...converted };
   });
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

@@ -1300,6 +1300,7 @@ function detailCases() {
   const clip = { overflowX: keyword("clip"), overflowY: keyword("clip") };
   // The border box spans 20..140 by 24..124.
   const inPadding = [130, 80];
+  const round = Object.fromEntries(["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((corner) => [`border${corner}Radius`, px(40)]));
   const onBorder = [136, 80];
   const outside = [146, 80];
   const contained = (value, mapping, children, points) => detailCase("containment", keyword(value), mapping, children, points);
@@ -1399,6 +1400,8 @@ function detailCases() {
       clipped({ ...clip, overflowClipBox: keyword("padding-box") }), [[...inPadding, BLUE], [...onBorder, NAVY], [...outside, WHITE]]),
     detailCase("overflowClipMargin", px(20), "the margin moves the clip edge outward",
       clipped({ ...clip, overflowClipMargin: px(20) }), [[...onBorder, BLUE], [...outside, BLUE], [153, 80, WHITE]]),
+    detailCase("overflowClipRadius", px(0), "a round box cuts its contents at a rectangle",
+      clipped({ ...clip, ...round, overflowClipRadius: px(0) }), [[130, 114, BLUE], [30, 34, BLUE], [...onBorder, NAVY]]),
 
     wrap("wrap-reverse", [[60, 64, BLUE], [220, 64, NAVY], [60, 34, "#008800"], [140, 34, WHITE]], "the first line is at the bottom"),
     wrap("balance", [[60, 34, BLUE], [140, 34, RED], [220, 34, WHITE], [60, 64, NAVY], [140, 64, "#008800"]],

@@ -113,6 +113,14 @@ func layOut(_ window: Window) {
   window.content.layoutSubtreeIfNeeded()
 }
 
+/// Shows the moment that the host holds.
+func showFrame(_ window: Window) {
+  for _ in 0..<2 {
+    wait(0.002)
+    layOut(window)
+  }
+}
+
 /// A view with a layer. In AppKit y runs up, so its place is counted from below.
 func plainView(_ frame: CGRect, yAxis: String?) -> NSView {
   let view = yAxis == "down" ? Flipped(frame: frame) : NSView(frame: frame)

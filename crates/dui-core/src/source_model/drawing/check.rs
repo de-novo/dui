@@ -219,6 +219,8 @@ impl DrawPaintSource {
             | Self::ConicGradient { stops, .. } => stops
                 .iter()
                 .find_map(|stop| fraction(stop.offset).or(rgba(&stop.color))),
+            Self::Mesh(mesh) => mesh.first_invalid(),
+            Self::MeshGradient(mesh) => mesh.first_invalid(),
             Self::Image(paint) => paint.first_invalid(),
             Self::Composite {
                 destination,
@@ -265,7 +267,7 @@ fn fraction(value: f64) -> Option<&'static str> {
     (!(0.0..=1.0).contains(&value)).then_some("opacities, stop offsets and alphas lie in 0..=1")
 }
 
-fn rgba(color: &str) -> Option<&'static str> {
+pub(super) fn rgba(color: &str) -> Option<&'static str> {
     let digits = color.strip_prefix('#').unwrap_or_default();
     (digits.len() != 8
         || !digits

@@ -28,8 +28,6 @@
     "reversedDelay": "The reference does not say where the delay lies in a repetition that runs backwards",
     "nestedRepeat": "A repeated animation inside another repetition has no single timing in the model",
     "noDuration": "No duration is given and the platform's automatic one is not documented",
-    "addedTexts": "The old and the new text add up where they overlap and what they share moves; the model has no group around the two contents",
-    "movingGlyphs": "Every glyph that changes moves, blurs and scales on a spring of its own, and the glyphs of a text are no nodes of the model",
     "ownPicture": "The sequence takes the place of a picture that the element has of its own, which the model cannot leave out for a time",
     "dimmingMaterial": "Mac Catalyst draws the materials of the Mac here, so the blur and the colors of an iPhone are not measured",
     "keyframeSpeed": "SwiftUI gives no usable speed for the end of the curve that meets this keyframe",
@@ -1491,10 +1489,14 @@
         "$blurUp": {"all": "$parts", "defaults": {"$parts": ["opacity", {"type": "scale", "arguments": {"scale": 1.1}}, "$blurred"]}},
         "blurReplace": {"of": "configuration", "named": {"downup": {"type": "$blurDown"}, "upup": {"type": "asymmetric", "arguments": {"insertion": "$blurDown", "removal": "$blurUp"}}}, "defaults": {"configuration": "downUp"}},
         "BlurReplaceTransition": {"same": "blurReplace"},
+        "GlassEffectTransition.matchedGeometry": {"phase": "both", "glass": {"scale": 1.2, "most": 16, "near": 0.2, "times": 3, "blur": 10, "spacing": 8}},
+        "GlassEffectTransition.materialize": {"phase": "both", "glass": {"scale": 1.2, "most": 16, "blur": 10}},
+        "GlassEffectTransition.identity": {"same": "identity"},
+        "glassEffect": {"same": "GlassEffectTransition.matchedGeometry"},
         "ContentTransition.identity": {"same": "identity"},
         "ContentTransition.opacity": {"same": "opacity"},
-        "ContentTransition.interpolate": {"open": "addedTexts"},
-        "ContentTransition.numericText": {"open": "movingGlyphs"},
+        "ContentTransition.interpolate": {"phase": "enter", "glyphs": {"adds": true}},
+        "ContentTransition.numericText": {"phase": "enter", "glyphs": {"fade": {"type": "interpolatingSpring", "arguments": {"stiffness": 350, "damping": 37.4}}, "move": {"type": "interpolatingSpring", "arguments": {"stiffness": 235, "damping": 17}}, "scale": 0.4, "away": 0.6, "blur": 0.25, "apart": 0.12, "most": 0.16, "down": "countsDown", "number": "value"}, "defaults": {"countsDown": false}},
         "symbolEffect": {
           "open": "noNumber"
         }
@@ -2771,6 +2773,18 @@
             "appears": {"ms": 1000, "frames": [[0, 1], [1, 1]]}
           },
           "defaults": {"containedInkWell": false}
+        },
+        "InkSparkle": {
+          "sparkle": {
+            "radius": "radius", "color": "color", "cut": "containedInkWell", "corner": "borderRadius", "seed": "turbulenceSeed",
+            "ms": 617, "grows": {"share": 0.75, "curve": "Curves.fastOutSlowIn"}, "reach": 2.3, "softness": 1,
+            "shows": [13, 27, 60],
+            "glitter": {
+              "color": "#ffffff", "strength": 0.55, "thickness": 0.05, "grain": 2.1, "scattered": true, "density": 0.05,
+              "shows": [13, 27, 50]
+            }
+          },
+          "defaults": {"containedInkWell": true, "turbulenceSeed": 1337}
         },
         "NoSplash": {
           "ignore": ["radius", "color", "containedInkWell", "borderRadius"]

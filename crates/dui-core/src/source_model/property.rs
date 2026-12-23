@@ -460,6 +460,7 @@ pub enum StyleProperty {
     /// CSS Overflow 4 overflow-clip-margin: how far content may paint past that edge before it
     /// is clipped.
     OverflowClipMargin,
+    OverflowClipRadius,
     /// CSS UI 4 resize: the axes a user may drag the box along, shown by a corner handle.
     ResizeHandle,
     /// CSS Transforms 2 perspective: the viewer distance that projects transformed children.

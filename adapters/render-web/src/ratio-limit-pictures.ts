@@ -10,12 +10,7 @@ const holders: Record<string, Style> = {
 const limited: Record<string, Style> = {
   width: { width: "200px", aspectRatio: 4, maxHeight: "30px" },
   height: { height: "40px", aspectRatio: 4, maxWidth: "90px" },
-  least: {
-    width: "160px",
-    aspectRatio: 4,
-    maxHeight: "20px",
-    minHeight: "30px",
-  },
+  least: { width: "160px", aspectRatio: 4, maxHeight: "20px", minHeight: "30px" },
 };
 
 /** Items that do not fit beside each other. */

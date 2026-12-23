@@ -259,6 +259,8 @@ fn grouping_properties_flatten_a_shared_context() {
             mode: None,
             composite: None,
             blend_mode: None,
+            resolution: None,
+            filter: Vec::new(),
         }],
     };
     let filter = |operations| sm::StyleValue::Filters { operations };

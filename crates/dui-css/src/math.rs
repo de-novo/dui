@@ -187,53 +187,9 @@ fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
             break;
         }
         let byte = bytes[at];
-        if matches!(byte, b'+' | b'-') && numeric_start(bytes, at + 1) {
-            let mut end = at;
-            let value = scan_number(input, &mut end)
-                .ok_or_else(|| MathError::new("CSS math contains an invalid number"))?;
-            at = end;
-            if bytes.get(at) == Some(&b'%') {
-                at += 1;
-                tokens.push(Token::Percentage(value));
-                continue;
-            }
-            let unit_start = at;
-            if let Some(unit) = scan_ident(input, &mut at) {
-                let Some(unit) = length_unit(&unit) else {
-                    let unit = &input[unit_start..at];
-                    return Err(MathError::new(format!(
-                        "CSS math unit `{unit}` is not representable as a length expression dimension"
-                    )));
-                };
-                tokens.push(Token::Dimension(value, unit));
-            } else {
-                tokens.push(Token::Number(value));
-            }
-            continue;
-        }
-        if byte.is_ascii_digit() || byte == b'.' {
-            let mut end = at;
-            let Some(value) = scan_number(input, &mut end) else {
-                return Err(MathError::new("CSS math contains an invalid number"));
-            };
-            at = end;
-            if bytes.get(at) == Some(&b'%') {
-                at += 1;
-                tokens.push(Token::Percentage(value));
-                continue;
-            }
-            let unit_start = at;
-            if let Some(unit) = scan_ident(input, &mut at) {
-                let Some(unit) = length_unit(&unit) else {
-                    let unit = &input[unit_start..at];
-                    return Err(MathError::new(format!(
-                        "CSS math unit `{unit}` is not representable as a length expression dimension"
-                    )));
-                };
-                tokens.push(Token::Dimension(value, unit));
-            } else {
-                tokens.push(Token::Number(value));
-            }
+        let signed = matches!(byte, b'+' | b'-') && numeric_start(bytes, at + 1);
+        if signed || byte.is_ascii_digit() || byte == b'.' {
+            tokens.push(numeric_token(input, &mut at)?);
             continue;
         }
         // A dashed identifier names an anchor (CSS Anchor Positioning 1 §2.1). Names are
@@ -255,10 +211,8 @@ fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
             continue;
         }
         if byte.is_ascii_alphabetic() || byte == b'_' {
-            let mut end = at;
-            let ident = scan_ident(input, &mut end)
+            let ident = scan_ident(input, &mut at)
                 .ok_or_else(|| MathError::new("CSS math contains an invalid identifier"))?;
-            at = end;
             if bytes.get(at) == Some(&b'(') {
                 at += 1;
                 tokens.push(Token::Function(ident));
@@ -307,6 +261,27 @@ fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
         }
     }
     Ok(tokens)
+}
+
+/// A number with the unit or the percent sign right behind it.
+fn numeric_token(input: &str, at: &mut usize) -> Result<Token, MathError> {
+    let value = scan_number(input, at)
+        .ok_or_else(|| MathError::new("CSS math contains an invalid number"))?;
+    if input.as_bytes().get(*at) == Some(&b'%') {
+        *at += 1;
+        return Ok(Token::Percentage(value));
+    }
+    let unit_start = *at;
+    let Some(unit) = scan_ident(input, at) else {
+        return Ok(Token::Number(value));
+    };
+    let unit = length_unit(&unit).ok_or_else(|| {
+        let unit = &input[unit_start..*at];
+        MathError::new(format!(
+            "CSS math unit `{unit}` is not representable as a length expression dimension"
+        ))
+    })?;
+    Ok(Token::Dimension(value, unit))
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]

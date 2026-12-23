@@ -777,14 +777,9 @@
       "dark": "#666767",
       "source": "measured"
     },
-    "fontToolRim": {
+    "fontToolLight": {
       "light": "#ffffff",
-      "dark": "#424242",
-      "source": "measured"
-    },
-    "fontToolRimInactive": {
-      "light": "#f7f7f7",
-      "dark": "#252526",
+      "dark": "#525252",
       "source": "measured"
     },
     "formBottom": {
@@ -877,6 +872,11 @@
       "dark": "#ffd600",
       "source": "measured"
     },
+    "glassButtonDisabledLight": {
+      "light": "#ffffff",
+      "dark": "#464646",
+      "source": "measured"
+    },
     "glassButtonFill": {
       "light": "#fdfdfd",
       "dark": "#1a1a1a",
@@ -907,64 +907,14 @@
       "dark": "#2e2e2e",
       "source": "measured"
     },
-    "glassButtonRim": {
+    "glassButtonLight": {
       "light": "#ffffff",
-      "dark": "#373737",
+      "dark": "#464646",
       "source": "measured"
     },
-    "glassButtonRimDisabled": {
-      "light": "#ffffff",
-      "dark": "#373737",
-      "source": "measured"
-    },
-    "glassButtonRimDisabledInactive": {
-      "light": "#f9f9f9",
-      "dark": "#1c1c1c",
-      "source": "measured"
-    },
-    "glassButtonRimInactive": {
-      "light": "#f9f9f9",
-      "dark": "#1c1c1c",
-      "source": "measured"
-    },
-    "glassButtonRimInner": {
-      "light": "#ffffff",
-      "dark": "#2b2b2b",
-      "source": "measured"
-    },
-    "glassButtonRimInnerDisabled": {
-      "light": "#ffffff",
-      "dark": "#2b2b2b",
-      "source": "measured"
-    },
-    "glassButtonRimInnerDisabledInactive": {
-      "light": "#f9f9f9",
-      "dark": "#1c1c1c",
-      "source": "measured"
-    },
-    "glassButtonRimInnerInactive": {
-      "light": "#f9f9f9",
-      "dark": "#1c1c1c",
-      "source": "measured"
-    },
-    "glassButtonRimInnerPressed": {
-      "light": "#f1f1f1",
-      "dark": "#3f3f3f",
-      "source": "measured"
-    },
-    "glassButtonRimInnerPressedInactive": {
-      "light": "#e5e5e5",
-      "dark": "#2e2e2e",
-      "source": "measured"
-    },
-    "glassButtonRimPressed": {
-      "light": "#f6f5f5",
-      "dark": "#4d4d4d",
-      "source": "measured"
-    },
-    "glassButtonRimPressedInactive": {
-      "light": "#e5e5e5",
-      "dark": "#2e2e2e",
+    "glassButtonPressedLight": {
+      "light": "#fdfbfb",
+      "dark": "#5e5e5e",
       "source": "measured"
     },
     "glassButtonText": {
@@ -1002,14 +952,9 @@
       "dark": "#292929",
       "source": "measured"
     },
-    "glassRim": {
+    "glassLight": {
       "light": "#ffffff",
-      "dark": "#444444",
-      "source": "measured"
-    },
-    "glassRimInactive": {
-      "light": "#f8f8f7",
-      "dark": "#292929",
+      "dark": "#535353",
       "source": "measured"
     },
     "groupDisclosure": {
@@ -1222,19 +1167,19 @@
       "dark": "#252525",
       "source": "measured"
     },
+    "menuLight": {
+      "light": "#ffffff",
+      "dark": "#545454",
+      "source": "measured"
+    },
+    "menuLightInactive": {
+      "light": "#ffffff",
+      "dark": "#545454",
+      "source": "measured"
+    },
     "menuLine": {
       "light": "#e2e2e2",
       "dark": "#434343",
-      "source": "measured"
-    },
-    "menuRim": {
-      "light": "#ffffff",
-      "dark": "#444444",
-      "source": "measured"
-    },
-    "menuRimInner": {
-      "light": "#ffffff",
-      "dark": "#363636",
       "source": "measured"
     },
     "minimizeButton": {
@@ -1357,14 +1302,9 @@
       "dark": "#848484",
       "source": "measured"
     },
-    "prominentRim": {
-      "light": "#32c6ff",
-      "dark": "#00b6fe",
-      "source": "measured"
-    },
-    "prominentRimInactive": {
-      "light": "#dfe0df",
-      "dark": "#424242",
+    "prominentLight": {
+      "light": "#4bedff",
+      "dark": "#00d5fd",
       "source": "measured"
     },
     "pushDisclosureDisabled": {
@@ -1697,24 +1637,9 @@
       "dark": "#292929",
       "source": "measured"
     },
-    "sidebarGlassRim": {
+    "sidebarGlassLight": {
       "light": "#ffffff",
-      "dark": "#383838",
-      "source": "measured"
-    },
-    "sidebarGlassRimInactive": {
-      "light": "#f7f7f7",
-      "dark": "#292929",
-      "source": "measured"
-    },
-    "sidebarGlassRimInner": {
-      "light": "#fefefd",
-      "dark": "#2c2c2c",
-      "source": "measured"
-    },
-    "sidebarGlassRimInnerInactive": {
-      "light": "#f7f7f7",
-      "dark": "#292929",
+      "dark": "#474746",
       "source": "measured"
     },
     "sidebarGrid": {
@@ -2040,6 +1965,16 @@
     "switchOnInactive": {
       "light": "#dbdbdb",
       "dark": "#3e3e3e",
+      "source": "measured"
+    },
+    "switchShadowFar": {
+      "light": "#0000001a",
+      "dark": "#0000001a",
+      "source": "measured"
+    },
+    "switchShadowNear": {
+      "light": "#0000001a",
+      "dark": "#0000001a",
       "source": "measured"
     },
     "tabBox": {
@@ -2512,29 +2447,19 @@
       "dark": "#6c6c6c",
       "source": "measured"
     },
+    "windowTabLight": {
+      "light": "#ffffff",
+      "dark": "#7f7f7f",
+      "source": "measured"
+    },
+    "windowTabLightInactive": {
+      "light": "#ffffff",
+      "dark": "#6e6e6e",
+      "source": "measured"
+    },
     "windowTabLine": {
       "light": "#d1d1d1",
       "dark": "#252525",
-      "source": "measured"
-    },
-    "windowTabRim": {
-      "light": "#ffffff",
-      "dark": "#6d6d6d",
-      "source": "measured"
-    },
-    "windowTabRimInactive": {
-      "light": "#fcfcfc",
-      "dark": "#5c5c5c",
-      "source": "measured"
-    },
-    "windowTabRimInner": {
-      "light": "#fdfdfd",
-      "dark": "#606060",
-      "source": "measured"
-    },
-    "windowTabRimInnerInactive": {
-      "light": "#f8f8f8",
-      "dark": "#4d4d4d",
       "source": "measured"
     },
     "windowTabTrack": {
@@ -2585,25 +2510,25 @@
   },
   "glyphs": {
     "arrow-mini": {
-      "viewBox": "0 0 6.5 4",
+      "viewBox": "0 0 7 4",
       "d": "M0.63 0.63L3.22 3.37L5.87 0.63",
       "source": "drawn",
       "stroke": 1.26
     },
     "arrow-small": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.72 0.72L3.68 3.78L6.78 0.72",
       "source": "drawn",
       "stroke": 1.45
     },
     "arrow-regular": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.72 0.72L3.68 3.78L6.78 0.72",
       "source": "drawn",
       "stroke": 1.45
     },
     "arrow-large": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "0 -0.5 9 6",
       "d": "M0.79 0.79L4.47 4.21L8.21 0.79",
       "source": "drawn",
       "stroke": 1.58
@@ -2615,94 +2540,94 @@
       "stroke": 1.58
     },
     "disclosure-down-mini": {
-      "viewBox": "0 0 9.5 5.5",
+      "viewBox": "0 -0.5 10 6",
       "d": "M0.61 0.61L4.76 4.89L8.89 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "disclosure-down-small": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-down-regular": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-down-large": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-down-extra-large": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-up-mini": {
-      "viewBox": "0 0 9.5 5.5",
+      "viewBox": "0 -0.5 10 6",
       "d": "M0.61 4.89L4.76 0.61L8.89 4.89",
       "source": "drawn",
       "stroke": 1.21
     },
     "disclosure-up-small": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-up-regular": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-up-large": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-up-extra-large": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
       "stroke": 1.46
     },
     "help-mark-mini": {
-      "viewBox": "0 0 6 10",
-      "d": "M0.72 1.83A2.28 1.11 0 0 1 5.28 1.83L2.76 4.72L2.76 5.78M2.76 9.22L2.76 9.28",
+      "viewBox": "0 -0.5 6 11",
+      "d": "M0.69 1.83A2.31 1.14 0 0 1 5.31 1.83C5.31 3.54 2.76 3.54 2.76 5.25L2.76 5.81M2.7 9.25A0.06 0.06 0 1 1 2.82 9.25A0.06 0.06 0 1 1 2.7 9.25",
       "source": "drawn",
-      "stroke": 1.44
+      "stroke": 1.39
     },
     "help-mark-small": {
-      "viewBox": "0 0 7 12",
-      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
+      "viewBox": "-0.5 -0.5 8 13",
+      "d": "M0.76 2.39A2.86 1.63 0 0 1 6.48 2.39C6.48 4.45 3.26 4.45 3.26 6.5L3.26 7.24M3.02 11A0.24 0.24 0 1 1 3.5 11A0.24 0.24 0 1 1 3.02 11",
       "source": "drawn",
-      "stroke": 1.6
+      "stroke": 1.51
     },
     "help-mark-regular": {
-      "viewBox": "0 0 7 12",
-      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
+      "viewBox": "-0.5 -0.5 8 13",
+      "d": "M0.76 2.39A2.86 1.63 0 0 1 6.48 2.39C6.48 4.45 3.26 4.45 3.26 6.5L3.26 7.24M3.02 11A0.24 0.24 0 1 1 3.5 11A0.24 0.24 0 1 1 3.02 11",
       "source": "drawn",
-      "stroke": 1.6
+      "stroke": 1.51
     },
     "help-mark-large": {
-      "viewBox": "0 0 7 12",
-      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
+      "viewBox": "-0.5 -0.5 8 13",
+      "d": "M0.76 2.39A2.86 1.63 0 0 1 6.48 2.39C6.48 4.45 3.26 4.45 3.26 6.5L3.26 7.24M3.02 11A0.24 0.24 0 1 1 3.5 11A0.24 0.24 0 1 1 3.02 11",
       "source": "drawn",
-      "stroke": 1.6
+      "stroke": 1.51
     },
     "help-mark-extra-large": {
-      "viewBox": "0 0 7 12",
-      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
+      "viewBox": "-0.5 -0.5 8 13",
+      "d": "M0.76 2.39A2.86 1.63 0 0 1 6.48 2.39C6.48 4.45 3.26 4.45 3.26 6.5L3.26 7.24M3.02 11A0.24 0.24 0 1 1 3.5 11A0.24 0.24 0 1 1 3.02 11",
       "source": "drawn",
-      "stroke": 1.6
+      "stroke": 1.51
     },
     "group-up": {
       "viewBox": "0 0 7 4",
@@ -2744,31 +2669,31 @@
       "stroke": 1.47
     },
     "check-mini": {
-      "viewBox": "0 0 7.5 7",
+      "viewBox": "-0.5 -0.5 8 8",
       "d": "M0.77 3.78L2.93 6.23L6.73 0.74",
       "source": "drawn",
       "stroke": 1.54
     },
     "check-small": {
-      "viewBox": "0 0 9 8.5",
+      "viewBox": "-0.5 0 10 9",
       "d": "M0.9 4.67L3.48 7.6L8.1 1.03",
       "source": "drawn",
       "stroke": 1.81
     },
     "check-regular": {
-      "viewBox": "0 0 10 9.5",
+      "viewBox": "0 -0.5 10 10",
       "d": "M1 5.25L3.84 8.5L9 1.24",
       "source": "drawn",
       "stroke": 2
     },
     "check-large": {
-      "viewBox": "0 0 11.5 11",
+      "viewBox": "0 0 12 11",
       "d": "M1.03 5.82L4.56 9.97L10.47 0.92",
       "source": "drawn",
       "stroke": 2.07
     },
     "check-extra-large": {
-      "viewBox": "0 0 11.5 11",
+      "viewBox": "0 0 12 11",
       "d": "M1.03 5.82L4.56 9.97L10.47 0.92",
       "source": "drawn",
       "stroke": 2.07
@@ -2780,55 +2705,55 @@
       "stroke": 1.29
     },
     "date-upArrow-small": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
       "source": "drawn",
       "stroke": 1.31
     },
     "date-upArrow-regular": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
       "source": "drawn",
       "stroke": 1.31
     },
     "date-upArrow-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "0 0 12 7",
       "d": "M0.85 5.65L5.7 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "date-upArrow-extra-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.85 5.65L5.7 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "date-downArrow-mini": {
-      "viewBox": "0 0 7 4",
+      "viewBox": "0 -0.5 7 5",
       "d": "M0.64 0.64L3.58 3.36L6.36 0.64",
       "source": "drawn",
       "stroke": 1.29
     },
     "date-downArrow-small": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
       "source": "drawn",
       "stroke": 1.31
     },
     "date-downArrow-regular": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
       "source": "drawn",
       "stroke": 1.31
     },
     "date-downArrow-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "0 0 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.7
     },
     "date-downArrow-extra-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.7
@@ -2858,19 +2783,19 @@
       "stroke": 1.53
     },
     "drop-down-list-upArrow-mini": {
-      "viewBox": "0 0 6 3",
+      "viewBox": "-0.5 0 7 3",
       "d": "M0.69 2.31L3.09 0.69L5.31 2.31",
       "source": "drawn",
       "stroke": 1.38
     },
     "drop-down-list-upArrow-small": {
-      "viewBox": "0 0 6 3",
+      "viewBox": "-0.5 0 7 3",
       "d": "M0.69 2.31L3.09 0.69L5.31 2.31",
       "source": "drawn",
       "stroke": 1.38
     },
     "drop-down-list-upArrow-regular": {
-      "viewBox": "0 0 7 4",
+      "viewBox": "-0.5 0 8 4",
       "d": "M0.75 3.25L3.66 0.75L6.25 3.25",
       "source": "drawn",
       "stroke": 1.51
@@ -2888,19 +2813,19 @@
       "stroke": 1.76
     },
     "drop-down-list-downArrow-mini": {
-      "viewBox": "0 0 6 3.5",
+      "viewBox": "-0.5 0 7 4",
       "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "drop-down-list-downArrow-small": {
-      "viewBox": "0 0 6 3.5",
+      "viewBox": "-0.5 0 7 4",
       "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "drop-down-list-downArrow-regular": {
-      "viewBox": "0 0 7 4",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.75 0.75L3.66 3.25L6.25 0.75",
       "source": "drawn",
       "stroke": 1.51
@@ -2959,19 +2884,19 @@
       "stroke": 1.02
     },
     "menu-button-arrow-mini": {
-      "viewBox": "0 0 6 3.5",
+      "viewBox": "-0.5 -0.5 7 4",
       "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "menu-button-arrow-small": {
-      "viewBox": "0 0 6 3.5",
+      "viewBox": "-0.5 -0.5 7 4",
       "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "menu-button-arrow-regular": {
-      "viewBox": "0 0 7 4",
+      "viewBox": "0 -0.5 7 5",
       "d": "M0.75 0.75L3.66 3.25L6.25 0.75",
       "source": "drawn",
       "stroke": 1.51
@@ -3091,40 +3016,40 @@
       "stroke": 0.94
     },
     "magnifier-mini": {
-      "viewBox": "0 0 8 8.5",
+      "viewBox": "0 -0.5 8 9",
       "d": "M3.51 0.19A3.15 3.15 0 1 1 3.51 6.49A3.15 3.15 0 1 1 3.51 0.19ZM5.56 5.73L7.64 8.14",
       "source": "drawn",
       "stroke": 0.73
     },
     "magnifier-small": {
-      "viewBox": "0 0 9.5 10",
+      "viewBox": "0 0 10 10",
       "d": "M4.29 0.36A3.84 3.84 0 1 1 4.29 8.04A3.84 3.84 0 1 1 4.29 0.36ZM6.84 7.07L9.05 9.55",
       "source": "drawn",
       "stroke": 0.9
     },
     "magnifier-regular": {
-      "viewBox": "0 0 12.5 12.5",
+      "viewBox": "-0.5 0 13 13",
       "d": "M5.07 0.55A4.5 4.5 0 1 1 5.07 9.55A4.5 4.5 0 1 1 5.07 0.55ZM8.25 8.24L11.93 11.93",
       "source": "drawn",
       "stroke": 1.13
     },
     "magnifier-large": {
-      "viewBox": "0 0 12.5 12.5",
+      "viewBox": "-0.5 0 13 13",
       "d": "M5.07 0.55A4.5 4.5 0 1 1 5.07 9.55A4.5 4.5 0 1 1 5.07 0.55ZM8.25 8.24L11.93 11.93",
       "source": "drawn",
       "stroke": 1.14
     },
     "magnifier-extra-large": {
-      "viewBox": "0 0 12.5 12.5",
+      "viewBox": "-0.5 0 13 13",
       "d": "M5.07 0.56A4.49 4.49 0 1 1 5.07 9.54A4.49 4.49 0 1 1 5.07 0.56ZM8.24 8.23L11.92 11.92",
       "source": "drawn",
       "stroke": 1.17
     },
     "magnifier-toolbar": {
       "viewBox": "0 0 12.5 12.5",
-      "d": "M5.17 0.52A4.5 4.5 0 1 1 5.17 9.52A4.5 4.5 0 1 1 5.17 0.52ZM8.31 8.23L11.83 11.83",
+      "d": "M5.17 0.49A4.53 4.53 0 1 1 5.17 9.55A4.53 4.53 0 1 1 5.17 0.49ZM8.57 8.04L11.77 11.32M8.11 8.49L11.32 11.77",
       "source": "drawn",
-      "stroke": 1.35
+      "stroke": 1.27
     },
     "clear-toolbar": {
       "viewBox": "0 0 5.5 5.5",
@@ -3133,91 +3058,91 @@
       "stroke": 1.2
     },
     "combo-arrow-mini": {
-      "viewBox": "0 0 7.5 4",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.45 0.45L3.75 3.55L7.05 0.45",
       "source": "drawn",
       "stroke": 0.91
     },
     "combo-arrow-small": {
-      "viewBox": "0 0 7.5 4",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.45 0.45L3.75 3.55L7.05 0.45",
       "source": "drawn",
       "stroke": 0.91
     },
     "combo-arrow-regular": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "-0.5 -0.5 10 6",
       "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
       "stroke": 1.02
     },
     "combo-arrow-large": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "-0.5 -0.5 10 6",
       "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
       "stroke": 1.02
     },
     "combo-arrow-extra-large": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "-0.5 -0.5 10 6",
       "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
       "stroke": 1.02
     },
     "stepper-upArrow-mini": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 0 8 5",
       "d": "M0.65 3.85L3.8 0.65L6.85 3.85",
       "source": "drawn",
       "stroke": 1.3
     },
     "stepper-upArrow-small": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "0 -0.5 9 6",
       "d": "M0.79 4.21L4.47 0.79L8.21 4.21",
       "source": "drawn",
       "stroke": 1.58
     },
     "stepper-upArrow-regular": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 -0.5 12 7",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "stepper-upArrow-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "0 -0.5 12 7",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "stepper-upArrow-extra-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 -0.5 12 7",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "stepper-downArrow-mini": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 0 8 5",
       "d": "M0.65 0.65L3.8 3.85L6.85 0.65",
       "source": "drawn",
       "stroke": 1.3
     },
     "stepper-downArrow-small": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "0 -0.5 9 6",
       "d": "M0.79 0.79L4.47 4.21L8.21 0.79",
       "source": "drawn",
       "stroke": 1.58
     },
     "stepper-downArrow-regular": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 -0.5 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
     },
     "stepper-downArrow-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "0 -0.5 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
     },
     "stepper-downArrow-extra-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 -0.5 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
@@ -3293,61 +3218,85 @@
     },
     "touch-letter-7": {
       "viewBox": "0 0 9 12",
-      "d": "M0.9 11L1.62 8.98M3 7.7L4 7.7",
+      "d": "M0.9 11L1.35 9.74M3.25 7.7L3.88 7.7M3.88 7.7L4.5 7.7",
       "source": "drawn",
       "stroke": 1.25
     },
     "touch-letter-8": {
       "viewBox": "0 0 9 12",
-      "d": "M1.62 8.98L2.34 6.96M2 7.7L3 7.7",
+      "d": "M1.35 9.74L1.8 8.48M1.8 8.48L2.25 7.21M2.25 7.21L2.7 5.95M2 7.7L2.63 7.7M2.63 7.7L3.25 7.7",
       "source": "drawn",
       "stroke": 1.25
     },
-    "touch-letter-9": {
+    "touch-letter-10": {
       "viewBox": "0 0 9 12",
-      "d": "M2.34 6.96L3.06 4.94",
+      "d": "M2.7 5.95L3.15 4.69",
       "source": "drawn",
       "stroke": 1.25
     },
     "touch-letter-11": {
       "viewBox": "0 0 9 12",
-      "d": "M3.06 4.94L3.78 2.92",
+      "d": "M3.15 4.69L3.6 3.43M3.6 3.43L4.05 2.16",
       "source": "drawn",
       "stroke": 1.25
     },
     "touch-letter-0": {
       "viewBox": "0 0 9 12",
-      "d": "M3.78 2.92L4.5 0.9M4.5 0.9L5.22 2.92",
+      "d": "M4.05 2.16L4.5 0.9M4.5 0.9L4.95 2.16M4.95 2.16L5.4 3.43",
       "source": "drawn",
       "stroke": 1.25
     },
     "touch-letter-1": {
       "viewBox": "0 0 9 12",
-      "d": "M5.22 2.92L5.94 4.94",
+      "d": "M5.4 3.43L5.85 4.69",
       "source": "drawn",
       "stroke": 1.25
     },
-    "touch-letter-3": {
+    "touch-letter-2": {
       "viewBox": "0 0 9 12",
-      "d": "M5.94 4.94L6.66 6.96",
+      "d": "M5.85 4.69L6.3 5.95",
       "source": "drawn",
       "stroke": 1.25
     },
     "touch-letter-4": {
       "viewBox": "0 0 9 12",
-      "d": "M6.66 6.96L7.38 8.98M6 7.7L7 7.7",
+      "d": "M6.3 5.95L6.75 7.21M6.75 7.21L7.2 8.48",
       "source": "drawn",
       "stroke": 1.25
     },
     "touch-letter-5": {
       "viewBox": "0 0 9 12",
-      "d": "M7.38 8.98L8.1 11M5 7.7L6 7.7",
+      "d": "M7.2 8.48L7.65 9.74M7.65 9.74L8.1 11M5.75 7.7L6.38 7.7M6.38 7.7L7 7.7",
       "source": "drawn",
       "stroke": 1.25
     },
     "touch-letter-6": {
       "viewBox": "0 0 9 12",
-      "d": "M4 7.7L5 7.7",
+      "d": "M4.5 7.7L5.13 7.7M5.13 7.7L5.75 7.7",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-pale-1": {
+      "viewBox": "0 0 9 12",
+      "d": "M1.8 8.48L2.25 7.21M2.25 7.21L2.7 5.95M3.6 3.43L4.05 2.16M4.95 2.16L5.4 3.43M6.75 7.21L7.2 8.48M2 7.7L2.63 7.7M2.63 7.7L3.25 7.7",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-pale-2": {
+      "viewBox": "0 0 9 12",
+      "d": "M2.7 5.95L3.15 4.69M3.15 4.69L3.6 3.43M5.4 3.43L5.85 4.69M3.25 7.7L3.88 7.7M3.88 7.7L4.5 7.7M5.75 7.7L6.38 7.7M6.38 7.7L7 7.7",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-pale-5": {
+      "viewBox": "0 0 9 12",
+      "d": "M5.85 4.69L6.3 5.95",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-pale-3": {
+      "viewBox": "0 0 9 12",
+      "d": "M6.3 5.95L6.75 7.21M4.5 7.7L5.13 7.7M5.13 7.7L5.75 7.7",
       "source": "drawn",
       "stroke": 1.25
     }
@@ -3894,9 +3843,9 @@
             "glyph": "arrow-mini",
             "style": {
               "position": "absolute",
-              "right": 7.5,
+              "right": 7,
               "top": 6,
-              "width": 6.5,
+              "width": 7,
               "height": 4,
               "color": "$comboArrow"
             },
@@ -3921,9 +3870,9 @@
             "style": {
               "position": "absolute",
               "right": 9,
-              "top": 7.5,
-              "width": 7.5,
-              "height": 4.5,
+              "top": 7,
+              "width": 8,
+              "height": 5,
               "color": "$comboArrow"
             },
             "when": [
@@ -3947,9 +3896,9 @@
             "style": {
               "position": "absolute",
               "right": 12,
-              "top": 9.5,
-              "width": 7.5,
-              "height": 4.5,
+              "top": 9,
+              "width": 8,
+              "height": 5,
               "color": "$comboArrow"
             },
             "when": [
@@ -3973,9 +3922,9 @@
             "style": {
               "position": "absolute",
               "right": 11,
-              "top": 11.5,
+              "top": 11,
               "width": 9,
-              "height": 5,
+              "height": 6,
               "color": "$comboArrow"
             },
             "when": [
@@ -4068,14 +4017,6 @@
         },
         {
           "what": "The push-disclosure chevron is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
-        },
-        {
-          "if": [
-            "variant:glass",
-            "pressed",
-            "scheme:dark"
-          ],
-          "what": "The light along the edge fades at two corners; an outline whose color changes along its length is not modeled"
         }
       ],
       "root": {
@@ -4537,7 +4478,8 @@
             "style": {
               "height": 18,
               "paddingX": 4,
-              "fontSize": 13,
+              "fontSize": 11,
+              "fontWeight": 600,
               "borderRadius": 9.18,
               "background": "$badgeFill",
               "color": "$secondaryLabel"
@@ -4550,24 +4492,6 @@
             ],
             "style": {
               "background": "$badgeFillInactive"
-            }
-          },
-          {
-            "if": [
-              "variant:badge",
-              "size:mini"
-            ],
-            "style": {
-              "fontSize": 9
-            }
-          },
-          {
-            "if": [
-              "variant:badge",
-              "size:small"
-            ],
-            "style": {
-              "fontSize": 11
             }
           },
           {
@@ -4779,7 +4703,10 @@
               "borderRadius": 6.21,
               "background": "$glassButtonFill",
               "color": "$glassButtonText",
-              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRim, inset 0px 0px 0px 1px $glassButtonRimInner, 0px 8px 30px 0px #00000013"
+              "boxShadow": "0px 8px 30px 0px #00000013",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $glassButtonLight\""
             }
           },
           {
@@ -4790,7 +4717,7 @@
             "style": {
               "background": "$glassButtonFillInactive",
               "color": "$glassButtonTextInactive",
-              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimInactive, inset 0px 0px 0px 1px $glassButtonRimInnerInactive, 0px 8px 30px 0px #00000013"
+              "surfaceLighting": "none"
             }
           },
           {
@@ -4845,7 +4772,10 @@
             "style": {
               "background": "$glassButtonFillPressed",
               "color": "$glassButtonTextPressed",
-              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimPressed, inset 0px 0px 0px 1px $glassButtonRimInnerPressed, 0px 8px 30px 0px #00000013"
+              "boxShadow": "0px 8px 30px 0px #00000013",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $glassButtonPressedLight\""
             }
           },
           {
@@ -4856,7 +4786,7 @@
             ],
             "style": {
               "background": "$glassButtonFillPressedInactive",
-              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimPressedInactive, inset 0px 0px 0px 1px $glassButtonRimInnerPressedInactive, 0px 8px 30px 0px #00000013"
+              "surfaceLighting": "none"
             }
           },
           {
@@ -4867,7 +4797,10 @@
             "style": {
               "background": "$glassButtonFillDisabled",
               "color": "$glassButtonTextDisabled",
-              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimDisabled, inset 0px 0px 0px 1px $glassButtonRimInnerDisabled, 0px 8px 30px 0px #00000013"
+              "boxShadow": "0px 8px 30px 0px #00000013",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $glassButtonDisabledLight\""
             }
           },
           {
@@ -4879,7 +4812,7 @@
             "style": {
               "background": "$glassButtonFillDisabledInactive",
               "color": "$glassButtonTextDisabledInactive",
-              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimDisabledInactive, inset 0px 0px 0px 1px $glassButtonRimInnerDisabledInactive, 0px 8px 30px 0px #00000013"
+              "surfaceLighting": "none"
             }
           },
           {
@@ -4994,7 +4927,8 @@
                   "size:mini"
                 ],
                 "style": {
-                  "top": 0.5,
+                  "top": 0,
+                  "left": 0.25,
                   "pixelSnapping": "none"
                 }
               }
@@ -5049,9 +4983,9 @@
             "style": {
               "position": "absolute",
               "left": 3,
-              "top": 5.5,
-              "width": 9.5,
-              "height": 5.5,
+              "top": 5,
+              "width": 10,
+              "height": 6,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5076,10 +5010,10 @@
             "glyph": "disclosure-down-small",
             "style": {
               "position": "absolute",
-              "left": 4.5,
+              "left": 4,
               "top": 7,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5104,10 +5038,10 @@
             "glyph": "disclosure-down-regular",
             "style": {
               "position": "absolute",
-              "left": 6.5,
+              "left": 6,
               "top": 9,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5132,10 +5066,10 @@
             "glyph": "disclosure-down-large",
             "style": {
               "position": "absolute",
-              "left": 8.5,
+              "left": 8,
               "top": 11,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5160,10 +5094,10 @@
             "glyph": "disclosure-down-extra-large",
             "style": {
               "position": "absolute",
-              "left": 12.5,
+              "left": 12,
               "top": 15,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5189,9 +5123,9 @@
             "style": {
               "position": "absolute",
               "left": 3,
-              "top": 5.5,
-              "width": 9.5,
-              "height": 5.5,
+              "top": 5,
+              "width": 10,
+              "height": 6,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5216,10 +5150,10 @@
             "glyph": "disclosure-up-small",
             "style": {
               "position": "absolute",
-              "left": 4.5,
+              "left": 4,
               "top": 7,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5244,10 +5178,10 @@
             "glyph": "disclosure-up-regular",
             "style": {
               "position": "absolute",
-              "left": 6.5,
+              "left": 6,
               "top": 9,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5272,10 +5206,10 @@
             "glyph": "disclosure-up-large",
             "style": {
               "position": "absolute",
-              "left": 8.5,
+              "left": 8,
               "top": 11,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5300,10 +5234,10 @@
             "glyph": "disclosure-up-extra-large",
             "style": {
               "position": "absolute",
-              "left": 12.5,
+              "left": 12,
               "top": 15,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5328,9 +5262,9 @@
             "style": {
               "position": "absolute",
               "left": 5,
-              "top": 3.5,
+              "top": 3,
               "width": 6,
-              "height": 10,
+              "height": 11,
               "color": "$helpMark"
             },
             "when": [
@@ -5354,10 +5288,10 @@
             "glyph": "help-mark-small",
             "style": {
               "position": "absolute",
-              "left": 6.5,
-              "top": 4.5,
-              "width": 7,
-              "height": 12,
+              "left": 6,
+              "top": 4,
+              "width": 8,
+              "height": 13,
               "color": "$helpMark"
             },
             "when": [
@@ -5381,10 +5315,10 @@
             "glyph": "help-mark-regular",
             "style": {
               "position": "absolute",
-              "left": 8.5,
-              "top": 6.5,
-              "width": 7,
-              "height": 12,
+              "left": 8,
+              "top": 6,
+              "width": 8,
+              "height": 13,
               "color": "$helpMark"
             },
             "when": [
@@ -5408,10 +5342,10 @@
             "glyph": "help-mark-large",
             "style": {
               "position": "absolute",
-              "left": 10.5,
-              "top": 8.5,
-              "width": 7,
-              "height": 12,
+              "left": 10,
+              "top": 8,
+              "width": 8,
+              "height": 13,
               "color": "$helpMark"
             },
             "when": [
@@ -5435,10 +5369,10 @@
             "glyph": "help-mark-extra-large",
             "style": {
               "position": "absolute",
-              "left": 14.5,
-              "top": 12.5,
-              "width": 7,
-              "height": 12,
+              "left": 14,
+              "top": 12,
+              "width": 8,
+              "height": 13,
               "color": "$helpMark"
             },
             "when": [
@@ -5462,7 +5396,7 @@
       ],
       "open": [
         {
-          "what": "The glass of the items: the content behind the bar that shows through it, the light along its edge, of which one measured color is drawn, and a shadow that keeps its strength around a small item"
+          "what": "The glass of the items: the content behind the bar that shows through it, and a shadow that keeps its strength around a small item"
         },
         {
           "if": [
@@ -5488,10 +5422,11 @@
           },
           "alignItems": "center",
           "height": 36,
-          "padding": 4,
-          "gap": 4,
           "borderRadius": 18,
           "background": "$glassFill",
+          "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+          "surfaceRelief": "\"convex 0 1.1\"",
+          "surfaceReflection": "\"diffuse $glassLight\"",
           "boxShadow": "0px 7.5px 33px 0px #00000012"
         },
         "when": [
@@ -5500,7 +5435,8 @@
               "inactive"
             ],
             "style": {
-              "background": "$glassFillInactive"
+              "background": "$glassFillInactive",
+              "surfaceLighting": "none"
             }
           },
           {
@@ -5517,8 +5453,6 @@
             ],
             "style": {
               "display": "flex",
-              "padding": 0,
-              "gap": 0,
               "marginX": 2
             }
           },
@@ -5528,7 +5462,6 @@
             ],
             "style": {
               "display": "flex",
-              "padding": 0,
               "gap": 8
             }
           },
@@ -5538,11 +5471,11 @@
             ],
             "style": {
               "display": "flex",
-              "padding": 0,
               "gap": 4.5,
               "marginEnd": -1.5,
               "background": "#00000000",
-              "boxShadow": "none"
+              "boxShadow": "none",
+              "surfaceLighting": "none"
             }
           },
           {
@@ -5567,29 +5500,6 @@
         ],
         "parts": [
           {
-            "name": "rim",
-            "source": "measured",
-            "only": [
-              "!variant:apart"
-            ],
-            "style": {
-              "inset": 0,
-              "border": 0.5,
-              "borderColor": "$glassRim",
-              "borderRadius": 18
-            },
-            "when": [
-              {
-                "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "borderColor": "$glassRimInactive"
-                }
-              }
-            ]
-          },
-          {
             "name": "part",
             "style": {
               "position": "relative",
@@ -5597,6 +5507,33 @@
               "minWidth": 0
             },
             "when": [
+              {
+                "if": [
+                  "!variant:joined|items|apart|collapsed"
+                ],
+                "style": {
+                  "paddingStart": 2,
+                  "paddingEnd": 1
+                }
+              },
+              {
+                "if": [
+                  "!variant:joined|items|apart|collapsed",
+                  "first"
+                ],
+                "style": {
+                  "paddingStart": 4
+                }
+              },
+              {
+                "if": [
+                  "!variant:joined|items|apart|collapsed",
+                  "last"
+                ],
+                "style": {
+                  "paddingEnd": 4
+                }
+              },
               {
                 "if": [
                   "variant:joined",
@@ -5630,7 +5567,7 @@
                 ],
                 "style": {
                   "position": "absolute",
-                  "left": -2.5,
+                  "left": 0,
                   "top": 4,
                   "width": 1,
                   "height": 20,
@@ -6596,10 +6533,10 @@
                 "glyph": "check-mini",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 2.5,
-                  "width": 7.5,
-                  "height": 7,
+                  "left": 2,
+                  "top": 2,
+                  "width": 8,
+                  "height": 8,
                   "color": "$checkTick"
                 },
                 "when": [
@@ -6641,10 +6578,10 @@
                 "glyph": "check-small",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
+                  "left": 2,
                   "top": 3,
-                  "width": 9,
-                  "height": 8.5,
+                  "width": 10,
+                  "height": 9,
                   "color": "$checkTick"
                 },
                 "when": [
@@ -6687,9 +6624,9 @@
                 "style": {
                   "position": "absolute",
                   "left": 3,
-                  "top": 3.5,
+                  "top": 3,
                   "width": 10,
-                  "height": 9.5,
+                  "height": 10,
                   "color": "$checkTick"
                 },
                 "when": [
@@ -6733,7 +6670,7 @@
                   "position": "absolute",
                   "left": 3,
                   "top": 4,
-                  "width": 11.5,
+                  "width": 12,
                   "height": 11,
                   "color": "$checkTick"
                 },
@@ -6778,7 +6715,7 @@
                   "position": "absolute",
                   "left": 3,
                   "top": 4,
-                  "width": 11.5,
+                  "width": 12,
                   "height": 11,
                   "color": "$checkTick"
                 },
@@ -6819,6 +6756,7 @@
                 "style": {
                   "width": 6.45,
                   "height": 2,
+                  "borderRadius": 1,
                   "background": "$checkMark"
                 },
                 "when": [
@@ -6828,6 +6766,30 @@
                     ],
                     "style": {
                       "background": "$checkMarkInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "width": 5.44
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "width": 7.8
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "width": 7.8
                     }
                   }
                 ]
@@ -6851,8 +6813,393 @@
         ]
       }
     },
+    "date-field": {
+      "source": "datePicker",
+      "open": [
+        {
+          "if": [
+            "has:equal-digits",
+            "size:mini"
+          ],
+          "what": "The width of the numbers of SwiftUI in the other sizes"
+        },
+        {
+          "if": [
+            "has:equal-digits",
+            "size:small"
+          ],
+          "what": "The width of the numbers of SwiftUI in the other sizes"
+        },
+        {
+          "if": [
+            "has:equal-digits",
+            "size:large"
+          ],
+          "what": "The width of the numbers of SwiftUI in the other sizes"
+        },
+        {
+          "if": [
+            "has:equal-digits",
+            "size:extra-large"
+          ],
+          "what": "The width of the numbers of SwiftUI in the other sizes"
+        }
+      ],
+      "plain": [
+        "regular",
+        "large",
+        "extra-large"
+      ],
+      "root": {
+        "name": "field",
+        "source": "measured",
+        "style": {
+          "whiteSpace": "pre",
+          "justifyContent": "end",
+          "fontSize": 13,
+          "lineHeight": 16,
+          "textWidthRounding": "none"
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "fontSize": 9,
+              "lineHeight": 11
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "fontSize": 11,
+              "lineHeight": 13
+            }
+          },
+          {
+            "if": [
+              "variant:month"
+            ],
+            "style": {
+              "minWidth": 14.07
+            }
+          },
+          {
+            "if": [
+              "variant:month",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 10.18
+            }
+          },
+          {
+            "if": [
+              "variant:month",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 12.16
+            }
+          },
+          {
+            "if": [
+              "variant:day"
+            ],
+            "style": {
+              "minWidth": 16.19
+            }
+          },
+          {
+            "if": [
+              "variant:day",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 11.65
+            }
+          },
+          {
+            "if": [
+              "variant:day",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 13.95
+            }
+          },
+          {
+            "if": [
+              "variant:year"
+            ],
+            "style": {
+              "minWidth": 33.16
+            }
+          },
+          {
+            "if": [
+              "variant:year",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 23.84
+            }
+          },
+          {
+            "if": [
+              "variant:year",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 28.57
+            }
+          },
+          {
+            "if": [
+              "variant:hour"
+            ],
+            "style": {
+              "minWidth": 14.07
+            }
+          },
+          {
+            "if": [
+              "variant:hour",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 10.18
+            }
+          },
+          {
+            "if": [
+              "variant:hour",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 12.16
+            }
+          },
+          {
+            "if": [
+              "variant:minute"
+            ],
+            "style": {
+              "minWidth": 16.58
+            }
+          },
+          {
+            "if": [
+              "variant:minute",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 11.92
+            }
+          },
+          {
+            "if": [
+              "variant:minute",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 14.29
+            }
+          },
+          {
+            "if": [
+              "variant:second"
+            ],
+            "style": {
+              "minWidth": 16.58
+            }
+          },
+          {
+            "if": [
+              "variant:second",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 11.92
+            }
+          },
+          {
+            "if": [
+              "variant:second",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 14.29
+            }
+          },
+          {
+            "if": [
+              "variant:period"
+            ],
+            "style": {
+              "minWidth": 19.97
+            }
+          },
+          {
+            "if": [
+              "variant:period",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 14.26
+            }
+          },
+          {
+            "if": [
+              "variant:period",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 17.16
+            }
+          },
+          {
+            "if": [
+              "variant:hour-24"
+            ],
+            "style": {
+              "minWidth": 16.4
+            }
+          },
+          {
+            "if": [
+              "variant:hour-24",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 11.79
+            }
+          },
+          {
+            "if": [
+              "variant:hour-24",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 14.14
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits"
+            ],
+            "style": {
+              "fontFeatures": {
+                "kind": "fontFeatures",
+                "settings": [
+                  {
+                    "tag": "tnum",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": [
+              "variant:time-mark"
+            ],
+            "style": {
+              "fontFeatures": {
+                "kind": "fontFeatures",
+                "settings": [
+                  {
+                    "tag": "case",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:month"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:day"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:year"
+            ],
+            "style": {
+              "minWidth": 32.45
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:hour"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:hour-24"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:minute"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:second"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "pre"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "date-picker": {
       "source": "datePicker",
+      "hands": [
+        "size",
+        "number:equal-digits"
+      ],
       "plain": [
         "regular"
       ],
@@ -6870,9 +7217,6 @@
           "what": "The compact style, which the host has not measured"
         },
         {
-          "what": "AppKit spreads the numbers of the date over the room of the widest ones"
-        },
-        {
           "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         }
       ],
@@ -6881,7 +7225,8 @@
         "style": {
           "alignItems": "start",
           "height": 26,
-          "color": "$label"
+          "color": "$label",
+          "textWidthRounding": "none"
         },
         "when": [
           {
@@ -7004,18 +7349,9 @@
             "style": {
               "alignSelf": "center",
               "whiteSpace": "nowrap",
-              "marginEnd": 7.5
+              "textWidthRounding": "whole",
+              "marginEnd": 8
             },
-            "when": [
-              {
-                "if": [
-                  "variant:field"
-                ],
-                "style": {
-                  "marginEnd": 8
-                }
-              }
-            ],
             "slot": "label"
           },
           {
@@ -7030,13 +7366,13 @@
               "background": "$dateField",
               "border": 1,
               "borderColor": "$dateOutline",
-              "borderRadius": 5,
-              "paddingStart": 2,
-              "marginStart": 0.5,
-              "marginTop": 3.5,
-              "marginEnd": 8,
-              "height": 23,
-              "paddingBottom": 2.76,
+              "borderRadius": 6.5,
+              "paddingStart": 1.5,
+              "marginStart": 0,
+              "marginTop": 3,
+              "marginEnd": 7.5,
+              "height": 24,
+              "paddingBottom": 3,
               "fontSize": 13
             },
             "when": [
@@ -7045,10 +7381,9 @@
                   "size:mini"
                 ],
                 "style": {
-                  "marginTop": -0.5,
-                  "marginEnd": 4.5,
-                  "height": 21,
-                  "paddingBottom": 2.6,
+                  "marginTop": -1,
+                  "marginEnd": 4,
+                  "height": 22,
                   "fontSize": 9
                 }
               },
@@ -7057,10 +7392,10 @@
                   "size:small"
                 ],
                 "style": {
-                  "marginTop": 1.5,
-                  "marginEnd": 6.5,
-                  "height": 21,
-                  "paddingBottom": 3.18,
+                  "marginTop": 1,
+                  "marginEnd": 6,
+                  "height": 22,
+                  "paddingBottom": 4,
                   "fontSize": 11
                 }
               },
@@ -7069,9 +7404,9 @@
                   "size:large"
                 ],
                 "style": {
-                  "marginTop": -0.5,
-                  "marginEnd": 4.5,
-                  "height": 31
+                  "marginTop": -1,
+                  "marginEnd": 4,
+                  "height": 32
                 }
               },
               {
@@ -7079,9 +7414,9 @@
                   "size:extra-large"
                 ],
                 "style": {
-                  "marginTop": -0.5,
-                  "marginEnd": 4.5,
-                  "height": 39
+                  "marginTop": -1,
+                  "marginEnd": 4,
+                  "height": 40
                 }
               },
               {
@@ -7089,7 +7424,7 @@
                   "slot:label"
                 ],
                 "style": {
-                  "marginTop": -0.5
+                  "marginTop": -1
                 }
               },
               {
@@ -7098,7 +7433,7 @@
                   "size:large"
                 ],
                 "style": {
-                  "marginTop": -4.5
+                  "marginTop": -5
                 }
               },
               {
@@ -7107,7 +7442,7 @@
                   "size:extra-large"
                 ],
                 "style": {
-                  "marginTop": -4.5
+                  "marginTop": -5
                 }
               },
               {
@@ -7120,11 +7455,11 @@
                   "marginEnd": 0,
                   "border": 0,
                   "boxShadow": "0px 0px 0px 1px $dateFieldOutline",
-                  "borderRadius": 4,
-                  "paddingStart": 3,
-                  "paddingEnd": 3,
+                  "borderRadius": 5.5,
+                  "paddingStart": 2.5,
+                  "paddingEnd": 2.5,
                   "height": 21,
-                  "paddingBottom": 4.26,
+                  "paddingBottom": 4,
                   "fontSize": 13
                 }
               },
@@ -7135,7 +7470,6 @@
                 ],
                 "style": {
                   "height": 16,
-                  "paddingBottom": 4.1,
                   "fontSize": 9
                 }
               },
@@ -7146,7 +7480,7 @@
                 ],
                 "style": {
                   "height": 19,
-                  "paddingBottom": 4.68,
+                  "paddingBottom": 5,
                   "fontSize": 11
                 }
               },
@@ -7163,9 +7497,11 @@
               {
                 "name": "text",
                 "style": {
-                  "whiteSpace": "nowrap"
+                  "whiteSpace": "pre",
+                  "shrink": 0
                 },
-                "slot": "text"
+                "repeat": "slot:text",
+                "slot": "item"
               }
             ]
           },
@@ -7403,10 +7739,10 @@
                 "glyph": "date-upArrow-small",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 1.5,
-                  "width": 7.5,
-                  "height": 4.5,
+                  "left": 2,
+                  "top": 1,
+                  "width": 8,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7446,10 +7782,10 @@
                 "glyph": "date-upArrow-regular",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 2.5,
-                  "width": 7.5,
-                  "height": 4.5,
+                  "left": 2,
+                  "top": 2,
+                  "width": 8,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7491,8 +7827,8 @@
                   "position": "absolute",
                   "left": 6,
                   "top": 4,
-                  "width": 11.5,
-                  "height": 6.5,
+                  "width": 12,
+                  "height": 7,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7532,10 +7868,10 @@
                 "glyph": "date-upArrow-extra-large",
                 "style": {
                   "position": "absolute",
-                  "left": 9.5,
+                  "left": 9,
                   "top": 6,
-                  "width": 11.5,
-                  "height": 6.5,
+                  "width": 12,
+                  "height": 7,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7576,9 +7912,9 @@
                 "style": {
                   "position": "absolute",
                   "left": 3,
-                  "top": 7.5,
+                  "top": 7,
                   "width": 7,
-                  "height": 4,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7618,10 +7954,10 @@
                 "glyph": "date-downArrow-small",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 9.5,
-                  "width": 7.5,
-                  "height": 4.5,
+                  "left": 2,
+                  "top": 9,
+                  "width": 8,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7661,10 +7997,10 @@
                 "glyph": "date-downArrow-regular",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 12.5,
-                  "width": 7.5,
-                  "height": 4.5,
+                  "left": 2,
+                  "top": 12,
+                  "width": 8,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7706,8 +8042,8 @@
                   "position": "absolute",
                   "left": 6,
                   "top": 19,
-                  "width": 11.5,
-                  "height": 6.5,
+                  "width": 12,
+                  "height": 7,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7747,10 +8083,10 @@
                 "glyph": "date-downArrow-extra-large",
                 "style": {
                   "position": "absolute",
-                  "left": 9.5,
+                  "left": 9,
                   "top": 25,
-                  "width": 11.5,
-                  "height": 6.5,
+                  "width": 12,
+                  "height": 7,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -8147,9 +8483,9 @@
             "glyph": "drop-down-list-upArrow-mini",
             "style": {
               "position": "absolute",
-              "right": 6.5,
+              "right": 6,
               "top": 4,
-              "width": 6,
+              "width": 7,
               "height": 3,
               "color": "$arrow"
             },
@@ -8183,9 +8519,9 @@
             "glyph": "drop-down-list-upArrow-small",
             "style": {
               "position": "absolute",
-              "right": 8.5,
+              "right": 8,
               "top": 6,
-              "width": 6,
+              "width": 7,
               "height": 3,
               "color": "$arrow"
             },
@@ -8219,9 +8555,9 @@
             "glyph": "drop-down-list-upArrow-regular",
             "style": {
               "position": "absolute",
-              "right": 10.5,
+              "right": 10,
               "top": 7,
-              "width": 7,
+              "width": 8,
               "height": 4,
               "color": "$arrow"
             },
@@ -8327,10 +8663,10 @@
             "glyph": "drop-down-list-downArrow-mini",
             "style": {
               "position": "absolute",
-              "right": 6.5,
+              "right": 6,
               "top": 9,
-              "width": 6,
-              "height": 3.5,
+              "width": 7,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -8363,10 +8699,10 @@
             "glyph": "drop-down-list-downArrow-small",
             "style": {
               "position": "absolute",
-              "right": 8.5,
+              "right": 8,
               "top": 11,
-              "width": 6,
-              "height": 3.5,
+              "width": 7,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -8399,10 +8735,10 @@
             "glyph": "drop-down-list-downArrow-regular",
             "style": {
               "position": "absolute",
-              "right": 10.5,
-              "top": 13.5,
-              "width": 7,
-              "height": 4,
+              "right": 10,
+              "top": 13,
+              "width": 8,
+              "height": 5,
               "color": "$arrow"
             },
             "when": [
@@ -10723,11 +11059,12 @@
         "name": "menu",
         "source": "measured",
         "style": {
+          "position": "relative",
           "direction": "column",
           "paddingY": 5,
           "background": "$menuFill",
           "color": "$label",
-          "boxShadow": "inset 0px 0px 0px 0.5px $menuRim, inset 0px 0px 0px 1px $menuRimInner, 0px 8.5px 36px 0px #0000001a",
+          "boxShadow": "0px 8.5px 36px 0px #0000001a",
           "borderRadius": 12,
           "cornerTopLeftShape": "continuous",
           "cornerTopRightShape": "continuous",
@@ -10736,8 +11073,35 @@
         },
         "parts": [
           {
+            "name": "edge",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "borderRadius": 12,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $menuLight\""
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "surfaceReflection": "\"diffuse $menuLightInactive\""
+                }
+              }
+            ]
+          },
+          {
             "name": "items",
             "style": {
+              "position": "relative",
               "direction": "column"
             },
             "slot": "content"
@@ -10889,10 +11253,10 @@
             "glyph": "menu-button-arrow-mini",
             "style": {
               "position": "absolute",
-              "right": 6.5,
-              "top": 6.5,
-              "width": 6,
-              "height": 3.5,
+              "right": 6,
+              "top": 6,
+              "width": 7,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -10915,10 +11279,10 @@
             "glyph": "menu-button-arrow-small",
             "style": {
               "position": "absolute",
-              "right": 8.5,
-              "top": 8.5,
-              "width": 6,
-              "height": 3.5,
+              "right": 8,
+              "top": 8,
+              "width": 7,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -10942,9 +11306,9 @@
             "style": {
               "position": "absolute",
               "right": 10,
-              "top": 10.5,
+              "top": 10,
               "width": 7,
-              "height": 4,
+              "height": 5,
               "color": "$arrow"
             },
             "when": [
@@ -12736,9 +13100,9 @@
           "alignItems": "center",
           "gap": 4,
           "paddingStart": 4,
-          "paddingEnd": 12,
+          "paddingEnd": 11,
           "fontSize": 13,
-          "textWidthRounding": "none"
+          "textWidthRounding": "whole"
         },
         "when": [
           {
@@ -12763,7 +13127,7 @@
             ],
             "style": {
               "paddingStart": 6,
-              "paddingEnd": 10
+              "paddingEnd": 9
             }
           },
           {
@@ -18829,7 +19193,7 @@
           "if": [
             "variant:toolbar"
           ],
-          "what": "The glass of the items: the content behind the bar that shows through it, the light along its edge, of which one measured color is drawn, and a shadow that keeps its strength around a small item"
+          "what": "The glass of the items: the content behind the bar that shows through it, and a shadow that keeps its strength around a small item"
         },
         {
           "if": [
@@ -18961,6 +19325,9 @@
               "borderRadius": 18,
               "boxShadow": "0px 7.5px 33px 0px #00000012",
               "background": "$glassFill",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $glassLight\"",
               "color": "$label"
             }
           },
@@ -18970,7 +19337,8 @@
               "inactive"
             ],
             "style": {
-              "background": "$glassFillInactive"
+              "background": "$glassFillInactive",
+              "surfaceLighting": "none"
             }
           },
           {
@@ -18995,9 +19363,9 @@
             "style": {
               "position": "absolute",
               "left": 5,
-              "top": 3.5,
+              "top": 3,
               "width": 8,
-              "height": 8.5,
+              "height": 9,
               "color": "$magnifier"
             },
             "when": [
@@ -19023,7 +19391,7 @@
               "position": "absolute",
               "left": 5,
               "top": 5,
-              "width": 9.5,
+              "width": 10,
               "height": 10,
               "color": "$magnifier"
             },
@@ -19048,10 +19416,10 @@
             "glyph": "magnifier-regular",
             "style": {
               "position": "absolute",
-              "left": 7.5,
+              "left": 7,
               "top": 6,
-              "width": 12.5,
-              "height": 12.5,
+              "width": 13,
+              "height": 13,
               "color": "$magnifier"
             },
             "when": [
@@ -19075,10 +19443,10 @@
             "glyph": "magnifier-large",
             "style": {
               "position": "absolute",
-              "left": 9.5,
+              "left": 9,
               "top": 8,
-              "width": 12.5,
-              "height": 12.5,
+              "width": 13,
+              "height": 13,
               "color": "$magnifier"
             },
             "when": [
@@ -19102,10 +19470,10 @@
             "glyph": "magnifier-extra-large",
             "style": {
               "position": "absolute",
-              "left": 11.5,
+              "left": 11,
               "top": 12,
-              "width": 12.5,
-              "height": 12.5,
+              "width": 13,
+              "height": 13,
               "color": "$magnifier"
             },
             "when": [
@@ -19115,29 +19483,6 @@
                 ],
                 "style": {
                   "color": "$magnifierDisabled"
-                }
-              }
-            ]
-          },
-          {
-            "name": "rim",
-            "source": "measured",
-            "only": [
-              "variant:toolbar"
-            ],
-            "style": {
-              "inset": 0,
-              "border": 0.5,
-              "borderColor": "$glassRim",
-              "borderRadius": 18
-            },
-            "when": [
-              {
-                "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "borderColor": "$glassRimInactive"
                 }
               }
             ]
@@ -19172,9 +19517,12 @@
             "name": "token",
             "source": "measured",
             "style": {
-              "textWidthRounding": "none",
+              "position": "relative",
+              "top": 0.5,
               "height": 15,
-              "paddingX": 5,
+              "paddingStart": 5,
+              "paddingEnd": 4,
+              "textWidthRounding": "whole",
               "marginX": 3,
               "borderRadius": 3.11,
               "alignItems": "center",
@@ -19215,6 +19563,14 @@
                 ],
                 "style": {
                   "display": "none"
+                }
+              },
+              {
+                "if": [
+                  "variant:toolbar"
+                ],
+                "style": {
+                  "fontWeight": 500
                 }
               }
             ],
@@ -21311,10 +21667,10 @@
                 "glyph": "combo-arrow-mini",
                 "style": {
                   "position": "absolute",
-                  "left": 5.5,
-                  "top": 6.5,
-                  "width": 7.5,
-                  "height": 4
+                  "left": 5,
+                  "top": 6,
+                  "width": 8,
+                  "height": 5
                 },
                 "when": []
               },
@@ -21327,10 +21683,10 @@
                 "glyph": "combo-arrow-small",
                 "style": {
                   "position": "absolute",
-                  "left": 5.5,
-                  "top": 8.5,
-                  "width": 7.5,
-                  "height": 4
+                  "left": 5,
+                  "top": 8,
+                  "width": 8,
+                  "height": 5
                 },
                 "when": []
               },
@@ -21343,10 +21699,10 @@
                 "glyph": "combo-arrow-regular",
                 "style": {
                   "position": "absolute",
-                  "left": 4.5,
-                  "top": 9.5,
-                  "width": 9,
-                  "height": 5
+                  "left": 4,
+                  "top": 9,
+                  "width": 10,
+                  "height": 6
                 },
                 "when": []
               },
@@ -21359,10 +21715,10 @@
                 "glyph": "combo-arrow-large",
                 "style": {
                   "position": "absolute",
-                  "left": 4.5,
-                  "top": 11.5,
-                  "width": 9,
-                  "height": 5
+                  "left": 4,
+                  "top": 11,
+                  "width": 10,
+                  "height": 6
                 },
                 "when": []
               },
@@ -21375,10 +21731,10 @@
                 "glyph": "combo-arrow-extra-large",
                 "style": {
                   "position": "absolute",
-                  "left": 4.5,
-                  "top": 15.5,
-                  "width": 9,
-                  "height": 5
+                  "left": 4,
+                  "top": 15,
+                  "width": 10,
+                  "height": 6
                 },
                 "when": []
               }
@@ -21432,7 +21788,10 @@
                   "overflow": "hidden",
                   "background": "$sidebarGlassFill",
                   "borderRadius": 8.32,
-                  "boxShadow": "inset 0px 0px 0px 0.5px $sidebarGlassRim, inset 0px 0px 0px 1px $sidebarGlassRimInner, 0px 8px 35px 0px #00000017"
+                  "boxShadow": "0px 8px 35px 0px #00000017",
+                  "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+                  "surfaceRelief": "\"convex 0 1.1\"",
+                  "surfaceReflection": "\"diffuse $sidebarGlassLight\""
                 },
                 "when": [
                   {
@@ -21441,7 +21800,7 @@
                     ],
                     "style": {
                       "background": "$sidebarGlassFillInactive",
-                      "boxShadow": "inset 0px 0px 0px 0.5px $sidebarGlassRimInactive, inset 0px 0px 0px 1px $sidebarGlassRimInnerInactive, 0px 8px 35px 0px #00000017"
+                      "surfaceLighting": "none"
                     }
                   },
                   {
@@ -22339,8 +22698,8 @@
               "position": "absolute",
               "right": 3,
               "top": 3,
-              "width": 7.5,
-              "height": 4.5,
+              "width": 8,
+              "height": 5,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22400,9 +22759,9 @@
             "style": {
               "position": "absolute",
               "right": 4,
-              "top": 3.5,
+              "top": 3,
               "width": 9,
-              "height": 5,
+              "height": 6,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22462,9 +22821,9 @@
             "style": {
               "position": "absolute",
               "right": 4,
-              "top": 3.5,
-              "width": 11.5,
-              "height": 6.5,
+              "top": 3,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22523,10 +22882,10 @@
             "glyph": "stepper-upArrow-large",
             "style": {
               "position": "absolute",
-              "right": 5.5,
-              "top": 4.5,
-              "width": 11.5,
-              "height": 6.5,
+              "right": 5,
+              "top": 4,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22586,9 +22945,9 @@
             "style": {
               "position": "absolute",
               "right": 9,
-              "top": 6.5,
-              "width": 11.5,
-              "height": 6.5,
+              "top": 6,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22649,8 +23008,8 @@
               "position": "absolute",
               "right": 3,
               "top": 13,
-              "width": 7.5,
-              "height": 4.5,
+              "width": 8,
+              "height": 5,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22710,9 +23069,9 @@
             "style": {
               "position": "absolute",
               "right": 4,
-              "top": 14.5,
+              "top": 14,
               "width": 9,
-              "height": 5,
+              "height": 6,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22772,9 +23131,9 @@
             "style": {
               "position": "absolute",
               "right": 4,
-              "top": 16.5,
-              "width": 11.5,
-              "height": 6.5,
+              "top": 16,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22833,10 +23192,10 @@
             "glyph": "stepper-downArrow-large",
             "style": {
               "position": "absolute",
-              "right": 5.5,
-              "top": 19.5,
-              "width": 11.5,
-              "height": 6.5,
+              "right": 5,
+              "top": 19,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22896,9 +23255,9 @@
             "style": {
               "position": "absolute",
               "right": 9,
-              "top": 25.5,
-              "width": 11.5,
-              "height": 6.5,
+              "top": 25,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -23059,7 +23418,7 @@
             "style": {
               "position": "absolute",
               "background": "$switchKnob",
-              "boxShadow": "0px 3px 24px $knobShadowFar, 0px 1px 4px $knobShadowNear",
+              "boxShadow": "0px 3px 24px $switchShadowFar, 0px 1px 4px $switchShadowNear",
               "top": 2.14,
               "left": 2,
               "width": 32,
@@ -23685,7 +24044,10 @@
             "style": {
               "background": "$windowTabFill",
               "color": "$windowTabChosenInk",
-              "boxShadow": "inset 0px 0px 0px 0.5px $windowTabRim, inset 0px 0px 0px 1px $windowTabRimInner, 0px 8px 35px 0px #00000017"
+              "boxShadow": "0px 8px 35px 0px #00000017",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $windowTabLight\""
             }
           },
           {
@@ -23697,7 +24059,7 @@
             "style": {
               "background": "$windowTabFillInactive",
               "color": "$windowTabChosenInkInactive",
-              "boxShadow": "inset 0px 0px 0px 0.5px $windowTabRimInactive, inset 0px 0px 0px 1px $windowTabRimInnerInactive, 0px 8px 35px 0px #00000017"
+              "surfaceReflection": "\"diffuse $windowTabLightInactive\""
             }
           },
           {
@@ -23707,7 +24069,7 @@
               "inactive"
             ],
             "style": {
-              "boxShadow": "inset 0px 0px 0px 0.5px $windowTabRimInactive, inset 0px 0px 0px 1px $windowTabRimInnerInactive"
+              "boxShadow": "none"
             }
           }
         ],
@@ -23780,7 +24142,10 @@
               "paddingTop": 10,
               "background": "$sidebarGlassFill",
               "borderRadius": 8.32,
-              "boxShadow": "inset 0px 0px 0px 0.5px $sidebarGlassRim, inset 0px 0px 0px 1px $sidebarGlassRimInner, 0px 8px 35px 0px #00000017"
+              "boxShadow": "0px 8px 35px 0px #00000017",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $sidebarGlassLight\""
             },
             "when": [
               {
@@ -23789,7 +24154,7 @@
                 ],
                 "style": {
                   "background": "$sidebarGlassFillInactive",
-                  "boxShadow": "inset 0px 0px 0px 0.5px $sidebarGlassRimInactive, inset 0px 0px 0px 1px $sidebarGlassRimInnerInactive, 0px 8px 35px 0px #00000017"
+                  "surfaceLighting": "none"
                 }
               },
               {
@@ -26976,9 +27341,10 @@
         },
         {
           "if": [
-            "!has:single"
+            "!has:single",
+            "!slot:pickers"
           ],
-          "what": "The pictures on the buttons of the pickers are Apple's own artwork, and no public API names them"
+          "what": "The pictures on the buttons of the system's pickers are Apple's own artwork, and no public API names them"
         },
         {
           "what": "The colors that the user keeps in the panel, and a picker other than the wheel"
@@ -27117,6 +27483,82 @@
                     "style": {
                       "color": "$toolTitleInactive"
                     }
+                  }
+                ]
+              },
+              {
+                "name": "pickers",
+                "source": "measured",
+                "only": [
+                  "!has:single"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 26,
+                  "justifyContent": "center",
+                  "gap": 20
+                },
+                "parts": [
+                  {
+                    "name": "picker",
+                    "style": {
+                      "position": "relative",
+                      "width": 24,
+                      "height": 24,
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "repeat": "slot:pickers",
+                    "parts": [
+                      {
+                        "name": "plate",
+                        "source": "measured",
+                        "only": [
+                          "first"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "left": -10,
+                          "top": -2,
+                          "width": 44,
+                          "height": 29,
+                          "borderRadius": 7.38,
+                          "background": "$glassFill",
+                          "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+                          "surfaceRelief": "\"convex 0 1.1\"",
+                          "surfaceReflection": "\"diffuse $glassLight\"",
+                          "boxShadow": "0px 7.5px 33px 0px #00000012"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "inactive"
+                            ],
+                            "style": {
+                              "background": "$glassFillInactive",
+                              "surfaceLighting": "none"
+                            }
+                          },
+                          {
+                            "if": [
+                              "inactive"
+                            ],
+                            "style": {
+                              "boxShadow": "none"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "name": "picture",
+                        "style": {
+                          "position": "relative"
+                        },
+                        "slot": "item"
+                      }
+                    ]
                   }
                 ]
               }
@@ -28713,7 +29155,10 @@
               "width": 235,
               "background": "$sidebarGlassFill",
               "borderRadius": 8.32,
-              "boxShadow": "inset 0px 0px 0px 0.5px $sidebarGlassRim, inset 0px 0px 0px 1px $sidebarGlassRimInner, 0px 8.5px 38px 0px #00000017"
+              "boxShadow": "0px 8.5px 38px 0px #00000017",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $sidebarGlassLight\""
             },
             "when": [
               {
@@ -28722,7 +29167,7 @@
                 ],
                 "style": {
                   "background": "$sidebarGlassFillInactive",
-                  "boxShadow": "inset 0px 0px 0px 0.5px $sidebarGlassRimInactive, inset 0px 0px 0px 1px $sidebarGlassRimInnerInactive, 0px 8.5px 38px 0px #00000017"
+                  "surfaceLighting": "none"
                 }
               },
               {
@@ -28812,6 +29257,9 @@
               "alignItems": "center",
               "whiteSpace": "nowrap",
               "background": "$fontToolFill",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $fontToolLight\"",
               "boxShadow": "0px 7px 26px 0px #00000013",
               "textWidthRounding": "none",
               "left": 263.5,
@@ -28831,6 +29279,7 @@
                 ],
                 "style": {
                   "background": "$fontToolFillInactive",
+                  "surfaceLighting": "none",
                   "color": "$fontToolInkInactive"
                 }
               },
@@ -28844,26 +29293,6 @@
               }
             ],
             "parts": [
-              {
-                "name": "rim",
-                "source": "measured",
-                "style": {
-                  "inset": 0,
-                  "border": 0.5,
-                  "borderColor": "$fontToolRim",
-                  "borderRadius": 11
-                },
-                "when": [
-                  {
-                    "if": [
-                      "inactive"
-                    ],
-                    "style": {
-                      "borderColor": "$fontToolRimInactive"
-                    }
-                  }
-                ]
-              },
               {
                 "name": "letters",
                 "text": "Aa"
@@ -28881,6 +29310,9 @@
               "alignItems": "start",
               "whiteSpace": "nowrap",
               "background": "$fontToolFill",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $fontToolLight\"",
               "boxShadow": "0px 7px 26px 0px #00000013",
               "left": 303,
               "right": 8,
@@ -28898,6 +29330,7 @@
                 ],
                 "style": {
                   "background": "$fontToolFillInactive",
+                  "surfaceLighting": "none",
                   "color": "$fontSearchInkInactive"
                 }
               },
@@ -28911,26 +29344,6 @@
               }
             ],
             "parts": [
-              {
-                "name": "rim",
-                "source": "measured",
-                "style": {
-                  "inset": 0,
-                  "border": 0.5,
-                  "borderColor": "$fontToolRim",
-                  "borderRadius": 11
-                },
-                "when": [
-                  {
-                    "if": [
-                      "inactive"
-                    ],
-                    "style": {
-                      "borderColor": "$fontToolRimInactive"
-                    }
-                  }
-                ]
-              },
               {
                 "name": "magnifier",
                 "source": "measured",
@@ -29521,16 +29934,6 @@
                 "only": [
                   "variant:color"
                 ],
-                "when": [
-                  {
-                    "if": [
-                      "disabled"
-                    ],
-                    "style": {
-                      "opacity": 0.5
-                    }
-                  }
-                ],
                 "style": {
                   "position": "absolute",
                   "pixelSnapping": "half-down",
@@ -29671,6 +30074,34 @@
                               }
                             },
                             {
+                              "color": "$touchHueMiddle/0.55",
+                              "start": {
+                                "value": 14,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueMiddle/0.24",
+                              "start": {
+                                "value": 28,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueMiddle/0.08",
+                              "start": {
+                                "value": 43,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueMiddle/0.03",
+                              "start": {
+                                "value": 57,
+                                "unit": "percent"
+                              }
+                            },
+                            {
                               "color": "$touchHueMiddle/0",
                               "start": {
                                 "value": 75,
@@ -29682,6 +30113,22 @@
                       }
                     ]
                   }
+                }
+              },
+              {
+                "name": "faded",
+                "source": "measured",
+                "only": [
+                  "variant:color",
+                  "disabled"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 11.25,
+                  "top": 4,
+                  "width": 16,
+                  "height": 16,
+                  "background": "$touchButtonDisabled/0.5"
                 }
               },
               {
@@ -29896,14 +30343,14 @@
                 "only": [
                   "variant:color-text"
                 ],
-                "glyph": "touch-letter-9",
+                "glyph": "touch-letter-10",
                 "style": {
                   "position": "absolute",
                   "left": 13,
                   "top": 6,
                   "width": 9,
                   "height": 12,
-                  "color": "$touchHueJ"
+                  "color": "$touchHueK"
                 },
                 "when": [
                   {
@@ -30000,14 +30447,14 @@
                 "only": [
                   "variant:color-text"
                 ],
-                "glyph": "touch-letter-3",
+                "glyph": "touch-letter-2",
                 "style": {
                   "position": "absolute",
                   "left": 13,
                   "top": 6,
                   "width": 9,
                   "height": 12,
-                  "color": "$touchHueD"
+                  "color": "$touchHueC"
                 },
                 "when": [
                   {
@@ -30097,6 +30544,110 @@
                     }
                   }
                 ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-pale-1",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueMiddle/0.1"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-pale-2",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueMiddle/0.2"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-pale-5",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueMiddle/0.5"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-pale-3",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueMiddle/0.3"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -30110,7 +30661,7 @@
           "if": [
             "!variant:joined|segment|plain|scope|selectable"
           ],
-          "what": "The glass of the items: the content behind the bar that shows through it, the light along its edge, of which one measured color is drawn, and a shadow that keeps its strength around a small item"
+          "what": "The glass of the items: the content behind the bar that shows through it, and a shadow that keeps its strength around a small item"
         },
         {
           "if": [
@@ -30271,7 +30822,6 @@
                   "slot:label"
                 ],
                 "style": {
-                  "textWidthRounding": "none",
                   "paddingX": 10
                 }
               },
@@ -30366,16 +30916,18 @@
             ],
             "parts": [
               {
-                "name": "rim",
+                "name": "edge",
                 "source": "measured",
                 "only": [
                   "!variant:joined|segment|plain|scope|selectable"
                 ],
                 "style": {
+                  "position": "absolute",
                   "inset": 0,
-                  "border": 0.5,
-                  "borderColor": "$glassRim",
-                  "borderRadius": 18
+                  "borderRadius": "inherit",
+                  "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+                  "surfaceRelief": "\"convex 0 1.1\"",
+                  "surfaceReflection": "\"diffuse $glassLight\""
                 },
                 "when": [
                   {
@@ -30383,7 +30935,7 @@
                       "inactive"
                     ],
                     "style": {
-                      "borderColor": "$glassRimInactive"
+                      "surfaceLighting": "none"
                     }
                   },
                   {
@@ -30391,7 +30943,9 @@
                       "variant:prominent"
                     ],
                     "style": {
-                      "borderColor": "$prominentRim"
+                      "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+                      "surfaceRelief": "\"convex 0 1.1\"",
+                      "surfaceReflection": "\"diffuse $prominentLight\""
                     }
                   },
                   {
@@ -30400,23 +30954,25 @@
                       "inactive"
                     ],
                     "style": {
-                      "borderColor": "$prominentRimInactive"
+                      "surfaceLighting": "none"
                     }
                   }
                 ]
               },
               {
-                "name": "rim",
+                "name": "edge",
                 "source": "measured",
                 "only": [
                   "variant:selectable",
                   "selected"
                 ],
                 "style": {
+                  "position": "absolute",
                   "inset": 0,
-                  "border": 0.5,
-                  "borderColor": "$glassRim",
-                  "borderRadius": 7.38
+                  "borderRadius": "inherit",
+                  "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+                  "surfaceRelief": "\"convex 0 1.1\"",
+                  "surfaceReflection": "\"diffuse $glassLight\""
                 },
                 "when": [
                   {
@@ -30424,7 +30980,7 @@
                       "inactive"
                     ],
                     "style": {
-                      "borderColor": "$glassRimInactive"
+                      "surfaceLighting": "none"
                     }
                   }
                 ]
@@ -30483,7 +31039,7 @@
                   "right": 0,
                   "height": 12,
                   "minWidth": 12,
-                  "paddingX": 2.5,
+                  "paddingX": 2,
                   "borderRadius": 6,
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -30501,12 +31057,13 @@
             "name": "caption",
             "source": "measured",
             "style": {
-              "textWidthRounding": "none",
+              "textWidthRounding": "whole",
+              "textAlign": "center",
               "whiteSpace": "nowrap",
               "fontSize": 11,
               "lineHeight": 14,
               "marginTop": 3,
-              "paddingX": 1.5,
+              "paddingX": 1,
               "color": "$barCaption"
             },
             "slot": "caption",

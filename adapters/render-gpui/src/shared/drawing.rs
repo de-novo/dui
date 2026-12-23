@@ -14,6 +14,7 @@ mod filters;
 mod ink;
 mod light;
 mod markup;
+mod mesh;
 mod mode;
 mod operators;
 mod paths;

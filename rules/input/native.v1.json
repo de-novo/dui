@@ -122,6 +122,11 @@
           "corner": "bottomLeft"
         },
         {
+          "property": "boxShape",
+          "kind": "androidDrawable",
+          "aspect": "outline"
+        },
+        {
           "property": "boxShadow",
           "kind": "androidDrawable",
           "aspect": "stroke"
@@ -2788,6 +2793,18 @@
           "always": true
         }
       ]
+    },
+    {
+      "input": "Compose/androidx.compose.animation.TransformScope.offset",
+      "property": "transform",
+      "kind": "layerTransform",
+      "part": "offset"
+    },
+    {
+      "input": "Compose/androidx.compose.animation.TransformScope.scale",
+      "property": "transform",
+      "kind": "layerTransform",
+      "part": "scale"
     },
     {
       "input": "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -12402,13 +12419,9 @@
     },
     {
       "input": "Flutter/painting.BoxDecoration.gradient",
-      "writes": [
-        {
-          "property": "fillLayers",
-          "kind": "axisGradient",
-          "coordinates": "alignment"
-        }
-      ]
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "gradient"
     },
     {
       "input": "Flutter/painting.BoxDecoration.shape",
@@ -12454,6 +12467,54 @@
         "rectangle"
       ],
       "derived": true
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.alignment",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "alignment"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.colorFilter",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "colorFilter"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.fit",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "fit"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.image",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "image"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.invertColors",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "invertColors"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.opacity",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "opacity"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.repeat",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "repeat"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.scale",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "scale"
     },
     {
       "input": "Flutter/painting.ExactAssetImage.scale",
@@ -25328,6 +25389,11 @@
           "field": "style.angularGradient"
         },
         {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.meshGradient"
+        },
+        {
           "property": "surfaceMaterial",
           "kind": "keyword",
           "values": {
@@ -25374,6 +25440,11 @@
           "property": "fillLayers",
           "kind": "gradientFill",
           "field": "style.angularGradient"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.meshGradient"
         },
         {
           "property": "surfaceMaterial",
@@ -25471,7 +25542,12 @@
         "hue": "hue",
         "saturation": "saturation",
         "color": "color",
-        "luminosity": "luminosity"
+        "luminosity": "luminosity",
+        "sourceAtop": "source-atop",
+        "destinationOver": "destination-over",
+        "destinationOut": "destination-out",
+        "plusDarker": "plus-darker",
+        "plusLighter": "plus-lighter"
       },
       "modifier": "inner-first"
     },
@@ -26790,6 +26866,51 @@
         "placeholder": "placeholder",
         "privacy": "privacy"
       },
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+      "writes": [
+        {
+          "property": "transform",
+          "kind": "depthTurn",
+          "fields": {
+            "angle": "angle.degrees",
+            "x": "axis.x",
+            "y": "axis.y",
+            "z": "axis.z",
+            "anchorZ": "anchorZ",
+            "perspective": "perspective"
+          },
+          "defaults": {
+            "x": {
+              "value": 0
+            },
+            "y": {
+              "value": 0
+            },
+            "z": {
+              "value": 0
+            },
+            "anchorZ": {
+              "value": 0
+            },
+            "perspective": {
+              "value": 1
+            }
+          }
+        },
+        {
+          "property": "transformOriginX",
+          "kind": "share",
+          "field": "anchor.x"
+        },
+        {
+          "property": "transformOriginY",
+          "kind": "share",
+          "field": "anchor.y"
+        }
+      ],
       "modifier": "inner-first"
     },
     {
@@ -32402,6 +32523,11 @@
           "field": "style.angularGradient"
         },
         {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.meshGradient"
+        },
+        {
           "property": "surfaceMaterial",
           "kind": "keyword",
           "values": {
@@ -32446,7 +32572,12 @@
         "hue": "hue",
         "saturation": "saturation",
         "color": "color",
-        "luminosity": "luminosity"
+        "luminosity": "luminosity",
+        "sourceAtop": "source-atop",
+        "destinationOver": "destination-over",
+        "destinationOut": "destination-out",
+        "plusDarker": "plus-darker",
+        "plusLighter": "plus-lighter"
       },
       "modifier": "inner-first"
     },

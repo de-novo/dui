@@ -23,7 +23,8 @@
     "flutterAppBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/AppBar-class.html: 56dp tall, what the app puts behind the bar covers it",
     "flutterIndicator": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/NavigationIndicator-class.html: the pill behind a chosen destination, in the secondary color unless the app gives one",
     "flutterToolbar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TextSelectionToolbar-class.html, https://api.flutter.dev/flutter/material/DesktopTextSelectionToolbar-class.html, https://api.flutter.dev/flutter/material/SpellCheckSuggestionsToolbar-class.html",
-    "flutterIcons": "drawn here to the size and place of the icons Flutter shows; no icon data is copied"
+    "flutterIcons": "drawn here to the size and place of the icons Flutter shows; no icon data is copied",
+    "flutterLogo": "https://api.flutter.dev/flutter/widgets/FlutterLogo-class.html, https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/painting/flutter_logo.dart: a square of `size`, 24 without an icon theme; the mark and the name fit into it at 820 by 232 (horizontal) or 252 by 306 (stacked)"
   },
   "colors": {
     "onPrimaryContainer": {
@@ -60,6 +61,12 @@
       "light": "#ffffff",
       "dark": "#424242",
       "source": "flutterToolbar"
+    },
+    "logoInk": {
+      "light": "#757575",
+      "dark": "#757575",
+      "source": "flutterLogo",
+      "author": "color"
     }
   },
   "text": {
@@ -3853,6 +3860,169 @@
           "borderRadius": 16,
           "background": "$secondary"
         }
+      }
+    },
+    "brand-logo": {
+      "source": "flutterLogo",
+      "defaults": {
+        "size": 24
+      },
+      "plain": [
+        "mark"
+      ],
+      "open": [
+        {
+          "if": [
+            "!slot:mark"
+          ],
+          "what": "The mark, a trademark whose picture the application passes"
+        }
+      ],
+      "root": {
+        "name": "logo",
+        "style": {
+          "width": {
+            "times": "size",
+            "dp": 1
+          },
+          "height": {
+            "times": "size",
+            "dp": 1
+          }
+        },
+        "parts": [
+          {
+            "name": "mark",
+            "slot": "mark",
+            "style": {
+              "position": "absolute",
+              "display": "block",
+              "subtreeFit": "contain",
+              "top": 0,
+              "left": 0,
+              "width": {
+                "times": "size",
+                "dp": 1
+              },
+              "height": {
+                "times": "size",
+                "dp": 1
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:horizontal"
+                ],
+                "style": {
+                  "top": {
+                    "times": "size",
+                    "dp": 0.358537
+                  },
+                  "width": {
+                    "times": "size",
+                    "dp": 0.282927
+                  },
+                  "height": {
+                    "times": "size",
+                    "dp": 0.282927
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:stacked"
+                ],
+                "style": {
+                  "left": {
+                    "times": "size",
+                    "dp": 0.187908
+                  },
+                  "width": {
+                    "times": "size",
+                    "dp": 0.624183
+                  },
+                  "height": {
+                    "times": "size",
+                    "dp": 0.624183
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "beside",
+            "only": [
+              "variant:horizontal"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "left": {
+                "times": "size",
+                "dp": 0.297214
+              },
+              "height": {
+                "times": "size",
+                "dp": 1
+              },
+              "direction": "row",
+              "alignItems": "center"
+            },
+            "parts": [
+              {
+                "name": "label",
+                "text": "Flutter",
+                "style": {
+                  "fontFamily": "Roboto",
+                  "fontWeight": 300,
+                  "color": "$logoInk",
+                  "whiteSpace": "nowrap",
+                  "fontSize": {
+                    "times": "size",
+                    "dp": 0.169196
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "below",
+            "only": [
+              "variant:stacked"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": {
+                "times": "size",
+                "dp": 0.624183
+              },
+              "left": 0,
+              "width": {
+                "times": "size",
+                "dp": 1
+              },
+              "direction": "row",
+              "justifyContent": "center"
+            },
+            "parts": [
+              {
+                "name": "label",
+                "text": "Flutter",
+                "style": {
+                  "fontFamily": "Roboto",
+                  "fontWeight": 300,
+                  "color": "$logoInk",
+                  "whiteSpace": "nowrap",
+                  "fontSize": {
+                    "times": "size",
+                    "dp": 0.195969
+                  }
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   }

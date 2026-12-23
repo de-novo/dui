@@ -30,7 +30,7 @@ mod remote_resource;
 mod scope;
 mod shadow_root;
 mod style;
-mod text;
+pub(super) mod text;
 mod value_type;
 
 pub(crate) use accepts::accepts;

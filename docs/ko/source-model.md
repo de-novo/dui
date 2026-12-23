@@ -1,8 +1,13 @@
 # dui 소스 모델
 > 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`), 시스템 재질 `surfaceMaterial`과 `materialActivity`의 측정값, 유리 재질(`glass`, `glass-clear`)과 그 색조·이어짐의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 배경 그림 층의 `resolution`·`filter`와 크기 `scaleDown`, 격자 그라데이션 `meshGradient`, `boxShape`의 상자 경로, 늘어나는 글리프 `stretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 룩의 수 `start-rest`와 `whole-이름`, 호의 네모난 끝 `square`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 2026-12-24: 영어판의 `executedDocument.determinism`에 `unseeded`가 추가되었다. 시드가 닿지 않아 결과가 무작위로 남는 작업(페이지와 서버 렌더)의 이름이며, 있으면 `random-values-unseeded` 진단이 붙고 화면은 미검증으로 남는다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-24: 영어판의 `opacityCompositing`에 그림자만 따로 옅어지는 `shadow-apart`가, §6 표에 내용이 잘리는 가장자리의 모서리를 정하는 `overflowClipRadius`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 눌린 곳에서 퍼지는 빛과 그 가장자리의 반짝임을 그리는 채우기 `ripple`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `topLayerScope`에 웹 렌더러가 그 상자를 격리하고 안의 `painted` 상자를 맨 위로 올려 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 변환 `perspective`에 상자의 긴 변에 대한 배수로 거리를 적는 `longerSides`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 줄 양 끝의 자간을 빼는 `letterSpacingEdges`와, `pathTrimOffset`이 윤곽의 끝을 지나 처음으로 이어지는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `backdropBlur`가 길이 하나뿐 아니라 `filters` 목록도 받을 수 있게 되었다(`backdrop-filter: saturate(180%) blur(20px)`). 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에서 룩의 부분이 스스로 움직이는 `moves`(끝을 모르는 진행 막대 등)를 가질 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
@@ -63,6 +68,7 @@
 > 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 글꼴 면의 `order`, `settings`, `local()`·`tech()` 원본, 모음 파일(`ttc`, `otc`), `fontPaletteValues`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판 그림(Drawings)에 삼각형 꼭짓점마다 색을 갖는 페인트 `mesh`와 SwiftUI 메시 그라디언트의 측정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 경로에서 계산한 경로(불리언 결합, 뒤집기, 자르기, 평탄화, 선 윤곽, 다른 영역 안팎의 선)를 그리는 규칙과 벡터 이미지 경로 자르기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기 명령에 플랫폼이 배치하는 문단 `textBox`와 dui-layout의 줄 나눔 규칙, 캔버스 글자 기준선을 정수 픽셀에 두는 Chrome 161 측정 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 SVG 2 경로 데이터(경로 문자열과 Compose `PathNode`), 벡터 이미지 `vectorImage`(Compose `ImageVector`, Android `VectorDrawable`), GPUI가 알파 마스크로 그리는 Porter-Duff 연산자 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

@@ -297,7 +297,17 @@ impl CssCalcParser<'_> {
                 dimension: CalcDimension::Number,
             });
         }
-        let (length_unit, factor) = match unit.as_str() {
+        let (length_unit, factor) = self.length_unit(&unit)?;
+        Some(CalcNumber {
+            value: number * factor,
+            dimension: CalcDimension::Length(length_unit),
+        })
+    }
+
+    /// The unit a length is kept in, with the factor to it. Units the context resolves become
+    /// pixels.
+    fn length_unit(&self, unit: &str) -> Option<(sm::LengthUnit, f64)> {
+        Some(match unit {
             "px" => (sm::LengthUnit::Px, 1.0),
             "pt" => (sm::LengthUnit::Px, 96.0 / 72.0),
             "rem" => (
@@ -338,10 +348,6 @@ impl CssCalcParser<'_> {
             "rcap" => (sm::LengthUnit::Rcap, 1.0),
             "ric" => (sm::LengthUnit::Ric, 1.0),
             _ => return None,
-        };
-        Some(CalcNumber {
-            value: number * factor,
-            dimension: CalcDimension::Length(length_unit),
         })
     }
 }

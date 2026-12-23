@@ -53,7 +53,6 @@ import {
 } from "../../adapters/native-map/drawn-shapes.mjs";
 import { affine, flat, placeProjections } from "./layer-projection.mjs";
 import { imageCommands, patternCommands } from "./image-commands.mjs";
-import { meshCommands } from "./mesh-gradient.mjs";
 import { effectOf } from "./path-effects.mjs";
 import { shadowCommands } from "./shadow-painters.mjs";
 import { filterCommands } from "./swiftui-filters.mjs";
@@ -145,10 +144,6 @@ function painted(path, paint = {}, fillRule = "nonzero", forceStroke = false) {
       out.push({ op: "stroke", path, paint: with_, stroke: strokeOf(paint) });
     return out;
   };
-  if (paint.shader?.kind === "mesh")
-    return BLENDS.has(paint.blend ?? "source-over")
-      ? meshCommands(paint, shape, unsupported)
-      : [unsupported("paint", `the blend ${paint.blend} is not modeled`)];
   const look = paintOf(paint);
   if (typeof look === "string") return [unsupported("paint", look)];
   return paint.maskFilter

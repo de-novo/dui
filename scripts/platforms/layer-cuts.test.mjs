@@ -63,9 +63,10 @@ test("the shadow of the layer itself and the spread of a blur are not cut", () =
   const shadow = convert(layer({ alpha: v(0.5), shadowElevation: v(12, "px") }));
   assert.deepEqual(written(shadow).filter((name) => /^overflow|^clip/.test(name)), ["overflowX", "overflowY"]);
   assert.deepEqual(written(convert(layer({ alpha: v(0.5), renderEffect: v(4, "dp") }))), ["opacity", "filter", "overflowX", "overflowY"]);
-  // A round layer has round corners in the model, and hidden content would follow them.
+  // A round layer has round corners in the model, but its picture is a rectangle.
   const round = convert(layer({ alpha: v(0.5), shadowElevation: v(12, "px"), shape: v("CircleShape") }));
-  assert.match(round.unresolvedStyle.map(({ reason }) => reason).join(), /follows the round corners/);
+  assert.deepEqual(round.unresolvedStyle, []);
+  assert.equal(round.style.find(({ property }) => property === "overflowClipRadius").value.value, 0);
 });
 
 test("a color filter of a layer cuts too", () => {

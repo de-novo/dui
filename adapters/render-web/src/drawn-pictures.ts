@@ -180,6 +180,41 @@ function paints(): Named[] {
       ],
     ],
     [
+      "colors-over-triangles",
+      [
+        { op: "transform", matrix: [0.95, 0.1, -0.1, 0.95, 8, 0] },
+        fill(
+          rect(10, 10, 170, 90),
+          paint({
+            kind: "mesh",
+            points: [
+              [10, 10],
+              [180, 10],
+              [180, 100],
+              [10, 100],
+              [70, 30],
+              [130, 30],
+              [100, 90],
+            ],
+            colors: [
+              "#ff0000ff",
+              "#ffff00ff",
+              "#00ff0000",
+              "#0000ffff",
+              "#000000ff",
+              "#ffffffff",
+              "#ff00ff80",
+            ],
+            triangles: [
+              [0, 1, 2],
+              [0, 2, 3],
+              [4, 5, 6],
+            ],
+          }),
+        ),
+      ],
+    ],
+    [
       "backdrop-moved-by-a-layer",
       [
         fill(rect(0, 0, 200, 120), paint(across(0, 200, rainbow))),

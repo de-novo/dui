@@ -100,10 +100,10 @@ export function pathItem(facts) {
     root: {
       name: "step",
       source: "measured",
-      style: { alignItems: "center", gap: 4, paddingStart: 4, paddingEnd: 12, ...regular },
+      style: { alignItems: "center", gap: 4, paddingStart: 4, paddingEnd: 11, ...regular },
       when: [
         ...entries,
-        { if: ["slot:icon"], style: { paddingStart: side("regular").x, paddingEnd: 10 } },
+        { if: ["slot:icon"], style: { paddingStart: side("regular").x, paddingEnd: 9 } },
         { if: [POP_UP], style: { paddingStart: facts.probe(id("regular", "pop-up"), "picture").x, paddingEnd: 0 } },
       ],
       parts: [

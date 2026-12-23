@@ -1,6 +1,6 @@
 // Buttons: a flat bezel around a title.
 import { round, SIZES, sized } from "./facts.mjs";
-import { castShadow, rings, wordColor } from "./paint.mjs";
+import { castShadow, glassEdge, wordColor } from "./paint.mjs";
 import { plain, text, without } from "./shared.mjs";
 import { DRAWN, markParts, only } from "./marks.mjs";
 import { chevron, question } from "../shapes.mjs";
@@ -27,6 +27,10 @@ export function bezel(facts, kind, prefix = kind) {
 /// Bezels drawn as one filled shape, which the host measured whole.
 const FILLED = ["circular", "help", "push-disclosure", "badge"];
 
+/// AppKit draws the words of a badge in this font whatever font the button names: the room it
+/// gives them fits no other, and stays the same in every size.
+const BADGE_FONT = { fontSize: 11, fontWeight: 600 };
+
 const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 
 /// The corner of a filled shape from the area it covers: a rounded rect of w × h with radius
@@ -50,7 +54,7 @@ function filledVariant(facts, name) {
     const frame = facts.frame(id(size));
     const cell = facts.cell(id(size));
     const room = titled
-      ? { paddingX: round((cell.cellSize.width - cell.titleRect.width) / 2), fontSize: cell.font.pointSize }
+      ? { paddingX: round((cell.cellSize.width - cell.titleRect.width) / 2), ...BADGE_FONT }
       : { width: frame.width, paddingX: 0 };
     return { height: frame.height, ...room, borderRadius: shapeRadius(facts, id(size)) };
   });
@@ -186,7 +190,7 @@ function glassVariant(facts) {
   });
   const paint = (suffix, ...states) => {
     const color = (name, probe) => facts.color(`glassButton${name}${suffix}`, id("regular", ...states), probe);
-    return { background: color("Fill", "fill"), color: color("Text", "wordColor"), boxShadow: `${rings(color("Rim", "rim"), color("RimInner", "rimInner"))}, ${castShadow(facts, id("wide-regular"))}` };
+    return { background: color("Fill", "fill"), color: color("Text", "wordColor"), boxShadow: castShadow(facts, id("wide-regular")), ...glassEdge(facts, `glassButton${suffix}`, id("regular", ...states), "fill", "rim") };
   };
   return [
     { if: [variant], style: { ...regular, ...paint("") } },
@@ -246,14 +250,16 @@ function disclosure(facts) {
 function pictured(facts) {
   const { imageRect, titleRect } = facts.cell("button-picture-regular");
   const gap = round(titleRect.x - imageRect.x - imageRect.width);
-  // Beside a title AppKit places the picture by itself, at the smallest size half a point below
-  // the middle, and draws it across the pixels there.
+  // Beside a title AppKit places the picture by itself: in whole points across, where the button
+  // is wider than what it holds, and down at the half points of the smallest size.
   const beside = "slot:label|content";
-  const below = (size) => {
-    const [{ imageRect: image }, { height }] = [facts.cell(`button-picture-${size}`), facts.frame(`button-picture-${size}`)];
-    return round(image.y - (height - image.height) / 2);
+  const shift = (size) => {
+    const name = `button-picture-${size}`;
+    const [{ imageRect: image, cellSize }, { width, height }] = [facts.cell(name), facts.frame(name)];
+    const { paddingTop, paddingBottom } = titleRoom(facts, name);
+    return { top: round(image.y - paddingTop - (height - paddingTop - paddingBottom - image.height) / 2), left: round((width - cellSize.width) / 2) };
   };
-  const shifted = SIZES.filter((size) => below(size) !== 0).map((size) => ({ if: [beside, only(size)], style: { top: below(size), pixelSnapping: "none" } }));
+  const shifted = SIZES.filter((size) => facts.cell(`button-picture-${size}`).imageRect.y % 1).map((size) => ({ if: [beside, only(size)], style: { ...shift(size), pixelSnapping: "none" } }));
   const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon"], style: { grow: 1, justifyContent: "center" } }] });
   return [
     { name: "icon", source: "measured", when: [{ if: [beside], style: { marginEnd: gap } }, ...shifted], slot: "icon" },
@@ -276,7 +282,6 @@ export function button(facts) {
       ...["pressed", "disabled"].map((state) => ({ if: ["variant:destructive", state], what: `The ${state} look of a destructive button of an alert` })),
       DRAWN("The help button's question mark"),
       DRAWN("The push-disclosure chevron"),
-      { if: ["variant:glass", "pressed", "scheme:dark"], what: "The light along the edge fades at two corners; an outline whose color changes along its length is not modeled" },
     ],
     root: {
       name: "bezel",

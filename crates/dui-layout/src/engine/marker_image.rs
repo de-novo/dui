@@ -126,6 +126,7 @@ fn concrete_size(
                 sm::FillPaint::LinearGradient { .. }
                     | sm::FillPaint::RadialGradient { .. }
                     | sm::FillPaint::ConicGradient { .. }
+                    | sm::FillPaint::MeshGradient { .. }
             ) {
                 return Err("list marker image size is not proven".to_owned());
             }

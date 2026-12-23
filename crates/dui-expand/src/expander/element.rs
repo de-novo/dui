@@ -4,9 +4,11 @@ use super::inline_style::ElementStyle;
 use super::state::{ElementInput, Expander};
 use crate::dom_facts::DomFacts;
 use crate::runtime::js_value::runtime_string;
-use crate::runtime::value::{RuntimeValue, Scope};
+use crate::runtime::value::{Eval, RuntimeValue, Scope};
 use dui_core::source_model as sm;
 use serde_json::Value;
+use std::collections::BTreeMap;
+use std::rc::Rc;
 
 impl<'a> Expander<'a> {
     pub(crate) fn expand_element_like(
@@ -46,23 +48,7 @@ impl<'a> Expander<'a> {
             );
         }
         let (mut resolved, attrs_closed) = self.evaluate_element_props(props, prop_sources, scope);
-        let instance_id = format!("__dui-dom-instance/{}#{id}", self.next_dom_instance);
-        self.next_dom_instance += 1;
-        self.dom_facts.insert(
-            instance_id.clone(),
-            DomFacts {
-                attrs_closed,
-                style_complete: attrs_closed
-                    && match resolved.get("style") {
-                        None => true,
-                        Some(RuntimeValue::Object(object)) => Self::complete_scalar_style(object),
-                        _ => false,
-                    },
-                host: None,
-            },
-        );
-        self.dom_instance_source_ids
-            .insert(instance_id.clone(), id.to_owned());
+        let instance_id = self.new_dom_instance(id, &resolved, attrs_closed);
         let class_text = self.eval_ordered_element_class_text(props, prop_sources, scope);
         if let Some(text) = &class_text
             && let Some(exact) = text.exact()
@@ -75,56 +61,26 @@ impl<'a> Expander<'a> {
                 (!evidence.closed || !evidence.classes.is_empty()).then_some(evidence)
             })
         });
-        let children_prop = resolved.get("children").cloned();
-        let expanded_children = if let Some(content) = &children_prop {
-            match content {
-                RuntimeValue::NodeContent(content) => self.expand_content(content, &scope.contexts),
-                RuntimeValue::String(text) => vec![sm::Node::Text(sm::Text {
-                    id: format!("{id}/children"),
-                    parts: vec![sm::Expr::Literal {
-                        value: Value::String(text.clone()),
-                    }],
-                    location: location.clone(),
-                })],
-                RuntimeValue::Number(number) => vec![sm::Node::Text(sm::Text {
-                    id: format!("{id}/children"),
-                    parts: vec![sm::Expr::Literal {
-                        value: Value::String(
-                            runtime_string(&RuntimeValue::Number(*number)).unwrap_or_default(),
-                        ),
-                    }],
-                    location: location.clone(),
-                })],
-                _ => self.expand_nodes(children, scope, stack),
-            }
-        } else {
-            self.expand_nodes(children, scope, stack)
-        };
-        let dynamic_style = resolved.get("style").and_then(|value| match value {
-            RuntimeValue::Object(object) => Some(object.clone()),
-            _ => None,
-        });
+        let expanded_children = resolved
+            .get("children")
+            .cloned()
+            .and_then(|content| self.children_content(&content, id, location, &scope.contexts))
+            .unwrap_or_else(|| self.expand_nodes(children, scope, stack));
         let mut resolved_style = self.rewrite_declarations(style, scope);
         let mut unresolved_style = unresolved_style.to_vec();
         let mut unmodeled_style = unmodeled_style.to_vec();
         if class_text.as_ref().and_then(|text| text.exact()).is_some() {
             unresolved_style.retain(|item| item.syntax != sm::StyleSyntax::Class);
         }
-        let inline_css = resolved
-            .get("data-dui-execution-inline-style")
-            .and_then(|value| match value {
-                RuntimeValue::String(css) => Some(dui_css::syntax::strip_css_comments(css)),
-                _ => None,
-            });
-        if let Some(object) = dynamic_style.as_deref() {
-            let target = ElementStyle {
+        self.apply_inline_style(
+            ElementStyle {
                 style: &mut resolved_style,
                 unresolved: &mut unresolved_style,
                 unmodeled: &mut unmodeled_style,
                 location,
-            };
-            self.apply_runtime_style_object(target, object, inline_css.as_deref());
-        }
+            },
+            &resolved,
+        );
         let expanded_shadow_root = shadow_root.map(|root| {
             Box::new(sm::ShadowRoot {
                 children: root
@@ -159,5 +115,71 @@ impl<'a> Expander<'a> {
             shadow_root: expanded_shadow_root,
             location: location.clone(),
         })]
+    }
+
+    fn new_dom_instance(
+        &mut self,
+        id: &str,
+        resolved: &BTreeMap<String, RuntimeValue>,
+        attrs_closed: bool,
+    ) -> String {
+        let instance_id = format!("__dui-dom-instance/{}#{id}", self.next_dom_instance);
+        self.next_dom_instance += 1;
+        self.dom_facts.insert(
+            instance_id.clone(),
+            DomFacts {
+                attrs_closed,
+                style_complete: attrs_closed
+                    && match resolved.get("style") {
+                        None => true,
+                        Some(RuntimeValue::Object(object)) => Self::complete_scalar_style(object),
+                        _ => false,
+                    },
+                host: None,
+            },
+        );
+        self.dom_instance_source_ids
+            .insert(instance_id.clone(), id.to_owned());
+        instance_id
+    }
+
+    /// The nodes a `children` property stands for, or `None` when its value draws nothing known.
+    pub(crate) fn children_content(
+        &mut self,
+        content: &RuntimeValue,
+        id: &str,
+        location: &sm::Location,
+        contexts: &Option<Rc<BTreeMap<String, Eval>>>,
+    ) -> Option<Vec<sm::Node>> {
+        let text = match content {
+            RuntimeValue::NodeContent(content) => {
+                return Some(self.expand_content(content, contexts));
+            }
+            RuntimeValue::String(text) => text.clone(),
+            RuntimeValue::Number(_) => runtime_string(content).unwrap_or_default(),
+            _ => return None,
+        };
+        Some(vec![sm::Node::Text(sm::Text {
+            id: format!("{id}/children"),
+            parts: vec![sm::Expr::Literal {
+                value: Value::String(text),
+            }],
+            location: location.clone(),
+        })])
+    }
+
+    fn apply_inline_style(
+        &mut self,
+        target: ElementStyle<'_>,
+        resolved: &BTreeMap<String, RuntimeValue>,
+    ) {
+        let Some(RuntimeValue::Object(object)) = resolved.get("style") else {
+            return;
+        };
+        let inline_css = match resolved.get("data-dui-execution-inline-style") {
+            Some(RuntimeValue::String(css)) => Some(dui_css::syntax::strip_css_comments(css)),
+            _ => None,
+        };
+        self.apply_runtime_style_object(target, object, inline_css.as_deref());
     }
 }

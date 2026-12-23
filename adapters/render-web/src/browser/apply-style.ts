@@ -33,10 +33,11 @@ import {
   applyReflection,
   filterCss,
 } from "./fills.js";
-import { transformCss } from "./transforms-clips.js";
+import { seenFromLongerSide, transformCss } from "./transforms-clips.js";
 import { applyPathTrim, applyVectorPaint, markStrokeApart } from "./vector-paint.js";
 import { applyBoxShape, applyClipShape, applyImageCrop, applyWrapShape } from "./shapes.js";
 import { ownLengthPx } from "./element-lengths.js";
+import { markDecorationArea } from "./decoration-area-spec.js";
 import { multicolLengthCss, numericStyleNumber } from "./multicol.js";
 import { applyListMarker } from "./list-markers.js";
 
@@ -287,6 +288,46 @@ export function applyResolvedStyle(
     setLength("line-height", "lineHeight");
   }
   setLength("letter-spacing", "letterSpacing");
+  // Inherited through a custom property, which the pass of src/letter-spacing-edges.ts reads.
+  const edges = keywordCss(values.letterSpacingEdges);
+  if (edges === "trim" || edges === "keep") {
+    style.setProperty("--dui-letter-spacing-edges", edges);
+    element.dataset.duiLetterSpacingEdges = edges;
+  }
+  // Read by the pass of src/text-width-rounding.ts, also inherited.
+  const rounding = keywordCss(values.textWidthRounding);
+  if (rounding) {
+    style.setProperty("--dui-text-width-rounding", rounding);
+    element.dataset.duiTextWidthRounding = rounding;
+  }
+  // Read by the pass of src/glyph-advance-rounding.ts, also inherited.
+  const glyphRounding = keywordCss(values.glyphAdvanceRounding);
+  if (glyphRounding) {
+    style.setProperty("--dui-glyph-advance-rounding", glyphRounding);
+    element.dataset.duiGlyphAdvanceRounding = glyphRounding;
+  } else delete element.dataset.duiGlyphAdvanceRounding;
+  // Read by the pass of src/lens-magnification.ts; the rows of a wheel are not curved here.
+  const lens = values.lensMagnification;
+  delete element.dataset.duiLensMagnification;
+  delete element.dataset.duiWheelOffAxis;
+  if (lens?.kind === "number" && lens.value !== 1) {
+    const curved = values.wheelCurvature && keywordCss(values.wheelCurvature) !== "none";
+    if (curved)
+      unresolved.push({
+        property: "lensMagnification",
+        text: `lensMagnification: ${lens.value}`,
+        reason: "the lens of a wheel enlarges a row on the cylinder, which is not drawn",
+      });
+    else {
+      element.dataset.duiLensMagnification = String(lens.value);
+      const offAxis = values.wheelOffAxis;
+      if (offAxis?.kind === "number") element.dataset.duiWheelOffAxis = String(offAxis.value);
+    }
+  }
+  // Read by the pass of src/shrink-order.ts, which serves the items one after the other.
+  const order = keywordCss(values.shrinkOrder);
+  if (order === "last-first") element.dataset.duiShrinkOrder = order;
+  else delete element.dataset.duiShrinkOrder;
   setLength("word-spacing", "wordSpacing");
   setKeyword("text-align", "textAlign");
   setKeyword("text-decoration-line", "textDecorationLine");
@@ -455,7 +496,7 @@ export function applyResolvedStyle(
   setKeyword("outline-color", "outlineColor");
   setLength("outline-offset", "outlineOffset");
 
-  if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
+  if (values.fillLayers) applyFillLayers(style, "fillLayers", values.fillLayers, input, unresolved);
   setKeyword("background-clip", "backgroundClip");
 
   const dotRadius = values.dotRadius ?? {
@@ -588,7 +629,15 @@ export function applyResolvedStyle(
     }
   }
 
-  const transform = transformCss(values.transform, input);
+  const sized = seenFromLongerSide(values.transform);
+  if (sized) {
+    unresolved.push({
+      property: "transform",
+      text: JSON.stringify(values.transform),
+      reason: "render-web cannot write a perspective whose distance follows the box",
+    });
+  }
+  const transform = sized ? undefined : transformCss(values.transform, input);
   const unknownOrigin = unresolved.some(
     (issue) => issue.property === "transformOriginX" || issue.property === "transformOriginY",
   );
@@ -642,6 +691,13 @@ export function applyResolvedStyle(
     setKeyword("column-span", "columnSpan");
   }
   setKeyword("isolation", "isolation");
+  // Read by the pass of src/top-layer-paint.ts; a scope makes a stacking context.
+  if (keywordCss(values.topLayer) === "painted") element.dataset.duiTopLayer = "painted";
+  else delete element.dataset.duiTopLayer;
+  if (keywordCss(values.topLayerScope) === "painted") {
+    style.isolation = "isolate";
+    element.dataset.duiTopLayerScope = "";
+  } else delete element.dataset.duiTopLayerScope;
   for (const declaration of simpleCss(values, (value) => scalarCss(value, input))) {
     const { property, css, value } = declaration;
     if (value !== undefined && CSS.supports(css, value)) style.setProperty(css, value);
@@ -656,6 +712,12 @@ export function applyResolvedStyle(
   lineStrut(element, values, (value) => ownLengthPx(value, input, element), unresolved);
   nativeBox(element, values, unresolved);
   edgeCutout(element, values, unresolved, (value) => ownLengthPx(value, input, element));
+  markDecorationArea(
+    element,
+    values.decorationArea,
+    (value) => ownLengthPx(value, input, element),
+    unresolved,
+  );
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
   applyMaskBorder(style, values.maskBorder, input, unresolved);

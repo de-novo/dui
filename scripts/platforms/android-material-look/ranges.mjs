@@ -99,10 +99,10 @@ const ramped = (root) => {
 };
 
 /// The wave of a bar: half a wavelength from a trough to a crest is one curve, whose control
-/// points are level with its ends and 0.48 of its length away from them. It has as many waves as
-/// a picture may be wide at two pixels to a point; the painter draws a wider one smaller.
+/// points are level with its ends and 0.48 of its length away from them. A bar of up to
+/// 4000dp is full of waves; a wider one ends without them. The waves are longer where whole ones of 40dp leave a rest of the bar (`adjustedWavelength`).
 /// https://github.com/material-components/material-components-android/blob/1.14.0/lib/java/com/google/android/material/progressindicator/LinearDrawingDelegate.java
-const WAVE = { length: 40, swing: 3, middle: 5, stroke: 4, smooth: 0.48, count: 40 };
+const WAVE = { length: 40, swing: 3, middle: 5, stroke: 4, smooth: 0.48, count: 100 };
 export function materialWave() {
   const { length, swing, middle, stroke, smooth, count } = WAVE;
   const half = length / 2;
@@ -133,7 +133,31 @@ export function materialWave() {
     viewBox: `0 0 ${length * count} ${middle * 2}`,
     d: `M${pairs[0]}C${pairs.slice(1).join(" ")}${later.join("")}`,
     stroke,
+    stretch: true,
     source: "drawn",
+  };
+}
+
+/// The length of one wave in a bar as long as the box around it.
+const oneWave = () => {
+  const dimension = (value, unit) => ({ kind: "dimension", value, unit });
+  const [bar, wave] = [dimension(100, "percent"), dimension(WAVE.length, "dp")];
+  const waves = { kind: "round", strategy: "down", value: bar, step: wave };
+  return [bar, wave, { kind: "invert", value: { kind: "max", values: [wave, waves] } }];
+};
+const times = (count, factors) => ({ kind: "product", factors: [{ kind: "number", value: count }, ...factors] });
+const calculated = (expression) => ({ kind: "lengthExpression", expression });
+/// The line of a wave: as many waves as its picture has. A longer wave still begins after the
+/// round end of the line.
+function waveLine() {
+  const cap = WAVE.stroke / 2;
+  const begin = { kind: "dimension", value: cap, unit: "dp" };
+  return {
+    position: "absolute",
+    top: 0,
+    left: calculated({ kind: "sum", terms: [begin, times(-cap / WAVE.length, oneWave())] }),
+    width: calculated(times(WAVE.count, oneWave())),
+    height: 2 * WAVE.middle,
   };
 }
 
@@ -155,16 +179,17 @@ export function progressBar({ compose, facts }) {
   const wave = part(root, "wave");
   // A cut in the middle of the round end has its area.
   const cap = WAVE.stroke / 2;
-  wave.style.width = amount("value", (cap * Math.PI) / 4 - cap);
-  Object.assign(part(wave, "line"), {
-    style: { width: WAVE.length * WAVE.count, height: 2 * WAVE.middle },
-    glyph: "materialWave",
-  });
+  const shown = (cap * Math.PI) / 4 - cap;
+  wave.style.width = amount("value", shown);
+  // The box of the line is as long as the whole bar, though the value cuts it.
+  const line = { ...part(wave, "line"), style: waveLine(), glyph: "materialWave" };
+  const whole = { times: "whole", percent: 100, dp: -shown };
+  wave.parts = [{ name: "bar", style: { position: "absolute", top: 0, left: 0, height: "100%", width: whole }, parts: [line] }];
   entry.open = [
     ...entry.open.filter((one) => !one.if.includes("variant:wavy")),
     {
       if: ["variant:wavy", ...WAVES],
-      what: "The round end of the wave, and waves a little longer than 40dp that fill a bar without a rest",
+      what: "The round end of the wave",
     },
   ];
   return entry;

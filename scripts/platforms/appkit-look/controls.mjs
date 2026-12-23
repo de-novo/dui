@@ -4,7 +4,7 @@ import { buttonGroup, navigationBar, toolbar, toolbarButton, window, withToolbar
 import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox } from "./containers.mjs";
-import { calendar, datePicker } from "./dates.mjs";
+import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, label, passwordField, search, textField } from "./fields.mjs";
 import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
@@ -44,6 +44,7 @@ export const CONTROLS = {
   carousel: scrubber,
   "carousel-item": scrubberItem,
   checkbox,
+  "date-field": dateField,
   "date-picker": datePicker,
   divider,
   expander,

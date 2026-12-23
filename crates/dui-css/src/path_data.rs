@@ -22,22 +22,24 @@ pub(crate) fn path_shape(
 /// SVG 2 path data (SVG 2 §9.3.9) as absolute segments. Invalid and empty data is `None`:
 /// CSS Shapes 1 §3.1 makes the whole function invalid then.
 pub fn path_data(data: &str) -> Option<Vec<m::PathSegment>> {
-    let mut reader = SvgNumbers::new(data);
-    let mut segments = Vec::new();
-    let (mut x, mut y) = (0.0, 0.0);
-    let (mut start_x, mut start_y) = (0.0, 0.0);
-    // The control point a smooth curve reflects, with whether it was cubic.
-    let mut last_control: Option<(f64, f64, bool)> = None;
+    let mut path = PathReader {
+        numbers: SvgNumbers::new(data),
+        segments: Vec::new(),
+        x: 0.0,
+        y: 0.0,
+        start: (0.0, 0.0),
+        last_control: None,
+    };
     let mut command = None;
     loop {
         // The separator after a number is already read; none may follow a close command.
-        reader.skip_whitespace();
-        if reader.done() {
+        path.numbers.skip_whitespace();
+        if path.numbers.done() {
             break;
         }
-        let letter = match reader.peek() {
+        let letter = match path.numbers.peek() {
             Some(byte) if byte.is_ascii_alphabetic() => {
-                reader.eat(byte);
+                path.numbers.eat(byte);
                 byte
             }
             // A number repeats the previous command; after a move it is a line.
@@ -52,120 +54,10 @@ pub fn path_data(data: &str) -> Option<Vec<m::PathSegment>> {
         if command.is_none() && !matches!(letter, b'M' | b'm') {
             return None;
         }
-        let relative = letter.is_ascii_lowercase();
-        let (base_x, base_y) = if relative { (x, y) } else { (0.0, 0.0) };
-        let mut control = None;
-        match letter.to_ascii_uppercase() {
-            b'M' => {
-                let (nx, ny) = (
-                    base_x + path_number(&mut reader)?,
-                    base_y + path_number(&mut reader)?,
-                );
-                segments.push(m::PathSegment::Move { x: nx, y: ny });
-                (x, y, start_x, start_y) = (nx, ny, nx, ny);
-            }
-            b'L' => {
-                (x, y) = (
-                    base_x + path_number(&mut reader)?,
-                    base_y + path_number(&mut reader)?,
-                );
-                segments.push(m::PathSegment::Line { x, y });
-            }
-            b'H' => {
-                x = base_x + path_number(&mut reader)?;
-                segments.push(m::PathSegment::Line { x, y });
-            }
-            b'V' => {
-                y = base_y + path_number(&mut reader)?;
-                segments.push(m::PathSegment::Line { x, y });
-            }
-            b'C' | b'S' => {
-                let (x1, y1) = if letter.eq_ignore_ascii_case(&b'C') {
-                    (
-                        base_x + path_number(&mut reader)?,
-                        base_y + path_number(&mut reader)?,
-                    )
-                } else {
-                    match last_control {
-                        Some((cx, cy, true)) => (2.0 * x - cx, 2.0 * y - cy),
-                        Some((_, _, false)) | None => (x, y),
-                    }
-                };
-                let (x2, y2) = (
-                    base_x + path_number(&mut reader)?,
-                    base_y + path_number(&mut reader)?,
-                );
-                (x, y) = (
-                    base_x + path_number(&mut reader)?,
-                    base_y + path_number(&mut reader)?,
-                );
-                segments.push(m::PathSegment::Cubic {
-                    x1,
-                    y1,
-                    x2,
-                    y2,
-                    x,
-                    y,
-                });
-                control = Some((x2, y2, true));
-            }
-            b'Q' | b'T' => {
-                let (x1, y1) = if letter.eq_ignore_ascii_case(&b'Q') {
-                    (
-                        base_x + path_number(&mut reader)?,
-                        base_y + path_number(&mut reader)?,
-                    )
-                } else {
-                    match last_control {
-                        Some((cx, cy, false)) => (2.0 * x - cx, 2.0 * y - cy),
-                        Some((_, _, true)) | None => (x, y),
-                    }
-                };
-                (x, y) = (
-                    base_x + path_number(&mut reader)?,
-                    base_y + path_number(&mut reader)?,
-                );
-                segments.push(m::PathSegment::Quadratic { x1, y1, x, y });
-                control = Some((x1, y1, false));
-            }
-            b'A' => {
-                let rx = path_number(&mut reader)?.abs();
-                let ry = path_number(&mut reader)?.abs();
-                let rotation = path_number(&mut reader)?;
-                let large_arc = path_flag(&mut reader)?;
-                let sweep = path_flag(&mut reader)?;
-                let (nx, ny) = (
-                    base_x + path_number(&mut reader)?,
-                    base_y + path_number(&mut reader)?,
-                );
-                // SVG 2 §9.5.1: an arc to its own start point is omitted, and one with a
-                // zero radius is a straight line.
-                if (nx, ny) != (x, y) {
-                    segments.push(if rx == 0.0 || ry == 0.0 {
-                        m::PathSegment::Line { x: nx, y: ny }
-                    } else {
-                        m::PathSegment::Arc {
-                            rx,
-                            ry,
-                            rotation,
-                            large_arc,
-                            sweep,
-                            x: nx,
-                            y: ny,
-                        }
-                    });
-                }
-                (x, y) = (nx, ny);
-            }
-            b'Z' => {
-                segments.push(m::PathSegment::Close);
-                (x, y) = (start_x, start_y);
-            }
-            _ => return None,
-        }
-        last_control = control;
+        path.last_control = path.read(letter)?;
         command = Some(letter);
     }
+    let segments = path.segments;
     if segments.is_empty() {
         return None;
     }
@@ -177,6 +69,134 @@ pub fn path_data(data: &str) -> Option<Vec<m::PathSegment>> {
                 .all(|(_, value)| value.is_finite())
         })
         .then_some(segments)
+}
+
+/// The control point a smooth curve reflects, with whether it was cubic.
+type Control = (f64, f64, bool);
+
+struct PathReader<'a> {
+    numbers: SvgNumbers<'a>,
+    segments: Vec<m::PathSegment>,
+    x: f64,
+    y: f64,
+    start: (f64, f64),
+    last_control: Option<Control>,
+}
+
+impl PathReader<'_> {
+    /// Reads the numbers of one command, and returns the control point it leaves.
+    fn read(&mut self, letter: u8) -> Option<Option<Control>> {
+        let base = if letter.is_ascii_lowercase() {
+            (self.x, self.y)
+        } else {
+            (0.0, 0.0)
+        };
+        match letter.to_ascii_uppercase() {
+            b'M' => {
+                self.start = self.point(base)?;
+                (self.x, self.y) = self.start;
+                let (x, y) = self.start;
+                self.segments.push(m::PathSegment::Move { x, y });
+            }
+            b'L' => {
+                (self.x, self.y) = self.point(base)?;
+                self.push_line();
+            }
+            b'H' => {
+                self.x = base.0 + path_number(&mut self.numbers)?;
+                self.push_line();
+            }
+            b'V' => {
+                self.y = base.1 + path_number(&mut self.numbers)?;
+                self.push_line();
+            }
+            upper @ (b'C' | b'S') => {
+                let (x1, y1) = if upper == b'C' {
+                    self.point(base)?
+                } else {
+                    self.reflected_control(true)
+                };
+                let (x2, y2) = self.point(base)?;
+                let (x, y) = self.point(base)?;
+                (self.x, self.y) = (x, y);
+                self.segments.push(m::PathSegment::Cubic {
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                    x,
+                    y,
+                });
+                return Some(Some((x2, y2, true)));
+            }
+            upper @ (b'Q' | b'T') => {
+                let (x1, y1) = if upper == b'Q' {
+                    self.point(base)?
+                } else {
+                    self.reflected_control(false)
+                };
+                let (x, y) = self.point(base)?;
+                (self.x, self.y) = (x, y);
+                self.segments
+                    .push(m::PathSegment::Quadratic { x1, y1, x, y });
+                return Some(Some((x1, y1, false)));
+            }
+            b'A' => self.read_arc(base)?,
+            b'Z' => {
+                self.segments.push(m::PathSegment::Close);
+                (self.x, self.y) = self.start;
+            }
+            _ => return None,
+        }
+        Some(None)
+    }
+
+    fn point(&mut self, base: (f64, f64)) -> Option<(f64, f64)> {
+        let x = base.0 + path_number(&mut self.numbers)?;
+        let y = base.1 + path_number(&mut self.numbers)?;
+        Some((x, y))
+    }
+
+    fn push_line(&mut self) {
+        let (x, y) = (self.x, self.y);
+        self.segments.push(m::PathSegment::Line { x, y });
+    }
+
+    /// The first control point of a smooth curve. Only a curve of the same kind is reflected.
+    fn reflected_control(&self, cubic: bool) -> (f64, f64) {
+        match self.last_control {
+            Some((x, y, was_cubic)) if was_cubic == cubic => (2.0 * self.x - x, 2.0 * self.y - y),
+            Some(_) | None => (self.x, self.y),
+        }
+    }
+
+    fn read_arc(&mut self, base: (f64, f64)) -> Option<()> {
+        let rx = path_number(&mut self.numbers)?.abs();
+        let ry = path_number(&mut self.numbers)?.abs();
+        let rotation = path_number(&mut self.numbers)?;
+        let large_arc = path_flag(&mut self.numbers)?;
+        let sweep = path_flag(&mut self.numbers)?;
+        let (x, y) = self.point(base)?;
+        // SVG 2 §9.5.1: an arc to its own start point is omitted, and one with a
+        // zero radius is a straight line.
+        if (x, y) != (self.x, self.y) {
+            self.segments.push(if rx == 0.0 || ry == 0.0 {
+                m::PathSegment::Line { x, y }
+            } else {
+                m::PathSegment::Arc {
+                    rx,
+                    ry,
+                    rotation,
+                    large_arc,
+                    sweep,
+                    x,
+                    y,
+                }
+            });
+        }
+        (self.x, self.y) = (x, y);
+        Some(())
+    }
 }
 
 /// One path number and the separator after it: whitespace with at most one comma.

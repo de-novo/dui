@@ -111,159 +111,182 @@ pub fn parse_android_manifest(
     manifest_path: &str,
     fallback_package: Option<&str>,
 ) -> AndroidManifestParseResult {
-    let fallback = fallback_package.filter(|p| is_static_android_package(p));
-    let mut manifest_package: Option<String> = None;
-    let mut activities = Vec::new();
-    let mut limitations = Vec::new();
-    let mut current_activity: Option<usize> = None;
-    let mut in_intent_filter = false;
-    let mut has_main_action = false;
-    let mut has_launcher_category = false;
-
+    let mut reader = ManifestReader {
+        path: manifest_path,
+        fallback: fallback_package.filter(|p| is_static_android_package(p)),
+        package: None,
+        activities: Vec::new(),
+        limitations: Vec::new(),
+        activity: None,
+        filter: None,
+    };
     let mut pos = 0;
-    while let Some(rel_lt) = xml[pos..].find('<') {
-        let lt = pos + rel_lt;
+    while let Some(tag) = next_xml_tag(xml, &mut pos) {
+        reader.read(xml, &tag);
+    }
+    AndroidManifestParseResult {
+        package: reader
+            .package
+            .or_else(|| reader.fallback.map(str::to_owned)),
+        activities: reader.activities,
+        limitations: reader.limitations,
+    }
+}
+
+/// A start or end tag. The name of an end tag starts with its slash.
+struct XmlTag<'a> {
+    at: usize,
+    name: &'a str,
+    attributes: &'a str,
+    self_closing: bool,
+}
+
+/// The next tag from `pos`, past comments, CDATA sections and declarations.
+fn next_xml_tag<'a>(xml: &'a str, pos: &mut usize) -> Option<XmlTag<'a>> {
+    loop {
+        let lt = *pos + xml[*pos..].find('<')?;
         if xml[lt..].starts_with("<!--") {
-            let Some(end) = xml[lt + 4..].find("-->") else {
-                break;
-            };
-            pos = lt + 4 + end + 3;
+            *pos = lt + 4 + xml[lt + 4..].find("-->")? + 3;
             continue;
         }
         if xml[lt..].starts_with("<![CDATA[") {
-            let Some(end) = xml[lt + 9..].find("]]>") else {
-                break;
-            };
-            pos = lt + 9 + end + 3;
+            *pos = lt + 9 + xml[lt + 9..].find("]]>")? + 3;
             continue;
         }
-        let Some(gt) = find_xml_tag_end(xml, lt + 1) else {
-            break;
-        };
+        let gt = find_xml_tag_end(xml, lt + 1)?;
         let token = xml[lt + 1..gt].trim();
-        pos = gt + 1;
-
+        *pos = gt + 1;
         if token.is_empty() || token.starts_with('?') || token.starts_with('!') {
             continue;
         }
-        let tag_end = if let Some(stripped) = token.strip_prefix('/') {
-            stripped
-                .find(|c: char| c.is_ascii_whitespace() || c == '/')
-                .map_or(token.len(), |i| i + 1)
-        } else {
-            token
-                .find(|c: char| c.is_ascii_whitespace() || c == '/')
-                .unwrap_or(token.len())
-        };
-        let tag = &token[..tag_end];
-        let rest = &token[tag_end..];
-        let self_closing = rest.trim_end().ends_with('/');
-        let attr_str = rest.trim_end().trim_end_matches('/');
+        let slash = usize::from(token.starts_with('/'));
+        let name_end = token[slash..]
+            .find(|c: char| c.is_ascii_whitespace() || c == '/')
+            .map_or(token.len(), |i| i + slash);
+        let rest = token[name_end..].trim_end();
+        return Some(XmlTag {
+            at: lt,
+            name: &token[..name_end],
+            attributes: rest.trim_end_matches('/'),
+            self_closing: rest.ends_with('/'),
+        });
+    }
+}
 
-        match tag {
+/// What an open intent filter has named so far.
+#[derive(Default)]
+struct IntentFilter {
+    main_action: bool,
+    launcher_category: bool,
+}
+
+struct ManifestReader<'a> {
+    path: &'a str,
+    fallback: Option<&'a str>,
+    package: Option<String>,
+    activities: Vec<AndroidManifestActivity>,
+    limitations: Vec<String>,
+    /// The open activity, when it is one a launcher can start.
+    activity: Option<usize>,
+    filter: Option<IntentFilter>,
+}
+
+impl ManifestReader<'_> {
+    fn read(&mut self, xml: &str, tag: &XmlTag<'_>) {
+        match tag.name {
             "manifest" => {
-                let attrs = parse_xml_attributes(attr_str);
-                if let Some(pkg) = attrs
+                let attrs = parse_xml_attributes(tag.attributes);
+                if let Some(package) = attrs
                     .get("package")
                     .map(|v| v.trim())
                     .filter(|p| is_static_android_package(p))
                 {
-                    manifest_package = Some(pkg.to_owned());
+                    self.package = Some(package.to_owned());
                 }
             }
             "activity" => {
-                let line = 1 + xml[..lt].bytes().filter(|&b| b == b'\n').count() as u32;
-                let attrs = parse_xml_attributes(attr_str);
-                in_intent_filter = false;
-                has_main_action = false;
-                has_launcher_category = false;
-                let name = attrs
-                    .get("android:name")
-                    .map(|v| v.trim())
-                    .unwrap_or_default();
-                if attrs.get("android:enabled").map(String::as_str) == Some("false") {
-                    let label = if name.is_empty() { "<unnamed>" } else { name };
-                    limitations.push(format!(
-                        "{manifest_path}:{line}: activity `{label}` is disabled (android:enabled=\"false\")"
-                    ));
-                    current_activity = None;
-                    continue;
-                }
-                if !is_static_android_identifier(name) {
-                    limitations.push(format!(
-                        "{manifest_path}:{line}: activity declaration has missing or dynamic android:name"
-                    ));
-                    current_activity = None;
-                    continue;
-                }
-                let effective_pkg = manifest_package.as_deref().or(fallback);
-                let (component, class_name) = resolve_android_component(effective_pkg, name);
-                let exported = attrs
-                    .get("android:exported")
-                    .and_then(|v| match v.as_str() {
-                        "true" => Some(true),
-                        "false" => Some(false),
-                        _ => None,
-                    });
-                activities.push(AndroidManifestActivity {
-                    name: name.to_owned(),
-                    component,
-                    class_name,
-                    source: manifest_path.to_owned(),
-                    line,
-                    exported,
-                    launcher: false,
-                });
-                current_activity = (!self_closing).then_some(activities.len() - 1);
+                self.filter = None;
+                let line = 1 + xml[..tag.at].bytes().filter(|&b| b == b'\n').count() as u32;
+                let added = self.add_activity(tag, line);
+                self.activity = added.filter(|_| !tag.self_closing);
             }
             "/activity" => {
-                current_activity = None;
-                in_intent_filter = false;
-                has_main_action = false;
-                has_launcher_category = false;
+                self.activity = None;
+                self.filter = None;
             }
-            "intent-filter" if current_activity.is_some() && !self_closing => {
-                in_intent_filter = true;
-                has_main_action = false;
-                has_launcher_category = false;
+            "intent-filter" if self.activity.is_some() && !tag.self_closing => {
+                self.filter = Some(IntentFilter::default());
             }
             "/intent-filter" => {
-                if in_intent_filter
-                    && has_main_action
-                    && has_launcher_category
-                    && let Some(idx) = current_activity
+                if let Some(filter) = self.filter.take()
+                    && filter.main_action
+                    && filter.launcher_category
+                    && let Some(index) = self.activity
                 {
-                    activities[idx].launcher = true;
-                }
-                in_intent_filter = false;
-                has_main_action = false;
-                has_launcher_category = false;
-            }
-            "action" if in_intent_filter => {
-                let attrs = parse_xml_attributes(attr_str);
-                if attrs.get("android:name").map(String::as_str)
-                    == Some("android.intent.action.MAIN")
-                {
-                    has_main_action = true;
+                    self.activities[index].launcher = true;
                 }
             }
-            "category" if in_intent_filter => {
-                let attrs = parse_xml_attributes(attr_str);
-                if attrs.get("android:name").map(String::as_str)
-                    == Some("android.intent.category.LAUNCHER")
-                {
-                    has_launcher_category = true;
+            "action" => {
+                if let Some(filter) = &mut self.filter {
+                    filter.main_action |= names(tag, "android.intent.action.MAIN");
+                }
+            }
+            "category" => {
+                if let Some(filter) = &mut self.filter {
+                    filter.launcher_category |= names(tag, "android.intent.category.LAUNCHER");
                 }
             }
             _ => {}
         }
     }
 
-    AndroidManifestParseResult {
-        package: manifest_package.or_else(|| fallback.map(str::to_owned)),
-        activities,
-        limitations,
+    /// The index of the activity, or `None` with the reason among the limitations.
+    fn add_activity(&mut self, tag: &XmlTag<'_>, line: u32) -> Option<usize> {
+        let attrs = parse_xml_attributes(tag.attributes);
+        let manifest_path = self.path;
+        let name = attrs
+            .get("android:name")
+            .map(|v| v.trim())
+            .unwrap_or_default();
+        if attrs.get("android:enabled").map(String::as_str) == Some("false") {
+            let label = if name.is_empty() { "<unnamed>" } else { name };
+            self.limitations.push(format!(
+                "{manifest_path}:{line}: activity `{label}` is disabled (android:enabled=\"false\")"
+            ));
+            return None;
+        }
+        if !is_static_android_identifier(name) {
+            self.limitations.push(format!(
+                "{manifest_path}:{line}: activity declaration has missing or dynamic android:name"
+            ));
+            return None;
+        }
+        let package = self.package.as_deref().or(self.fallback);
+        let (component, class_name) = resolve_android_component(package, name);
+        let exported = attrs
+            .get("android:exported")
+            .and_then(|v| match v.as_str() {
+                "true" => Some(true),
+                "false" => Some(false),
+                _ => None,
+            });
+        self.activities.push(AndroidManifestActivity {
+            name: name.to_owned(),
+            component,
+            class_name,
+            source: manifest_path.to_owned(),
+            line,
+            exported,
+            launcher: false,
+        });
+        Some(self.activities.len() - 1)
     }
+}
+
+fn names(tag: &XmlTag<'_>, value: &str) -> bool {
+    parse_xml_attributes(tag.attributes)
+        .get("android:name")
+        .is_some_and(|name| name == value)
 }
 
 fn strip_gradle_comments(gradle: &str) -> String {
@@ -590,96 +613,91 @@ pub fn parse_uiautomator_xml(xml: &str) -> Vec<RenderNodeSnapshot> {
         let attr_str = rest.trim_end().trim_end_matches('/');
         let raw_attrs = parse_xml_attributes(attr_str);
 
-        let rect = raw_attrs
-            .get("bounds")
-            .and_then(|b| parse_android_bounds(b))
-            .unwrap_or(RenderRect {
-                x: 0,
-                y: 0,
-                width: 0,
-                height: 0,
-            });
-        let class_name = raw_attrs
-            .get("class")
-            .map(String::as_str)
-            .unwrap_or("android.view.View");
-        let (tag, base_role) = normalize_android_class(class_name);
-        let text = raw_attrs
-            .get("text")
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| {
-                raw_attrs
-                    .get("content-desc")
-                    .filter(|s| !s.trim().is_empty())
-            })
-            .cloned()
-            .unwrap_or_default();
-        let resource_id = raw_attrs
-            .get("resource-id")
-            .filter(|s| !s.is_empty())
-            .cloned();
-        let clickable = raw_attrs.get("clickable").map(String::as_str) == Some("true");
-        let checkable = raw_attrs.get("checkable").map(String::as_str) == Some("true");
-        let meaningful =
-            !text.is_empty() || resource_id.is_some() || clickable || checkable || tag != "view";
-
-        let emitted_id = if meaningful && rect.width > 0 && rect.height > 0 {
-            let key_base = resource_id
-                .as_deref()
-                .and_then(|r| r.rsplit('/').next())
-                .filter(|s| !s.is_empty())
-                .unwrap_or(tag)
-                .to_owned();
-            let count = id_counts.entry(key_base.clone()).or_insert(0);
-            let id = format!("{key_base}#{count}");
-            *count += 1;
-
-            let parent_id = parent_stack.iter().rev().find_map(|entry| entry.clone());
-            let role = base_role
-                .map(str::to_owned)
-                .or_else(|| clickable.then(|| "button".to_owned()));
-
-            let mut attributes = BTreeMap::new();
-            attributes.insert("class".into(), class_name.to_owned());
-            if let Some(rid) = resource_id {
-                attributes.insert("resourceId".into(), rid);
-            }
-            for (xml_key, attr_key) in [
-                ("package", "package"),
-                ("content-desc", "contentDesc"),
-                ("clickable", "clickable"),
-                ("enabled", "enabled"),
-                ("checkable", "checkable"),
-                ("checked", "checked"),
-                ("focused", "focused"),
-                ("selected", "selected"),
-            ] {
-                if let Some(val) = raw_attrs.get(xml_key).filter(|v| !v.is_empty()) {
-                    attributes.insert(attr_key.into(), val.clone());
-                }
-            }
-
-            nodes.push(RenderNodeSnapshot {
-                id: id.clone(),
-                tag: tag.into(),
-                role,
-                text,
-                rect,
-                style: BTreeMap::new(),
-                parent_id,
-                box_model: None,
-                attributes,
-            });
-            Some(id)
-        } else {
-            None
-        };
+        let parent_id = parent_stack.iter().rev().find_map(|entry| entry.clone());
+        let node = uiautomator_node(&raw_attrs, parent_id, &mut id_counts);
+        let emitted_id = node.as_ref().map(|node| node.id.clone());
+        nodes.extend(node);
 
         if !self_closing {
             parent_stack.push(emitted_id);
         }
     }
     nodes
+}
+
+/// A node with something to see on the screen.
+fn uiautomator_node(
+    raw_attrs: &BTreeMap<String, String>,
+    parent_id: Option<String>,
+    id_counts: &mut BTreeMap<String, usize>,
+) -> Option<RenderNodeSnapshot> {
+    let rect = raw_attrs
+        .get("bounds")
+        .and_then(|b| parse_android_bounds(b))?;
+    let class_name = raw_attrs
+        .get("class")
+        .map(String::as_str)
+        .unwrap_or("android.view.View");
+    let (tag, base_role) = normalize_android_class(class_name);
+    let filled = |name: &str| raw_attrs.get(name).filter(|s| !s.trim().is_empty());
+    let text = filled("text")
+        .or_else(|| filled("content-desc"))
+        .cloned()
+        .unwrap_or_default();
+    let resource_id = raw_attrs
+        .get("resource-id")
+        .filter(|s| !s.is_empty())
+        .cloned();
+    let clickable = raw_attrs.get("clickable").map(String::as_str) == Some("true");
+    let checkable = raw_attrs.get("checkable").map(String::as_str) == Some("true");
+    let meaningful =
+        !text.is_empty() || resource_id.is_some() || clickable || checkable || tag != "view";
+    if !meaningful || rect.width <= 0 || rect.height <= 0 {
+        return None;
+    }
+
+    let key_base = resource_id
+        .as_deref()
+        .and_then(|r| r.rsplit('/').next())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(tag);
+    let count = id_counts.entry(key_base.to_owned()).or_insert(0);
+    let id = format!("{key_base}#{count}");
+    *count += 1;
+
+    let role = base_role
+        .map(str::to_owned)
+        .or_else(|| clickable.then(|| "button".to_owned()));
+    let mut attributes = BTreeMap::new();
+    attributes.insert("class".into(), class_name.to_owned());
+    for (xml_key, attr_key) in [
+        ("package", "package"),
+        ("content-desc", "contentDesc"),
+        ("clickable", "clickable"),
+        ("enabled", "enabled"),
+        ("checkable", "checkable"),
+        ("checked", "checked"),
+        ("focused", "focused"),
+        ("selected", "selected"),
+    ] {
+        if let Some(val) = raw_attrs.get(xml_key).filter(|v| !v.is_empty()) {
+            attributes.insert(attr_key.into(), val.clone());
+        }
+    }
+    if let Some(resource_id) = resource_id {
+        attributes.insert("resourceId".into(), resource_id);
+    }
+    Some(RenderNodeSnapshot {
+        id,
+        tag: tag.into(),
+        role,
+        text,
+        rect,
+        style: BTreeMap::new(),
+        parent_id,
+        box_model: None,
+        attributes,
+    })
 }
 
 #[cfg(test)]

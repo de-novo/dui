@@ -1,5 +1,6 @@
 // What a control paints around and on its shape: the shadows its layers cast, and the color of
 // its words.
+import { edgeLight } from "../glass-edge.mjs";
 import { over } from "../look-facts.mjs";
 import { shadowOf } from "../soft-shadow.mjs";
 
@@ -7,11 +8,14 @@ const hexByte = (value) => Math.round(value * 255).toString(16).padStart(2, "0")
 const SCHEMES = ["light", "dark"];
 const ORDER = ["Far", "Near"];
 
+/// The shadows of the layers of one case, light and dark.
+export const shadowsOf = (facts, id) => SCHEMES.map((scheme) => facts.case(id).scenes[scheme].shadows ?? []);
+
 /// The shadows that the layers of a control cast in its picture `id`, as a `boxShadow`. Core
 /// Animation blurs by the deviation of its curve and CSS by twice that. A shadow that only
 /// one scheme has is clear in the other.
-export function layerShadows(facts, token, id) {
-  const [light, dark] = SCHEMES.map((scheme) => facts.case(id).scenes[scheme].shadows ?? []);
+export function layerShadows(facts, token, id, seen = shadowsOf(facts, id)) {
+  const [light, dark] = seen;
   const shown = light.length ? light : dark;
   if (!shown.length || shown.length > ORDER.length) throw new Error(`${id} casts ${shown.length} shadows`);
   const color = (one) => (one ? `${one.color}${hexByte(one.alpha)}` : "#00000000");
@@ -39,7 +43,21 @@ export const windowLights = (facts, { glyph, side, token, from }) =>
     glyph,
   }));
 
-/// The light along an edge of glass: two rings, each half a point wide.
+/// The light along the edge of a piece of glass, from the probes of its fill and its edge. In an
+/// inactive window most glass loses it; a menu keeps it, and the tab of a window has less.
+export function glassEdge(facts, token, id, fill, edge) {
+  const read = (name, suffix) =>
+    Object.fromEntries(SCHEMES.map((scheme) => [scheme, facts.probe(id, name, scheme + suffix)]).map(([scheme, value]) => [scheme, value.color ?? value]));
+  const name = `${token}Light`;
+  const [seen, under] = [edge, fill].map((probe) => read(probe, "-inactive"));
+  if (SCHEMES.some((scheme) => !near(seen[scheme], under[scheme]))) {
+    edgeLight(facts, `${name}Inactive`, seen, under);
+    facts.inactive[name] = `${name}Inactive`;
+  }
+  return edgeLight(facts, name, read(edge, ""), read(fill, ""));
+}
+
+/// The light along an edge that is as bright all round: two rings, each half a point wide.
 export const rings = (outer, inner) => `inset 0px 0px 0px 0.5px ${outer}, inset 0px 0px 0px 1px ${inner}`;
 
 /// The shadow of a wide sheet of glass, from how dark the `shadow…` probes above and below

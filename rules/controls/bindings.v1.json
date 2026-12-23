@@ -115,6 +115,7 @@
           "kind": "toolbar",
           "look": "android-material",
           "variant": "bottom",
+          "arguments": {"fabAlignmentMode": {"numberWhen": ["button-end", "end"]}},
           "styles": {"BottomAppBar.Legacy": {"variant": "bottom-legacy"}}
         },
         "com.google.android.material.bottomnavigation.BottomNavigationView": {"kind": "tab-bar", "look": "android-material"},
@@ -397,6 +398,7 @@
         "bottomappbar.BottomAppBar": {
           "kind": "toolbar",
           "variant": "bottom",
+          "arguments": {"fabAlignmentMode": {"numberWhen": ["button-end", "end"]}},
           "styles": {
             "BottomAppBar.Colored": {"variant": "bottom-primary"},
             "BottomAppBar.PrimarySurface": {"variant": "bottom-primary-surface"}
@@ -1356,7 +1358,16 @@
         },
         "widgets.CheckedModeBanner": {"kind": "corner-ribbon"},
         "widgets.ErrorWidget": {"kind": "error-box"},
-        "widgets.FlutterLogo": {"kind": "brand-logo"},
+        "widgets.FlutterLogo": {
+          "kind": "brand-logo",
+          "arguments": {
+            "size": {"number": "size"},
+            "style": {"variant": {"markOnly": "mark", "horizontal": "horizontal", "stacked": "stacked"}},
+            "picture": {"slot": "mark"},
+            "duration": null,
+            "curve": null
+          }
+        },
         "widgets.GridPaper": {"kind": "grid-paper"},
         "widgets.ListWheelScrollView": {"kind": "picker-wheel"},
         "widgets.Placeholder": {"kind": "placeholder-box"},
@@ -2262,6 +2273,7 @@
         "SwiftUI.Sheet": {"kind": "bottom-sheet"},
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
+          "numbers": {"equal-digits": 1},
           "arguments": {"datePickerStyle": {"kindWhen": {"graphical": "calendar"}, "variant": {"field": "field", "compact": "compact"}}}
         },
         "SwiftUI.NavigationStack": {"kind": "navigation-bar"},

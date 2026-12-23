@@ -1714,7 +1714,7 @@ function referenceHtmlNode(
   for (const property of new Set((node.style ?? []).map((entry) => entry.property))) {
     const appendHtml = cellRow(property)?.appendHtml;
     const own = values[property];
-    if (appendHtml && own) children.push(appendHtml(own, view));
+    if (appendHtml && own) children.push(appendHtml(own, view, values));
   }
   const style = css.length ? ` style="${attrEscape(css.join("; "))}"` : "";
   const markup = referenceAttributes(node, attributes);
