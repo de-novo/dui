@@ -14261,10 +14261,7 @@
                 "text": "{opacity}%",
                 "style": {
                   "letterSpacing": 0,
-                  "lineHeight": {
-                    "kind": "number",
-                    "value": 1.205882
-                  },
+                  "lineHeight": "normal",
                   "position": "absolute",
                   "right": 16,
                   "top": 38.67,
@@ -15163,13 +15160,23 @@
                 "name": "words",
                 "style": {
                   "position": "absolute",
-                  "left": 104,
+                  "left": 103.33,
                   "right": 24.33,
-                  "top": 24.93,
+                  "top": 24.659999999999997,
                   "height": 64,
                   "direction": "column",
                   "justifyContent": "center"
                 },
+                "when": [
+                  {
+                    "if": [
+                      "slot:title"
+                    ],
+                    "style": {
+                      "paddingBottom": 2
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "title",
@@ -16129,7 +16136,7 @@
                       "shrink": 0,
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "paddingX": 16.67
+                      "paddingX": 15.67
                     },
                     "slot": "item"
                   }
@@ -16917,7 +16924,7 @@
                           "position": "absolute",
                           "left": 3.84,
                           "width": 90.26,
-                          "top": 37.13,
+                          "top": 37.800000000000004,
                           "justifyContent": "center"
                         }
                       }
@@ -16954,7 +16961,7 @@
                           "position": "absolute",
                           "left": 86.42,
                           "width": 90.26,
-                          "top": 37.13,
+                          "top": 37.800000000000004,
                           "justifyContent": "center"
                         }
                       }
@@ -16991,7 +16998,7 @@
                           "position": "absolute",
                           "left": 169,
                           "width": 90.26,
-                          "top": 37.13,
+                          "top": 37.800000000000004,
                           "justifyContent": "center"
                         }
                       }

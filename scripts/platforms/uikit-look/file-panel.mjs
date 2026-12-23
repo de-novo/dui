@@ -97,7 +97,7 @@ export function filePanel(facts) {
           parts: [
             title({ slot: "title" }, large, "slot:title"),
             title({ text: "Recents" }, large, "!slot:title"),
-            { ...capsule(facts, "leading", "left", 0, [{ name: "tool", repeat: "slot:leading", style: { ...words({ fontWeight: 500 }), height: "fill", shrink: 0, alignItems: "center", justifyContent: "center", paddingX: 16.67 }, slot: "item" }]), only: ["slot:leading"] },
+            { ...capsule(facts, "leading", "left", 0, [{ name: "tool", repeat: "slot:leading", style: { ...words({ fontWeight: 500 }), height: "fill", shrink: 0, alignItems: "center", justifyContent: "center", paddingX: 15.67 }, slot: "item" }]), only: ["slot:leading"] },
             tools(facts, 0, BROWSER, "plus", plus),
             field(facts, 107, BROWSER, color("browserField", BROWSER, "field")),
             ...filesPage(facts, { id: BROWSER, prefix: "browser", at: { top: 392.33 } }),
