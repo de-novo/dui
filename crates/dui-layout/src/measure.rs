@@ -1,7 +1,7 @@
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 
-fn is_zero(value: &f64) -> bool {
+pub(crate) fn is_zero(value: &f64) -> bool {
     *value == 0.0
 }
 
@@ -58,7 +58,8 @@ pub struct TextFont {
     pub palette: Option<String>,
 }
 
-/// What `glyphScaleX`, `glyphSkewX` and `fixedGlyphAdvance` do to every glyph.
+/// What `glyphScaleX`, `glyphSkewX`, `fixedGlyphAdvance`, `glyphPlacement` and `fontLeading` do
+/// to the glyphs and their lines.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlyphShape {
@@ -72,6 +73,13 @@ pub struct GlyphShape {
     /// the font does not have. The metrics of the line stay those of the font size.
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub size: f64,
+    /// Glyphs stand on whole device pixels and advance by them (`glyphPlacement: pixel`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole_pixels: bool,
+    /// The lines are as high as the ascent and the descent of their fonts, without the line gap
+    /// (`fontLeading: none`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub without_line_gap: bool,
 }
 
 fn one() -> f64 {
@@ -89,6 +97,8 @@ impl Default for GlyphShape {
             skew_x: 0.0,
             fixed_advance: None,
             size: 1.0,
+            whole_pixels: false,
+            without_line_gap: false,
         }
     }
 }

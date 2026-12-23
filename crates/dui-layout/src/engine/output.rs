@@ -113,6 +113,11 @@ pub struct InlineBoxFragment {
     /// The same for the bottom.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cut_bottom: bool,
+    /// How far the line box reaches above and below this part.
+    #[serde(default, skip_serializing_if = "crate::measure::is_zero")]
+    pub line_above: f64,
+    #[serde(default, skip_serializing_if = "crate::measure::is_zero")]
+    pub line_below: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

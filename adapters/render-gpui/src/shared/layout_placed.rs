@@ -132,6 +132,15 @@ pub(super) const PROPERTIES: &[&str] = &[
     "rubyOverhang",
     "fontExtentPadding",
     "textWidthBasis",
+    // dui-layout moves letters together before it cuts a line, tries only the sizes a style
+    // names, divides lines around an area and counts the ink of their ends.
+    "truncationTighteningLimit",
+    "textFitStep",
+    "textFitSizes",
+    "textExclusion",
+    "textWidthMeasure",
+    // dui-layout rounds the advances and the painter puts the glyphs on device pixels.
+    "glyphPlacement",
     "truncationTightening",
     "leadingDistribution",
     "lineSpacing",

@@ -18886,6 +18886,13 @@
      "kind": "keyword",
      "value": "merged"
     }
+   ],
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
    ]
   ],
   "unresolved": 0
@@ -18985,13 +18992,6 @@
   "input": "Compose/androidx.compose.ui.text.ParagraphStyle.textMotion",
   "value": "Static",
   "style": [
-   [
-    "glyphHinting",
-    {
-     "kind": "keyword",
-     "value": "full"
-    }
-   ],
    [
     "glyphPlacement",
     {
@@ -19951,13 +19951,6 @@
   "input": "Compose/androidx.compose.ui.text.TextStyle.textMotion",
   "value": "Static",
   "style": [
-   [
-    "glyphHinting",
-    {
-     "kind": "keyword",
-     "value": "full"
-    }
-   ],
    [
     "glyphPlacement",
     {
