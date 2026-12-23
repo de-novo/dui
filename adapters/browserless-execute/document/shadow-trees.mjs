@@ -215,6 +215,58 @@ function collectShadowSlots(root, host, pathByNode) {
   if (error) return error;
   return { slots };
 }
+// The first evidence bound this tree exceeds, in words, or null.
+function exceededShadowBound(host, inspection) {
+  if (inspection.truncated) {
+    return `shadow tree exceeds the ${MAX_SHADOW_NODES_PER_ROOT}-node or ${MAX_SHADOW_TEXT_CHARS}-character text evidence bound`;
+  }
+  if (inspection.nodes > shadowNodeBudget) {
+    return `shadow tree exceeds the ${MAX_SHADOW_NODES_PER_DOCUMENT}-node document evidence budget`;
+  }
+  if (slottableLightChildren(host).length > MAX_SHADOW_LIGHT_CHILDREN) {
+    return `shadow host exceeds the ${MAX_SHADOW_LIGHT_CHILDREN}-light-child evidence bound`;
+  }
+  return null;
+}
+function serializeShadowChildren(root, insertedByTimer, exactTimeState, pathByNode) {
+  const ordinals = new Map();
+  return [...root.childNodes].map((child, childIndex) => {
+    let path = '';
+    if (child.nodeType === 1) {
+      const tag = child.localName;
+      const index = (ordinals.get(tag) ?? 0) + 1;
+      ordinals.set(tag, index);
+      path = `/${tag}[${index}]`;
+    }
+    const serialized = serializeShadowNode(child, insertedByTimer, exactTimeState, path, pathByNode);
+    if (serialized) serialized.childIndex = childIndex;
+    return serialized;
+  }).filter(Boolean);
+}
+// A tree with one unstyled node can be an empty live region or a plain default slot.
+function simplifyShadowProjection(boundary, host, root) {
+  const first = shadowFirst.call(root);
+  if (boundary.nodes === 1 && boundary.adoptedSheets === 0 && boundary.nestedHosts === 0 && boundary.styleOwners === 0) {
+    if (!boundary.slots) {
+      const region = emptyLiveRegion(host, first);
+      if (region) {
+        boundary.projection = 'empty-live-region';
+        boundary.region = region;
+      }
+    } else if (!shadowAttrs.call(first).length) {
+      const assigned = slotAssignment.call(first);
+      boundary.assigned = assigned.length;
+      const slottables = slottableLightChildren(host);
+      if (assigned.length === slottables.length) {
+        let identical = true;
+        for (const [index, child] of slottables.entries()) {
+          if (child !== assigned[index]) identical = false;
+        }
+        if (identical) boundary.projection = 'default-slot';
+      }
+    }
+  }
+}
 export function shadowBoundary(host, insertedByTimer = false, exactTimeState = false) {
   const impl = idlUtils.implForWrapper(host)?._shadowRoot;
   if (!impl) return undefined;
@@ -258,31 +310,12 @@ export function shadowBoundary(host, insertedByTimer = false, exactTimeState = f
     adoptedSheets: adopted.length,
     lightChildCount: slottableLightChildren(host).length,
   };
-  if (inspection.truncated) {
-    return shadowOmission(boundary, 'truncated', `shadow tree exceeds the ${MAX_SHADOW_NODES_PER_ROOT}-node or ${MAX_SHADOW_TEXT_CHARS}-character text evidence bound`);
-  }
-  if (inspection.nodes > shadowNodeBudget) {
-    return shadowOmission(boundary, 'truncated', `shadow tree exceeds the ${MAX_SHADOW_NODES_PER_DOCUMENT}-node document evidence budget`);
-  }
-  if (slottableLightChildren(host).length > MAX_SHADOW_LIGHT_CHILDREN) {
-    return shadowOmission(boundary, 'truncated', `shadow host exceeds the ${MAX_SHADOW_LIGHT_CHILDREN}-light-child evidence bound`);
-  }
+  const exceeded = exceededShadowBound(host, inspection);
+  if (exceeded) return shadowOmission(boundary, 'truncated', exceeded);
 
   shadowNodeBudget -= inspection.nodes;
   const pathByNode = new Map();
-  const ordinals = new Map();
-  const children = [...root.childNodes].map((child, childIndex) => {
-    let path = '';
-    if (child.nodeType === 1) {
-      const tag = child.localName;
-      const index = (ordinals.get(tag) ?? 0) + 1;
-      ordinals.set(tag, index);
-      path = `/${tag}[${index}]`;
-    }
-    const serialized = serializeShadowNode(child, insertedByTimer, exactTimeState, path, pathByNode);
-    if (serialized) serialized.childIndex = childIndex;
-    return serialized;
-  }).filter(Boolean);
+  const children = serializeShadowChildren(root, insertedByTimer, exactTimeState, pathByNode);
   const slotsEvidence = collectShadowSlots(root, host, pathByNode);
   if (slotsEvidence.error) {
     return shadowOmission(boundary, 'unsupported', slotsEvidence.error);
@@ -295,28 +328,7 @@ export function shadowBoundary(host, insertedByTimer = false, exactTimeState = f
   boundary.slotAssignments = slotsEvidence.slots;
   boundary.styleSheets = sheetsEvidence.sheets;
   boundary.projection = 'represented';
-
-  const first = shadowFirst.call(root);
-  if (boundary.nodes === 1 && boundary.adoptedSheets === 0 && boundary.nestedHosts === 0 && boundary.styleOwners === 0) {
-    if (!boundary.slots) {
-      const region = emptyLiveRegion(host, first);
-      if (region) {
-        boundary.projection = 'empty-live-region';
-        boundary.region = region;
-      }
-    } else if (!shadowAttrs.call(first).length) {
-      const assigned = slotAssignment.call(first);
-      boundary.assigned = assigned.length;
-      const slottables = slottableLightChildren(host);
-      if (assigned.length === slottables.length) {
-        let identical = true;
-        for (const [index, child] of slottables.entries()) {
-          if (child !== assigned[index]) identical = false;
-        }
-        if (identical) boundary.projection = 'default-slot';
-      }
-    }
-  }
+  simplifyShadowProjection(boundary, host, root);
   return boundary;
 }
 
