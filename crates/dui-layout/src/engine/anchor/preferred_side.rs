@@ -10,7 +10,9 @@
 //! margin on the side toward the anchor. A `placementArea` or `placementFallbacks` of the
 //! box wins over the side.
 
-use super::{P, keyword, sm};
+use super::P;
+use crate::engine::style_values::keyword;
+use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
 /// The model `placementArea` and `placementFallbacks` of a preferred side.

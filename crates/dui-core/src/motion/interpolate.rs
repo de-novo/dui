@@ -15,8 +15,8 @@ use crate::source_model::animation::{
     AnimationComposition, AnimationTrack, ColorBlend, ImageBlend,
 };
 use crate::source_model::{
-    FillColorSpace, FillInterpolation, FractionTrack, GridTrack, MinMaxTrack, SimpleValue,
-    StyleProperty as P, StyleValue as V,
+    FillColorSpace, FillInterpolation, FractionTrack, GridTrack, LengthSum, MinMaxTrack,
+    SimpleValue, StyleProperty as P, StyleValue as V,
 };
 pub use length::mix;
 
@@ -155,13 +155,10 @@ fn between(property: P, from: &V, to: &V, p: f64, rules: Rules) -> Blend<V> {
         (V::ClipShape { clips: a }, V::ClipShape { clips: b }) => {
             shape::blend(a, b, p).map(|clips| V::ClipShape { clips })
         }
-        (V::Position { x, y }, V::Position { x: to_x, y: to_y }) => {
-            let axes = paint::axis(x, to_x, p).zip(paint::axis(y, to_y, p));
-            axes.map_or(
-                Blend::Unsupported("a position blends lengths of two units"),
-                |(x, y)| Blend::Value(V::Position { x, y }),
-            )
-        }
+        (V::Position { x, y }, V::Position { x: to_x, y: to_y }) => Blend::Value(V::Position {
+            x: paint::axis(x, to_x, p),
+            y: paint::axis(y, to_y, p),
+        }),
         (V::Unresolved { .. }, _) | (_, V::Unresolved { .. }) => {
             Blend::Unsupported("one of the values is not resolved")
         }
@@ -226,26 +223,16 @@ fn modern(a: &Option<String>, b: &Option<String>) -> Option<ColorBlend> {
 }
 
 /// SVG 2 §13.5.6: lists of different length repeat until they fit each other.
-fn dashes(
-    a: &[crate::source_model::Length],
-    b: &[crate::source_model::Length],
-    p: f64,
-) -> Blend<V> {
+fn dashes(a: &[LengthSum], b: &[LengthSum], p: f64) -> Blend<V> {
     if a.is_empty() || b.is_empty() {
         return Blend::Discrete;
     }
     let common = (a.len().max(b.len())..=a.len() * b.len())
         .find(|count| count % a.len() == 0 && count % b.len() == 0)
         .unwrap_or(a.len());
-    let blended: Option<Vec<_>> = (a.iter().cycle())
-        .zip(b.iter().cycle())
-        .take(common)
-        .map(|(a, b)| length::blend(a, b, p))
-        .collect();
-    blended.map_or(
-        Blend::Unsupported("a dash pattern blends lengths of two units"),
-        |dashes| Blend::Value(V::DashPattern { dashes }),
-    )
+    let pairs = a.iter().cycle().zip(b.iter().cycle()).take(common);
+    let dashes = pairs.map(|(a, b)| length::sum_from_zero(a, b, p)).collect();
+    Blend::Value(V::DashPattern { dashes })
 }
 
 /// CSS Grid 2 §7.2.5: tracks blend one by one; keywords have nothing between them.
@@ -255,7 +242,7 @@ fn track(a: &GridTrack, b: &GridTrack, p: f64) -> Option<GridTrack> {
     }
     match (a, b) {
         (GridTrack::Length(a), GridTrack::Length(b)) => {
-            length::blend(a, b, p).map(GridTrack::Length)
+            Some(GridTrack::Length(length::sum_from_zero(a, b, p)))
         }
         (GridTrack::Fraction(a), GridTrack::Fraction(b)) => {
             Some(GridTrack::Fraction(FractionTrack {

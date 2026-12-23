@@ -1,6 +1,6 @@
 //! Blending lengths, also of different units.
 
-use crate::source_model::{Length, LengthExpressionNode as Node, LengthUnit, StyleValue};
+use crate::source_model::{Length, LengthExpressionNode as Node, LengthSum, StyleValue};
 
 pub fn mix(a: f64, b: f64, p: f64) -> f64 {
     a + (b - a) * p
@@ -21,15 +21,31 @@ pub(super) fn blend(a: &Length, b: &Length, p: f64) -> Option<Length> {
     })
 }
 
-pub(super) fn optional(a: &Option<Length>, b: &Option<Length>, p: f64) -> Option<Option<Length>> {
-    let zero = Length {
-        value: 0.0,
-        unit: LengthUnit::Px,
-    };
-    match (a, b) {
-        (None, None) => Some(None),
-        (a, b) => blend(a.as_ref().unwrap_or(&zero), b.as_ref().unwrap_or(&zero), p).map(Some),
+/// Two lengths of any units.
+pub(super) fn sum(a: &LengthSum, b: &LengthSum, p: f64) -> LengthSum {
+    if let Some(length) = (a.single().zip(b.single())).and_then(|(a, b)| blend(a, b, p)) {
+        return length.into();
     }
+    let part = |length: &LengthSum, weight: f64| length.clone().map(|value| value * weight);
+    part(a, 1.0 - p).plus(&part(b, p))
+}
+
+/// [`sum`] of lengths that are never below zero. A sum of several units is cut off by its
+/// reader, who knows its size.
+pub(super) fn sum_from_zero(a: &LengthSum, b: &LengthSum, p: f64) -> LengthSum {
+    match sum(a, b, p) {
+        LengthSum::Length(length) => LengthSum::Length(Length {
+            value: length.value.max(0.0),
+            ..length
+        }),
+        sum @ LengthSum::Sum(_) => sum,
+    }
+}
+
+pub(super) fn optional(a: &Option<LengthSum>, b: &Option<LengthSum>, p: f64) -> Option<LengthSum> {
+    let zero = LengthSum::px(0.0);
+    (a.is_some() || b.is_some())
+        .then(|| sum(a.as_ref().unwrap_or(&zero), b.as_ref().unwrap_or(&zero), p))
 }
 
 fn leaf(length: &Length) -> Node {
@@ -133,6 +149,7 @@ pub(super) fn add_values(a: &StyleValue, b: &StyleValue) -> Option<StyleValue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::source_model::LengthUnit;
 
     fn length(value: f64, unit: LengthUnit) -> StyleValue {
         StyleValue::Length { value, unit }

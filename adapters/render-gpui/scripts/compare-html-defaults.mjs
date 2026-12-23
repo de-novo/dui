@@ -7,7 +7,9 @@
 //     --target-dir adapters/render-gpui/target
 //   node adapters/render-gpui/scripts/compare-html-defaults.mjs [--filter a,b] [--pages FILE]
 //     [--width W --height H] [--color N] [--pixels N] [--json FILE] [--out DIR]
-//     [--dui FILE] [--tool FILE]
+//     [--dui FILE] [--tool FILE] [--assets DIR]
+// `--assets DIR` copies the folder DIR next to the pages, for pages that load its files, such
+// as the fonts of fixtures/page-fonts/pages.tsv.
 // Pictures are compared as in compare-chrome-pictures.mjs. A page that differs is printed with
 // what dui reports as not drawn, or with "not reported" when it says nothing.
 
@@ -45,6 +47,8 @@ async function each(items, count, work) {
 const folder = (name) => path.join(out, name);
 fs.rmSync(out, { recursive: true, force: true });
 for (const name of ["project/pages", "home", "models", "dui", "chrome"]) fs.mkdirSync(folder(name), { recursive: true });
+const assets = option("--assets");
+if (assets) fs.cpSync(path.resolve(assets), folder(`project/pages/${path.basename(assets)}`), { recursive: true });
 for (const [name, body, attributes = ""] of pages) {
   fs.writeFileSync(folder(`project/pages/${name}.html`),
     `<!DOCTYPE html>\n<html ${attributes}><head><title>${name}</title></head><body>${plain(body)}</body></html>\n`);
@@ -55,6 +59,10 @@ async function drawInDui() {
   const map = spawnSync(dui, ["map", folder("project"), "--html-dir", "pages"], { env, encoding: "utf8", maxBuffer: 1 << 28 });
   const file = path.join(JSON.parse(map.stdout).output ?? "", "source-model.json");
   if (!fs.existsSync(file)) throw new Error(`dui map: ${map.stdout}${map.stderr}`);
+  // The painter reads archived files, such as fonts and images, next to the model it draws.
+  for (const asset of fs.readdirSync(path.dirname(file)).filter((name) => name.startsWith("asset-"))) {
+    fs.copyFileSync(path.join(path.dirname(file), asset), folder(`models/${asset}`));
+  }
   await each(pages, threads, async ([name]) => {
     const target = folder(`models/${name}.json`);
     await run(dui, ["expand", file, "--screen", `route:/pages/${name}.html`, "--width", width, "--height", height,

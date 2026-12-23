@@ -8,7 +8,16 @@
 //! A side whose margin is automatic or a percentage cannot take the inset off, keeps the
 //! frame there and is reported.
 
-use super::*;
+use super::{
+    reasons::push_unresolved_once, text_style::specified_font_size_of, tree_build::builder::Builder,
+};
+use crate::style::{ComputedStyle, LayoutEnvironment, value_length_px};
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
+use taffy::{
+    Direction,
+    prelude::{LengthPercentageAuto, Style},
+};
 
 /// Why an inset is not applied.
 pub(in crate::engine) const UNAPPLIED: &str = "opticalInset: an automatic or percentage margin \

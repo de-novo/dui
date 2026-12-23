@@ -43,8 +43,8 @@ pub(crate) fn issue(node: &Value) -> Option<RenderIssue> {
 
 /// Whether the property only decides where things stand or which look a control has, and the
 /// shared layout and painter follow this value.
-pub(crate) fn follows(values: &super::Values, property: &str) -> bool {
-    let word = super::keyword(values, property);
+pub(crate) fn follows(values: &super::style_values::Values, property: &str) -> bool {
+    let word = super::style_values::keyword(values, property);
     match property {
         // A marker that cannot be drawn is reported with the list item.
         "listStylePosition" | "listStyleType" | "overflowWrap" => true,
@@ -119,7 +119,7 @@ mod tests {
     #[test]
     fn values_that_layout_follows_are_not_reported() {
         let values = |property: &str, word: &str| {
-            crate::shared::Values::from([(
+            crate::shared::style_values::Values::from([(
                 property.to_owned(),
                 crate::RValue::Keyword(word.to_owned()),
             )])

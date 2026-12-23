@@ -27,7 +27,8 @@ const image = plain({ drawable: "image", path: "res/drawable/hero.png" });
 const line = plain({ drawable: "shape", solid: ink, size: { width: dp(1), height: dp(1) } });
 
 const KINDS = {
-  androidDrawable: () => card,
+  // A foreground covers the whole box, so its sample is a translucent color.
+  androidDrawable: ({ aspect }) => (aspect === "foreground" ? plain([0, 0, 0, 128]) : card),
   composeAlign: ({ axis }) =>
     plain(axis === "horizontal" ? "CenterHorizontally" : "CenterVertically"),
   composeArrange: () => plain("SpaceBetween"),

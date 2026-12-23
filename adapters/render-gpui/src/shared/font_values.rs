@@ -5,7 +5,7 @@
 //! style reader here does not know every unit, so its issues for these properties do not
 //! describe the shared painter.
 
-use super::Values;
+use super::style_values::Values;
 use crate::{RValue, RenderIssue, RenderReport};
 use dui_layout::{BoxNode, BoxTree};
 use serde_json::Value;
@@ -40,7 +40,7 @@ const FONT_SIZE_KEYWORDS: [&str; 11] = [
 ];
 
 /// Whether one of these properties is drawn. `None` for other properties.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     match property {
         "fontSize" => match values.get(property) {
             Some(RValue::Keyword(keyword))
@@ -249,10 +249,13 @@ mod tests {
             );
             let units = (std::rc::Rc::new(lay_out(&model).1), Default::default());
             let env = crate::RenderEnv::default();
-            let context =
-                super::super::paint_context(&model, &env, Some("c"), units).expect("context");
+            let context = crate::shared::node_styles::paint_context(&model, &env, Some("c"), units)
+                .expect("context");
             assert_eq!(
-                super::super::length_px_value(&context.styles["inner"], "borderRadius"),
+                crate::shared::style_values::length_px_value(
+                    &context.styles["inner"],
+                    "borderRadius"
+                ),
                 Some(radius)
             );
         }

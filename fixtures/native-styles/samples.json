@@ -708,6 +708,20 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.cursorVisible",
+  "value": false,
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.divider",
   "with": [
    [
@@ -1257,6 +1271,32 @@
     {
      "kind": "keyword",
      "value": "group"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.foreground",
+  "value": [
+   0,
+   0,
+   0,
+   128
+  ],
+  "style": [
+   [
+    "foregroundLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "solid",
+        "color": "#00000080"
+       }
+      }
+     ]
     }
    ]
   ],
@@ -2705,6 +2745,20 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.overlapAnchor",
+  "value": true,
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "over"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.padding",
   "value": 2,
   "unit": "dp",
@@ -3116,6 +3170,20 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.showAsAction",
+  "value": "never",
+  "style": [
+   [
+    "slotPlacement",
+    {
+     "kind": "keyword",
+     "value": "overflow"
     }
    ]
   ],
@@ -3828,6 +3896,20 @@
     {
      "kind": "keyword",
      "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.verticalScrollbarPosition",
+  "value": "defaultPosition",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -11069,6 +11151,24 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider",
+  "value": {
+   "dropdownMenuAnchorPosition": {
+    "value": "Above"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.material3.NonInteractiveScrollbar.crossAxisTrackInset",
   "on": "scrollbar/track",
   "with": [
@@ -12889,6 +12989,258 @@
    ],
    [
     "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
+  "value": {
+   "spacingBetweenTooltipAndAnchor": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
+  "value": {
+   "spacingBetweenTooltipAndAnchor": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+  "value": {
+   "positioning": {
+    "value": "Above"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+  "value": {
+   "spacingBetweenTooltipAndAnchor": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "positioning": {
+    "value": "Above"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+  "value": {
+   "spacingBetweenTooltipAndAnchor": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "positioning": {
+    "value": "Below"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+  "value": {
+   "spacingBetweenTooltipAndAnchor": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "positioning": {
+    "value": "Left"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+  "value": {
+   "spacingBetweenTooltipAndAnchor": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "positioning": {
+    "value": "Right"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+  "value": {
+   "spacingBetweenTooltipAndAnchor": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "positioning": {
+    "value": "Start"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+  "value": {
+   "spacingBetweenTooltipAndAnchor": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "positioning": {
+    "value": "End"
+   }
+  },
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "end"
+    }
+   ],
+   [
+    "marginStart",
     {
      "kind": "length",
      "value": 2,
@@ -16508,6 +16860,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/cupertino.CupertinoMagnifier.magnificationScale",
+  "value": 1.5,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/cupertino.CupertinoNavigationBar.enableBackgroundFilterBlur",
   "value": true,
   "style": [
@@ -16517,6 +16883,56 @@
      "kind": "length",
      "value": 10,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/cupertino.CupertinoPicker.diameterRatio",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelCurvature",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/cupertino.CupertinoPicker.magnification",
+  "value": 1.5,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "lensMagnification",
+    {
+     "kind": "unresolved",
+     "text": "sample",
+     "reason": "Not converted here: The wheel magnifies its center row only with useMagnifier"
+    }
+   ]
+  ],
+  "unresolved": 1
+ },
+ {
+  "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
+  "value": false,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1
     }
    ]
   ],
@@ -16585,6 +17001,20 @@
      "kind": "length",
      "value": 0,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/cupertino.CupertinoTextField.showCursor",
+  "value": false,
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
     }
    ]
   ],
@@ -16736,6 +17166,20 @@
      "kind": "length",
      "value": 0,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Autocomplete.optionsViewOpenDirection",
+  "value": "up",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
     }
    ]
   ],
@@ -18576,6 +19020,90 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.PopupMenuButton.position",
+  "value": "over",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "over"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.PopupMenuThemeData.position",
+  "value": "over",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "over"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.RangeSlider.divisions",
+  "value": 2,
+  "style": [
+   [
+    "tickMarks",
+    {
+     "kind": "number",
+     "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Scrollbar.scrollbarOrientation",
+  "value": "left",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.SelectableText.showCursor",
+  "value": false,
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Slider.divisions",
+  "value": 2,
+  "style": [
+   [
+    "tickMarks",
+    {
+     "kind": "number",
+     "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.Slider.showValueIndicator",
   "value": "never",
   "style": [
@@ -18934,6 +19462,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.TextField.showCursor",
+  "value": false,
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.ToggleButtons.borderColor",
   "value": [
    0,
@@ -18970,6 +19512,34 @@
     {
      "kind": "keyword",
      "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Tooltip.preferBelow",
+  "value": true,
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.TooltipThemeData.preferBelow",
+  "value": true,
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
     }
    ]
   ],
@@ -19757,6 +20327,62 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/painting.ExactAssetImage.scale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.FileImage.scale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.MemoryImage.scale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.NetworkImage.scale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/painting.OutlinedBorder.side",
   "value": {
    "width": {
@@ -20396,6 +21022,84 @@
     {
      "kind": "number",
      "value": 0.00196078431372549
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderEditable.showCursor",
+  "value": false,
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderImage.scale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.diameterRatio",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelCurvature",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.magnification",
+  "value": 1.5,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "lensMagnification",
+    {
+     "kind": "unresolved",
+     "text": "sample",
+     "reason": "Not converted here: The wheel magnifies its center row only with useMagnifier"
+    }
+   ]
+  ],
+  "unresolved": 1
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
+  "value": false,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1
     }
    ]
   ],
@@ -22147,6 +22851,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.EditableText.showCursor",
+  "value": false,
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.FittedBox.fit",
   "value": "fill",
   "style": [
@@ -22671,6 +23389,106 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.ListWheelScrollView.diameterRatio",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelCurvature",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelScrollView.magnification",
+  "value": 1.5,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "lensMagnification",
+    {
+     "kind": "unresolved",
+     "text": "sample",
+     "reason": "Not converted here: The wheel magnifies its center row only with useMagnifier"
+    }
+   ]
+  ],
+  "unresolved": 1
+ },
+ {
+  "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
+  "value": false,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.diameterRatio",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelCurvature",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.magnification",
+  "value": 1.5,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "lensMagnification",
+    {
+     "kind": "unresolved",
+     "text": "sample",
+     "reason": "Not converted here: The wheel magnifies its center row only with useMagnifier"
+    }
+   ]
+  ],
+  "unresolved": 1
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.useMagnifier",
+  "value": false,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.MediaQueryData.boldText",
   "value": true,
   "style": [
@@ -23170,6 +23988,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.RawAutocomplete.optionsViewOpenDirection",
+  "value": "up",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.RawImage.invertColors",
   "value": true,
   "style": [
@@ -23183,6 +24015,34 @@
        "amount": 1
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.RawImage.scale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.RawMagnifier.magnificationScale",
+  "value": 1.5,
+  "style": [
+   [
+    "lensMagnification",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],
@@ -23324,6 +24184,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+  "value": "left",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
     }
    ]
   ],
@@ -23684,6 +24558,20 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ScrollbarPainter.scrollbarOrientation",
+  "value": "left",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
     }
    ]
   ],
@@ -27455,6 +28343,25 @@
   "unresolved": 0
  },
  {
+  "input": "GTK/Gtk.caret-color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GTK/Gtk.color",
   "value": [
    0,
@@ -28513,6 +29420,20 @@
   "unresolved": 0
  },
  {
+  "input": "GTK/MenuButton.direction",
+  "value": "up",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GTK/Notebook.tab-pos",
   "value": "top",
   "style": [
@@ -28791,6 +29712,20 @@
     {
      "kind": "keyword",
      "value": "contain"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Popover.position",
+  "value": "left",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
     }
    ]
   ],
@@ -33762,6 +34697,46 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CALayer.contentsCenter",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageSlice",
+    {
+     "kind": "imageSlice",
+     "slice": {
+      "top": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "right": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "bottom": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "left": {
+       "value": 25,
+       "unit": "percent"
+      }
+     },
+     "repeat": {
+      "x": "stretch",
+      "y": "stretch"
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CALayer.contentsGravity",
   "value": "resize",
   "style": [
@@ -33782,6 +34757,62 @@
      "y": {
       "alignment": 0.5
      }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.contentsRect",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageCrop",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "xywh": {
+         "x": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "y": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "width": {
+          "value": 50,
+          "unit": "percent"
+         },
+         "height": {
+          "value": 50,
+          "unit": "percent"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.contentsScale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],
@@ -34020,6 +35051,149 @@
     {
      "kind": "number",
      "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyOpacityStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyBlueStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "repeatedCopyColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
+  "value": 2,
+  "style": [
+   [
+    "repeatedCopies",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyGreenStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyRedStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+  "value": [
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   20,
+   0,
+   0,
+   1
+  ],
+  "style": [
+   [
+    "repeatedCopyOffsetX",
+    {
+     "kind": "length",
+     "value": 20,
+     "unit": "dp"
+    }
+   ],
+   [
+    "repeatedCopyOffsetY",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "repeatedCopyTurn",
+    {
+     "kind": "number",
+     "value": 0
+    }
+   ],
+   [
+    "repeatedCopyScale",
+    {
+     "kind": "number",
+     "value": 0.5
     }
    ]
   ],
@@ -34313,6 +35487,60 @@
     {
      "kind": "keyword",
      "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUI.AsyncImage.init(url:scale:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUI.AsyncImage.init(url:scale:content:placeholder:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUI.AsyncImage.init(url:scale:transaction:content:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],
@@ -35781,6 +37009,42 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Image.init(_:scale:orientation:label:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Image.init(decorative:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],
@@ -39255,6 +40519,27 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+  "value": {
+   "regions": {
+    "value": "container"
+   },
+   "edges": {
+    "value": "top"
+   }
+  },
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "container top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.italic(_:)",
   "value": {
    "isActive": {
@@ -42232,6 +43517,110 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.flipsForRightToLeftLayoutDirection",
   "value": true,
   "style": [
@@ -42246,6 +43635,96 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.init(CGImage:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(CIImage:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(cgImage:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(ciImage:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(data:scale:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.renderingMode",
   "value": "alwaysOriginal",
   "style": [
@@ -42254,6 +43733,20 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.scale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],
@@ -42918,6 +44411,27 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+  "value": "up",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "bottom"
+    }
+   ],
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIProgressView.trackTintColor",
   "value": null,
   "style": [
@@ -43144,6 +44658,110 @@
    ],
    [
     "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
     {
      "kind": "length",
      "value": 2,
@@ -43715,6 +45333,110 @@
     {
      "kind": "keyword",
      "value": "\"en\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alignmentRectInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alignmentRectInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alignmentRectInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alignmentRectInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -45122,6 +46844,110 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSSlider.numberOfTickMarks",
   "value": 1,
   "style": [
@@ -45137,13 +46963,13 @@
  },
  {
   "input": "macOS/AppKit.NSSlider.tickMarkPosition",
-  "value": "above",
+  "value": "below",
   "style": [
    [
     "tickMarkSide",
     {
      "kind": "keyword",
-     "value": "before"
+     "value": "after"
     }
    ]
   ],
@@ -45628,6 +47454,110 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSView.alignmentRectInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.alignmentRectInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.alignmentRectInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.alignmentRectInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSView.alphaValue",
   "value": 0.5,
   "style": [
@@ -45783,6 +47713,46 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/QuartzCore.CALayer.contentsCenter",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageSlice",
+    {
+     "kind": "imageSlice",
+     "slice": {
+      "top": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "right": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "bottom": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "left": {
+       "value": 25,
+       "unit": "percent"
+      }
+     },
+     "repeat": {
+      "x": "stretch",
+      "y": "stretch"
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/QuartzCore.CALayer.contentsGravity",
   "value": "resize",
   "style": [
@@ -45803,6 +47773,48 @@
      "y": {
       "alignment": 0.5
      }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CALayer.contentsRect",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageCrop",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "xywh": {
+         "x": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "y": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "width": {
+          "value": 50,
+          "unit": "percent"
+         },
+         "height": {
+          "value": 50,
+          "unit": "percent"
+         }
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -45851,6 +47863,149 @@
   "style": [
    [
     "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyOpacityStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyBlueStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "repeatedCopyColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",
+  "value": 2,
+  "style": [
+   [
+    "repeatedCopies",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyGreenStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyRedStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+  "value": [
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   20,
+   0,
+   0,
+   1
+  ],
+  "style": [
+   [
+    "repeatedCopyOffsetX",
+    {
+     "kind": "length",
+     "value": 20,
+     "unit": "dp"
+    }
+   ],
+   [
+    "repeatedCopyOffsetY",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "repeatedCopyTurn",
+    {
+     "kind": "number",
+     "value": 0
+    }
+   ],
+   [
+    "repeatedCopyScale",
     {
      "kind": "number",
      "value": 0.5
@@ -47147,6 +49302,27 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+  "value": {
+   "regions": {
+    "value": "container"
+   },
+   "edges": {
+    "value": "top"
+   }
+  },
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "container top"
     }
    ]
   ],

@@ -3,21 +3,17 @@
 // rules/controls/bindings.v1.json. Usage: content-verdicts.mjs LIST.tsv OUT.tsv, where each
 // line of LIST is `platform<TAB>path<TAB>kind…` and of OUT `platform path verdict where note`.
 // The verdicts are `converted`, `same-as`, `needs-control`, `needs-context`, `not-visual`.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contentRule, contentRules } from "../../adapters/native-map/content-facts.mjs";
 import { bindingFor } from "../../adapters/native-map/controls.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
+import { controlOf, lookTables } from "./look-tables.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const { inputs } = read("rules/input/content.v1.json");
-const drawn = new Map(
-  readdirSync(new URL("../../rules/controls/", import.meta.url))
-    .filter((name) => !name.startsWith("bindings"))
-    .map((name) => read("rules/controls/" + name))
-    .map(({ look, controls }) => [look, new Set(Object.keys(controls))]),
-);
-const isDrawn = ({ look, kind }) => drawn.get(look)?.has(kind);
+const tables = lookTables();
+const isDrawn = ({ look, kind }) => Boolean(controlOf(tables, look, kind));
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
 const pattern = (glob) => new RegExp("^" + glob.split("*").map((part) => part.replace(/[.\\+?^${}()|[\]]/g, "\\$&")).join(".*") + "$");
@@ -54,7 +50,8 @@ function whereOf(rule) {
 
 // The effect of one argument of a control, as rules/controls/bindings.v1.json has it.
 function effectOf(rule, kind) {
-  if (rule.by) rule = own(rule, kind) ?? rule.default ?? Object.values(rule).find((value) => typeof value === "object");
+  // A branch of `null` says that the kind does not read the argument.
+  if (rule.by) rule = Object.hasOwn(rule, kind) ? rule[kind] : (rule.default ?? Object.values(rule).find((value) => typeof value === "object"));
   if (!rule) return;
   if (rule.slot) return "slot " + rule.slot;
   const state = rule.state ?? rule.present;
@@ -149,6 +146,9 @@ function verdictOf(platform, path) {
         note: missing.length ? `the control table does not read ${missing.join(", ")}` + (where ? `; read: ${where}` : "") : "",
       };
   }
+  // A class that a look draws is converted, before the rules of what still waits for one.
+  const bound = bindingFor(lower, type);
+  if (bound && isDrawn(bound) && argument === undefined && !call) return { verdict: "converted", where: "control " + bound.kind };
   const rule = listed[platform]?.find(({ test }) => test.some((glob) => glob.test(path)));
   if (rule) return { verdict: rule.verdict, where: rule.where ?? "", note: rule.note ?? "" };
   if (argument !== undefined) {

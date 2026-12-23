@@ -26,7 +26,8 @@ pub use keyframes::BEGAN_BEFORE;
 pub(crate) use placed::place;
 pub(crate) use probe::Marks;
 
-use crate::{ExpandError, ExpandOptions, ExpandedModel, expand_model_inner};
+use crate::expansion::expand_model_inner;
+use crate::options::{ExpandError, ExpandOptions, ExpandedModel};
 use declared::Source;
 use dui_core::motion::MotionNote;
 use dui_core::source_model as sm;

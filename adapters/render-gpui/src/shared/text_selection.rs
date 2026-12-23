@@ -17,16 +17,18 @@
 //! The text is drawn as it is without a selection, the highlight over it, and then the
 //! selected glyphs, cut where the selection starts and ends. A translucent highlight shows the
 //! shadow of the text under it. Like a block cursor ([`super::caret`]) the highlight lies
-//! under the glyphs it marks. Of the properties that apply to a highlight (§3.2) the colour, the background,
-//! the decorations and the shadow are drawn; the others are reported.
+//! under the glyphs it marks. Of the properties that apply to a highlight (§3.2) the colour,
+//! the background, the decorations and the shadow are drawn; the others are reported.
 
+use super::SharedPaintContext;
 use super::paint_units::ElementUnits;
-use super::{
-    SharedPaintContext, SharedPainter, TextParts, TextPass, Values, color_value, hsla, with_opacity,
-};
+use super::painter::SharedPainter;
+use super::style_values::{Rect, Values, color_value, with_opacity};
+use super::text_paint::{TextParts, TextPass};
 use crate::RenderEnv;
 use crate::computed_style::{compute_style_in, condition_applies};
 use crate::decoration::DecoratingBox;
+use crate::hsla;
 use dui_layout::{BoxNode, SelectionBox, TextLineFragment, TextSelectionBoxes};
 use gpui::{App, Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
@@ -337,7 +339,7 @@ pub(super) fn as_selected(
 }
 
 /// The area from `left` to `right` between the top and bottom of `found`, in the page.
-fn bounds(container: &BoxNode, found: &SelectionBox, (left, right): (f64, f64)) -> super::Rect {
+fn bounds(container: &BoxNode, found: &SelectionBox, (left, right): (f64, f64)) -> Rect {
     let x = (container.x + left) as f32;
     let y = (container.y + found.top) as f32;
     Bounds {

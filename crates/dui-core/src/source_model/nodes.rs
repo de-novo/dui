@@ -1,0 +1,117 @@
+//! Reads and edits of any node.
+
+use super::first_letter;
+use super::source::Location;
+use super::tree::{GeneratedBoxes, Node};
+
+impl Node {
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Fragment(node) => &node.id,
+            Self::Element(node) => &node.id,
+            Self::Layer(node) => &node.id,
+            Self::Instance(node) => &node.id,
+            Self::Text(node) => &node.id,
+            Self::Branch(node) => &node.id,
+            Self::List(node) => &node.id,
+            Self::Outlet(node) => &node.id,
+            Self::RenderFunction(node) => &node.id,
+            Self::Invoke(node) => &node.id,
+            Self::CreateElement(node) => &node.id,
+            Self::Placeholder(node) => &node.id,
+        }
+    }
+
+    pub fn location(&self) -> &Location {
+        match self {
+            Self::Fragment(node) => &node.location,
+            Self::Element(node) => &node.location,
+            Self::Layer(node) => &node.location,
+            Self::Instance(node) => &node.location,
+            Self::Text(node) => &node.location,
+            Self::Branch(node) => &node.location,
+            Self::List(node) => &node.location,
+            Self::Outlet(node) => &node.location,
+            Self::RenderFunction(node) => &node.location,
+            Self::Invoke(node) => &node.location,
+            Self::CreateElement(node) => &node.location,
+            Self::Placeholder(node) => &node.location,
+        }
+    }
+
+    /// Direct child nodes, including every branch arm.
+    pub fn children(&self) -> Vec<&Node> {
+        match self {
+            Self::Fragment(node) => node.children.iter().collect(),
+            Self::Element(node) => node.children.iter().collect(),
+            Self::Layer(node) => node.children.iter().collect(),
+            Self::Instance(node) => node.children.iter().collect(),
+            Self::List(node) => node.children.iter().collect(),
+            Self::Branch(node) => node.arms.iter().flat_map(|arm| &arm.children).collect(),
+            Self::RenderFunction(node) => node.children.iter().collect(),
+            Self::CreateElement(node) => node.children.iter().collect(),
+            Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
+        }
+    }
+
+    /// Whether this node or a descendant generates a box outside its child list.
+    pub fn has_generated_boxes(&self) -> bool {
+        matches!(self, Self::Element(element) if element.generated_boxes.is_some())
+            || self
+                .children()
+                .into_iter()
+                .any(|child| child.has_generated_boxes())
+    }
+
+    /// Move every generated box to its painted position: before the first child or after
+    /// the last. Layout and renderers draw this tree; source readers keep the original.
+    pub fn attach_generated_boxes(&mut self) {
+        if let Self::Element(element) = self
+            && let Some(boxes) = element.generated_boxes.take()
+        {
+            let GeneratedBoxes {
+                before,
+                after,
+                first_letter,
+                first_line,
+            } = *boxes;
+            if let Some(before) = before {
+                element.children.insert(0, before);
+            }
+            element.children.extend(after);
+            // Descendants first: a nested block's own first letter wins over this one
+            // (Chrome 160 applies only the innermost rule), and its `::before` text is in
+            // place before this element searches.
+            for child in &mut element.children {
+                child.attach_generated_boxes();
+            }
+            if let Some(Node::Element(letter)) = first_letter {
+                first_letter::wrap(element, letter);
+            }
+            element.children.extend(first_line);
+            return;
+        }
+        for child in self.children_mut() {
+            child.attach_generated_boxes();
+        }
+    }
+
+    /// Mutable direct child nodes, including every branch arm.
+    pub fn children_mut(&mut self) -> Vec<&mut Node> {
+        match self {
+            Self::Fragment(node) => node.children.iter_mut().collect(),
+            Self::Element(node) => node.children.iter_mut().collect(),
+            Self::Layer(node) => node.children.iter_mut().collect(),
+            Self::Instance(node) => node.children.iter_mut().collect(),
+            Self::List(node) => node.children.iter_mut().collect(),
+            Self::Branch(node) => node
+                .arms
+                .iter_mut()
+                .flat_map(|arm| &mut arm.children)
+                .collect(),
+            Self::RenderFunction(node) => node.children.iter_mut().collect(),
+            Self::CreateElement(node) => node.children.iter_mut().collect(),
+            Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
+        }
+    }
+}

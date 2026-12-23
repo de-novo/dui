@@ -1,12 +1,24 @@
 //! File membership is explicit evidence only for a local document. Do not follow
 //! links while selecting documents or infer a common stylesheet from a first file.
-use super::{Dom, declared, parse_html_in_site, route_for_file};
+use super::{
+    declared,
+    dom::{Dom, parse_html_in_site},
+    paths::route_for_file,
+};
+use dui_core::source_model as m;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::Read,
     path::{Component, Path},
 };
+
+/// Which directories contribute documents. Linked assets remain project-relative.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DirectoryScope {
+    Recursive,
+    Direct,
+}
 
 fn allowed(name: &str) -> bool {
     !name.starts_with('.')
@@ -106,7 +118,7 @@ fn standalone(dom: &Dom) -> bool {
 pub(super) fn documents(
     root: &Path,
     directory: &Path,
-    scope: super::DirectoryScope,
+    scope: DirectoryScope,
 ) -> Result<BTreeMap<String, Dom>, String> {
     let mut folders = vec![select_folder(root, directory)?];
     let mut remaining = declared::TOTAL_LIMIT;
@@ -125,7 +137,7 @@ pub(super) fn documents(
             if !allowed(&name) {
                 continue;
             }
-            if kind.is_dir() && scope == super::DirectoryScope::Recursive {
+            if kind.is_dir() && scope == DirectoryScope::Recursive {
                 folders.push(format!("{prefix}{name}/"));
             } else if kind.is_file() && (name.ends_with(".html") || name.ends_with(".htm")) {
                 paths.insert(format!("{prefix}{name}"));
@@ -176,7 +188,8 @@ fn sheets(dom: &Dom) -> Vec<(String, &BTreeMap<String, serde_json::Value>)> {
                     .get("href")
                     .and_then(|v| v.as_str())
                     .unwrap_or_default();
-                super::normalize_relative(&dom.site_path, href).unwrap_or_else(|| href.to_owned())
+                super::paths::normalize_relative(&dom.site_path, href)
+                    .unwrap_or_else(|| href.to_owned())
             };
             (owner, &node.attrs)
         })
@@ -201,13 +214,13 @@ pub(super) fn same_sheet_sequence(docs: &BTreeMap<String, Dom>) -> bool {
         && iter.all(|dom| dom.document_mode == first.document_mode && sheets(dom) == baseline)
 }
 
-fn inline_offset(src: &str, start: usize) -> Option<super::m::PageStyleOffset> {
+fn inline_offset(src: &str, start: usize) -> Option<m::PageStyleOffset> {
     let prefix = src.get(..start)?;
     let byte = u32::try_from(start).ok()?;
     let line = u32::try_from(prefix.bytes().filter(|&b| b == b'\n').count() + 1).ok()?;
     let line_start = prefix.rfind('\n').map_or(0, |index| index + 1);
     let column = u32::try_from(prefix[line_start..].chars().count() + 1).ok()?;
-    Some(super::m::PageStyleOffset { byte, line, column })
+    Some(m::PageStyleOffset { byte, line, column })
 }
 
 fn budget_reason(needed: u64, group_remaining: usize, pool_remaining: usize) -> &'static str {
@@ -239,16 +252,16 @@ pub(super) fn page_styles(
     docs: &BTreeMap<String, Dom>,
     files: &mut BTreeMap<String, String>,
     fonts: &mut super::fonts::FontIntake,
-    diagnostics: &mut Vec<super::m::Diagnostic>,
-) -> Result<super::m::PageStyles, String> {
+    diagnostics: &mut Vec<m::Diagnostic>,
+) -> Result<m::PageStyles, String> {
     page_styles_with_limits(
         root,
         docs,
         files,
         fonts,
         diagnostics,
-        super::m::PageStyles::MAX_BYTES,
-        super::m::PageStyles::MAX_SHEETS,
+        m::PageStyles::MAX_BYTES,
+        m::PageStyles::MAX_SHEETS,
     )
 }
 
@@ -257,11 +270,14 @@ fn page_styles_with_limits(
     docs: &BTreeMap<String, Dom>,
     files: &mut BTreeMap<String, String>,
     fonts: &mut super::fonts::FontIntake,
-    diagnostics: &mut Vec<super::m::Diagnostic>,
+    diagnostics: &mut Vec<m::Diagnostic>,
     max_bytes: usize,
     max_sheets: usize,
-) -> Result<super::m::PageStyles, String> {
-    use super::{m, normalize_relative, safe_project_path, sha256};
+) -> Result<m::PageStyles, String> {
+    use super::{
+        media_assets::sha256,
+        paths::{normalize_relative, safe_project_path},
+    };
     use dui_core::served_content::{StylesheetResponseDecision, stylesheet_response_decision};
     let mut pages = m::PageStyles::default();
     let mut groups = BTreeMap::<String, usize>::new();
@@ -496,8 +512,14 @@ fn page_styles_with_limits(
             fonts.imports.extend(intake.imports);
             fonts.remote_resources.extend(intake.remote_resources);
             group.external_stylesheets = intake.external_stylesheets;
-            if !conditional {
-                group.font_faces = intake.faces;
+            group.font_faces = intake.faces;
+            group.font_palette_values = intake.palettes;
+            if conditional {
+                // A sheet whose owner cannot be proven may replace or remove any face of the
+                // page, so none of them is applicable yet. Each stays a named fact.
+                for face in &mut group.font_faces {
+                    face.screen_evidence = Some(unproven_page(face.screen_evidence.take()));
+                }
             }
         }
         pages.groups.push(group);
@@ -505,7 +527,27 @@ fn page_styles_with_limits(
     Ok(pages)
 }
 
-fn is_sheet(node: &super::DomNode) -> bool {
+fn unproven_page(evidence: Option<m::FontFaceScreenEvidence>) -> m::FontFaceScreenEvidence {
+    let reason = "another stylesheet owner of the page has incomplete evidence".to_owned();
+    match evidence {
+        Some(evidence) if evidence.status == m::FontFaceScreenApplicability::DoesNotApply => {
+            evidence
+        }
+        Some(evidence) => m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            reason: Some(reason),
+            ..evidence
+        },
+        None => m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            media: None,
+            owner_has_event_handler: None,
+            reason: Some(reason),
+        },
+    }
+}
+
+fn is_sheet(node: &super::dom::DomNode) -> bool {
     node.tag.as_deref() == Some("style")
         || node.tag.as_deref() == Some("link")
             && node
@@ -518,7 +560,7 @@ fn is_sheet(node: &super::DomNode) -> bool {
                 })
 }
 
-fn uncertain_owner(node: &super::DomNode) -> Option<String> {
+fn uncertain_owner(node: &super::dom::DomNode) -> Option<String> {
     let attr = |name| {
         node.attrs
             .get(name)
@@ -541,7 +583,7 @@ fn uncertain_owner(node: &super::DomNode) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{DirectoryScope, extract_directory, extract_directory_with_scope};
+    use crate::extraction::{extract_directory, extract_directory_with_scope};
 
     fn page(root: &Path, path: &str, head: &str, body: &str) {
         let file = root.join(path);
@@ -605,13 +647,16 @@ mod tests {
             model
                 .edges
                 .iter()
-                .filter(|edge| matches!(edge.to, crate::m::EdgeTarget::Screen { .. }))
+                .filter(|edge| matches!(edge.to, m::EdgeTarget::Screen { .. }))
                 .count(),
             1
         );
-        assert!(model.edges.iter().any(
-            |edge| matches!(&edge.to,crate::m::EdgeTarget::Route{route} if route=="/other.html")
-        ));
+        assert!(
+            model
+                .edges
+                .iter()
+                .any(|edge| matches!(&edge.to,m::EdgeTarget::Route{route} if route=="/other.html"))
+        );
     }
 
     #[test]
@@ -661,7 +706,7 @@ mod tests {
                 .collect::<BTreeSet<_>>(),
             BTreeSet::from(["pages/b.htm", "pages/index.html"])
         );
-        assert!(original.edges.iter().any(|edge| matches!(&edge.to, crate::m::EdgeTarget::Route{route} if route == "/pages/nested/page.html")));
+        assert!(original.edges.iter().any(|edge| matches!(&edge.to, m::EdgeTarget::Route{route} if route == "/pages/nested/page.html")));
         let styles = original
             .document_style
             .as_ref()
@@ -743,6 +788,45 @@ mod tests {
                     .any(|d| d.code == "html-directory-distinct-styles")
             );
         }
+    }
+
+    #[test]
+    fn a_page_with_an_unproven_sheet_keeps_its_font_faces_as_unknown() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        let mut font = b"wOF2".to_vec();
+        font.extend([7; 32]);
+        fs::write(root.join("brand.woff2"), font).expect("font");
+        let face = "<style>@font-face { font-family: Brand; src: url(../brand.woff2); }</style>";
+        page(root, "pages/a.html", face, "<p>A</p>");
+        let print = format!("{face}<link rel=stylesheet media=print href='../p.css'>");
+        page(root, "pages/b.html", &print, "<p>B</p>");
+        fs::write(root.join("p.css"), "p { color: red; }").expect("css");
+        let model = extract_directory(root, Path::new("pages"))
+            .expect("pages")
+            .model;
+        let groups = model
+            .document_style
+            .and_then(|style| style.page_styles)
+            .expect("page styles")
+            .groups;
+        let status: Vec<_> = groups
+            .iter()
+            .map(|group| {
+                assert_eq!(group.font_faces.len(), 1, "{group:#?}");
+                group.font_faces[0]
+                    .screen_evidence
+                    .as_ref()
+                    .map(|e| e.status)
+            })
+            .collect();
+        assert_eq!(
+            status,
+            [
+                Some(m::FontFaceScreenApplicability::Applies),
+                Some(m::FontFaceScreenApplicability::Unknown)
+            ]
+        );
     }
 
     #[test]
@@ -1021,7 +1105,7 @@ mod tests {
             "<p>OK</p>",
         );
         let mut many_styles = String::new();
-        for i in 0..=crate::m::PageStyles::MAX_SHEETS + 4 {
+        for i in 0..=m::PageStyles::MAX_SHEETS + 4 {
             many_styles.push_str(&format!("<style>.s{i}{{width:1px}}</style>"));
         }
         page(root, "pages/many.html", &many_styles, "<p>Many</p>");
@@ -1048,7 +1132,7 @@ mod tests {
             .iter()
             .find(|g| g.documents.iter().any(|d| d == "pages/many.html"))
             .expect("many group");
-        assert_eq!(many_group.order.len(), crate::m::PageStyles::MAX_SHEETS);
+        assert_eq!(many_group.order.len(), m::PageStyles::MAX_SHEETS);
         assert_eq!(many_group.unknown_sheets.len(), 1);
         assert!(
             many_group.unknown_sheets[0]

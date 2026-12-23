@@ -25,7 +25,7 @@
 //!
 //! The Apple continuous curve has no published equation; `continuous` stays unsupported.
 
-use super::{EllipticalRadius, Values};
+use super::{radii::EllipticalRadius, style_values::Values};
 use crate::RValue;
 
 pub(super) const PROPERTIES: [&str; 4] = [

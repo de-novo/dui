@@ -2,8 +2,12 @@
 //! the root of a component in the page around it.
 
 use super::{
-    BoxNode, Builder, InlineMeasureOptions, LayoutError, LeafContext, Origins, Record,
-    measure_inline_tokens_with_indent, translate_tree,
+    box_tree::Origins,
+    inline::lines::{InlineMeasureOptions, measure_inline_tokens_with_indent},
+    leaf_context::LeafContext,
+    output::{BoxNode, LayoutError},
+    tree_build::{builder::Builder, record::Record},
+    tree_shift::translate_tree,
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
@@ -274,17 +278,21 @@ fn joined_margins(
 /// the viewport or the initial containing block from the root's position, which a joined
 /// margin moves (see [`join_root_margins`]); in the page they count from its origin
 /// (CSS 2.1 §10.1; Chrome 159 puts `top: 10px` at 10 under a root moved down by 20).
+/// A positioned root holds its absolutely positioned boxes itself, but fixed boxes are still
+/// placed from the viewport (Chrome 161 puts a fixed `top: 10px` at 10 under a relative root
+/// moved down by 30).
 pub(super) fn root_origins(tree: &TaffyTree<LeafContext>, root: NodeId) -> Origins {
     let (Ok(layout), Ok(style)) = (tree.layout(root), tree.style(root)) else {
         return Origins::default();
     };
-    if style.position.is_positioned() {
-        return Origins::default();
-    }
     let at = (f64::from(layout.location.x), f64::from(layout.location.y));
     Origins {
         parent: (0.0, 0.0),
-        absolute: at,
+        absolute: if style.position.is_positioned() {
+            (0.0, 0.0)
+        } else {
+            at
+        },
         fixed: at,
     }
 }

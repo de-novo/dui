@@ -4,13 +4,19 @@
 //! ones here are measured in Chrome; the tests name the measurements.
 
 use super::{
-    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, ComputedStyle, ControlIntrinsic, HtmlNonNegativeInteger,
-    LayoutEnvironment, TextMeasurer, TextStyle, field_sizing_content, html_non_negative_integer,
-    keyword, positive_zoom, text_rules, text_style,
+    controls,
+    style_values::{keyword, simple_unmodeled_keyword},
+    text_rules,
+    text_style::text_style,
+    zoom::positive_zoom,
 };
-use crate::controls::{
-    DateTimeKind, DateTimePart, InputKind, MENU_INDENT, attribute, date_time_parts,
-    default_button_label, input_kind, list_lines, number_characters, select_rows,
+use crate::{
+    controls::{
+        DateTimeKind, DateTimePart, InputKind, MENU_INDENT, attribute, date_time_parts,
+        default_button_label, input_kind, list_lines, number_characters, select_rows,
+    },
+    measure::{TextMeasurer, TextStyle},
+    style::{ComputedStyle, LayoutEnvironment},
 };
 use dui_core::source_model as sm;
 
@@ -417,5 +423,317 @@ pub fn date_time_icon(kind: DateTimeKind, font_size: f64, zoom: f64) -> DateTime
             padding: 2.0 * zoom,
             start_margin: 0.0,
         },
+    }
+}
+
+/// The result of the HTML non-negative-integer microsyntax parser. `TooLarge` is a
+/// syntactically valid integer outside the range this finite layout representation
+/// can hold exactly; it must not fall back to an element-specific default because
+/// the attribute was not a parse error.
+#[derive(Debug, PartialEq)]
+pub(super) enum HtmlNonNegativeInteger {
+    Value(f64),
+    Invalid,
+    TooLarge,
+}
+
+/// Rules for parsing non-negative integers
+/// (<https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-non-negative-integers>).
+pub(super) fn html_non_negative_integer(text: &str) -> HtmlNonNegativeInteger {
+    let text = text.trim_start_matches(|ch: char| ch.is_ascii_whitespace());
+    let (negative, text) = if let Some(rest) = text.strip_prefix('-') {
+        (true, rest)
+    } else {
+        (false, text.strip_prefix('+').unwrap_or(text))
+    };
+    let digits = text.len()
+        - text
+            .trim_start_matches(|ch: char| ch.is_ascii_digit())
+            .len();
+    if digits == 0 {
+        return HtmlNonNegativeInteger::Invalid;
+    }
+    // Stop before the integer leaves the exactly representable positive integer
+    // range of f64. Do not keep multiplying into a rounded or infinite value.
+    const MAX_EXACT_INTEGER: f64 = 9_007_199_254_740_991.0;
+    let mut value = 0.0f64;
+    let mut too_large = false;
+    for byte in text.bytes().take(digits) {
+        if too_large {
+            continue;
+        }
+        let next = value * 10.0 + f64::from(byte - b'0');
+        if next > MAX_EXACT_INTEGER {
+            too_large = true;
+        } else {
+            value = next;
+        }
+    }
+    if negative {
+        return if value == 0.0 && !too_large {
+            HtmlNonNegativeInteger::Value(0.0)
+        } else {
+            HtmlNonNegativeInteger::Invalid
+        };
+    }
+    if too_large {
+        HtmlNonNegativeInteger::TooLarge
+    } else {
+        HtmlNonNegativeInteger::Value(value)
+    }
+}
+
+fn field_sizing_content(element: &sm::Element, style: &ComputedStyle) -> bool {
+    if keyword(&style.values, sm::StyleProperty::FieldSizing) == Some("content") {
+        return true;
+    }
+    let mut legacy = element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.css_property == "field-sizing");
+    let Some(first) = legacy.next() else {
+        return false;
+    };
+    legacy.next().is_none() && simple_unmodeled_keyword(&first.text).as_deref() == Some("content")
+}
+
+/// Reason a native text control's intrinsic inline size is not proven.
+pub const CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN: &str = "control-average-char-width-unproven";
+
+/// Per-axis intrinsic content-box size evidence of a native text entry control.
+/// The width rule needs an average character width, which only the measurer of the
+/// platform knows; without it that axis is unproven.
+/// The height axis uses the measurer's normal line height as it is; archived
+/// font correctness for that metric is tracked separately.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct ControlIntrinsic {
+    pub(super) width: Result<f64, String>,
+    pub(super) height: Result<f64, String>,
+}
+
+impl ControlIntrinsic {
+    fn unproven(reason: &str) -> Self {
+        Self {
+            width: Err(reason.to_owned()),
+            height: Err(reason.to_owned()),
+        }
+    }
+}
+
+/// The natural size of a control or an embedded document, split by axis. The size of a text
+/// field follows its text instead when `field-sizing` says so.
+pub(super) fn form_control_intrinsic_size(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> ControlIntrinsic {
+    if matches!(element.tag.as_str(), "input" | "textarea") {
+        if style
+            .unresolved_values
+            .contains_key(&sm::StyleProperty::FieldSizing)
+            || element
+                .unmodeled_style
+                .iter()
+                .any(|style| style.css_property == "field-sizing")
+        {
+            return ControlIntrinsic::unproven("field-sizing is not proven");
+        }
+        match keyword(&style.values, sm::StyleProperty::FieldSizing) {
+            None | Some("fixed") => {}
+            // A text area with known text is laid out as that text.
+            Some("content") if element.tag == "textarea" => {
+                return ControlIntrinsic::unproven(
+                    "field-sizing: content sizes the control from its text",
+                );
+            }
+            Some("content") => {}
+            Some(_) => return ControlIntrinsic::unproven("field-sizing is not proven"),
+        }
+    }
+    controls::natural(element, style, env, measurer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, HtmlNonNegativeInteger, form_control_intrinsic_size,
+        html_non_negative_integer,
+    };
+    use crate::{
+        engine::tests::{declaration, native_text_control, px, string_prop},
+        measure::DeterministicTextMeasurer,
+        style::{ComputedStyle, FontUnitMetrics, LayoutEnvironment, compute_style},
+    };
+    use dui_core::source_model as sm;
+
+    #[test]
+    fn form_control_intrinsic_size_is_per_axis() {
+        let mut input = native_text_control("input", "input", "block");
+        string_prop(&mut input, "rows", "4");
+        let mut area = native_text_control("area", "textarea", "block");
+        string_prop(&mut area, "rows", "4");
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let inherited = ComputedStyle::default();
+        let mut measurer = DeterministicTextMeasurer::default();
+        for control in [&input, &area] {
+            let style = compute_style(&control.style, &inherited, env);
+            let size = form_control_intrinsic_size(control, &style, env, &mut measurer);
+            assert_eq!(
+                size.width,
+                Err(CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN.to_owned())
+            );
+            let expected = if control.tag == "input" { 12.0 } else { 48.0 };
+            assert_eq!(size.height, Ok(expected), "{}", control.tag);
+        }
+    }
+
+    #[test]
+    fn textarea_rows_follow_html_nonnegative_integer_parsing() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let inherited = ComputedStyle::default();
+        let mut measurer = DeterministicTextMeasurer::default();
+        for (raw, expected) in [
+            ("  +3 trailing", 36.0),
+            ("0", 24.0),
+            ("-2", 24.0),
+            ("abc", 24.0),
+        ] {
+            let mut area = native_text_control("area", "textarea", "block");
+            string_prop(&mut area, "rows", raw);
+            let style = compute_style(&area.style, &inherited, env);
+            let size = form_control_intrinsic_size(&area, &style, env, &mut measurer);
+            assert_eq!(size.height, Ok(expected), "{raw}");
+        }
+    }
+
+    #[test]
+    fn unproven_line_height_stays_on_the_height_axis() {
+        let input = native_text_control("input", "input", "block");
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let inherited = ComputedStyle::default();
+        let mut measurer = DeterministicTextMeasurer::default();
+        let mut style = compute_style(&input.style, &inherited, env);
+        style.unresolved_values.insert(
+            sm::StyleProperty::LineHeight,
+            sm::StyleValue::Keyword {
+                value: "var(--line-height)".to_owned(),
+            },
+        );
+        let size = form_control_intrinsic_size(&input, &style, env, &mut measurer);
+        assert_eq!(
+            size.width,
+            Err(CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN.to_owned())
+        );
+        assert_eq!(
+            size.height,
+            Err("line-height is not a proven length".to_owned())
+        );
+    }
+
+    #[test]
+    fn overflowing_textarea_rows_stay_unknown() {
+        // A hundreds-of-digits rows count is a syntactically valid integer, but it lies
+        // beyond exact finite representation. Rounding it into f64 would silently invent
+        // geometry, so the count is unproven and the rows-derived height stays unknown.
+        let mut area = native_text_control("area", "textarea", "block");
+        string_prop(&mut area, "rows", &"9".repeat(400));
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let inherited = ComputedStyle::default();
+        let mut measurer = DeterministicTextMeasurer::default();
+        let style = compute_style(&area.style, &inherited, env);
+        let size = form_control_intrinsic_size(&area, &style, env, &mut measurer);
+        assert_eq!(
+            size.height,
+            Err("textarea rows count is not proven".to_owned())
+        );
+
+        // An exactly representable rows count is proven, but the rows-times-line-height
+        // product can still overflow f64. That geometry must stay unknown rather than
+        // escaping as an infinite height.
+        let mut huge = native_text_control("huge", "textarea", "block");
+        string_prop(&mut huge, "rows", "9007199254740991");
+        huge.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(1e294)));
+        let style = compute_style(&huge.style, &inherited, env);
+        let size = form_control_intrinsic_size(&huge, &style, env, &mut measurer);
+        assert_eq!(
+            size.height,
+            Err("textarea rows height is not finite".to_owned())
+        );
+    }
+
+    #[test]
+    fn dynamic_textarea_rows_do_not_fall_back_to_the_default() {
+        let mut area = native_text_control("area", "textarea", "block");
+        area.props
+            .insert("rows".to_owned(), sm::Expr::ViewportWidth);
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let inherited = ComputedStyle::default();
+        let mut measurer = DeterministicTextMeasurer::default();
+        let style = compute_style(&area.style, &inherited, env);
+        let size = form_control_intrinsic_size(&area, &style, env, &mut measurer);
+        assert_eq!(
+            size.height,
+            Err("textarea rows count is not proven".to_owned())
+        );
+    }
+
+    #[test]
+    fn html_non_negative_integer_stays_exact_or_unproven() {
+        assert_eq!(
+            html_non_negative_integer("9007199254740991"),
+            HtmlNonNegativeInteger::Value(9_007_199_254_740_991.0)
+        );
+        assert_eq!(
+            html_non_negative_integer("9007199254740992"),
+            HtmlNonNegativeInteger::TooLarge
+        );
+        assert_eq!(
+            html_non_negative_integer(
+                "0000000000000000000000000000000000000000000000000000000000000000"
+            ),
+            HtmlNonNegativeInteger::Value(0.0)
+        );
     }
 }

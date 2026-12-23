@@ -1,12 +1,15 @@
 //! `@keyframes` rules (CSS Animations 1 §3): the properties they write, their blocks with
 //! their own values, and the narrow proof of a plain translation.
 
-use super::{
-    Context, WalkState, children, collect_declarations,
-    keyframe_pending_substitution_targets_known, keyframes_name_text,
-    shorthand_without_local_longhand_expansion, strip_css_comments,
+use super::block::collect_declarations;
+use super::pending_substitution::{
+    keyframe_pending_substitution_targets_known, shorthand_without_local_longhand_expansion,
 };
+use super::table::{Context, WalkState};
+use super::text::keyframes_name_text;
 use crate::source::Stylesheet;
+use crate::source::children;
+use crate::syntax::strip_css_comments;
 use dui_core::source_model as m;
 use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;

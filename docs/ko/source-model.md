@@ -1,10 +1,28 @@
 # dui 소스 모델
 > 2026-12-23: 영어판에 선택된 텍스트 입력 상태 `textSelection`(텍스트 노드와 UTF-8 바이트 오프셋)과 선택된 글자에만 적용되는 스타일 조건 `highlight: "selection"`(CSS `::selection`) 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표에 `uikit` 룩, 한 단계만 허용하는 `extends`와 가져온 항목을 `open`에 적는 규칙, `system` 필드가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 한 변에 둥근 홈을 내는 `edgeCutoutEdge`, `edgeCutoutCenter`, `edgeCutoutRadius`, `edgeCutoutMargin`, `edgeCutoutFilletRadius`, `edgeCutoutOffset`과 레이아웃 결과 `edgeCutout` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `scrollEdgeEffect: soft`(Android 페이딩 에지)와 레이아웃 결과 `edgeFade` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `subtreeFit`, `opacityCompositing`, `contentMirroring`을 레이아웃과 그리기에서 적용하는 규칙 문단이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 플랫폼 컨트롤에 `appkit` 룩과 비활성 창 상태 `inactive`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 경로 바깥으로 자르는 클립(`ClipOp.Difference`, SwiftUI `inverse`)을 모델의 클립으로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 그라디언트가 끝을 지나 이어지는 방식(`spread`: `pad`, `repeat`, `reflect`)과 그 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 레이어 필터(`blur`, `offset`, `colorMatrix`)와 그 변환 규칙, 칠의 흐림 마스크 필터 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 웹 캔버스 기록기가 `globalCompositeOperation`과 그림자 속성을 기록하고, 그리기로 바꾸지 못한 프레임은 `data-dui-canvas-reason`에 이유를 남긴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 칠의 그림자를 HTML 캔버스 그림자 규칙대로 그리는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 점 모드로 그리는 점(`points`)과 다시 그리는 Compose 그래픽 레이어(`drawLayer`)의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `repeatedCopies`의 모든 사본에 곱하는 색 `repeatedCopyColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에서 `fontPalette`가 `@font-palette-values` 규칙의 이름도 받게 되었고, `fontPaletteValues`에 해석된 색의 `overrides`가 추가되었으며, GPUI 그리기가 페이지 글꼴을 그린다는 설명으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §9의 곡선 목록에 끝점을 중심으로 잦아드는 흔들림 `elastic`(`period`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 여러 단위를 더한 길이 `{"sum": […]}`(length sum)를 채움 레이어, 도형, 그림자, 필터, 점선, 나인 슬라이스, 그리드 트랙이 가질 수 있다는 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `dui expand --at-time MS,MS,…`(여러 순간을 한 번에 폴더로 내보내기) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 모서리의 세로 반지름 속성 `borderTopLeftRadiusY`, `borderTopRightRadiusY`, `borderBottomRightRadiusY`, `borderBottomLeftRadiusY`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 글꼴 면의 `order`, `settings`, `local()`·`tech()` 원본, 모음 파일(`ttc`, `otc`), `fontPaletteValues`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 경로에서 계산한 경로(불리언 결합, 뒤집기, 자르기, 평탄화, 선 윤곽, 다른 영역 안팎의 선)를 그리는 규칙과 벡터 이미지 경로 자르기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기 명령에 플랫폼이 배치하는 문단 `textBox`와 dui-layout의 줄 나눔 규칙, 캔버스 글자 기준선을 정수 픽셀에 두는 Chrome 161 측정 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 SVG 2 경로 데이터(경로 문자열과 Compose `PathNode`), 벡터 이미지 `vectorImage`(Compose `ImageVector`, Android `VectorDrawable`), GPUI가 알파 마스크로 그리는 Porter-Duff 연산자 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 스타일 속성 `pathData`(CSS `d`), `vectorViewBox`, `strokeAlignment`, `strokeWaveAmplitude`, `strokeWaveLength`와, 다른 플랫폼의 선 마커가 `pathMarker*`라는 설명, GPUI 인라인 SVG가 한쪽 선·물결 선·고정 선을 채움과 따로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

@@ -1,0 +1,139 @@
+use super::*;
+use crate::font_files::tests::fixture;
+use crate::page_fonts::descriptors::FaceRanges;
+use crate::page_fonts::plan::PlannedFace;
+
+fn face(file: &str, weight: Option<&str>) -> (PageFace, Rc<FaceFile>) {
+    let file =
+        Rc::new(FaceFile::read(&fixture(file), crate::font_files::Origin::Download).expect("face"));
+    let planned = PlannedFace {
+        family: "T".to_owned(),
+        ranges: FaceRanges::parse(weight, None, None, None).expect("ranges"),
+        weight_declared: weight.is_some(),
+        sources: Vec::new(),
+        skipped: Vec::new(),
+        skipped_gap: false,
+        metrics: Default::default(),
+        features: Vec::new(),
+        variations: Vec::new(),
+    };
+    (
+        PageFace {
+            planned,
+            file: Ok(file.clone()),
+        },
+        file,
+    )
+}
+
+fn request(weight: f64, italic: bool, size: f64) -> Request {
+    let font = TextFont {
+        family: "T".to_owned(),
+        size,
+        weight,
+        italic,
+        ..Default::default()
+    };
+    Request::of(&font)
+}
+
+fn changes_of(rule: &PageFace, file: &Rc<FaceFile>, request: &Request) -> FaceChanges {
+    changes(rule, file, request, Palette::default())
+}
+
+fn wght(changes: &FaceChanges) -> Option<f32> {
+    changes
+        .axes
+        .iter()
+        .find(|(tag, _)| tag == b"wght")
+        .map(|(_, value)| *value)
+}
+
+#[test]
+fn a_static_face_without_weight_is_faked_bold_from_600() {
+    // Chrome 161: Regular without a descriptor is drawn bold at 700, not at 500.
+    let (rule, file) = face("DuiTestSans-Regular.ttf", None);
+    assert!(
+        changes_of(&rule, &file, &request(700.0, false, 40.0))
+            .shape
+            .outset
+            > 0.0
+    );
+    assert_eq!(
+        changes_of(&rule, &file, &request(500.0, false, 40.0)).shape,
+        Shape::default()
+    );
+}
+
+#[test]
+fn a_bold_descriptor_or_a_bold_font_is_not_faked() {
+    // Chrome 161: Regular declared 700 and Bold declared 400 are both drawn as they are.
+    let (rule, file) = face("DuiTestSans-Regular.ttf", Some("700"));
+    assert_eq!(
+        changes_of(&rule, &file, &request(700.0, false, 40.0))
+            .shape
+            .outset,
+        0.0
+    );
+    let (rule, file) = face("DuiTestSans-Bold.ttf", Some("400"));
+    assert_eq!(
+        changes_of(&rule, &file, &request(700.0, false, 40.0))
+            .shape
+            .outset,
+        0.0
+    );
+}
+
+#[test]
+fn a_variable_face_follows_the_weight_unless_a_descriptor_holds_it() {
+    // Chrome 161: without a descriptor the axis takes the text's weight, even 400 against a
+    // default of 100; a descriptor of 400 holds the axis there and fakes bold at 800.
+    let (rule, file) = face("DuiTestVar.ttf", None);
+    let free = changes_of(&rule, &file, &request(800.0, false, 40.0));
+    assert_eq!((wght(&free), free.shape.outset), (Some(800.0), 0.0));
+    assert_eq!(
+        wght(&changes_of(&rule, &file, &request(400.0, false, 40.0))),
+        Some(400.0)
+    );
+    let (rule, file) = face("DuiTestVar.ttf", Some("400"));
+    let held = changes_of(&rule, &file, &request(800.0, false, 40.0));
+    assert_eq!(wght(&held), Some(400.0));
+    assert!(held.shape.outset > 0.0);
+}
+
+#[test]
+fn italic_is_faked_only_for_an_upright_font() {
+    let (rule, file) = face("DuiTestSans-Regular.ttf", None);
+    assert_eq!(
+        changes_of(&rule, &file, &request(400.0, true, 40.0))
+            .shape
+            .slant,
+        SYNTHETIC_SLANT
+    );
+    let (rule, file) = face("DuiTestSans-Italic.ttf", None);
+    assert_eq!(
+        changes_of(&rule, &file, &request(400.0, true, 40.0))
+            .shape
+            .slant,
+        0.0
+    );
+}
+
+#[test]
+fn font_synthesis_none_keeps_the_face_as_it_is() {
+    // Chrome 161 draws `font-synthesis: none` bold and italic text in the regular face.
+    let (rule, file) = face("DuiTestSans-Regular.ttf", None);
+    let mut request = request(700.0, true, 40.0);
+    request.synthesis = dui_layout::FontSynthesis {
+        weight: false,
+        style: false,
+    };
+    assert_eq!(changes_of(&rule, &file, &request).shape, Shape::default());
+}
+
+#[test]
+fn synthetic_bold_grows_with_the_size_as_in_chrome() {
+    // Chrome 161 widens the 40px stem of the test font by about 0.6px on each side.
+    assert!((synthetic_bold_outset(40.0) * 40.0 - 0.625).abs() < 1e-9);
+    assert!((synthetic_bold_outset(9.0) - 1.0 / 48.0).abs() < 1e-12);
+}

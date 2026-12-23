@@ -1,14 +1,13 @@
 //! Blending fill layers and gradients (CSS Backgrounds 3 §3, CSS Images 4 §4).
 
 use super::color;
-use super::length::{blend as length, mix, optional};
+use super::length::{mix, optional, sum};
 use super::{Blend, Rules};
 use crate::source_model::animation::{ColorBlend, ImageBlend};
 use crate::source_model::{
-    FillAxisPosition, FillColorStop, FillLayer, FillPaint, FillPosition, FillSize, Length,
+    FillAxisPosition, FillColorStop, FillLayer, FillPaint, FillPosition, FillSize, LengthSum,
 };
 
-const TWO_UNITS: &str = "a fill layer blends lengths of two units, which it cannot hold";
 const IMAGES: &str = "two different images cross-fade, which a fill layer cannot hold";
 
 /// Layers are in painter order while both lists meet at their top layer, so equal lists are
@@ -35,10 +34,7 @@ pub(super) fn blend(
 
 /// The blended layer, or two layers whose mix is the cross-fade of both.
 fn layer(a: &FillLayer, b: &FillLayer, p: f64, rules: Rules) -> Blend<Vec<FillLayer>> {
-    let (Some(size), Some(position)) = (size(&a.size, &b.size, p), optional_position(a, b, p))
-    else {
-        return Blend::Unsupported(TWO_UNITS);
-    };
+    let (size, position) = (size(&a.size, &b.size, p), optional_position(a, b, p));
     // Keywords swap halfway.
     let near = if p < 0.5 { a } else { b };
     let with = |paint: FillPaint| FillLayer {
@@ -75,7 +71,7 @@ fn blends(images: Option<ImageBlend>, a: &FillPaint, b: &FillPaint) -> bool {
     }
 }
 
-fn size(a: &Option<FillSize>, b: &Option<FillSize>, p: f64) -> Option<Option<FillSize>> {
+fn size(a: &Option<FillSize>, b: &Option<FillSize>, p: f64) -> Option<FillSize> {
     let (
         Some(FillSize::Explicit { width, height }),
         Some(FillSize::Explicit {
@@ -84,22 +80,28 @@ fn size(a: &Option<FillSize>, b: &Option<FillSize>, p: f64) -> Option<Option<Fil
         }),
     ) = (a, b)
     else {
-        return Some(if p < 0.5 { a.clone() } else { b.clone() });
+        return if p < 0.5 { a.clone() } else { b.clone() };
     };
     // An absent axis is `auto`, which has nothing between it and a length.
-    let axis = |a: &Option<Length>, b: &Option<Length>| match (a, b) {
-        (Some(a), Some(b)) => length(a, b, p).map(Some),
-        (a, b) => Some(if p < 0.5 { a.clone() } else { b.clone() }),
+    let axis = |a: &Option<LengthSum>, b: &Option<LengthSum>| match (a, b) {
+        (Some(a), Some(b)) => Some(sum(a, b, p)),
+        (a, b) => {
+            if p < 0.5 {
+                a.clone()
+            } else {
+                b.clone()
+            }
+        }
     };
-    Some(Some(FillSize::Explicit {
-        width: axis(width, to_width)?,
-        height: axis(height, to_height)?,
-    }))
+    Some(FillSize::Explicit {
+        width: axis(width, to_width),
+        height: axis(height, to_height),
+    })
 }
 
-fn optional_position(a: &FillLayer, b: &FillLayer, p: f64) -> Option<Option<FillPosition>> {
+fn optional_position(a: &FillLayer, b: &FillLayer, p: f64) -> Option<FillPosition> {
     if a.position.is_none() && b.position.is_none() {
-        return Some(None);
+        return None;
     }
     let start = || FillAxisPosition {
         alignment: 0.0,
@@ -113,21 +115,21 @@ fn optional_position(a: &FillLayer, b: &FillLayer, p: f64) -> Option<Option<Fill
         a.position.clone().unwrap_or_else(origin),
         b.position.clone().unwrap_or_else(origin),
     );
-    blend_position(&a, &b, p).map(Some)
+    Some(blend_position(&a, &b, p))
 }
 
-fn blend_position(a: &FillPosition, b: &FillPosition, p: f64) -> Option<FillPosition> {
-    Some(FillPosition {
-        x: axis(&a.x, &b.x, p)?,
-        y: axis(&a.y, &b.y, p)?,
-    })
+fn blend_position(a: &FillPosition, b: &FillPosition, p: f64) -> FillPosition {
+    FillPosition {
+        x: axis(&a.x, &b.x, p),
+        y: axis(&a.y, &b.y, p),
+    }
 }
 
-pub(super) fn axis(a: &FillAxisPosition, b: &FillAxisPosition, p: f64) -> Option<FillAxisPosition> {
-    Some(FillAxisPosition {
+pub(super) fn axis(a: &FillAxisPosition, b: &FillAxisPosition, p: f64) -> FillAxisPosition {
+    FillAxisPosition {
         alignment: mix(a.alignment, b.alignment, p),
-        offset: optional(&a.offset, &b.offset, p)?,
-    })
+        offset: optional(&a.offset, &b.offset, p),
+    }
 }
 
 /// Two gradients of one shape blend stop by stop, which equals their cross-fade when only

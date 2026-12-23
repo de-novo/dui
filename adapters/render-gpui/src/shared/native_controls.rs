@@ -6,12 +6,15 @@
 //! schemes. Lengths are CSS pixels and grow with `zoom`.
 
 use super::{
-    CONTROL_BOX_PROPERTIES, Rect, SharedPainter, Values, control_part_color, frame, keyword,
-    literal_prop, with_opacity,
+    controls::{CONTROL_BOX_PROPERTIES, control_part_color},
+    painter::SharedPainter,
+    style_values::{Rect, Values, frame, keyword, with_opacity},
 };
-use crate::hsla;
-use dui_layout::BoxNode;
-use dui_layout::controls::{InputKind, input_kind};
+use crate::{hsla, literal_prop};
+use dui_layout::{
+    BoxNode,
+    controls::{InputKind, input_kind},
+};
 use gpui::{Bounds, Corners, Edges, Hsla, Pixels, Point, Window, point, px, size};
 use serde_json::Value;
 
@@ -151,7 +154,7 @@ pub(super) fn kind(node: &Value) -> Option<Kind> {
     match node.get("tag").and_then(Value::as_str)? {
         "button" => Some(Kind::Button),
         "textarea" => Some(Kind::Field),
-        "select" if super::select_is_closed(node) => Some(Kind::Menu),
+        "select" if super::controls::select_is_closed(node) => Some(Kind::Menu),
         "select" => Some(Kind::List),
         "input" => Some(Kind::Input(input_kind(
             text_attribute(node, "type").as_deref(),
@@ -224,7 +227,7 @@ fn indeterminate(node: &Value) -> bool {
 
 /// The number of marks the style asks for: `None` leaves them to the content.
 fn tick_count(values: &Values) -> Option<usize> {
-    super::number(values, "tickMarks").map(|count| count.max(0.0) as usize)
+    super::style_values::number(values, "tickMarks").map(|count| count.max(0.0) as usize)
 }
 
 /// Marks at equal steps from the start to the end, as `NSSlider.numberOfTickMarks` puts them:
@@ -304,15 +307,15 @@ pub(super) fn rounded(area: Rect, radius: Pixels) -> Vec<Point<Pixels>> {
     let radius = f32::from(radius)
         .min(f32::from(area.size.width) / 2.0)
         .min(f32::from(area.size.height) / 2.0);
-    let corner = super::EllipticalRadius {
+    let corner = super::radii::EllipticalRadius {
         horizontal: radius,
         vertical: radius,
         curve: None,
         beyond: (0.0, 0.0),
     };
-    super::contour_points(
+    super::radii::contour_points(
         area,
-        super::EllipticalRadii {
+        super::radii::EllipticalRadii {
             top_left: corner,
             top_right: corner,
             bottom_right: corner,
@@ -365,7 +368,7 @@ impl Pen<'_> {
 
     pub fn fill(&mut self, contours: &[Vec<Point<Pixels>>], color: u32) {
         let ink = self.ink(color);
-        super::fill_polygons(contours, ink, self.window);
+        super::borders::fill_polygons(contours, ink, self.window);
     }
 
     pub fn rectangle(&mut self, area: Rect, radius: Pixels, color: u32) {
@@ -401,7 +404,7 @@ impl Pen<'_> {
     }
 
     fn ring(&mut self, area: Rect, radius: f32, border: u32) {
-        let mut ring = super::quad(
+        let mut ring = super::background::quad(
             area,
             Corners::all(self.px(radius)),
             gpui::Hsla::transparent_black(),
@@ -721,7 +724,7 @@ impl SharedPainter<'_> {
 
     /// The marks of the values a slider suggests (HTML §4.10.5.1.13 `list`).
     fn paint_ticks(&self, track: Rect, entry: &Value, values: &Values, pen: &mut Pen) {
-        let color = super::color_value(values, "color").unwrap_or(0x101010ff);
+        let color = super::style_values::color_value(values, "color").unwrap_or(0x101010ff);
         let fractions = tick_count(values)
             .map(even_ticks)
             .unwrap_or_else(|| self.suggested_ticks(entry));

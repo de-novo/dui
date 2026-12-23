@@ -425,13 +425,11 @@ pub fn affected(name: &str) -> Vec<P> {
         }
         "inset" => return vec![P::Top, P::Right, P::Bottom, P::Left],
         "border-radius" => {
-            return vec![
-                P::BorderRadius,
-                P::BorderTopLeftRadius,
-                P::BorderTopRightRadius,
-                P::BorderBottomRightRadius,
-                P::BorderBottomLeftRadius,
-            ];
+            let corners = crate::corner_radius::CORNERS.iter();
+            return [P::BorderRadius]
+                .into_iter()
+                .chain(corners.flat_map(|(_, horizontal, vertical)| [*horizontal, *vertical]))
+                .collect();
         }
         _ => {}
     }
@@ -441,7 +439,11 @@ pub fn affected(name: &str) -> Vec<P> {
             .iter()
             .find(|(css, _)| *css == name && *css != "border-radius")
     {
-        return vec![P::BorderRadius, *corner];
+        let vertical = crate::corner_radius::vertical(name);
+        return [P::BorderRadius, *corner]
+            .into_iter()
+            .chain(vertical)
+            .collect();
     }
     if let Some(edges) = edge_properties(name) {
         return edges;
@@ -565,6 +567,7 @@ mod tests {
             vec![
                 P::BorderRadius,
                 P::BorderTopLeftRadius,
+                P::BorderTopLeftRadiusY,
                 P::CornerTopLeftShape
             ]
         );

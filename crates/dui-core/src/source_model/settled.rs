@@ -5,10 +5,13 @@
 //! its value and a scroll area scrolls. A style condition on the state of the component holds
 //! or not for the declared initial state, unless expansion chose another state before.
 
-use super::{
-    Component, Condition, Element, ElementRole, Expr, Node, Slot, SourceModel, StyleDeclaration,
-    StyleProperty, StyleValue,
-};
+use super::component::Component;
+use super::model::SourceModel;
+use super::property::StyleProperty;
+use super::role::ElementRole;
+use super::slot::Slot;
+use super::tree::{Condition, Element, Expr, Node, StyleDeclaration};
+use super::value::StyleValue;
 use serde_json::Value;
 use std::collections::BTreeMap;
 

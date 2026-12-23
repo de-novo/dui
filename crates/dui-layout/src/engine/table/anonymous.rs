@@ -1,6 +1,25 @@
 //! The boxes that CSS 2.2 §17.2.1 adds around table parts that miss a parent or a child.
 
 use super::*;
+use crate::{
+    engine::{
+        element_style::{compute_element_style, default_display},
+        inline::{display::display_contents_flattens_tag, line_box::fallback_inline_strut},
+        model_text::whitespace_only_text,
+        style_values::{keyword, physical_float_side},
+        tree_build::{
+            builder::Builder,
+            record::Record,
+            table_role::{TableRole, table_role},
+        },
+    },
+    style::{ComputedStyle, LayoutEnvironment},
+};
+use dui_core::source_model as sm;
+use taffy::{
+    Direction, NodeId,
+    prelude::{Display, Style},
+};
 
 /// A child where a table part can be, with `display: contents` boxes taken out.
 struct Item<'n> {
@@ -254,71 +273,10 @@ impl Builder<'_> {
         }
         self.table_roles.insert(u64::from(node), role);
         self.records.push(Record {
-            image_view_box: None,
             model_id: format!("{name}/{}", u64::from(node)),
             kind: name.to_owned(),
-            tag: None,
-            taffy: node,
-            parent: None,
-            unresolved: Vec::new(),
-            inline_items: Vec::new(),
-            inline_tokens: Vec::new(),
-            list_marker: None,
-            inline_align: None,
-            inline_align_last: None,
-            inline_justify: Default::default(),
-            inline_vertical_align: None,
-            inline_no_wrap: false,
-            paint_transform: None,
-            order: 0,
-            unresolved_values: BTreeMap::new(),
-            font_size: 16.0,
-            font: self.env.font,
             container_strut: fallback_inline_strut(self.env.font.lh.unwrap_or(19.2)),
-            effective_zoom: self.env.zoom,
-            positioned: false,
-            position: None,
-            float: None,
-            transformed: false,
-            contains: crate::containing_block::PositionedContainer::default(),
-            scroll: None,
-            anchor: None,
-            top_layer: false,
-            placement_hidden: false,
-            placement_anchor: None,
-            display: None,
-            break_inside: None,
-            fragmentation: super::multicol::FragmentStyle::default(),
-            wrap_shape: None,
-            column_span: None,
-            column_count: None,
-            column_width: None,
-            column_fill: None,
-            column_gap: None,
-            width_auto: None,
-            height_auto: None,
-            percentage_height_basis: false,
-            border_box: false,
-            scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: (0.0, 0.0),
-            scrollbar_inline_unknowns: Vec::new(),
-            scrollbar_block_unknowns: Vec::new(),
-            overflow_x: None,
-            overflow_y: None,
-            container_type: None,
-            container_type_unknown: false,
-            overrides: StyleOverrideFacts::default(),
-            max_lines: None,
-            block_ellipsis: false,
-            clamp: Default::default(),
-            inline_truncation: false,
-            inline_truncation_overflow_x: None,
-            inline_truncation_overflow_y: None,
-            inline_rtl: false,
-            inline_container_style: TextStyle::default(),
-            inline_truncations: BTreeMap::new(),
-            truncation_position: truncation::Position::End,
-            edge_cutout: None,
+            ..Record::unstyled(node, self.env, 16.0)
         });
         node
     }

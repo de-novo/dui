@@ -727,8 +727,7 @@ mod tests {
                 word_spacing: 0.0,
                 features,
                 variation_axes,
-                variant_numeric: None,
-                glyphs: None,
+                ..Default::default()
             },
             line_height: Some(size * 1.2),
             white_space: "normal".into(),

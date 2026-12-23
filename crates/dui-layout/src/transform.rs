@@ -8,6 +8,7 @@
 //! Matrices are 4×4, row-major, and act on column vectors (`p' = M p`). The operations of a
 //! model transform list are in paint-time order, so the list `[a, b]` is the matrix `b · a`.
 
+use crate::corner_radii::{self, CornerRadii};
 use crate::engine::BoxNode;
 use crate::style::{LayoutEnvironment, value_length_px};
 use dui_core::source_model as sm;
@@ -77,6 +78,38 @@ pub fn translation(x: f64, y: f64, z: f64) -> Matrix4 {
     m[0][3] = x;
     m[1][3] = y;
     m[2][3] = z;
+    m
+}
+
+/// A uniform scale in the plane.
+pub fn scaling(factor: f64) -> Matrix4 {
+    let mut m = IDENTITY;
+    m[0][0] = factor;
+    m[1][1] = factor;
+    m
+}
+
+/// A turn in the plane by `degrees`, clockwise on the screen, whose y axis points down.
+pub fn turn(degrees: f64) -> Matrix4 {
+    let (sin, cos) = degrees.to_radians().sin_cos();
+    let mut m = IDENTITY;
+    m[0][0] = cos;
+    m[0][1] = -sin;
+    m[1][0] = sin;
+    m[1][1] = cos;
+    m
+}
+
+/// A turn by `radians` about the x axis (`vertical: true`) or the y axis that takes a point
+/// in front of the plane, at positive z, toward positive y or x.
+pub fn tilt(radians: f64, vertical: bool) -> Matrix4 {
+    let (sin, cos) = radians.sin_cos();
+    let (along, depth) = if vertical { (1, 2) } else { (0, 2) };
+    let mut m = IDENTITY;
+    m[along][along] = cos;
+    m[along][depth] = sin;
+    m[depth][along] = -sin;
+    m[depth][depth] = cos;
     m
 }
 
@@ -439,13 +472,6 @@ pub(crate) struct TransformStyle {
     z: f64,
 }
 
-const RADII: [sm::StyleProperty; 4] = [
-    sm::StyleProperty::BorderTopLeftRadius,
-    sm::StyleProperty::BorderTopRightRadius,
-    sm::StyleProperty::BorderBottomRightRadius,
-    sm::StyleProperty::BorderBottomLeftRadius,
-];
-
 const CORNER_SHAPES: [sm::StyleProperty; 4] = [
     sm::StyleProperty::CornerTopLeftShape,
     sm::StyleProperty::CornerTopRightShape,
@@ -481,16 +507,13 @@ const TRANSFORM_INPUTS: &[sm::StyleProperty] = &[
     sm::StyleProperty::OffsetAnchorY,
     sm::StyleProperty::OffsetPositionX,
     sm::StyleProperty::OffsetPositionY,
-    // The corners of a containing block that a box-shaped offset path follows.
-    sm::StyleProperty::BorderRadius,
-    sm::StyleProperty::BorderTopLeftRadius,
-    sm::StyleProperty::BorderTopRightRadius,
-    sm::StyleProperty::BorderBottomRightRadius,
-    sm::StyleProperty::BorderBottomLeftRadius,
+    // The corners of a containing block that a box-shaped offset path follows, next to
+    // their radii.
     sm::StyleProperty::CornerTopLeftShape,
     sm::StyleProperty::CornerTopRightShape,
     sm::StyleProperty::CornerBottomRightShape,
     sm::StyleProperty::CornerBottomLeftShape,
+    sm::StyleProperty::DepthAlignment,
 ];
 
 impl TransformStyle {
@@ -511,9 +534,9 @@ impl TransformStyle {
             Some(sm::StyleValue::Number { value }) if positioned || item => *value,
             _ => 0.0,
         };
-        let kept: BTreeMap<_, _> = TRANSFORM_INPUTS
-            .iter()
-            .filter_map(|property| Some((*property, values.get(property)?.clone())))
+        let kept: BTreeMap<_, _> = (TRANSFORM_INPUTS.iter().copied())
+            .chain(corner_radii::properties())
+            .filter_map(|property| Some((property, values.get(&property)?.clone())))
             .collect();
         let relevant = [
             sm::StyleProperty::Transform,
@@ -523,14 +546,13 @@ impl TransformStyle {
         ]
         .iter()
         .any(|property| kept.contains_key(property))
-            || crate::motion::has_path(&kept);
-        let rounded = std::iter::once(sm::StyleProperty::BorderRadius)
-            .chain(RADII)
-            .any(|property| {
-                kept.get(&property).is_some_and(
-                    |value| !matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0),
-                )
-            });
+            || crate::motion::has_path(&kept)
+            || crate::depth_alignment::Depth::of(&kept).is_some();
+        let rounded = corner_radii::properties().any(|property| {
+            kept.get(&property).is_some_and(
+                |value| !matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0),
+            )
+        });
         (relevant || rounded || z != 0.0).then_some(Self {
             values: kept,
             env,
@@ -552,6 +574,11 @@ impl TransformStyle {
         self.keyword(sm::StyleProperty::TransformDepthMode) == Some("shared")
     }
 
+    /// The side of its container's depth the element is aligned to (`depthAlignment`).
+    pub(crate) fn depth(&self) -> Option<crate::depth_alignment::Depth> {
+        crate::depth_alignment::Depth::of(&self.values)
+    }
+
     /// Whether the element has an offset path.
     pub(crate) fn has_motion(&self) -> bool {
         crate::motion::has_path(&self.values)
@@ -559,7 +586,7 @@ impl TransformStyle {
 
     /// The corner radii a box-shaped offset path of a contained box follows, or an
     /// error when a corner is not round.
-    fn radii(&self) -> Result<[Option<sm::StyleValue>; 4], String> {
+    fn radii(&self) -> Result<CornerRadii, String> {
         for shape in CORNER_SHAPES {
             match self.values.get(&shape) {
                 None => {}
@@ -569,8 +596,7 @@ impl TransformStyle {
                 }
             }
         }
-        let uniform = self.values.get(&sm::StyleProperty::BorderRadius);
-        Ok(RADII.map(|corner| self.values.get(&corner).or(uniform).cloned()))
+        Ok(CornerRadii::of(&self.values))
     }
 
     fn keyword(&self, property: sm::StyleProperty) -> Option<&str> {
@@ -645,7 +671,7 @@ impl TransformStyle {
 
     /// The element's transform around its origin, in its border-box coordinates.
     /// `container` is the laid-out element that establishes its containing block.
-    fn own_matrix(
+    pub(crate) fn own_matrix(
         &self,
         node: &BoxNode,
         container: Option<&crate::motion::Container>,
@@ -915,46 +941,7 @@ fn visit(
     let style = styles.get(&node.id);
     let shares_depth = parent.style.is_some_and(|style| !style.flattens_children());
     let mut problems = Vec::new();
-    let perspective = match parent.style.map(|style| {
-        style.child_perspective(&BoxNode {
-            width: parent.width,
-            height: parent.height,
-            ..empty_box()
-        })
-    }) {
-        Some(Ok(matrix)) => matrix,
-        Some(Err(problem)) => {
-            problems.push(problem);
-            None
-        }
-        None => None,
-    };
-    let container = style.and_then(|style| container_of(style, &walk.ancestors));
-    let own = match style.map(|style| style.own_matrix(node, container.as_ref())) {
-        Some(Ok(matrix)) => matrix,
-        Some(Err(problem)) => {
-            problems.push(problem);
-            None
-        }
-        None => None,
-    };
-    let own = match (walk.fits.get(&node.id), own) {
-        (Some(fit), Some(own)) => Some(multiply(fit, &own)),
-        (Some(fit), None) => Some(*fit),
-        (None, own) => own,
-    };
-    let (dx, dy) = (node.x - parent.x, node.y - parent.y);
-    // The parent's perspective, written in this box's coordinates, then its own transform.
-    let local = match (perspective, own) {
-        (None, None) => None,
-        (perspective, own) => {
-            let own = own.unwrap_or(IDENTITY);
-            Some(match perspective {
-                Some(perspective) => multiply(&around(&perspective, -dx, -dy, 0.0), &own),
-                None => own,
-            })
-        }
-    };
+    let local = local_matrix(node, parent, style, walk, &mut problems);
     let flatten = if shares_depth {
         IDENTITY
     } else {
@@ -978,33 +965,15 @@ fn visit(
     // CSS Transforms 2 §6: a box that keeps its children in 3D and is not in a context
     // itself establishes one; the boxes that share its depth are its planes.
     let flattens = style.is_none_or(TransformStyle::flattens_children) || svg;
-    let scene = if shares_depth {
-        parent.scene
-    } else if !flattens {
-        walk.scenes.push((
-            node.id.clone(),
-            crate::depth::Scene {
-                planes: Vec::new(),
-                page: Some(plane(&parent.page)),
-            },
-        ));
-        Some(walk.scenes.len() - 1)
-    } else {
-        None
-    };
-    let plane_slot = scene.map(|scene| {
-        let planes = &mut walk.scenes[scene].1.planes;
-        planes.push(crate::depth::Plane {
-            id: node.id.clone(),
-            context,
-            extent: (0.0, 0.0, 0.0, 0.0),
-            hidden: back_face_hidden,
-            // The first plane is the root, which has no plane around it.
-            parent: parent.plane.filter(|_| shares_depth).unwrap_or(0),
-            z: style.map_or(0.0, |style| style.z),
-        });
-        (scene, planes.len() - 1)
-    });
+    let (scene, plane_slot) = enter_scene(
+        node,
+        parent,
+        style,
+        walk,
+        flattens,
+        context,
+        back_face_hidden,
+    );
     if local.is_some() || back_face_hidden || scene.is_some() {
         node.transform = Some(BoxTransform {
             local: local.unwrap_or(IDENTITY),
@@ -1035,6 +1004,7 @@ fn visit(
     let radii = style.map(TransformStyle::radii).transpose();
     walk.ancestors
         .push((node.id.clone(), crate::motion::Container::of(node, radii)));
+    crate::depth_alignment::align_children(node, styles);
     for child in &mut node.children {
         visit(child, next, styles, walk);
     }
@@ -1044,40 +1014,104 @@ fn visit(
     }
 }
 
-fn empty_box() -> BoxNode {
-    BoxNode {
-        gaps: Vec::new(),
-        collapsed_borders: None,
-        decoration_area: None,
-        image_view_box: None,
-        block_fragments: Vec::new(),
-        edge_fade: None,
-        edge_cutout: None,
-        contains_positioned: Default::default(),
-        scroll_offset: None,
-        scroll_shift: None,
-        placement_hidden: false,
-        popover_arrow: None,
-        pixel_snapped: false,
-        scroll_indicators: None,
-        id: String::new(),
-        kind: String::new(),
-        tag: None,
-        x: 0.0,
-        y: 0.0,
-        width: 0.0,
-        height: 0.0,
-        border: Default::default(),
-        padding: Default::default(),
-        scrollbar: Default::default(),
-        unresolved: Vec::new(),
-        text_lines: Vec::new(),
-        block_ellipsis: None,
-        inline_ellipses: Vec::new(),
-        inline_fragments: Vec::new(),
-        children: Vec::new(),
-        transform: None,
+/// The parent's perspective, written in this box's coordinates, then the box's own
+/// transform with the ones layout placed on it underneath: its place on a wheel or around
+/// a point, and the scale that fits it into its container.
+fn local_matrix(
+    node: &mut BoxNode,
+    parent: Parent<'_>,
+    style: Option<&TransformStyle>,
+    walk: &Walk,
+    problems: &mut Vec<String>,
+) -> Option<Matrix4> {
+    let perspective = match parent.style.map(|style| {
+        style.child_perspective(&BoxNode::at((0.0, 0.0), (parent.width, parent.height)))
+    }) {
+        Some(Ok(matrix)) => matrix,
+        Some(Err(problem)) => {
+            problems.push(problem);
+            None
+        }
+        None => None,
+    };
+    let container = style.and_then(|style| container_of(style, &walk.ancestors));
+    let own = match style.map(|style| style.own_matrix(node, container.as_ref())) {
+        Some(Ok(matrix)) => matrix,
+        Some(Err(problem)) => {
+            problems.push(problem);
+            None
+        }
+        None => None,
+    };
+    // A transform layout placed on the box is under its own one. Like any transform, it
+    // makes the box hold its positioned descendants (CSS Transforms 1 §2), which the painter
+    // reads to keep them, and the box, under the clips around it.
+    if node.placed_transform.is_some() {
+        node.contains_positioned = crate::containing_block::PositionedContainer {
+            absolute: true,
+            fixed: true,
+        };
     }
+    let own = match (node.placed_transform, own) {
+        (None, own) => own,
+        (Some(placed), own) => Some(multiply(&placed, &own.unwrap_or(IDENTITY))),
+    };
+    let own = match (walk.fits.get(&node.id), own) {
+        (None, own) => own,
+        (Some(fit), own) => Some(multiply(fit, &own.unwrap_or(IDENTITY))),
+    };
+    let (dx, dy) = (node.x - parent.x, node.y - parent.y);
+    match (perspective, own) {
+        (None, None) => None,
+        (perspective, own) => {
+            let own = own.unwrap_or(IDENTITY);
+            Some(match perspective {
+                Some(perspective) => multiply(&around(&perspective, -dx, -dy, 0.0), &own),
+                None => own,
+            })
+        }
+    }
+}
+
+/// The 3D rendering context the box lies in, and its plane there.
+fn enter_scene(
+    node: &BoxNode,
+    parent: Parent<'_>,
+    style: Option<&TransformStyle>,
+    walk: &mut Walk,
+    flattens: bool,
+    context: Matrix4,
+    back_face_hidden: bool,
+) -> (Option<usize>, Option<(usize, usize)>) {
+    let shares_depth = parent.style.is_some_and(|style| !style.flattens_children());
+    let scene = if shares_depth {
+        parent.scene
+    } else if !flattens {
+        walk.scenes.push((
+            node.id.clone(),
+            crate::depth::Scene {
+                planes: Vec::new(),
+                page: Some(plane(&parent.page)),
+            },
+        ));
+        Some(walk.scenes.len() - 1)
+    } else {
+        None
+    };
+    let plane_slot = scene.map(|scene| {
+        let planes = &mut walk.scenes[scene].1.planes;
+        planes.push(crate::depth::Plane {
+            id: node.id.clone(),
+            context,
+            extent: (0.0, 0.0, 0.0, 0.0),
+            hidden: back_face_hidden,
+            // The first plane is the root, which has no plane around it.
+            parent: parent.plane.filter(|_| shares_depth).unwrap_or(0),
+            z: style.map_or(0.0, |style| style.z),
+        });
+        (scene, planes.len() - 1)
+    });
+    (scene, plane_slot)
 }
 
 /// The painted bounding rectangle `(x, y, width, height)` of a box's border box through

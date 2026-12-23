@@ -324,6 +324,7 @@ html{font-family:var(--demo-font,'Demo Sans',sans-serif)}"#,
             assert_eq!(format.as_deref(), Some("woff2"));
             "external"
         }
+        m::FontSource::Local { .. } => "local",
     });
     assert_eq!(kinds.next(), Some("asset"));
     assert_eq!(kinds.next(), Some("external"));

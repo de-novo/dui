@@ -10,6 +10,7 @@
 //! Every call or value the model cannot express becomes an `unsupported` command with
 //! its name.
 
+use super::canvas_compositing::Compositing;
 use dui_core::source_model as sm;
 use serde_json::Value;
 use std::f64::consts::PI;
@@ -55,6 +56,7 @@ struct Style {
     matrix: [f64; 6],
     /// A text style the model has no field for, by name, while it is not the initial one.
     text_unsupported: Option<String>,
+    compositing: Compositing,
 }
 
 impl Default for Style {
@@ -82,6 +84,7 @@ impl Default for Style {
             right_to_left: false,
             matrix: IDENTITY,
             text_unsupported: None,
+            compositing: Compositing::default(),
         }
     }
 }
@@ -106,8 +109,8 @@ impl Context {
         let args = &items[1..];
         let numbers: Vec<f64> = args.iter().filter_map(Value::as_f64).collect();
         if let Some(path) = self.path2d.take() {
-            if let Some(paint) = op.strip_suffix("Path") {
-                return self.paint_path(paint, &path, sm::DrawFillRule::Nonzero);
+            if let Some(paint @ ("fill" | "stroke" | "clip")) = op.strip_suffix("Path") {
+                return self.paint_path(paint, &path, fill_rule(args));
             }
             // A Path2D is in the space of the transform it is painted with.
             let path = self.path2d.insert(path);
@@ -147,12 +150,8 @@ impl Context {
                 Ok(())
             }
             "fill" | "stroke" | "clip" => {
-                let rule = match args.first().and_then(Value::as_str) {
-                    Some("evenodd") => sm::DrawFillRule::Evenodd,
-                    Some(_) | None => sm::DrawFillRule::Nonzero,
-                };
                 let path = std::mem::take(&mut self.path);
-                let result = self.paint_path(op, &path, rule);
+                let result = self.paint_path(op, &path, fill_rule(args));
                 self.path = path;
                 result
             }
@@ -202,20 +201,10 @@ impl Context {
             ("letterSpacing" | "wordSpacing", _) => {
                 style.text_unsupported = (text != "0px").then(|| name.to_owned());
             }
-            // Smoothing changes how bitmaps are scaled, kerning `auto` is `normal` for
-            // canvas text, and a shadow color alone draws no shadow.
-            (
-                "imageSmoothingEnabled"
-                | "imageSmoothingQuality"
-                | "fontKerning"
-                | "shadowColor"
-                | "globalCompositeOperation"
-                | "filter"
-                | "shadowBlur"
-                | "shadowOffsetX"
-                | "shadowOffsetY",
-                _,
-            ) => {}
+            // Smoothing changes how bitmaps are scaled, and kerning `auto` is `normal` for
+            // canvas text.
+            ("imageSmoothingEnabled" | "imageSmoothingQuality" | "fontKerning", _) => {}
+            (other, _) if style.compositing.set(other, value) => {}
             (other, _) => self
                 .commands
                 .push(unsupported(other, "this canvas state is not modeled")),
@@ -262,12 +251,19 @@ impl Context {
         } else {
             ("fillStyle", &self.style.fill)
         };
+        let (blend, shadow) = match self.style.compositing.paint() {
+            Ok(look) => look,
+            Err((name, reason)) => {
+                self.commands.push(unsupported(name, &reason));
+                return None;
+            }
+        };
         match source {
             Ok(source) => Some(sm::DrawPaint {
                 source: source.clone(),
                 opacity: self.style.alpha,
-                blend: sm::DrawBlend::SourceOver,
-                shadow: None,
+                blend,
+                shadow,
             }),
             Err(reason) => {
                 let reason = reason.clone();
@@ -390,6 +386,20 @@ impl Context {
                 )
             }
         };
+        let blend = match self.style.compositing.paint() {
+            Ok((blend, None)) => blend,
+            Ok((_, Some(_))) => {
+                self.commands.push(unsupported(
+                    "shadowColor",
+                    "the shadow of an image is not modeled",
+                ));
+                return Ok(());
+            }
+            Err((name, reason)) => {
+                self.commands.push(unsupported(name, &reason));
+                return Ok(());
+            }
+        };
         let image = sm::DrawCommand::Image {
             image: sm::DrawImageSource::Drawing {
                 drawing: Box::new(source),
@@ -399,7 +409,7 @@ impl Context {
             width,
             height,
             opacity: self.style.alpha,
-            blend: sm::DrawBlend::SourceOver,
+            blend,
         };
         if crop.is_none() {
             self.commands.push(image);
@@ -662,8 +672,16 @@ fn unsupported(name: &str, reason: &str) -> sm::DrawCommand {
     }
 }
 
+/// The fill rule a `fill` or `clip` names, `nonzero` when it names none.
+fn fill_rule(args: &[Value]) -> sm::DrawFillRule {
+    match args.first().and_then(Value::as_str) {
+        Some("evenodd") => sm::DrawFillRule::Evenodd,
+        Some(_) | None => sm::DrawFillRule::Nonzero,
+    }
+}
+
 /// A CSS color as `#rrggbbaa`.
-fn color_text(text: &str) -> Result<String, String> {
+pub(super) fn color_text(text: &str) -> Result<String, String> {
     match dui_css::value::color(text) {
         Some(sm::StyleValue::Color { value, .. }) if value.len() == 7 => Ok(format!("{value}ff")),
         Some(sm::StyleValue::Color { value, .. }) if value.len() == 9 => Ok(value),
@@ -688,6 +706,8 @@ fn gradient(
             x1,
             y1,
             stops,
+            // Canvas 2D gradients keep their end colors past their ends.
+            spread: sm::DrawSpread::Pad,
         },
         (Some("radial"), &[x0, y0, r0, x1, y1, r1]) => P::RadialGradient {
             x0,
@@ -697,6 +717,7 @@ fn gradient(
             y1,
             r1,
             stops,
+            spread: sm::DrawSpread::Pad,
         },
         (Some("conic"), &[angle, x, y]) => P::ConicGradient { angle, x, y, stops },
         _ => return Err("the gradient's kind and coordinates do not match".into()),
@@ -805,6 +826,19 @@ mod tests {
             stroke["stroke"]["dash"],
             json!([1.0, 2.0, 3.0, 1.0, 2.0, 3.0])
         );
+    }
+
+    #[test]
+    fn a_closed_path_object_is_painted_with_its_fill_rule() {
+        let frame = json!({"version": 1, "width": 40, "height": 20, "commands": [
+            ["path2D"], ["moveTo", 1, 1], ["lineTo", 9, 1], ["closePath"],
+            ["rect", 2, 2, 3, 3], ["fillPath", "evenodd"]
+        ]});
+        let json = serde_json::to_value(drawing(&frame).expect("drawing")).expect("json");
+        let fill = &json["commands"][0];
+        assert_eq!(fill["op"], "fill");
+        assert_eq!(fill["fillRule"], "evenodd");
+        assert_eq!(fill["path"]["segments"][2]["kind"], "close");
     }
 
     #[test]

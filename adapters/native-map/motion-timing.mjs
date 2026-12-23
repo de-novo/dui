@@ -2,8 +2,9 @@
 // A result is `{ timing, frames }`: `frames` holds the values and curves a spec writes
 // between the two ends.
 import { curveOf, turned } from "./motion-curves.mjs";
+import { decayOf, flingOf } from "./motion-decay.mjs";
 import { settlingSpring, springOf } from "./motion-springs.mjs";
-import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, isRecord, listOf, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const UNITS = { ms: 1, s: 1000 };
 const DURATION = { days: 864e5, hours: 36e5, minutes: 6e4, seconds: 1000, milliseconds: 1, microseconds: 0.001 };
@@ -150,8 +151,10 @@ const KINDS = {
   keyframes({ platform, rule, values }) {
     const easing = rule.easing && curved(curveOf(platform, values[rule.easing]));
     const timing = clean({ ...base(platform, rule, values), easing });
-    return { timing, frames: framesOf(platform, values[rule.frames], rule.framesUnit, timing.durationMs) };
+    return clean({ timing, frames: framesOf(platform, values[rule.frames], rule.framesUnit, timing.durationMs), smooth: rule.smooth });
   },
+  decay: decayOf,
+  fling: (call) => flingOf(call, curveOf(call.platform, call.rule.easing)),
   segments: segmentsOf,
   weights: weightsOf,
   repeat({ platform, rule, values }) {
@@ -192,7 +195,7 @@ function framesOf(platform, list, unit, durationMs) {
 
 /** Keyframes that each say how long they take. */
 function segmentsOf({ platform, rule, values }) {
-  const steps = values[rule.segments].map(({ type, arguments: given = {} }) => {
+  const steps = listOf(values, rule.segments).map(({ type, arguments: given = {} }) => {
     const curve = own(rule.types, type) ?? gap("The keyframe kind is not known", type);
     if (isRecord(curve) && curve.open) gap(curve.open, type);
     const jump = curve === "jump";
@@ -214,7 +217,7 @@ function segmentsOf({ platform, rule, values }) {
 /** Tweens one after another, each with a share of the duration by its weight. */
 function weightsOf({ platform, rule, values }) {
   const timing = clean({ ...base(platform, rule, values), easing: curved(curveOf(platform, values[rule.easing])) });
-  const items = values[rule.items];
+  const items = listOf(values, rule.items);
   const total = items.reduce((sum, { weight }) => sum + weight, 0);
   let done = 0;
   const frames = items.flatMap(({ tween: { begin, end = begin, curve = "linear" }, weight }) => {

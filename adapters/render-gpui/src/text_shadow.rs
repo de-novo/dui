@@ -30,11 +30,13 @@ pub fn resolve(
     if layers.len() > sm::MAX_TEXT_SHADOWS {
         return None;
     }
-    let px = |l: &sm::Length| {
-        if l.unit == sm::LengthUnit::Percent {
-            return None;
-        }
-        length(l).filter(|n| n.is_finite())
+    let px = |sum: &sm::LengthSum| {
+        sum.resolve(|term| {
+            let share = term.unit == sm::LengthUnit::Percent;
+            (!share).then(|| length(term).map(f64::from))?
+        })
+        .map(|px| px as f32)
+        .filter(|px| px.is_finite())
     };
     layers
         .iter()

@@ -8,7 +8,9 @@
 //! right and at the bottom, so content beside a gutter on the other side is moved over by
 //! the gutter.
 
-use super::*;
+use super::style_values::keyword;
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
 
 /// The physical sides of a scroll area's scrollbars.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

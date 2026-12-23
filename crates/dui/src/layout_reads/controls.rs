@@ -1,9 +1,13 @@
 //! Bound the effect of intrinsic content on a control or a scroll viewport.
 //! This does not establish the scrolling area of either box.
 use super::{
-    Context, Proof, Taint, horizontal_axis, keyword_is_auto, literal_prop, simple_css_keyword, sm,
-    style_value,
+    context::Context,
+    elements::{horizontal_axis, literal_prop},
+    proof::{Proof, Taint},
+    style_values::{keyword_is_auto, style_value},
+    unmodeled_values::simple_css_keyword,
 };
+use dui_core::source_model as sm;
 use dui_layout::{BoxNode, DeterministicTextMeasurer};
 use sm::{LengthUnit, StyleProperty as P, StyleValue as V};
 
@@ -311,7 +315,7 @@ impl Context<'_> {
                     .iter()
                     .any(|s| s.css_property == "field-sizing"))
         };
-        let viewport = |e| super::contains_content(e) && full(style_value(e, P::Height));
+        let viewport = |e| super::elements::contains_content(e) && full(style_value(e, P::Height));
         // A viewport may already have a proven box whose contents are not set apart yet.
         let candidates = self
             .elements

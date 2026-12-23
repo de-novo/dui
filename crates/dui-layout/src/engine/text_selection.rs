@@ -26,14 +26,17 @@
 //!
 //! Right-to-left, vertical and squeezed text is reported, not highlighted.
 
-use super::inline_align::{Leading, relative_line_height};
 use super::{
-    BoxNode, BoxTree, ComputedStyle, LayoutEnvironment, LayoutInput, TextLineFragment,
-    apply_element_zoom, compute_element_style, document_scope, font_environment, keyword,
-    text_style,
+    document_scope::document_scope,
+    element_style::compute_element_style,
+    inline_align::{Leading, relative_line_height},
+    output::{BoxNode, BoxTree, LayoutInput, TextLineFragment},
+    style_values::keyword,
+    text_style::{font_environment, text_style},
+    zoom::apply_element_zoom,
 };
 use crate::measure::{TextMeasurer, TextStyle};
-use crate::style::RootFontUnits;
+use crate::style::{ComputedStyle, LayoutEnvironment, RootFontUnits};
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 

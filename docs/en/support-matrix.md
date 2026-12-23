@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 428
+- Model properties: 447
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 234
+- Model properties with zero supported renderer cells anywhere: 253
 - Native input converter registry entries: 5
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -41,7 +41,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 - Consumed by dui-layout: 253
 - Paint only: 34
 - Unsupported gpui style cells and no geometry consumption: 98
-- Recorded by neither source: 43
+- Recorded by neither source: 62
 
 ## Table 1: model style properties
 
@@ -477,6 +477,25 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `strokeAlignment` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 | `strokeWaveAmplitude` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 | `strokeWaveLength` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `edgeCutoutEdge` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `edgeCutoutCenter` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `edgeCutoutRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `edgeCutoutMargin` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `edgeCutoutFilletRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `edgeCutoutOffset` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyOffsetX` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyOffsetY` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyScale` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyTurn` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyRedStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyGreenStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyBlueStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyOpacityStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `borderTopLeftRadiusY` | `-webkit-border-radius`, `-webkit-border-top-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-left` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `borderTopRightRadiusY` | `-webkit-border-radius`, `-webkit-border-top-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-right-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-right` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `borderBottomRightRadiusY` | `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-right`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `borderBottomLeftRadiusY` | `-webkit-border-bottom-left-radius`, `-webkit-border-radius`, `border-bottom-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-left`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `repeatedCopyColor` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

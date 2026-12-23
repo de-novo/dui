@@ -5,10 +5,12 @@
 //! declaration, the `background` shorthand included, resets `background-blend-mode`
 //! (Compositing and Blending 1 §3.2): an inline background that does not declare a blend
 //! mode keeps the stylesheet's.
-use super::{
-    Decision, ElementTree, FillGeometry, Viewport, raw_fill_geometry_decision, sm,
-    style_value_css_text,
-};
+use super::element_ctx::ElementCascadeCtx;
+use super::evidence::Decision;
+use super::fill::raw_fill_geometry_decision;
+use super::fill_geometry::FillGeometry;
+use super::value_text::style_value_css_text;
+use dui_core::source_model as sm;
 
 /// Applies one cascaded longhand value to the layers. `None` means the value is outside
 /// the modeled grammar.
@@ -80,17 +82,13 @@ pub(super) fn compose_inline(text: &str, sheet: Decision) -> sm::StyleValue {
 /// `background-blend-mode`. `None` when that value cannot be applied.
 pub(super) fn keep_sheet_blend_mode(
     layers: &mut [sm::FillLayer],
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Option<()> {
     if layers.iter().any(|layer| layer.blend_mode.is_some()) {
         return Some(());
     }
     let geometry = FillGeometry::BlendMode;
-    match raw_fill_geometry_decision(geometry, table, tree, element, viewport, color_scheme) {
+    match raw_fill_geometry_decision(geometry, ctx) {
         Decision::Absent => Some(()),
         Decision::Unresolved { .. } => None,
         Decision::Winner { value, .. } => apply(geometry, layers, &value),

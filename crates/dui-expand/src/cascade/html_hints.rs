@@ -2,9 +2,9 @@
 //! specificity of a universal selector (HTML Standard, "Rendering", §15.2 and the attribute
 //! tables of §15.3 and §15.4). The attribute values follow the HTML microsyntaxes, not CSS.
 
-use super::ElementRecord;
+use super::element_tree::ElementRecord;
 
-type Hints = Vec<(&'static str, String)>;
+pub(super) type Hints = Vec<(&'static str, String)>;
 
 /// A length of the rules for parsing dimension values (HTML §2.3.4.4): a number, with a
 /// percent sign for a percentage; anything after it is ignored.
@@ -453,7 +453,7 @@ pub(super) fn declarations(elements: &[ElementRecord], at: usize) -> Hints {
     // HTML §3.2.6.2: `lang` sets the content language of the element and what is in it.
     match element.attr("lang") {
         Some("") => out.push(("-webkit-locale", "auto".into())),
-        Some(tag) if crate::valid_bcp47_language_tag(tag) => {
+        Some(tag) if crate::environment_layer::valid_bcp47_language_tag(tag) => {
             out.push(("-webkit-locale", format!("\"{tag}\"")));
         }
         Some(_) | None => {}

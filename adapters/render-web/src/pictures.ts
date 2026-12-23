@@ -10,6 +10,8 @@ import { deflateSync } from "node:zlib";
 import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
+import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
+import { lengthSumPictures } from "./length-sum-pictures.js";
 
 type Style = Record<string, Json | string | number>;
 type Content = string | SceneNode[] | undefined;
@@ -298,6 +300,7 @@ const redSvgPaint = {
       ["negative", shadows([px(-3), px(-2), px(0), "#00aa00"])],
       ["current-color", shadows([px(4), px(4), px(0)])],
       ["blur", shadows([px(4), px(4), px(4), "#000000"])],
+      ["of-two-units", shadows([{ sum: [em(0.1), px(2)] }, { sum: [em(0.25), px(-2)] }, px(0)])],
       ["wide-blur", shadows([px(0), px(0), px(16), "#ff0000"])],
       ["alpha", shadows([px(4), px(4), px(0), "#ff000080"])],
       ["em", shadows([em(0.15), em(0.1), em(0.05), "#ff0000"])],
@@ -709,9 +712,24 @@ pictures(
     ["group", "per-draw"],
     (style) => [
       div({ position: "relative", width: "160px", height: "90px", opacity: 0.5, ...style }, [
-        div({ position: "absolute", left: "0px", top: "0px", width: "100px", height: "60px", background: "#ff0000" }),
+        div({
+          position: "absolute",
+          left: "0px",
+          top: "0px",
+          width: "100px",
+          height: "60px",
+          background: "#ff0000",
+        }),
         div(
-          { position: "absolute", left: "50px", top: "30px", width: "100px", height: "60px", background: "#0000ff", color: "#ffffff" },
+          {
+            position: "absolute",
+            left: "50px",
+            top: "30px",
+            width: "100px",
+            height: "60px",
+            background: "#0000ff",
+            color: "#ffffff",
+          },
           "Ag",
         ),
       ]),
@@ -742,7 +760,10 @@ pictures(
     );
   const scroller = (style: Style) =>
     div({ display: "flex", columnGap: "10px", background: "#ffffff" }, [
-      div({ width: "120px", height: "100px", overflowX: "hidden", overflowY: "hidden", ...style }, stripes(8)),
+      div(
+        { width: "120px", height: "100px", overflowX: "hidden", overflowY: "hidden", ...style },
+        stripes(8),
+      ),
       div({ width: "80px", height: "60px", overflowX: "hidden", overflowY: "hidden", ...style }, [
         div({ width: "200px", height: "60px", background: "#00a060" }, "Wide row"),
       ]),
@@ -812,9 +833,12 @@ pictures(
   pictures("edgeCutoutCenter", ["50%", "30%", "40px"], notched, false);
   pictures("edgeCutoutRadius", ["0px", "12px", "30px"], notched, false);
   pictures("edgeCutoutMargin", ["0px", "10px"], notched, false);
-  pictures("edgeCutoutFilletRadius", ["0px", "8px", "60px"], (style) =>
-    notched({ edgeCutoutCenter: "50px", ...style }),
-  false);
+  pictures(
+    "edgeCutoutFilletRadius",
+    ["0px", "8px", "60px"],
+    (style) => notched({ edgeCutoutCenter: "50px", ...style }),
+    false,
+  );
   pictures("edgeCutoutOffset", ["0px", "12px", "-10px", "30px"], notched, false);
 }
 
@@ -1135,6 +1159,54 @@ for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
     ],
     false,
   );
+
+{
+  // A corner whose vertical radius is not its horizontal one (CSS Backgrounds 3 §4.1).
+  const corners = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
+  const box = (style: Style, children?: Content) => [
+    div(
+      {
+        position: "absolute",
+        left: "50px",
+        top: "30px",
+        width: "120px",
+        height: "80px",
+        background: "#ddddff",
+        ...style,
+      },
+      children,
+    ),
+  ];
+  const border = { borderWidth: "4px", borderStyle: "solid", borderColor: "#aa0000" };
+  for (const corner of corners)
+    pictures(`border${corner}RadiusY`, ["10px", "50%", "0px", "auto"], (style) =>
+      box({ ...border, [`border${corner}Radius`]: "40px", ...style }),
+    );
+  const all = (horizontal: string, vertical: string): Style =>
+    Object.fromEntries(
+      corners.flatMap((corner) => [
+        [`border${corner}Radius`, horizontal],
+        [`border${corner}RadiusY`, vertical],
+      ]),
+    );
+  const flat = all("40px", "15px");
+  const scenes: [name: string, style: Style, children?: SceneNode[]][] = [
+    ["fill", flat],
+    ["overfull", all("90px", "30px")],
+    ["uneven-border", { ...flat, ...border, borderLeftWidth: "12px", borderBottomWidth: "0px" }],
+    ["dashed-border", { ...flat, ...border, borderStyle: "dashed" }],
+    ["outline", { ...flat, outlineWidth: "5px", outlineStyle: "solid", outlineColor: "#0000aa" }],
+    ["shadow", { ...flat, shadowX: "6px", shadowY: "6px", shadowColor: "#00000080" }],
+    ["inset-shadow", { ...flat, boxShadow: "inset 0 0 0 6px #00aa00" }],
+    [
+      "clip",
+      { ...flat, overflowX: "hidden", overflowY: "hidden" },
+      [div({ width: "120px", height: "80px", background: "#ff8800" })],
+    ],
+  ];
+  for (const [name, style, children] of scenes)
+    picture("borderTopLeftRadiusY", name, box(style, children));
+}
 
 // The outer edge of an outline around concave corners, and an outline wider than a corner.
 for (const [name, style] of [
@@ -2219,6 +2291,54 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         { width: "200", height: "140" },
       ),
     ]);
+  // Strokes on one side of their outline and wavy strokes, against the plain SVG that
+  // draws them (`apart-strokes.ts`).
+  const ring = { fillPaint: "#ffd080", strokePaint: "#0040c0", strokeWidth: "8px" };
+  for (const [name, side] of [
+    ["inside", -1],
+    ["outside", 1],
+  ] as const) {
+    picture("strokeAlignment", `${name}-of-a-circle`, [
+      svg([el("circle", { ...ring, strokeAlignment: side }, [], { cx: "100", cy: "70", r: "40" })]),
+    ]);
+    picture("strokeAlignment", `${name}-of-a-star`, [
+      svg([
+        el("path", { ...ring, strokeLineJoin: "round", strokeAlignment: side }, [], {
+          d: "M100 20 L130 110 L55 55 L145 55 L70 110 Z",
+        }),
+      ]),
+    ]);
+  }
+  const wavy = { fillPaint: "none", strokePaint: "#0040c0", strokeWidth: "3px" };
+  picture("strokeWaveAmplitude", "along-a-line", [
+    svg([
+      el("line", { ...wavy, strokeWaveAmplitude: "6px", strokeWaveLength: "24px" }, [], {
+        x1: "20",
+        y1: "70",
+        x2: "180",
+        y2: "70",
+      }),
+    ]),
+  ]);
+  picture("strokeWaveLength", "around-a-circle", [
+    svg([
+      el("circle", { ...wavy, strokeWaveAmplitude: "4px", strokeWaveLength: "20px" }, [], {
+        cx: "100",
+        cy: "70",
+        r: "45",
+      }),
+    ]),
+  ]);
+  picture("strokeWaveAmplitude", "with-round-caps", [
+    svg([
+      el(
+        "path",
+        { ...wavy, strokeLineCap: "round", strokeWaveAmplitude: "5px", strokeWaveLength: "30px" },
+        [],
+        { d: "M20 110 C60 20 140 20 180 110" },
+      ),
+    ]),
+  ]);
   // A drawing takes its text direction from the page around it (SVG 2 §11.10.1).
   for (const anchor of ["start", "end"])
     picture("writingDirection", `page-rtl-into-a-drawing-${anchor}`, [
@@ -3742,6 +3862,9 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ]),
   ]);
 }
+
+scrollAnchorPictures({ pictures, div });
+for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
 
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");

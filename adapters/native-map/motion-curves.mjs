@@ -1,10 +1,18 @@
 // Easing curves of the platforms as easings of the model (source model §9).
-import { argumentsOf, gap, isNode, isRecord, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { catmullRom } from "./motion-splines.mjs";
+import { argumentsOf, gap, isNode, isRecord, listOf, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const LINEAR = { kind: "linear" };
 const bezier = (points) => ({ kind: "cubicBezier", points });
-const flipped = (easing) => ({ kind: "flipped", easing });
+const flipped = (easing) => (easing.kind === "flipped" ? easing.easing : { kind: "flipped", easing });
 const split = (at, first, second) => ({ kind: "split", at, first, second });
+
+/** A curve given for one end of the way at the end a platform asks for. */
+const ENDS = {
+  in: (curve) => curve,
+  out: flipped,
+  inOut: (curve) => split(0.5, curve, flipped(curve)),
+};
 
 /** The easing of a table entry: a name without numbers or one with its numbers. */
 function written(entry) {
@@ -18,6 +26,8 @@ function written(entry) {
       return { kind: "bezierPath", segments: value };
     case "power":
       return { kind: "power", exponent: value };
+    case "elastic":
+      return { kind: "elastic", period: value };
     case "cycle":
       return { kind: "cycle", count: value };
     case "flipped":
@@ -65,17 +75,24 @@ const CALLS = {
     const [x, y] = [numbers(x1), numbers(y1)];
     return bezier([(2 * x) / 3, (2 * y) / 3, (2 * x + 1) / 3, (2 * y + 1) / 3]);
   },
-  // The reference names the curve for a factor of 1 and describes the others in words.
-  unitFactor({ rule, values }) {
-    const factor = values[rule.factor] ?? 1;
-    return Number(factor) === 1 ? written(rule.curve) : gap("noFormula", `factor ${factor}`);
+  // The factor counts squares: 1 is the square of the time.
+  squares: ({ rule, numbers }) => ENDS[rule.end]({ kind: "power", exponent: 2 * numbers(rule.factor) }),
+  // `(t + 1) x³ − t x²`, which a Bézier curve with evenly spaced inputs is exactly.
+  back({ rule, numbers }) {
+    const tension = numbers(rule.tension) * (rule.extra ? numbers(rule.extra) : 1);
+    return ENDS[rule.end](bezier([1 / 3, 0, 2 / 3, -tension / 3]));
+  },
+  // The model's curve swings around the end of the way.
+  elastic: ({ rule, numbers }) => ENDS[rule.end](flipped({ kind: "elastic", period: numbers(rule.period) })),
+  through({ rule, values, platform, numbers }) {
+    const points = listOf(values, rule.through).map(({ dx, dy }) => [numberOf(platform, dx, "dx"), numberOf(platform, dy, "dy")]);
+    return catmullRom(points, numbers(rule.tension));
   },
   easingMode({ rule, values, numbers }) {
     const curve = rule.power ? { kind: "power", exponent: numbers(rule.power) } : written(rule.curve);
-    const mode = String(values.EasingMode).replace(/^.*\./, "");
-    if (mode === "EaseIn") return curve;
-    if (mode === "EaseOut") return flipped(curve);
-    return mode === "EaseInOut" ? split(0.5, curve, flipped(curve)) : gap("The easing mode is not known", mode);
+    const mode = String(values.EasingMode).replace(/^.*\.?Ease/, "");
+    const end = own(ENDS, mode.charAt(0).toLowerCase() + mode.slice(1)) ?? gap("The easing mode is not known", mode);
+    return end(curve);
   },
 };
 
@@ -104,5 +121,5 @@ export function curveOf(platform, value) {
 /** The curve turned by half a turn, `1 − f(1 − t)`. */
 export function turned(easing) {
   if (easing.kind === "linear") return easing;
-  return easing.kind === "flipped" ? easing.easing : flipped(easing);
+  return flipped(easing);
 }

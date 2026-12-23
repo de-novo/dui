@@ -5,7 +5,7 @@
 //! whole value is then the keyword `none`.
 
 use crate::fill::{components, parse_image_paint};
-use crate::value::numeric_length;
+use crate::length_sum::length_from_zero;
 use dui_core::source_model as m;
 
 /// The longhands in shorthand order, with their initial values (CSS Backgrounds 3 §5.1-§5.5).
@@ -34,9 +34,12 @@ fn amount(raw: &str, percent: bool, absolute: bool, auto: bool) -> Option<m::Nin
     if auto && raw.eq_ignore_ascii_case("auto") {
         return Some(m::NineSliceAmount::Keyword(m::NineSliceKeyword::Auto));
     }
-    let length = numeric_length(raw).filter(|length| length.value >= 0.0)?;
-    let is_percent = length.unit == m::LengthUnit::Percent;
-    (if is_percent { percent } else { absolute }).then_some(m::NineSliceAmount::Length(length))
+    let length = length_from_zero(raw)?;
+    let allowed = |term: &m::Length| match term.unit {
+        m::LengthUnit::Percent => percent,
+        _ => absolute,
+    };
+    (length.terms().iter().all(allowed)).then_some(m::NineSliceAmount::Length(length))
 }
 
 /// One to four amounts, repeated as the box sides are.
@@ -275,17 +278,23 @@ mod tests {
     use m::{NineSliceAmount as A, NineSliceRepeat as R};
 
     fn px(value: f64) -> A {
-        A::Length(m::Length {
-            value,
-            unit: m::LengthUnit::Px,
-        })
+        A::Length(
+            m::Length {
+                value,
+                unit: m::LengthUnit::Px,
+            }
+            .into(),
+        )
     }
 
     fn percent(value: f64) -> A {
-        A::Length(m::Length {
-            value,
-            unit: m::LengthUnit::Percent,
-        })
+        A::Length(
+            m::Length {
+                value,
+                unit: m::LengthUnit::Percent,
+            }
+            .into(),
+        )
     }
 
     #[test]

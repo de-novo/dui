@@ -7,10 +7,7 @@
 
 use dui_core::source_model::{self as m, StyleValue as V};
 
-fn length(raw: &str) -> Option<m::Length> {
-    crate::value::numeric_length(raw)
-        .or_else(|| crate::evaluation::calc_length(raw, &std::collections::BTreeMap::new()))
-}
+use crate::length_sum::{has_percentage, length, length_from_zero};
 
 pub(crate) fn geometry_box(raw: &str) -> Option<m::ClipShapeReferenceBox> {
     Some(match raw {
@@ -114,7 +111,7 @@ fn corner_radii(tokens: &[&str]) -> Option<m::ClipShapeCorners> {
     }
     let [tl, tr, br, bl] = expand4(&horizontal)?;
     let [vtl, vtr, vbr, vbl] = expand4(&vertical)?;
-    let corner = |x: m::Length, y: m::Length| m::ClipShapeCornerRadius { x, y };
+    let corner = |x: m::LengthSum, y: m::LengthSum| m::ClipShapeCornerRadius { x, y };
     Some(m::ClipShapeCorners {
         top_left: corner(tl, vtl),
         top_right: corner(tr, vtr),
@@ -187,7 +184,7 @@ fn rect_edge(token: &str, percentage: bool) -> Option<m::ClipShapeRectEdge> {
         return Some(m::ClipShapeRectEdge::Auto(m::ClipShapeRectAuto::Auto));
     }
     let parsed = length(token)?;
-    if !percentage && parsed.unit == m::LengthUnit::Percent {
+    if !percentage && has_percentage(&parsed) {
         return None;
     }
     Some(m::ClipShapeRectEdge::Length(parsed))
@@ -216,17 +213,12 @@ fn xywh_shape(inner: &str) -> Option<m::ClipShape> {
     let [x, y, width, height] = tokens.as_slice() else {
         return None;
     };
-    let width = length(width)?;
-    let height = length(height)?;
-    if width.value < 0.0 || height.value < 0.0 {
-        return None;
-    }
     Some(m::ClipShape::Xywh(m::ClipShapeXywh {
         xywh: m::ClipShapeXywhRect {
             x: length(x)?,
             y: length(y)?,
-            width,
-            height,
+            width: length_from_zero(width)?,
+            height: length_from_zero(height)?,
             round,
         },
     }))
@@ -511,6 +503,14 @@ pub fn legacy_clip_value(raw: &str) -> Option<V> {
 mod tests {
     use super::*;
 
+    fn percent(value: f64) -> m::LengthSum {
+        m::Length {
+            value,
+            unit: m::LengthUnit::Percent,
+        }
+        .into()
+    }
+
     fn clips(value: V) -> Vec<m::ClipShapeClip> {
         let V::ClipShape { clips } = value else {
             panic!("expected clip shapes");
@@ -524,9 +524,8 @@ mod tests {
         let m::ClipShape::Inset(inset) = &clips[0].shape else {
             panic!("expected inset");
         };
-        assert_eq!(inset.inset.top.value, 50.0);
-        assert_eq!(inset.inset.top.unit, m::LengthUnit::Percent);
-        assert_eq!(inset.inset.left.value, 50.0);
+        assert_eq!(inset.inset.top, percent(50.0));
+        assert_eq!(inset.inset.left, percent(50.0));
         assert!(inset.inset.round.is_none());
         assert!(clips[0].reference_box.is_none());
     }
@@ -541,10 +540,10 @@ mod tests {
         let m::ClipShape::Inset(inset) = &clips[0].shape else {
             panic!("expected inset");
         };
-        assert_eq!(inset.inset.right.value, 4.0);
+        assert_eq!(inset.inset.right, m::LengthSum::px(4.0));
         let round = inset.inset.round.as_ref().expect("round");
-        assert_eq!(round.top_left.x.value, 3.0);
-        assert_eq!(round.bottom_right.y.value, 3.0);
+        assert_eq!(round.top_left.x, m::LengthSum::px(3.0));
+        assert_eq!(round.bottom_right.y, m::LengthSum::px(3.0));
     }
 
     #[test]
@@ -554,10 +553,10 @@ mod tests {
             panic!("expected inset");
         };
         let round = inset.inset.round.as_ref().expect("round");
-        assert_eq!(round.top_left.x.value, 10.0);
-        assert_eq!(round.top_right.x.value, 20.0);
-        assert_eq!(round.bottom_left.x.value, 20.0);
-        assert_eq!(round.top_right.y.value, 5.0);
+        assert_eq!(round.top_left.x, m::LengthSum::px(10.0));
+        assert_eq!(round.top_right.x, m::LengthSum::px(20.0));
+        assert_eq!(round.bottom_left.x, m::LengthSum::px(20.0));
+        assert_eq!(round.top_right.y, m::LengthSum::px(5.0));
     }
 
     #[test]
@@ -591,11 +590,11 @@ mod tests {
         let Some(m::ClipShapeRadius::Length(x)) = &ellipse.ellipse.radius_x else {
             panic!("expected length radius");
         };
-        assert_eq!(x.value, 10.0);
+        assert_eq!(*x, m::LengthSum::px(10.0));
         let Some(m::ClipShapeRadius::Length(y)) = &ellipse.ellipse.radius_y else {
             panic!("expected length radius");
         };
-        assert_eq!(y.unit, m::LengthUnit::Percent);
+        assert_eq!(*y, percent(20.0));
     }
 
     #[test]
@@ -611,10 +610,7 @@ mod tests {
             polygon.polygon.fill_rule,
             Some(m::ClipShapeFillRule::Evenodd)
         );
-        assert_eq!(
-            polygon.polygon.round.as_ref().map(|length| length.value),
-            Some(2.0)
-        );
+        assert_eq!(polygon.polygon.round, Some(m::LengthSum::px(2.0)));
     }
 
     #[test]
@@ -623,7 +619,7 @@ mod tests {
         let m::ClipShape::Xywh(xywh) = &clips[0].shape else {
             panic!("expected xywh");
         };
-        assert_eq!(xywh.xywh.width.value, 3.0);
+        assert_eq!(xywh.xywh.width, m::LengthSum::px(3.0));
         assert!(clip_path_value("xywh(1px 2px -3px 4px)").is_none());
     }
 
@@ -637,7 +633,7 @@ mod tests {
         let m::ClipShapeRectEdge::Length(bottom) = &rect.rect.bottom else {
             panic!("expected length");
         };
-        assert_eq!(bottom.unit, m::LengthUnit::Percent);
+        assert_eq!(*bottom, percent(20.0));
     }
 
     #[test]
@@ -703,7 +699,7 @@ mod tests {
             let m::ClipShapeRectEdge::Length(right) = &rect.rect.right else {
                 panic!("expected length");
             };
-            assert_eq!(right.value, 10.0);
+            assert_eq!(*right, m::LengthSum::px(10.0));
         }
         assert!(legacy_clip_value("auto").is_none());
         assert!(legacy_clip_value("rect(0 10% 20px 0)").is_none());
@@ -718,6 +714,6 @@ mod tests {
         let m::ClipShapeRectEdge::Length(top) = &rect.rect.top else {
             panic!("expected length");
         };
-        assert_eq!(top.value, -10.0);
+        assert_eq!(*top, m::LengthSum::px(-10.0));
     }
 }

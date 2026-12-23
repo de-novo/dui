@@ -4,9 +4,9 @@
 //   node adapters/render-gpui/scripts/compare-chrome-motion.mjs [--filter a,b] [--color N]
 //     [--pixels N] [--json FILE] [--out DIR] [--tool FILE] [--dui FILE]
 //     [--cases FILE]
-// Chrome opens each page of --cases (motion-cases.mjs) and stops every animation at the
-// time. dui maps the same page, and `dui expand --at-time` gives the model of that moment. A
-// page counts as equal when every moment has at most --pixels (8) pixels more than --color
+// Chrome opens each page of --cases (motion-cases.mjs) once and stops every animation at each
+// time. dui maps the same page, and one `dui expand --at-time` gives the models of all its
+// moments. A page counts as equal when every moment has at most --pixels (8) pixels more than --color
 // (8) apart.
 
 import { spawn } from "node:child_process";
@@ -68,6 +68,9 @@ function withStates(entry, source, project) {
   return ["--inputs", inputs, "--state", "after", "--from-state", "before"];
 }
 
+/// Where dui puts the model of a moment, next to the files it names.
+const modelOf = ({ entry, time }) => path.join(out, "models", entry.name, `${time}.json`);
+
 /// The models of the moments of one page, and what dui says is missing from them.
 async function expandPage(entry, notes) {
   const project = path.join(out, "pages", entry.name);
@@ -75,16 +78,20 @@ async function expandPage(entry, notes) {
   const source = path.join(map.output, map.sourceModel);
   const [component] = JSON.parse(fs.readFileSync(source, "utf8")).components;
   const more = entry.becomes ? withStates(entry, source, project) : entry.script ? ["--execute"] : [];
-  for (const time of entry.times) {
-    const name = `${entry.name}@${time}`;
-    const args = ["expand", source, "--component", component.id, "--width", SIZE.width, "--height", SIZE.height,
-      "--out", path.join(out, "models", `${name}.json`), "--omit-expansion-report", "--at-time", time, ...more].map(String);
-    let { frame } = await answer(args, project);
-    if (entry.progress !== undefined) {
-      const scrolled = frame.open.filter(({ reason }) => reason.includes("scroll timeline"));
-      const progress = scrolled.flatMap(({ animation }) => ["--progress", `${animation}=${entry.progress}`]);
-      ({ frame } = await answer([...args, ...progress], project));
-    }
+  const expand = async (times, options) => {
+    const [time] = times;
+    const file = modelOf({ entry, time });
+    const reply = await answer(["expand", source, "--component", component.id, "--width", SIZE.width, "--height", SIZE.height,
+      "--out", times.length > 1 ? path.dirname(file) : file, "--omit-expansion-report", "--at-time", times, ...options].map(String), project);
+    return reply.frames ?? [reply];
+  };
+  if (entry.progress !== undefined) {
+    const [{ frame }] = await expand(entry.times.slice(0, 1), more);
+    const scrolled = frame.open.filter(({ reason }) => reason.includes("scroll timeline"));
+    more.push(...scrolled.flatMap(({ animation }) => ["--progress", `${animation}=${entry.progress}`]));
+  }
+  for (const { frame } of await expand(entry.times, more)) {
+    const name = `${entry.name}@${frame.timeMs}`;
     notes.set(name, [...frame.open.map((note) => `${note.property ?? note.animation}: ${note.reason}`),
       ...frame.waiting.map((note) => `${note.animation}: waiting`)]);
   }
@@ -92,13 +99,15 @@ async function expandPage(entry, notes) {
 }
 
 async function drawInDui(notes) {
-  await pool(cases, 6, (entry) => expandPage(entry, notes).catch((error) => {
+  const draw = (entry) => expandPage(entry, notes).catch((error) => {
     for (const time of entry.times) notes.set(`${entry.name}@${time}`, [error.message.trim()]);
-  }));
-  const model = (name) => path.join(out, "models", `${name}.json`);
+  });
+  // The first page makes the archive, which several processes cannot do at once.
+  await pool(cases.slice(0, 1), 1, draw);
+  await pool(cases.slice(1), 6, draw);
   const list = path.join(out, "dui.tsv");
-  fs.writeFileSync(list, moments.filter(({ name }) => fs.existsSync(model(name))).map(({ name }) =>
-    [model(name), path.join(out, "dui", `${name}.png`), SIZE.width, SIZE.height].join("\t")).join("\n"));
+  fs.writeFileSync(list, moments.filter((moment) => fs.existsSync(modelOf(moment))).map((moment) =>
+    [modelOf(moment), path.join(out, "dui", `${moment.name}.png`), SIZE.width, SIZE.height].join("\t")).join("\n"));
   await run(tool, [list]);
 }
 

@@ -7,9 +7,14 @@
 //! keep their thickness and fill their side as `repeat` says, and the middle fills what is
 //! left. Corners that do not fit shrink by one factor, as a border image's widths do.
 
-use super::border_image::{self, Nine};
 use super::{
-    EllipticalRadii, Image, Rect, SharedPainter, Values, image_content, image_view_box, with_clip,
+    border_image::{self, Nine},
+    clips::with_clip,
+    image_content, image_view_box,
+    images::Image,
+    painter::SharedPainter,
+    radii::EllipticalRadii,
+    style_values::{Rect, Values},
 };
 use crate::{RValue, pixels_f32};
 use dui_layout::BoxNode;
@@ -40,7 +45,7 @@ fn value(values: &Values) -> Option<&Value> {
 }
 
 /// Whether `imageSlice` is drawn, and why not. `None` for other properties.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     (property == "imageSlice").then(|| match values.get(property) {
         None | Some(RValue::NineSlice(_)) => Ok(()),
         Some(RValue::Keyword(keyword)) if keyword == "none" => Ok(()),

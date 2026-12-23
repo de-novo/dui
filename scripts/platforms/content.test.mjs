@@ -181,7 +181,7 @@ test("the selected item of a control is marked", () => {
   assert.deepEqual(states(tree("flutter", "material.SegmentedButton", { segments, selected: ["week"] })), [[], ["selected"]]);
   assert.deepEqual(states(tree("flutter", "cupertino.CupertinoSegmentedControl", { children: { a: "A", b: "B" }, groupValue: "a" })), [["selected"], []]);
   const apple = tree("ios", "UIKit.UISegmentedControl", { items: ["A", "B"], selectedSegmentIndex: 1 });
-  assert.deepEqual(apple.children.map(({ control }) => [control.kind, control.look, control.state]), [["segment", "cupertino", undefined], ["segment", "cupertino", ["selected"]]]);
+  assert.deepEqual(apple.children.map(({ control }) => [control.kind, control.look, control.state]), [["segment", "uikit", undefined], ["segment", "uikit", ["selected"]]]);
   const radio = (groupValue) => tree("flutter", "material.Radio", { value: "a", groupValue, onChanged: "f" }).control.state;
   assert.deepEqual([radio("a"), radio("b")], [["checked"], undefined]);
 });

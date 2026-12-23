@@ -540,6 +540,11 @@ pub fn shadow_length(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<m
     (unit != m::LengthUnit::Percent && value.is_finite()).then_some(m::Length { value, unit })
 }
 
+/// A length of a text shadow, which has no base for a percentage.
+fn shadow_offset(raw: &str) -> Option<m::LengthSum> {
+    crate::length_sum::length(raw).filter(|length| !crate::length_sum::has_percentage(length))
+}
+
 pub fn canonical_length(length: m::Length) -> String {
     let mut number = format!("{:.6}", length.value);
     while number.contains('.') && number.ends_with('0') {
@@ -626,25 +631,24 @@ pub fn text_shadow(raw: &str) -> Option<V> {
             return None;
         };
         let blur = match rest {
-            [] => m::Length {
-                value: 0.,
-                unit: m::LengthUnit::Px,
-            },
+            [] => m::LengthSum::px(0.0),
             [token] => {
-                let mut radius = shadow_length(token, &vars)?;
-                if radius.value < 0. {
-                    if !crate::math::complete_math_function_value(token) {
-                        return None;
+                let radius = shadow_offset(token)?;
+                match radius.single() {
+                    Some(length) if length.value < 0.0 => {
+                        if !crate::math::complete_math_function_value(token) {
+                            return None;
+                        }
+                        m::LengthSum::px(0.0)
                     }
-                    radius.value = 0.;
+                    _ => radius,
                 }
-                radius
             }
             _ => return None,
         };
         layers.push(m::TextShadowLayer {
-            x: shadow_length(x, &vars)?,
-            y: shadow_length(y, &vars)?,
+            x: shadow_offset(x)?,
+            y: shadow_offset(y)?,
             blur,
             color: color.filter(|c| c != "currentcolor"),
         });

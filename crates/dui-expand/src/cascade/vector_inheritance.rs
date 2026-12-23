@@ -4,7 +4,7 @@
 //! inheritance, because an element a `use` instantiates takes them from the `use`, not
 //! from where it is defined (SVG 2 §5.6.2).
 
-use super::sm;
+use dui_core::source_model as sm;
 
 /// Whether an inherited copy of `property` records its inheritance: the inherited styles
 /// that only drawings use.

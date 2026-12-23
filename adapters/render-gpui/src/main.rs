@@ -235,6 +235,7 @@ fn main() {
                     let mut report = layout_report.borrow_mut();
                     context.report_unloaded_images(&effective_env, &mut report);
                     dui_render_gpui::report_layout(&mut report, &layout.tree);
+                    layout.report_page_fonts(&mut report);
                     if let Some(path) = layout_out.as_ref() {
                         write_report(path, &report);
                     }

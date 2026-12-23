@@ -37,12 +37,7 @@
     "slider": "https://api.flutter.dev/flutter/cupertino/CupertinoSlider-class.html",
     "route": "https://api.flutter.dev/flutter/cupertino/CupertinoSheetRoute-class.html",
     "page": "https://api.flutter.dev/flutter/cupertino/CupertinoPageScaffold-class.html",
-    "labeled": "https://developer.apple.com/documentation/swiftui/labeledcontent",
-    "iconLabel": "https://developer.apple.com/documentation/swiftui/label",
-    "pickerView": "https://developer.apple.com/documentation/swiftui/picker",
-    "split": "https://developer.apple.com/documentation/uikit/uisplitviewcontroller",
     "swipe": "https://developer.apple.com/documentation/uikit/uicontextualaction/style-swift.enum",
-    "group": "https://developer.apple.com/documentation/swiftui/controlgroup",
     "paste": "https://developer.apple.com/documentation/uikit/uipastecontrol"
   },
   "colors": {
@@ -440,18 +435,6 @@
         ]
       }
     },
-    "button-group": {
-      "source": "group",
-      "open": [
-        {"what": "The space between the parts, which Apple does not publish"},
-        {"what": "The surface behind the buttons"}
-      ],
-      "root": {
-        "name": "row",
-        "style": {"alignItems": "center", "gap": 8},
-        "parts": [{"name": "content", "style": {"alignItems": "center", "gap": 8}, "slot": "content"}]
-      }
-    },
     "checkbox": {
       "source": "checkbox",
       "root": {
@@ -650,32 +633,6 @@
         "when": [{"if": ["variant:vertical"], "style": {"width": 1, "height": "fill"}}]
       }
     },
-    "drop-down-list": {
-      "source": "pickerView",
-      "open": [
-        {"what": "The space between the parts, which Apple does not publish"},
-        {"what": "The outline of the CupertinoIcons glyph; an equivalent simple shape is drawn"}
-      ],
-      "root": {
-        "name": "button",
-        "type": "body",
-        "style": {"alignItems": "center", "minHeight": 44, "gap": 4, "color": "$tint"},
-        "when": [{"if": ["disabled"], "style": {"color": "$tertiaryLabel"}}],
-        "parts": [
-          {"name": "text", "style": {"whiteSpace": "nowrap"}, "slot": "text"},
-          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
-          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
-          {
-            "name": "arrows",
-            "style": {"direction": "column"},
-            "parts": [
-              {"name": "up", "style": {"square": 8}, "glyph": "chevronUp"},
-              {"name": "down", "style": {"square": 8}, "glyph": "chevronDown"}
-            ]
-          }
-        ]
-      }
-    },
     "expander": {
       "source": "expansion",
       "open": [{"what": "The outline of the CupertinoIcons glyph; an equivalent simple shape is drawn"}],
@@ -762,46 +719,6 @@
           {"name": "icon", "style": {"square": 20}, "slot": "icon"},
           {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"}
-        ]
-      }
-    },
-    "icon-label": {
-      "source": "iconLabel",
-      "open": [
-        {"what": "The space between the parts, which Apple does not publish"},
-        {"what": "The size of the icon"}
-      ],
-      "root": {
-        "name": "row",
-        "type": "body",
-        "style": {"alignItems": "center", "gap": 8, "color": "$label"},
-        "parts": [
-          {"name": "icon", "style": {"square": 20}, "slot": "icon"},
-          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
-          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
-        ]
-      }
-    },
-    "labeled-value": {
-      "source": "labeled",
-      "open": [{"what": "The space between the parts, which Apple does not publish"}],
-      "root": {
-        "name": "row",
-        "style": {
-          "alignItems": "center",
-          "width": "fill",
-          "gap": 8,
-          "color": "$label",
-          "justifyContent": "spaceBetween"
-        },
-        "parts": [
-          {"name": "label", "type": "body", "slot": "label"},
-          {
-            "name": "content",
-            "type": "body",
-            "style": {"color": "$secondaryLabel"},
-            "slot": "content"
-          }
         ]
       }
     },
@@ -1959,37 +1876,9 @@
         ]
       }
     },
-    "split-view": {
-      "source": "split",
-      "open": [{"what": "The width of the sidebar, which the system chooses"}],
-      "root": {
-        "name": "view",
-        "style": {"width": "fill", "height": "fill", "background": "$systemBackground"},
-        "parts": [
-          {
-            "name": "sidebar",
-            "only": ["slot:pane"],
-            "style": {
-              "direction": "column",
-              "width": 320,
-              "background": "$secondarySystemBackground",
-              "borderRightWidth": 1,
-              "borderRightStyle": "solid",
-              "borderRightColor": "$separator"
-            },
-            "slot": "pane"
-          },
-          {
-            "name": "content",
-            "style": {"direction": "column", "grow": 1, "shrink": 1},
-            "slot": "content"
-          }
-        ]
-      }
-    },
     "swipe-action": {
       "source": "swipe",
-      "open": [{"what": "The space between the parts, which Apple does not publish"}],
+      "open": [{"what": "The size and padding of an action, which Apple does not publish"}],
       "root": {
         "name": "action",
         "type": "body",
@@ -1997,14 +1886,12 @@
           "alignItems": "center",
           "justifyContent": "center",
           "height": "fill",
-          "minHeight": 44,
-          "paddingX": 16,
           "background": "$systemGrey",
           "color": "#ffffff"
         },
         "when": [{"if": ["variant:destructive"], "style": {"background": "$systemRed"}}],
         "parts": [
-          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {"name": "icon", "slot": "icon"},
           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
           {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
         ]

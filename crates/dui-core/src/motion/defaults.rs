@@ -34,7 +34,20 @@ fn declared(style: &[StyleDeclaration], property: P) -> Option<V> {
             .map(|entry| entry.value.clone())
             .filter(|value| !matches!(value, V::Keyword { value } if value == "inherit"))
     };
-    last(property).or_else(|| last(shorthand(property)?))
+    last(property)
+        .or_else(|| declared(style, horizontal_radius(property)?))
+        .or_else(|| last(shorthand(property)?))
+}
+
+/// The horizontal radius that a corner without a vertical one has in both directions.
+fn horizontal_radius(property: P) -> Option<P> {
+    Some(match property {
+        P::BorderTopLeftRadiusY => P::BorderTopLeftRadius,
+        P::BorderTopRightRadiusY => P::BorderTopRightRadius,
+        P::BorderBottomRightRadiusY => P::BorderBottomRightRadius,
+        P::BorderBottomLeftRadiusY => P::BorderBottomLeftRadius,
+        _ => return None,
+    })
 }
 
 /// The property that writes several others at once.
@@ -43,7 +56,11 @@ fn shorthand(property: P) -> Option<P> {
         P::BorderTopLeftRadius
         | P::BorderTopRightRadius
         | P::BorderBottomRightRadius
-        | P::BorderBottomLeftRadius => P::BorderRadius,
+        | P::BorderBottomLeftRadius
+        | P::BorderTopLeftRadiusY
+        | P::BorderTopRightRadiusY
+        | P::BorderBottomRightRadiusY
+        | P::BorderBottomLeftRadiusY => P::BorderRadius,
         P::BorderTopWidth | P::BorderRightWidth | P::BorderBottomWidth | P::BorderLeftWidth => {
             P::BorderWidth
         }

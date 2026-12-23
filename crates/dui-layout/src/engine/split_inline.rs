@@ -4,10 +4,19 @@
 //! its own, and after it the parts are the fragments of one box again.
 
 use super::{
-    BoxNode, ComputedStyle, InlineBoxFragment, LayoutEnvironment, LayoutFacts,
-    compute_element_style, cut_line_parts, display_contents_flattens_tag, element_inline_display,
-    inline_replaced_element, inline_subtree_node_has_block, keyword, push_unresolved_once,
+    element_style::compute_element_style,
+    inline::{
+        display::{
+            display_contents_flattens_tag, element_inline_display, inline_replaced_element,
+            inline_subtree_node_has_block,
+        },
+        item_bounds::cut_line_parts,
+    },
+    output::{BoxNode, InlineBoxFragment, LayoutFacts},
+    reasons::push_unresolved_once,
+    style_values::keyword,
 };
+use crate::style::{ComputedStyle, LayoutEnvironment};
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
 

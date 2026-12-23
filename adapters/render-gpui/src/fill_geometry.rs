@@ -6,7 +6,15 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub(crate) fn fill_length_px(value: Option<&Value>, axis: f32, env: &RenderEnv) -> f32 {
-    let Some(value) = value else { return 0.0 };
+    value.map_or(0.0, |length| {
+        crate::length_sum::terms(length)
+            .iter()
+            .map(|term| fill_term_px(term, axis, env))
+            .sum()
+    })
+}
+
+fn fill_term_px(value: &Value, axis: f32, env: &RenderEnv) -> f32 {
     let number = value.get("value").and_then(Value::as_f64).unwrap_or(0.0) as f32;
     match value.get("unit").and_then(Value::as_str).unwrap_or("px") {
         "px" | "dp" | "sp" => number,

@@ -358,6 +358,26 @@
       ]
     },
     {
+      "input": "Android/R.attr.cursorVisible",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Android/R.attr.divider",
       "writes": [
         {
@@ -664,6 +684,28 @@
         "true": "group",
         "false": "per-draw"
       }
+    },
+    {
+      "input": "Android/R.attr.foreground",
+      "writes": [
+        {
+          "property": "foregroundLayers",
+          "kind": "androidDrawable",
+          "aspect": "foreground"
+        }
+      ],
+      "context": [
+        {
+          "input": "Android/R.attr.foregroundTint",
+          "when": "present",
+          "reason": "A tint changes the colors of the foreground drawable"
+        },
+        {
+          "input": "Android/R.attr.foregroundGravity",
+          "when": "present",
+          "reason": "A gravity other than fill places the foreground drawable at its own size"
+        }
+      ]
     },
     {
       "input": "Android/R.attr.gravity",
@@ -1443,6 +1485,22 @@
       "kind": "rgba"
     },
     {
+      "input": "Android/R.attr.overlapAnchor",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "values": {
+            "true": "over"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "Android/R.attr.padding",
       "writes": [
         {
@@ -1786,6 +1844,19 @@
       "property": "textShadow",
       "kind": "androidShadow",
       "part": "blur"
+    },
+    {
+      "input": "Android/R.attr.showAsAction",
+      "writes": [
+        {
+          "property": "slotPlacement",
+          "kind": "keyword",
+          "values": {
+            "never": "overflow",
+            "always": "end"
+          }
+        }
+      ]
     },
     {
       "input": "Android/R.attr.showDividers",
@@ -2262,6 +2333,16 @@
           "aspect": "style"
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.verticalScrollbarPosition",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "defaultPosition": "auto",
+        "left": "left",
+        "right": "right"
+      }
     },
     {
       "input": "Android/R.attr.verticalSpacing",
@@ -5405,6 +5486,35 @@
       "generic": true
     },
     {
+      "input": "Compose/androidx.compose.material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "field": "dropdownMenuAnchorPosition",
+          "values": {
+            "Above": "top",
+            "Below": "bottom",
+            "Left": "left",
+            "Right": "right",
+            "Start": "start",
+            "End": "end"
+          }
+        }
+      ],
+      "accepts": {
+        "offset.x": [
+          0
+        ],
+        "offset.y": [
+          0
+        ]
+      },
+      "required": [
+        "dropdownMenuAnchorPosition"
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.material3.NonInteractiveScrollbar.crossAxisTrackInset",
       "writes": [
         {
@@ -6231,6 +6341,127 @@
         }
       ],
       "generic": true
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "constant",
+          "constant": "top",
+          "always": true
+        },
+        {
+          "property": "marginBottom",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor"
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "constant",
+          "constant": "top",
+          "always": true
+        },
+        {
+          "property": "marginBottom",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor"
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "field": "positioning",
+          "values": {
+            "Above": "top",
+            "Below": "bottom",
+            "Left": "left",
+            "Right": "right",
+            "Start": "start",
+            "End": "end"
+          }
+        },
+        {
+          "property": "marginBottom",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Above"
+            ]
+          }
+        },
+        {
+          "property": "marginTop",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Below"
+            ]
+          }
+        },
+        {
+          "property": "marginEnd",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Left"
+            ]
+          },
+          "mirrored": true
+        },
+        {
+          "property": "marginStart",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Right"
+            ]
+          },
+          "mirrored": true
+        },
+        {
+          "property": "marginEnd",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Start"
+            ]
+          }
+        },
+        {
+          "property": "marginStart",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "End"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "positioning"
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.ZIndexModifierKt.zIndex",
@@ -8340,6 +8571,11 @@
       "kind": "signedDp"
     },
     {
+      "input": "Flutter/cupertino.CupertinoMagnifier.magnificationScale",
+      "property": "lensMagnification",
+      "kind": "positive"
+    },
+    {
       "input": "Flutter/cupertino.CupertinoNavigationBar.enableBackgroundFilterBlur",
       "property": "backdropBlur",
       "kind": "keyword",
@@ -8355,6 +8591,49 @@
           "unit": "dp"
         }
       }
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.diameterRatio",
+      "property": "wheelCurvature",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.magnification",
+      "property": "lensMagnification",
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
+          "when": "missing",
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        },
+        {
+          "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
+          "when": {
+            "any": [
+              false
+            ]
+          },
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
+      "writes": [
+        {
+          "property": "lensMagnification",
+          "kind": "keyword",
+          "values": {
+            "false": 1
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
     },
     {
       "input": "Flutter/cupertino.CupertinoPopupSurface.blurSigma",
@@ -8409,6 +8688,26 @@
             }
           },
           "partial": true
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoTextField.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
         }
       ],
       "noEffect": [
@@ -8563,6 +8862,16 @@
         false
       ],
       "derived": true
+    },
+    {
+      "input": "Flutter/material.Autocomplete.optionsViewOpenDirection",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "up": "top",
+        "down": "bottom",
+        "mostSpace": "auto"
+      }
     },
     {
       "input": "Flutter/material.Badge.isLabelVisible",
@@ -9685,6 +9994,75 @@
       }
     },
     {
+      "input": "Flutter/material.PopupMenuButton.position",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "over": "over",
+        "under": "bottom"
+      }
+    },
+    {
+      "input": "Flutter/material.PopupMenuThemeData.position",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "over": "over",
+        "under": "bottom"
+      }
+    },
+    {
+      "input": "Flutter/material.RangeSlider.divisions",
+      "property": "tickMarks",
+      "kind": "positiveInteger",
+      "add": 1,
+      "range": [
+        0,
+        1000
+      ]
+    },
+    {
+      "input": "Flutter/material.Scrollbar.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "left": "left",
+        "right": "right",
+        "top": "top",
+        "bottom": "bottom"
+      }
+    },
+    {
+      "input": "Flutter/material.SelectableText.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
+      "input": "Flutter/material.Slider.divisions",
+      "property": "tickMarks",
+      "kind": "positiveInteger",
+      "add": 1,
+      "range": [
+        0,
+        1000
+      ]
+    },
+    {
       "input": "Flutter/material.Slider.showValueIndicator",
       "writes": [
         {
@@ -9904,6 +10282,26 @@
       }
     },
     {
+      "input": "Flutter/material.TextField.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Flutter/material.ToggleButtons.borderColor",
       "writes": [
         {
@@ -9925,6 +10323,24 @@
           "constant": "solid"
         }
       ]
+    },
+    {
+      "input": "Flutter/material.Tooltip.preferBelow",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "true": "bottom",
+        "false": "top"
+      }
+    },
+    {
+      "input": "Flutter/material.TooltipThemeData.preferBelow",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "true": "bottom",
+        "false": "top"
+      }
     },
     {
       "input": "Flutter/material.VerticalDivider.endIndent",
@@ -10238,6 +10654,26 @@
       "derived": true
     },
     {
+      "input": "Flutter/painting.ExactAssetImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/painting.FileImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/painting.MemoryImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/painting.NetworkImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
       "input": "Flutter/painting.OutlinedBorder.side",
       "writes": [
         {
@@ -10511,6 +10947,74 @@
       "property": "opacity",
       "kind": "opacity",
       "factor": 0.00392156862745098
+    },
+    {
+      "input": "Flutter/rendering.RenderEditable.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.diameterRatio",
+      "property": "wheelCurvature",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.magnification",
+      "property": "lensMagnification",
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
+          "when": "missing",
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        },
+        {
+          "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
+          "when": {
+            "any": [
+              false
+            ]
+          },
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
+      "writes": [
+        {
+          "property": "lensMagnification",
+          "kind": "keyword",
+          "values": {
+            "false": 1
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
     },
     {
       "input": "Flutter/rendering.RenderSliverConstrainedCrossAxis.maxExtent",
@@ -11241,6 +11745,26 @@
       }
     },
     {
+      "input": "Flutter/widgets.EditableText.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Flutter/widgets.FittedBox.fit",
       "property": "subtreeFit",
       "kind": "keyword",
@@ -11609,6 +12133,92 @@
       ]
     },
     {
+      "input": "Flutter/widgets.ListWheelScrollView.diameterRatio",
+      "property": "wheelCurvature",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.magnification",
+      "property": "lensMagnification",
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
+          "when": "missing",
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        },
+        {
+          "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
+          "when": {
+            "any": [
+              false
+            ]
+          },
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
+      "writes": [
+        {
+          "property": "lensMagnification",
+          "kind": "keyword",
+          "values": {
+            "false": 1
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.diameterRatio",
+      "property": "wheelCurvature",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.magnification",
+      "property": "lensMagnification",
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/widgets.ListWheelViewport.useMagnifier",
+          "when": "missing",
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        },
+        {
+          "input": "Flutter/widgets.ListWheelViewport.useMagnifier",
+          "when": {
+            "any": [
+              false
+            ]
+          },
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.useMagnifier",
+      "writes": [
+        {
+          "property": "lensMagnification",
+          "kind": "keyword",
+          "values": {
+            "false": 1
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Flutter/widgets.MediaQueryData.boldText",
       "writes": [
         {
@@ -11863,6 +12473,16 @@
       ]
     },
     {
+      "input": "Flutter/widgets.RawAutocomplete.optionsViewOpenDirection",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "up": "top",
+        "down": "bottom",
+        "mostSpace": "auto"
+      }
+    },
+    {
       "input": "Flutter/widgets.RawImage.invertColors",
       "property": "filter",
       "kind": "keyword",
@@ -11881,6 +12501,16 @@
           "operations": []
         }
       }
+    },
+    {
+      "input": "Flutter/widgets.RawImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.RawMagnifier.magnificationScale",
+      "property": "lensMagnification",
+      "kind": "positive"
     },
     {
       "input": "Flutter/widgets.RawScrollbar.minThumbLength",
@@ -11937,6 +12567,17 @@
           "equal": "y"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "left": "left",
+        "right": "right",
+        "top": "top",
+        "bottom": "bottom"
+      }
     },
     {
       "input": "Flutter/widgets.RawScrollbar.thickness",
@@ -12099,6 +12740,17 @@
           "constant": "none"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.ScrollbarPainter.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "left": "left",
+        "right": "right",
+        "top": "top",
+        "bottom": "bottom"
+      }
     },
     {
       "input": "Flutter/widgets.SizedBox.height",
@@ -14363,6 +15015,11 @@
       "order": "css"
     },
     {
+      "input": "GTK/Gtk.caret-color",
+      "property": "caretColor",
+      "kind": "rgba"
+    },
+    {
       "input": "GTK/Gtk.color",
       "property": "color",
       "kind": "rgba"
@@ -15058,6 +15715,18 @@
       ]
     },
     {
+      "input": "GTK/MenuButton.direction",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "up": "top",
+        "down": "bottom",
+        "left": "left",
+        "right": "right",
+        "none": "bottom"
+      }
+    },
+    {
       "input": "GTK/Notebook.tab-pos",
       "property": "direction",
       "kind": "keyword",
@@ -15234,6 +15903,17 @@
       "values": {
         "true": "contain",
         "false": "fill"
+      }
+    },
+    {
+      "input": "GTK/Popover.position",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "left": "left",
+        "right": "right",
+        "top": "top",
+        "bottom": "bottom"
       }
     },
     {
@@ -19605,6 +20285,37 @@
       "part": "bounds"
     },
     {
+      "input": "iOS/QuartzCore.CALayer.contentsCenter",
+      "writes": [
+        {
+          "property": "imageSlice",
+          "kind": "unitRect",
+          "aspect": "slice"
+        }
+      ],
+      "context": [
+        {
+          "input": "iOS/QuartzCore.CALayer.contentsGravity",
+          "when": {
+            "any": [
+              "resizeAspect",
+              "resizeAspectFill",
+              "center",
+              "top",
+              "bottom",
+              "left",
+              "right",
+              "topLeft",
+              "topRight",
+              "bottomLeft",
+              "bottomRight"
+            ]
+          },
+          "reason": "The cut stretches the image only when contentsGravity resizes it to the whole layer"
+        }
+      ]
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.contentsGravity",
       "writes": [
         {
@@ -19740,6 +20451,21 @@
           }
         }
       ]
+    },
+    {
+      "input": "iOS/QuartzCore.CALayer.contentsRect",
+      "writes": [
+        {
+          "property": "imageCrop",
+          "kind": "unitRect",
+          "aspect": "crop"
+        }
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CALayer.contentsScale",
+      "property": "imageResolution",
+      "kind": "positive"
     },
     {
       "input": "iOS/QuartzCore.CALayer.cornerCurve",
@@ -19941,6 +20667,77 @@
       "kind": "signedInteger"
     },
     {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+      "property": "repeatedCopyOpacityStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+      "property": "repeatedCopyBlueStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceColor",
+      "property": "repeatedCopyColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
+      "property": "repeatedCopies",
+      "kind": "positiveInteger"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+      "property": "repeatedCopyGreenStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+      "property": "repeatedCopyRedStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+      "writes": [
+        {
+          "property": "repeatedCopyOffsetX",
+          "kind": "replicatorStep",
+          "aspect": "x"
+        },
+        {
+          "property": "repeatedCopyOffsetY",
+          "kind": "replicatorStep",
+          "aspect": "y"
+        },
+        {
+          "property": "repeatedCopyTurn",
+          "kind": "replicatorStep",
+          "aspect": "turn"
+        },
+        {
+          "property": "repeatedCopyScale",
+          "kind": "replicatorStep",
+          "aspect": "scale"
+        }
+      ]
+    },
+    {
       "input": "iOS/QuartzCore.CAShapeLayer.fillColor",
       "property": "fillPaint",
       "kind": "rgba"
@@ -20076,6 +20873,49 @@
           },
           "partial": true
         }
+      ]
+    },
+    {
+      "input": "iOS/SwiftUI.AsyncImage.init(url:scale:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "ignore": [
+        "url"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUI.AsyncImage.init(url:scale:content:placeholder:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "ignore": [
+        "url",
+        "content",
+        "placeholder"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUI.AsyncImage.init(url:scale:transaction:content:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "ignore": [
+        "url",
+        "transaction",
+        "content"
       ]
     },
     {
@@ -20942,6 +21782,43 @@
         "true": "auto",
         "false": "crisp"
       }
+    },
+    {
+      "input": "iOS/SwiftUICore.Image.init(_:scale:orientation:label:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "cgImage",
+        "label"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.Image.init(decorative:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "cgImage"
+      ]
     },
     {
       "input": "iOS/SwiftUICore.Image.interpolation(_:)",
@@ -22325,6 +23202,28 @@
         }
       ],
       "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+      "writes": [
+        {
+          "property": "safeAreaInsets",
+          "kind": "safeAreaIgnore",
+          "fields": {
+            "regions": "regions",
+            "edges": "edges"
+          },
+          "defaults": {
+            "regions": {
+              "value": "all"
+            },
+            "edges": {
+              "value": "all"
+            }
+          },
+          "bare": true
+        }
+      ]
     },
     {
       "input": "iOS/SwiftUICore.View.italic(_:)",
@@ -24048,6 +24947,35 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+      "writes": [
+        {
+          "property": "opticalInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "opticalInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "opticalInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "opticalInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIImage.flipsForRightToLeftLayoutDirection",
       "property": "contentMirroring",
       "kind": "keyword",
@@ -24055,6 +24983,91 @@
         "true": "rtl",
         "false": "none"
       }
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(CGImage:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "CGImage"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(CIImage:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "CIImage"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(cgImage:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "cgImage"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(ciImage:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "ciImage"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(data:scale:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "ignore": [
+        "data"
+      ]
     },
     {
       "input": "iOS/UIKit.UIImage.renderingMode",
@@ -24072,6 +25085,11 @@
         "alwaysTemplate",
         "automatic"
       ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
     },
     {
       "input": "iOS/UIKit.UIImage.withTintColor(_:)",
@@ -24510,6 +25528,33 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "values": {
+            "up": "bottom",
+            "down": "top",
+            "left": "right",
+            "right": "left",
+            "any": "auto"
+          }
+        },
+        {
+          "property": "popoverArrowEdge",
+          "kind": "keyword",
+          "values": {
+            "up": "top",
+            "down": "bottom",
+            "left": "left",
+            "right": "right",
+            "any": "auto"
+          }
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIProgressView.trackTintColor",
       "property": "controlTrackColor",
       "kind": "rgba",
@@ -24622,6 +25667,35 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+      "writes": [
+        {
+          "property": "scrollbarInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "scrollbarInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "scrollbarInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "scrollbarInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UISearchBar.showsBookmarkButton",
       "writes": [
         {
@@ -24663,8 +25737,20 @@
         {
           "property": "tickMarks",
           "kind": "nonnegativeInteger",
+          "range": [
+            0,
+            1000
+          ],
           "field": "numberOfTicks"
         }
+      ],
+      "accepts": {
+        "neutralValue": [
+          0
+        ]
+      },
+      "ignore": [
+        "allowsTickValuesOnly"
       ]
     },
     {
@@ -24927,6 +26013,35 @@
       "input": "iOS/UIKit.UITraitCollection.typesettingLanguage",
       "property": "contentLanguage",
       "kind": "quotedText"
+    },
+    {
+      "input": "iOS/UIKit.UIView.alignmentRectInsets",
+      "writes": [
+        {
+          "property": "opticalInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "opticalInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "opticalInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "opticalInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIView.alpha",
@@ -26147,17 +27262,50 @@
       }
     },
     {
+      "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+      "writes": [
+        {
+          "property": "scrollbarInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "scrollbarInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "scrollbarInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "scrollbarInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSSlider.numberOfTickMarks",
       "property": "tickMarks",
-      "kind": "nonnegativeInteger"
+      "kind": "nonnegativeInteger",
+      "range": [
+        0,
+        1000
+      ]
     },
     {
       "input": "macOS/AppKit.NSSlider.tickMarkPosition",
       "property": "tickMarkSide",
       "kind": "keyword",
       "values": {
-        "above": "before",
         "below": "after",
+        "above": "before",
         "leading": "before",
         "trailing": "after"
       }
@@ -26450,6 +27598,35 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSView.alignmentRectInsets",
+      "writes": [
+        {
+          "property": "opticalInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "opticalInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "opticalInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "opticalInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSView.alphaValue",
       "property": "opacity",
       "kind": "opacity"
@@ -26561,6 +27738,37 @@
       "kind": "rgba"
     },
     {
+      "input": "macOS/QuartzCore.CALayer.contentsCenter",
+      "writes": [
+        {
+          "property": "imageSlice",
+          "kind": "unitRect",
+          "aspect": "slice"
+        }
+      ],
+      "context": [
+        {
+          "input": "macOS/QuartzCore.CALayer.contentsGravity",
+          "when": {
+            "any": [
+              "resizeAspect",
+              "resizeAspectFill",
+              "center",
+              "top",
+              "bottom",
+              "left",
+              "right",
+              "topLeft",
+              "topRight",
+              "bottomLeft",
+              "bottomRight"
+            ]
+          },
+          "reason": "The cut stretches the image only when contentsGravity resizes it to the whole layer"
+        }
+      ]
+    },
+    {
       "input": "macOS/QuartzCore.CALayer.contentsGravity",
       "writes": [
         {
@@ -26638,6 +27846,16 @@
       ]
     },
     {
+      "input": "macOS/QuartzCore.CALayer.contentsRect",
+      "writes": [
+        {
+          "property": "imageCrop",
+          "kind": "unitRect",
+          "aspect": "crop"
+        }
+      ]
+    },
+    {
       "input": "macOS/QuartzCore.CALayer.cornerRadius",
       "property": "borderRadius",
       "kind": "dp"
@@ -26667,6 +27885,77 @@
       "input": "macOS/QuartzCore.CALayer.opacity",
       "property": "opacity",
       "kind": "opacity"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+      "property": "repeatedCopyOpacityStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+      "property": "repeatedCopyBlueStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceColor",
+      "property": "repeatedCopyColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",
+      "property": "repeatedCopies",
+      "kind": "positiveInteger"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+      "property": "repeatedCopyGreenStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+      "property": "repeatedCopyRedStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+      "writes": [
+        {
+          "property": "repeatedCopyOffsetX",
+          "kind": "replicatorStep",
+          "aspect": "x"
+        },
+        {
+          "property": "repeatedCopyOffsetY",
+          "kind": "replicatorStep",
+          "aspect": "y"
+        },
+        {
+          "property": "repeatedCopyTurn",
+          "kind": "replicatorStep",
+          "aspect": "turn"
+        },
+        {
+          "property": "repeatedCopyScale",
+          "kind": "replicatorStep",
+          "aspect": "scale"
+        }
+      ]
     },
     {
       "input": "macOS/QuartzCore.CAShapeLayer.fillColor",
@@ -27164,6 +28453,28 @@
       ],
       "modifier": "inner-first",
       "box": "size"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+      "writes": [
+        {
+          "property": "safeAreaInsets",
+          "kind": "safeAreaIgnore",
+          "fields": {
+            "regions": "regions",
+            "edges": "edges"
+          },
+          "defaults": {
+            "regions": {
+              "value": "all"
+            },
+            "edges": {
+              "value": "all"
+            }
+          },
+          "bare": true
+        }
+      ]
     },
     {
       "input": "macOS/SwiftUICore.View.italic(_:)",

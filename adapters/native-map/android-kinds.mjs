@@ -721,8 +721,29 @@ const DRAWABLE = {
   },
 };
 
+// R.attr.foreground: "the drawable to draw over the content", as one fill layer. Only a
+// drawable that fills the whole box converts: a color, a gradient or a plain rectangle.
+// Corners and a stroke would cut or frame the layer, which a fill layer does not hold.
+function foregroundLayer(value) {
+  if (value === null) return { kind: "keyword", value: "none" };
+  if (isColor(value)) value = { drawable: "color", color: value };
+  if (hasOnly(value, ["drawable", "color"]) && value.drawable === "color")
+    return isColor(value.color)
+      ? { kind: "fillLayers", layers: [{ paint: { kind: "solid", color: hex(value.color) } }] }
+      : undefined;
+  if (value?.drawable === "image") return drawableImage(value);
+  const shape = drawableShape(value);
+  if (!shape || shape.shape !== "rectangle" || shape.stroke) return;
+  if (Object.values(shape.corners).some((corner) => corner.value !== 0)) return;
+  const paint = shape.gradient
+    ? drawableGradient(shape.gradient)
+    : { kind: "solid", color: hex(shape.solid ?? [0, 0, 0, 0]) };
+  return paint && { kind: "fillLayers", layers: [{ paint }] };
+}
+
 function androidDrawable(value, unit, options) {
   if (unit !== undefined) return;
+  if (options.aspect === "foreground") return foregroundLayer(value);
   if (isColor(value)) value = { drawable: "color", color: value };
   // `@null` and `@android:color/transparent` draw nothing.
   if (value === null) value = { drawable: "color", color: [0, 0, 0, 0] };

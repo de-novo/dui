@@ -50,6 +50,7 @@ fn extra(size: f32) -> f32 {
 mod installed {
     use super::*;
     use crate::shared::installed_fonts;
+    use gpui::PlatformTextSystem;
     use resvg::tiny_skia::{Path, PathBuilder};
     use std::{cell::RefCell, collections::HashMap};
     use ttf_parser::{Face, GlyphId, OutlineBuilder};
@@ -67,12 +68,7 @@ mod installed {
     }
 
     /// Whether the face has the metrics and the glyph sizes of the font GPUI took.
-    fn same(
-        face: &Face,
-        font: FontId,
-        glyphs: &[u32],
-        system: &dyn gpui::PlatformTextSystem,
-    ) -> bool {
+    fn same(face: &Face, font: FontId, glyphs: &[u32], system: &dyn PlatformTextSystem) -> bool {
         let metrics = system.font_metrics(font);
         if metrics.units_per_em != u32::from(face.units_per_em())
             || (metrics.ascent - f32::from(face.ascender())).abs() > 1.0
@@ -104,7 +100,7 @@ mod installed {
         font: FontId,
         named: Option<&Font>,
         glyphs: &[u32],
-        system: &dyn gpui::PlatformTextSystem,
+        system: &dyn PlatformTextSystem,
     ) -> Option<Found> {
         if let Some(known) = KNOWN.with(|known| known.borrow().get(&font).copied()) {
             return known;

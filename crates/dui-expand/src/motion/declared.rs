@@ -3,7 +3,7 @@
 use super::colors::ColorSyntax;
 use super::definitions::definitions;
 use super::nodes::Styled;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 

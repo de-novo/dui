@@ -1,6 +1,9 @@
 //! Owns finding the scripts a document runs, with their source and order.
 
-use super::super::{Dom, normalize_relative, project_relative, safe_project_path};
+use crate::{
+    dom::Dom,
+    paths::{normalize_relative, project_relative, safe_project_path},
+};
 use dui_core::source_model as m;
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, path::Path};

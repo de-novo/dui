@@ -3,7 +3,7 @@
 use super::declared::Source;
 use super::nodes::Nodes;
 use super::pairs::Pairs;
-use crate::{ExpandError, ExpandOptions};
+use crate::options::{ExpandError, ExpandOptions};
 use dui_core::source_model::{StyleProperty, StyleValue};
 use std::collections::BTreeSet;
 

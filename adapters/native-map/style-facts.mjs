@@ -375,6 +375,10 @@ function convertValue(kind, value, unit, values, options = {}) {
     default:
       throw new Error("Unknown conversion " + kind);
   }
+  // A count the model makes from another one, such as the marks of a slider's divisions.
+  if (options.add !== undefined) value += options.add;
+  // A write may bound a number to the range of its model property, as `[min, max]`.
+  if (options.range && (value < options.range[0] || value > options.range[1])) return;
   if (unit === undefined) return { kind: "number", value };
 }
 
@@ -457,7 +461,7 @@ function convertCompound(rule, fact) {
   if (whole) args = { "": { value: fact.value, unit: fact.unit } };
   else {
     // A call that needs no argument, such as `wrapContentSize()`.
-    args = fact.value ?? (rule.writes.some((write) => write.always) ? {} : undefined);
+    args = fact.value ?? (rule.writes.some((write) => write.always || write.bare) ? {} : undefined);
     if (fact.unit !== undefined || !hasOnly(args, [...known])) return;
     for (const arg of Object.values(args))
       if (!hasOnly(arg, ["value", "unit"]) || !Object.hasOwn(arg, "value")) return;
@@ -495,7 +499,8 @@ function convertCompound(rule, fact) {
     if (write.fields) {
       const set = (name) => Object.hasOwn(args, name) && args[name].value !== null;
       const roles = Object.entries(write.fields).filter(([, name]) => set(name));
-      if (roles.length === 0) continue;
+      // A `bare` call, such as `ignoresSafeArea()`, takes every default.
+      if (roles.length === 0 && !write.bare) continue;
       // An argument left out takes the default its declaration states.
       const defaults = write.defaults ?? {};
       if (Object.keys(write.fields).some((role) => !set(write.fields[role]) && !Object.hasOwn(defaults, role)))

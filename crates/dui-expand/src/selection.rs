@@ -1,16 +1,11 @@
 //! Project authored option labels into empty value outlets, including when the
 //! option tree is not mounted. Only adapter-proven roles participate.
-use super::*;
 
-pub(super) struct Selection {
-    rule: String,
-    selected: Eval,
-    matching: bool,
-    matches: usize,
-    unknown_item: bool,
-    labels: Vec<String>,
-    displays: Vec<String>,
-}
+use crate::expander::state::{Expander, Selection};
+use crate::runtime::js_value::same_json;
+use crate::runtime::value::{RuntimeValue, Scope};
+use dui_core::source_model as sm;
+use serde_json::Value;
 
 fn literal_text(nodes: &[sm::Node], out: &mut String) -> Option<()> {
     for node in nodes {

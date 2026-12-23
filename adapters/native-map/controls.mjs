@@ -99,7 +99,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   return { control, slots, unresolved };
 }
 
-const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate"];
+const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate", "inactive"];
 const byStateOrder = (a, b) => STATES.indexOf(a) - STATES.indexOf(b);
 
 // A control with the states and numbers that its content decided.

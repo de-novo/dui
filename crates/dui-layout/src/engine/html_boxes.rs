@@ -2,7 +2,18 @@
 //! `<legend>` on the border (HTML §15.3.13), a closed `<details>` (§15.5.4) and an image
 //! without a picture (§15.4.2).
 
-use super::*;
+use super::{
+    element_style::compute_element_style,
+    model_text::literal_expr,
+    output::BoxNode,
+    style_values::{keyword, non_percent_style_length_px},
+    table::BoxArea,
+    text_style::{specified_font_size_of, use_border_widths},
+    zoom::{apply_element_zoom, unzoomed_used_length},
+};
+use crate::style::{ComputedStyle, LayoutEnvironment};
+use dui_core::source_model as sm;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The id of the box that holds everything in a fieldset but its legend.
 pub fn fieldset_content_id(fieldset: &str) -> String {

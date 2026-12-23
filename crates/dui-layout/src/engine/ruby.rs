@@ -4,7 +4,29 @@
 //! `ruby-align` puts around and inside it, a step back, and the annotation raised over it.
 //! The distances are Chrome's. A base longer than its line is not divided yet.
 
-use super::*;
+use super::{
+    element_style::compute_element_style,
+    glyph_space,
+    inline::{
+        items::{InlineChar, InlineItem, InlineLineEntry, InlineSegment, InlineToken},
+        tokens::measured_token,
+        white_space::wrapping_space,
+    },
+    inline_align,
+    output::LayoutError,
+    style_values::keyword,
+    text_rules,
+    tree_build::{builder::Builder, record::Record},
+};
+use crate::{
+    measure::{TextMeasurer, TextStyle},
+    style::{ComputedStyle, LayoutEnvironment},
+};
+use dui_core::source_model as sm;
+use taffy::{
+    NodeId,
+    prelude::{LengthPercentageAuto, Style},
+};
 
 /// The marks around a pair in the character stream: before the base, between the base and
 /// its annotation, and after the annotation. They carry an advance and no text.
@@ -211,19 +233,9 @@ fn mark(
     rules: text_rules::TextRules,
 ) -> InlineChar {
     InlineChar {
-        side: None,
-        bidi: Default::default(),
         edge: Some(0.0),
         rules,
-        glyph: Default::default(),
-        hyphen_after: None,
-        tab: None,
-        break_all: false,
-        ch,
-        item,
-        node_id: None,
-        list_marker: false,
-        style: style.clone(),
+        ..InlineChar::mark(ch, item, style.clone())
     }
 }
 

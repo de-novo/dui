@@ -1,6 +1,6 @@
 //! Which node of one state of a screen is which node of the other.
 
-use crate::ExpandedModel;
+use crate::options::ExpandedModel;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, VecDeque};
 
@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, VecDeque};
 pub(super) struct Pairs(pub BTreeMap<String, String>);
 
 /// The source node of each expanded node, by expanded id.
-type Sources<'a> = BTreeMap<&'a str, &'a str>;
+pub(super) type Sources<'a> = BTreeMap<&'a str, &'a str>;
 
 impl Pairs {
     /// Two nodes are the same when they come from the same place of the source, below the

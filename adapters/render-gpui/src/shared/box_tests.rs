@@ -1,11 +1,27 @@
 //! Tests of how boxes, their outlines, backgrounds and shadows, and the drawings and
 //! lengths inside them are painted. The expected values are Chrome's.
 
-use super::*;
-use crate::LengthValue::{Fraction, Px};
-use crate::RValue::{Color, Keyword, Length};
-use crate::serialized_inline_svg;
-use serde_json::json;
+use super::{
+    background::background_area,
+    border_sides::outline_width,
+    box_shadow,
+    clips::overflow_clip,
+    context::is_image,
+    decorated_box::use_edges,
+    node_styles::{paint_context, shared_paint_context},
+    radii::{circular_radii, contour_point, elliptical_radii},
+    style_values::{Rect, Values, length_px_value},
+};
+use crate::{
+    LengthValue::{Fraction, Px},
+    RValue::{Color, Keyword, Length},
+    RenderEnv, hsla, serialized_inline_svg,
+};
+use dui_core::source_model::SourceModel;
+use dui_layout::{BoxNode, LayoutInput, layout_model_with_units};
+use gpui::{Bounds, px, size};
+use serde_json::{Value, json};
+use std::rc::Rc;
 
 fn rect(x: f32, y: f32, width: f32, height: f32) -> Rect {
     Bounds {

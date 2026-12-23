@@ -7,7 +7,7 @@
 //! the colour's sRGB values as linear ones, so the colour is handed to it already in linear
 //! light.
 
-use super::Values;
+use super::style_values::Values;
 use crate::RValue;
 use serde_json::{Value, json};
 

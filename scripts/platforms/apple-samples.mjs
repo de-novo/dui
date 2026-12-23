@@ -39,6 +39,10 @@ export function structureFor(write) {
 const item = (size) => ({ api: "SwiftUI.GridItem.init(_:spacing:alignment:)", args: { size, spacing: dp(8) } });
 const KINDS = {
   matrixTransform: { value: [2, 0, 0, 2, 5, 6] },
+  // A move by (20, 0) and half the size from one copy to the next.
+  replicatorStep: { value: [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 1, 0, 20, 0, 0, 1] },
+  // The middle half of the image.
+  unitRect: { value: { x: 0.25, y: 0.25, width: 0.5, height: 0.5 } },
   turn: { value: 45 },
   frameOriginY: { value: 45 },
   maskedRadius: { value: ["layerMinXMinYCorner", "layerMaxXMaxYCorner"] },

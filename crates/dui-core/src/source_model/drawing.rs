@@ -134,6 +134,9 @@ pub enum DrawCommand {
     BeginLayer {
         opacity: f64,
         blend: DrawBlend,
+        /// Filters the layer's pixels pass through, in order, before it is composited.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        filters: Vec<DrawFilter>,
     },
     EndLayer,
     /// A command the recorder saw but the model cannot express yet. A renderer reports it
@@ -226,6 +229,8 @@ pub enum DrawPaintSource {
         x1: f64,
         y1: f64,
         stops: Vec<DrawStop>,
+        #[serde(default, skip_serializing_if = "DrawSpread::is_pad")]
+        spread: DrawSpread,
     },
     /// Two circles, as Canvas 2D and SVG focal gradients describe it.
     RadialGradient {
@@ -236,6 +241,8 @@ pub enum DrawPaintSource {
         y1: f64,
         r1: f64,
         stops: Vec<DrawStop>,
+        #[serde(default, skip_serializing_if = "DrawSpread::is_pad")]
+        spread: DrawSpread,
     },
     /// Around `x`, `y`, starting at `angle` radians from the positive x axis.
     ConicGradient {
@@ -244,6 +251,23 @@ pub enum DrawPaintSource {
         y: f64,
         stops: Vec<DrawStop>,
     },
+}
+
+/// How a gradient continues past its ends, as SVG's `spreadMethod` names it: the end colors
+/// (`pad`), the stops again (`repeat`), or the stops again in turn backwards (`reflect`).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DrawSpread {
+    #[default]
+    Pad,
+    Repeat,
+    Reflect,
+}
+
+impl DrawSpread {
+    pub fn is_pad(&self) -> bool {
+        *self == Self::Pad
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -285,6 +309,41 @@ pub enum DrawBlend {
     Saturation,
     Color,
     Luminosity,
+}
+
+/// A filter of a layer. Its lengths are in the drawing's own space, which the transform
+/// does not change, as the HTML Standard measures canvas filters; the layer's pixels end at
+/// the drawing's edges, so a blur reads transparent black beyond them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum DrawFilter {
+    /// A Gaussian blur with these standard deviations (Filter Effects 1 `feGaussianBlur`).
+    #[serde(rename_all = "camelCase")]
+    Blur {
+        std_deviation_x: f64,
+        std_deviation_y: f64,
+    },
+    /// Moves the pixels by `dx`, `dy` (`feOffset`).
+    Offset { dx: f64, dy: f64 },
+    /// A 4×5 matrix in rows, applied to the unpremultiplied sRGB components in 0..=1 with
+    /// offsets in the same unit, and clamped (`feColorMatrix` in sRGB).
+    ColorMatrix { values: Vec<f64> },
+}
+
+impl DrawFilter {
+    fn first_invalid(&self) -> Option<&'static str> {
+        match self {
+            Self::Blur {
+                std_deviation_x,
+                std_deviation_y,
+            } => (*std_deviation_x < 0.0 || *std_deviation_y < 0.0)
+                .then_some("a blur's standard deviation cannot be negative"),
+            Self::Offset { .. } => None,
+            Self::ColorMatrix { values } => {
+                (values.len() != 20).then_some("a color matrix has 20 values")
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -387,9 +446,12 @@ impl Drawing {
         for (index, command) in self.commands.iter().enumerate() {
             let at = format!("/commands/{index}");
             let problem = match command {
-                DrawCommand::BeginLayer { opacity, .. } => {
+                DrawCommand::BeginLayer {
+                    opacity, filters, ..
+                } => {
                     layers += 1;
                     fraction(*opacity)
+                        .or_else(|| filters.iter().find_map(DrawFilter::first_invalid))
                 }
                 DrawCommand::EndLayer => match layers.checked_sub(1) {
                     Some(open) => {
@@ -583,9 +645,35 @@ mod tests {
         assert!(
             drawing(vec![DrawCommand::BeginLayer {
                 opacity: 1.0,
-                blend: DrawBlend::SourceOver
+                blend: DrawBlend::SourceOver,
+                filters: Vec::new(),
             }])
             .first_invalid()
+            .is_some()
+        );
+        let layer = |filter| {
+            drawing(vec![
+                DrawCommand::BeginLayer {
+                    opacity: 1.0,
+                    blend: DrawBlend::SourceOver,
+                    filters: vec![filter],
+                },
+                DrawCommand::EndLayer,
+            ])
+            .first_invalid()
+        };
+        assert_eq!(layer(DrawFilter::Offset { dx: 1.0, dy: 2.0 }), None);
+        assert!(
+            layer(DrawFilter::Blur {
+                std_deviation_x: -1.0,
+                std_deviation_y: 1.0
+            })
+            .is_some()
+        );
+        assert!(
+            layer(DrawFilter::ColorMatrix {
+                values: vec![1.0; 4]
+            })
             .is_some()
         );
         assert!(

@@ -15,7 +15,7 @@
 //!   decoration (half the crossing gap plus half the crossing divider width, whatever its
 //!   style) and is zero at a cap.
 
-use super::{Values, keyword};
+use super::style_values::{Values, keyword};
 use crate::{LengthValue, RValue};
 use dui_layout::{GapAxis, GapCell};
 

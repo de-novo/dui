@@ -8,7 +8,7 @@
 //! shadows have no blur style on the platforms that define it, so a box with one and a
 //! style other than `normal` is reported.
 
-use super::{Values, keyword};
+use super::style_values::{Values, keyword};
 
 pub(super) const INSET: &str =
     "a blur style other than normal applies to outer shadows; inset shadows are drawn normal";
@@ -45,7 +45,7 @@ impl BlurStyle {
 }
 
 /// Whether `shadowBlurStyle` is drawn as the box asks. `None` for other properties.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     if property != "shadowBlurStyle" {
         return None;
     }

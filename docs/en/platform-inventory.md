@@ -243,7 +243,9 @@ A motion fact becomes items of the model's [`animations`](source-model.md#animat
 | `shared` | The element comes from the box of `matched` on another screen |
 | `effect` | A view animation resource of Android, such as `<alpha>` in a `<set>` |
 
-[`rules/input/motion.v1.json`](../../rules/input/motion.v1.json) holds the curves, springs, durations, transitions and widgets of each platform, each with the documentation it comes from. A duration, curve or spring that no official document gives is an `open` entry with the reason, and nothing takes its place. Two results come from measurements on macOS 26 and iOS 18, as no document states them: how a duration and a damping ratio give a UIKit or SwiftUI spring, and that a persistent SwiftUI spring moves in steps of 1/300 second. Any style input of the registry can be animated.
+[`rules/input/motion.v1.json`](../../rules/input/motion.v1.json) holds the curves, springs, durations, transitions and widgets of each platform, each with the page it comes from: the official documentation, or the published source of Android, Jetpack Compose and Flutter. Only the constants and formulas of such a source are used, none of its code. A duration, curve or spring that neither gives is an `open` entry with the reason, and nothing takes its place. Three results come from measurements on macOS 26 and iOS 18, as no document states them: how a duration and a damping ratio give a UIKit or SwiftUI spring, that a persistent SwiftUI spring moves in steps of 1/300 second, and the deceleration rates of a scroll view. Any style input of the registry can be animated.
+
+A movement that friction slows down takes its distance, and an Android fling its length too, from the speed at the start. A fact gives that speed as an argument of the spec, in density-independent pixels per second for a fling. A page that covers another one has two widget rules: that of its builder for the page on top, and the same name with `.delegatedTransition` for the page below. Compose spline keyframes convert for inputs whose values are numbers.
 
 `scripts/platforms/motion-verdicts.mjs LIST OUT` gives every input of a list one verdict from [`rules/input/motion-inputs.v1.json`](../../rules/input/motion-inputs.v1.json): `converted`, `same-as`, `needs-context`, `not-visual` or `open`, the last three with the reason. [`fixtures/native-motion`](../../fixtures/native-motion) holds values at chosen times, computed from the documented formulas or measured, and the `native_motion` test in `dui-core` compares the sampler with them.
 
@@ -253,7 +255,7 @@ A motion fact becomes items of the model's [`animations`](source-model.md#animat
 
 ## Controls
 
-A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, Qt Quick 4.
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
 
 ```sh
 echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node scripts/platforms/convert.mjs
@@ -261,11 +263,50 @@ echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, 
 
 A JSON object on standard input is a tree of widgets. A JSON list stays the facts of one element. Each widget has `platform`, `type`, `arguments`, `facts` (its own style), `children` and `location`. Children inherit the platform and the location. An argument is a literal, a text, or another widget. The output is a source-model element. Arguments that the binding does not know go to `unresolvedStyle` with a reason. The Android layout reader adds `control` to each element whose class has a binding, and `controlTexts` for the literal texts of its slots.
 
+### Measured looks
+
+The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a Swift program that the installed Xcode builds. It uses public API only and needs no simulator. It draws each standard control offscreen: light and dark, in an active and an inactive window, in every state and size. The window is never shown, takes no focus and asks for no permission. For each case it writes pictures and the facts that AppKit answers: intrinsic size, alignment insets, baselines, cell rects, fonts and the system colors of each appearance. Numbers that no API gives are read from the 2x picture and marked `measured`: a fill color, a corner radius found by the area the corner leaves out, or a sub-pixel edge. `node scripts/platforms/appkit-controls.mjs --write` records the result, with the OS, build and scales, in [`rules/controls/measured/appkit.v1.json`](../../rules/controls/measured/appkit.v1.json). Without `--write` it compares. The pictures are build output and stay out of the repository, and so do SF Symbols, which are named and never stored. `node scripts/platforms/appkit-look.mjs --write` turns the measurements into [`rules/controls/appkit.v1.json`](../../rules/controls/appkit.v1.json). A color that changes in an inactive window gets a second token for the `inactive` state. What the host cannot capture stays in `open` with its reason: layers that Core Animation draws, such as glass bezels and indeterminate spinners.
+
+Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
+
+`scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. Besides UIKit's own answers, the host reads each kind's insides from the 2x picture: the track, knob and thumb of the switch and slider, a button's fill, title and glass edge, a field's fill and border, the search magnifier, the stepper's symbols and divider, and the segmented control's selected capsule and title weight. `node scripts/platforms/uikit-look.mjs --write` turns them into the `uikit` look, [`rules/controls/uikit.v1.json`](../../rules/controls/uikit.v1.json), which the `ios` bindings give UIKit and SwiftUI. Its `system` is iOS 26; an older iOS would be another table. A color read from a picture becomes a system color token when that token, painted over the window, gives the measured color in both schemes. Otherwise it is a token of its own, marked `measured`.
+
+The `uikit` table `extends` the `cupertino` look, which describes Flutter's Cupertino widgets from Flutter's documentation. Each kind, color, text style or glyph that the host has not measured comes from there. The expanded control names each such entry in `open` as not measured for `uikit`. A kind leaves `cupertino` once the host measures it and Flutter does not draw it: the labeled value, icon label, menu picker, control group and split view.
+
+Mac Catalyst draws some of these values differently from an iPhone. The look cites them as `catalyst`. Public documentation says:
+
+| What | Under Mac Catalyst | Documentation |
+|---|---|---|
+| Size on screen | The iPad idiom shows views and text at 77% (17 pt text appears as 13 pt). The host measures in UIKit points before that scaling, so the look's sizes are iPad sizes. | [HIG: Mac Catalyst](https://developer.apple.com/design/human-interface-guidelines/mac-catalyst) |
+| Split view, sheets, menus | Split views and form sheets take a Mac-like appearance, and pop-up and pull-down menus look like macOS menus. The split view's column is Catalyst's. | [HIG: Mac Catalyst](https://developer.apple.com/design/human-interface-guidelines/mac-catalyst) |
+| `systemGray` in dark | Measured (152, 152, 157); the HIG gives (142, 142, 147) for iOS | [HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color) |
+| Inactive window | Only a Mac window is inactive. Tints turn gray there, and every `Inactive` token is Catalyst's. | — |
+
+Apple publishes no values for the element colors (`label`, `systemBackground`, the fills, the separator), so the look cannot say which of their measured values an iPhone shares. The measured `label` is black at 85% and the dark `systemBackground` is `#1e1e1e`. The HIG values of `systemBlue` for iOS 26, `#0088ff` and `#0091ff`, match the measurement.
+
+`node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit` compares every case except the hosted SwiftUI ones, which hold plain blocks to measure gaps. Light, dark, active and inactive, on macOS 26.5:
+
+| Kind | Equal | Near | Different | Open |
+|---|---|---|---|---|
+| `switch` | 16 | 0 | 0 | the knob's shadow |
+| `slider` | 8 | 0 | 0 | the thumb's shadow |
+| `search-field` | 4 | 0 | 0 | glass blur and shadow, the clear button |
+| `button` | 372 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
+| `text-field` | 8 | 0 | 0 | focus ring and cursor |
+| `progress-bar` | 4 | 0 | 0 | a progress view without a value |
+| `segmented-control` | 4 | 4 | 0 | the selected capsule's shadow; the selected title's weight (semibold) is matched by ink against the system font drawn alone, because its label reports regular |
+| `stepper` | 0 | 8 | 0 | the 1 pt divider sits on a half point: UIKit spreads it over two pixels at 1x, and GPUI snaps it to one |
+| `date-picker` | 0 | 0 | 4 | from `cupertino`, not yet measured for `uikit` |
+
+The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
+
+### Open kinds
+
 A look uses only values that the platform publishes. These bound kinds have no such values yet. Their content is shown with a placeholder that names the reason:
 
 | Look | Kinds | Why |
 | --- | --- | --- |
-| `cupertino` | `calendar`, `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `empty-state`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `stepper`, `table`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and the Flutter API documentation does not describe them |
+| `uikit` | `calendar`, `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `empty-state`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `table`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `material3` | `brand-logo` | A trademark drawing |

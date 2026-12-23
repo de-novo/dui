@@ -124,10 +124,13 @@ mod tests {
         assert_eq!(slice.top, A::Number(10.0));
         assert_eq!(
             width.left,
-            A::Length(m::Length {
-                value: 4.0,
-                unit: m::LengthUnit::Px
-            })
+            A::Length(
+                m::Length {
+                    value: 4.0,
+                    unit: m::LengthUnit::Px
+                }
+                .into()
+            )
         );
         assert_eq!(outset.top, A::Number(0.0));
         assert_eq!((repeat.x, repeat.y), (R::Round, R::Round));

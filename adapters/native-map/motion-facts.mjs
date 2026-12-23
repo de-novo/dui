@@ -10,6 +10,7 @@
 // - `shared`: the element comes from the box of `matched` on another screen;
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`.
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { smoothFrames } from "./motion-splines.mjs";
 import { boxChange, sharedElement } from "./motion-shared.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
@@ -52,10 +53,11 @@ function ends({ from, by, to } = {}) {
 }
 
 function animate(fact, options) {
-  const { timing, frames } = timingOf(fact.platform, fact.spec);
-  const values = ends(fact.values);
+  const { timing, frames, smooth, distance: by } = timingOf(fact.platform, fact.spec);
+  const values = ends(by === undefined ? fact.values : { by, ...fact.values });
   if ([values.from, values.to].some(Number.isNaN)) gap("Only a number has a distance");
-  const tracks = tracksOf(fact, endpoints(values, frames), options);
+  const all = endpoints(values, frames);
+  const tracks = tracksOf(fact, smooth ? smoothFrames(all) : all, options);
   return [{ trigger: fact.trigger, timing: held(fact.platform, timing), tracks }];
 }
 
@@ -116,7 +118,8 @@ function widget(fact, options) {
   const values = argumentsOf(rule, given);
   const way = fact.backwards && rule.back ? rule.back : rule;
   const found = phases(fact, way, values, options);
-  if (!way.resize) return found;
+  // A null timing says that the box takes its new size at once.
+  if (!way.resize || values[way.resize.timing] === null) return found;
   const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
   return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { rtl: isRtl(options) }))];
 }

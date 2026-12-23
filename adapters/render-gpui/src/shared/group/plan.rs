@@ -1,19 +1,26 @@
 //! The plan of an effect group: which element forms one, the steps it draws and the area they and
 //! its effects reach.
 
-use super::super::{
-    BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_shadow, clip_coverage,
-    clip_path, color_value, decorated_box, edges, frame, keyword, number, outline, overflow_clip,
-    paints_own_style, projected_layer,
+use super::{
+    super::{box_shadow, clip_coverage, clip_path, projected_layer},
+    isolation,
+    masks::{mask_border, mirror, mirrored, reflection},
 };
-use super::isolation;
-use super::masks::{mask_border, mirror, mirrored, reflection};
-use crate::paint_order::{Chain, Painted, Step};
-use crate::{RValue, effects};
+use crate::{
+    RValue, effects,
+    paint_order::{Chain, Painted, Step},
+    shared::{
+        border_sides::{border_sides, outline},
+        clips::overflow_clip,
+        decorated_box::decorated_box,
+        painter::{SharedPainter, paints_own_style},
+        radii::EllipticalRadii,
+        style_values::{Rect, Values, color_value, edges, frame, keyword, number},
+    },
+};
+use dui_layout::BoxNode;
 use gpui::{Bounds, point, px, size};
-use std::cell::RefCell;
-use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 /// What the CPU groups found out about one tree while it is painted.
 #[derive(Default)]

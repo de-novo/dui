@@ -1,0 +1,606 @@
+//! Computes the paint styles of all nodes and collects them in the paint context.
+
+use super::{
+    broken_image, clip_path,
+    context::{SharedPaintContext, is_image},
+    controls::is_control_tag,
+    first_line, media_controls,
+    paint_units::ElementUnits,
+    style_values::{color_value, number},
+    text_font, vector_values,
+};
+use crate::{
+    ComputedStyle, RenderEnv, apply_ua_defaults, compute_style_in, decoration::DecoratingBox,
+    resolve_style_value,
+};
+use dui_core::source_model::{self as sm};
+use dui_layout::{LengthUnitsById, drawing_text::DrawingTextLayouts};
+use serde_json::Value;
+use std::{collections::BTreeMap, rc::Rc};
+
+// Most boxes only need the tag for painting and the location for inspection.
+// Cloning every ancestor's children here retains overlapping copies of the tree.
+pub(super) fn paint_node(node: &Value) -> Value {
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    if tag == "video"
+        && let Some(poster) = node.pointer("/props/poster")
+    {
+        // The poster is the picture of a video that does not play.
+        let mut shown = node.clone();
+        shown["props"]["src"] = poster.clone();
+        return shown;
+    }
+    if is_control_tag(tag) || is_image(node) || media_controls::has_panel(node) {
+        // Controls read option/descendant text.
+        return node.clone();
+    }
+    // The marker carries the image of a `list-style-image` marker.
+    let mut kept: serde_json::Map<_, _> = ["tag", "location", "marker", "particles"]
+        .into_iter()
+        .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
+        .collect();
+    if tag == "fieldset" {
+        // A disabled fieldset disables its controls, but not those of its first legend.
+        let legend = crate::drawn_children(node)
+            .find(|child| child.get("tag").and_then(Value::as_str) == Some("legend"));
+        kept.insert("legend".into(), json_id(legend));
+        if let Some(props) = node.get("props") {
+            kept.insert("props".into(), props.clone());
+        }
+    }
+    Value::Object(kept)
+}
+
+fn json_id(node: Option<&Value>) -> Value {
+    node.and_then(|node| node.get("id"))
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+fn collect_parents(child: &Value, parent: &str, context: &mut SharedPaintContext) {
+    if let Some(id) = child.get("id").and_then(Value::as_str) {
+        context.parents.insert(id.to_owned(), parent.to_owned());
+    }
+    if child.get("kind").and_then(Value::as_str) == Some("fragment") {
+        for child in child
+            .get("children")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            collect_parents(child, parent, context);
+        }
+    }
+}
+
+/// `node` with its generated boxes attached (`Node::attach_generated_boxes`), the tree
+/// layout draws, or `None` when it is not a source model node.
+fn attached_first_letter(node: &Value) -> Option<Value> {
+    let mut node: sm::Node = serde_json::from_value(node.clone()).ok()?;
+    node.attach_generated_boxes();
+    serde_json::to_value(node).ok()
+}
+
+fn collect_shared_styles(
+    node: &Value,
+    parent_opacity: f32,
+    parent_values: &BTreeMap<String, crate::RValue>,
+    decorations: &[Rc<DecoratingBox>],
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    context: &mut SharedPaintContext,
+) {
+    let kind = node.get("kind").and_then(Value::as_str).unwrap_or_default();
+    // The first letter sits inside the element that holds the first text, as layout puts
+    // it, and inherits colour, opacity and decorations from there (CSS Pseudo 4 §2.3).
+    if node.pointer("/generatedBoxes/firstLetter").is_some()
+        && let Some(attached) = attached_first_letter(node)
+    {
+        return collect_shared_styles(
+            &attached,
+            parent_opacity,
+            parent_values,
+            decorations,
+            tokens,
+            env,
+            context,
+        );
+    }
+    match kind {
+        "element" | "layer" => {
+            let units = context.units.clone();
+            let own_units = |node: &Value| {
+                node.get("id")
+                    .and_then(Value::as_str)
+                    .and_then(|id| units.get(id))
+                    .map_or(ElementUnits::Unknown, ElementUnits::Layout)
+            };
+            let mut computed: ComputedStyle =
+                compute_style_in(node, parent_values, tokens, env, own_units(node));
+            apply_ua_defaults(node, &mut computed);
+            broken_image::cut_words(node, &mut computed.values);
+            if !computed.values.contains_key("visibility")
+                && let Some(visibility) = parent_values.get("visibility")
+            {
+                computed
+                    .values
+                    .insert("visibility".into(), visibility.clone());
+            }
+            let clips = clip_path::clips(&computed.values).unwrap_or_default();
+            let opacity = if clips.iter().any(always_empty) {
+                0.
+            } else {
+                crate::top_layer::inherited_opacity(&computed.values, parent_opacity)
+            } * number(&computed.values, "opacity")
+                .unwrap_or(1.)
+                .clamp(0., 1.) as f32;
+            if let Some(id) = node.get("id").and_then(Value::as_str) {
+                if !clips.is_empty() {
+                    context.clips.insert(id.into(), clips);
+                }
+                context.opacities.insert(id.into(), opacity);
+                // The UA link colour is the element's own too: `::first-line` does not
+                // recolour a link (Chrome 160 keeps it #0000ee).
+                if crate::is_link(node) {
+                    context.declared_colors.insert(id.to_owned());
+                }
+                if computed.declared.contains("color") {
+                    context.declared_colors.insert(id.to_owned());
+                    if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LINE_TAG)
+                        && let Some(host) = context.parents.get(id).cloned()
+                        && let Some(color) = color_value(&computed.values, "color")
+                    {
+                        let entry = first_line::FirstLine {
+                            color,
+                            host: host.clone(),
+                        };
+                        context.first_line_colors.insert(host, entry);
+                    }
+                }
+                context
+                    .styles
+                    .insert(id.to_owned(), computed.values.clone());
+                // Attaching the boxes moves the first letter into a text child named after
+                // the box (`Node::attach_generated_boxes`); an unattached model has none.
+                if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LETTER_TAG) {
+                    let text = format!("{id}/text");
+                    context.opacities.insert(text.clone(), opacity);
+                    context.parents.insert(text.clone(), id.to_owned());
+                    context.styles.insert(text, computed.values.clone());
+                }
+                // SVG painting walks the children of the drawing.
+                let entry = if node["tag"] == "svg" {
+                    vector_values::drawing(node, parent_values, tokens, env, &own_units, true)
+                } else {
+                    paint_node(node)
+                };
+                context.nodes.insert(id.to_owned(), entry);
+                if node["tag"] == "fieldset" {
+                    let content = dui_layout::fieldset_content_id(id);
+                    let handed_down = computed
+                        .values
+                        .iter()
+                        .filter(|(name, _)| crate::is_inherited(name))
+                        .map(|(name, value)| (name.clone(), value.clone()))
+                        .collect();
+                    context.styles.insert(content.clone(), handed_down);
+                    context.opacities.insert(content.clone(), opacity);
+                    context.parents.insert(content, id.to_owned());
+                }
+                if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
+                    match resolve_style_value(
+                        color,
+                        "color",
+                        &computed.values,
+                        tokens,
+                        env,
+                        env.root_font_size,
+                        env.width,
+                        0,
+                    ) {
+                        Ok(crate::RValue::Color(color)) => {
+                            context.marker_color_overrides.insert(id.to_owned(), color);
+                        }
+                        Ok(crate::RValue::Keyword(keyword))
+                            if keyword.eq_ignore_ascii_case("currentcolor") => {}
+                        _ => {
+                            context.unresolved_marker_colors.insert(id.to_owned());
+                        }
+                    }
+                }
+            }
+            let decorations = crate::decoration::propagate(
+                decorations,
+                node.get("id").and_then(Value::as_str).unwrap_or_default(),
+                &computed.values,
+                node.get("tag")
+                    .and_then(Value::as_str)
+                    .is_some_and(is_control_tag),
+            );
+            let effect = node
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|_| crate::effects::glyph_effect(&computed.values, env));
+            if let Some(id) = effect {
+                context.effect_chain.push(id.to_owned());
+            }
+            for child in crate::drawn_children(node) {
+                if let Some(id) = node.get("id").and_then(Value::as_str) {
+                    collect_parents(child, id, context);
+                }
+                collect_shared_styles(
+                    child,
+                    opacity,
+                    &computed.values,
+                    &decorations,
+                    tokens,
+                    env,
+                    context,
+                );
+            }
+            if effect.is_some() {
+                context.effect_chain.pop();
+            }
+        }
+        "text" | "placeholder" => {
+            if let Some(id) = node.get("id").and_then(Value::as_str) {
+                if !context.effect_chain.is_empty() {
+                    let chain = context.effect_chain.clone();
+                    context.inline_effects.insert(id.to_owned(), chain);
+                }
+                context.opacities.insert(id.into(), parent_opacity);
+                context.styles.insert(id.to_owned(), parent_values.clone());
+                if !decorations.is_empty() {
+                    context
+                        .decorations
+                        .insert(id.to_owned(), decorations.to_vec());
+                }
+                context.nodes.insert(id.to_owned(), paint_node(node));
+            }
+        }
+        "fragment" => {
+            for child in node
+                .get("children")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                collect_shared_styles(
+                    child,
+                    parent_opacity,
+                    parent_values,
+                    decorations,
+                    tokens,
+                    env,
+                    context,
+                );
+            }
+        }
+        _ => {}
+    }
+}
+
+pub fn shared_paint_context(model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
+    shared_component_paint_context(model, env, None)
+}
+
+pub fn shared_component_paint_context(
+    model: &Value,
+    env: &RenderEnv,
+    component: Option<&str>,
+) -> Option<SharedPaintContext> {
+    paint_context(model, env, component, (Rc::default(), Rc::default()))
+}
+
+pub(super) fn paint_context(
+    model: &Value,
+    env: &RenderEnv,
+    component: Option<&str>,
+    (units, drawing_text): (Rc<LengthUnitsById>, Rc<DrawingTextLayouts>),
+) -> Option<SharedPaintContext> {
+    let settled = crate::settled::settled(model);
+    let model = settled.as_ref().unwrap_or(model);
+    let tokens = crate::collect_tokens(model);
+    let inherited = crate::document_inherited_values(model, &tokens, env);
+    let root = model
+        .get("components")
+        .and_then(Value::as_array)
+        .and_then(|components| {
+            components
+                .iter()
+                .find(|entry| component.is_none_or(|id| entry["id"] == id))
+        })
+        .and_then(|component| component.get("root"))?;
+    let mut context = SharedPaintContext {
+        web: text_font::is_web(model),
+        units,
+        drawing_text,
+        ..Default::default()
+    };
+    collect_shared_styles(root, 1., &inherited, &[], &tokens, env, &mut context);
+    Some(context)
+}
+
+// A flattened inline owner may have no independent box. Only propagate a clip
+// through those owners when it is empty for every possible reference size.
+fn always_empty(clip: &sm::ClipShapeClip) -> bool {
+    use sm::{ClipShape, ClipShapeRectEdge::Length};
+    match &clip.shape {
+        ClipShape::Inset(shape) => {
+            let closed = |a: &sm::LengthSum, b: &sm::LengthSum| {
+                a.plus(b)
+                    .single()
+                    .is_some_and(|both| both.unit == sm::LengthUnit::Percent && both.value >= 100.0)
+            };
+            let i = &shape.inset;
+            closed(&i.left, &i.right) || closed(&i.top, &i.bottom)
+        }
+        ClipShape::Rect(shape) => {
+            let closed = |a: &sm::ClipShapeRectEdge, b: &sm::ClipShapeRectEdge| match (a, b) {
+                (Length(start), Length(end)) => start
+                    .plus(&end.clone().map(|value| -value))
+                    .single()
+                    .is_some_and(|past| past.value >= 0.0),
+                _ => false,
+            };
+            let r = &shape.rect;
+            closed(&r.left, &r.right) || closed(&r.top, &r.bottom)
+        }
+        ClipShape::Xywh(shape) => shape.xywh.width.is_zero() || shape.xywh.height.is_zero(),
+        ClipShape::Box(_)
+        | ClipShape::Circle(_)
+        | ClipShape::Ellipse(_)
+        | ClipShape::Polygon(_)
+        | ClipShape::Path(_)
+        | ClipShape::Ray(_) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        always_empty, attached_first_letter, shared_component_paint_context, shared_paint_context,
+    };
+    use crate::{
+        RenderEnv,
+        shared::{
+            context::first_line_color,
+            style_values::{color_value, keyword},
+        },
+    };
+    use dui_core::source_model::{self as sm};
+    use dui_layout::BoxNode;
+    use serde_json::{Value, json};
+
+    #[test]
+    fn selected_component_clips_flattened_text_only_for_proven_empty_insets() {
+        let inset = |percent| {
+            let edge = json!({"value":percent,"unit":"percent"});
+            json!({"kind":"clipShape","clips":[{"shape":{"inset":{"left":edge,"right":edge,"top":edge,"bottom":edge}}}]})
+        };
+        for (value, expected) in [
+            (inset(50), 0.),
+            (inset(49), 1.),
+            (
+                json!({"kind":"unresolved","text":"inset(50%)","reason":"unknown winner"}),
+                1.,
+            ),
+        ] {
+            let model = json!({"components":[{"id":"other","root":{"kind":"element","id":"other"}},
+                {"id":"selected","root":{"kind":"element","id":"parent","children":[
+                    {"kind":"element","id":"inline","style":[{"property":"clipShape","value":value}],
+                    "children":[{"kind":"text","id":"leaf"}]},
+                    {"kind":"text","id":"sibling"}]}}]});
+            let context =
+                shared_component_paint_context(&model, &RenderEnv::default(), Some("selected"))
+                    .expect("selected");
+            assert_eq!(context.opacities["leaf"], expected);
+            assert_eq!(context.opacities["sibling"], 1.);
+            assert!(!context.nodes.contains_key("other"));
+        }
+    }
+
+    #[test]
+    fn a_rect_clip_without_a_width_hides_a_flattened_owner() {
+        let zero = json!({"value":0,"unit":"px"});
+        let clip: sm::ClipShapeClip = serde_json::from_value(
+            json!({"shape":{"rect":{"left":zero,"right":zero,"top":"auto","bottom":"auto"}}}),
+        )
+        .expect("rect");
+        assert!(always_empty(&clip));
+    }
+
+    #[test]
+    fn the_first_line_colour_reaches_the_first_line_and_the_first_letter() {
+        let color = |hex: &str| json!([{"property":"color","value":{"kind":"color","value":hex}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"p","tag":"p","children":[
+            {"kind":"text","id":"t"},
+            {"kind":"element","id":"own","tag":"span","style":color("#00ff00"),"children":[{"kind":"text","id":"u"}]}],
+            "generatedBoxes":{
+                "firstLetter":{"kind":"element","id":"p::first-letter","tag":"dui:first-letter","children":[]},
+                "firstLine":{"kind":"element","id":"p::first-line","tag":"dui:first-line","style":color("#0000ff"),"children":[]}}}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment = |line: usize| -> dui_layout::TextLineFragment {
+            serde_json::from_value(json!({"line":line,"text":"a","x":0,"y":0,"width":5,"height":12,
+                "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+                "whiteSpace":"normal","overflowWrap":"normal"}}))
+            .expect("fragment")
+        };
+        let blue = color_value(&context.styles["p::first-line"], "color");
+        assert!(blue.is_some());
+        assert_eq!(first_line_color(&context, &node, &fragment(0), "t"), blue);
+        assert_eq!(
+            first_line_color(&context, &node, &fragment(0), "p::first-letter/text"),
+            blue
+        );
+        // Not the second line, and not an element that declares its own colour.
+        assert_eq!(first_line_color(&context, &node, &fragment(1), "t"), None);
+        assert_eq!(first_line_color(&context, &node, &fragment(0), "u"), None);
+    }
+
+    #[test]
+    fn the_first_letter_inherits_from_the_element_that_holds_the_text() {
+        // Chrome 160: `<p><b style="color:blue;opacity:.3">Hello</b> x</p>` with
+        // `p::first-letter{font-size:30px}` and `p::first-line{color:red}` paints a faded
+        // blue H: the letter sits in the <b>, and the <b>'s colour beats the first line's.
+        let at = json!({"file":"app.html","line":1,"column":1,"start":0,"end":0});
+        let text = |id: &str, value: &str| json!({"kind":"text","id":id,"location":at,"parts":[{"kind":"literal","value":value}]});
+        let declare = |property: &str, value: Value| {
+            json!({"property":property,"value":value,
+            "from":{"syntax":"inline","text":"","location":at}})
+        };
+        let bold = json!({"kind":"element","id":"b","tag":"b","location":at,
+            "style":[declare("color", json!({"kind":"color","value":"#0000ff"})),
+                declare("opacity", json!({"kind":"number","value":0.3}))],
+            "children":[text("hello", "Hello")]});
+        let letter = json!({"kind":"element","id":"p::first-letter","tag":sm::GENERATED_FIRST_LETTER_TAG,
+            "location":at,"children":[]});
+        let line = json!({"kind":"element","id":"p::first-line","tag":sm::GENERATED_FIRST_LINE_TAG,
+            "location":at,"style":[declare("color", json!({"kind":"color","value":"#ff0000"}))],"children":[]});
+        let host = json!({"kind":"element","id":"p","tag":"p","location":at,
+            "children":[bold, text("x", " x")],
+            "generatedBoxes":{"firstLetter":letter,"firstLine":line}});
+        assert!(
+            attached_first_letter(&host).is_some(),
+            "a source model node"
+        );
+        let model = json!({"components":[{"root":host}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let letter_text = "p::first-letter/text";
+        assert_eq!(context.parents["p::first-letter"], "b");
+        assert_eq!(
+            color_value(&context.styles[letter_text], "color"),
+            color_value(&context.styles["b"], "color")
+        );
+        assert!((context.opacities[letter_text] - 0.3).abs() < 1e-6);
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment: dui_layout::TextLineFragment = serde_json::from_value(json!({"line":0,"text":"H","x":0,"y":0,"width":5,"height":12,
+            "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+            "whiteSpace":"normal","overflowWrap":"normal"}}))
+        .expect("fragment");
+        assert_eq!(
+            first_line_color(&context, &node, &fragment, letter_text),
+            None
+        );
+        assert!(first_line_color(&context, &node, &fragment, "x").is_some());
+    }
+
+    #[test]
+    fn the_first_line_colour_does_not_recolour_a_link() {
+        // Chrome 160: `p::first-line{color:red}` on `<p><a href=x>Link</a> after</p>` keeps
+        // the link #0000ee and paints only ` after` red.
+        let model = json!({"components":[{"root":{"kind":"element","id":"p","tag":"p","children":[
+            {"kind":"element","id":"a","tag":"a","props":{"href":{"kind":"literal","value":"x"}},
+                "children":[{"kind":"text","id":"link"}]},
+            {"kind":"text","id":"after"}],
+            "generatedBoxes":{"firstLine":{"kind":"element","id":"p::first-line","tag":"dui:first-line",
+                "style":[{"property":"color","value":{"kind":"color","value":"#ff0000"}}],"children":[]}}}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment: dui_layout::TextLineFragment = serde_json::from_value(json!({"line":0,"text":"a","x":0,"y":0,"width":5,"height":12,
+            "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+            "whiteSpace":"normal","overflowWrap":"normal"}}))
+        .expect("fragment");
+        assert_eq!(first_line_color(&context, &node, &fragment, "link"), None);
+        assert!(first_line_color(&context, &node, &fragment, "after").is_some());
+    }
+
+    #[test]
+    fn text_visibility_inherits_but_descendants_can_restore_it() {
+        let style = |v| json!([{"property":"visibility","value":{"kind":"keyword","value":v}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"parent","style":style("hidden"),"children":[
+            {"kind":"element","id":"span","children":[{"kind":"text","id":"hidden"}]},
+            {"kind":"element","id":"override","style":style("visible"),"children":[{"kind":"text","id":"shown"}]}]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            keyword(&context.styles["hidden"], "visibility"),
+            Some("hidden")
+        );
+        assert_eq!(
+            keyword(&context.styles["shown"], "visibility"),
+            Some("visible")
+        );
+    }
+
+    #[test]
+    fn paint_cache_preserves_inspection_and_control_content_without_copying_ancestors() {
+        let location = json!({"file":"app.tsx","line":7,"column":3});
+        let leaf = json!({"kind":"text","id":"leaf","location":location});
+        let select = json!({"kind":"element","id":"control","tag":"select","children":[leaf]});
+        let svg = json!({"kind":"element","id":"icon","tag":"svg","children":[]});
+        let model = json!({"components":[{"root":{"kind":"element","id":"parent","tag":"div",
+            "location":location,"children":[select,svg]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            context.nodes["parent"],
+            json!({"tag":"div","location":location})
+        );
+        assert_eq!(context.nodes["leaf"]["location"], location);
+        assert_eq!(context.nodes["control"], select);
+        assert_eq!(context.nodes["icon"], svg);
+    }
+
+    #[test]
+    fn a_top_layer_box_and_its_content_drop_the_opacity_of_their_ancestors() {
+        // Chrome 159: a shown popover inside an `opacity: .5` or `opacity: 0` wrapper is drawn
+        // opaque; its red child reads (255, 0, 0).
+        let faded = json!([{"property":"opacity","value":{"kind":"number","value":0.5}}]);
+        let top = json!([{"property":"topLayer","value":{"kind":"keyword","value":"auto"}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"wrapper","style":faded,
+        "children":[{"kind":"element","id":"pop","style":top,"children":[
+            {"kind":"element","id":"child","children":[]},
+            {"kind":"text","id":"leaf"}
+        ]}]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(context.opacities["wrapper"], 0.5);
+        for id in ["pop", "child", "leaf"] {
+            assert_eq!(context.opacities[id], 1., "{id}");
+        }
+    }
+
+    #[test]
+    fn nested_opacity_follows_inline_owners_without_double_applying_text_styles() {
+        let style = json!([{"property":"opacity","value":{"kind":"number","value":0.5}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"parent","style":style,
+            "children":[{"kind":"element","id":"span","style":style,"children":[{"kind":"text","id":"leaf"}]}]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(context.opacities["parent"], 0.5);
+        assert_eq!(context.opacities["span"], 0.25);
+        assert_eq!(context.opacities["leaf"], 0.25);
+    }
+
+    #[test]
+    fn inline_text_clips_and_filters_reach_the_text_their_block_paints() {
+        let clip = json!([
+            {"property":"backgroundClip","value":{"kind":"keyword","value":"text"}}
+        ]);
+        let grey = json!([{"property":"filter","value":{"kind":"filters",
+            "operations":[{"kind":"grayscale","amount":1}]}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"h1","tag":"h1",
+        "children":[
+            {"kind":"text","id":"build","value":"Build "},
+            {"kind":"element","id":"span","tag":"span","style":clip,"children":[
+                {"kind":"element","id":"inner","tag":"b","style":grey,"children":[
+                    {"kind":"text","id":"fast","value":"fast"}
+                ]}
+            ]}
+        ]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            context.inline_effects.get("fast"),
+            Some(&vec!["span".to_owned(), "inner".to_owned()])
+        );
+        assert!(!context.inline_effects.contains_key("build"));
+        assert!(context.effect_chain.is_empty());
+    }
+}

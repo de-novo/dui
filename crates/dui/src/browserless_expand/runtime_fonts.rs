@@ -90,19 +90,7 @@ pub fn blobs(execution: &Value) -> RuntimeFontBlobs {
     blobs
 }
 
-fn magic_extension(bytes: &[u8]) -> Option<&'static str> {
-    if bytes.starts_with(b"wOF2") {
-        Some("woff2")
-    } else if bytes.starts_with(b"wOFF") {
-        Some("woff")
-    } else if bytes.starts_with(b"OTTO") {
-        Some("otf")
-    } else if bytes.starts_with(&[0, 1, 0, 0]) || bytes.starts_with(b"true") {
-        Some("ttf")
-    } else {
-        None
-    }
-}
+use dui_core::source_model::font_type_of as magic_extension;
 
 fn asset_source(
     sha256: &str,
@@ -121,6 +109,7 @@ fn asset_source(
         sha256: sha256.to_owned(),
         bytes,
         format,
+        tech: Vec::new(),
         license: None,
     })
 }
@@ -144,6 +133,7 @@ fn evidence_external_source(url: &str, format: Option<String>) -> Option<sm::Fon
         .then_some(sm::FontSource::External {
             url: url.to_owned(),
             format,
+            tech: Vec::new(),
             asset: None,
             sha256: None,
             bytes: None,
@@ -436,8 +426,18 @@ pub(super) fn bind(
             continue;
         }
         let evidence = screen_evidence(face, exact_source);
+        let setting = |name: &str| face.get(name).and_then(|value| bounded_string(value, 1024));
         inserted.push(sm::FontFace {
             id,
+            order: None,
+            settings: sm::FontFaceSettings {
+                size_adjust: setting("sizeAdjust"),
+                ascent_override: setting("ascentOverride"),
+                descent_override: setting("descentOverride"),
+                line_gap_override: setting("lineGapOverride"),
+                feature_settings: setting("featureSettings"),
+                variation_settings: setting("variationSettings"),
+            },
             family,
             style: face
                 .get("style")

@@ -1,8 +1,9 @@
 //! What a cached group raster depends on: box geometry, styles and text, quantised so float noise
 //! does not change the key.
 
-use super::super::{BoxNode, Rect, SharedPainter};
 use super::plan::box_extent;
+use crate::shared::{painter::SharedPainter, style_values::Rect};
+use dui_layout::BoxNode;
 use gpui::{Pixels, Point};
 use serde_json::Value;
 use std::hash::{Hash, Hasher};

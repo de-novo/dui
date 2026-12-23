@@ -7,7 +7,11 @@
 //! background shows through the edge of the border. A background is never seen under an
 //! opaque solid border, so under a warp it stops halfway under such a border side.
 
-use super::{EllipticalRadii, Rect, Values, border_sides, edges, inset};
+use super::{
+    border_sides::border_sides,
+    radii::{EllipticalRadii, inset},
+    style_values::{Rect, Values, edges},
+};
 use dui_layout::BoxNode;
 use gpui::{Edges, px};
 

@@ -6,51 +6,27 @@
 //! element, so inheritance, `var()`, media and container conditions and every property
 //! rule apply unchanged. It has no DOM position: selectors see neither a child nor a
 //! sibling. `detach_boxes` moves it to `Element::generated_boxes` afterwards.
+use super::candidates::Candidates;
+use super::contribution::{Rank, contribution};
 use super::counters::Counters;
-use super::{
-    ClassEvidence, ElementTree, Rank, Tri, Viewport, contribution, rank, rule_state_uncached, sm,
-    subject_mismatch,
+use super::element_ctx::ElementCascadeCtx;
+use super::element_tree::ElementTree;
+use super::evidence::{ClassEvidence, Tri};
+use super::generated_tags::{
+    NAMES, TAGS, is_generated, pseudo_owner_rule, subject_tag, typographic, typographic_tag,
 };
+use super::precedence::rank;
+use super::rule_state::rule_state_uncached;
+use super::subject_index::subject_mismatch;
+use super::substitution::property_text;
+use super::value_text::raw_text;
+use crate::options::Viewport;
+use dui_core::source_model as sm;
 use dui_css::syntax::ContentQuoteUse as QuoteUse;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 const RULE_SUFFIX: &str = "::generated";
-const TAGS: [&str; 4] = [
-    sm::GENERATED_BEFORE_TAG,
-    sm::GENERATED_AFTER_TAG,
-    sm::GENERATED_FIRST_LETTER_TAG,
-    sm::GENERATED_FIRST_LINE_TAG,
-];
-const NAMES: [&str; 4] = ["before", "after", "first-letter", "first-line"];
-
-/// Whether the slot is a typographic box, which exists without `content`.
-fn typographic(slot: usize) -> bool {
-    slot >= 2
-}
-
-pub(super) fn is_generated(tag: &str) -> bool {
-    TAGS.contains(&tag)
-}
-
-/// Whether `compound` cannot match an element with `tag` because exactly one of them is
-/// a generated box. Not even `*` matches a pseudo-element (Selectors 4 §3.6.4).
-pub(super) fn compound_excluded(compound: &sm::CssSelectorCompound, tag: &str) -> bool {
-    let wanted = compound.tag.as_deref().filter(|tag| is_generated(tag));
-    (wanted.is_some() || is_generated(tag)) && wanted != Some(tag)
-}
-
-/// The generated-box tag this rule's subject requires.
-pub(super) fn subject_tag(rule: &sm::BuiltCssRule) -> Option<&'static str> {
-    let subject = rule.selector_ast.compounds.last()?.tag.as_deref()?;
-    TAGS.into_iter().find(|tag| *tag == subject)
-}
-
-fn typographic_tag(tag: &str) -> bool {
-    TAGS.iter()
-        .position(|known| *known == tag)
-        .is_some_and(typographic)
-}
 
 pub(super) fn source_childless(element: &sm::Element) -> bool {
     element
@@ -105,7 +81,7 @@ pub(super) fn extend_table(table: &mut sm::BuiltCssCascade, root: &sm::Node) -> 
 
 /// Elements whose content is replaced or built by the engine generate no `::before` or
 /// `::after` box (HTML §15.4). Checkboxes and radios do in Chromium and WebKit.
-fn can_generate(record: &super::ElementRecord) -> bool {
+fn can_generate(record: &super::element_tree::ElementRecord) -> bool {
     if record.svg_namespace || record.opaque_component || is_generated(&record.tag) {
         return false;
     }
@@ -186,11 +162,13 @@ pub(super) fn insert_candidates(
                     rule_state_uncached(
                         owner,
                         table.rules.len() + candidate.rule_index,
-                        table,
-                        tree,
-                        element,
-                        viewport,
-                        scheme,
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element,
+                            viewport,
+                            color_scheme: scheme,
+                        },
                     )
                     .0 != Tri::No
                 })
@@ -326,7 +304,7 @@ pub(super) fn resolve_content(
     viewport: Option<Viewport>,
     scheme: Option<sm::ColorScheme>,
 ) {
-    let ctx = super::ElementCascadeCtx {
+    let ctx = super::element_ctx::ElementCascadeCtx {
         table,
         tree,
         element: 0,
@@ -338,7 +316,7 @@ pub(super) fn resolve_content(
 
 /// Whether an element has a box of its own, and whether its contents can have boxes.
 /// `display: contents` removes only its own.
-fn boxes(ctx: super::ElementCascadeCtx<'_>, parent: Tri) -> (Tri, Tri) {
+fn boxes(ctx: super::element_ctx::ElementCascadeCtx<'_>, parent: Tri) -> (Tri, Tri) {
     if parent == Tri::No {
         return (Tri::No, Tri::No);
     }
@@ -355,7 +333,7 @@ fn boxes(ctx: super::ElementCascadeCtx<'_>, parent: Tri) -> (Tri, Tri) {
 
 fn resolve_node(
     node: &mut sm::Node,
-    ctx: super::ElementCascadeCtx<'_>,
+    ctx: super::element_ctx::ElementCascadeCtx<'_>,
     counters: &mut Counters,
     parent_rendered: Tri,
 ) {
@@ -367,7 +345,7 @@ fn resolve_node(
     };
     let mut rendered = parent_rendered;
     if let Some(&element) = ctx.tree.by_id.get(&host.id) {
-        let ctx = super::ElementCascadeCtx { element, ..ctx };
+        let ctx = super::element_ctx::ElementCascadeCtx { element, ..ctx };
         let (own, contents) = boxes(ctx, parent_rendered);
         rendered = contents;
         counters.enter(ctx, &host.unmodeled_style, own);
@@ -388,7 +366,7 @@ fn resolve_node(
             .by_id
             .get(&generated.id)
             .map_or(BoxContent::None, |&element| {
-                let ctx = super::ElementCascadeCtx { element, ..ctx };
+                let ctx = super::element_ctx::ElementCascadeCtx { element, ..ctx };
                 box_content(ctx, counters, rendered)
             });
         match content {
@@ -444,58 +422,20 @@ fn resolve_node(
     host.unresolved_style.extend(unproven);
 }
 
-/// The winning value text of a property on this element, with `var()` substituted. `None`
-/// when nothing declares it.
-pub(super) fn property_text(
-    ctx: super::ElementCascadeCtx<'_>,
-    property: &str,
-) -> Result<Option<String>, String> {
-    let rule_ids = super::exact_rule_ids(ctx.table, ctx.tree.table_identity, property);
-    if rule_ids.is_empty() {
-        return Ok(None);
-    }
-    let decision = super::decide_simple(
-        ctx,
-        &rule_ids,
-        &super::singleton_cached(property),
-        None,
-        None,
-        Some(rule_ids.identity),
-    );
-    let unproven = || format!("the {property} value is not proven");
-    let value = match decision {
-        super::Decision::Absent => return Ok(None),
-        super::Decision::Unresolved { reason, .. } => return Err(reason),
-        super::Decision::Winner { value, .. } => value,
-    };
-    let raw = raw_text(&value).ok_or_else(unproven)?;
-    if super::find_var_call(raw).is_none() {
-        return Ok(Some(raw.to_owned()));
-    }
-    match super::substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
-        super::Substitution::Value { text, .. } => Ok(Some(text)),
-        super::Substitution::Invalid => Ok(Some("unset".to_owned())),
-        super::Substitution::Unknown => Err(unproven()),
-    }
-}
-
 fn box_content(
-    ctx: super::ElementCascadeCtx<'_>,
+    ctx: super::element_ctx::ElementCascadeCtx<'_>,
     counters: &mut Counters,
     host_rendered: Tri,
 ) -> BoxContent {
-    let rule_ids = super::exact_rule_ids(ctx.table, ctx.tree.table_identity, "content");
-    let decision = super::decide_simple(
+    let rule_ids =
+        super::rule_lookup::exact_rule_ids(ctx.table, ctx.tree.table_identity, "content");
+    let decision = super::decide_simple::decide_simple(
         ctx,
-        &rule_ids,
-        &super::singleton_cached("content"),
-        None,
-        None,
-        Some(rule_ids.identity),
+        Candidates::interned(&rule_ids, &super::rule_lookup::singleton_cached("content")),
     );
     let (value, from) = match decision {
-        super::Decision::Absent => return default_content(ctx, counters, host_rendered),
-        super::Decision::Unresolved {
+        super::evidence::Decision::Absent => return default_content(ctx, counters, host_rendered),
+        super::evidence::Decision::Unresolved {
             reason,
             winner_from,
             ..
@@ -508,7 +448,7 @@ fn box_content(
                 location: winner_from.map(|from| from.location),
             };
         }
-        super::Decision::Winner { value, from, .. } => (value, from),
+        super::evidence::Decision::Winner { value, from, .. } => (value, from),
     };
     let unproven = |reason: String| BoxContent::Unproven {
         text: from.text.clone(),
@@ -518,13 +458,13 @@ fn box_content(
     let Some(raw) = raw_text(&value) else {
         return unproven("the content value is not text".into());
     };
-    let substituted = if super::find_var_call(raw).is_some() {
-        match super::substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
-            super::Substitution::Value { text, .. } => text,
+    let substituted = if super::custom_properties::find_var_call(raw).is_some() {
+        match super::custom_properties::substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
+            super::custom_properties::Substitution::Value { text, .. } => text,
             // Invalid at computed-value time: `content` falls back to its initial
             // `normal`, which generates no box (CSS Variables 1 §3.3).
-            super::Substitution::Invalid => return BoxContent::None,
-            super::Substitution::Unknown => {
+            super::custom_properties::Substitution::Invalid => return BoxContent::None,
+            super::custom_properties::Substitution::Unknown => {
                 return unproven("a custom property in content is not proven".into());
             }
         }
@@ -617,7 +557,7 @@ fn box_content(
 /// Without an author rule only `q` has generated content: `q::before { content: open-quote }`
 /// and `q::after { content: close-quote }` (HTML §15.3.4).
 fn default_content(
-    ctx: super::ElementCascadeCtx<'_>,
+    ctx: super::element_ctx::ElementCascadeCtx<'_>,
     counters: &mut Counters,
     host_rendered: Tri,
 ) -> BoxContent {
@@ -637,7 +577,7 @@ fn default_content(
     }
 }
 
-fn quotes_itself(record: &super::ElementRecord) -> bool {
+fn quotes_itself(record: &super::element_tree::ElementRecord) -> bool {
     record.tag == "q" && !record.svg_namespace
 }
 
@@ -648,7 +588,7 @@ fn default_boxes(node: &sm::Node) -> bool {
 }
 
 /// Rows name the author's rule, not its child-box copy.
-pub(super) fn restore_rule_ids(report: &mut super::BuiltCssCascadeReport) {
+pub(super) fn restore_rule_ids(report: &mut super::report::BuiltCssCascadeReport) {
     for row in &mut report.rows {
         if let Some(id) = &mut row.rule_id
             && let Some(source) = id.strip_suffix(RULE_SUFFIX)
@@ -856,31 +796,6 @@ fn owner_rule(rule: &sm::BuiltCssRule) -> Option<Box<sm::BuiltCssRule>> {
     pseudo_owner_rule(rule).map(|(_, owner)| owner)
 }
 
-/// Strip one trailing generated-content pseudo-element from the selector and
-/// return its content slot together with the originating-element selector.
-/// The cascade evaluator has no pseudo-element boxes: `before`, `after` and
-/// `marker` all compete on their originating element here, while remaining
-/// pseudo-elements or a parse error make the owner unproven.
-pub(super) fn pseudo_owner_rule(rule: &sm::BuiltCssRule) -> Option<(usize, Box<sm::BuiltCssRule>)> {
-    let mut owner = rule.clone();
-    owner.declarations.clear();
-    let subject = owner.selector_ast.compounds.last_mut()?;
-    let pseudo = subject.pseudo_classes.pop()?;
-    let slot = match pseudo.name.as_str() {
-        "before" => 0,
-        "after" => 1,
-        "marker" => 2,
-        _ => return None,
-    };
-    if pseudo.argument.is_some()
-        || dui_css::rule_targets_pseudo_element(&owner)
-        || owner.selector_ast.parse_error
-    {
-        return None;
-    }
-    Some((slot, Box::new(owner)))
-}
-
 fn side(name: &str) -> Option<usize> {
     match name {
         "before" => Some(0),
@@ -996,11 +911,13 @@ impl Query<'_> {
             let state = rule_state_uncached(
                 owner,
                 self.table.rules.len() + i,
-                self.table,
-                self.tree,
-                element,
-                self.viewport,
-                self.scheme,
+                ElementCascadeCtx {
+                    table: self.table,
+                    tree: self.tree,
+                    element,
+                    viewport: self.viewport,
+                    color_scheme: self.scheme,
+                },
             )
             .0;
             if state == Tri::No {
@@ -1078,37 +995,6 @@ impl Query<'_> {
     }
 }
 
-pub(super) fn raw_text(value: &sm::StyleValue) -> Option<&str> {
-    match value {
-        sm::StyleValue::Keyword { value } => Some(value.as_str()),
-        sm::StyleValue::Unresolved { text, .. } => Some(text.as_str()),
-        sm::StyleValue::Token { resolved, .. } => resolved.as_deref().and_then(raw_text),
-        sm::StyleValue::Length { .. }
-        | sm::StyleValue::Clamp { .. }
-        | sm::StyleValue::LengthExpression { .. }
-        | sm::StyleValue::TextShadows { .. }
-        | sm::StyleValue::BorderSpacing { .. }
-        | sm::StyleValue::Color { .. }
-        | sm::StyleValue::Number { .. }
-        | sm::StyleValue::Tracks { .. }
-        | sm::StyleValue::GridAreas { .. }
-        | sm::StyleValue::GridLine { .. }
-        | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. }
-        | sm::StyleValue::Filters { .. }
-        | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::ScrollbarColor { .. }
-        | sm::StyleValue::FontFeatures { .. }
-        | sm::StyleValue::FontVariationAxes { .. }
-        | sm::StyleValue::DashPattern { .. }
-        | sm::StyleValue::NineSlice { .. }
-        | sm::StyleValue::ImageSlice { .. }
-        | sm::StyleValue::Reflection { .. }
-        | sm::StyleValue::Position { .. } => None,
-    }
-}
-
 fn quote_content_use(value: &sm::StyleValue) -> QuoteUse {
     raw_text(value).map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use)
 }
@@ -1179,9 +1065,9 @@ struct QuoteScan<'a> {
 impl QuoteScan<'_> {
     fn resolve_pseudo_custom_var(&self, element: usize, slot: usize, raw: &str) -> QuoteUse {
         if self.pseudo_custom_rules.is_empty() && self.unstrippable_pseudo_custom_props.is_empty() {
-            return match super::substitute_vars(
+            return match super::custom_properties::substitute_vars(
                 raw,
-                super::ElementCascadeCtx {
+                super::element_ctx::ElementCascadeCtx {
                     table: self.table,
                     tree: self.tree,
                     element,
@@ -1191,16 +1077,17 @@ impl QuoteScan<'_> {
                 &mut BTreeSet::new(),
                 0,
             ) {
-                super::Substitution::Value { text, .. } => {
+                super::custom_properties::Substitution::Value { text, .. } => {
                     dui_css::syntax::content_quote_use(&text)
                 }
-                super::Substitution::Invalid | super::Substitution::Unknown => QuoteUse::Unknown,
+                super::custom_properties::Substitution::Invalid
+                | super::custom_properties::Substitution::Unknown => QuoteUse::Unknown,
             };
         }
         let Some(inner) = standalone_var_inner(raw) else {
             return QuoteUse::Unknown;
         };
-        let Some((name, fallback)) = super::split_var_content(inner) else {
+        let Some((name, fallback)) = super::custom_properties::split_var_content(inner) else {
             return QuoteUse::Unknown;
         };
         if !name.starts_with("--")
@@ -1228,19 +1115,22 @@ impl QuoteScan<'_> {
                 let state = rule_state_uncached(
                     owner,
                     self.table.rules.len() + i,
-                    self.table,
-                    self.tree,
-                    element,
-                    self.viewport,
-                    self.scheme,
+                    ElementCascadeCtx {
+                        table: self.table,
+                        tree: self.tree,
+                        element,
+                        viewport: self.viewport,
+                        color_scheme: self.scheme,
+                    },
                 )
                 .0;
                 match state {
                     Tri::No => {}
                     Tri::Maybe => return QuoteUse::Unknown,
                     Tri::Yes => {
-                        let value_use = super::custom_declaration_raw_text(&contribution.from.text)
-                            .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use);
+                        let value_use =
+                            super::value_text::custom_declaration_raw_text(&contribution.from.text)
+                                .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use);
                         yes.push((rank(self.table, rule, &contribution), value_use));
                     }
                 }
@@ -1265,27 +1155,28 @@ impl QuoteScan<'_> {
         }
         // CSS Custom Properties 1 §2: no matching rule targets this pseudo-element for
         // `name`, so its value inherits directly from the originating element.
-        match super::custom_property_value_for_substitution(
-            self.table,
-            self.tree,
-            element,
+        match super::custom_properties::custom_property_value_for_substitution(
+            ElementCascadeCtx {
+                table: self.table,
+                tree: self.tree,
+                element,
+                viewport: self.viewport,
+                color_scheme: self.scheme,
+            },
             name,
-            self.viewport,
-            self.scheme,
         ) {
-            super::CustomEnvironmentValue::Value { raw: inherited, .. } => {
+            super::value_text::CustomEnvironmentValue::Value { raw: inherited, .. } => {
                 if inherited.to_ascii_lowercase().contains("var(") {
                     QuoteUse::Unknown
                 } else {
                     dui_css::syntax::content_quote_use(&inherited)
                 }
             }
-            super::CustomEnvironmentValue::Missing | super::CustomEnvironmentValue::Invalid => {
-                fallback
-                    .filter(|text| !text.to_ascii_lowercase().contains("var("))
-                    .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use)
-            }
-            super::CustomEnvironmentValue::Unknown => QuoteUse::Unknown,
+            super::value_text::CustomEnvironmentValue::Missing
+            | super::value_text::CustomEnvironmentValue::Invalid => fallback
+                .filter(|text| !text.to_ascii_lowercase().contains("var("))
+                .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use),
+            super::value_text::CustomEnvironmentValue::Unknown => QuoteUse::Unknown,
         }
     }
 
@@ -1350,11 +1241,13 @@ impl QuoteScan<'_> {
             let state = rule_state_uncached(
                 owner,
                 self.table.rules.len() + i,
-                self.table,
-                self.tree,
-                element,
-                self.viewport,
-                self.scheme,
+                ElementCascadeCtx {
+                    table: self.table,
+                    tree: self.tree,
+                    element,
+                    viewport: self.viewport,
+                    color_scheme: self.scheme,
+                },
             )
             .0;
             match state {

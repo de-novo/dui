@@ -7,7 +7,7 @@
 //! expanded tree at character boundaries, in order; anything else is an error of the input,
 //! never a guessed selection.
 
-use crate::{ExpandError, error};
+use crate::options::{ExpandError, error};
 use dui_core::source_model as sm;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;

@@ -5,7 +5,7 @@
 //! the target expansion must be the same route and pre-script state, and the state-specific
 //! expanded tree must still contain exactly one occurrence of both intrinsic endpoints.
 
-use crate::InputValues;
+use crate::options::InputValues;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 

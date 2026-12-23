@@ -5,11 +5,13 @@
 //! gives numbers between its letters, the largest number at each place counts, and an odd one
 //! is a break.
 
-use super::{ComputedStyle, InlineToken, keyword, text_rules};
-use crate::measure::TextMeasurer;
+use super::{inline::items::InlineToken, style_values::keyword, text_rules};
+use crate::{measure::TextMeasurer, style::ComputedStyle};
 use dui_core::source_model as sm;
-use std::collections::BTreeMap;
-use std::sync::{Arc, OnceLock};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, OnceLock},
+};
 
 /// Why words of some languages are not hyphenated.
 pub(super) const NO_PATTERNS: &str = "hyphenation: words of this language are hyphenated with patterns, and there are none for it under a permissive license";

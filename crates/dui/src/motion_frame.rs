@@ -1,4 +1,4 @@
-//! `dui expand --at-time`: the screen at one moment of its transitions and animations.
+//! `dui expand --at-time`: the screen at moments of its transitions and animations.
 
 mod boxes;
 
@@ -12,10 +12,10 @@ use dui_expand::{ExpandError, ExpandOptions, ExpandedModel, InputValues};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-/// The moment the command line names.
+/// The moments the command line names.
 #[derive(Debug, Default)]
 pub struct Request {
-    at_ms: Option<f64>,
+    times_ms: Vec<f64>,
     from_state: Option<String>,
     started: BTreeMap<String, f64>,
     progress: BTreeMap<String, f64>,
@@ -42,7 +42,9 @@ impl Request {
             Ok::<_, String>((id.to_owned(), number(raw)?))
         };
         match name {
-            "--at-time" => self.at_ms = Some(number(value)?),
+            "--at-time" => {
+                self.times_ms = value.split(',').map(number).collect::<Result<_, _>>()?;
+            }
             "--from-state" => self.from_state = Some(value.to_owned()),
             "--start" => self.started.extend([pair()?]),
             _ => self.progress.extend([pair()?]),
@@ -51,7 +53,12 @@ impl Request {
     }
 
     pub fn is_set(&self) -> bool {
-        self.at_ms.is_some()
+        !self.times_ms.is_empty()
+    }
+
+    /// Whether the models of several moments go to a folder.
+    pub fn is_series(&self) -> bool {
+        self.times_ms.len() > 1
     }
 
     /// The other options say nothing without a time, and what is missing from the frame is
@@ -90,7 +97,7 @@ impl Request {
             viewport.media.prefers_reduced_motion == MediaReducedMotion::Reduce
         };
         Moment {
-            time_ms: self.at_ms.unwrap_or_default(),
+            time_ms: 0.0,
             started: self.started.clone(),
             progress: self.progress.clone(),
             boxes: BTreeMap::new(),
@@ -101,20 +108,21 @@ impl Request {
 
 /// One frame and what is not in it.
 pub struct Frame {
+    pub time_ms: f64,
     pub expanded: ExpandedModel,
     /// The time and the animations that are missing from the picture, for the command's answer.
     pub summary: Value,
 }
 
-/// Expands the screen and stops it at the requested time. `before` holds the inputs of the
-/// state the screen comes from.
-pub fn frame(
+/// Expands the screen once and stops it at every requested time. `before` holds the inputs of
+/// the state the screen comes from.
+pub fn frames(
     fonts: &mut FontSession<'_>,
     model: &SourceModel,
     options: &ExpandOptions,
     before: Option<InputValues>,
     request: &Request,
-) -> Result<Frame, ExpandError> {
+) -> Result<Vec<Frame>, ExpandError> {
     let mut options = options.clone();
     options.proven_container_inline_sizes =
         expand_container_query_fixed_point(fonts, model, &options)?.proven_container_inline_sizes;
@@ -134,20 +142,24 @@ pub fn frame(
     }
     let old = motion.before.as_ref().map(|before| &before.model);
     moment.boxes = boxes::changes(fonts, old, screen, &options);
-    let sample = sample(&motion.expanded.model, &moment);
-    let mut notes = motion.notes;
-    notes.retain(|note| {
+    motion.notes.retain(|note| {
         note.kind != MotionNoteKind::Open(BEGAN_BEFORE)
             || !request.started.contains_key(&note.animation)
     });
-    notes.extend(sample.notes);
-    Ok(Frame {
-        expanded: ExpandedModel {
-            model: sample.model,
-            report: motion.expanded.report,
-        },
-        summary: summary(moment.time_ms, &notes),
-    })
+    let frame = |time_ms: &f64| {
+        moment.time_ms = *time_ms;
+        let sample = sample(&motion.expanded.model, &moment);
+        let notes = [motion.notes.as_slice(), &sample.notes].concat();
+        Frame {
+            time_ms: *time_ms,
+            expanded: ExpandedModel {
+                model: sample.model,
+                report: motion.expanded.report.clone(),
+            },
+            summary: summary(*time_ms, &notes),
+        }
+    };
+    Ok(request.times_ms.iter().map(frame).collect())
 }
 
 /// What an animation changes on other nodes has the id of the animation and the node, and
@@ -205,7 +217,12 @@ mod tests {
         assert_eq!(request.check(true, true), Ok(()));
         assert!(request.check(false, false).is_err());
         assert_eq!(request.started["a=b/animation-0"], 250.0);
+        assert!(!request.is_series());
+        request.set("--at-time", "0,250.5,500").expect("times");
+        assert_eq!(request.times_ms, [0.0, 250.5, 500.0]);
+        assert!(request.is_series());
         assert!(request.set("--at-time", "soon").is_err());
+        assert!(request.set("--at-time", "0,,1").is_err());
         assert!(request.set("--progress", "0.5").is_err());
     }
 }

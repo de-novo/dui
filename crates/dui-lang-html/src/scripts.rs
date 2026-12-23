@@ -22,7 +22,7 @@ mod url_values;
 mod value;
 mod value_methods;
 
-use super::Dom;
+use super::dom::Dom;
 use document_scripts::collect_scripts;
 use dui_core::source_model as m;
 pub(crate) use facts::{AttrFact, ScriptFacts, TextFact};

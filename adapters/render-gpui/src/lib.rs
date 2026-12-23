@@ -17,6 +17,7 @@ mod effect_limits;
 mod effects;
 mod emphasis;
 mod fill_layers;
+mod font_files;
 mod glyph_outline;
 mod glyph_paint;
 pub mod glyph_smoothing;
@@ -24,7 +25,9 @@ mod gradient;
 mod group_opacity;
 mod hyphenation;
 mod inline_svg;
+mod installed_fonts;
 mod nearest;
+mod page_fonts;
 mod paint_order;
 mod placement_limits;
 mod placement_visibility;
@@ -74,6 +77,7 @@ mod dark_page;
 mod document;
 mod dot_pattern;
 mod fill_geometry;
+mod length_sum;
 mod model_nodes;
 mod paint_images;
 mod report;
@@ -104,6 +108,7 @@ pub(crate) use model_nodes::proven_image_path;
 pub(crate) use model_nodes::{
     descendant_text, drawn_children, literal_prop, selected_option_text, string_prop, text_content,
 };
+pub use page_fonts::registered_font_bytes;
 pub(crate) use paint_images::{
     decode_raster, fill_image_bytes, fill_paint_image, image_with_opacity, orient_paint_images,
     render_image,

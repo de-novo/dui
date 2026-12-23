@@ -109,8 +109,8 @@ fn geometry(paint: &Value, width: f32, height: f32, env: &RenderEnv) -> Option<G
                 return Some(Geometry::Ellipse {
                     center,
                     radius: (
-                        fill_length_px(radius.get("x"), width, env),
-                        fill_length_px(radius.get("y"), height, env),
+                        fill_length_px(radius.get("x"), width, env).max(0.0),
+                        fill_length_px(radius.get("y"), height, env).max(0.0),
                     ),
                 });
             }

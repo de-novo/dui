@@ -1,7 +1,7 @@
 //! Font sizes that count from the user agent's default size, which is smaller when the only
 //! family is the generic `monospace`, and font lengths that only layout can compute.
 
-use super::{FontInheritanceEnv, FontSizeState, InheritedContext};
+use crate::cascade::inherit::font_state::{FontInheritanceEnv, FontSizeState, InheritedContext};
 use dui_core::font_size as rules;
 use dui_core::source_model as sm;
 

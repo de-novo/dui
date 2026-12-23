@@ -374,3 +374,106 @@ test("one path with two overloads takes a plain length, a structure or its membe
   assert.deepEqual(scale(2), [{ scale: { x: 2, y: 2 } }]);
   assert.deepEqual(scale({ width: { value: 2 }, height: { value: 3 } }), [{ scale: { x: 2, y: 3 } }]);
 });
+
+test("replicator copies, tick marks and image scales follow the SDK headers", () => {
+  // CAReplicatorLayer.h: the transform makes instance k from instance k-1 around the center;
+  // the color offsets are added once per instance.
+  const R = "iOS/QuartzCore.CAReplicatorLayer.";
+  const [cos, sin] = [Math.cos(Math.PI / 6) * 2, Math.sin(Math.PI / 6) * 2];
+  const turned = [cos, sin, 0, 0, -sin, cos, 0, 0, 0, 0, 1, 0, 12, -4, 0, 1];
+  const step = { repeatedCopyOffsetX: "12dp", repeatedCopyOffsetY: "-4dp", repeatedCopyTurn: 30, repeatedCopyScale: 2 };
+  assert.deepEqual(drawn([[R + "instanceTransform", turned]]), step);
+  // A layer whose y axis points up turns and moves the other way on screen.
+  const mac = R.replace("iOS", "macOS") + "instanceTransform";
+  assert.deepEqual(drawn([[mac, turned]]), { ...step, repeatedCopyOffsetY: "4dp", repeatedCopyTurn: -30 });
+  const skewed = [1, 0, 0, 0, 0.5, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const deep = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 5, 1];
+  for (const matrix of [skewed, deep]) assert.equal(reasons([R + "instanceTransform", matrix]).length, 1);
+  assert.deepEqual(drawn([[R + "instanceCount", 6], [R + "instanceAlphaOffset", -0.2]]), { repeatedCopies: 6, repeatedCopyOpacityStep: -0.2 });
+  assert.equal(reasons([R + "instanceRedOffset", 1.5]).length, 1);
+  assert.equal(reasons([R + "instanceCount", 0]).length, 1);
+  // NSSliderCell.h: leading is above and trailing is below; below is the default side.
+  const S = A + "NSSlider.";
+  for (const [side, expected] of [["below", "after"], ["above", "before"], ["leading", "before"], ["trailing", "after"]])
+    assert.equal(drawn([[S + "tickMarkPosition", side]]).tickMarkSide, expected);
+  assert.equal(drawn([[S + "numberOfTickMarks", 11]]).tickMarks, 11);
+  assert.equal(drawn([[A + "NSLevelIndicator.numberOfTickMarks", 5]]).tickMarks, 5);
+  const ticks = U + "UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:numberOfTicks:)";
+  assert.equal(drawn([[ticks, { numberOfTicks: v(5), allowsTickValuesOnly: v(false) }]]).tickMarks, 5);
+  // A neutral value fills the track from another point, which the model does not hold.
+  assert.equal(reasons([ticks, { numberOfTicks: v(5), neutralValue: v(0.5) }]).length, 1);
+  // The scale of an image made from pixels is the pixels per point of its natural size.
+  const image = U + "UIImage.init(cgImage:scale:orientation:)";
+  assert.equal(drawn([[image, { cgImage: v("photo"), scale: v(2), orientation: v("up") }]]).imageResolution, 2);
+  assert.equal(reasons([image, { cgImage: v("photo"), scale: v(2), orientation: v("left") }]).length, 1);
+  assert.equal(drawn([[V.replace("View.", "Image.") + "init(decorative:scale:orientation:)", { cgImage: v("photo"), scale: v(3) }]]).imageResolution, 3);
+  assert.equal(drawn([[L + "contentsScale", 2]]).imageResolution, 2);
+  // CAReplicatorLayer.h: instanceColor is "the color to multiply the first instance by".
+  assert.equal(drawn([[R + "instanceColor", RED]]).repeatedCopyColor, "#ff0000ff");
+});
+
+test("ignoresSafeArea names its regions, then its edges, both .all by default", () => {
+  // SwiftUICore.swiftinterface: `ignoresSafeArea(_ regions: SafeAreaRegions = .all,
+  // edges: Edge.Set = .all)`.
+  const call = V + "ignoresSafeArea(_:edges:)";
+  assert.equal(drawn([[call, {}]]).safeAreaInsets, "all");
+  assert.equal(drawn([[call, { regions: v("keyboard") }]]).safeAreaInsets, "keyboard");
+  assert.equal(drawn([[call, { regions: v("container"), edges: v("vertical") }]]).safeAreaInsets, "container top bottom");
+  assert.equal(drawn([[call, { edges: v(["leading", "top"]) }]]).safeAreaInsets, "all top start");
+  assert.equal(reasons([call, { regions: v("everything") }]).length, 1);
+  assert.equal(reasons([V + "edgesIgnoringSafeArea(_:)", v("all")]).length, 1);
+});
+
+test("a permitted popover arrow direction names the arrow edge and the side of the source", () => {
+  // UIPopoverArrowDirection: `.up` is "an arrow that points upward", so the arrow is on the
+  // top edge of the popover, which sits below its source; `.any` leaves the choice to UIKit.
+  const permitted = U + "UIPopoverPresentationController.permittedArrowDirections";
+  assert.deepEqual(drawn([[permitted, "up"]]), { anchorPlacement: "bottom", popoverArrowEdge: "top" });
+  assert.deepEqual(drawn([[permitted, "left"]]), { anchorPlacement: "right", popoverArrowEdge: "left" });
+  assert.deepEqual(drawn([[permitted, "any"]]), { anchorPlacement: "auto", popoverArrowEdge: "auto" });
+  assert.equal(reasons([permitted, ["up", "down"]]).length, 1);
+});
+
+test("contentsRect and contentsCenter are unit rectangles of the contents image", () => {
+  // CALayer.h: contentsRect is "a rectangle, in the unit coordinate space, that defines the
+  // portion of the layer's contents that should be used"; contentsCenter "defines how the
+  // layer contents are scaled": its outside keeps its size while the inside stretches.
+  const one = (path, value, more) => convertElement([fact(path, value, undefined, more)]);
+  const pct = (value) => ({ value, unit: "percent" });
+  const crop = one(L + "contentsRect", { x: 0.5, y: 0, width: 0.5, height: 0.25 }).style[0].value;
+  assert.deepEqual(crop, { kind: "clipShape", clips: [{ shape: { xywh: { x: pct(50), y: pct(0), width: pct(50), height: pct(25) } } }] });
+  const center = one(L + "contentsCenter", { x: 0.25, y: 0.5, width: 0.5, height: 0 }).style[0].value;
+  assert.deepEqual(center, {
+    kind: "imageSlice",
+    slice: { top: pct(50), right: pct(25), bottom: pct(50), left: pct(25) },
+    repeat: { x: "stretch", y: "stretch" },
+  });
+  // The whole image, the default, cuts nothing.
+  assert.deepEqual(drawn([[L + "contentsCenter", { x: 0, y: 0, width: 1, height: 1 }]]), { imageSlice: "none" });
+  // On macOS the unit space has its origin at the bottom unless the geometry is flipped.
+  const mac = (yAxis) => one("macOS/QuartzCore.CALayer.contentsRect", { x: 0, y: 0, width: 1, height: 0.25 }, { yAxis });
+  assert.deepEqual(mac(undefined).style[0].value.clips[0].shape.xywh.y, pct(75));
+  assert.deepEqual(mac("down").style[0].value.clips[0].shape.xywh.y, pct(0));
+  // A rectangle outside the image, or a cut the gravity does not stretch, stays unresolved.
+  assert.equal(reasons([L + "contentsRect", { x: 0.5, y: 0, width: 1, height: 1 }]).length, 1);
+  assert.equal(reasons([L + "contentsCenter", { x: 0.25, y: 0.25, width: 0.5, height: 0.5 }], [L + "contentsGravity", "center"]).length, 1);
+});
+
+test("scroll indicator and alignment rectangle insets are the model's side insets", () => {
+  // UIScrollView: scrollIndicatorInsets is "the distance the scroll indicators are inset from
+  // the edge of the scroll view"; UIView: alignmentRectInsets are "the insets from the view's
+  // frame that define its alignment rectangle". Left and right are physical sides.
+  const edges = { top: dp(4), left: dp(2), bottom: dp(6), right: dp(2) };
+  assert.deepEqual(drawn([[U + "UIScrollView.scrollIndicatorInsets", edges]]), {
+    scrollbarInsetTop: "4dp",
+    scrollbarInsetBottom: "6dp",
+    scrollbarInsetStart: "2dp",
+    scrollbarInsetEnd: "2dp",
+  });
+  assert.equal(drawn([[U + "UIView.alignmentRectInsets", edges]]).opticalInsetBottom, "6dp");
+  assert.equal(drawn([[A + "NSScrollView.scrollerInsets", edges]]).scrollbarInsetTop, "4dp");
+  // Unequal physical sides need the text direction.
+  const uneven = { ...edges, right: dp(8) };
+  assert.equal(drawn([[U + "UIView.alignmentRectInsets", uneven, undefined, { direction: "rtl" }]]).opticalInsetStart, "8dp");
+  assert.ok(reasons([U + "UIView.alignmentRectInsets", uneven]).length >= 1);
+});

@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mjs";
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
+import { controlOf, lookTables } from "./look-tables.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
 const bindings = read("rules/controls/bindings.v1.json");
-const looks = Object.fromEntries(
-  readdirSync(new URL("../../rules/controls/", import.meta.url))
-    .filter((name) => !name.startsWith("bindings"))
-    .map((name) => read("rules/controls/" + name))
-    .map((table) => [table.look, table]),
-);
+const looks = lookTables();
 const ajv = new Ajv2020({ strict: false });
 ajv.addSchema(schema);
 const isNode = ajv.getSchema(schema.$id + "#/$defs/node");
@@ -60,13 +56,36 @@ test("one class can be several controls", () => {
   assert.equal(kind("ios", "ProgressView", {}).kind, "progress-ring");
   assert.deepEqual(kind("ios", "ProgressView", { value: 3, total: 5 }), {
     kind: "progress-bar",
-    look: "cupertino",
+    look: "uikit",
     numbers: { maximum: 5, value: 3 },
   });
   // GTK: a check button in a group is a radio button.
   assert.equal(kind("gtk", "GtkCheckButton", { active: true }).kind, "checkbox");
   assert.equal(kind("gtk", "GtkCheckButton", { group: "other" }).kind, "radio-button");
   assert.equal(kind("ios", "Picker", { pickerStyle: "wheel" }).kind, "picker-wheel");
+});
+
+test("macOS controls take the look that the AppKit host measured", () => {
+  const read = (type, args) => readControl({ platform: "macos", type, arguments: args }).control;
+  // `NSButton(checkboxWithTitle:target:action:)` makes a checkbox.
+  assert.deepEqual(read("AppKit.NSButton", { checkboxWithTitle: "Wrap", state: "on" }), {
+    kind: "checkbox",
+    look: "appkit",
+    state: ["checked"],
+  });
+  // A key equivalent of Return makes the default button.
+  assert.equal(read("NSButton", { keyEquivalent: "\r" }).variant, "default");
+  assert.equal(read("NSButton", { bezelStyle: "rounded" }).variant, "push");
+  assert.deepEqual(read("NSProgressIndicator", { style: "spinning", isIndeterminate: true }), {
+    kind: "progress-ring",
+    look: "appkit",
+    state: ["indeterminate"],
+  });
+  assert.equal(read("NSSwitch", { controlSize: "extraLarge" }).size, "extra-large");
+  // A SwiftUI toggle draws as a checkbox on macOS, unless its style says otherwise.
+  assert.equal(read("SwiftUI.Toggle", { isOn: true }).kind, "checkbox");
+  assert.equal(read("Toggle", { toggleStyle: "switch" }).kind, "switch");
+  assert.equal(read("NSBox", { boxType: "separator" }).kind, "divider");
 });
 
 test("Flutter widgets take the look of their library", () => {
@@ -138,8 +157,7 @@ test("every binding names a kind that its look draws, or one that is documented 
     for (const [name, binding] of Object.entries(table.classes)) {
       const look = looks[binding.look ?? table.look];
       assert.ok(look, `${platform} ${name} has a look`);
-      const control = look.controls[binding.kind];
-      if (!control) undrawn.add(`${look.look}/${binding.kind}`);
+      if (!controlOf(looks, look.look, binding.kind)) undrawn.add(`${look.look}/${binding.kind}`);
     }
   // The kinds without a published description are listed in the document, one row per look.
   const document = readFileSync(new URL("../../docs/en/platform-inventory.md", import.meta.url), "utf8");

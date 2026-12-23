@@ -2,15 +2,12 @@
 
 use super::Blend;
 use super::color;
-use super::length::{blend as length, mix};
+use super::length::{mix, sum, sum_from_zero};
 use crate::source_model::animation::ColorBlend;
-use crate::source_model::{FilterOperation as F, Length, LengthUnit};
+use crate::source_model::{FilterOperation as F, LengthSum};
 
-fn zero() -> Length {
-    Length {
-        value: 0.0,
-        unit: LengthUnit::Px,
-    }
+fn zero() -> LengthSum {
+    LengthSum::px(0.0)
 }
 
 /// The function of the same kind that changes nothing.
@@ -63,14 +60,8 @@ fn pair(a: &F, b: &F, p: f64, how: Option<ColorBlend>) -> Blend<F> {
         (F::HueRotate { degrees: a }, F::HueRotate { degrees: b }) => F::HueRotate {
             degrees: mix(*a, *b, p),
         },
-        (F::Blur { radius: a }, F::Blur { radius: b }) => match length(a, b, p) {
-            Some(radius) => F::Blur {
-                radius: Length {
-                    value: radius.value.max(0.0),
-                    ..radius
-                },
-            },
-            None => return Blend::Unsupported("a filter blends lengths of two units"),
+        (F::Blur { radius: a }, F::Blur { radius: b }) => F::Blur {
+            radius: sum_from_zero(a, b, p),
         },
         (
             F::DropShadow { x, y, blur, color },
@@ -98,14 +89,10 @@ fn pair(a: &F, b: &F, p: f64, how: Option<ColorBlend>) -> Blend<F> {
                     );
                 }
             };
-            let parts = [(x, to_x), (y, to_y), (blur, to_blur)].map(|(a, b)| length(a, b, p));
-            let [Some(x), Some(y), Some(blur)] = parts else {
-                return Blend::Unsupported("a filter blends lengths of two units");
-            };
             F::DropShadow {
-                x,
-                y,
-                blur,
+                x: sum(x, to_x, p),
+                y: sum(y, to_y, p),
+                blur: sum_from_zero(blur, to_blur, p),
                 color: ink,
             }
         }
@@ -139,10 +126,7 @@ mod tests {
     #[test]
     fn functions_pair_up_and_missing_ones_fade_in() {
         let blur = |value: f64| F::Blur {
-            radius: Length {
-                value,
-                unit: LengthUnit::Px,
-            },
+            radius: LengthSum::px(value),
         };
         let from = [blur(4.0)];
         let to = [blur(8.0), F::Brightness { amount: 3.0 }];

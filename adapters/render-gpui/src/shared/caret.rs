@@ -5,9 +5,11 @@
 //! whole pixels, and `zoom` does not make it wider (measured in Chrome).
 
 use super::{
-    SharedPainter, Values, control_part_color, keyword, length_px_value, literal_prop, with_opacity,
+    controls::control_part_color,
+    painter::SharedPainter,
+    style_values::{Values, keyword, length_px_value, with_opacity},
 };
-use crate::hsla;
+use crate::{hsla, literal_prop};
 use dui_layout::controls::{InputKind, input_kind};
 use gpui::{Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
@@ -96,7 +98,7 @@ impl SharedPainter<'_> {
         let (color, strength) = match control_part_color(values, "caretColor") {
             Some(color) => (color, 1.0),
             None => (
-                super::color_value(values, "color").unwrap_or(0x000000ff),
+                super::style_values::color_value(values, "color").unwrap_or(0x000000ff),
                 if is_under_text(values) { 0.5 } else { 1.0 },
             ),
         };

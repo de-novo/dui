@@ -1,7 +1,8 @@
 //! CSS Images 4 gradient notation (<https://www.w3.org/TR/css-images-4/#gradients>) into
 //! the platform-neutral gradient paints. Notation this module cannot read stays
 //! unresolved upstream; no stop, angle or colour space is guessed.
-use crate::fill::{center_position, fill_length, parse_position, split_top, words};
+use crate::fill::{center_position, parse_position, split_top, words};
+use crate::length_sum::{has_percentage, length, length_from_zero};
 use crate::value::color;
 use dui_core::source_model::{self as m, StyleValue as V};
 
@@ -211,11 +212,12 @@ fn radial_ending(
             "closest-corner" if extent.is_none() => extent = Some(E::ClosestCorner),
             "farthest-corner" if extent.is_none() => extent = Some(E::FarthestCorner),
             _ => {
-                let length = fill_length(word)?;
-                if length.value < 0.0 {
+                let radius = length_from_zero(word)?;
+                // Chrome drops a gradient whose radius adds a percentage to a length.
+                if has_percentage(&radius) && radius.single().is_none() {
                     return None;
                 }
-                radii.push(length);
+                radii.push(radius);
             }
         }
     }
@@ -225,7 +227,7 @@ fn radial_ending(
     let (shape, radius) = match (radii.as_slice(), shape) {
         ([], shape) => (shape.unwrap_or(R::Ellipse), None),
         // One length is a circle's radius; a percentage has no single axis to refer to.
-        ([radius], None | Some(R::Circle)) if radius.unit != m::LengthUnit::Percent => (
+        ([radius], None | Some(R::Circle)) if !has_percentage(radius) => (
             R::Circle,
             Some(m::FillRadius {
                 x: radius.clone(),
@@ -244,17 +246,18 @@ fn radial_ending(
     Some((shape, extent.unwrap_or(E::FarthestCorner), radius))
 }
 
-fn stop_position(raw: &str, shape: Shape) -> Option<m::Length> {
+fn stop_position(raw: &str, shape: Shape) -> Option<m::LengthSum> {
     if shape == Shape::Conic {
         if let Some(degrees) = angle(raw) {
-            return Some(m::Length {
+            return Some(m::LengthSum::Length(m::Length {
                 value: degrees / 3.6,
                 unit: m::LengthUnit::Percent,
-            });
+            }));
         }
-        return fill_length(raw).filter(|length| length.unit == m::LengthUnit::Percent);
+        let is_percent = |term: &m::Length| term.unit == m::LengthUnit::Percent;
+        return length(raw).filter(|length| length.terms().iter().all(is_percent));
     }
-    fill_length(raw)
+    length(raw)
 }
 
 fn parse_stops(parts: &[&str], shape: Shape) -> Option<(Vec<m::FillColorStop>, bool)> {
@@ -402,6 +405,10 @@ mod tests {
         assert_eq!(
             read("radial-gradient(ellipse 50% 10px, red, blue)")["radius"],
             json!({"x":{"value":50,"unit":"percent"},"y":{"value":10,"unit":"px"}})
+        );
+        assert_eq!(
+            read("radial-gradient(calc(1em + 2px) 10px, red calc(50% - 4px), blue)")["stops"][0]["start"],
+            json!({"sum":[{"value":50,"unit":"percent"},{"value":-4,"unit":"px"}]})
         );
         assert_eq!(
             read("conic-gradient(from .5turn at 0 0, red 0 90deg, blue 0)"),

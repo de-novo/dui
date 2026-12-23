@@ -73,9 +73,11 @@ pub(crate) fn steps(values: &Values, env: &RenderEnv) -> Option<Vec<Step>> {
     match values.get("filter") {
         None => Some(Vec::new()),
         Some(RValue::FillLayers(value)) => color_filter::steps(value, |length| {
-            (length.get("unit").and_then(Value::as_str) != Some("percent"))
-                .then(|| crate::fill_length_px(Some(length), 0.0, env))
-                .filter(|value| value.is_finite())
+            crate::length_sum::measured(length, |term| {
+                (term.get("unit").and_then(Value::as_str) != Some("percent"))
+                    .then(|| crate::fill_length_px(Some(term), 0.0, env))
+            })
+            .filter(|value| value.is_finite())
         }),
         Some(_) => None,
     }

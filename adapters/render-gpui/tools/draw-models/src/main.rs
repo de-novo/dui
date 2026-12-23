@@ -86,6 +86,7 @@ fn draw(
             .context
             .report_unloaded_images(&drawing.env, &mut report);
         report_layout(&mut report, &drawing.layout.tree);
+        drawing.layout.report_page_fonts(&mut report);
         let view = view
             .downcast::<Sheet>()
             .map_err(|_| "the window has another view".to_owned())?;

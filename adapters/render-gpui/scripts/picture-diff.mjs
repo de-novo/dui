@@ -28,14 +28,20 @@ function outside(a, b, limit, mark) {
   }
 }
 
+/// One byte for each pixel, set where the pictures differ by the rule of [`difference`].
+export function marks(a, b, limit) {
+  if (a.width !== b.width || a.height !== b.height) throw new Error("the sizes differ");
+  const mark = new Uint8Array(a.width * a.height);
+  outside(a, b, limit, mark);
+  outside(b, a, limit, mark);
+  return mark;
+}
+
 /// The number of pixels that differ and where they are. A pixel differs when its color is more
 /// than `limit` outside the range of the pixels next to it in the other picture, so
 /// antialiasing does not count.
 export function difference(dui, chrome, limit) {
-  if (dui.width !== chrome.width || dui.height !== chrome.height) throw new Error("the sizes differ");
-  const mark = new Uint8Array(dui.width * dui.height);
-  outside(dui, chrome, limit, mark);
-  outside(chrome, dui, limit, mark);
+  const mark = marks(dui, chrome, limit);
   let pixels = 0;
   let [left, top, right, bottom] = [dui.width, dui.height, -1, -1];
   mark.forEach((set, at) => {

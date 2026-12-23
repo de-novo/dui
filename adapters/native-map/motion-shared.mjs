@@ -14,7 +14,7 @@ export function boxChange(platform, rule, values, spec, { rtl, matched, backward
     const [x, y] = pointOf(values[rule.anchor] ?? rule.anchor, rtl);
     geometry.anchor = { x, y };
   }
-  if (rule.clip) geometry.clip = true;
+  if (rule.clip === true || values[rule.clip] === true) geometry.clip = true;
   return { trigger: { kind: "change" }, timing: changeTiming(platform, spec, backwards).timing, geometry };
 }
 

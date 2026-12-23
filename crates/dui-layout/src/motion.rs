@@ -11,6 +11,7 @@ use std::f64::consts::PI;
 
 use dui_core::source_model as sm;
 
+use crate::corner_radii::CornerRadii;
 use crate::engine::{BoxNode, EdgeSizes};
 use crate::transform::{Matrix4, multiply, translation};
 
@@ -38,14 +39,11 @@ pub(crate) struct Container {
     pub padding: EdgeSizes,
     /// Corner radii in border-radius order when its style has any, or why its corners
     /// cannot be followed.
-    pub radii: Result<Option<[Option<sm::StyleValue>; 4]>, String>,
+    pub radii: Result<Option<CornerRadii>, String>,
 }
 
 impl Container {
-    pub(crate) fn of(
-        node: &BoxNode,
-        radii: Result<Option<[Option<sm::StyleValue>; 4]>, String>,
-    ) -> Self {
+    pub(crate) fn of(node: &BoxNode, radii: Result<Option<CornerRadii>, String>) -> Self {
         Self {
             x: node.x,
             y: node.y,
@@ -380,14 +378,7 @@ fn center_point(
     let axis = |axis: &sm::ClipShapeCenterAxis, size: f64| -> Result<f64, String> {
         let offset = match &axis.offset {
             None => 0.0,
-            Some(length) => (input.lengths)(
-                &sm::StyleValue::Length {
-                    value: length.value,
-                    unit: length.unit,
-                },
-                size,
-            )
-            .ok_or("offsetPath: a position length is unresolved")?,
+            Some(length) => length_px(input, length, size)?,
         };
         Ok(axis.alignment * size + offset)
     };
@@ -397,15 +388,18 @@ fn center_point(
     ))
 }
 
-fn length_px(input: &MotionInput<'_>, length: &sm::Length, basis: f64) -> Result<f64, String> {
-    (input.lengths)(
-        &sm::StyleValue::Length {
-            value: length.value,
-            unit: length.unit,
-        },
-        basis,
-    )
-    .ok_or_else(|| "offsetPath: a shape length is unresolved".into())
+fn length_px(input: &MotionInput<'_>, length: &sm::LengthSum, basis: f64) -> Result<f64, String> {
+    length
+        .resolve(|term| {
+            (input.lengths)(
+                &sm::StyleValue::Length {
+                    value: term.value,
+                    unit: term.unit,
+                },
+                basis,
+            )
+        })
+        .ok_or_else(|| "offsetPath: a shape length is unresolved".into())
 }
 
 /// The equivalent path of a basic shape (CSS Motion Path 1 §3) in page coordinates.
@@ -532,7 +526,7 @@ fn shape_path(
                 .polygon
                 .round
                 .as_ref()
-                .is_some_and(|round| round.value != 0.0)
+                .is_some_and(|round| !round.is_zero())
             {
                 return Err("offsetPath: a rounded polygon is not modeled".into());
             }
@@ -588,23 +582,10 @@ fn container_radii(input: &MotionInput<'_>, reference: Rect) -> Result<[(f64, f6
         Some(Err(problem)) => return Err(problem.clone()),
         None => return Err(NO_CONTAINER.into()),
     };
-    let mut out = [(0.0, 0.0); 4];
-    for (slot, radius) in out.iter_mut().zip(radii) {
-        let Some(radius) = radius else {
-            continue;
-        };
-        let x = (input.lengths)(radius, reference.width);
-        let y = (input.lengths)(radius, reference.height);
-        match (x, y) {
-            (Some(x), Some(y)) => *slot = (x.max(0.0), y.max(0.0)),
-            _ => {
-                return Err(
-                    "offsetPath: a border radius of the containing block is unresolved".into(),
-                );
-            }
-        }
-    }
-    Ok(out)
+    let sides = (reference.width, reference.height);
+    radii
+        .resolve(sides, |value, side| (input.lengths)(value, side))
+        .ok_or_else(|| "offsetPath: a border radius of the containing block is unresolved".into())
 }
 
 /// One measurable piece of a path, in page coordinates.

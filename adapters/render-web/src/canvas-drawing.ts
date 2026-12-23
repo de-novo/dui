@@ -21,6 +21,7 @@ export function paintDrawing(doc: Document, drawing: unknown): HTMLCanvasElement
   }
   function source(ctx: CanvasRenderingContext2D, data: Json): string | CanvasGradient {
     if (data.kind === "color") return data.color;
+    if (data.spread && data.spread !== "pad") return spreadGradient(ctx, data);
     let gradient: CanvasGradient;
     if (data.kind === "linearGradient")
       gradient = ctx.createLinearGradient(data.x0, data.y0, data.x1, data.y1);
@@ -28,6 +29,71 @@ export function paintDrawing(doc: Document, drawing: unknown): HTMLCanvasElement
       gradient = ctx.createRadialGradient(data.x0, data.y0, data.r0, data.x1, data.y1, data.r1);
     else gradient = ctx.createConicGradient(data.angle, data.x, data.y);
     for (const stop of data.stops ?? []) gradient.addColorStop(stop.offset, stop.color);
+    return gradient;
+  }
+  /// A gradient that repeats or reflects its stops past its ends, which Canvas 2D cannot
+  /// say, as a padded gradient whose line runs over every whole period the bitmap reaches,
+  /// each period written out with its end colors, backwards in every other period when it
+  /// reflects. A radial gradient is drawn so only from a point (`r0` 0).
+  function spreadGradient(ctx: CanvasRenderingContext2D, data: Json): CanvasGradient {
+    const inverse = ctx.getTransform().inverse();
+    const { width, height } = ctx.canvas;
+    const corners = [
+      [0, 0],
+      [width, 0],
+      [0, height],
+      [width, height],
+    ].map(([x, y]) => inverse.transformPoint({ x, y }));
+    const [dx, dy] = [data.x1 - data.x0, data.y1 - data.y0];
+    let [from, to] = [0, 1];
+    if (data.kind === "linearGradient") {
+      const along = corners.map(
+        (p) => ((p.x - data.x0) * dx + (p.y - data.y0) * dy) / (dx * dx + dy * dy),
+      );
+      [from, to] = [Math.floor(Math.min(...along)), Math.ceil(Math.max(...along))];
+    } else {
+      if (data.r0 !== 0) throw new Error("a repeated radial gradient needs a start radius of 0");
+      // On the cone from a point, a point at distance d from it lies at most at
+      // d / (r1 - |focal offset|).
+      const reach = data.r1 - Math.hypot(dx, dy);
+      if (reach <= 0) throw new Error("the start point is not inside the end circle");
+      to = Math.ceil(
+        Math.max(...corners.map((p) => Math.hypot(p.x - data.x0, p.y - data.y0))) / reach,
+      );
+    }
+    to = Math.max(to, from + 1);
+    if (to - from > 4096) throw new Error("too many periods");
+    const span = to - from;
+    const gradient =
+      data.kind === "linearGradient"
+        ? ctx.createLinearGradient(
+            data.x0 + from * dx,
+            data.y0 + from * dy,
+            data.x0 + to * dx,
+            data.y0 + to * dy,
+          )
+        : ctx.createRadialGradient(
+            data.x0,
+            data.y0,
+            0,
+            data.x0 + to * dx,
+            data.y0 + to * dy,
+            to * data.r1,
+          );
+    const stops = data.stops as Json[];
+    const once: Json[] = [
+      { offset: 0, color: stops[0].color },
+      ...stops,
+      { offset: 1, color: stops[stops.length - 1].color },
+    ];
+    for (let period = from; period < to; period += 1) {
+      const backwards = data.spread === "reflect" && Math.abs(period % 2) === 1;
+      const run = backwards
+        ? once.map((stop): Json => ({ ...stop, offset: 1 - stop.offset })).reverse()
+        : once;
+      for (const stop of run)
+        gradient.addColorStop((period - from + stop.offset) / span, stop.color);
+    }
     return gradient;
   }
   function paint(ctx: CanvasRenderingContext2D, data: Json, stroke: boolean) {
@@ -156,6 +222,44 @@ export function paintDrawing(doc: Document, drawing: unknown): HTMLCanvasElement
     }
     ctx.restore();
   }
+  /// The canvas `filter` of a layer: an SVG filter in the document with the layer's filters
+  /// in order, over the whole bitmap, in sRGB, as the HTML Standard lets a canvas filter
+  /// name one. A bitmap pixel is one drawing unit, so lengths stay as they are.
+  function layerFilter(filters: Json[] | undefined, bitmap: HTMLCanvasElement): string {
+    if (!filters?.length) return "none";
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = doc.createElementNS(ns, "svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.setAttribute("style", "position:absolute");
+    const filter = doc.createElementNS(ns, "filter");
+    const id = `dui-layer-filter-${doc.querySelectorAll("filter").length + 1}`;
+    const attributes: Record<string, string> = {
+      id,
+      filterUnits: "userSpaceOnUse",
+      primitiveUnits: "userSpaceOnUse",
+      x: "0",
+      y: "0",
+      width: String(bitmap.width),
+      height: String(bitmap.height),
+      "color-interpolation-filters": "sRGB",
+    };
+    for (const [name, value] of Object.entries(attributes)) filter.setAttribute(name, value);
+    for (const f of filters) {
+      const [tag, values]: [string, Record<string, string>] =
+        f.kind === "blur"
+          ? ["feGaussianBlur", { stdDeviation: `${f.stdDeviationX} ${f.stdDeviationY}` }]
+          : f.kind === "offset"
+            ? ["feOffset", { dx: String(f.dx), dy: String(f.dy) }]
+            : ["feColorMatrix", { type: "matrix", values: f.values.join(" ") }];
+      const primitive = doc.createElementNS(ns, tag);
+      for (const [name, value] of Object.entries(values)) primitive.setAttribute(name, value);
+      filter.appendChild(primitive);
+    }
+    svg.appendChild(filter);
+    doc.body.appendChild(svg);
+    return `url(#${id})`;
+  }
   function draw(data: Json, depth: number): HTMLCanvasElement | undefined {
     if (!data || !finite(data.width) || !finite(data.height) || depth > 4) return;
     const canvas = doc.createElement("canvas");
@@ -211,6 +315,7 @@ export function paintDrawing(doc: Document, drawing: unknown): HTMLCanvasElement
         ctx.globalAlpha = look.opacity;
         ctx.globalCompositeOperation = look.blend;
         ctx.shadowColor = "transparent";
+        ctx.filter = layerFilter(look.filters, bitmap);
         ctx.drawImage(bitmap, 0, 0);
         ctx.restore();
       }

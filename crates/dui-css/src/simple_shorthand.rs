@@ -128,6 +128,13 @@ const CORNERS: &[&str] = &[
     "corner-bottom-left-shape",
 ];
 
+const CORNER_RADII: &[&str] = &[
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-bottom-right-radius",
+    "border-bottom-left-radius",
+];
+
 /// CSS Borders 4 `corner-*`: `<radius> || <corner-shape>` for the named corners. The radii come
 /// first in the target list, then the shapes, both in the corner order of the value.
 const CORNER_SETS: &[(&str, &[&str])] = &[
@@ -251,6 +258,7 @@ const CORNER_SETS: &[(&str, &[&str])] = &[
 ];
 
 const OTHER: &[(&str, &[&str])] = &[
+    ("border-radius", CORNER_RADII),
     ("caret", &["caret-color", "caret-shape"]),
     ("column-rule", COLUMN_RULE),
     ("row-rule", ROW_RULE),
@@ -462,6 +470,17 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             };
             Some(all(&[width, height]))
         }
+        "border-radius" => {
+            let spaced = value.replace('/', " / ");
+            let corners = corner_radii(&css_words(&spaced), targets.len())?;
+            Some(
+                targets
+                    .iter()
+                    .copied()
+                    .zip(corners.into_iter().map(Some))
+                    .collect(),
+            )
+        }
         // The value order and repetition are those of `border-radius`, and of `padding` for
         // the scroll insets (CSS Scroll Snap 1 §6.1 and §6.2).
         "corner-shape" | "scroll-padding" | "scroll-margin" => {
@@ -559,18 +578,10 @@ fn corner_set(targets: &[&'static str], value: &str) -> Option<Vec<Part>> {
     {
         return None;
     }
-    let (horizontal, vertical) = match radii.iter().position(|word| *word == "/") {
-        Some(at) => (&radii[..at], Some(repeated(&radii[at + 1..], count)?)),
-        None if count == 1 && radii.len() == 2 => (&radii[..1], Some(vec![radii[1]])),
-        None => (radii.as_slice(), None),
-    };
     let mut parts: Vec<Option<String>> = vec![None; targets.len()];
     if !radii.is_empty() {
-        for (corner, radius) in repeated(horizontal, count)?.into_iter().enumerate() {
-            parts[corner] = Some(match &vertical {
-                Some(vertical) => format!("{radius} {}", vertical[corner]),
-                None => radius.to_owned(),
-            });
+        for (part, radius) in parts.iter_mut().zip(corner_radii(&radii, count)?) {
+            *part = Some(radius);
         }
     }
     if !shapes.is_empty() {
@@ -579,6 +590,25 @@ fn corner_set(targets: &[&'static str], value: &str) -> Option<Vec<Part>> {
         }
     }
     Some(targets.iter().copied().zip(parts).collect())
+}
+
+/// `<radius>{1,n} [ / <radius>{1,n} ]?` for `n` corners: the text of each corner, with a
+/// second radius where the vertical one differs.
+fn corner_radii(words: &[&str], count: usize) -> Option<Vec<String>> {
+    let (horizontal, vertical) = match words.iter().position(|word| *word == "/") {
+        Some(at) => (&words[..at], repeated(&words[at + 1..], count)?),
+        None if count == 1 && words.len() == 2 => (&words[..1], vec![words[1]]),
+        None => (words, repeated(words, count)?),
+    };
+    let corners = repeated(horizontal, count)?.into_iter().zip(vertical);
+    let text = |(x, y): (&str, &str)| {
+        if x == y {
+            x.to_owned()
+        } else {
+            format!("{x} {y}")
+        }
+    };
+    Some(corners.map(text).collect())
 }
 
 fn is_corner_shape(word: &str) -> bool {
@@ -777,6 +807,7 @@ mod tests {
             for target in targets(name).unwrap() {
                 assert!(
                     crate::simple::property(target).is_some()
+                        || crate::corner_radius::vertical(target).is_some()
                         || crate::simple::logical_corner_shape(target).is_some()
                         || crate::motion::CSS_PROPERTIES.contains(target),
                     "{name}: {target}"

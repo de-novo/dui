@@ -72,7 +72,8 @@ for (const pkg of metadata.packages) {
 // Purity boundaries for the core-level libraries. The lists are direct normal/build dependency
 // allowlists; development-only test dependencies are not linked into production library code.
 const pureDirectDeps: Record<string, Set<string>> = {
-  "dui-core": new Set(["csv", "serde", "serde_json", "sha2"]),
+  // unicode-segmentation finds the grapheme cluster a first letter takes; it has no I/O.
+  "dui-core": new Set(["csv", "serde", "serde_json", "sha2", "unicode-segmentation"]),
   "dui-css": new Set(["dui-core", "sha2", "tree-sitter", "tree-sitter-css"]),
   "dui-layout": new Set([
     "dui-core",

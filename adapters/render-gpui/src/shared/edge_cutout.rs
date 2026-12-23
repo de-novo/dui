@@ -6,8 +6,11 @@
 //! background fills up to the middle of the border. What does not follow it yet is reported
 //! by name.
 
-use super::clip_path::Area;
-use super::{Values, contour_points, edges, elliptical_radii, frame, keyword};
+use super::{
+    clip_path::Area,
+    radii::{contour_points, elliptical_radii},
+    style_values::{Values, edges, frame, keyword},
+};
 use dui_layout::BoxNode;
 
 type Point = (f64, f64);

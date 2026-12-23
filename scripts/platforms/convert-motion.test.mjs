@@ -66,7 +66,8 @@ test("every curve and timing of the table converts or names a gap", () => {
 test("the verdict of an input follows the table, and the rest is listed with a reason", () => {
   assert.equal(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.fadeIn").verdict, "converted");
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.scaleIn-L8ZKh-E$default"), { verdict: "same-as", where: "androidx.compose.animation.EnterExitTransitionKt.scaleIn", note: "the same function under its compiled name" });
-  assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "open", where: "", note: table.gaps.noFormula });
+  assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "converted", where: "`easing`", note: "" });
+  assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").note, table.gaps.veil);
   assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "open");
   assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
@@ -191,7 +192,7 @@ test("shared elements and moved items change their box", () => {
   assert.deepEqual([hero.timing.durationMs, hero.timing.easing.points], [300, [0.4, 0, 0.2, 1]]);
   assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1, properties: ".position" }, { spec: "smooth" }).geometry, { changes: "position", matched: "other" });
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
-  assert.match(reason({ platform: "Compose", motion: "shared", type: "sharedElement", arguments: {}, matched: "other" }), /without a number/);
+  assert.equal(shared("Compose", "sharedElement", {}).timing.easing.stiffness, 400);
   const item = animations({ platform: "Compose", motion: "widget", type: "animateItem", arguments: {} });
   assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
   const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });
@@ -240,15 +241,64 @@ test("Android animation resources combine as sets", () => {
   assert.deepEqual(turn.tracks[0].keyframes[1].value.operations, [{ translate: { x: percent(50), y: percent(50) } }, { rotate: { degrees: 90 } }, back]);
   assert.equal(turn.tracks[0].keyframes[1].composition, "add");
   assert.match(reason(effect("translate", { fromXDelta: "100%p", toXDelta: 0, interpolator: "@android:anim/linear_interpolator", duration: 100 })), /share of the parent/);
-  assert.match(reason(effect("alpha", { fromAlpha: 0, toAlpha: 1, duration: 100 })), /interpolator/);
+  assert.deepEqual(animations(effect("alpha", { fromAlpha: 0, toAlpha: 1, duration: 100 }))[0].timing.easing, { kind: "halfCosine" });
 });
 
 test("what the documentation leaves open is a reason, not a guess", () => {
   const spec = (platform, value) => reason({ platform, motion: "animate", input: platform === "WinUI" ? "Opacity" : "opacity", values: { from: 0, to: 1 }, spec: value });
-  assert.match(spec("Flutter", call("ImplicitlyAnimatedWidget", { duration: 100, curve: "Curves.bounceIn" })), /in words/);
+  assert.match(spec("WinUI", call("DoubleAnimation", { Duration: "0:0:1", EasingFunction: call("BounceEase") })), /in words/);
+  assert.match(spec("Compose", call("splineBasedDecay")), /speed at the start/);
   assert.match(spec("WinUI", call("DoubleAnimation", {})), /automatic/);
   assert.match(spec("iOS", call("UIView.animateWithDamping", { withDuration: 1, usingSpringWithDamping: 0.5, initialSpringVelocity: 3 })), /positive start speed/);
   assert.match(spec("iOS", call("repeatForever", { animation: "bouncy" })), /one repetition of a spring/);
   assert.match(spec("iOS", call("easeIn", { duration: 1, wobble: 2 })), /does not read an argument: wobble/);
   assert.match(spec("iOS", "somethingElse"), /not known: somethingElse/);
+});
+
+const widget = (platform, type, given = {}, more = {}, options = {}) => animations({ platform, motion: "widget", type, arguments: given, ...more }, options);
+const starts = ({ tracks }) => tracks[0].keyframes.find(({ value }) => value !== undefined).value;
+
+test("Compose content changes with its published defaults", () => {
+  const [fade, grow, out, size] = widget("Compose", "AnimatedContent");
+  assert.deepEqual([fade, grow, out].map(({ timing }) => [timing.delayMs ?? 0, timing.durationMs]), [[90, 220], [90, 220], [0, 90]]);
+  assert.deepEqual(starts(grow).operations, [{ scale: { x: 0.92, y: 0.92 } }]);
+  assert.deepEqual([size.geometry, size.timing.easing.stiffness], [{ changes: "size", anchor: { x: 0, y: 0 }, clip: true }, 400]);
+  assert.equal(widget("Compose", "AnimatedContent", { sizeAnimationSpec: null }).length, 3);
+  const [alpha, scale] = widget("Compose", "animateFloatingActionButton", { alignment: "BottomEnd" });
+  close([alpha, scale].map(({ timing }) => timing.easing.stiffness), [3800, 1400]);
+  const [slide] = widget("Compose", "HorizontalSharedAxisNavigationTransitions.backwardTransform");
+  assert.deepEqual(starts(slide).operations[0].translate.x, percent(-20));
+});
+
+test("Flutter pages come and go along the published curves", () => {
+  const x = (animation) => starts(animation).operations[0].translate.x.value;
+  const [enter, exit] = widget("Flutter", "CupertinoPageTransition");
+  assert.deepEqual([x(enter), x(exit), enter.timing.durationMs, enter.timing.easing.kind], [100, 100, 500, "bezierPath"]);
+  assert.equal(x(widget("Flutter", "CupertinoPageTransition", {}, {}, { direction: "rtl" })[0]), -100);
+  assert.equal(widget("Flutter", "CupertinoPageTransition", { linearTransition: true })[0].timing.easing, undefined);
+  const covered = widget("Flutter", "CupertinoPageTransition.delegatedTransition");
+  close(covered.map(x), [-100 / 3, -100 / 3]);
+  const forwards = widget("Flutter", "PredictiveBackPageTransitionsBuilder");
+  assert.deepEqual(forwards.map(({ trigger, timing }) => [trigger.phase, timing.durationMs]), [["enter", 450], ["enter", 450], ["exit", 450], ["exit", 450]]);
+  assert.equal(forwards[2].timing.easing.end, 0.25);
+  // The card slides away, and then its place closes from 40% of the second part on.
+  const [away, close_] = widget("Flutter", "Dismissible");
+  assert.deepEqual([x(away), away.timing.durationMs, close_.timing.delayMs, close_.timing.easing.start], [100, 200, 200, 0.4]);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "ZoomPageTransitionsBuilder", arguments: {} }), /veil/);
+});
+
+test("Android layouts and transitions have the framework's defaults", () => {
+  const layout = widget("Android", "animateLayoutChanges");
+  assert.deepEqual(layout.map(({ timing }) => [timing.delayMs ?? 0, timing.durationMs, timing.easing.kind]), [[300, 300, "halfCosine"], [0, 300, "halfCosine"], [0, 300, "flipped"]]);
+  assert.deepEqual(widget("Android", "fade.fade_in", { duration: 120 }).map(({ trigger, timing }) => [trigger.phase, timing.durationMs]), [["enter", 120]]);
+  assert.deepEqual(widget("Android", "changeBounds.resizeClip")[0].geometry, { changes: "both", anchor: { x: 0, y: 0 }, clip: true });
+  assert.equal(widget("Android", "exitFadeDuration", { duration: 80 })[0].timing.easing, undefined);
+});
+
+test("a smooth curve needs numbers and points that go forwards", () => {
+  const keyframes = (input, values, frame) => ({ platform: "Compose", motion: "animate", input, unit: "px", values, spec: call("keyframesWithSpline", { at: [{ at: 100, ...frame }] }) });
+  assert.match(reason(keyframes("translationX", { from: 0, to: 1 }, { value: 1, using: "EaseIn" })), /curve of its own/);
+  assert.match(reason(keyframes("translationX", { to: 1 }, { value: 1 })), /needs numbers/);
+  const through = (x1, x2) => call("ImplicitlyAnimatedWidget", { duration: 100, curve: call("CatmullRomCurve", { controlPoints: [{ dx: x1, dy: 0.5 }, { dx: x2, dy: 0.5 }] }) });
+  assert.match(reason({ platform: "Flutter", motion: "animate", input: "opacity", values: { from: 0, to: 1 }, spec: through(0.9, 0.1) }), /back in time/);
 });

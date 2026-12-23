@@ -572,9 +572,6 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
             &mut report,
         );
         inline_svg::report_foreign_references(root, &mut report);
-        for issue in shared::page_fonts::unloaded(model, root) {
-            report.push(issue);
-        }
     }
     glyph_smoothing::leave_document();
     report

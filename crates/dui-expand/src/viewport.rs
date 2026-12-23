@@ -1,7 +1,7 @@
 //! Exact evaluation of viewport-dependent CSS lengths at the expansion viewport.
 
-use crate::Viewport;
 use crate::environment::EnvironmentSubstitution;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

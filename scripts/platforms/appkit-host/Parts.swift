@@ -1,0 +1,45 @@
+// The rects of a control's parts where AppKit publishes them.
+import AppKit
+
+func parts(_ view: NSView) -> Facts {
+  switch view {
+  case let slider as NSSlider: return sliderParts(slider)
+  case let scroller as NSScroller:
+    return ["knob": rect(scroller.rect(for: .knob)), "knobSlot": rect(scroller.rect(for: .knobSlot))]
+  case let search as NSSearchField:
+    guard let cell = search.cell as? NSSearchFieldCell else { return [:] }
+    let bounds = search.bounds
+    return [
+      "searchButtonRect": rect(cell.searchButtonRect(forBounds: bounds)),
+      "searchTextRect": rect(cell.searchTextRect(forBounds: bounds)),
+      "cancelButtonRect": rect(cell.cancelButtonRect(forBounds: bounds)),
+    ]
+  case let tabs as NSTabView:
+    return ["contentRect": rect(tabs.contentRect), "minimumSize": size(tabs.minimumSize)]
+  case let box as NSBox:
+    return ["borderRect": rect(box.borderRect), "titleRect": rect(box.titleRect),
+            "contentViewMargins": size(box.contentViewMargins),
+            "titleFont": describe(box.titleFont)]
+  case let gauge as NSLevelIndicator:
+    guard let cell = gauge.cell as? NSLevelIndicatorCell, gauge.numberOfTickMarks > 0 else {
+      return [:]
+    }
+    return ["tick0": rect(cell.rectOfTickMark(at: 0))]
+  default:
+    return [:]
+  }
+}
+
+func sliderParts(_ slider: NSSlider) -> Facts {
+  guard let cell = slider.cell as? NSSliderCell else { return [:] }
+  var facts: Facts = [
+    "knobRect": rect(cell.knobRect(flipped: slider.isFlipped)),
+    "barRect": rect(cell.barRect(flipped: slider.isFlipped)),
+    "trackRect": rect(cell.trackRect),
+    "knobThickness": number(slider.knobThickness),
+  ]
+  if slider.numberOfTickMarks > 0 {
+    facts["tickMarks"] = (0..<slider.numberOfTickMarks).map { rect(slider.rectOfTickMark(at: $0)) }
+  }
+  return facts
+}

@@ -1,7 +1,7 @@
 //! Which `@keyframes` rule a name stands for (CSS Animations 1 §3, CSS Cascade 5 §6.4.3).
 
-use crate::Viewport;
 use crate::cascade::{Tri, cascade_layer_order_position, media_state};
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

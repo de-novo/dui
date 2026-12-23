@@ -833,6 +833,9 @@ fn resolve_value(
             }
             Ok(Some(value.clone()))
         }
+        sm::StyleValue::Tracks { tracks } if !crate::length_sum::tracks_are_sizable(tracks) => {
+            Err("a track that adds a percentage and a length is not sized".to_owned())
+        }
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
         | sm::StyleValue::LengthExpression { .. }

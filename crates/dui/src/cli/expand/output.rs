@@ -127,11 +127,10 @@ impl ExpansionOutput {
         mut self,
         component: &str,
         model_path: &Path,
-        arguments: &ExpandArguments<'_>,
+        (out, arguments): (Option<&Path>, &ExpandArguments<'_>),
         execution: &ExecutionOutcome,
     ) -> Reply {
         execution.label(&mut self.model.metadata);
-        let out = arguments.out;
         if let Some(out) = out {
             create_parent(out)?;
         }

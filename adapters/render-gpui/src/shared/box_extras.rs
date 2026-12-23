@@ -13,12 +13,16 @@
 //!   every cloned fragment its own edges and reports the cases it does not lay out on the
 //!   box itself.
 
-use super::{SharedPaintContext, Values, edges, frame, inset, keyword};
+use super::{
+    context::SharedPaintContext,
+    radii::inset,
+    style_values::{Values, edges, frame, keyword},
+};
 use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Hsla, Window, point, px, rgba};
 
 /// Whether one of these properties is drawn, and why not. `None` for other properties.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     Some(match property {
         "emptyCells" => Ok(()),
         "elevation" | "elevationAmbientColor" | "elevationSpotColor" => {
@@ -111,7 +115,7 @@ pub(super) fn paint_resize_handle(
     let paint = |window: &mut Window| {
         for (rows, light) in handle(device * scale) {
             let color = if light { 0xffffff99 } else { 0x00000099 };
-            let ink = super::with_opacity(Hsla::from(rgba(color)), opacity);
+            let ink = super::style_values::with_opacity(Hsla::from(rgba(color)), opacity);
             for (x, y, width) in rows {
                 let x = if left { -x - width } else { x };
                 let at = |x: i32, y: i32| point(px(x as f32 / device), px(y as f32 / device));
@@ -120,7 +124,7 @@ pub(super) fn paint_resize_handle(
             }
         }
     };
-    super::with_clip(window, padding, Default::default(), paint);
+    super::clips::with_clip(window, padding, Default::default(), paint);
 }
 
 /// Whether a box is an empty table cell that draws nothing of its own.
@@ -161,10 +165,14 @@ fn cells_of<'n>(
         })
 }
 
-impl super::SharedPainter<'_> {
+impl super::painter::SharedPainter<'_> {
     /// The places where the background of a row or a group of rows is seen. Nothing for any
     /// other box, or when a part of the row is not a cell.
-    pub(super) fn cells_of_row(&self, node: &BoxNode, values: &Values) -> Option<Vec<super::Rect>> {
+    pub(super) fn cells_of_row(
+        &self,
+        node: &BoxNode,
+        values: &Values,
+    ) -> Option<Vec<super::style_values::Rect>> {
         let holds_cells = matches!(
             keyword(values, "display")?,
             "table-row" | "table-row-group" | "table-header-group" | "table-footer-group"
@@ -181,7 +189,7 @@ impl super::SharedPainter<'_> {
                 .into_iter()
                 .map(|cell| {
                     // A cell with borders stands on whole pixels.
-                    let place = super::frame(cell);
+                    let place = super::style_values::frame(cell);
                     let (from, to) = (place.origin, place.bottom_right());
                     Bounds::from_corners(
                         point(from.x.round(), from.y.round()),
@@ -291,8 +299,9 @@ mod tests {
         let root = serde_json::json!({
             "id": "td", "kind": "element", "tag": "td", "style": style, "children": content});
         let model = serde_json::json!({"components": [{"id": "c", "root": root}]});
-        let context = crate::shared::shared_paint_context(&model, &crate::RenderEnv::default())
-            .expect("context");
+        let context =
+            crate::shared::node_styles::shared_paint_context(&model, &crate::RenderEnv::default())
+                .expect("context");
         // Layout makes no box for any of these.
         let node = serde_json::from_value(serde_json::json!({
             "id": "td", "kind": "element", "tag": "td",
@@ -386,8 +395,11 @@ mod tests {
             }
             let node = serde_json::from_value(find(&tree["root"], "td").expect("cell").clone())
                 .expect("box");
-            let context = crate::shared::shared_paint_context(&model, &crate::RenderEnv::default())
-                .expect("context");
+            let context = crate::shared::node_styles::shared_paint_context(
+                &model,
+                &crate::RenderEnv::default(),
+            )
+            .expect("context");
             hidden_empty_cell(&node, &context.styles["td"], &context)
         };
         // Chrome's results: white space alone is content only where it is preserved.

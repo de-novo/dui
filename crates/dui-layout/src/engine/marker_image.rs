@@ -9,9 +9,15 @@
 //! starts at it and the text follows the gap. A `::marker` `content` image has no gap,
 //! like marker text.
 
-use super::{ListMarkerSymbol, MarkerMetrics, PreparedListMarker, positive_zoom};
-use crate::measure::{TextMeasurer, TextStyle};
-use crate::style::LayoutEnvironment;
+use super::{
+    list_marker::{MarkerMetrics, PreparedListMarker},
+    output::ListMarkerSymbol,
+    zoom::positive_zoom,
+};
+use crate::{
+    measure::{TextMeasurer, TextStyle},
+    style::LayoutEnvironment,
+};
 use dui_core::source_model as sm;
 
 /// The space between a marker image and the list item's text, in CSS px.

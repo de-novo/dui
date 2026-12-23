@@ -506,31 +506,15 @@ fn point_or_keywords(raw: &str, keywords: &[&str]) -> Option<(V, V)> {
 
 /// The point `alignment × size + offset` of one position axis as a length.
 fn axis_length(axis: &m::FillAxisPosition) -> V {
-    let percent = m::LengthExpressionNode::Dimension {
+    let share = m::LengthSum::from(m::Length {
         value: axis.alignment * 100.0,
         unit: m::LengthUnit::Percent,
-    };
-    match &axis.offset {
-        None => V::Length {
-            value: axis.alignment * 100.0,
-            unit: m::LengthUnit::Percent,
-        },
-        Some(offset) if axis.alignment == 0.0 => V::Length {
-            value: offset.value,
-            unit: offset.unit,
-        },
-        Some(offset) => V::LengthExpression {
-            expression: m::LengthExpressionNode::Sum {
-                terms: vec![
-                    percent,
-                    m::LengthExpressionNode::Dimension {
-                        value: offset.value,
-                        unit: offset.unit,
-                    },
-                ],
-            },
-        },
-    }
+    });
+    crate::length_sum::style_value(match &axis.offset {
+        None => share,
+        Some(offset) if axis.alignment == 0.0 => offset.clone(),
+        Some(offset) => share.plus(offset),
+    })
 }
 
 #[cfg(test)]

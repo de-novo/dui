@@ -1,8 +1,20 @@
 //! Minimum and maximum sizes given as `min-content`, `max-content` or `fit-content`
 //! (CSS Sizing 3 §4.1). The solver takes only lengths, percentages and `auto` for a limit,
 //! so the size is measured and set as a length.
-use super::*;
+use super::{
+    content_box::{layout_content_height, layout_content_width},
+    output::LayoutError,
+    solver::compute_tree_layout,
+    style_values::keyword,
+    tree_build::builder::Builder,
+};
+use crate::style::ComputedStyle;
+use dui_core::source_model as sm;
 use sm::StyleProperty as P;
+use taffy::{
+    AvailableSpace, NodeId,
+    prelude::{BoxSizing, Dimension, LengthPercentageAuto, Size},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Intrinsic {

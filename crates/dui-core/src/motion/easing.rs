@@ -50,6 +50,7 @@ pub fn ease(easing: &Easing, input: EasingInput) -> f64 {
         Easing::HalfCosine => (1.0 - (std::f64::consts::PI * t).cos()) / 2.0,
         Easing::CircularArc => 1.0 - (1.0 - t.clamp(0.0, 1.0).powi(2)).sqrt(),
         Easing::Cycle { count } => (std::f64::consts::TAU * count * t).sin(),
+        Easing::Elastic { period } => elastic(*period, t),
         Easing::BezierPath { segments } => bezier_path(segments, t),
         Easing::Flipped { easing } => 1.0 - ease(easing, input.at(1.0 - t)),
         Easing::Interval { start, end, easing } => {
@@ -83,6 +84,17 @@ pub fn ease(easing: &Easing, input: EasingInput) -> f64 {
                 (t * f64::from(*count)).rem_euclid(1.0)
             }
         }
+    }
+}
+
+/// The swing has faded to a thousandth at the end of the time, where the curve rests on 1.
+fn elastic(period: f64, t: f64) -> f64 {
+    if t <= 0.0 {
+        0.0
+    } else if t >= 1.0 {
+        1.0
+    } else {
+        1.0 - (-10.0 * t).exp2() * (std::f64::consts::TAU * t / period).cos()
     }
 }
 
@@ -228,6 +240,19 @@ mod tests {
         };
         close(at(&overshoot, -0.1), -0.2);
         close(at(&overshoot, 1.5), 1.0);
+    }
+
+    #[test]
+    fn an_elastic_curve_swings_around_its_end() {
+        let out = Easing::Elastic { period: 0.4 };
+        close(at(&out, 0.0), 0.0);
+        close(at(&out, 0.1), 1.0);
+        close(at(&out, 0.2), 1.25);
+        close(at(&out, 1.0), 1.0);
+        let turned = Easing::Flipped {
+            easing: Box::new(out),
+        };
+        close(at(&turned, 0.8), -0.25);
     }
 
     #[test]

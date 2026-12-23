@@ -2,7 +2,10 @@
 //! along that edge and its size ([`dui_layout::PopoverArrow`]); the painter fills the
 //! triangle outside the box in the box's background color, after the background.
 
-use super::{Values, color_value, fill_polygons, with_opacity};
+use super::{
+    borders::fill_polygons,
+    style_values::{Values, color_value, with_opacity},
+};
 use crate::hsla;
 use dui_layout::{ArrowEdge, BoxNode, PopoverArrow};
 use gpui::{Pixels, Point, Window, point, px};

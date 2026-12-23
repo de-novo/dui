@@ -1,0 +1,420 @@
+//! Local stylesheets of whole pages.
+
+use super::*;
+use crate::{
+    extraction::{extract, extract_with_assets},
+    inline_style::longhand_text,
+};
+
+#[test]
+fn static_elements_keep_facts_without_materializing_stylesheet_declarations() {
+    let dir = tempfile::tempdir().expect("temp");
+    fs::write(
+        dir.path().join("style.css"),
+        ".card { width: 42px; color: #123456; }",
+    )
+    .expect("css");
+    fs::write(
+        dir.path().join("index.html"),
+        r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><main class="card" data-kind="hero" style="margin-top: 4px"></main></body></html>"#,
+    )
+    .expect("html");
+    let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("extract");
+    assert!(
+        extraction
+            .model
+            .built_css_cascade
+            .as_ref()
+            .is_some_and(|cascade| cascade.rules.iter().any(|rule| rule.selector == ".card")),
+        "the shared cascade table keeps the compiled rule"
+    );
+    let root_node = &extraction
+        .model
+        .components
+        .iter()
+        .find(|component| component.id.ends_with("#document"))
+        .expect("document")
+        .root;
+    let element = find_class(root_node, "card").expect("card");
+    assert_eq!(class_list(element), ["card"]);
+    assert!(element.props.get("data-kind").and_then(literal_str) == Some("hero"));
+    assert!(
+        element.style.iter().any(
+            |declaration| declaration.property == m::StyleProperty::MarginTop
+                && declaration.from.syntax == m::StyleSyntax::Inline
+        ),
+        "inline style attributes stay as inline declarations: {element:#?}"
+    );
+    assert!(
+        !element
+            .style
+            .iter()
+            .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+        "stylesheet winners must come from the shared cascade during expansion: {element:#?}"
+    );
+    let evidence = &extraction
+        .model
+        .document_style
+        .as_ref()
+        .expect("document style")
+        .style_evidence;
+    assert!(
+        evidence.iter().any(|entry| entry.screen == "route:/"
+            && entry
+                .observed
+                .contains(&m::StyleEvidenceKind::ClassAttribute)
+            && entry
+                .observed
+                .contains(&m::StyleEvidenceKind::StyleAttribute)
+            && entry
+                .observed
+                .contains(&m::StyleEvidenceKind::StylesheetLink)
+            && entry.unreadable_stylesheets.is_empty()),
+        "static extraction records the style-bearing input it read: {evidence:#?}"
+    );
+}
+
+#[test]
+fn unreadable_linked_stylesheet_is_screen_level_incomplete_evidence() {
+    let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+    let dir = tempfile::tempdir().expect("temp");
+    // SAFETY: this test restores the variable before returning.
+    unsafe { std::env::set_var("DUI_OFFLINE", "1") };
+    fs::write(
+        dir.path().join("index.html"),
+        r#"<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example.test/site.css"></head><body><main class="card">Hello</main></body></html>"#,
+    )
+    .expect("html");
+    let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+    unsafe { std::env::remove_var("DUI_OFFLINE") };
+    let evidence = &model
+        .document_style
+        .as_ref()
+        .expect("document style")
+        .style_evidence;
+    let entry = evidence
+        .iter()
+        .find(|entry| entry.screen == "route:/")
+        .expect("entry evidence");
+    assert!(
+        entry
+            .observed
+            .contains(&m::StyleEvidenceKind::StylesheetLink)
+            && entry
+                .observed
+                .contains(&m::StyleEvidenceKind::ClassAttribute),
+        "{entry:#?}"
+    );
+    assert_eq!(entry.unreadable_stylesheets.len(), 1);
+    assert_eq!(
+        entry.unreadable_stylesheets[0].href,
+        "https://cdn.example.test/site.css"
+    );
+    assert!(
+        entry.unreadable_stylesheets[0].reason.contains("offline"),
+        "{entry:#?}"
+    );
+}
+
+#[test]
+fn unreadable_linked_stylesheet_is_a_positioned_unknown_cascade_sheet() {
+    let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+    let dir = tempfile::tempdir().expect("temp");
+    // SAFETY: this test restores the variable before returning.
+    unsafe { std::env::set_var("DUI_OFFLINE", "1") };
+    fs::write(
+        dir.path().join("index.html"),
+        r#"<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example.test/site.css"><link rel="stylesheet" href="./style.css"></head><body><main class="card">Hello</main></body></html>"#,
+    )
+    .expect("html");
+    fs::write(dir.path().join("style.css"), ".card { width: 42px; }").expect("css");
+    let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+    unsafe { std::env::remove_var("DUI_OFFLINE") };
+    let cascade = model.built_css_cascade.as_ref().expect("cascade");
+    assert_eq!(cascade.unknown_sheets.len(), 1, "{cascade:#?}");
+    assert_eq!(cascade.unknown_sheets[0].position, 0);
+    assert_eq!(
+        cascade.unknown_sheets[0].href.as_deref(),
+        Some("https://cdn.example.test/site.css")
+    );
+    assert!(
+        cascade.unknown_sheets[0]
+            .reason
+            .contains("offline: the remote resource cache has no copy"),
+        "{:#?}",
+        cascade.unknown_sheets[0]
+    );
+}
+
+#[test]
+fn initial_linked_stylesheets_do_not_consume_the_imported_sheet_bound() {
+    let dir = tempfile::tempdir().expect("temp");
+    let mut head = String::new();
+    for index in 0..33 {
+        let name = format!("sheet-{index}.css");
+        fs::write(dir.path().join(&name), ".card{color:#0000ff}").expect("css");
+        head.push_str(&format!(r#"<link rel="stylesheet" href="./{name}">"#));
+    }
+    fs::write(
+        dir.path().join("index.html"),
+        format!(
+            r#"<!doctype html><html><head>{head}</head><body><main class="card">Mark</main></body></html>"#
+        ),
+    )
+    .expect("html");
+    let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+    assert!(
+        !model.diagnostics.iter().any(|diagnostic| diagnostic
+            .message
+            .contains("stylesheet nesting exceeds the bounded font scan")),
+        "initial linked sheets must not hit the imported-sheet bound: {:?}",
+        model.diagnostics
+    );
+}
+
+#[test]
+fn local_imports_are_scanned_and_recorded_deterministically() {
+    let dir = tempfile::tempdir().expect("temp");
+    fs::create_dir(dir.path().join("fonts")).expect("dir");
+    fs::write(dir.path().join("fonts/a.woff2"), font_bytes()).expect("a");
+    let mut other = font_bytes();
+    other.push(9);
+    fs::write(dir.path().join("fonts/b.woff2"), other).expect("b");
+    fs::write(
+        dir.path().join("extra.css"),
+        r#"@font-face { font-family: "Second"; src: url("./fonts/b.woff2") format("woff2"); font-style: italic; }"#,
+    )
+    .expect("extra");
+    write_font_page(
+        dir.path(),
+        r#"@import "./extra.css";
+@font-face { font-family: "First"; src: url("./fonts/a.woff2") format("woff2"); font-weight: 700; }
+html { color: black; }
+"#,
+    );
+    let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+    let document = model.document_style.clone().expect("document");
+    let mut families: Vec<_> = document
+        .font_faces
+        .iter()
+        .map(|face| face.family.as_str())
+        .collect();
+    families.sort();
+    assert_eq!(families, ["First", "Second"]);
+    let style = model
+        .files
+        .iter()
+        .find(|file| file.path == "style.css")
+        .expect("style");
+    assert_eq!(style.imports, vec!["extra.css"]);
+    assert!(model.files.iter().any(|file| file.path == "extra.css"));
+    let again = extract(dir.path(), Path::new("index.html")).expect("fresh");
+    assert_eq!(model, again);
+}
+
+#[test]
+fn compiles_an_independent_layered_stylesheet() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    fs::write(
+        root.join("style.css"),
+        r#"@layer base, theme;
+@layer theme {
+  :root { --pad: 0.5rem; --ink: oklch(40% 0.08 250); --canvas: oklch(62% 0.12 150); }
+  .docs-canvas { background-color: var(--canvas); color: var(--ink); min-height: 100dvh; letter-spacing: 9px; }
+  .cluster { place-items: center; }
+}
+@layer base {
+  :root { --pad: 9rem; --ink: #ffffff; --canvas: #ff00aa; }
+  .docs-canvas { background-color: #ffffff; color: #000000; letter-spacing: 3px !important; }
+}
+.docs-canvas { color: #abcdef; letter-spacing: 1px !important; }
+.measure { padding-inline: calc(var(--pad) * 3) 22px; border-style: dashed; }
+.inset-\(--pad\) { min-height: var(--pad); border-top-style: solid; }
+"#,
+    )
+    .expect("css");
+    fs::write(
+        root.join("index.html"),
+        r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><main class="docs-canvas cluster"><div class="measure"></div><div class="inset-(--pad)"></div></main></body>"#,
+    )
+    .expect("html");
+    let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+    let cascade = extraction
+        .model
+        .built_css_cascade
+        .as_ref()
+        .expect("shared cascade");
+    assert!(
+        cascade
+            .rules
+            .iter()
+            .any(|rule| rule.selector == ".docs-canvas")
+    );
+    assert!(cascade.rules.iter().any(|rule| {
+        rule.declarations
+            .iter()
+            .any(|declaration| declaration.css_property == "--pad")
+    }));
+    let root_node = &extraction
+        .model
+        .components
+        .iter()
+        .find(|component| component.id.ends_with("#document"))
+        .expect("document")
+        .root;
+    for (selector, properties) in [
+        (
+            ".docs-canvas",
+            vec!["background-color", "color", "min-height"],
+        ),
+        (".cluster", vec!["place-items"]),
+        (
+            ".measure",
+            vec![
+                "padding-inline-start",
+                "padding-inline-end",
+                "border-top-style",
+            ],
+        ),
+        (".inset-\\(--pad\\)", vec!["min-height", "border-top-style"]),
+    ] {
+        for property in properties {
+            assert!(
+                cascade_has_css_property(cascade, selector, property),
+                "missing shared cascade evidence for {selector} {property}"
+            );
+        }
+    }
+    for class in ["docs-canvas", "measure", "inset-(--pad)"] {
+        let element = find_class(root_node, class).expect(class);
+        assert!(
+            !element
+                .style
+                .iter()
+                .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+            "{class} must not materialize per-element stylesheet declarations: {element:#?}"
+        );
+    }
+    m::validate(&extraction.model).expect("synthetic model");
+}
+
+#[test]
+fn preserves_link_order_across_two_public_stylesheets() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    fs::write(
+        root.join("z-notes.css"),
+        r#"@layer ink { .note { color: #111111; } }
+@layer tools { .chip { background-color: #111111; } }
+.banner { background-color: #111111; }
+"#,
+    )
+    .expect("first sheet");
+    fs::write(
+        root.join("a-notes.css"),
+        r#"@layer ink { .note { color: #2255aa; } }
+@layer base { .chip { background-color: #2255aa; } }
+.banner { background-color: #2255aa; }
+"#,
+    )
+    .expect("second sheet");
+    fs::write(
+        root.join("index.html"),
+        r#"<!doctype html><html><head>
+<link rel="stylesheet" href="./z-notes.css">
+<style>.inline-order { color: #111111; }</style>
+<link rel="stylesheet" href="./a-notes.css">
+<style>.inline-order { color: #2255aa; }</style>
+</head><body><p class="note"></p><p class="chip"></p><p class="banner"></p><p class="inline-order"></p></body>"#,
+    )
+    .expect("html");
+    let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+    let cascade = extraction
+        .model
+        .built_css_cascade
+        .as_ref()
+        .expect("shared cascade");
+    let order_of = |selector: &str, raw: &str| {
+        cascade
+            .rules
+            .iter()
+            .filter(|rule| rule.selector == selector)
+            .find(|rule| {
+                rule.declarations.iter().any(|declaration| {
+                    declaration
+                        .longhands
+                        .iter()
+                        .any(|longhand| longhand_text(&longhand.value) == raw)
+                })
+            })
+            .map(|rule| rule.source_order)
+            .unwrap_or_else(|| panic!("missing {selector} {raw}"))
+    };
+    assert!(order_of(".note", "#111111") < order_of(".note", "#2255aa"));
+    assert!(order_of(".inline-order", "#111111") < order_of(".inline-order", "#2255aa"));
+    let root_node = &extraction
+        .model
+        .components
+        .iter()
+        .find(|component| component.id.ends_with("#document"))
+        .expect("document")
+        .root;
+    for (selector, property) in [
+        (".note", "color"),
+        (".chip", "background-color"),
+        (".banner", "background-color"),
+        (".inline-order", "color"),
+    ] {
+        assert!(
+            cascade_has_css_property(cascade, selector, property),
+            "missing shared cascade evidence for {selector} {property}"
+        );
+    }
+    for class in ["note", "chip", "banner", "inline-order"] {
+        let element = find_class(root_node, class).expect(class);
+        assert!(
+            !element
+                .style
+                .iter()
+                .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+            "{class} must not materialize per-element stylesheet declarations: {element:#?}"
+        );
+    }
+    m::validate(&extraction.model).expect("model");
+}
+
+#[test]
+fn incomplete_html_tail_marks_style_evidence_incomplete_document() {
+    let dir = tempfile::tempdir().expect("temp");
+    fs::write(dir.path().join("style.css"), "body { line-height: 24px; }").expect("css");
+    fs::write(
+        dir.path().join("index.html"),
+        concat!(
+            "<!doctype html><html><head><link rel=\"stylesheet\" href=\"./style.css\"></head>",
+            "<body><div id=\"app\">ok</div><section class=\"truncated"
+        ),
+    )
+    .expect("html");
+    let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "html-parse-recovered"),
+        "truncated tail must emit html-parse-recovered diagnostic: {:#?}",
+        model.diagnostics
+    );
+    let evidence = &model
+        .document_style
+        .as_ref()
+        .expect("document style")
+        .style_evidence;
+    assert!(
+        evidence.iter().any(|entry| entry.screen == "route:/"
+            && entry
+                .observed
+                .contains(&m::StyleEvidenceKind::IncompleteDocument)),
+        "unparseable tail must mark document style evidence incomplete: {evidence:#?}"
+    );
+}

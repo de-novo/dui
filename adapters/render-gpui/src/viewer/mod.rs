@@ -8,6 +8,7 @@ mod images;
 mod launch;
 mod load;
 pub mod manifest;
+mod page_font_files;
 mod paint;
 mod ui;
 pub mod value_sets;

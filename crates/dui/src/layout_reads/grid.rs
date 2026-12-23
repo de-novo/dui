@@ -1,6 +1,12 @@
 //! A descendant of another grid item cannot change a track whose size
 //! and placement are already determined without its intrinsic contribution.
-use super::{Context, Proof, horizontal_axis, keyword_is_auto, sm, style_value};
+use super::{
+    context::Context,
+    elements::horizontal_axis,
+    proof::Proof,
+    style_values::{keyword_is_auto, style_value},
+};
+use dui_core::source_model as sm;
 use sm::{GridTrack, LengthUnit, StyleProperty as P, StyleValue as V};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,9 +18,14 @@ fn zero(value: Option<&V>) -> bool {
 }
 
 fn fixed(track: &GridTrack) -> bool {
-    matches!(track, GridTrack::Length(sm::Length {
-        value, unit: LengthUnit::Px | LengthUnit::Rem,
-    }) if value.is_finite() && *value >= 0.0)
+    let GridTrack::Length(length) = track else {
+        return false;
+    };
+    length.terms().iter().all(|term| {
+        matches!(term.unit, LengthUnit::Px | LengthUnit::Rem)
+            && term.value.is_finite()
+            && term.value >= 0.0
+    })
 }
 
 fn independent_track(track: &GridTrack) -> bool {
@@ -39,7 +50,7 @@ impl Context<'_> {
     pub(super) fn grid_client_width(&self, id: &str) -> Option<serde_json::Value> {
         let mut key = id;
         let target = self.boxes.get(id)?;
-        if !super::zero_border_edges(self.elements.get(id)?.element, target)
+        if !super::own_geometry::zero_border_edges(self.elements.get(id)?.element, target)
             || [target.padding.left, target.padding.right]
                 .iter()
                 .any(|v| *v != 0.)
@@ -58,14 +69,14 @@ impl Context<'_> {
                 || !self.fact(key)?.scrollbar_inline_unknowns.is_empty()
                 || node.scrollbar.left != 0.
                 || node.scrollbar.right != 0.
-                || !super::finite(node)
+                || !super::rects::finite(node)
                 || node.width <= 0.
                 || !matches!(self.display(key), Some("block" | "flex"))
                 || !matches!(field(P::BoxSizing),Some(V::Keyword{value}) if value=="border-box")
                 || ![P::MarginStart, P::MarginEnd]
                     .into_iter()
                     .all(|p| zero(field(p)))
-                || !super::keyword_is_auto(field(P::MinWidth))
+                || !super::style_values::keyword_is_auto(field(P::MinWidth))
                 || field(P::MaxWidth).is_some()
                 || !keyword_is_auto(field(P::AlignSelf))
                 || !(keyword_is_auto(field(P::Width))
@@ -139,13 +150,13 @@ impl Context<'_> {
                         }
                     }
                     if self.unknowns.iter().any(|(other, (_, taint))| {
-                        *taint != super::Taint::InlineContainment
+                        *taint != super::proof::Taint::InlineContainment
                             && !self.ancestor_or_self(parent, other)
                             && self.unknown_affects_read_axis(
                                 other,
                                 id,
                                 *taint,
-                                super::DependencyAxis::InlineSize,
+                                super::proof::DependencyAxis::InlineSize,
                             )
                     }) {
                         return None;
@@ -162,7 +173,7 @@ impl Context<'_> {
                     {
                         answer["clientHeight"] =
                             self.unscaled_rounded_size(id, target.height)?.into();
-                        answer["resize"] = super::resize_dimensions(target, 1.);
+                        answer["resize"] = super::rects::resize_dimensions(target, 1.);
                     }
                     return Some(answer);
                 }
@@ -177,7 +188,7 @@ impl Context<'_> {
             if (node.width
                 - (b.width - b.border.left - b.border.right - b.padding.left - b.padding.right))
                 .abs()
-                > super::EPSILON
+                > super::rects::EPSILON
             {
                 return None;
             }
@@ -560,7 +571,7 @@ impl Context<'_> {
                     self.style_keyword(id, P::WhiteSpace),
                     None | Some("normal" | "nowrap")
                 )
-                && super::literal_text(&text.parts)
+                && super::elements::literal_text(&text.parts)
                     .is_some_and(|s| s.bytes().all(|b| matches!(b, b' ' | b'\n' | b'\r' | b'\t')))
             {
                 continue;

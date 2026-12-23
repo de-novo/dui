@@ -3,7 +3,23 @@
 //! last counted line and each block around it end there, while the boxes after them keep
 //! their places, as Chrome lays out `-webkit-line-clamp`.
 
-use super::*;
+use super::{
+    element_style::default_display,
+    inline::{block_layout::InlineBlockLayout, line_box::InlineLine},
+    output::LayoutError,
+    style_values::{keyword, number},
+    tightening,
+    tree_build::{
+        builder::Builder,
+        record::{Record, block_ellipsis},
+    },
+};
+use crate::style::ComputedStyle;
+use dui_core::source_model as sm;
+use taffy::{
+    AvailableSpace, NodeId,
+    prelude::{BoxSizing, Dimension, Size},
+};
 
 /// How a record takes part in a line clamp.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -64,36 +80,11 @@ fn line_count(builder: &Builder<'_>, record: &Record) -> Result<usize, LayoutErr
         .tree
         .layout(record.taffy)
         .map_err(|error| LayoutError(error.to_string()))?;
-    let width = (f64::from(layout.size.width)
-        - f64::from(layout.border.left)
-        - f64::from(layout.border.right)
-        - f64::from(layout.padding.left)
-        - f64::from(layout.padding.right))
-    .max(0.0);
     let context = builder.tree.get_node_context(record.taffy);
-    let floats = context.map_or(&[][..], |context| context.float_rects.as_slice());
-    let indent = context
-        .and_then(|context| context.text_indent.as_ref())
-        .and_then(|indent| indent.px(Some(width), false))
-        .unwrap_or(0.0);
-    let tokens = prepare_inline_tokens(
-        &record.inline_tokens,
-        Some(width),
-        record.inline_no_wrap,
-        floats,
-    );
-    Ok(layout_inline_tokens_with_indent(
-        tokens.as_ref(),
-        Some(width),
-        record.inline_no_wrap,
-        record.container_strut.line_height(),
-        floats,
-        indent,
-        Some(record.container_strut),
-    )
-    .iter()
-    .filter(|line| !line.phantom)
-    .count())
+    let layout = InlineBlockLayout::in_solved_box(record, context, layout);
+    let tokens = layout.prepare(&record.inline_tokens);
+    let lines = layout.lines(&tokens);
+    Ok(lines.iter().filter(|line| !line.phantom).count())
 }
 
 struct Last {
@@ -207,4 +198,47 @@ pub(super) fn apply(
         }
     }
     Ok(())
+}
+
+/// A clamped leaf whose text was not tokenized into line boxes.
+pub(super) const LINE_CLAMP_UNTOKENIZED: &str =
+    "maxLines: the clamped text has no measured line boxes";
+
+/// The line limit of a line-clamp container. `max-lines` applies to block containers
+/// only (CSS Overflow 4 §max-lines, §continue), so flex, grid and table boxes ignore it.
+pub(super) fn line_clamp_lines(style: &ComputedStyle, display: Option<&str>) -> Option<usize> {
+    if matches!(
+        display,
+        Some(
+            "flex"
+                | "inline-flex"
+                | "grid"
+                | "inline-grid"
+                | "table"
+                | "inline-table"
+                | "table-row"
+                | "table-row-group"
+                | "table-header-group"
+                | "table-footer-group"
+                | "contents"
+                | "none"
+                | "inline"
+        )
+    ) {
+        return None;
+    }
+    let lines = number(&style.values, sm::StyleProperty::MaxLines)?;
+    (lines.is_finite() && lines >= 1.0 && lines.fract() == 0.0).then_some(lines as usize)
+}
+
+/// The automatic block size of an inline formatting context whose line boxes after the
+/// `max_lines`th are suppressed: content after the clamp point does not count
+/// (CSS Overflow 4 §line-clamp-containers). With `max_lines` or fewer line boxes there
+/// is no clamp point and nothing changes.
+pub(super) fn clamped_lines_height(lines: &[InlineLine], max_lines: Option<usize>) -> f64 {
+    let shown = max_lines.map_or(lines.len(), |limit| limit.min(lines.len()));
+    lines[..shown]
+        .iter()
+        .map(|line| line.y + line.line_height - line.trim_end)
+        .fold(0.0f64, f64::max)
 }

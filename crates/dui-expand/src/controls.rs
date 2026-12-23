@@ -2,7 +2,8 @@
 //! the children that fill its slots by identifier. Expansion gives every node a new one,
 //! and one child may become several nodes, so the slots hold positions in between.
 
-use crate::{Expander, Scope};
+use crate::expander::state::Expander;
+use crate::runtime::value::Scope;
 use dui_core::source_model::{Element, Node};
 use std::collections::BTreeMap;
 

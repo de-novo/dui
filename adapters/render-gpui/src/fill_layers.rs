@@ -163,10 +163,10 @@ fn tile_size(
         Some("explicit") => {
             let width = value
                 .get("width")
-                .map(|width| fill_length_px(Some(width), area.0, env));
+                .map(|width| fill_length_px(Some(width), area.0, env).max(0.0));
             let height = value
                 .get("height")
-                .map(|height| fill_length_px(Some(height), area.1, env));
+                .map(|height| fill_length_px(Some(height), area.1, env).max(0.0));
             let ratio = proportions.map(|size| size.0 / size.1);
             match (width, height, ratio) {
                 (Some(width), Some(height), _) => (width, height),

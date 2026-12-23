@@ -12,7 +12,11 @@ mod value;
 mod tests;
 
 use crate::source_model::{ColorScheme, Node, SourceModel};
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
+    sync::OnceLock,
+};
 use table::{ColorToken, Glyph, Look, Table, TextStyle};
 
 /// The look tables, by name.
@@ -21,7 +25,8 @@ pub struct Looks {
 }
 
 impl Looks {
-    /// Reads look tables. `extends` must name another table of the set.
+    /// Reads look tables. `extends` must name another table of the set, one that extends
+    /// none: a look takes what it lacks from one other look, never through a chain.
     pub fn parse(texts: &[&str]) -> Result<Self, String> {
         let mut tables = BTreeMap::new();
         for text in texts {
@@ -35,11 +40,19 @@ impl Looks {
         }
         let looks = Self { tables };
         for table in looks.tables.values() {
-            let chain = looks.chain(&table.look);
-            if chain.last().is_some_and(|last| last.extends.is_some()) {
-                return Err(format!("{}: extends has no end", table.look));
+            if let Some(name) = &table.extends {
+                match looks.tables.get(name) {
+                    None => return Err(format!("{}: extends no known look {name}", table.look)),
+                    Some(base) if base.extends.is_some() => {
+                        return Err(format!(
+                            "{}: extends {name}, which extends another look",
+                            table.look
+                        ));
+                    }
+                    Some(_) => {}
+                }
             }
-            let chain = Chain(chain);
+            let chain = Chain::new(looks.chain(&table.look));
             let colors = table.colors.values().map(|token| &token.source);
             let texts = table.text.values().map(|style| &style.source);
             let glyphs = table.glyphs.values().map(|glyph| &glyph.source);
@@ -65,6 +78,8 @@ impl Looks {
                     include_str!("../../../rules/controls/adwaita.v1.json"),
                     include_str!("../../../rules/controls/cupertino.v1.json"),
                     include_str!("../../../rules/controls/qt-quick.v1.json"),
+                    include_str!("../../../rules/controls/appkit.v1.json"),
+                    include_str!("../../../rules/controls/uikit.v1.json"),
                 ])
             })
             .as_ref()
@@ -83,44 +98,76 @@ impl Looks {
         kinds
     }
 
-    /// The table of a look and those it extends, nearest first.
+    /// The system release whose controls a look describes, when its table states one.
+    pub fn system(&self, look: &str) -> Option<&str> {
+        self.tables.get(look)?.system.as_deref()
+    }
+
+    /// The table of a look, then the one it extends.
     fn chain(&self, look: &str) -> Vec<&Table> {
-        let mut chain: Vec<&Table> = Vec::new();
-        let mut next = self.tables.get(look);
-        while let Some(table) = next {
-            if chain.len() > self.tables.len() {
-                break;
-            }
-            chain.push(table);
-            next = table
-                .extends
-                .as_ref()
-                .and_then(|name| self.tables.get(name));
-        }
-        chain
+        let own = self.tables.get(look);
+        let base = own
+            .and_then(|table| table.extends.as_ref())
+            .and_then(|name| self.tables.get(name));
+        own.into_iter().chain(base).collect()
     }
 }
 
-/// The tables that draw one control.
-struct Chain<'a>(Vec<&'a Table>);
+/// The tables that draw one control: its look, then the look that one extends. Every
+/// entry taken from the extended look is noted, as no one measured it for this look.
+struct Chain<'a> {
+    tables: Vec<&'a Table>,
+    borrowed: RefCell<BTreeSet<String>>,
+}
 
 impl<'a> Chain<'a> {
+    fn new(tables: Vec<&'a Table>) -> Self {
+        Self {
+            tables,
+            borrowed: RefCell::new(BTreeSet::new()),
+        }
+    }
     fn find<T>(&self, get: impl Fn(&'a Table) -> Option<&'a T>) -> Option<(&'a Table, &'a T)> {
-        self.0
+        self.tables
             .iter()
             .find_map(|table| get(table).map(|found| (*table, found)))
     }
+    /// [`Self::find`] for an entry that draws: the `what` called `name`.
+    fn entry<T>(
+        &self,
+        what: &str,
+        name: &str,
+        get: impl Fn(&'a Table) -> Option<&'a T>,
+    ) -> Option<(&'a Table, &'a T)> {
+        let found = self.find(get);
+        if let (Some((table, _)), Some(own)) = (found, self.tables.first())
+            && table.look != own.look
+        {
+            self.borrowed.borrow_mut().insert(format!(
+                "The {what} {name} comes from the {} look; it is not measured for {}",
+                table.look, own.look
+            ));
+        }
+        found
+    }
+    /// What the control took from the extended look.
+    fn borrowed(&self) -> Vec<String> {
+        self.borrowed.borrow().iter().cloned().collect()
+    }
     fn control(&self, kind: &str) -> Option<(&'a Table, &'a Look)> {
-        self.find(|table| table.controls.get(kind))
+        self.entry("control", kind, |table| table.controls.get(kind))
     }
     fn color(&self, token: &str) -> Option<&'a ColorToken> {
-        self.find(|table| table.colors.get(token)).map(|(_, c)| c)
+        self.entry("color", token, |table| table.colors.get(token))
+            .map(|(_, c)| c)
     }
     fn text(&self, name: &str) -> Option<&'a TextStyle> {
-        self.find(|table| table.text.get(name)).map(|(_, t)| t)
+        self.entry("text style", name, |table| table.text.get(name))
+            .map(|(_, t)| t)
     }
     fn glyph(&self, name: &str) -> Option<&'a Glyph> {
-        self.find(|table| table.glyphs.get(name)).map(|(_, g)| g)
+        self.entry("glyph", name, |table| table.glyphs.get(name))
+            .map(|(_, g)| g)
     }
     fn source(&self, name: &str) -> Option<&'a String> {
         self.find(|table| table.sources.get(name)).map(|(_, s)| s)

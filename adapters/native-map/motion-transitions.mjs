@@ -92,6 +92,7 @@ function effectOf(rule, values, phase, context) {
   if (rule.size) return sizeEffect(rule, values, phase, end, context);
   if (rule.property) return { tracks: [{ property: rule.property, keyframes: both(phase, { kind: "number", value: numberOf(platform, end, "end") }) }] };
   if (rule.part === "scale") return { tracks: scaleTracks(platform, both(phase, end), pointOf(values[rule.pivot] ?? CENTER, rtl), context.origin) };
+  if (rule.mirrors && rtl) return effectOf({ ...rule, mirrors: false, end: undefined, [phase]: [-end[0], end[1]] }, values, phase, context);
   const isSide = isRecord(end) ? "edge" in end : typeof end === "string";
   if (!isSide) return { tracks: [partTrack(platform, rule, both(phase, end), context.unit)] };
   const side = sideOf(end);

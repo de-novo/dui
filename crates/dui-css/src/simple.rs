@@ -1435,6 +1435,28 @@ mod tests {
         crate::cascade::typed_value(css, raw)
     }
 
+    /// CSS Text 4 `hanging-punctuation`, CSS Line Grid 1 `line-snap` and CSS Text 4
+    /// `wrap-inside`.
+    #[test]
+    fn hanging_punctuation_line_snap_and_wrap_inside_are_read() {
+        assert_eq!(
+            value("hanging-punctuation", "first allow-end"),
+            keyword("first allow-end")
+        );
+        assert_eq!(value("line-snap", "baseline"), keyword("baseline"));
+        assert_eq!(value("wrap-inside", "avoid"), keyword("avoid"));
+        for (css, raw) in [
+            ("hanging-punctuation", "allow-end force-end"),
+            ("line-snap", "lines"),
+            ("wrap-inside", "never"),
+        ] {
+            assert!(
+                matches!(value(css, raw), V::Unresolved { .. }),
+                "{css}: {raw}"
+            );
+        }
+    }
+
     /// CSS Overflow 5 `scroll-target-group` and CSS Grid 3 `fit-tolerance`.
     #[test]
     fn scroll_target_groups_and_masonry_tolerances_are_read() {
@@ -1450,6 +1472,23 @@ mod tests {
                 "{css}: {raw}"
             );
         }
+    }
+
+    /// Chrome 161 draws `font-palette: --green` with the palette of the
+    /// `@font-palette-values --green` rule, and ignores a name without `--`.
+    #[test]
+    fn a_font_palette_is_a_keyword_or_the_name_of_a_palette_rule() {
+        for raw in ["normal", "dark", "--green", "--Mix"] {
+            assert_eq!(value("font-palette", raw), keyword(raw), "{raw}");
+        }
+        assert!(matches!(
+            value("font-palette", "green"),
+            V::Unresolved { .. }
+        ));
+        assert!(matches!(
+            value("font-palette", "--a, --b"),
+            V::Unresolved { .. }
+        ));
     }
 
     /// The values Chrome 159 accepts and rejects in `CSS.supports`.

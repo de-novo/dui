@@ -311,7 +311,7 @@ fn entries<'a, S: Styles<'a>>(
         .map(|node| Entry {
             of: Painted {
                 node,
-                opacity: styles.opacity(node).unwrap_or(parent.opacity),
+                opacity: crate::shared::copy_opacity(node, styles.opacity(node), parent.opacity),
             },
             container: if node.inline_fragments.is_empty() {
                 node
