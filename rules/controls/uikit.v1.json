@@ -45,6 +45,8 @@
     "tabs": "https://developer.apple.com/documentation/uikit/uitabbar",
     "table": "https://developer.apple.com/documentation/swiftui/table",
     "colorSheet": "https://developer.apple.com/documentation/uikit/uicolorpickerviewcontroller",
+    "fontSheet": "https://developer.apple.com/documentation/uikit/uifontpickerviewcontroller",
+    "dictionarySheet": "https://developer.apple.com/documentation/uikit/uireferencelibraryviewcontroller",
     "formats": "https://developer.apple.com/documentation/uikit/uitextformattingviewcontroller",
     "drawn": "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied"
   },
@@ -318,6 +320,31 @@
       "dark": "#ffffff19",
       "source": "measured"
     },
+    "dictionaryClose": {
+      "light": "#fdfdfd",
+      "dark": "#1a1a1c",
+      "source": "measured"
+    },
+    "dictionaryCross": {
+      "light": "#191919",
+      "dark": "#f3f3f5",
+      "source": "measured"
+    },
+    "dictionaryRim0": {
+      "light": "#ffffff",
+      "dark": "#38383d",
+      "source": "measured"
+    },
+    "dictionaryRim1": {
+      "light": "#ffffff",
+      "dark": "#313133",
+      "source": "measured"
+    },
+    "dictionaryRim2": {
+      "light": "#fefefe",
+      "dark": "#28282b",
+      "source": "measured"
+    },
     "editSign": {
       "light": "#ffffff",
       "dark": "#ffffff",
@@ -424,6 +451,81 @@
       "light": "#808080",
       "dark": "#9a9a9a",
       "source": "catalyst"
+    },
+    "fontClose": {
+      "light": "#fbfbff",
+      "dark": "#252527",
+      "source": "measured"
+    },
+    "fontCross": {
+      "light": "#19191d",
+      "dark": "#f4f4f6",
+      "source": "measured"
+    },
+    "fontField": {
+      "light": "#fbfbff",
+      "dark": "#252527",
+      "source": "measured"
+    },
+    "fontFieldRim0": {
+      "light": "#ffffff",
+      "dark": "#46464a",
+      "source": "measured"
+    },
+    "fontFieldRim1": {
+      "light": "#ffffff",
+      "dark": "#3c3c42",
+      "source": "measured"
+    },
+    "fontFieldRim2": {
+      "light": "#fcfcff",
+      "dark": "#343437",
+      "source": "measured"
+    },
+    "fontGroup": {
+      "light": "#ffffff",
+      "dark": "#2c2c2e",
+      "source": "measured"
+    },
+    "fontLetter": {
+      "light": "#85858b",
+      "dark": "#98989f",
+      "source": "measured"
+    },
+    "fontLine": {
+      "light": "#e8e8e8",
+      "dark": "#404043",
+      "source": "measured"
+    },
+    "fontMark": {
+      "light": "#000000",
+      "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "fontPrompt": {
+      "light": "#717173",
+      "dark": "#a8a8a9",
+      "source": "measured"
+    },
+    "fontRim0": {
+      "light": "#ffffff",
+      "dark": "#45454a",
+      "source": "measured"
+    },
+    "fontRim1": {
+      "light": "#ffffff",
+      "dark": "#3c3c42",
+      "source": "measured"
+    },
+    "fontRim2": {
+      "light": "#fcfcff",
+      "dark": "#343437",
+      "source": "measured"
+    },
+    "fontSheet": {
+      "light": "#f2f2f7",
+      "dark": "#1c1c1e",
+      "source": "measured"
     },
     "formatArrow": {
       "light": "#646464",
@@ -1004,6 +1106,11 @@
       "dark": "#ffffff19",
       "source": "elementColors"
     },
+    "sheetInk": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "sliderFill": {
       "light": "#0088ff",
       "dark": "#0091ff",
@@ -1527,6 +1634,24 @@
       "d": "M1.25 7.17L13.08 7.17M7.17 1.25L7.17 13.08",
       "source": "drawn",
       "stroke": 2.49
+    },
+    "sheet-cross": {
+      "viewBox": "0 0 17.33 17.33",
+      "d": "M1.02 1.02L16.31 16.31M16.31 1.02L1.02 16.31",
+      "source": "drawn",
+      "stroke": 2.03
+    },
+    "font-magnifier": {
+      "viewBox": "0 0 16.67 16.67",
+      "d": "M6.77 0.99A5.9 5.9 0 1 1 6.77 12.79A5.9 5.9 0 1 1 6.77 0.99ZM10.97 11.03L15.8 15.8",
+      "source": "drawn",
+      "stroke": 1.75
+    },
+    "font-microphone": {
+      "viewBox": "0 0 12.67 18.33",
+      "d": "M3.89 3.2a2.45 2.45 0 0 1 4.9 0v6a2.45 2.45 0 0 1 -4.9 0ZM0.75 7.1v1.2a5.59 5.59 0 0 0 11.17 0v-1.2M6.34 13.88V17.58M2.34 17.58h8",
+      "source": "drawn",
+      "stroke": 1.5
     },
     "format-cross": {
       "viewBox": "0 0 17 16.67",
@@ -12093,6 +12218,575 @@
                     }
                   }
                 ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "font-picker": {
+      "source": "fontSheet",
+      "open": [
+        {
+          "what": "The fonts that the user or the application added, and the fonts below the first screen"
+        }
+      ],
+      "root": {
+        "name": "panel",
+        "source": "measured",
+        "style": {
+          "borderTopLeftRadius": 52.5,
+          "borderTopRightRadius": 52.5,
+          "borderBottomLeftRadius": 0,
+          "borderBottomRightRadius": 0,
+          "cornerTopLeftShape": 1.57,
+          "cornerTopRightShape": 1.57,
+          "cornerBottomRightShape": 1,
+          "cornerBottomLeftShape": 1,
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "height": 802,
+          "overflow": "hidden",
+          "background": "$fontSheet"
+        },
+        "parts": [
+          {
+            "name": "header",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "height": 71,
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "title",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                  "whiteSpace": "nowrap",
+                  "fontWeight": 600,
+                  "position": "absolute",
+                  "left": 60,
+                  "right": 60,
+                  "top": 27.5,
+                  "justifyContent": "center",
+                  "color": "$sheetInk"
+                },
+                "text": "Choose Font"
+              },
+              {
+                "name": "close",
+                "style": {
+                  "position": "absolute",
+                  "right": 16,
+                  "top": 16,
+                  "width": 44,
+                  "height": 44,
+                  "borderRadius": 22,
+                  "background": "$fontClose",
+                  "boxShadow": "inset 0px 0px 0px 0.33px $fontRim0, inset 0px 0px 0px 0.67px $fontRim1, inset 0px 0px 0px 1px $fontRim2, 0px 8px 32px 0px #00000014"
+                },
+                "parts": [
+                  {
+                    "name": "sheet-cross",
+                    "glyph": "sheet-cross",
+                    "style": {
+                      "position": "absolute",
+                      "left": 13,
+                      "top": 13.67,
+                      "width": 17.33,
+                      "height": 17.33,
+                      "color": "$fontCross"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "search",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "height": 44,
+              "marginX": 16,
+              "shrink": 0,
+              "alignItems": "center",
+              "borderRadius": 22,
+              "color": "$fontMark",
+              "background": "$fontField",
+              "boxShadow": "inset 0px 0px 0px 0.33px $fontFieldRim0, inset 0px 0px 0px 0.67px $fontFieldRim1, inset 0px 0px 0px 1px $fontFieldRim2, 0px 8px 32px 0px #00000010"
+            },
+            "parts": [
+              {
+                "name": "font-magnifier",
+                "glyph": "font-magnifier",
+                "style": {
+                  "position": "absolute",
+                  "left": 14,
+                  "top": 13.33,
+                  "width": 16.67,
+                  "height": 16.67
+                }
+              },
+              {
+                "name": "prompt",
+                "text": "Search",
+                "style": {
+                  "letterSpacing": 0.2,
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                  "whiteSpace": "nowrap",
+                  "marginStart": 39.6,
+                  "marginTop": 1,
+                  "color": "$fontPrompt"
+                }
+              },
+              {
+                "name": "font-microphone",
+                "glyph": "font-microphone",
+                "style": {
+                  "position": "absolute",
+                  "left": 339,
+                  "top": 12.67,
+                  "width": 12.67,
+                  "height": 18.33
+                }
+              }
+            ]
+          },
+          {
+            "name": "letter",
+            "text": "A",
+            "source": "measured",
+            "style": {
+              "letterSpacing": 0,
+              "fontSize": 17,
+              "lineHeight": 22,
+              "whiteSpace": "nowrap",
+              "fontWeight": 600,
+              "color": "$fontLetter",
+              "marginStart": 36,
+              "marginTop": 43.4,
+              "marginBottom": 4.93,
+              "shrink": 0
+            }
+          },
+          {
+            "name": "fonts",
+            "source": "measured",
+            "style": {
+              "direction": "column",
+              "marginX": 20,
+              "shrink": 0,
+              "borderTopLeftRadius": 27.5,
+              "borderTopRightRadius": 27.5,
+              "borderBottomLeftRadius": 27.5,
+              "borderBottomRightRadius": 27.5,
+              "cornerTopLeftShape": 1.1,
+              "cornerTopRightShape": 1.1,
+              "cornerBottomRightShape": 1.1,
+              "cornerBottomLeftShape": 1.1,
+              "background": "$fontGroup"
+            },
+            "parts": [
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Academy Engraved LET",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"Academy Engraved LET\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 52,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Al Nile",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "system-ui",
+                  "paddingTop": 4.2,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "American Typewriter",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"American Typewriter\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Apple Color Emoji",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "system-ui",
+                  "paddingTop": 4,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Apple SD Gothic Neo",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"Apple SD Gothic Neo\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Apple Symbols",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"Apple Symbols\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Arial",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"Arial\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Arial Hebrew",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "system-ui",
+                  "paddingTop": 4,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Arial Rounded MT Bold",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"Arial Rounded MT Bold\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Avenir",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"Avenir\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Avenir Next",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"Avenir Next\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              },
+              {
+                "name": "font",
+                "source": "measured",
+                "text": "Avenir Next Condensed",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": "normal",
+                  "whiteSpace": "nowrap",
+                  "fontFamily": "\"Avenir Next Condensed\", system-ui",
+                  "paddingTop": 1.6,
+                  "height": 53,
+                  "shrink": 0,
+                  "marginX": 16,
+                  "alignItems": "center",
+                  "color": "$sheetInk",
+                  "borderTop": 1,
+                  "borderColor": "$fontLine"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "dictionary-panel": {
+      "source": "dictionarySheet",
+      "open": [
+        {
+          "what": "What the dictionaries of the device say about the word: the simulated iPhone has none, and no API gives their text"
+        }
+      ],
+      "root": {
+        "name": "panel",
+        "source": "measured",
+        "style": {
+          "borderTopLeftRadius": 52.5,
+          "borderTopRightRadius": 52.5,
+          "borderBottomLeftRadius": 77.5,
+          "borderBottomRightRadius": 77.5,
+          "cornerTopLeftShape": 1.57,
+          "cornerTopRightShape": 1.57,
+          "cornerBottomRightShape": 1.38,
+          "cornerBottomLeftShape": 1.38,
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "height": 812,
+          "overflow": "hidden",
+          "background": "$systemBackground"
+        },
+        "parts": [
+          {
+            "name": "header",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "height": 71,
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "title",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                  "whiteSpace": "nowrap",
+                  "fontWeight": 600,
+                  "position": "absolute",
+                  "left": 60,
+                  "right": 60,
+                  "top": 27.5,
+                  "justifyContent": "center",
+                  "color": "$sheetInk"
+                },
+                "slot": "title"
+              },
+              {
+                "name": "close",
+                "style": {
+                  "position": "absolute",
+                  "right": 16,
+                  "top": 16,
+                  "width": 44,
+                  "height": 44,
+                  "borderRadius": 22,
+                  "background": "$dictionaryClose",
+                  "boxShadow": "inset 0px 0px 0px 0.33px $dictionaryRim0, inset 0px 0px 0px 0.67px $dictionaryRim1, inset 0px 0px 0px 1px $dictionaryRim2, 0px 8px 32px 0px #00000014"
+                },
+                "parts": [
+                  {
+                    "name": "sheet-cross",
+                    "glyph": "sheet-cross",
+                    "style": {
+                      "position": "absolute",
+                      "left": 13,
+                      "top": 13.67,
+                      "width": 17.33,
+                      "height": 17.33,
+                      "color": "$dictionaryCross"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "nothing",
+            "text": "No Content Found",
+            "source": "measured",
+            "style": {
+              "letterSpacing": 0,
+              "fontSize": 17,
+              "lineHeight": 22,
+              "whiteSpace": "nowrap",
+              "fontWeight": 600,
+              "color": "$sheetInk",
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 347.3,
+              "justifyContent": "center"
+            }
+          },
+          {
+            "name": "search",
+            "text": "Search Web",
+            "source": "measured",
+            "style": {
+              "letterSpacing": 0,
+              "fontSize": 17,
+              "lineHeight": 22,
+              "whiteSpace": "nowrap",
+              "color": "$tint",
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 389,
+              "justifyContent": "center"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tintInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "manage",
+            "text": "Manage Dictionaries",
+            "source": "measured",
+            "style": {
+              "letterSpacing": 0,
+              "fontSize": 17,
+              "lineHeight": 22,
+              "whiteSpace": "nowrap",
+              "color": "$tint",
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 437,
+              "justifyContent": "center"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tintInactive"
+                }
               }
             ]
           }

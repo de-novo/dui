@@ -2672,6 +2672,435 @@
      }
     }
    }
+  },
+  "font-picker": {
+   "source": "UIFontPickerViewController",
+   "states": [],
+   "kind": "font-picker",
+   "texts": {
+    "fixed": [
+     "Choose Font",
+     "Search",
+     "A"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 802
+    }
+   },
+   "points": {
+    "close": {
+     "x": 348,
+     "y": 38
+    },
+    "rim.0": {
+     "x": 342.1666666666667,
+     "y": 38
+    },
+    "rim.1": {
+     "x": 342.5,
+     "y": 38
+    },
+    "rim.2": {
+     "x": 342.8333333333333,
+     "y": 38
+    },
+    "sheet": {
+     "x": 10,
+     "y": 240
+    },
+    "field": {
+     "x": 200,
+     "y": 93
+    },
+    "field.0": {
+     "x": 16.166666666666668,
+     "y": 93
+    },
+    "field.1": {
+     "x": 16.5,
+     "y": 93
+    },
+    "field.2": {
+     "x": 16.833333333333332,
+     "y": 93
+    },
+    "group": {
+     "x": 30,
+     "y": 230
+    },
+    "line": {
+     "x": 200,
+     "y": 237.83
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#bbbdba",
+     "measured": {
+      "close": "#fbfbff",
+      "rim.0": "#ffffff",
+      "rim.1": "#ffffff",
+      "rim.2": "#fcfcff",
+      "sheet": "#f2f2f7",
+      "field": "#fbfbff",
+      "field.0": "#ffffff",
+      "field.1": "#ffffff",
+      "field.2": "#fcfcff",
+      "group": "#ffffff",
+      "line": "#e8e8e8",
+      "cross": {
+       "x": 355,
+       "y": 29.6667,
+       "width": 17.3333,
+       "height": 17.3333,
+       "area": 90.2561,
+       "leftY": 38.5346,
+       "rightY": 38.3285,
+       "topX": 363.5918,
+       "bottomX": 363.5524,
+       "color": "#19191d"
+      },
+      "magnifier": {
+       "x": 30,
+       "y": 84.3333,
+       "width": 16.6667,
+       "height": 16.6667,
+       "area": 79.0693,
+       "leftY": 91.2205,
+       "rightY": 99.737,
+       "topX": 36.7736,
+       "bottomX": 45.1641,
+       "color": "#000000"
+      },
+      "microphone": {
+       "x": 355,
+       "y": 83.6667,
+       "width": 12.6667,
+       "height": 18.3333,
+       "area": 90.4841,
+       "leftY": 92.382,
+       "rightY": 92.3394,
+       "topX": 361.3047,
+       "bottomX": 361.2962,
+       "color": "#000000"
+      },
+      "words.title": {
+       "x": 151.6667,
+       "y": 31.6667,
+       "width": 98.6667,
+       "height": 13,
+       "area": 439.2632,
+       "leftY": 38.3422,
+       "rightY": 39.7871,
+       "topX": 165.0466,
+       "bottomX": 186.3243,
+       "color": "#000000"
+      },
+      "words.search": {
+       "x": 56.6667,
+       "y": 86.6667,
+       "width": 53,
+       "height": 13,
+       "area": 232.9143,
+       "leftY": 95.2644,
+       "rightY": 96.2592,
+       "topX": 102.6176,
+       "bottomX": 71.7524,
+       "color": "#717173"
+      },
+      "words.letter": {
+       "x": 36.6667,
+       "y": 163,
+       "width": 11,
+       "height": 12,
+       "area": 54.3333,
+       "leftY": 174.5855,
+       "rightY": 174.8333,
+       "topX": 42.045,
+       "bottomX": 42.0437,
+       "color": "#85858b"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000300",
+     "measured": {
+      "close": "#252527",
+      "rim.0": "#45454a",
+      "rim.1": "#3c3c42",
+      "rim.2": "#343437",
+      "sheet": "#1c1c1e",
+      "field": "#252527",
+      "field.0": "#46464a",
+      "field.1": "#3c3c42",
+      "field.2": "#343437",
+      "group": "#2c2c2e",
+      "line": "#404043",
+      "cross": {
+       "x": 355,
+       "y": 29.6667,
+       "width": 17.3333,
+       "height": 17.3333,
+       "area": 90.2147,
+       "leftY": 38.5178,
+       "rightY": 38.3245,
+       "topX": 363.5888,
+       "bottomX": 363.5369,
+       "color": "#f4f4f6"
+      },
+      "magnifier": {
+       "x": 30,
+       "y": 84.3333,
+       "width": 16.6667,
+       "height": 16.6667,
+       "area": 79.0789,
+       "leftY": 91.2214,
+       "rightY": 99.7342,
+       "topX": 36.7725,
+       "bottomX": 45.1644,
+       "color": "#f4f4f4"
+      },
+      "microphone": {
+       "x": 355,
+       "y": 83.6667,
+       "width": 12.6667,
+       "height": 18.3333,
+       "area": 90.2185,
+       "leftY": 92.3835,
+       "rightY": 92.3394,
+       "topX": 361.3035,
+       "bottomX": 361.2966,
+       "color": "#f4f4f4"
+      },
+      "words.title": {
+       "x": 151.6667,
+       "y": 31.6667,
+       "width": 98.6667,
+       "height": 13,
+       "area": 439.2555,
+       "leftY": 38.3418,
+       "rightY": 39.7871,
+       "topX": 165.0464,
+       "bottomX": 186.3423,
+       "color": "#ffffff"
+      },
+      "words.search": {
+       "x": 56.6667,
+       "y": 86.6667,
+       "width": 53,
+       "height": 13,
+       "area": 232.7201,
+       "leftY": 95.2653,
+       "rightY": 96.254,
+       "topX": 102.6196,
+       "bottomX": 71.7691,
+       "color": "#a8a8a9"
+      },
+      "words.letter": {
+       "x": 36.6667,
+       "y": 163,
+       "width": 11,
+       "height": 12,
+       "area": 54.317,
+       "leftY": 174.5849,
+       "rightY": 174.8333,
+       "topX": 42.0459,
+       "bottomX": 42.0467,
+       "color": "#98989f"
+      }
+     }
+    }
+   }
+  },
+  "dictionary-panel": {
+   "source": "UIReferenceLibraryViewController",
+   "states": [],
+   "kind": "dictionary-panel",
+   "slots": {
+    "title": [
+     "apple"
+    ]
+   },
+   "texts": {
+    "fixed": [
+     "No Content Found",
+     "Search Web",
+     "Manage Dictionaries"
+    ]
+   },
+   "geometry": {
+    "frame": {
+     "width": 402,
+     "height": 812
+    }
+   },
+   "points": {
+    "close": {
+     "x": 348,
+     "y": 38
+    },
+    "rim.0": {
+     "x": 342.1666666666667,
+     "y": 38
+    },
+    "rim.1": {
+     "x": 342.5,
+     "y": 38
+    },
+    "rim.2": {
+     "x": 342.8333333333333,
+     "y": 38
+    },
+    "sheet": {
+     "x": 40,
+     "y": 300
+    }
+   },
+   "scenes": {
+    "light": {
+     "window": "#cccccc",
+     "measured": {
+      "close": "#fdfdfd",
+      "rim.0": "#ffffff",
+      "rim.1": "#ffffff",
+      "rim.2": "#fefefe",
+      "sheet": "#ffffff",
+      "cross": {
+       "x": 355,
+       "y": 29.6667,
+       "width": 17.3333,
+       "height": 17.3333,
+       "area": 90.2037,
+       "leftY": 38.5246,
+       "rightY": 38.2925,
+       "topX": 363.5921,
+       "bottomX": 363.5453,
+       "color": "#191919"
+      },
+      "words.title": {
+       "x": 179.6667,
+       "y": 31.6667,
+       "width": 43,
+       "height": 15.6667,
+       "area": 227.0497,
+       "leftY": 41.7809,
+       "rightY": 39.5706,
+       "topX": 211.3795,
+       "bottomX": 195.7895,
+       "color": "#000000"
+      },
+      "words.none": {
+       "x": 130.3333,
+       "y": 351.6667,
+       "width": 142,
+       "height": 13,
+       "area": 634.0283,
+       "leftY": 358.3447,
+       "rightY": 358.0402,
+       "topX": 271.1332,
+       "bottomX": 192.023,
+       "color": "#000000"
+      },
+      "words.search": {
+       "x": 156,
+       "y": 393.3333,
+       "width": 90.3333,
+       "height": 13,
+       "area": 332.7599,
+       "leftY": 402.4834,
+       "rightY": 401.5165,
+       "topX": 219.6511,
+       "bottomX": 185.0971,
+       "color": "#0088ff"
+      },
+      "words.manage": {
+       "x": 124.3333,
+       "y": 441.3333,
+       "width": 153.6667,
+       "height": 16,
+       "area": 571.8431,
+       "leftY": 448.0107,
+       "rightY": 450.9672,
+       "topX": 227.6675,
+       "bottomX": 170.0159,
+       "color": "#0088ff"
+      }
+     }
+    },
+    "dark": {
+     "window": "#000000",
+     "measured": {
+      "close": "#1a1a1c",
+      "rim.0": "#38383d",
+      "rim.1": "#313133",
+      "rim.2": "#28282b",
+      "sheet": "#1c1c1e",
+      "cross": {
+       "x": 355,
+       "y": 29.6667,
+       "width": 17.3333,
+       "height": 17.3333,
+       "area": 90.2437,
+       "leftY": 38.5326,
+       "rightY": 38.3275,
+       "topX": 363.57,
+       "bottomX": 363.5408,
+       "color": "#f3f3f5"
+      },
+      "words.title": {
+       "x": 179.6667,
+       "y": 31.6667,
+       "width": 43,
+       "height": 15.6667,
+       "area": 227.0636,
+       "leftY": 41.7814,
+       "rightY": 39.5706,
+       "topX": 211.3797,
+       "bottomX": 195.7897,
+       "color": "#ffffff"
+      },
+      "words.none": {
+       "x": 130.3333,
+       "y": 351.6667,
+       "width": 142,
+       "height": 13,
+       "area": 634.0181,
+       "leftY": 358.3448,
+       "rightY": 358.0394,
+       "topX": 271.1338,
+       "bottomX": 192.0202,
+       "color": "#ffffff"
+      },
+      "words.search": {
+       "x": 156,
+       "y": 393.3333,
+       "width": 90.3333,
+       "height": 13,
+       "area": 332.804,
+       "leftY": 402.4836,
+       "rightY": 401.5168,
+       "topX": 219.6517,
+       "bottomX": 185.0986,
+       "color": "#0091ff"
+      },
+      "words.manage": {
+       "x": 124.3333,
+       "y": 441.3333,
+       "width": 153.6667,
+       "height": 16,
+       "area": 571.9111,
+       "leftY": 448.0121,
+       "rightY": 450.9672,
+       "topX": 227.6673,
+       "bottomX": 170.0157,
+       "color": "#0091ff"
+      }
+     }
+    }
+   }
   }
  }
 }

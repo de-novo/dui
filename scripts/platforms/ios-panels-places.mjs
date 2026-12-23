@@ -17,7 +17,7 @@ const circle = (name, [x, y], radius) => Object.fromEntries(Array.from({ length:
   return [`${name}.${at}`, [x + radius * Math.sin(angle), y - radius * Math.cos(angle)]];
 }));
 /// The light inside the edge of a sheet of glass: the three pixels of its first point.
-const rim = (y) => Object.fromEntries([0, 1, 2].map((at) => [`rim.${at}`, [(at + 0.5) / 3, y]]));
+const rim = (y, x = 0, name = "rim") => Object.fromEntries([0, 1, 2].map((at) => [`${name}.${at}`, [x + (at + 0.5) / 3, y]]));
 const WELL = [346.632, 87.242];
 
 /// The rows of a sheet that an application puts together, each of components in their sizes.
@@ -26,6 +26,8 @@ const rows = (...all) => all.map((row) => ({ kind: "text-format-row", slots: { c
 /// The sheet of a panel that takes the whole screen but its top.
 const SHEET = { x: 0, y: 72, width: 402, height: 802 };
 const COLORS = { kind: "color-picker", frame: SHEET, window: [200, -4], words: { title: [170, 16, 70, 24] } };
+/// The button that closes a sheet, a circle of glass.
+const CLOSE = { points: { close: [348, 38], ...rim(38, 342) }, marks: { cross: [350, 28, 24, 22] } };
 /// The colors in the grid of the color panel.
 export const CELLS = { columns: 12, rows: 10 };
 const cells = Object.fromEntries(Array.from({ length: CELLS.columns * CELLS.rows }, (_, at) => {
@@ -96,5 +98,24 @@ export const PANELS = {
       spacing: [30, 130, 10, 28], spacingLines: [41, 130, 20, 28], up: [194, 130, 14, 14], down: [194, 144, 14, 12],
       dot: around(337.3, ROWS[2]),
     },
+  },
+  "font-picker": {
+    kind: "font-picker",
+    frame: SHEET,
+    window: [200, -4],
+    texts: { fixed: ["Choose Font", "Search", "A"] },
+    points: { ...CLOSE.points, sheet: [10, 240], field: [200, 93], ...rim(93, 16, "field"), group: [30, 230], line: [200, 237.83] },
+    marks: { ...CLOSE.marks, magnifier: [26, 82, 24, 24], microphone: [350, 80, 24, 28] },
+    words: { title: [140, 26, 120, 26], search: [52, 82, 70, 24], letter: [30, 160, 24, 18] },
+  },
+  "dictionary-panel": {
+    kind: "dictionary-panel",
+    frame: { x: 0, y: 62, width: 402, height: 812 },
+    window: [200, -4],
+    slots: { title: ["apple"] },
+    texts: { fixed: ["No Content Found", "Search Web", "Manage Dictionaries"] },
+    points: { ...CLOSE.points, sheet: [40, 300] },
+    marks: CLOSE.marks,
+    words: { title: [170, 25, 64, 30], none: [100, 345, 200, 26], search: [140, 388, 130, 26], manage: [105, 434, 200, 28] },
   },
 };

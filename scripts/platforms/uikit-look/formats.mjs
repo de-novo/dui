@@ -6,7 +6,7 @@ import { round } from "../look-facts.mjs";
 import { cross } from "../shapes.mjs";
 import { COMPONENTS, GAP, HEAD, HIGH, ID, SIDE, SHRUNK, SPACING, small } from "./format-cells.mjs";
 import { pair, placed } from "./shared.mjs";
-import { sheetCorners } from "./sheets.mjs";
+import { rim, sheetCorners } from "./sheets.mjs";
 
 const UNITS = { mini: 1, small: 2, regular: 3, large: 4, "extra-large": 5 };
 const HOLDER = { shrink: 1, flexBasis: 0, minWidth: 0, height: HIGH };
@@ -15,8 +15,6 @@ const OWN = [[["font-attributes", "extra-large"], ["text-color", "mini"]], [["fo
 
 /// The corners of a sheet that floats over the bottom of the screen, below as round as the screen.
 const CORNERS = sheetCorners({ radius: 48.5, bend: 1.52 }, { radius: 68.5, bend: 1.52 });
-/// The light inside the edge of a sheet of glass, which fades out within a point.
-const rim = (facts, token, id) => [0, 1, 2].map((at) => `inset 0px 0px 0px ${round((at + 1) / 3)}px ${facts.color(`${token}${at}`, id, `rim.${at}`)}`).join(", ");
 const END = round(HIGH / 2);
 /// The buttons with the round ends of their capsule.
 const rounded = (cells) => cells.map((one, at) => ({

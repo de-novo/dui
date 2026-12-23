@@ -6,7 +6,7 @@ import { round } from "../look-facts.mjs";
 import { cross, plus } from "../shapes.mjs";
 import { CELLS } from "../ios-panels-places.mjs";
 import { placed } from "./shared.mjs";
-import { bent, WIDE } from "./sheets.mjs";
+import { bent, wide } from "./sheets.mjs";
 
 const ID = "color-picker";
 const OPAQUE = "has:opaque";
@@ -153,7 +153,7 @@ export function colorSheet(facts) {
     root: {
       name: "panel",
       source: "measured",
-      style: { ...WIDE, background: facts.color("pickedSheet", ID, "sheet") },
+      style: { ...wide(802), background: facts.color("pickedSheet", ID, "sheet") },
       parts: [header(facts), ways(facts), grid(facts), opacity(facts), { name: "line", source: "measured", style: { height: 0.33, marginX: 16, marginTop: 18, shrink: 0, background: facts.color("pickedLine", ID, "line") } }, kept(facts)],
     },
   };
