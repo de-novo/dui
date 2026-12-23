@@ -3,7 +3,7 @@
 use super::{
     clips::with_clip,
     drawing,
-    font_families::svg_font_family,
+    font_families::svg_text,
     image_content, image_slice, image_view_box,
     images::Image,
     native_paint,
@@ -166,10 +166,7 @@ fn svg_picture(
             f32::from(area.size.width) / painter.scale,
             f32::from(area.size.height) / painter.scale,
         ),
-        (
-            color_value(values, "color"),
-            keyword(values, "fontFamily").map(svg_font_family),
-        ),
+        (color_value(values, "color"), svg_text(values)),
         opacity,
     )?;
     Some((image, snapped))

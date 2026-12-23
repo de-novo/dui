@@ -18,7 +18,7 @@ use crate::{
         image_paint::fitted_rect,
         painter::hidden,
         radii::{EllipticalRadii, elliptical_radii, inset},
-        style_values::{Rect, Values, color_value, edges, frame, keyword},
+        style_values::{Rect, Values, color_value, edges, frame},
         text_runs::line_glyphs,
     },
 };
@@ -234,8 +234,7 @@ impl Drawer<'_, '_> {
                 (f32::from(area.size.width), f32::from(area.size.height)),
                 (
                     color_value(&values, "color"),
-                    keyword(&values, "fontFamily")
-                        .map(crate::shared::font_families::svg_font_family),
+                    crate::shared::font_families::svg_text(&values),
                 ),
                 1.0,
             )?;
