@@ -352,7 +352,7 @@
                       "disabled"
                     ],
                     "style": {
-                      "background": "$onSurface/0.38"
+                      "background": "$onSurface/0.38 over $surface"
                     }
                   }
                 ]
@@ -378,8 +378,7 @@
                       "disabled"
                     ],
                     "style": {
-                      "background": "$onSurface/0.38 over $surface",
-                      "boxShadow": "none"
+                      "background": "$onSurface/0.38 over $surface"
                     }
                   }
                 ]

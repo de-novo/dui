@@ -40,6 +40,14 @@ export function daysOf({ shown, selected, others = [], end, today, first, last, 
   return Object.fromEntries(Object.entries(numbers).filter(([, number]) => number !== undefined));
 }
 
+/** The first day of the month after the one on show, and the numbers of its grid: those of the
+ * month on show under names of their own. */
+export function following({ shown, ...values }) {
+  const next = nextMonth(shown);
+  const numbers = daysOf({ ...values, shown: next });
+  return { shown: next, numbers: Object.fromEntries(Object.entries(numbers).map(([name, number]) => [`next-${name}`, number])) };
+}
+
 /** The names above the days: one letter, or as many as `letters` says for the language, or in
  * the form `weekday`, in capitals when the platform writes them so (`upper`). 1970 began on a
  * Thursday, so its fourth day is a Sunday. */

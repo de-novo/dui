@@ -34,17 +34,23 @@ private fun dateStyle(): Map<String, Any> = DatePickerDefaults.colors().run {
 }
 
 /** What the calendar writes for the dates, and what the fields do. */
-private fun written(range: Boolean, input: Boolean, empty: Boolean): List<Piece> = if (empty) listOfNotNull(words("January 2025").at("month").takeIf { !input }) else listOfNotNull(
+private fun written(range: Boolean, input: Boolean, empty: Boolean): List<Piece> =
+    chosen(range, input).takeIf { !empty }.orEmpty() + listOfNotNull(
+        words("January 2025").at("month").takeIf { !input },
+        words("February 2025").at("next-month").takeIf { range && !input },
+    )
+
+private fun chosen(range: Boolean, input: Boolean): List<Piece> = listOfNotNull(
     words("Jan 10, 2025").at("headline"),
     words("Jan 16, 2025").at("headline-end").takeIf { range },
-    words("January 2025").at("month").takeIf { !input },
     words("01/10/2025").at("text").takeIf { input },
     words("01/16/2025").at("text-end").takeIf { input && range },
 )
 
-/** January 2025 starts on a Wednesday. The places of its days count from 0. */
+/** January 2025 starts on a Wednesday, and February, which a range shows under it, on a
+ *  Saturday. The places of their days count from 0. */
 private fun days(range: Boolean, empty: Boolean): Map<String, Number> =
-    mapOf<String, Number>("days" to 31, "firstWeekday" to 3) + (if (empty) emptyMap() else mapOf("index" to 9)) + if (range && !empty) mapOf("range-end" to 15) else emptyMap()
+    mapOf<String, Number>("days" to 31, "firstWeekday" to 3) + (if (empty) emptyMap() else mapOf("index" to 9)) + (if (range && !empty) mapOf("range-end" to 15) else emptyMap()) + if (range) mapOf("next-days" to 28, "next-firstWeekday" to 6) else emptyMap()
 
 /** @param empty whether no date is chosen yet; the month on show is the same */
 private fun date(range: Boolean, input: Boolean, empty: Boolean) = Spec(

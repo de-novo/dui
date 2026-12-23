@@ -1,6 +1,7 @@
 // The ways to choose a time in the `compose` look: the dial (`TimePicker`), the two fields to
 // type into (`TimeInput`) and the two columns to scroll (`TimeScroll`). All three write the
 // hour, a colon and the minute in a row, and beside them the half of the day.
+import { caret } from "./caret.mjs";
 import { answer, described, styled } from "./entries.mjs";
 
 const HALF = "!variant:twenty-four";
@@ -174,24 +175,26 @@ export function timePicker(_, facts, tokens, base) {
   };
 }
 
-/// The fields stand on their labels: `labelTop` is where the picture has them
-/// (time-input-compose-light@2x).
-const INPUT = { labelTop: 7, border: 2 };
+/// The fields stand on their labels: `labelTop` is where the picture has them. The caret is
+/// before the hour, `top` dp under the top of the field (time-input-compose-light@2x, row 47).
+const INPUT = { labelTop: 7, border: 2, caret: { top: 15.5, height: 36.5 } };
 
 export function timeInput(_, facts, tokens, base) {
   const id = "time-input-compose";
   const read = reader(facts, tokens, base, id);
   const { height } = facts.cases[id].geometry.frame;
   const [hour, minute] = [boxAt(facts, id, "Button", 0), boxAt(facts, id, "RadioButton", 0)];
-  const typed = (name, box, words, caption) => {
-    const one = field(read, name, box, words);
-    one.when[0].style = { ...one.when[0].style, border: INPUT.border, borderColor: read.paint("timeSelectedBorder") };
+  const typed = (name, frame, words, caption) => {
+    const one = field(read, name, frame, words);
+    const { slot, ...box } = one;
+    const chosen = one.when[0];
+    chosen.style = { ...chosen.style, border: INPUT.border, borderColor: read.paint("timeSelectedBorder") };
+    const before = caret(read.paint("cursor"), INPUT.caret.height, { top: INPUT.caret.top - INPUT.border, only: chosen.if });
     const under = { name: "caption", type: "bodySmall", style: { color: "$onSurfaceVariant", marginTop: INPUT.labelTop }, text: caption };
-    return { name: `${name}-column`, style: { direction: "column" }, parts: [one, under] };
+    return { name: `${name}-column`, style: { direction: "column" }, parts: [{ ...box, parts: [before, { name: "digits", slot }] }, under] };
   };
   return {
     source: "measured",
-    open: [{ what: "The caret of the field being typed into" }],
     root: {
       name: "input",
       style: { alignItems: "start", height },

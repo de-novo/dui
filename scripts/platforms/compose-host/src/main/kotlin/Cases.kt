@@ -4,6 +4,7 @@
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -238,11 +239,13 @@ private fun textField(variant: String?, source: String) = Spec(
     width = WIDE,
     build = { states, interactions ->
         val enabled = "disabled" !in states
+        // Of the two forms of a field only this one draws its caret by the interactions alone.
+        val text = rememberTextFieldState()
         val placeholder: @Composable () -> Unit = { Label("Placeholder") }
         if (variant == "outlined") {
-            OutlinedTextField("", {}, wide, enabled = enabled, placeholder = placeholder, interactionSource = interactions)
+            OutlinedTextField(text, wide, enabled = enabled, placeholder = placeholder, interactionSource = interactions)
         } else {
-            TextField("", {}, wide, enabled = enabled, placeholder = placeholder, interactionSource = interactions)
+            TextField(text, wide, enabled = enabled, placeholder = placeholder, interactionSource = interactions)
         }
     },
 )
