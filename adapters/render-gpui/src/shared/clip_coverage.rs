@@ -23,15 +23,15 @@ pub(super) fn apply(raster: &mut Raster, areas: &[Area], offset: Point<Pixels>) 
         f64::from(f32::from(offset.y)),
     );
     let areas: Vec<Area> = areas.iter().map(|area| moved(area, shift)).collect();
-    let scale = f64::from(raster.scale);
-    let (left, top, width) = (raster.left, raster.top, raster.width);
+    let side = 1.0 / f64::from(raster.scale);
+    let (left, top, width, place) = (raster.left, raster.top, raster.width, raster.place);
     for (index, pixel) in raster.pixels.iter_mut().enumerate() {
         let index = index as i32;
-        let x = f64::from(left + index % width) / scale;
-        let y = f64::from(top + index / width) / scale;
+        let x = (f64::from(left + index % width) - place.x) * side;
+        let y = (f64::from(top + index / width) - place.y) * side;
         let share: f64 = areas
             .iter()
-            .map(|area| covered(area, (x, y), 1.0 / scale))
+            .map(|area| covered(area, (x, y), side))
             .product();
         *pixel = pixel.map(|value| value * share as f32);
     }
@@ -55,7 +55,7 @@ fn moved(area: &Area, (dx, dy): (f64, f64)) -> Area {
 }
 
 /// The share of the pixel square at `(x, y)` with side `side` inside a rounded rectangle.
-pub(super) fn rounded_share(
+pub(crate) fn rounded_share(
     (rect, radii): (super::style_values::Rect, EllipticalRadii),
     (x, y): (f64, f64),
     side: f64,

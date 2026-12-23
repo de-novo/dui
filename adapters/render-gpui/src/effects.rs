@@ -517,7 +517,9 @@ pub(crate) fn background(
         let ink = raster::color_pixel(color);
         let clip = keyword(values, "backgroundClip").unwrap_or("border-box");
         let (area, radii) = shared::background_area(values, bounds, clip);
-        raster.for_each_in(area, radii, |pixel, _, _| *pixel = ink);
+        raster.for_each_in(area, radii, |pixel, _, share| {
+            raster::mix(pixel, ink, share)
+        });
     }
     let dots = crate::fill_layers::dot_pattern(values);
     let dots = dots

@@ -393,7 +393,9 @@ pub(super) fn draw_into(
     let mut layer = out.empty_like();
     draw(&mut layer, &casts, alpha);
     if let Outline::Rounded(rect, radii) = outline.projected(1.0, by) {
-        layer.for_each_in(rect, radii, |pixel, _, _| *pixel = [0.0; 4]);
+        layer.for_each_in(rect, radii, |pixel, _, share| {
+            raster::mix(pixel, [0.0; 4], share)
+        });
     }
     for (pixel, shadow) in out.pixels.iter_mut().zip(layer.pixels) {
         raster::over(pixel, shadow);

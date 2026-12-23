@@ -244,10 +244,11 @@ impl SharedPainter<'_> {
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
         // therefore honors the fragment baseline without any re-alignment.
         let ascent = line.ascent;
-        let baseline = super::glyph_baseline::on_device_row(
-            (node.y + fragment.baseline) as f32,
-            window.scale_factor(),
-        );
+        let mut baseline = (node.y + fragment.baseline) as f32;
+        if !crate::transform::active() {
+            // Under a transform the row is that of the baseline on the screen.
+            baseline = super::on_device_row(baseline, window.scale_factor());
+        }
         let origin: Point<Pixels> = point(
             px((node.x + fragment.x) as f32),
             px(baseline - f32::from(ascent)),

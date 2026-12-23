@@ -3125,6 +3125,71 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       [span({}, "Fit")],
     ),
   ]);
+  // Chrome moves glyphs to whole device rows and antialiases the edges of a box that a
+  // transform moves by part of a pixel, alone and inside a faded group.
+  const moved = (style: Style, ...children: SceneNode[]) =>
+    div(
+      {
+        width: "110.4px",
+        height: "50.3px",
+        background: "#ffcc88",
+        borderTopLeftRadius: "12px",
+        transform: [{ translate: { x: px(10.5), y: px(5.5) } }],
+        ...style,
+      },
+      children,
+    );
+  const label = () => span({}, "Rasters agree");
+  picture("transform", "moved-by-half-a-pixel", [moved({}, label())]);
+  picture("transform", "moved-by-half-a-pixel-clipped", [
+    moved({ width: "70.4px", overflowX: "hidden", overflowY: "hidden" }, label()),
+  ]);
+  picture("opacity", "moved-by-half-a-pixel", [
+    moved(
+      { opacity: 0.5, borderWidth: "3px", borderStyle: "solid", borderColor: "#0044aa" },
+      label(),
+    ),
+  ]);
+  picture("opacity", "holds-a-scaled-box", [
+    div({ opacity: 0.5, width: "200px", height: "110px", background: "#eeeeee" }, [
+      moved({ transform: [{ scale: { x: 1.3, y: 1.3 } }] }, label()),
+    ]),
+  ]);
+  picture("position", "between-two-pixels", [
+    div(
+      {
+        position: "absolute",
+        left: "10.5px",
+        top: "5.5px",
+        width: "80px",
+        height: "40px",
+        background: "#ffcc88",
+      },
+      [label()],
+    ),
+  ]);
+  // Light glyphs are drawn stronger than their coverage, dark ones a little weaker.
+  picture("transform", "scaled-light-and-dark-text", [
+    div(
+      {
+        width: "200px",
+        height: "40px",
+        background: "#000000",
+        color: "#ffffff",
+        transform: [{ scale: { x: 0.7, y: 0.7 } }],
+      },
+      [label()],
+    ),
+    div(
+      {
+        width: "200px",
+        height: "40px",
+        color: "#000000",
+        transform: [{ scale: { x: 0.7, y: 0.7 } }],
+      },
+      [label()],
+    ),
+  ]);
   pictures(
     "transformOriginZ",
     ["0px", "40px", "-40px"],

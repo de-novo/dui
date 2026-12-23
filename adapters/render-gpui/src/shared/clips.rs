@@ -5,7 +5,7 @@ use super::{
     style_values::{Rect, Values, edges, frame, keyword, length_px_value},
 };
 use dui_layout::BoxNode;
-use gpui::{Bounds, ContentMask, Edges, Pixels, Window, px};
+use gpui::{Bounds, ContentMask, Edges, Pixels, Window, point, px};
 
 /// The clip edge of a box with `clip` overflow.
 fn clip_edge(node: &BoxNode, values: &Values) -> (Rect, EllipticalRadii) {
@@ -95,19 +95,14 @@ pub(super) fn overflow_clip(
     ))
 }
 
-/// The device columns `[start, end)` of one device row that `with_clip` shows for `area`
-/// rounded by `radii`. CPU painters use it to cut the same pixels.
-pub(crate) fn clip_row(area: Rect, radii: EllipticalRadii, row: i32, scale: f32) -> (i32, i32) {
-    let snap = |p: Pixels| (f32::from(p) * scale).round() as i32;
-    let y = px((row as f32 + 0.5) / scale);
-    if y < area.top() || y >= area.bottom() {
-        return (0, 0);
-    }
-    let top = f32::from(y - area.top());
-    let bottom = f32::from(area.bottom() - y);
-    let left = corner_inset(radii.top_left, top).max(corner_inset(radii.bottom_left, bottom));
-    let right = corner_inset(radii.top_right, top).max(corner_inset(radii.bottom_right, bottom));
-    (snap(area.left() + px(left)), snap(area.right() - px(right)))
+/// `area` with its edges on the nearest device pixels, as Chrome clips; GPUI's own mask keeps
+/// every pixel it touches.
+fn on_pixels(area: Rect, scale: f32) -> Rect {
+    let edge = |at: Pixels| px((f32::from(at) * scale + 0.5).floor() / scale);
+    Bounds::from_corners(
+        point(edge(area.left()), edge(area.top())),
+        point(edge(area.right()), edge(area.bottom())),
+    )
 }
 
 // ContentMask is rectangular. Intersect first, then coalesce identical rows of
@@ -119,6 +114,7 @@ pub(crate) fn with_clip(
     radii: EllipticalRadii,
     mut paint: impl FnMut(&mut Window),
 ) {
+    let area = on_pixels(area, window.scale_factor());
     if crate::transform::clip(window, warp_contour(area, radii), &mut paint) {
         return;
     }

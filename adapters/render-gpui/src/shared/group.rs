@@ -28,6 +28,7 @@ use crate::{
     RValue,
     paint_order::{Chain, Painted, Step},
     raster::{self, Raster},
+    transform::Upright,
 };
 use dui_layout::BoxNode;
 use gpui::{App, Pixels, Point, SharedString, Window, point, px};
@@ -279,48 +280,45 @@ impl Drawer<'_, '_> {
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
-        if let Some(transform) = &of.node.transform {
-            return self.moved(out, of, transform, base, glyphs);
-        }
+        let Some(transform) = &of.node.transform else {
+            return self.untransformed(out, of, steps, base, glyphs);
+        };
+        // A move and an equal scale place the pixels of `out` anew in the coordinates of the
+        // box, whose edges are snapped there before they move (CSS Transforms 1 §6).
+        let (k, x, y) = crate::transform::similar(of.node, transform, self.painter.scale)?;
+        let outer = (out.scale, out.place);
+        let origin = (
+            x as f32 + f32::from(self.shift.x),
+            y as f32 + f32::from(self.shift.y),
+        );
+        let (x, y) = out.device(origin.0, origin.1);
+        let zoom = out.place.zoom * k;
+        out.place = raster::Place { x, y, zoom };
+        out.scale *= k as f32;
+        let drawer = Drawer {
+            painter: self.painter,
+            shift: Point::default(),
+            page: None,
+            cull: None,
+        };
+        let drawn = drawer.untransformed(out, of, steps, base, glyphs);
+        (out.scale, out.place) = outer;
+        drawn
+    }
+
+    /// [`Self::nested`] in the coordinates of the group itself.
+    fn untransformed(
+        &self,
+        out: &mut Raster,
+        of: &Painted<'_>,
+        steps: &[Step<'_>],
+        base: f32,
+        glyphs: &mut dyn Glyphs,
+    ) -> Option<()> {
         if !layered(self.painter, of.node) && self.page != Some(of.node.id.as_str()) {
             return self.steps(out, steps, base, glyphs);
         }
         self.group(out, of, steps, false, glyphs)
-    }
-
-    /// A group whose transform moves and scales it equally: the boxes are moved, and drawn
-    /// with a painter at the scale they now have (CSS Transforms 1 §6).
-    fn moved(
-        &self,
-        out: &mut Raster,
-        of: &Painted<'_>,
-        transform: &dui_layout::transform::BoxTransform,
-        base: f32,
-        glyphs: &mut dyn Glyphs,
-    ) -> Option<()> {
-        let (k, x, y) = crate::transform::similar(of.node, transform, self.painter.scale)?;
-        let mut moved = of.node.clone();
-        moved.transform = None;
-        super::projection::project(&mut moved, point(px(x as f32), px(y as f32)), k);
-        let painter = SharedPainter::new(
-            self.painter.context,
-            self.painter.env,
-            self.painter.coverage,
-            self.painter.scale * k as f32,
-        );
-        let of = Painted {
-            node: &moved,
-            opacity: of.opacity,
-        };
-        let steps = crate::paint_order::order_inside(&painter, of);
-        super::paint_tree::collect_raised(&steps, &mut painter.raised.borrow_mut());
-        let drawer = Drawer {
-            painter: &painter,
-            shift: self.shift,
-            page: None,
-            cull: None,
-        };
-        drawer.nested(out, &of, &steps, base, glyphs)
     }
 
     /// Draws the steps of `of` as a group: its content, then its filter, reflection, mask
@@ -379,6 +377,45 @@ impl Drawer<'_, '_> {
         blend_into(out, &filtered, own_opacity, mode);
         Some(())
     }
+}
+
+/// The raster a group is drawn on: the area it covers, moved by `-offset`, its pixels, and
+/// the rectangle around the group that cuts it.
+struct Sheet {
+    area: Rect,
+    offset: Point<Pixels>,
+    scale: f32,
+    place: raster::Place,
+    cut: Option<Rect>,
+}
+
+/// Where the pixels of a group's raster lie in its coordinates, which start at `offset`, and
+/// where the raster is painted: on the pixels of the screen when the transform around the
+/// group moves it by `(x, y)` and scales it by `k`.
+fn screen_place(
+    upright: Option<Upright>,
+    offset: Point<Pixels>,
+    device: f32,
+) -> (raster::Place, Point<Pixels>) {
+    let Some(Upright { k, x, y, .. }) = upright else {
+        return (raster::Place::default(), offset);
+    };
+    let device = f64::from(device);
+    let origin = |at: Pixels, moved: f64| (moved + k * f64::from(f32::from(at))) * device;
+    let (x, y) = (origin(offset.x, x), origin(offset.y, y));
+    // Noise in a whole position must not turn into a pixel's edge.
+    let whole = |at: f64| (at + 1.0 / 1024.0).floor();
+    (
+        raster::Place {
+            x: x - whole(x),
+            y: y - whole(y),
+            zoom: k,
+        },
+        point(
+            px((whole(x) / device) as f32),
+            px((whole(y) / device) as f32),
+        ),
+    )
 }
 
 impl SharedPainter<'_> {
@@ -443,7 +480,13 @@ impl SharedPainter<'_> {
             return true;
         }
         let device = window.scale_factor();
-        let texels = device * projected_layer::raster_scale(node);
+        // Under a move and an equal scale the group is drawn on the pixels of the screen.
+        let upright = crate::transform::upright(area).filter(|upright| upright.stretch == 1.0);
+        let texels = device
+            * match upright {
+                Some(upright) => upright.k as f32,
+                None => projected_layer::raster_scale(node),
+            };
         let Some(scale) = raster::fitting_scale(area, texels) else {
             raster::report(property, TOO_LARGE);
             return false;
@@ -459,42 +502,79 @@ impl SharedPainter<'_> {
         let (local, offset) = raster::local(area, scale);
         let mut description = String::new();
         describe(self, node, offset, None, &mut description);
-        let key = self.group_key(&description, scale);
+        let upright = upright.filter(|_| scale == texels);
+        let (place, at) = screen_place(upright, offset, device);
+        let cut = upright
+            .and_then(|upright| upright.clip)
+            .map(|clip| clip - offset);
+        let key = format!(
+            "{}+{:.3},{:.3}*{:.5}/{:?}",
+            self.group_key(&description, scale),
+            place.x,
+            place.y,
+            place.zoom,
+            cut
+        );
         let viewport = (f64::from(self.env.width), f64::from(self.env.height));
         let sampling = projected_layer::sampling(node, viewport);
-        let painted = raster::paint_cached_sampled(key, (offset, sampling), window, |window| {
-            let mut out = Raster::new(local, scale)?;
-            let drawer = Drawer {
-                painter: self,
-                shift: -offset,
-                page: None,
-                cull: None,
-            };
-            drawer.group(
-                &mut out,
-                of,
-                steps,
-                true,
-                &mut WindowGlyphs {
-                    window,
-                    cx,
-                    web: self.context.web,
-                },
-            )?;
-            for pixel in &mut out.pixels {
-                *pixel = pixel.map(|value| value * of.opacity);
-            }
-            if let Some(clips) = self.context.clips.get(&node.id) {
-                let areas = clip_areas(self, node, clips);
-                clip_coverage::apply(&mut out, &areas, offset);
+        let sheet = Sheet {
+            area: local,
+            offset,
+            scale,
+            place,
+            cut,
+        };
+        let build = |window: &mut Window| {
+            let mut out = self.group_sheet(&sheet, of, steps, window, cx)?;
+            if upright.is_some() {
+                (out.scale, out.place) = (device, raster::Place::default());
             }
             Some(out)
-        });
+        };
+        let painted = if upright.is_some() {
+            crate::transform::on_screen(|| raster::paint_cached_with(key, at, window, build))
+        } else {
+            raster::paint_cached_sampled(key, (at, sampling), window, build)
+        };
         if painted.is_none() {
             raster::report(property, UNDRAWN);
             return false;
         }
         true
+    }
+
+    /// The group of `of` drawn on `sheet`, with its opacity, clip shapes and the cut around it.
+    fn group_sheet(
+        &self,
+        sheet: &Sheet,
+        of: &Painted<'_>,
+        steps: &[Step<'_>],
+        window: &mut Window,
+        cx: &App,
+    ) -> Option<Raster> {
+        let mut out = Raster::placed(sheet.area, sheet.scale, sheet.place)?;
+        let drawer = Drawer {
+            painter: self,
+            shift: -sheet.offset,
+            page: None,
+            cull: None,
+        };
+        let web = self.context.web;
+        let glyphs = &mut WindowGlyphs { window, cx, web };
+        drawer.group(&mut out, of, steps, true, glyphs)?;
+        for pixel in &mut out.pixels {
+            *pixel = pixel.map(|value| value * of.opacity);
+        }
+        if let Some(clips) = self.context.clips.get(&of.node.id) {
+            let areas = clip_areas(self, of.node, clips);
+            clip_coverage::apply(&mut out, &areas, sheet.offset);
+        }
+        let Some(cut) = sheet.cut else {
+            return Some(out);
+        };
+        let mut inside = out.empty_like();
+        clip_into(&mut inside, &out, cut, Default::default());
+        Some(inside)
     }
 
     /// Blend modes and backdrop filters whose backdrop is the page: the root element's

@@ -145,18 +145,6 @@ fn device_offset(origin: Point<Pixels>, device: f32) -> Point<Pixels> {
     )
 }
 
-/// A raster over a coverage mask whose top-left device pixel is `(left, top)`.
-fn over_mask(mask: &image::GrayImage, (left, top): (i32, i32), device: f32) -> Raster {
-    Raster {
-        left,
-        top,
-        width: mask.width() as i32,
-        height: mask.height() as i32,
-        scale: device,
-        pixels: vec![[0.0; 4]; mask.len()],
-    }
-}
-
 /// Paints the background of every enclosing `background-clip: text` box through this line.
 /// `inline` are the enclosing inline elements whose scope is not open, outermost first.
 pub(crate) fn paint_backgrounds(
@@ -207,7 +195,7 @@ pub(crate) fn paint_backgrounds(
         );
         let painted = raster::paint_cached(key, offset, window, || {
             let (mask, left, top) = crate::text_shadow::coverage(line, device, cx)?;
-            let mut out = over_mask(&mask, (left, top), device);
+            let mut out = Raster::over_mask(&mask, (left, top), device);
             if out.pixels.is_empty() {
                 return Some(out);
             }
@@ -262,6 +250,7 @@ pub(crate) fn paint_unsmoothed(
             width: mask.width() as i32,
             height: mask.height() as i32,
             scale: device,
+            place: crate::raster::Place::default(),
             pixels: mask
                 .pixels()
                 .map(|pixel| {
@@ -469,6 +458,7 @@ fn join_pieces(pieces: &[Piece], ink: raster::Pixel, device: f32) -> Option<Rast
             width: 0,
             height: 0,
             scale: device,
+            place: crate::raster::Place::default(),
             pixels: Vec::new(),
         });
     }
@@ -491,6 +481,7 @@ fn join_pieces(pieces: &[Piece], ink: raster::Pixel, device: f32) -> Option<Rast
         width,
         height,
         scale: device,
+        place: crate::raster::Place::default(),
         pixels: total
             .into_iter()
             .map(|coverage| ink.map(|value| value * coverage))

@@ -85,17 +85,17 @@ pub(in crate::shared) fn coverage(
         fill: value.get("fill").and_then(Value::as_bool).unwrap_or(false),
         repeat: (repeat(value, "x"), repeat(value, "y")),
     };
-    let device = |value: f32| (value * raster.scale).round() as i32;
+    let across = |value: f32| raster.device(value, 0.0).0.round() as i32 - raster.left;
+    let down = |value: f32| raster.device(0.0, value).1.round() as i32 - raster.top;
     for piece in pieces(&layout) {
         let [region_x, region_y, region_width, region_height] = piece.region;
         let [source_x, source_y, source_width, source_height] = piece.source;
         for &(row, row_length) in &piece.rows {
             for &(column, column_length) in &piece.columns {
-                let left = device(column.max(region_x)) - raster.left;
-                let right =
-                    device((column + column_length).min(region_x + region_width)) - raster.left;
-                let top = device(row.max(region_y)) - raster.top;
-                let bottom = device((row + row_length).min(region_y + region_height)) - raster.top;
+                let left = across(column.max(region_x));
+                let right = across((column + column_length).min(region_x + region_width));
+                let top = down(row.max(region_y));
+                let bottom = down((row + row_length).min(region_y + region_height));
                 for y in top.max(0)..bottom.min(raster.height) {
                     for x in left.max(0)..right.min(raster.width) {
                         let (cx, cy) = raster.centre(x, y);

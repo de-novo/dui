@@ -4,6 +4,7 @@
 //! GPUI does not tell which file a shaped glyph comes from, so the face is found among the
 //! installed ones by its metrics and by the size of the glyphs of the line. Without a face,
 //! as in the browser, the coverage GPUI's text system gives is reshaped instead.
+use crate::glyph_tone::Tone;
 use crate::raster::{self, Raster};
 use gpui::{App, Bounds, Font, FontId, Pixels, Point, ShapedLine};
 use gpui::{Window, point, px, size};
@@ -584,7 +585,7 @@ pub(crate) fn paint_coverage(
             ),
         };
         let mut out = Raster::new(area, device)?;
-        let ink = raster::color_pixel(color);
+        let (ink, tone) = (raster::color_pixel(color), Tone::of_color(color));
         let sample = |x: i32, y: i32| {
             if (0..width).contains(&x) && (0..height).contains(&y) {
                 f32::from(mask.get_pixel(x as u32, y as u32).0[0]) / 255.0
@@ -613,7 +614,7 @@ pub(crate) fn paint_coverage(
                     }
                     sum += most;
                 }
-                let coverage = sum / (FINE * FINE) as f32;
+                let coverage = tone.at(sum / (FINE * FINE) as f32);
                 out.pixels[(row * out.width + column) as usize] = ink.map(|part| part * coverage);
             }
         }

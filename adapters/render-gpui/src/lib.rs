@@ -23,6 +23,7 @@ mod font_files;
 mod glyph_outline;
 mod glyph_paint;
 pub mod glyph_smoothing;
+mod glyph_tone;
 mod gradient;
 mod group_opacity;
 mod hyphenation;
