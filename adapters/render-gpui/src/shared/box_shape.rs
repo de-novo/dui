@@ -399,10 +399,26 @@ fn fills_as_path(area: &Area) -> bool {
     }
 }
 
+/// Whether `inner` stays within `outer`, but for what rounding adds.
+fn reaches_no_further(inner: Rect, outer: Rect) -> bool {
+    let slack = px(0.01);
+    inner.left() >= outer.left() - slack
+        && inner.top() >= outer.top() - slack
+        && inner.right() <= outer.right() + slack
+        && inner.bottom() <= outer.bottom() + slack
+}
+
 /// Fills the shape with the background color as one antialiased path. `false` when the
-/// background is not one color over the whole shape.
-fn fill_solid(area: &Area, values: &Values, opacity: f32, window: &mut Window) -> bool {
-    let whole = keyword(values, "backgroundClip").is_none_or(|clip| clip == "border-box");
+/// background is not one color over the whole shape. The background ends at the border box,
+/// so a shape that is larger than its box is not filled as a whole.
+fn fill_solid(
+    (area, node): (&Area, &BoxNode),
+    values: &Values,
+    opacity: f32,
+    window: &mut Window,
+) -> bool {
+    let whole = reaches_no_further(area.bounds(), frame(node))
+        && keyword(values, "backgroundClip").is_none_or(|clip| clip == "border-box");
     if !whole || !fills_as_path(area) || values.contains_key("fillLayers") {
         return false;
     }
@@ -466,7 +482,7 @@ impl SharedPainter<'_> {
             }
             (_, _) => {}
         }
-        if !fill_solid(&shapes.fill, values, opacity, window) {
+        if !fill_solid((&shapes.fill, node), values, opacity, window) {
             clip_path::with_all(window, std::slice::from_ref(&shapes.fill), &mut |window| {
                 paint_fill(node, values, self.env, opacity, window);
             });
@@ -496,6 +512,7 @@ impl SharedPainter<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::{Bounds, point, size};
 
     #[test]
     fn a_band_narrows_a_shape_and_widens_its_hole() {
@@ -532,6 +549,16 @@ mod tests {
         });
         assert!(!fills_as_path(&shape(&star, false)));
         assert!(fills_as_path(&shape(&star, true)));
+    }
+
+    #[test]
+    fn a_background_ends_at_the_box_of_a_larger_shape() {
+        let rect = |x: f32, y: f32, width: f32, height: f32| {
+            Bounds::new(point(px(x), px(y)), size(px(width), px(height)))
+        };
+        let outline = rect(24.0, 24.0, 80.0, 40.0);
+        assert!(reaches_no_further(rect(44.0, 24.0, 40.0, 40.0), outline));
+        assert!(!reaches_no_further(rect(35.6, 15.6, 56.8, 56.8), outline));
     }
 
     #[test]
