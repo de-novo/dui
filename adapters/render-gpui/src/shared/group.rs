@@ -43,6 +43,7 @@ mod masks;
 mod plan;
 mod refusals;
 mod shaped_box;
+mod subtree;
 use blending::{blend_into, clip_into, over_into, sub_raster, work};
 use description::{describe, key_rect};
 use filter_passes::backdrop;
@@ -73,7 +74,7 @@ pub(super) trait Glyphs {
 
 /// Glyphs shaped by the window's text system, as `paint_fragment` shapes them.
 struct WindowGlyphs<'w> {
-    window: &'w mut Window,
+    window: &'w Window,
     cx: &'w App,
     /// The model comes from web sources, which picks the font families as text does.
     web: bool,

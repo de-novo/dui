@@ -183,6 +183,14 @@ fn step_refusal(
         }
         Step::Content(of, _, _) => {
             let node = of.node;
+            if painter
+                .context
+                .nodes
+                .get(&node.id)
+                .is_some_and(crate::shared::drawing::has_drawing)
+            {
+                return Some("drawings inside an effect group are not drawn on the CPU");
+            }
             if is_control_tag(painter.tag(node)) {
                 return Some(
                     "form controls and embedded content are not drawn by the CPU group raster",

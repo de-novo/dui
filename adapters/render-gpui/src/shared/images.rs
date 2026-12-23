@@ -19,6 +19,8 @@ pub(crate) struct Images {
     decoded: BTreeMap<(String, u32), Option<Image>>,
     /// SVG files of content images, by source.
     pub(super) vectors: BTreeMap<String, Option<Rc<Vector>>>,
+    /// This model's own drawings, by node id and what they were drawn for.
+    own: BTreeMap<String, Option<Drawn>>,
     /// Those files at the last size each was drawn at.
     drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
     /// Pictures of icon sets, likewise.
@@ -27,11 +29,23 @@ pub(crate) struct Images {
     pub(super) parts: image_view_box::Parts,
 }
 
+/// A drawing of the model: shapes for any size, or straight BGRA pixels for one.
+#[derive(Clone)]
+pub(super) enum Drawn {
+    Shapes(Rc<Vector>),
+    Pixels(Rc<image::RgbaImage>),
+}
+
+fn drawn(vector: &Vector) -> impl FnOnce(u32, u32) -> Option<image::RgbaImage> {
+    move |width, height| image::RgbaImage::from_raw(width, height, vector.pixels(width, height)?)
+}
+
 impl Images {
-    /// A picture with `columns` by `rows` device pixels and its adjustments.
-    fn vector_pixels(
+    /// A picture with `columns` by `rows` device pixels and its adjustments, which `draw`
+    /// makes at a number of columns and rows.
+    fn adjusted_pixels(
         &mut self,
-        (key, vector): (String, Rc<Vector>),
+        (key, draw): (String, impl FnOnce(u32, u32) -> Option<image::RgbaImage>),
         (columns, rows): (u32, u32),
         opacity: f32,
         adjust: image_content::Adjust,
@@ -44,9 +58,7 @@ impl Images {
         }
         // A quarter turn swaps the sides after the drawing is made.
         let (width, height) = adjust.upright((columns, rows));
-        let image = vector
-            .pixels(width, height)
-            .and_then(|pixels| image::RgbaImage::from_raw(width, height, pixels))
+        let image = draw(width, height)
             .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
             .and_then(|image| crate::image_with_opacity(image, opacity));
         if let Some((_, _, Some(old))) = self.drawn.insert(key, (columns, rows, image.clone())) {
@@ -76,6 +88,12 @@ impl SharedPaintContext {
         images.drawn.clear();
         images.parts.clear();
         images.symbols.clear();
+    }
+
+    /// The bytes of an archive file by its path, for a picture inside a drawing.
+    pub(super) fn asset_bytes(&self, asset: &str, env: &RenderEnv) -> Option<Arc<[u8]>> {
+        let node = serde_json::json!({"props": {"assetSrc": {"kind": "literal", "value": asset}}});
+        self.image_bytes(&node, env, &self.images.borrow())
     }
 
     /// The bytes of a content image: preloaded, in a data URL, or in the project.
@@ -127,9 +145,10 @@ impl SharedPaintContext {
         opacity: f32,
         adjust: image_content::Adjust,
     ) -> Option<Image> {
+        let (key, vector) = vector;
         self.images
             .borrow_mut()
-            .vector_pixels(vector, size, opacity, adjust)
+            .adjusted_pixels((key, drawn(&vector)), size, opacity, adjust)
     }
 
     /// The pixels of the drawing of node `id`, which `write` gives as a picture. Ids are of
@@ -137,18 +156,23 @@ impl SharedPaintContext {
     pub(super) fn drawing_pixels(
         &self,
         id: &str,
-        write: impl FnOnce() -> Option<Vector>,
+        write: impl FnOnce() -> Option<Drawn>,
         size: (u32, u32),
         opacity: f32,
         adjust: image_content::Adjust,
     ) -> Option<Image> {
         let mut own = self.own_drawings.borrow_mut();
-        let vector = own
-            .vectors
-            .entry(id.to_owned())
-            .or_insert_with(|| write().map(Rc::new))
-            .clone()?;
-        own.vector_pixels((id.to_owned(), vector), size, opacity, adjust)
+        let picture = own.own.entry(id.to_owned()).or_insert_with(write).clone()?;
+        let key = id.to_owned();
+        match picture {
+            Drawn::Shapes(vector) => {
+                own.adjusted_pixels((key, drawn(&vector)), size, opacity, adjust)
+            }
+            Drawn::Pixels(pixels) => {
+                let draw = |_, _| Some((*pixels).clone());
+                own.adjusted_pixels((key, draw), size, opacity, adjust)
+            }
+        }
     }
 
     #[cfg(test)]
@@ -249,14 +273,14 @@ fn file_bytes(_: &Value, _: &RenderEnv) -> Option<Arc<[u8]>> {
 
 #[cfg(test)]
 mod tests {
-    use super::data_bytes;
+    use super::{Drawn, data_bytes};
     use crate::{
         RenderEnv,
         shared::{context::SharedPaintContext, image_content},
         vector_image::Vector,
     };
     use serde_json::json;
-    use std::sync::Arc;
+    use std::{rc::Rc, sync::Arc};
 
     const PNG: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=";
 
@@ -296,7 +320,8 @@ mod tests {
         let mut second = SharedPaintContext::default();
         second.use_image_store(first.image_store());
         let pixel = |card: &SharedPaintContext, color: &str| {
-            card.drawing_pixels("a", || filled(color), (1, 1), 1., image_content::FROM_IMAGE)
+            let write = || filled(color).map(|vector| Drawn::Shapes(Rc::new(vector)));
+            card.drawing_pixels("a", write, (1, 1), 1., image_content::FROM_IMAGE)
                 .and_then(|image| Some(image.as_bytes(0)?.to_vec()))
         };
         assert_eq!(pixel(&first, "#ff0000"), Some(vec![0, 0, 255, 255]));

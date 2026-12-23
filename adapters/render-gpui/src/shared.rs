@@ -36,6 +36,7 @@ mod draw_shadow;
 mod draw_sum;
 mod draw_text;
 pub(crate) mod drawing;
+mod drawing_sides;
 mod edge_cutout;
 pub(crate) mod edge_fade;
 mod elevation;

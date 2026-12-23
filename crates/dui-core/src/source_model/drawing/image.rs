@@ -1,0 +1,74 @@
+//! Pictures inside a drawing: what an image command draws and an image paint repeats.
+
+use super::Drawing;
+use serde::{Deserialize, Serialize};
+
+/// The picture an image command draws.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum DrawImageSource {
+    /// Another drawing, such as a canvas drawn onto this one.
+    Drawing { drawing: Box<Drawing> },
+    /// An image file of the archive, by its asset path.
+    Asset { asset: String },
+    /// A direct child of the element, by its id, painted as a picture of its layout box: a
+    /// view the app draws into its drawing (SwiftUI `Canvas` symbols). It is painted only
+    /// where a command draws it.
+    Element { element: String },
+}
+
+/// A picture as paint. The tile, `sourceRect` of the picture, fills the rectangle `x`, `y`,
+/// `width`, `height`, which `matrix` moves, in the space of the current transform; an
+/// absent side has the picture's own length, as in an image command.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DrawImagePaint {
+    pub image: DrawImageSource,
+    pub x: f64,
+    pub y: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<f64>,
+    #[serde(default = "super::one", skip_serializing_if = "super::is_one")]
+    pub pixels_per_unit: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_rect: Option<[f64; 4]>,
+    /// `a b c d e f`, as in SVG.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub matrix: Option<[f64; 6]>,
+    pub tile_x: DrawTile,
+    pub tile_y: DrawTile,
+    #[serde(default, skip_serializing_if = "DrawInterpolation::is_low")]
+    pub interpolation: DrawInterpolation,
+}
+
+/// How an image paint continues past its rectangle on one axis: with its edge pixels
+/// (`pad`), again (`repeat`), again in turn mirrored (`reflect`) or not at all (`decal`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DrawTile {
+    Pad,
+    Repeat,
+    Reflect,
+    Decal,
+}
+
+/// How a picture is read between its pixels: the nearest one (`none`), mixed from the
+/// nearest four (`low`), from smaller copies too when it shrinks (`medium`), or by a cubic
+/// when it grows (`high`).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DrawInterpolation {
+    None,
+    #[default]
+    Low,
+    Medium,
+    High,
+}
+
+impl DrawInterpolation {
+    pub fn is_low(&self) -> bool {
+        *self == Self::Low
+    }
+}
