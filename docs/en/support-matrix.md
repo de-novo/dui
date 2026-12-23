@@ -24,6 +24,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
 - Model properties with zero supported renderer cells anywhere: 191
+- Model properties with zero supported renderer cells anywhere: 179
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -35,6 +36,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
 | `web` | 5384/8612 |
+| `web` | 5567/8577 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -491,12 +493,12 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `strokeAlignment` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
 | `strokeWaveAmplitude` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | — |
 | `strokeWaveLength` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | — |
-| `edgeCutoutEdge` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | — |
-| `edgeCutoutCenter` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | — |
-| `edgeCutoutRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
-| `edgeCutoutMargin` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
-| `edgeCutoutFilletRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
-| `edgeCutoutOffset` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `edgeCutoutEdge` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | — |
+| `edgeCutoutCenter` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | — |
+| `edgeCutoutRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | — |
+| `edgeCutoutMargin` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | — |
+| `edgeCutoutFilletRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | — |
+| `edgeCutoutOffset` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | — |
 | `repeatedCopyOffsetX` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
 | `repeatedCopyOffsetY` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
 | `repeatedCopyScale` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |

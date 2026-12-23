@@ -655,7 +655,7 @@ export function applyResolvedStyle(
   nativeText(element, values, (value) => scalarCss(value, input), unresolved);
   lineStrut(element, values, (value) => ownLengthPx(value, input, element), unresolved);
   nativeBox(element, values, unresolved);
-  edgeCutout(element, values, unresolved);
+  edgeCutout(element, values, unresolved, (value) => ownLengthPx(value, input, element));
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
   applyMaskBorder(style, values.maskBorder, input, unresolved);

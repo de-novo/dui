@@ -40,7 +40,7 @@ import {
 import { boxPathCss } from "./box-path-css.js";
 import { elevationCss } from "./elevation-css.js";
 import { gradientCss } from "./gradient-css.js";
-import { edgeCutout } from "./edge-cutout.js";
+import { edgeCutout, edgeCutoutBox, edgeCutoutShape } from "./edge-cutout.js";
 import { nativeBox } from "./native-box.js";
 import { nativeText } from "./native-text.js";
 import { lineStrut, strutLineHeight } from "./line-strut-css.js";
@@ -65,6 +65,8 @@ const lineStrut = ${lineStrut.toString()};
 const strutLineHeight = ${strutLineHeight.toString()};
 const nativeBox = ${nativeBox.toString()};
 const edgeCutout = ${edgeCutout.toString()};
+const edgeCutoutBox = ${edgeCutoutBox.toString()};
+const edgeCutoutShape = ${edgeCutoutShape.toString()};
 const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const paintDrawing = ${paintDrawing.toString()};
 const drawingGradient = ${drawingGradient.toString()};
