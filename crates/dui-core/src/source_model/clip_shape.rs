@@ -320,6 +320,9 @@ pub enum PathSegment {
         ry: f64,
         #[serde(serialize_with = "number")]
         rotation: f64,
+        /// `largeArc` as the schema writes it; `large_arc` is still read, the spelling
+        /// written before 2026-12-23.
+        #[serde(rename = "largeArc", alias = "large_arc")]
         large_arc: bool,
         sweep: bool,
         #[serde(serialize_with = "number")]

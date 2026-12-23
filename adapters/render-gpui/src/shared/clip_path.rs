@@ -764,8 +764,8 @@ mod tests {
         // A circle of radius 10 around 10,10 as two arcs.
         let circle: Vec<sm::PathSegment> = serde_json::from_value(json!([
             {"kind":"move","x":0,"y":10},
-            {"kind":"arc","rx":10,"ry":10,"rotation":0,"large_arc":false,"sweep":true,"x":20,"y":10},
-            {"kind":"arc","rx":10,"ry":10,"rotation":0,"large_arc":false,"sweep":true,"x":0,"y":10},
+            {"kind":"arc","rx":10,"ry":10,"rotation":0,"largeArc":false,"sweep":true,"x":20,"y":10},
+            {"kind":"arc","rx":10,"ry":10,"rotation":0,"largeArc":false,"sweep":true,"x":0,"y":10},
             {"kind":"close"}]))
         .expect("path");
         let contours = flatten(&circle);
