@@ -143,7 +143,14 @@ struct OpenedDocument {
     entry: ClientEntry,
     app_root: Option<PathBuf>,
     dialog: Option<Value>,
-    server_directory: Option<tempfile::TempDir>,
+    server: Option<ServerDocument>,
+}
+
+/// The document a server entry rendered, in a directory that lives as long as its execution.
+struct ServerDocument {
+    directory: Arc<tempfile::TempDir>,
+    html: PathBuf,
+    output: Arc<Value>,
 }
 
 struct WorkerInput {
@@ -206,7 +213,8 @@ impl<'r> RoutedRequest<'r> {
     fn open_document(&self) -> Result<OpenedDocument, Stop> {
         let project = &self.snapshot.project;
         let component = self.request.component;
-        let (server_directory, server_html) = self.render_on_server()?.unzip();
+        let server = self.render_on_server()?;
+        let server_html = server.as_ref().map(|server| server.html.clone());
         // An HTML map inside a repository names its own app root. Automatic discovery
         // must not pick a different workspace member's shell or scripts.
         let app_root = project_app_root_near_model(self.request.model_path, project);
@@ -254,15 +262,15 @@ impl<'r> RoutedRequest<'r> {
             entry,
             app_root,
             dialog,
-            server_directory,
+            server,
         })
     }
 
-    fn render_on_server(&self) -> Result<Option<(tempfile::TempDir, PathBuf)>, Stop> {
+    fn render_on_server(&self) -> Result<Option<ServerDocument>, Stop> {
         let Some((route, server)) = &self.shell.server else {
             return Ok(None);
         };
-        let (directory, html, _server_output) = server_document_html(
+        let (directory, html, output) = server_document_html(
             &self.snapshot.project,
             route,
             server,
@@ -275,7 +283,11 @@ impl<'r> RoutedRequest<'r> {
             },
         )
         .map_err(Stop::fallback)?;
-        Ok(Some((directory, html)))
+        Ok(Some(ServerDocument {
+            directory: Arc::new(directory),
+            html,
+            output: Arc::new(output),
+        }))
     }
 
     fn worker_input(&self, opened: &mut OpenedDocument) -> Result<WorkerInput, Stop> {
@@ -343,7 +355,7 @@ impl<'r> RoutedRequest<'r> {
             document,
             entry,
             app_root,
-            server_directory,
+            server,
             ..
         } = opened;
         let project = &self.snapshot.project;
@@ -394,7 +406,8 @@ impl<'r> RoutedRequest<'r> {
             timeout: self.timeout,
             memory_cap_bytes: self.memory_cap_bytes,
             cancellation: self.options.cancellation.clone(),
-            server_html_tempdir: server_directory.map(Arc::new),
+            server_output: server.as_ref().map(|server| server.output.clone()),
+            server_html_tempdir: server.map(|server| server.directory),
             remote_records: remote.records.clone().into(),
             initial_remote_records: remote.records.into(),
             font_inputs: remote.font_inputs.into(),

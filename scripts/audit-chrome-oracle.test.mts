@@ -1580,6 +1580,14 @@ test("audit excludes every row of an unverified (layout-read-unknown) screen fro
     });
     assert.equal(animated.counts.wrong, 0);
     assert.equal(animated.counts.unverifiedScriptAnimation, neverRows.length);
+
+    const random = audit([{ code: "random-values-unseeded", message: "RSA-PSS generateKey" }]);
+    assert.deepEqual(random.verification, {
+      status: "unverified",
+      reason: "random-values-unseeded",
+    });
+    assert.equal(random.counts.wrong, 0);
+    assert.equal(random.counts.unverifiedRandomValues, neverRows.length);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

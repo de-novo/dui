@@ -363,6 +363,14 @@ test("an unverified (layout-read-unknown) screen has no compared geometry, not e
     });
     assert.equal(animated.summary.compared, 0);
     assert.equal(animated.summary.unverifiedScriptAnimation, report.rows.length);
+
+    const random = geometry([{ code: "random-values-unseeded", message: "RSA-PSS generateKey" }]);
+    assert.deepEqual(random.verification, {
+      status: "unverified",
+      reason: "random-values-unseeded",
+    });
+    assert.equal(random.summary.compared, 0);
+    assert.equal(random.summary.unverifiedRandomValues, report.rows.length);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
