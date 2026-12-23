@@ -2503,7 +2503,7 @@
           "height": 4,
           "minWidth": 80,
           "width": "fill",
-          "background": "$surfaceContainerHighest",
+          "background": "$secondaryContainer",
           "overflow": "hidden"
         },
         "parts": [

@@ -10,7 +10,8 @@
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
-    "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be; Compose draws the 2024 slider"
+    "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be; Compose draws the 2024 slider",
+    "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp"
   },
   "controls": {
     "switch": {
@@ -281,6 +282,51 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    "progress-ring": {
+      "source": "flutterProgress",
+      "open": [
+        {
+          "if": [
+            "!has:value",
+            "!indeterminate"
+          ],
+          "what": "The progress value is not known"
+        },
+        {
+          "if": [
+            "indeterminate"
+          ],
+          "what": "The turning arc of an unknown progress is motion"
+        }
+      ],
+      "root": {
+        "name": "ring",
+        "style": {
+          "square": 36
+        },
+        "parts": [
+          {
+            "name": "indicator",
+            "only": [
+              "has:value",
+              "!indeterminate"
+            ],
+            "style": {
+              "inset": -2,
+              "color": "$primary"
+            },
+            "arc": {
+              "size": 40,
+              "stroke": 4,
+              "from": 0,
+              "to": {
+                "times": "value"
+              }
+            }
           }
         ]
       }
