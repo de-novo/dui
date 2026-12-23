@@ -1,10 +1,12 @@
 // innerText and outerText (HTML Standard §3.2.7).
+import HTMLElement from 'jsdom/lib/generated/idl/HTMLElement.js';
+import Text from 'jsdom/lib/generated/idl/Text.js';
 import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
 import { window } from '../host/sandbox.mjs';
 import {
   measurementBoxFor, nodeConnected, nodeDocument, recordMeasurementRead,
 } from '../layout/box-lookups.mjs';
-import { noteNonFiniteLayoutAnswer } from '../layout/reads.mjs';
+import { noteNonFiniteLayoutAnswer, unknownFrameAnswer } from '../layout/reads.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -63,12 +65,12 @@ function renderedTextFragment(input, document) {
 // sibling's data at the end of node, then remove the next sibling.
 function mergeWithNextTextNode(node) {
   const next = nodeNextSibling.call(node);
-  if (!(next instanceof window.Text)) return;
+  if (!Text.is(next)) return;
   textNodeReplaceData.call(node, node.data.length, 0, next.data);
   nodeRemoveChild.call(nodeParent.call(next), next);
 }
 function requireHTMLElement(receiver) {
-  if (!(receiver instanceof window.HTMLElement)) {
+  if (!HTMLElement.is(receiver)) {
     throw new window.TypeError("Illegal invocation");
   }
   return receiver;
@@ -84,6 +86,10 @@ function elementTextGetterSteps(receiver, api) {
   const element = requireHTMLElement(receiver);
   if (!nodeFirstChild.call(element)) return '';
   if (!nodeConnected.call(element)) return nodeTextContent.call(element);
+  const { defaultView } = nodeDocument.call(element);
+  // A document without a window, such as a parsed one, is never rendered.
+  if (!defaultView) return nodeTextContent.call(element);
+  if (defaultView !== window) return unknownFrameAnswer(element, api, '');
   const found = measurementBoxFor(element, false, api);
   if (found.box?.hidden) {
     recordMeasurementRead(element, api, found, undefined);
@@ -119,14 +125,15 @@ function elementOuterTextSetterSteps(receiver, value) {
   nodeReplaceChild.call(parent, fragment, element);
   if (next !== null) {
     const before = nodePreviousSibling.call(next);
-    if (before instanceof window.Text) mergeWithNextTextNode(before);
+    if (Text.is(before)) mergeWithNextTextNode(before);
   }
-  if (previous instanceof window.Text) mergeWithNextTextNode(previous);
+  if (Text.is(previous)) mergeWithNextTextNode(previous);
 }
-export function installInnerOuterText() {
+/** Gives the elements of one window `innerText` and `outerText`. */
+export function installInnerOuterText(target = window) {
   for (const api of ['innerText', 'outerText']) {
     const setter = api === 'innerText' ? elementInnerTextSetterSteps : elementOuterTextSetterSteps;
-    Object.defineProperty(window.HTMLElement.prototype, api, {
+    Object.defineProperty(target.HTMLElement.prototype, api, {
       configurable: true,
       enumerable: true,
       get() {
