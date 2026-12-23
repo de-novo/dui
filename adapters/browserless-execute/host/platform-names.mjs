@@ -20,8 +20,8 @@ export function nameInterface(constructor, name) {
   Object.defineProperty(constructor, 'name', { value: name, configurable: true });
 }
 
-// The bundler shortens the names of the DOM engine's classes, and the interfaces this runtime
-// adds have names of its own. An application sees both, for example in `constructor.name`.
+// The bundler renames some classes of the DOM engine, such as `Event2`, and the interfaces and
+// functions this runtime adds have names of its own. An application sees both, for example in `constructor.name`.
 export function installPlatformNames() {
   for (const key of Object.getOwnPropertyNames(window)) {
     // The language names its own functions: `String.prototype.trimLeft` is called `trimStart`.

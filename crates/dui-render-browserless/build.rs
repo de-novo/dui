@@ -58,8 +58,11 @@ fn bundle(esbuild: &Path, worker: &Path, output: &Path, options: &[&str]) {
             "--bundle",
             "--platform=node",
             "--format=esm",
-            "--minify",
-            "--banner:js=import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);",
+            // Identifiers stay: applications see the names of the platform's classes, and a
+            // process that need not rename them uses 20 MiB less.
+            "--minify-whitespace",
+            "--minify-syntax",
+            "--banner:js=import { createRequire as requireFrom } from \"node:module\"; const require = requireFrom(import.meta.url);",
             // The name of the bundle in error stacks: its path differs in every execution.
             "--footer:js=//# sourceURL=dui-runtime",
         ])
