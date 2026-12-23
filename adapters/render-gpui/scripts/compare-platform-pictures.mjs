@@ -514,7 +514,8 @@ async function drawAgain(dir, entries) {
   });
   const list = path.join(dir, "dui.tsv");
   fs.writeFileSync(list, drawn.map(({ picture, model, png }) => [model, png, screenOf(picture.job).width, screenOf(picture.job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
-  if (drawn.length) await drawInDui(list);
+  // Drawn as the host's pictures were, so that an unchanged model gives the same picture.
+  if (drawn.length) await drawInDui(list, { plainGlyphs: host.plainGlyphs });
   return drawn.map(({ png }) => (JSON.parse(fs.readFileSync(`${png}.json`, "utf8")).error ? undefined : readPng(png)));
 }
 
@@ -529,6 +530,7 @@ async function recordProofs(rows) {
   const wanted = new Set(read("rules/render/web.json").cells.filter((row) => row.reason === "no-official-renderer-proof" && row.cell.startsWith("style.")).map((row) => row.cell));
   const pictures = rows.map((row, at) => ({
     name: `${jobs[at].id} (${jobs[at].scene})`,
+    case: jobs[at].id,
     job: jobs[at],
     equal: row.verdict === "equal",
     own: new Set(Object.entries(jobs[at].case.style ?? {}).map(([property, value]) => `style.${property}=${value}`)),
