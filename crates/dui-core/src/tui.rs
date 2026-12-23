@@ -240,23 +240,12 @@ impl TerminalGrid {
                 .collect()
         };
         let p0 = nums.first().copied().unwrap_or(0);
+        let count = p0.max(1);
         match final_ch {
-            'A' => {
-                let n = p0.max(1);
-                self.cursor_row = self.cursor_row.saturating_sub(n);
-            }
-            'B' => {
-                let n = p0.max(1);
-                self.cursor_row = (self.cursor_row + n).min(self.rows - 1);
-            }
-            'C' => {
-                let n = p0.max(1);
-                self.cursor_col = (self.cursor_col + n).min(self.cols - 1);
-            }
-            'D' => {
-                let n = p0.max(1);
-                self.cursor_col = self.cursor_col.saturating_sub(n);
-            }
+            'A' => self.cursor_row = self.cursor_row.saturating_sub(count),
+            'B' => self.cursor_row = (self.cursor_row + count).min(self.rows - 1),
+            'C' => self.cursor_col = (self.cursor_col + count).min(self.cols - 1),
+            'D' => self.cursor_col = self.cursor_col.saturating_sub(count),
             'G' => {
                 let col = p0.saturating_sub(1);
                 self.cursor_col = col.min(self.cols - 1);
@@ -271,64 +260,22 @@ impl TerminalGrid {
                 self.cursor_row = row.min(self.rows - 1);
                 self.cursor_col = col.min(self.cols - 1);
             }
-            'J' => match p0 {
-                2 | 3 => self.clear_all(),
-                0 => {
-                    let start = self.cursor_row * self.cols + self.cursor_col.min(self.cols);
-                    for cell in self.cells.iter_mut().skip(start) {
-                        *cell = TerminalCell::default();
-                    }
-                }
-                1 => {
-                    let end =
-                        (self.cursor_row * self.cols + self.cursor_col + 1).min(self.cells.len());
-                    for cell in &mut self.cells[..end] {
-                        *cell = TerminalCell::default();
-                    }
-                }
-                _ => {}
-            },
-            'K' => {
-                let row_start = self.cursor_row * self.cols;
-                let row_end = row_start + self.cols;
-                let cur = (row_start + self.cursor_col).min(row_end);
-                match p0 {
-                    0 => {
-                        for cell in &mut self.cells[cur..row_end] {
-                            *cell = TerminalCell::default();
-                        }
-                    }
-                    1 => {
-                        for cell in &mut self.cells[row_start..=cur.min(row_end - 1)] {
-                            *cell = TerminalCell::default();
-                        }
-                    }
-                    2 => {
-                        for cell in &mut self.cells[row_start..row_end] {
-                            *cell = TerminalCell::default();
-                        }
-                    }
-                    _ => {}
-                }
-            }
+            'J' => self.erase_in_display(p0),
+            'K' => self.erase_in_line(p0),
             'X' => {
                 // ECH: erase next N characters on the current line using current background.
-                let n = p0.max(1);
-                let row_start = self.cursor_row * self.cols;
-                let row_end = row_start + self.cols;
-                let cur = (row_start + self.cursor_col).min(row_end);
-                let end = (cur + n).min(row_end);
-                for cell in &mut self.cells[cur..end] {
-                    *cell = TerminalCell {
-                        bg: self.bg,
-                        ..TerminalCell::default()
-                    };
-                }
+                let row_end = (self.cursor_row + 1) * self.cols;
+                let cur = (self.cursor_row * self.cols + self.cursor_col).min(row_end);
+                let end = (cur + count).min(row_end);
+                self.cells[cur..end].fill(TerminalCell {
+                    bg: self.bg,
+                    ..TerminalCell::default()
+                });
             }
             'b' => {
                 // REP: repeat the preceding graphic character N times (used heavily by ncurses/htop).
                 if let Some(ch) = self.last_char {
-                    let n = p0.max(1).min(self.cols * self.rows);
+                    let n = count.min(self.cols * self.rows);
                     for _ in 0..n {
                         self.put_char(ch);
                     }
@@ -343,6 +290,36 @@ impl TerminalGrid {
             }
             _ => {}
         }
+    }
+
+    fn erase_in_display(&mut self, mode: usize) {
+        match mode {
+            2 | 3 => self.clear_all(),
+            0 => {
+                let start = self.cursor_row * self.cols + self.cursor_col.min(self.cols);
+                for cell in self.cells.iter_mut().skip(start) {
+                    *cell = TerminalCell::default();
+                }
+            }
+            1 => {
+                let end = (self.cursor_row * self.cols + self.cursor_col + 1).min(self.cells.len());
+                self.cells[..end].fill(TerminalCell::default());
+            }
+            _ => {}
+        }
+    }
+
+    fn erase_in_line(&mut self, mode: usize) {
+        let row_start = self.cursor_row * self.cols;
+        let row_end = row_start + self.cols;
+        let cur = (row_start + self.cursor_col).min(row_end);
+        let erased = match mode {
+            0 => cur..row_end,
+            1 => row_start..cur.min(row_end - 1) + 1,
+            2 => row_start..row_end,
+            _ => return,
+        };
+        self.cells[erased].fill(TerminalCell::default());
     }
 
     fn reset_sgr(&mut self) {
