@@ -9,6 +9,8 @@ import {
   trimLetterSpacingEdges,
   roundTextWidths,
   serveItemsInOrder,
+  clearDecorationLayers,
+  paintOnDecorationAreas,
   hostDrawing,
   installSymbolFonts,
   Json,
@@ -160,6 +162,7 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
   let rootElement: Element | null = null;
 
   const reapply = () => {
+    clearDecorationLayers(mount);
     if (rootElement) carryRootStyle(rootElement);
     for (const entry of rendered) {
       const computed = computeStyleValues(
@@ -226,6 +229,7 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
     trimLetterSpacingEdges(mount);
     roundTextWidths(mount);
     serveItemsInOrder(mount);
+    paintOnDecorationAreas(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

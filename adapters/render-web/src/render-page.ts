@@ -56,6 +56,12 @@ import { growTableColumns } from "./table-grow.js";
 import { trimLetterSpacingEdges } from "./letter-spacing-edges.js";
 import { roundTextWidths } from "./text-width-rounding.js";
 import { serveItemsInOrder } from "./shrink-order.js";
+import {
+  clearDecorationLayers,
+  decorationBlocked,
+  decorationRectangle,
+  paintOnDecorationAreas,
+} from "./decoration-area.js";
 
 export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
 const simpleCss = ${simpleCss.toString()};
@@ -117,6 +123,10 @@ const growTableColumns = ${growTableColumns.toString()};
 const trimLetterSpacingEdges = ${trimLetterSpacingEdges.toString()};
 const roundTextWidths = ${roundTextWidths.toString()};
 const serveItemsInOrder = ${serveItemsInOrder.toString()};
+const clearDecorationLayers = ${clearDecorationLayers.toString()};
+const decorationRectangle = ${decorationRectangle.toString()};
+const decorationBlocked = ${decorationBlocked.toString()};
+const paintOnDecorationAreas = ${paintOnDecorationAreas.toString()};
 window.__duiSettleStyleAnimations = () => (${settleStyleAnimations.toString()})(true);`;
 
 export type RenderColorScheme = "light" | "dark";

@@ -56432,38 +56432,52 @@
     },
     {
       "cell": "style.decorationArea=clipShape",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=clipShape",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=clipShape"
     },
     {
       "cell": "style.decorationArea=clipShape:inset",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=clipShape:inset",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=clipShape:inset"
     },
     {
       "cell": "style.decorationArea=clipShape:xywh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=clipShape:xywh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=clipShape:xywh"
     },
     {
       "cell": "style.decorationArea=clipShape:rect",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=clipShape:rect",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=clipShape:rect"
     },
     {
       "cell": "style.decorationArea=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=none"
     },
     {
       "cell": "style.decorationArea=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=inherit"
     },
     {
       "cell": "style.decorationArea=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=token"
     },
     {
       "cell": "style.decorationArea=unresolved",

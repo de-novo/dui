@@ -37,6 +37,7 @@ import { transformCss } from "./transforms-clips.js";
 import { applyPathTrim, applyVectorPaint, markStrokeApart } from "./vector-paint.js";
 import { applyBoxShape, applyClipShape, applyImageCrop, applyWrapShape } from "./shapes.js";
 import { ownLengthPx } from "./element-lengths.js";
+import { markDecorationArea } from "./decoration-area-spec.js";
 import { multicolLengthCss, numericStyleNumber } from "./multicol.js";
 import { applyListMarker } from "./list-markers.js";
 
@@ -672,6 +673,12 @@ export function applyResolvedStyle(
   lineStrut(element, values, (value) => ownLengthPx(value, input, element), unresolved);
   nativeBox(element, values, unresolved);
   edgeCutout(element, values, unresolved, (value) => ownLengthPx(value, input, element));
+  markDecorationArea(
+    element,
+    values.decorationArea,
+    (value) => ownLengthPx(value, input, element),
+    unresolved,
+  );
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
   applyMaskBorder(style, values.maskBorder, input, unresolved);
