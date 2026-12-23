@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation. 5737 of 8737 cells are proven: dui paints their models as Chrome does. 0 differ from Chrome's pictures. 2460 cannot be proven by a picture of Chrome, which says nothing about whether dui draws them, and 540 are unresolved values drawn as placeholders.
+> Status: dui 0.4 G3 experimental implementation. 5745 of 8737 cells are proven: dui paints 5737 of their models as Chrome does, and 8 as a platform host's toolkit does. 0 differ from Chrome's pictures. 2452 cannot be proven by a picture of Chrome, which says nothing about whether dui draws them, and 540 are unresolved values drawn as placeholders.
 >
 > Target role (decided 2026-12-18): this adapter is the starting point for the single GPUI renderer used by the GPUI viewer on desktop and web. The upgrade to GPUI 0.3 and the web build are tracked in [#1494](https://github.com/de-novo/dui/issues/1494).
 
@@ -27,14 +27,15 @@ The inventory is the one of the web column: **8737 cells**, which [`adapters/ren
 | Result | Cells |
 |---|---:|
 | Proven: dui paints the model as Chrome does | 5737 |
+| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | 8 |
 | Different from Chrome's picture (`assertion-failed`) | 0 |
-| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 2267 |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 2259 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 5 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 188 |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 540 |
 | **Total** | **8737** |
 
-A cell is proven only when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture of Chrome can prove the cell; it does not mean that dui draws nothing. Many of these values are platform styles that the platform hosts prove (`compare-platform-pictures.mjs`); linking those proofs to this column is a later step.
+A cell is proven only when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture of Chrome can prove the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`, recorded in [`fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The detail of each other such cell says what the hosts found, or that no host picture uses it.
 
 Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `check-column.mjs` checks every row against the verdicts without drawing.
 
@@ -75,6 +76,10 @@ node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 -
 
 # Compare some models again; the verdicts of the others are kept.
 node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs

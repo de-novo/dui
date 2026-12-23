@@ -31544,7 +31544,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 5
         },
         "gtk": {
@@ -31586,7 +31586,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 6
         },
         "gtk": {
@@ -34349,7 +34349,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 5
         },
         "gtk": {
@@ -34391,7 +34391,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 4
         },
         "gtk": {
@@ -34433,7 +34433,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 4
         },
         "gtk": {
@@ -40614,7 +40614,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 6
         },
         "gtk": {
@@ -42613,14 +42613,14 @@
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
     "modelProperties": 538,
-    "modelPropertiesWithoutRendererSupport": 172,
+    "modelPropertiesWithoutRendererSupport": 166,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 5710,
+        "supported": 5718,
         "total": 8708
       },
       "gtk": {

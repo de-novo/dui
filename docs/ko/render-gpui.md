@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 상태: dui 0.4 G3 실험 구현. 8737개 셀 중 5737개가 증명되었습니다. dui가 그 모델을 Chrome과 같게 그립니다. 0개는 Chrome 그림과 다릅니다. 2460개는 Chrome의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관합니다. 540개는 placeholder로 그리는 미해결 값입니다.
+> 상태: dui 0.4 G3 실험 구현. 8737개 셀 중 5745개가 증명되었습니다. dui가 그중 5737개의 모델을 Chrome과 같게, 8개를 플랫폼 호스트의 툴킷과 같게 그립니다. 0개는 Chrome 그림과 다릅니다. 2452개는 Chrome의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관합니다. 540개는 placeholder로 그리는 미해결 값입니다.
 >
 > 목표 역할(2026-12-18 결정): 이 어댑터는 데스크톱과 웹의 GPUI viewer가 사용하는 단일 GPUI renderer의 출발점입니다. GPUI 0.3 업그레이드와 웹 빌드는 [#1494](https://github.com/de-novo/dui/issues/1494)에서 추적합니다.
 
@@ -27,14 +27,15 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 | 결과 | 셀 |
 |---|---:|
 | 증명됨: dui가 모델을 Chrome과 같게 그립니다 | 5737 |
+| 증명됨: Chrome은 이 값을 그릴 수 없고, dui가 플랫폼 호스트와 같게 그립니다 | 8 |
 | Chrome 그림과 다름 (`assertion-failed`) | 0 |
-| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 2267 |
+| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 2259 |
 | 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (`no-official-renderer-proof`) | 5 |
 | 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (`no-official-renderer-proof`) | 188 |
 | 미해결 값, placeholder로 그림 (`placeholder-only`) | 540 |
 | **합계** | **8737** |
 
-웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때만 셀이 증명됩니다. "증명 없음"은 Chrome의 어떤 그림도 그 셀을 증명할 수 없다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. 이 값 중 다수는 플랫폼 호스트가 증명하는 플랫폼 스타일입니다(`compare-platform-pictures.mjs`). 그 증명을 이 column에 잇는 일은 이후 단계입니다.
+웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때만 셀이 증명됩니다. "증명 없음"은 Chrome의 어떤 그림도 그 셀을 증명할 수 없다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(`compare-platform-pictures.mjs --proofs`, [`fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)에 기록). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
 
 두 그림은 다른 그림의 이웃 픽셀 범위를 색 채널에서 24보다 더 벗어나는 픽셀이 8개 이하일 때 같습니다. 따라서 안티에일리어싱은 세지 않습니다. unsupported 행마다 `detail`이 그 이유와 dui가 모델에 대해 보고한 내용을 쉬운 말로 적습니다. `check-column.mjs`는 그리지 않고 모든 행을 판정과 대조합니다.
 
@@ -75,6 +76,10 @@ node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 -
 
 # Compare some models again; the verdicts of the others are kept.
 node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs

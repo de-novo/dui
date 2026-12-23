@@ -9,6 +9,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { generateCellIds, repoRoot } from "./cells.mjs";
 import { columnCells } from "./column-cells.mjs";
 import { readVerdicts } from "./picture-verdicts.mjs";
+import { readProofs } from "./platform-proofs.mjs";
 
 const schema = JSON.parse(fs.readFileSync(path.join(repoRoot, "rules/render/schema.json"), "utf8"));
 const columnPath = path.join(repoRoot, "rules/render/gpui.json");
@@ -51,7 +52,7 @@ if (duplicate.length || missing.length || extra.length) {
 }
 
 const web = JSON.parse(fs.readFileSync(path.join(repoRoot, "rules/render/web.json"), "utf8"));
-const derived = new Map(columnCells(expected, web, readVerdicts()).map((row) => [row.cell, row]));
+const derived = new Map(columnCells(expected, web, readVerdicts(), readProofs()).map((row) => [row.cell, row]));
 const stale = column.cells.filter(
   (row) => JSON.stringify(row) !== JSON.stringify(derived.get(row.cell)),
 );

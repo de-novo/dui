@@ -14,13 +14,15 @@ const count = (test) => column.cells.filter(test).length;
 const detailed = (reason, start) => (cell) =>
   cell.reason === reason && cell.detail.startsWith(start);
 const results = {
-  proven: count((cell) => cell.status === "supported"),
+  proven: count((cell) => cell.status === "supported" && cell.fixture.startsWith("adapters/render-web/")),
+  hostProven: count((cell) => cell.status === "supported" && cell.fixture.startsWith("rules/controls/")),
   differs: count((cell) => cell.reason === "assertion-failed"),
   chrome: count(detailed("no-official-renderer-proof", "Chrome cannot draw")),
   webNotDrawn: count(detailed("no-official-renderer-proof", "the web renderer does not draw")),
   webUnproven: count(detailed("no-official-renderer-proof", "the web renderer's picture")),
   placeholder: count((cell) => cell.reason === "placeholder-only"),
 };
+const allProven = results.proven + results.hostProven;
 const notProven = results.chrome + results.webNotDrawn + results.webUnproven;
 if (Object.values(results).reduce((sum, value) => sum + value, 0) !== total)
   throw new Error("a GPUI column row has a result the docs do not name");
@@ -48,6 +50,10 @@ node adapters/render-gpui/scripts/compare-chrome-pictures.mjs ${options} --verdi
 # Compare some models again; the verdicts of the others are kept.
 node adapters/render-gpui/scripts/compare-chrome-pictures.mjs ${options} --verdicts --filter style.wrapShape
 
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
 node adapters/render-gpui/scripts/check-column.mjs
@@ -63,7 +69,7 @@ function en() {
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation. ${results.proven} of ${total} cells are proven: dui paints their models as Chrome does. ${results.differs} differ from Chrome's pictures. ${notProven} cannot be proven by a picture of Chrome, which says nothing about whether dui draws them, and ${results.placeholder} are unresolved values drawn as placeholders.
+> Status: dui 0.4 G3 experimental implementation. ${allProven} of ${total} cells are proven: dui paints ${results.proven} of their models as Chrome does, and ${results.hostProven} as a platform host's toolkit does. ${results.differs} differ from Chrome's pictures. ${notProven} cannot be proven by a picture of Chrome, which says nothing about whether dui draws them, and ${results.placeholder} are unresolved values drawn as placeholders.
 >
 > Target role (decided 2026-12-18): this adapter is the starting point for the single GPUI renderer used by the GPUI viewer on desktop and web. The upgrade to GPUI 0.3 and the web build are tracked in [#1494](https://github.com/de-novo/dui/issues/1494).
 
@@ -88,6 +94,7 @@ The inventory is the one of the web column: **${total} cells**, which [\`adapter
 | Result | Cells |
 |---|---:|
 | Proven: dui paints the model as Chrome does | ${results.proven} |
+| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | ${results.hostProven} |
 | Different from Chrome's picture (\`assertion-failed\`) | ${results.differs} |
 | Not proven: Chrome cannot draw the value (\`no-official-renderer-proof\`) | ${results.chrome} |
 | Not proven: the web renderer does not draw the value yet (\`no-official-renderer-proof\`) | ${results.webNotDrawn} |
@@ -95,7 +102,7 @@ The inventory is the one of the web column: **${total} cells**, which [\`adapter
 | Unresolved value, drawn as a placeholder (\`placeholder-only\`) | ${results.placeholder} |
 | **Total** | **${total}** |
 
-A cell is proven only when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture of Chrome can prove the cell; it does not mean that dui draws nothing. Many of these values are platform styles that the platform hosts prove (\`compare-platform-pictures.mjs\`); linking those proofs to this column is a later step.
+A cell is proven only when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture of Chrome can prove the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (\`compare-platform-pictures.mjs --proofs\`, recorded in [\`fixtures/platform-verdicts.json\`](../../adapters/render-gpui/fixtures/platform-verdicts.json)): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The detail of each other such cell says what the hosts found, or that no host picture uses it.
 
 Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The \`detail\` of each unsupported row says why in plain words, with what dui reports for the model. \`check-column.mjs\` checks every row against the verdicts without drawing.
 
@@ -153,7 +160,7 @@ function ko() {
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 상태: dui 0.4 G3 실험 구현. ${total}개 셀 중 ${results.proven}개가 증명되었습니다. dui가 그 모델을 Chrome과 같게 그립니다. ${results.differs}개는 Chrome 그림과 다릅니다. ${notProven}개는 Chrome의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관합니다. ${results.placeholder}개는 placeholder로 그리는 미해결 값입니다.
+> 상태: dui 0.4 G3 실험 구현. ${total}개 셀 중 ${allProven}개가 증명되었습니다. dui가 그중 ${results.proven}개의 모델을 Chrome과 같게, ${results.hostProven}개를 플랫폼 호스트의 툴킷과 같게 그립니다. ${results.differs}개는 Chrome 그림과 다릅니다. ${notProven}개는 Chrome의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관합니다. ${results.placeholder}개는 placeholder로 그리는 미해결 값입니다.
 >
 > 목표 역할(2026-12-18 결정): 이 어댑터는 데스크톱과 웹의 GPUI viewer가 사용하는 단일 GPUI renderer의 출발점입니다. GPUI 0.3 업그레이드와 웹 빌드는 [#1494](https://github.com/de-novo/dui/issues/1494)에서 추적합니다.
 
@@ -178,6 +185,7 @@ GPUI 렌더러 어댑터는 [\`adapters/render-gpui/\`](../../adapters/render-gp
 | 결과 | 셀 |
 |---|---:|
 | 증명됨: dui가 모델을 Chrome과 같게 그립니다 | ${results.proven} |
+| 증명됨: Chrome은 이 값을 그릴 수 없고, dui가 플랫폼 호스트와 같게 그립니다 | ${results.hostProven} |
 | Chrome 그림과 다름 (\`assertion-failed\`) | ${results.differs} |
 | 증명 없음: Chrome이 이 값을 그릴 수 없음 (\`no-official-renderer-proof\`) | ${results.chrome} |
 | 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (\`no-official-renderer-proof\`) | ${results.webNotDrawn} |
@@ -185,7 +193,7 @@ GPUI 렌더러 어댑터는 [\`adapters/render-gpui/\`](../../adapters/render-gp
 | 미해결 값, placeholder로 그림 (\`placeholder-only\`) | ${results.placeholder} |
 | **합계** | **${total}** |
 
-웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때만 셀이 증명됩니다. "증명 없음"은 Chrome의 어떤 그림도 그 셀을 증명할 수 없다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. 이 값 중 다수는 플랫폼 호스트가 증명하는 플랫폼 스타일입니다(\`compare-platform-pictures.mjs\`). 그 증명을 이 column에 잇는 일은 이후 단계입니다.
+웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때만 셀이 증명됩니다. "증명 없음"은 Chrome의 어떤 그림도 그 셀을 증명할 수 없다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(\`compare-platform-pictures.mjs --proofs\`, [\`fixtures/platform-verdicts.json\`](../../adapters/render-gpui/fixtures/platform-verdicts.json)에 기록). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
 
 두 그림은 다른 그림의 이웃 픽셀 범위를 색 채널에서 24보다 더 벗어나는 픽셀이 8개 이하일 때 같습니다. 따라서 안티에일리어싱은 세지 않습니다. unsupported 행마다 \`detail\`이 그 이유와 dui가 모델에 대해 보고한 내용을 쉬운 말로 적습니다. \`check-column.mjs\`는 그리지 않고 모든 행을 판정과 대조합니다.
 
@@ -243,7 +251,7 @@ function zh() {
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 状态：dui 0.4 G3 实验实现。${total} 个单元中 ${results.proven} 个已证明：dui 绘制其模型与 Chrome 相同。${results.differs} 个与 Chrome 的图片不同。${notProven} 个无法用 Chrome 的图片证明，这与 dui 是否绘制它们无关；${results.placeholder} 个是绘制为占位符的未解析值。
+> 状态：dui 0.4 G3 实验实现。${total} 个单元中 ${allProven} 个已证明：其中 ${results.proven} 个 dui 绘制其模型与 Chrome 相同，${results.hostProven} 个与平台宿主的工具包相同。${results.differs} 个与 Chrome 的图片不同。${notProven} 个无法用 Chrome 的图片证明，这与 dui 是否绘制它们无关；${results.placeholder} 个是绘制为占位符的未解析值。
 >
 > 目标角色（2026-12-18 决定）：此适配器是桌面和 Web 的 GPUI viewer 所使用的单一 GPUI renderer 的起点。GPUI 0.3 升级和 Web 构建在 [#1494](https://github.com/de-novo/dui/issues/1494) 中跟踪。
 
@@ -268,6 +276,7 @@ GPUI 渲染器适配器是 [\`adapters/render-gpui/\`](../../adapters/render-gpu
 | 结果 | 单元 |
 |---|---:|
 | 已证明：dui 绘制模型与 Chrome 相同 | ${results.proven} |
+| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | ${results.hostProven} |
 | 与 Chrome 的图片不同（\`assertion-failed\`） | ${results.differs} |
 | 未证明：Chrome 无法绘制该值（\`no-official-renderer-proof\`） | ${results.chrome} |
 | 未证明：Web 渲染器尚未绘制该值（\`no-official-renderer-proof\`） | ${results.webNotDrawn} |
@@ -275,7 +284,7 @@ GPUI 渲染器适配器是 [\`adapters/render-gpui/\`](../../adapters/render-gpu
 | 未解析的值，绘制为占位符（\`placeholder-only\`） | ${results.placeholder} |
 | **合计** | **${total}** |
 
-只有当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元才算已证明。“未证明”表示 Chrome 的任何图片都无法证明该单元，并不表示 dui 什么都不画。其中许多值是由平台宿主证明的平台样式（\`compare-platform-pictures.mjs\`）；把这些证明关联到本 column 是后续步骤。
+只有当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元才算已证明。“未证明”表示 Chrome 的任何图片都无法证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（\`compare-platform-pictures.mjs --proofs\`，记录在 [\`fixtures/platform-verdicts.json\`](../../adapters/render-gpui/fixtures/platform-verdicts.json)）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 
 当与另一张图片相邻像素范围在某个颜色通道上相差超过 24 的像素不超过 8 个时，两张图片视为相同，因此不计抗锯齿。每个 unsupported 行的 \`detail\` 用通俗的话说明原因以及 dui 对该模型的报告。\`check-column.mjs\` 不绘制，逐行与判定核对。
 
@@ -331,4 +340,4 @@ ${differingRows}
 fs.writeFileSync(path.join(repoRoot, "docs/en/render-gpui.md"), en());
 fs.writeFileSync(path.join(repoRoot, "docs/ko/render-gpui.md"), ko());
 fs.writeFileSync(path.join(repoRoot, "docs/zh-CN/render-gpui.md"), zh());
-console.log(`updated GPUI docs: ${results.proven}/${total} proven`);
+console.log(`updated GPUI docs: ${allProven}/${total} proven, ${results.hostProven} by platform hosts`);

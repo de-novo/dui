@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 状态：dui 0.4 G3 实验实现。8737 个单元中 5737 个已证明：dui 绘制其模型与 Chrome 相同。0 个与 Chrome 的图片不同。2460 个无法用 Chrome 的图片证明，这与 dui 是否绘制它们无关；540 个是绘制为占位符的未解析值。
+> 状态：dui 0.4 G3 实验实现。8737 个单元中 5745 个已证明：其中 5737 个 dui 绘制其模型与 Chrome 相同，8 个与平台宿主的工具包相同。0 个与 Chrome 的图片不同。2452 个无法用 Chrome 的图片证明，这与 dui 是否绘制它们无关；540 个是绘制为占位符的未解析值。
 >
 > 目标角色（2026-12-18 决定）：此适配器是桌面和 Web 的 GPUI viewer 所使用的单一 GPUI renderer 的起点。GPUI 0.3 升级和 Web 构建在 [#1494](https://github.com/de-novo/dui/issues/1494) 中跟踪。
 
@@ -27,14 +27,15 @@ GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/
 | 结果 | 单元 |
 |---|---:|
 | 已证明：dui 绘制模型与 Chrome 相同 | 5737 |
+| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 8 |
 | 与 Chrome 的图片不同（`assertion-failed`） | 0 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 2267 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 2259 |
 | 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 5 |
 | 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 188 |
 | 未解析的值，绘制为占位符（`placeholder-only`） | 540 |
 | **合计** | **8737** |
 
-只有当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元才算已证明。“未证明”表示 Chrome 的任何图片都无法证明该单元，并不表示 dui 什么都不画。其中许多值是由平台宿主证明的平台样式（`compare-platform-pictures.mjs`）；把这些证明关联到本 column 是后续步骤。
+只有当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元才算已证明。“未证明”表示 Chrome 的任何图片都无法证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`compare-platform-pictures.mjs --proofs`，记录在 [`fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 
 当与另一张图片相邻像素范围在某个颜色通道上相差超过 24 的像素不超过 8 个时，两张图片视为相同，因此不计抗锯齿。每个 unsupported 行的 `detail` 用通俗的话说明原因以及 dui 对该模型的报告。`check-column.mjs` 不绘制，逐行与判定核对。
 
@@ -75,6 +76,10 @@ node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 -
 
 # Compare some models again; the verdicts of the others are kept.
 node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --verdicts --filter style.wrapShape
+
+# Record what a platform host's pictures prove of the values Chrome cannot draw
+# (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
