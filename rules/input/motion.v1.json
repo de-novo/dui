@@ -1597,6 +1597,7 @@
         "drawOff": {"open": "symbolDraw"}
       },
       "widgets": {
+        "CATiledLayer.fadeDuration": {"enter": {"type": "animation", "arguments": {"transition": "opacity", "animation": {"type": "linear", "arguments": {"duration": "$fadeDuration"}}}}, "defaults": {"fadeDuration": 0.25}},
         "UITextCursorView": {"mark": "cursor", "color": "tintColor", "mode": "isBlinking", "periodMs": 1000, "blink": {"true": [[0, 1], [0.5375, 0.75], [0.575, 0.5], [0.6125, 0.25], [0.65, 0], [0.8875, 0.25], [0.925, 0.5], [0.9625, 0.75]], "false": [[0, 1]]}, "defaults": {"isBlinking": true}},
         "UIPageControlTimerProgress": {"progress": {"property": "width", "from": 8, "to": 26, "duration": "preferredDuration", "at": "currentProgress"}, "reads": ["isRunning"]},
         "UIPageControlProgress": {"progress": {"property": "width", "from": 8, "to": 26, "at": "currentProgress"}}
