@@ -1,8 +1,8 @@
 //! Component instances, branches, lists and outlets.
 
 use super::support::{
-    component, element, expand, location, model, registry_class, root_component, slot, slot_expr,
-    style_declaration, text,
+    component, element, expand, find_element, location, model, registry_class, root_component,
+    slot, slot_expr, style_declaration, text,
 };
 use dui_core::source_model as sm;
 use serde_json::{Value, json};
@@ -368,6 +368,35 @@ fn nested_edge_targets_expand_in_their_source_scope() {
         })
         .collect();
     assert_eq!(targets, vec![json!("/docs"), json!("/first")]);
+}
+
+#[test]
+fn an_edge_keeps_its_element_when_source_ids_look_like_expanded_ids() {
+    let link = "dui-expand/root/0";
+    let mut source = model(vec![component(
+        "root",
+        element("dui-expand/root/1", "div", vec![element(link, "a", vec![])]),
+        vec![],
+    )]);
+    source.edges = vec![sm::Edge {
+        id: "link".into(),
+        from: link.into(),
+        kind: sm::EdgeKind::Link,
+        to: sm::EdgeTarget::Route {
+            route: "/docs".into(),
+        },
+        origin: sm::Origin::Syntax,
+        location: sm::Location {
+            file: "src/test.tsx".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        },
+    }];
+    let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+    let anchor = find_element(&root_component(&expanded.model).root, "a").expect("anchor");
+    assert_eq!(expanded.model.edges[0].from, anchor.id);
 }
 
 #[test]
