@@ -136,15 +136,12 @@ fn write_json(path: &Path, value: &Value) -> Result<(), String> {
     fs::write(path, data).map_err(|error| error.to_string())
 }
 
-fn parse_f64(value: Option<&std::ffi::OsString>, option: &str) -> Result<Option<f64>, (u8, Value)> {
+fn parse_f64(value: Option<&std::ffi::OsString>, option: &str) -> Result<f64, (u8, Value)> {
     value
-        .and_then(|value| value.to_str())
-        .map(|value| {
-            value
-                .parse::<f64>()
-                .map_err(|_| failure(2, &format!("invalid {option}")))
-        })
-        .transpose()
+        .ok_or_else(|| failure(2, &format!("missing value for {option}")))?
+        .to_str()
+        .and_then(|value| value.parse().ok())
+        .ok_or_else(|| failure(2, &format!("invalid {option}")))
 }
 
 #[derive(Default)]
@@ -171,13 +168,13 @@ fn options(tail: &[std::ffi::OsString]) -> Result<Options, (u8, Value)> {
             };
             options.component = Some(value.to_owned());
         } else if arg == "--width" {
-            options.width = parse_f64(iter.next(), "--width")?;
+            options.width = Some(parse_f64(iter.next(), "--width")?);
         } else if arg == "--height" {
-            options.height = parse_f64(iter.next(), "--height")?;
+            options.height = Some(parse_f64(iter.next(), "--height")?);
         } else if arg == "--font-size" {
-            options.root_font_size = parse_f64(iter.next(), "--font-size")?;
+            options.root_font_size = Some(parse_f64(iter.next(), "--font-size")?);
         } else if arg == "--font-scale" {
-            options.font_scale = parse_f64(iter.next(), "--font-scale")?;
+            options.font_scale = Some(parse_f64(iter.next(), "--font-scale")?);
         } else if arg == "--color-scheme" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --color-scheme"));
@@ -275,4 +272,33 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
         "boxes": flat.len(),
         "fontAdvances":report,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_option_without_its_value_is_an_error() {
+        for option in [
+            "--component",
+            "--width",
+            "--height",
+            "--font-size",
+            "--font-scale",
+            "--color-scheme",
+            "--out",
+            "--tree-out",
+            "--measurer",
+        ] {
+            let result = options(&["model.json".into(), option.into()]);
+            let (code, body) = result
+                .err()
+                .unwrap_or_else(|| panic!("{option} was ignored"));
+            assert_eq!(code, 2);
+            assert_eq!(body["reason"], format!("missing value for {option}"));
+        }
+        let read = options(&["model.json".into(), "--width".into(), "320".into()]);
+        assert_eq!(read.ok().and_then(|options| options.width), Some(320.0));
+    }
 }
