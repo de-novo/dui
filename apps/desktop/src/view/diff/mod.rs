@@ -1,6 +1,7 @@
 //! What changed between two runs: the bar over the map and the full comparison. The map and
 //! the inspector mark changes with the same names and colors.
 mod bar;
+mod stage;
 
 use crate::{i18n::Strings, tokens::Palette};
 use dui_core::diff::RenderChangeKind;

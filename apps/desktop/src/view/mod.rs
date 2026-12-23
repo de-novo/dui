@@ -23,21 +23,16 @@ use crate::{
     tokens::{self, Palette},
 };
 use gpui_kit::{
-    Bounds, Context, Entity, FocusHandle, ImageSource, MouseButton, PathBuilder, Pixels, Point,
-    Render, RenderImage, Window, WindowTextSystem,
+    Bounds, Context, Div, Entity, FocusHandle, MouseButton, PathBuilder, Pixels, Point, Render,
+    Window, WindowTextSystem,
     base::StyledExt,
     canvas,
-    component::{
-        TITLE_BAR_HEIGHT,
-        button::{Button, ButtonVariants as _},
-        input::InputState,
-        label::Label,
-    },
-    div, img, point,
+    component::{input::InputState, label::Label},
+    div, point,
     prelude::*,
     px,
 };
-use std::{collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
+use std::{collections::BTreeMap, path::PathBuf, rc::Rc};
 
 /// Windows narrower than this use the phone layout of the shell.
 const NARROW_WINDOW_PX: f32 = 720.0;
@@ -143,6 +138,37 @@ fn run_version(run: &RunItem) -> String {
 impl DuiDesktopView {
     fn pal(&self) -> Palette {
         tokens::palette(self.dark_mode)
+    }
+
+    /// The stage of the current view beside the rail. The map takes the whole window and
+    /// runs on under the rail and the inspector.
+    fn render_body(&mut self, cx: &mut Context<Self>) -> Div {
+        let rail = self.render_workspace_rail(cx);
+        let body = div().relative().flex_1().w_full().overflow_hidden();
+        let focus_active = match self.view_mode {
+            ViewMode::Diff => {
+                let stage = self.render_diff_stage(cx);
+                return body.flex().flex_row().child(rail).child(stage);
+            }
+            ViewMode::Detail if self.full_1x_detail => {
+                let stage = self.render_detail_stage(cx);
+                return body.flex().flex_row().child(rail).child(stage);
+            }
+            ViewMode::Detail => true,
+            ViewMode::Overview => false,
+        };
+        let map = self.render_overview_stage(focus_active, cx);
+        let selected = self
+            .active_run()
+            .cloned()
+            .zip(self.active_screen().cloned());
+        let inspector = selected
+            .filter(|_| focus_active)
+            .map(|(run, screen)| self.render_floating_inspector(&run, &screen, cx));
+        let side = || div().absolute().top_0().bottom_0();
+        body.child(map)
+            .child(side().left_0().child(rail))
+            .children(inspector.map(|inspector| side().right_0().child(inspector)))
     }
 
     /// Screen Neighborhood + Floating Glass Right Inspector matching `/tmp/obora-dui-detail.png` 1:1.
@@ -539,258 +565,6 @@ impl DuiDesktopView {
             .child(neighborhood_area)
             .children(inspector)
     }
-
-    /// Live session preview + typed state editor matching `apps/canvas` LiveStage & LiveInspector.
-    fn render_diff_stage(&mut self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let p = self.pal();
-        let tr = i18n::strings(self.lang);
-        let Some(after_run) = self.active_run().cloned() else {
-            return div()
-                .id("desktop-diff-empty")
-                .flex_1()
-                .h_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(Label::new(tr.workspace_empty).text_color(p.muted_foreground));
-        };
-
-        let peer_runs: Vec<(usize, String)> = self
-            .workspace
-            .runs
-            .iter()
-            .enumerate()
-            .filter(|(i, r)| *i != self.selected_run && r.project_id == after_run.project_id)
-            .map(|(i, r)| (i, format!("{} · {}", r.project_name, short_run_id(&r.id))))
-            .collect();
-
-        if peer_runs.is_empty() {
-            return div()
-                .id("desktop-diff-need-two")
-                .flex_1()
-                .h_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(Label::new(tr.need_two_runs).text_color(p.muted_foreground));
-        }
-
-        self.ensure_diff_loaded();
-        let entries = self.diff_entries.clone();
-
-        let mut before_pills = div().flex().items_center().gap_1();
-        for (idx, label) in peer_runs.into_iter().take(3) {
-            let active = self.compare_run == Some(idx);
-            before_pills = before_pills.child(
-                Button::new(format!("diff-before-{idx}"))
-                    .label(label)
-                    .when(active, |b| b.primary())
-                    .when(!active, |b| b.outline())
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.compare_run = Some(idx);
-                        this.diff_cache_key = None;
-                        this.ensure_diff_loaded();
-                        cx.notify();
-                    })),
-            );
-        }
-
-        let header = div()
-            .mx_3()
-            .mt_2()
-            .px_4()
-            .py_3()
-            .rounded_xl()
-            .border_1()
-            .border_color(p.glass_line)
-            .bg(p.glass)
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap_3()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .child(
-                        Button::new("diff-back-overview")
-                            .label(format!("← {}", tr.back_to_overview))
-                            .outline()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.view_mode = ViewMode::Overview;
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        Label::new(tr.diff_title)
-                            .text_sm()
-                            .font_semibold()
-                            .text_color(p.foreground),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .child(
-                                Label::new(tr.before_capture)
-                                    .text_xs()
-                                    .text_color(p.muted_foreground),
-                            )
-                            .child(before_pills),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .child(
-                                Label::new(tr.after_capture)
-                                    .text_xs()
-                                    .text_color(p.muted_foreground),
-                            )
-                            .child(
-                                Label::new(format!(
-                                    "{} · {}",
-                                    after_run.project_name,
-                                    short_run_id(&after_run.id)
-                                ))
-                                .text_xs()
-                                .font_semibold()
-                                .text_color(p.foreground),
-                            ),
-                    ),
-            )
-            .child(
-                Label::new(format!("{} changed", entries.len()))
-                    .text_xs()
-                    .text_color(p.muted_foreground),
-            );
-
-        let mut cards = div()
-            .id("desktop-diff-scroll")
-            .flex_1()
-            .overflow_y_scroll()
-            .p_3()
-            .flex()
-            .flex_col()
-            .gap_3();
-
-        if entries.is_empty() {
-            cards = cards.child(
-                div()
-                    .p_6()
-                    .rounded_xl()
-                    .border_1()
-                    .border_color(p.glass_line)
-                    .bg(p.glass)
-                    .child(
-                        Label::new(tr.no_changes)
-                            .text_sm()
-                            .text_color(p.muted_foreground),
-                    ),
-            );
-        } else {
-            for (idx, entry) in entries.iter().take(12).enumerate() {
-                let before_img = entry
-                    .before_blob
-                    .as_deref()
-                    .and_then(|path| self.images.get_or_decode(path));
-                let after_img = entry
-                    .after_blob
-                    .as_deref()
-                    .and_then(|path| self.images.get_or_decode(path));
-
-                let meta = match (entry.changed_pixels, entry.diff_percent) {
-                    (Some(px_cnt), Some(pct)) => format!(
-                        "{} · {} px · {} · {px_cnt} px ({pct:.2}%)",
-                        entry.path, entry.width_px, entry.kind
-                    ),
-                    _ => format!("{} · {} px · {}", entry.path, entry.width_px, entry.kind),
-                };
-
-                let thumb = |title: &str, ri: Option<Arc<RenderImage>>, accent_border: bool| {
-                    let body = if let Some(image) = ri {
-                        div()
-                            .w(px(260.0))
-                            .h(px(176.0))
-                            .overflow_hidden()
-                            .rounded_md()
-                            .border_1()
-                            .border_color(if accent_border { p.primary } else { p.border })
-                            .bg(p.card)
-                            .child(img(ImageSource::Render(image)).w(px(260.0)).h(px(176.0)))
-                    } else {
-                        div()
-                            .w(px(260.0))
-                            .h(px(176.0))
-                            .rounded_md()
-                            .border_1()
-                            .border_color(p.glass_line)
-                            .bg(p.card)
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .child(Label::new("—").text_xs().text_color(p.muted_foreground))
-                    };
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_1()
-                        .child(
-                            Label::new(title.to_owned())
-                                .text_xs()
-                                .text_color(p.muted_foreground),
-                        )
-                        .child(body)
-                };
-
-                cards = cards.child(
-                    div()
-                        .id(format!("diff-card-{idx}"))
-                        .p_4()
-                        .rounded_xl()
-                        .border_1()
-                        .border_color(p.glass_line)
-                        .bg(p.glass)
-                        .flex()
-                        .flex_col()
-                        .gap_3()
-                        .child(
-                            Label::new(meta)
-                                .text_xs()
-                                .font_semibold()
-                                .text_color(p.foreground),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .gap_3()
-                                .child(thumb(tr.before, before_img, false))
-                                .child(thumb(tr.after, after_img, false))
-                                .child(thumb(tr.overlay, entry.overlay.clone(), true)),
-                        ),
-                );
-            }
-        }
-
-        div()
-            .id("desktop-diff-stage")
-            .flex_1()
-            .h_full()
-            .flex()
-            .flex_col()
-            .child(header)
-            .child(cards)
-    }
 }
 
 impl Render for DuiDesktopView {
@@ -798,53 +572,12 @@ impl Render for DuiDesktopView {
         // Cards hand their rasterised pictures back to the window once per frame.
         dui_render_gpui::begin_frame(window);
         let p = self.pal();
-        let win_bounds = window.viewport_size();
-        let width = f32::from(win_bounds.width);
-        let height = f32::from(win_bounds.height - TITLE_BAR_HEIGHT);
-        if (width, height) != (self.viewport_w, self.viewport_h) {
-            let was_narrow = self.narrow();
-            self.viewport_w = width;
-            if self.narrow() && !was_narrow {
-                self.rail_collapsed = true;
-            }
-            self.viewport_h = height;
-            if self.auto_fit {
-                self.fit_map();
-            }
-        }
-
+        self.fit_window(window);
         let title_bar = self.render_title_bar(cx);
-        let rail = self.render_workspace_rail(cx);
-        let picker_modal = self.picker_open.then(|| self.render_work_picker_modal(cx));
-        let options_modal = self.options_open.then(|| self.render_map_options_modal(cx));
-
-        let is_full_bleed_map = matches!(self.view_mode, ViewMode::Overview)
-            || (self.view_mode == ViewMode::Detail && !self.full_1x_detail);
-
-        let mut body = div().relative().flex_1().w_full().overflow_hidden();
-
-        if is_full_bleed_map {
-            let focus_active = self.view_mode == ViewMode::Detail;
-            let map = self.render_overview_stage(focus_active, cx);
-            let floating_rail = div().absolute().top_0().bottom_0().left_0().child(rail);
-            body = body.child(map).child(floating_rail);
-            if focus_active
-                && let (Some(run), Some(screen)) =
-                    (self.active_run().cloned(), self.active_screen().cloned())
-            {
-                let insp = self.render_floating_inspector(&run, &screen, cx);
-                body = body.child(div().absolute().top_0().bottom_0().right_0().child(insp));
-            }
-        } else {
-            body = body.flex().flex_row().child(rail);
-            body = match self.view_mode {
-                ViewMode::Detail => body.child(self.render_detail_stage(cx)),
-                ViewMode::Diff => body.child(self.render_diff_stage(cx)),
-                ViewMode::Overview => body.child(self.render_overview_stage(false, cx)),
-            };
-        }
-
-        let mut root = div()
+        let body = self.render_body(cx);
+        let picker = self.picker_open.then(|| self.render_work_picker_modal(cx));
+        let options = self.options_open.then(|| self.render_map_options_modal(cx));
+        div()
             .id("dui-desktop-root")
             .track_focus(&self.focus_handle)
             .on_key_down(cx.listener(Self::handle_key_down))
@@ -855,14 +588,8 @@ impl Render for DuiDesktopView {
             .bg(p.background)
             .text_color(p.foreground)
             .child(title_bar)
-            .child(body);
-
-        if let Some(modal) = picker_modal {
-            root = root.child(modal);
-        }
-        if let Some(modal) = options_modal {
-            root = root.child(modal);
-        }
-        root
+            .child(body)
+            .children(picker)
+            .children(options)
     }
 }

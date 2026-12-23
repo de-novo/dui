@@ -4,7 +4,7 @@ use crate::{
     layout::{MapLayout, compute_layout},
     options::ViewMode,
 };
-use gpui_kit::{Pixels, Point, ScrollDelta, ScrollEvent};
+use gpui_kit::{Pixels, Point, ScrollDelta, ScrollEvent, Window, component::TITLE_BAR_HEIGHT};
 
 impl DuiDesktopView {
     pub(super) fn current_layout(&self) -> MapLayout {
@@ -34,6 +34,25 @@ impl DuiDesktopView {
             INSPECTOR_WIDTH
         } else {
             0.0
+        }
+    }
+
+    /// Take over a new window size.
+    pub(super) fn fit_window(&mut self, window: &Window) {
+        let size = window.viewport_size();
+        let width = f32::from(size.width);
+        let height = f32::from(size.height - TITLE_BAR_HEIGHT);
+        if (width, height) == (self.viewport_w, self.viewport_h) {
+            return;
+        }
+        let was_narrow = self.narrow();
+        self.viewport_w = width;
+        self.viewport_h = height;
+        if self.narrow() && !was_narrow {
+            self.rail_collapsed = true;
+        }
+        if self.auto_fit {
+            self.fit_map();
         }
     }
 
