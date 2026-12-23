@@ -69,6 +69,7 @@ mod media_controls;
 mod native_controls;
 mod native_paint;
 mod node_styles;
+mod outline_shadow;
 mod paint_tree;
 pub(crate) mod paint_units;
 mod painter;
