@@ -6,9 +6,8 @@
 //! backdrop filter reads what is painted behind the box (Compositing and Blending 1 §3,
 //! Filter Effects 2 §3). When every step of the group is paint the CPU raster draws (box
 //! shadows, backgrounds, solid borders and outlines, glyph coverage, images and SVG,
-//! overflow clips, nested groups and transforms that only move and scale), the group is
-//! drawn into one bounded raster at dui-layout geometry, and the effects apply to that
-//! raster: overlapping children under group opacity show the group, not each other.
+//! overflow clips and nested groups, turned ones too), the group is drawn into one bounded
+//! raster at dui-layout geometry, and the effects apply to that raster: overlapping children under group opacity show the group, not each other.
 //! Anything else keeps the GPU path, which draws every piece, and the element is reported
 //! unsupported with the reason.
 //!
@@ -49,6 +48,7 @@ mod ramp;
 mod refusals;
 mod shaped_box;
 mod subtree;
+mod turned;
 use behind::Behind;
 use blending::{blend_into, clip_into, over_into, sub_raster, work};
 pub(super) use box_paint::fill_ring;
@@ -143,6 +143,9 @@ struct Drawer<'p, 'a> {
     page: Option<&'p str>,
     /// The layout area outside which steps are not drawn.
     cull: Option<Rect>,
+    /// The raster is finer than the screen and is resampled through a turn, which Chrome fills
+    /// the outlines of glyphs for: their ink is their bare coverage.
+    resampled: bool,
 }
 
 impl Drawer<'_, '_> {
@@ -304,7 +307,11 @@ impl Drawer<'_, '_> {
         };
         // A move and an equal scale place the pixels of `out` anew in the coordinates of the
         // box, whose edges are snapped there before they move (CSS Transforms 1 §6).
-        let (k, x, y) = crate::transform::similar(of.node, transform, self.painter.scale)?;
+        let scale = self.painter.scale;
+        let Some((k, x, y)) = crate::transform::similar(of.node, transform, scale) else {
+            let plane = crate::transform::flat_plane(of.node, transform, scale)?;
+            return self.turned(out, (of, steps, base), &plane, glyphs);
+        };
         let outer = (out.scale, out.place);
         let origin = (
             x as f32 + f32::from(self.shift.x),
@@ -319,6 +326,7 @@ impl Drawer<'_, '_> {
             shift: Point::default(),
             page: None,
             cull: None,
+            resampled: self.resampled,
         };
         let drawn = drawer.untransformed(out, of, steps, base, glyphs);
         (out.scale, out.place) = outer;
@@ -459,6 +467,14 @@ fn screen_place(
     )
 }
 
+/// Whether a box inside the group is a projected layer of its own.
+fn holds_projected_layer(steps: &[Step<'_>]) -> bool {
+    steps.iter().any(|step| {
+        matches!(step, Step::Group(of, _, inner)
+            if projected_layer::applies(of.node) || holds_projected_layer(inner))
+    })
+}
+
 impl SharedPainter<'_> {
     /// `values` with every pixel length at the painted scale.
     pub(super) fn scaled_values<'v>(&self, values: &'v Values) -> std::borrow::Cow<'v, Values> {
@@ -504,6 +520,10 @@ impl SharedPainter<'_> {
         if of.opacity <= 0.0 {
             // Nothing of it shows, in either engine.
             return true;
+        }
+        if property == projected_layer::PROPERTY && holds_projected_layer(steps) {
+            // Without an effect that needs its picture, each layer goes to the screen by itself.
+            return false;
         }
         if let Some(reason) = refusal(self, of, steps) {
             // Without the group, a shape still clips by device pixels.
@@ -622,6 +642,7 @@ impl SharedPainter<'_> {
             shift: -sheet.offset,
             page: None,
             cull: None,
+            resampled: false,
         };
         let web = self.context.web;
         let glyphs = &mut WindowGlyphs { window, cx, web };
@@ -711,6 +732,7 @@ impl SharedPainter<'_> {
                 shift,
                 page: Some(root),
                 cull: Some(source),
+                resampled: false,
             };
             drawer.steps(
                 &mut page,

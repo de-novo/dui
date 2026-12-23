@@ -24,6 +24,7 @@ fn drawn(specs: &[Spec<'_>], env: &RenderEnv, side: f32) -> Raster {
         shift: point(px(0.0), px(0.0)),
         page: None,
         cull: None,
+        resampled: false,
     };
     let group = drawer.group(&mut out, of, inner, true, &mut Blocks);
     group.expect("drawn");

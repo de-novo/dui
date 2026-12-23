@@ -9,6 +9,7 @@ use super::{
     behind::Behind,
     isolation,
     masks::{mask_border, mirror, mirrored, reflection},
+    turned,
 };
 use crate::{
     RValue, effects,
@@ -347,18 +348,11 @@ pub(super) fn step_area(painter: &SharedPainter<'_>, step: &Step<'_>) -> Rect {
                 area.union(&line_area(container, fragment))
             }),
         Step::Group(of, _, steps) => {
-            let values = own(painter, of.node).map(|_| painter.values(of.node));
-            let area = extent(painter, of.node, steps);
-            let area = match values {
-                Some(values) => reach(painter, of.node, &values, area),
-                None => area,
+            let area = group_area(painter, of.node, steps);
+            let Some(transform) = &of.node.transform else {
+                return area;
             };
-            match of
-                .node
-                .transform
-                .as_ref()
-                .and_then(|transform| crate::transform::similar(of.node, transform, painter.scale))
-            {
+            match crate::transform::similar(of.node, transform, painter.scale) {
                 // Every box of the subtree moves to `(x, y) + k · p`.
                 Some((k, x, y)) => Bounds {
                     origin: point(
@@ -367,9 +361,19 @@ pub(super) fn step_area(painter: &SharedPainter<'_>, step: &Step<'_>) -> Rect {
                     ),
                     size: size(area.size.width * k as f32, area.size.height * k as f32),
                 },
-                None => area,
+                None => crate::transform::flat_plane(of.node, transform, painter.scale)
+                    .map_or(area, |plane| turned::bounds(&plane, area)),
             }
         }
+    }
+}
+
+/// The area the group of `node` paints into with its own effects, in its own coordinates.
+pub(super) fn group_area(painter: &SharedPainter<'_>, node: &BoxNode, steps: &[Step<'_>]) -> Rect {
+    let area = extent(painter, node, steps);
+    match own(painter, node).map(|_| painter.values(node)) {
+        Some(values) => reach(painter, node, &values, area),
+        None => area,
     }
 }
 

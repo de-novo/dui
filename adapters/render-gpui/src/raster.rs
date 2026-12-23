@@ -128,7 +128,7 @@ impl Raster {
     }
 
     /// Straight-alpha BGRA, the byte order GPUI's sprite atlas expects.
-    pub(crate) fn image(&self) -> Option<Arc<RenderImage>> {
+    pub(crate) fn straight(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(self.pixels.len() * 4);
         for &[red, green, blue, alpha] in &self.pixels {
             let straight = |value: f32| {
@@ -145,7 +145,13 @@ impl Raster {
                 (alpha.clamp(0.0, 1.0) * 255.0).round() as u8,
             ]);
         }
-        let buffer = image::RgbaImage::from_raw(self.width as u32, self.height as u32, bytes)?;
+        bytes
+    }
+
+    /// The pixels as a sprite.
+    pub(crate) fn image(&self) -> Option<Arc<RenderImage>> {
+        let (width, height) = (self.width as u32, self.height as u32);
+        let buffer = image::RgbaImage::from_raw(width, height, self.straight())?;
         Some(Arc::new(RenderImage::new(smallvec::SmallVec::from_elem(
             image::Frame::new(buffer),
             1,
