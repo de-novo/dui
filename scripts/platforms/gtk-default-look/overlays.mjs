@@ -6,7 +6,7 @@ const BELOW = "0px 1px 0px 0px #0000004c";
 /// The edge lets what is behind the popover through, so the fill ends inside it.
 const popup = (facts, id) => {
   facts.shown(id, { "column.edge.0": "$popoverLine", "column.below": BELOW.split(" ").at(-1) });
-  return { direction: "column", border: EDGE, borderColor: "$popoverLine", borderRadius: facts.radius(id), background: facts.paint(id, "fill", "$popover"), backgroundClip: "padding-box", boxShadow: BELOW, color: "$text" };
+  return { direction: "column", border: EDGE, borderColor: "$popoverLine", borderRadius: facts.radius(id), fillLayers: { kind: "fillLayers", layers: [{ paint: { kind: "solid", color: facts.paint(id, "fill", "$popover") }, clip: "paddingBox" }] }, boxShadow: BELOW, color: "$text" };
 };
 
 export const popover = (facts) =>

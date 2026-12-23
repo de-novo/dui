@@ -52,10 +52,12 @@ function dense(root, facts) {
     rule(["size:dense", "!variant:outlined"], { minHeight: filled }),
     rule(["size:dense", "variant:outlined"], { minHeight: outlined - above }),
   );
+  const paddingTop = top - (filled - last.y - last.height);
+  // The label stands above the line of the text as soon as there is a text or the focus.
   part(root, "texts").when.push(
-    rule(["size:dense", "!variant:outlined", "slot:label", "slot:text"], {
-      paddingTop: top - (filled - last.y - last.height),
-    }),
+    ...["slot:text", "focused"].map((raised) =>
+      rule(["size:dense", "!variant:outlined", "slot:label", raised], { paddingTop }),
+    ),
   );
 }
 

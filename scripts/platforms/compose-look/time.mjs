@@ -72,9 +72,9 @@ function colon({ paint, text, frame }, width) {
   return { name: "separator", type, style: { ...CENTRED, width, height: frame(":").height + frame(":").y * 2, ...style, color: paint("timeContent") }, text: ":" };
 }
 
-/// A number of the dial in its place, in the color it has under the selector.
-const label = (words, { x, y, width: square }, color, only, when) => ({
-  name: "label", type: "bodyLarge", only, style: { ...CENTRED, position: "absolute", left: x, top: y, square, color }, ...(when && { when }), text: words,
+/// A number of the dial in its place.
+const label = (words, { x, y, width: square }, color, only) => ({
+  name: "label", type: "bodyLarge", ...(only.length && { only }), style: { ...CENTRED, position: "absolute", left: x, top: y, square, color }, text: words,
 });
 
 /// The numbers around the dial, measured from its corner, with the turn each stands at.
@@ -85,11 +85,16 @@ function ring(facts, id, dial, from, names) {
   });
 }
 
-/// The hand of the dial and the disc under the chosen number, turned to `degrees`.
-export function selector(paint, only, dial, box, rotate) {
+/// The hand of the dial and the disc at its end, turned by `rotate`. The disc shows what lies
+/// under it a second time in its own color, `under`: a copy of the dial, turned back by the
+/// same angle and cut off at the disc.
+export function selector(paint, only, dial, box, rotate, under = []) {
   const [hand, centre] = [2, 8];
   const middle = dial / 2;
   const color = { background: paint("selector") };
+  const back = typeof rotate === "number" ? 0 - rotate : { ...rotate, by: -rotate.by };
+  const disc = middle - box.width / 2;
+  const copy = { name: "under", style: { position: "absolute", left: -disc, top: -box.y, square: dial, transformOriginX: "50%", transformOriginY: "50%", transform: { rotate: back } }, parts: under };
   return {
     name: "selector",
     only: [...only, `has:${rotate.times ?? "hour"}`],
@@ -97,7 +102,7 @@ export function selector(paint, only, dial, box, rotate) {
     parts: [
       { name: "hand", style: { position: "absolute", left: middle - hand / 2, top: box.y + box.width / 2, width: hand, height: middle - box.y - box.width / 2, ...color } },
       { name: "centre", style: { position: "absolute", left: middle - centre / 2, top: middle - centre / 2, square: centre, borderRadius: centre / 2, ...color } },
-      { name: "disc", style: { position: "absolute", left: middle - box.width / 2, top: box.y, square: box.width, borderRadius: box.width / 2, ...color } },
+      { name: "disc", style: { position: "absolute", left: disc, top: box.y, square: box.width, borderRadius: box.width / 2, overflow: "hidden", ...color }, ...(under.length && { parts: [copy] }) },
     ],
   };
 }
@@ -119,25 +124,23 @@ function faces(facts, { paint }) {
     return { x: twelve.x + twelve.width / 2 - size / 2, y: (twelve.y + six.y + six.height) / 2 - size / 2 };
   };
   const [content, chosen] = [paint("dialContent"), paint("dialSelectedContent")];
-  /// One ring of numbers. `is` are the conditions of the chosen one.
-  const numbers = (all, only, is) => all.map(({ words, at, box }) => label(words, box, content, only, is(words, at).map((one) => ({ if: [one], style: { color: chosen } }))));
-  const hour = (words) => [`is:hour=${words}`];
+  const numbers = (all, only, color = content) => all.map(({ words, box }) => label(words, box, color, only));
   const plain = ring(facts, half, place(half), 0, HOURS);
   const [outer, inner] = DAY_HOURS.map((names, at) => ring(facts, full, place(full), at * STEPS, names));
   const steps = ring(facts, minute, place(minute), 0, MINUTE_NAMES);
   const hours = { rotate: { times: "hour", by: TURN } };
   const inside = Array.from({ length: STEPS }, (_, at) => `!is:hour=${at + STEPS}`);
-  const select = (only, all, { rotate }) => selector(paint, only, size, all[0].box, rotate);
+  /// The selector over a ring of numbers.
+  const select = (only, all, { rotate }) => selector(paint, only, size, all[0].box, rotate, numbers(all, [], chosen));
   return {
     size,
     top: place(half).y,
     parts: [
-      select([HALF, `!${MINUTES}`], plain, hours), ...numbers(plain, [HALF, `!${MINUTES}`], hour),
+      ...numbers(plain, [HALF, `!${MINUTES}`]), select([HALF, `!${MINUTES}`], plain, hours),
+      ...numbers(outer, [FULL, `!${MINUTES}`]), ...numbers(inner, [FULL, `!${MINUTES}`]),
       select([FULL, `!${MINUTES}`, ...inside], outer, hours),
       ...inner.map(({ words, at }) => select([FULL, `!${MINUTES}`, `is:hour=${words}`], inner, { rotate: at * TURN })),
-      ...numbers(outer, [FULL, `!${MINUTES}`], hour), ...numbers(inner, [FULL, `!${MINUTES}`], hour),
-      select([MINUTES], steps, { rotate: { times: "minute", by: TURN / 5 } }),
-      ...numbers(steps, [MINUTES], (words) => [`is:minute=${words}`]),
+      ...numbers(steps, [MINUTES]), select([MINUTES], steps, { rotate: { times: "minute", by: TURN / 5 } }),
     ],
   };
 }
@@ -148,12 +151,10 @@ export function timePicker(_, facts, tokens, base) {
   const [hour, minute] = [0, 1].map((at) => boxAt(facts, id, "RadioButton", at));
   const { size, top, parts } = faces(facts, read);
   const { width, height } = facts.cases[id].geometry.frame;
-  const between = Array.from({ length: STEPS }, (_, step) => `!is:minute=${step * 5}`);
   return {
     source: "measured",
     open: [
       { if: ["!has:hour"], what: "The hand of the dial; the hour is not known" },
-      { if: [MINUTES, "has:minute", ...between], what: "The part of a number the disc covers, which takes the color of the chosen one" },
     ],
     root: {
       name: "picker",

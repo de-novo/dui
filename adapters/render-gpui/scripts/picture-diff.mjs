@@ -54,3 +54,15 @@ export function difference(dui, chrome, limit) {
   const text = pixels ? `${pixels} pixels in ${right - left + 1}x${bottom - top + 1} at ${left},${top}` : "";
   return { pixels, text };
 }
+
+/// Says of a pixel whether the window ends inside it. A window whose `size` in points is no
+/// whole number of pixels covers the last column or row of its picture only in part, and the
+/// picture shows nothing in the rest.
+export function windowEnd({ width, height, channels, pixels }, size, scale) {
+  const broken = (length) => Math.abs(length * scale - Math.round(length * scale)) > 1e-3;
+  const [column, row] = [broken(size.width), broken(size.height)];
+  return (x, y) => {
+    if (channels < 4 || !((column && x === width - 1) || (row && y === height - 1))) return false;
+    return pixels[(y * width + x) * channels + 3] < 255;
+  };
+}
