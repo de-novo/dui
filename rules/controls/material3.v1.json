@@ -440,6 +440,7 @@
                     "type": "bodyLarge",
                     "only": ["!slot:text"],
                     "style": {"color": "$onSurfaceVariant"},
+                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                     "slot": "placeholder"
                   },
                   {"name": "content", "type": "bodyLarge", "slot": "content"}
@@ -1348,6 +1349,7 @@
                     "type": "bodyLarge",
                     "only": ["!slot:text"],
                     "style": {"color": "$onSurfaceVariant"},
+                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                     "slot": "placeholder"
                   },
                   {"name": "content", "type": "bodyLarge", "slot": "content"}
@@ -2424,6 +2426,7 @@
                     "type": "bodyLarge",
                     "only": ["!slot:text"],
                     "style": {"color": "$onSurfaceVariant"},
+                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                     "slot": "placeholder"
                   },
                   {"name": "content", "type": "bodyLarge", "slot": "content"}
@@ -2753,6 +2756,7 @@
             "type": "bodyLarge",
             "only": ["!slot:text"],
             "style": {"grow": 1, "color": "$onSurfaceVariant"},
+            "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
             "slot": "placeholder"
           },
           {"name": "content", "type": "bodyLarge", "style": {"grow": 1}, "slot": "content"},
@@ -3430,6 +3434,7 @@
                     "type": "bodyLarge",
                     "only": ["!slot:text"],
                     "style": {"color": "$onSurfaceVariant"},
+                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                     "slot": "placeholder"
                   },
                   {"name": "content", "type": "bodyLarge", "slot": "content"}
@@ -3572,6 +3577,7 @@
                     "type": "bodyLarge",
                     "only": ["!slot:text"],
                     "style": {"color": "$onSurfaceVariant"},
+                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                     "slot": "placeholder"
                   },
                   {"name": "content", "type": "bodyLarge", "slot": "content"}

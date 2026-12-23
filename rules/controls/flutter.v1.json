@@ -600,6 +600,16 @@
                     "style": {
                       "color": "$onSurfaceVariant"
                     },
+                    "when": [
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
                     "slot": "placeholder"
                   },
                   {
