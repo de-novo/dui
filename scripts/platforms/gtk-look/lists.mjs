@@ -71,7 +71,9 @@ export function tableRow(facts) {
     parts: [
       {
         name: "cell",
-        style: { display: "table-cell", verticalAlign: "middle", paddingX: first.x, grow: 1 },
+        // The columns share the width evenly and GTK gives them whole points, so a text
+        // stays where its cell says.
+        style: { display: "table-cell", verticalAlign: "middle", paddingX: first.x, grow: 1, pixelSnapping: "auto" },
         when: [
           // The columns the app does not let expand.
           { if: ["current:kept"], style: { grow: 0 } },

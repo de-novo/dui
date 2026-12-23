@@ -1,5 +1,5 @@
 // Checkboxes, radio buttons, switches and chips.
-import { ROUND, clone, extend, halo, layered, part, rule, text } from "./shared.mjs";
+import { ROUND, SELF_DRAWN, clone, extend, halo, layered, part, rule, text } from "./shared.mjs";
 
 /// Nothing was drawn under a pointer.
 const NOT_POINTED_AT = {
@@ -201,8 +201,8 @@ export function chip({ facts }) {
         { name: "avatar", slot: "avatar", style: { square: 24, borderRadius: ROUND, overflow: "hidden" } },
         { name: "icon", slot: "icon", style: { square: 24 } },
         ...marks(),
-        text("content", "bodyMedium", { fontExtentPadding: "none" }),
-        text("label", "bodyMedium", { fontExtentPadding: "none" }),
+        text("content", "bodyMedium", { fontExtentPadding: "none", ...SELF_DRAWN }),
+        text("label", "bodyMedium", { fontExtentPadding: "none", ...SELF_DRAWN }),
         { name: "trailing-icon", slot: "trailing-icon", style: { square: 18 } },
         {
           name: "remove",

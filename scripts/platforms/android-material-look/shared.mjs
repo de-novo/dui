@@ -39,3 +39,10 @@ export function restyle(root, names, style) {
     found.style = { ...found.style, ...style };
   }
 }
+
+/// A name under a picture, or in a tab, is a view of its own: it starts at a device pixel and
+/// centers its line, where the text of a button is centered in the whole button.
+export const OWN_VIEW = { textAlign: "center" };
+
+/// A chip draws its text itself, where the text falls, and is no view of text.
+export const SELF_DRAWN = { pixelSnapping: "auto" };

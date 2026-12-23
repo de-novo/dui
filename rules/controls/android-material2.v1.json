@@ -3,7 +3,12 @@
   "look": "android-material2",
   "system": "Material Components for Android 1.14.0, the design before Material 3",
   "extends": "material3",
-  "base": {"glyphAdvanceRounding": "device-pixel", "textWidthRounding": "device-pixel", "letterSpacingEdges": "trim"},
+  "base": {
+    "glyphAdvanceRounding": "device-pixel",
+    "textWidthRounding": "device-pixel",
+    "letterSpacingEdges": "trim",
+    "pixelSnapping": "text-pixel"
+  },
   "sources": {
     "measured": "rules/controls/measured/android-material2.v1.json (scripts/platforms/android-host --material --older: the library's own views, drawn by layoutlib)",
     "drawn": "scripts/platforms/android-material2-look/controls.mjs: plain geometry at the places the host shows",
@@ -692,13 +697,21 @@
             "name": "content",
             "type": "bodyMedium",
             "slot": "content",
-            "style": {"whiteSpace": "nowrap", "fontExtentPadding": "none"}
+            "style": {
+              "whiteSpace": "nowrap",
+              "fontExtentPadding": "none",
+              "pixelSnapping": "auto"
+            }
           },
           {
             "name": "label",
             "type": "bodyMedium",
             "slot": "label",
-            "style": {"whiteSpace": "nowrap", "fontExtentPadding": "none"}
+            "style": {
+              "whiteSpace": "nowrap",
+              "fontExtentPadding": "none",
+              "pixelSnapping": "auto"
+            }
           },
           {
             "name": "trailing-icon",
@@ -1316,7 +1329,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "fontSize": 14,
                   "fontWeight": 400,
@@ -1342,7 +1355,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "fontSize": 14,
                   "fontWeight": 400,
@@ -1385,7 +1398,7 @@
                     "style": {
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "width": "14.285%",
+                      "width": "14.2857%",
                       "height": 48
                     },
                     "when": [
@@ -1396,7 +1409,7 @@
                         "style": {
                           "marginStart": {
                             "times": "firstWeekday",
-                            "percent": 14.285
+                            "percent": 14.2857
                           }
                         }
                       }
@@ -1868,7 +1881,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "fontSize": 14,
                   "fontWeight": 400,
@@ -1894,7 +1907,7 @@
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": "14.285%",
+                  "width": "14.2857%",
                   "height": 48,
                   "fontSize": 14,
                   "fontWeight": 400,
@@ -1978,7 +1991,7 @@
                             "style": {
                               "alignItems": "center",
                               "justifyContent": "center",
-                              "width": "14.285%",
+                              "width": "14.2857%",
                               "height": 48
                             },
                             "when": [
@@ -1989,7 +2002,7 @@
                                 "style": {
                                   "marginStart": {
                                     "times": "firstWeekday",
-                                    "percent": 14.285
+                                    "percent": 14.2857
                                   }
                                 }
                               }
@@ -2121,7 +2134,7 @@
                             "style": {
                               "alignItems": "center",
                               "justifyContent": "center",
-                              "width": "14.285%",
+                              "width": "14.2857%",
                               "height": 48
                             },
                             "when": [
@@ -2132,7 +2145,7 @@
                                 "style": {
                                   "marginStart": {
                                     "times": "next-firstWeekday",
-                                    "percent": 14.285
+                                    "percent": 14.2857
                                   }
                                 }
                               }
@@ -4385,7 +4398,10 @@
             "name": "label",
             "type": "bodySmall",
             "slot": "label",
-            "style": {"whiteSpace": "nowrap"},
+            "style": {
+              "whiteSpace": "nowrap",
+              "textAlign": "center"
+            },
             "when": [
               {
                 "if": ["selected"],
@@ -6239,13 +6255,13 @@
             "name": "label",
             "type": "labelLarge",
             "slot": "label",
-            "style": {"whiteSpace": "nowrap"}
+            "style": {"whiteSpace": "nowrap", "textAlign": "center"}
           },
           {
             "name": "content",
             "type": "labelLarge",
             "slot": "content",
-            "style": {"whiteSpace": "nowrap"}
+            "style": {"whiteSpace": "nowrap", "textAlign": "center"}
           },
           {
             "name": "indicator",
@@ -6435,7 +6451,8 @@
             "style": {
               "whiteSpace": "nowrap",
               "lineHeight": 14,
-              "fontExtentPadding": "none"
+              "fontExtentPadding": "none",
+              "textAlign": "center"
             },
             "when": [
               {
