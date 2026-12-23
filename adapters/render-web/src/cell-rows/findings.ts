@@ -17,6 +17,10 @@ export const FINDINGS: Finding[] = [
     why: "Chrome does not parse text-autospace: auto (CSS Text 4), so the target keeps the initial normal",
     cells: /^style\.textAutospace=auto$/,
   },
+  {
+    why: "Chrome does not parse break-inside: avoid-region (CSS Fragmentation 3), so the adapter reports it and breaks the column as auto does",
+    cells: /^style\.breakInside=avoid-region$/,
+  },
 ];
 
 /** Why a cell is a finding, or `undefined` when it is not one. */
