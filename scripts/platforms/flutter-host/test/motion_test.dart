@@ -2,10 +2,12 @@
 // from the public classes. Run by scripts/platforms/motion-samples.mjs.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const steps = 20;
@@ -98,6 +100,56 @@ Future<Map<String, Object>> marking(WidgetTester tester, int from, int to, TextD
   return {'from': samples.first, 'to': samples.last, 'samples': samples};
 }
 
+/// How large and opaque a blue page is while it comes over a red one with a black mark, or goes,
+/// how opaque the green under it is, and how large the red page is, read from the pictures: the
+/// edge of the blue page on the middle row, and that of the mark on a row above the blue page.
+Future<List<Object>> zooming(WidgetTester tester, bool pops) async {
+  final screen = GlobalKey();
+  final navigator = GlobalKey<NavigatorState>();
+  await tester.pumpWidget(RepaintBoundary(
+    key: screen,
+    child: MaterialApp(
+      navigatorKey: navigator,
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(platform: TargetPlatform.android, pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: ZoomPageTransitionsBuilder(backgroundColor: Color(0xff00ff00))})),
+      home: const ColoredBox(color: Color(0xffff0000), child: Align(alignment: Alignment.topLeft, child: Padding(padding: EdgeInsets.only(left: 100), child: ColoredBox(color: Color(0xff000000), child: SizedBox(width: 100, height: 600))))),
+    ),
+  ));
+  void push() => navigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => const ColoredBox(color: Color(0xff0000ff), child: SizedBox.expand())));
+  push();
+  if (pops) {
+    await tester.pumpAndSettle();
+    navigator.currentState!.pop();
+  }
+  await tester.pump();
+  final samples = <Object>[];
+  for (var step = 0; step <= 12; step++) {
+    if (step > 0) await tester.pump(const Duration(milliseconds: 25));
+    final pixels = (await tester.runAsync(() async {
+      final picture = await (screen.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
+      return picture.toByteData(format: ui.ImageByteFormat.rawRgba);
+    }))!;
+    List<int> at(int x, int y) => [for (var part = 0; part < 3; part++) pixels.getUint8((y * 800 + x) * 4 + part)];
+    // Where the color of the start of a row gives way to that of its end, within a pixel.
+    double edge(int y, int part, int start, int end) {
+      final (first, last) = (at(start, y)[part], at(end, y)[part]);
+      return start + [for (var x = start; x < end; x++) (at(x, y)[part] - last) / (first - last)].reduce((sum, share) => sum + share);
+    }
+    final opacity = at(400, 300)[2] / 255;
+    final [red, green, blue] = at(0, 300);
+    final page = opacity > 0 && blue == 0 ? edge(300, 2, 0, 80) : 0.0;
+    samples.add({
+      'opacity': opacity,
+      if (opacity > 0 && blue == 0) 'scale': 1 - page / 400,
+      if (blue == 0) 'veil': green / (red + green),
+      // The row is five pixels from the top, and the mark begins 300 to the left of the middle.
+      if (opacity == 0 || page * 300 / 400 > 6) 'below': (400 - edge(5, 0, 60, 130)) / 300,
+    });
+  }
+  await tester.pumpWidget(const SizedBox());
+  return samples;
+}
+
 void main() {
   final facts = <String, Object>{};
   tearDownAll(() => File(Platform.environment['DUI_MOTION_OUT']!).writeAsStringSync(jsonEncode(facts)));
@@ -112,6 +164,10 @@ void main() {
 
   testWidgets('cursors', (tester) async {
     facts['blinking'] = {'jumps': await blinking(tester, false), 'fades': await blinking(tester, true)};
+  });
+
+  testWidgets('zooming pages', (tester) async {
+    facts['zooming'] = {'push': await zooming(tester, false), 'pop': await zooming(tester, true)};
   });
 
   testWidgets('tab indicators', (tester) async {

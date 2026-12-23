@@ -1,5 +1,6 @@
-// Records how the frameworks move a point and a box along an arc and how their simulations
-// run, in fixtures/native-motion/samples.json: the Compose host's `MotionKt` and the Flutter
+// Records how the frameworks move a point and a box along an arc, how their simulations run and
+// what their marks, veils and pages look like on the way, in fixtures/native-motion/samples.json:
+// the Compose host's `MotionKt` and the Flutter
 // host's motion_test.dart sample the public classes. crates/dui-core checks the model's
 // sampler against it. Opt-in, with the same variables as compose-controls.mjs and
 // flutter-controls.mjs; a host that is not named keeps its samples.

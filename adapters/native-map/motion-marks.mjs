@@ -1,14 +1,8 @@
 // Marks that a control paints itself and that come and go: the indicator of a scroller, as
 // `scrollbarColor`, and the cursor of a field, as `caretColor` (source model §9).
+import { faded } from "./motion-colors.mjs";
 import { argumentsOf, gap, own } from "./motion-table.mjs";
 import { timingOf } from "./motion-timing.mjs";
-
-/** `#rrggbb` or `#rrggbbaa` at a share of its own opacity. */
-function faded(color, share, what) {
-  const [, rgb, alpha = "ff"] = String(color).match(/^#([0-9a-f]{6})([0-9a-f]{2})?$/i) ?? gap("A motion value is not known", what);
-  const left = Math.round(parseInt(alpha, 16) * share);
-  return `#${rgb}${left === 255 ? "" : left.toString(16).padStart(2, "0")}`.toLowerCase();
-}
 
 const HOLD = { kind: "steps", count: 1, position: "jumpEnd" };
 

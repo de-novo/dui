@@ -1,5 +1,5 @@
 // Offline interchange for the motion facts of one element: `{ target, facts, … }` on standard
-// input, `{ animations, unresolved }` on standard output. The facts and the other fields are
+// input, `{ animations, parts, unresolved }` on standard output. The facts and the other fields are
 // those of adapters/native-map/motion-facts.mjs.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";

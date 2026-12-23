@@ -29,8 +29,7 @@
     "sound": "A length of time in which nothing moves",
     "glass": "The reference names the effect of the glass without its shape or times",
     "text": "The reference names the effect on the text without its shape, distances or times",
-    "clock": "The frame takes the time as an input",
-    "veil": "A veil over the content needs a node of its own"
+    "clock": "The frame takes the time as an input"
   },
   "platforms": {
     "Compose": [
@@ -67,7 +66,7 @@
       {"inputs": ["androidx.compose.animation.AnimatedContentKt.*", "androidx.compose.animation.AnimatedContentDefaults.*", "androidx.compose.animation.ContentTransform.*", "androidx.compose.animation.AnimatedContentTransitionScope.using", "androidx.compose.animation.SizeTransform.*"], "verdict": "converted", "where": "`presence` animations of the two contents and a `geometry` that changes `size`"},
       {"inputs": ["androidx.compose.animation.AnimatedContentTransitionScope.slide*", "androidx.compose.animation.*SlideDirection*"], "verdict": "open", "note": "The distance is that of the container, whose size the model's translation cannot name"},
       {"inputs": ["androidx.compose.animation.*KeepUntilTransitionsFinished"], "verdict": "not-visual", "note": "It keeps the old content for as long as the new one arrives and moves nothing"},
-      {"inputs": ["androidx.compose.animation.VeilConfig.*", "androidx.compose.animation.*.veil"], "verdict": "open", "note": "veil"},
+      {"inputs": ["androidx.compose.animation.VeilConfig.*", "androidx.compose.animation.*.veil"], "verdict": "converted", "where": "a `background` that fades on a node over the content"},
       {"inputs": ["androidx.compose.animation.EnterExitTransitionConfig.*", "androidx.compose.animation.EnterTransition.config", "androidx.compose.animation.ExitTransition.config", "androidx.compose.animation.FadeConfig.*", "androidx.compose.animation.ScaleConfig.*", "androidx.compose.animation.SlideConfig.*", "androidx.compose.animation.ChangeSizeConfig.*"], "verdict": "converted", "where": "the tracks and timing of the `presence` animation"},
       {"inputs": ["androidx.compose.animation.BoundsTransform.*"], "verdict": "converted", "where": "`timing` of a `geometry` item"},
       {"inputs": ["androidx.compose.animation.SharedTransitionDefaults.ResizeMode"], "verdict": "open", "note": "The content is drawn at the scale of the box, or laid out in it; the model does the second only"},
@@ -335,7 +334,8 @@
       {"inputs": ["*.insetAnimation*"], "verdict": "converted", "where": "`change` animation of the padding", "note": "which inset the keyboard leaves is given by the state"},
       {"inputs": ["cupertino.*Magnifier.*"], "verdict": "open", "note": "The lens shows an enlarged picture of what lies under it, which the model has no item for"},
       {"inputs": ["cupertino.*.transitionBetweenRoutes"], "verdict": "open", "note": "The parts of the two bars fly over the screen as copies, which are no nodes of the model"},
-      {"inputs": ["material.ZoomPageTransitionsBuilder.*", "material.PredictiveBackFullscreenPageTransitionsBuilder.*", "cupertino.CupertinoSheetRoute.delegatedTransition"], "verdict": "open", "note": "veil"},
+      {"inputs": ["material.ZoomPageTransitionsBuilder.allowEnterRouteSnapshotting"], "verdict": "not-visual", "note": "It lets a picture of the page stand for the page while it moves"},
+      {"inputs": ["cupertino.CupertinoSheetRoute.delegatedTransition"], "verdict": "open", "note": "The corners of the page below follow those of the device, and its clip exists only while the sheet is open"},
       {"inputs": ["widgets.PageTransitionsBuilder.*", "*.receivedTransition", "widgets.ModalRoute.delegatedTransition"], "verdict": "needs-context", "note": "The route of the application says which of the transitions below runs"},
       {"inputs": ["cupertino.*Transition.*", "*.delegatedTransition", "*PageTransitions*"], "verdict": "converted", "where": "`presence` animations of the two screens"},
       {"inputs": ["*.transitionBuilder", "widgets.DualTransitionBuilder.*"], "verdict": "open", "note": "custom"},

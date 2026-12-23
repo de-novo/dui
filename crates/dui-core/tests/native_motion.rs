@@ -6,7 +6,7 @@
 use dui_core::motion::timing::progress;
 use dui_core::motion::{Moment, MotionNote, MotionNoteKind, sample};
 use dui_core::source_model::animation::{AnimationFill, AnimationTiming, AnimationTrigger};
-use dui_core::source_model::{Node, PresencePhase, SourceModel, StyleProperty};
+use dui_core::source_model::{Element, Node, PresencePhase, SourceModel, StyleProperty};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -53,7 +53,27 @@ struct Animated {
     #[serde(default)]
     style: Vec<Value>,
     animations: Value,
+    /// Nodes that the platform adds for the animations.
+    #[serde(default)]
+    parts: Vec<Part>,
+    /// How far a value may be off: the rounding of a picture, where one was measured.
+    tolerance: Option<f64>,
     at: Vec<(f64, Expected)>,
+}
+
+#[derive(Deserialize)]
+struct Part {
+    id: String,
+    place: Place,
+    style: Vec<Value>,
+}
+
+#[derive(Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Place {
+    Inside,
+    Before,
+    After,
 }
 
 #[derive(Deserialize)]
@@ -61,39 +81,70 @@ struct Expected {
     /// `a b c d e f` of the box around its centre, in pixels.
     matrix: Option<[f64; 6]>,
     opacity: Option<f64>,
+    /// How opaque the color of the added node is.
+    veil: Option<f64>,
 }
 
 /// The box the shares of a translation belong to.
 const SIZE: [f64; 2] = [100.0, 40.0];
 
-/// A model of one box with this style and these animations.
-fn screen(row: &Animated) -> SourceModel {
+fn element(id: &str, style: &[Value], children: &[Value]) -> Value {
     let location = json!({ "file": "a", "line": 1, "column": 1, "start": 0, "end": 6 });
     let from = json!({ "syntax": "modifier", "text": "sample", "location": location });
-    let style: Vec<Value> = (row.style.iter())
+    let style: Vec<Value> = (style.iter())
         .map(
             |entry| json!({ "property": entry["property"], "value": entry["value"], "from": from }),
         )
         .collect();
+    json!({
+        "kind": "element", "id": id, "tag": "div", "style": style,
+        "children": children, "location": location
+    })
+}
+
+/// A model of one box with this style, these animations and the nodes added for them.
+fn screen(row: &Animated) -> SourceModel {
+    let parts = |place: Place| {
+        (row.parts.iter())
+            .filter(move |part| part.place == place)
+            .map(|part| element(&part.id, &part.style, &[]))
+    };
+    let card = element(
+        "card",
+        &row.style,
+        &parts(Place::Inside).collect::<Vec<_>>(),
+    );
+    let children: Vec<Value> = (parts(Place::Before))
+        .chain([card])
+        .chain(parts(Place::After))
+        .collect();
+    let root = element("screen", &[], &children);
     let model = json!({
         "schemaVersion": 1,
         "extractor": { "name": "test", "version": "1" },
         "files": [{ "path": "a", "language": "css", "sha256": "0".repeat(64) }],
-        "components": [{ "id": "c", "name": "C", "location": location, "root": {
-            "kind": "element", "id": "card", "tag": "div", "style": style,
-            "children": [], "location": location
-        } }],
+        "components": [{ "id": "c", "name": "C", "location": root["location"], "root": root }],
         "animations": row.animations
     });
     SourceModel::from_json(&model.to_string()).expect("a valid model")
 }
 
-/// The drawn style of the box after `row` began at time zero.
+fn found<'a>(node: &'a Node, id: &str) -> Option<&'a Element> {
+    let Node::Element(element) = node else {
+        return None;
+    };
+    if element.id == id {
+        return Some(element);
+    }
+    element.children.iter().find_map(|child| found(child, id))
+}
+
+/// The drawn style of the node `id` after `row` began at time zero.
 fn drawn(
     row: &Animated,
     model: &SourceModel,
     time_ms: f64,
-    property: StyleProperty,
+    (id, property): (&str, StyleProperty),
 ) -> Option<Value> {
     let under_way = |trigger: &AnimationTrigger| {
         let phase = row.phase;
@@ -113,10 +164,8 @@ fn drawn(
     );
     let open = |note: &&MotionNote| !matches!(note.kind, MotionNoteKind::Waiting);
     assert_eq!(sample.notes.iter().find(open), None, "{}", row.name);
-    let Node::Element(card) = &sample.model.components[0].root else {
-        panic!("the box");
-    };
-    let entry = card.style.iter().find(|entry| entry.property == property)?;
+    let node = found(&sample.model.components[0].root, id).expect("the node");
+    let entry = node.style.iter().find(|entry| entry.property == property)?;
     Some(serde_json::to_value(&entry.value).expect("a value"))
 }
 
@@ -174,6 +223,14 @@ fn matrix(transform: Option<Value>) -> [f64; 6] {
     operations.iter().map(operation).fold(identity, then)
 }
 
+/// The share of `#rrggbbaa` that its last byte says.
+fn opacity(color: &Value) -> f64 {
+    let color = color["value"].as_str().expect("a color");
+    color.get(7..).map_or(1.0, |alpha| {
+        f64::from(u8::from_str_radix(alpha, 16).expect("hexadecimal")) / 255.0
+    })
+}
+
 #[test]
 fn converted_animations_draw_what_the_platforms_draw() {
     let rows: Vec<Animated> =
@@ -181,20 +238,30 @@ fn converted_animations_draw_what_the_platforms_draw() {
             .expect("fixture");
     for row in &rows {
         let model = screen(row);
+        let tolerance = row.tolerance.unwrap_or(1e-3);
+        let near = |actual: f64, expected: f64| (actual - expected).abs() < tolerance;
         for (time, expected) in &row.at {
             let place = format!("{} at {time} ms", row.name);
             if let Some(expected) = expected.matrix {
-                let actual = matrix(drawn(row, &model, *time, StyleProperty::Transform));
-                let close = (actual.iter().zip(expected)).all(|(a, b)| (a - b).abs() < 1e-3);
+                let actual = matrix(drawn(
+                    row,
+                    &model,
+                    *time,
+                    ("card", StyleProperty::Transform),
+                ));
+                let close = actual.iter().zip(expected).all(|(a, b)| near(*a, b));
                 assert!(close, "{place}: {actual:?}, not {expected:?}");
             }
             if let Some(expected) = expected.opacity {
-                let actual = drawn(row, &model, *time, StyleProperty::Opacity).expect("an opacity");
-                let actual = number(&actual["value"]);
-                assert!(
-                    (actual - expected).abs() < 1e-3,
-                    "{place}: {actual}, not {expected}"
-                );
+                let actual = drawn(row, &model, *time, ("card", StyleProperty::Opacity));
+                let actual = actual.map_or(1.0, |actual| number(&actual["value"]));
+                assert!(near(actual, expected), "{place}: {actual}, not {expected}");
+            }
+            if let Some(expected) = expected.veil {
+                let part = &row.parts.first().expect("a veil").id;
+                let actual = drawn(row, &model, *time, (part, StyleProperty::Background));
+                let actual = actual.map_or(0.0, |actual| opacity(&actual));
+                assert!(near(actual, expected), "{place}: {actual}, not {expected}");
             }
         }
     }

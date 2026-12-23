@@ -75,9 +75,9 @@ const contextOf = ({ platform, spec, unit }, options) => ({
 
 // Effects of one phase with one timing are one animation.
 function presenceAnimations(platform, effects) {
-  return effects.map(({ phase, timing, ...effect }) => {
+  return effects.map(({ phase, timing, fill, ...effect }) => {
     if (timing === undefined) gap("The transition has no animation of its own; the change that shows the content gives it");
-    return { trigger: presence(phase), timing: held(platform, timingOf(platform, timing).timing), ...effect };
+    return { trigger: presence(phase), timing: held(platform, { ...timingOf(platform, timing).timing, ...(fill ? { fill } : {}) }), ...effect };
   });
 }
 
@@ -185,27 +185,32 @@ function effect(fact, options) {
 
 const KINDS = { change, animate, transition, widget, shared, effect };
 
-/** The animations of one element: `{ animations, unresolved }`. `options.convert` converts
+/** The animations of one element and the nodes that the platform adds for them:
+ * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element, or
+ * `before` or `after` it in its parent, whose box it then covers. `options.convert` converts
  * the style facts of one element, `target` is its node, `direction` its writing direction,
  * `transformOrigin` its own origin as shares of its size, and `ownTransform` says that its
  * style has a transform. */
 export function nativeMotion(facts, options) {
   const animations = [];
+  const parts = new Map();
   const unresolved = [];
   const settings = { transformOrigin: [0.5, 0.5], ...options };
   for (const fact of facts) {
     try {
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
       for (const animation of kind(fact, settings)) {
-        const { trigger, ...rest } = animation;
+        const { trigger, part, ...rest } = animation;
         const id = `${options.target}/motion-${animations.length + 1}`;
-        animations.push({ id, target: options.target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: fact.from.location });
+        const target = part ? `${options.target}/${part.id}` : options.target;
+        if (part) parts.set(target, { ...part, id: target });
+        animations.push({ id, target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: fact.from.location });
       }
     } catch (error) {
       if (!(error instanceof MotionGap)) throw error;
       unresolved.push({ ...fact.from, reason: error.message });
     }
   }
-  return { animations, unresolved };
+  return { animations, parts: [...parts.values()], unresolved };
 }
 

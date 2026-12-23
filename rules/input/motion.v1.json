@@ -9,7 +9,6 @@
     "spline": "The reference names the spline, but not the tangents or the parametrization that decide the values between its points",
     "dampedDuration": "Neither the reference nor a measurement says which spring the damping ratio gives here",
     "absolutePlace": "The value is a place in the parent; the model moves a node relative to its laid-out place",
-    "veil": "A veil over the content needs a node of its own",
     "extend": "The effect repeats the edge pixels of a window, which the model has no item for",
     "custom": "The application builds the transition itself",
     "springLength": "The reference does not say how long one repetition of a spring lasts",
@@ -584,10 +583,18 @@
           "all": []
         },
         "unveilIn": {
-          "open": "veil"
+          "phase": "enter",
+          "veil": "initialColor",
+          "places": {"of": "matchParentSize", "names": {"false": "inside", "true": "after"}},
+          "timing": "animationSpec",
+          "defaults": {"animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "initialColor": "#00000080", "matchParentSize": false}
         },
         "veilOut": {
-          "open": "veil"
+          "phase": "exit",
+          "veil": "targetColor",
+          "places": {"of": "matchParentSize", "names": {"false": "inside", "true": "after"}},
+          "timing": "animationSpec",
+          "defaults": {"animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "targetColor": "#00000080", "matchParentSize": false}
         },
         "FloatingToolbarDefaults.horizontalEnterTransition": {
           "same": "expandHorizontally",
@@ -1758,6 +1765,9 @@
         "Curves.easeInOutCubicEmphasized": {
           "path": [[0.05, 0, 0.133333, 0.06, 0.166666, 0.4], [0.208333, 0.82, 0.25, 1, 1, 1]]
         },
+        "$zoom": {
+          "path": [[0.0083333, 0, 0.022222078, 0.024, 0.166666, 0.4], [0.340276972, 0.892, 0.3749995, 1, 1, 1]]
+        },
         "Curves.fastEaseInToSlowEaseOut": {
           "path": [[0.056, 0.024, 0.108, 0.3085, 0.198, 0.541], [0.3655, 1, 0.5465, 0.989, 1, 1]]
         },
@@ -2142,6 +2152,14 @@
           "end": "offset",
           "timing": "timing"
         },
+        "$scrimUnder": {
+          "phase": "enter",
+          "veil": "color",
+          "place": "before",
+          "shares": [0, 0.6],
+          "fill": "none",
+          "timing": "timing"
+        },
         "$scaleIn": {
           "phase": "enter",
           "part": "scale",
@@ -2365,7 +2383,20 @@
           "ignore": ["fallbackColor"]
         },
         "ZoomPageTransitionsBuilder": {
-          "open": "veil"
+          "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "Interval", "arguments": {"begin": 0.125, "end": 0.25}}}}}}, {"type": "$scaleIn", "arguments": {"scale": 0.85, "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$zoom"}}}}, {"type": "$scrimUnder", "arguments": {"color": "$backgroundColor", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "Interval", "arguments": {"begin": 0.2075, "end": 0.4175}}}}}}]}},
+          "exit": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "Interval", "arguments": {"begin": 0.0825, "end": 0.2075}}}}}}, {"type": "$scaleOut", "arguments": {"scale": 0.9, "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$zoom"}}}}]}},
+          "ignore": ["allowSnapshotting", "allowEnterRouteSnapshotting"],
+          "defaults": {"duration": 300}
+        },
+        "ZoomPageTransitionsBuilder.delegatedTransition": {
+          "enter": {"type": "$scaleIn", "arguments": {"scale": 1.1, "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$zoom"}}}},
+          "exit": {"type": "$scaleOut", "arguments": {"scale": 1.05, "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$zoom"}}}},
+          "ignore": ["allowSnapshotting", "allowEnterRouteSnapshotting", "backgroundColor"],
+          "defaults": {"duration": 300}
+        },
+        "PredictiveBackFullscreenPageTransitionsBuilder": {
+          "same": "ZoomPageTransitionsBuilder",
+          "rename": {"fallbackColor": "backgroundColor"}
         },
         "ModalRoute.barrier": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$transitionDuration", "curve": "$barrierCurve"}}}},

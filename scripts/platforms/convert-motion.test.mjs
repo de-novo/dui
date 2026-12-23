@@ -45,10 +45,11 @@ test("each spec has the timing the sampler is checked with", () => {
 });
 
 test("each fact has the animations the sampler is checked with", () => {
-  for (const { name, platform, facts, animations: expected } of read("fixtures/native-motion/frames.json")) {
-    const { animations: actual, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card" });
+  for (const { name, platform, facts, animations: expected, parts: added = [] } of read("fixtures/native-motion/frames.json")) {
+    const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card" });
     assert.deepEqual(unresolved, [], name);
     close(actual, expected, name);
+    close(parts, added, name);
   }
 });
 
@@ -67,7 +68,7 @@ test("the verdict of an input follows the table, and the rest is listed with a r
   assert.equal(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.fadeIn").verdict, "converted");
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.scaleIn-L8ZKh-E$default"), { verdict: "same-as", where: "androidx.compose.animation.EnterExitTransitionKt.scaleIn", note: "the same function under its compiled name" });
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "converted", where: "`easing`", note: "" });
-  assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").note, table.gaps.veil);
+  assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").verdict, "converted");
   assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "open");
   assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
@@ -210,6 +211,17 @@ test("the mark under a tab stretches on its way, unless it is as wide as the tab
   assert.deepEqual(mark("TabBar", { indicatorSize: "TabBarIndicatorSize.tab" }).geometry, { changes: "both" });
   assert.deepEqual(mark("TabBar.secondary", { indicatorAnimation: "TabIndicatorAnimation.elastic", animationDuration: 500 }).geometry, stretched);
   assert.deepEqual(mark("TabBar", { indicatorAnimation: "TabIndicatorAnimation.linear" }).geometry, { changes: "both" });
+});
+
+test("a veil is a node that covers the content or its parent", () => {
+  const veil = (type, given) => motion({ platform: "Compose", motion: "transition", transition: call(type, given) });
+  const { animations: found, parts } = veil("unveilIn", {});
+  assert.deepEqual([found[0].target, parts.map(({ id, place }) => [id, place])], ["card/veil-inside", [["card/veil-inside", "inside"]]]);
+  assert.deepEqual(parts[0].style.map(({ property }) => property), ["position", "top", "right", "bottom", "left"]);
+  const both = veil("plus", { transitions: [call("veilOut", { targetColor: "#ff0000", matchParentSize: true }), call("fadeOut")] });
+  assert.deepEqual([both.animations.map(({ target }) => target), both.parts[0].place], [["card/veil-after", "card"], "after"]);
+  assert.deepEqual(values(both.animations[0].tracks[0]), [[0, "#ff000000"], [1, "#ff0000"]]);
+  assert.deepEqual(motion({ platform: "Compose", motion: "transition", transition: call("fadeIn") }).parts, []);
 });
 
 test("a box takes the way its spec or its change names", () => {
@@ -368,7 +380,9 @@ test("Flutter pages come and go along the published curves", () => {
   // The card slides away, and then its place closes from 40% of the second part on.
   const [away, close_] = widget("Flutter", "Dismissible");
   assert.deepEqual([x(away), away.timing.durationMs, close_.timing.delayMs, close_.timing.easing.start], [100, 200, 200, 0.4]);
-  assert.match(reason({ platform: "Flutter", motion: "widget", type: "ZoomPageTransitionsBuilder", arguments: {} }), /veil/);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "ZoomPageTransitionsBuilder", arguments: {} }), /not known: color/);
+  const under = widget("Flutter", "PredictiveBackFullscreenPageTransitionsBuilder", { fallbackColor: "#112233" }).find(({ target }) => target !== "card");
+  assert.deepEqual([under.target, values(under.tracks[0]), under.timing.fill], ["card/veil-before", [[0, "#11223300"], [1, "#11223399"]], undefined]);
 });
 
 test("Android layouts and transitions have the framework's defaults", () => {
