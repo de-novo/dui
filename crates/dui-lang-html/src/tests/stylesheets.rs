@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::{
-    extraction::{extract, extract_with_assets},
+    extraction::{extract, extract_directory, extract_with_assets},
     inline_style::longhand_text,
 };
 
@@ -417,4 +417,90 @@ fn incomplete_html_tail_marks_style_evidence_incomplete_document() {
                 .contains(&m::StyleEvidenceKind::IncompleteDocument)),
         "unparseable tail must mark document style evidence incomplete: {evidence:#?}"
     );
+}
+
+fn unread(model: &m::SourceModel) -> Vec<(String, String)> {
+    let document = model.document_style.as_ref().expect("document style");
+    document.style_evidence[0]
+        .unreadable_stylesheets
+        .iter()
+        .map(|sheet| (sheet.href.clone(), sheet.reason.clone()))
+        .collect()
+}
+
+#[test]
+fn an_import_that_was_not_read_is_an_unread_sheet_and_not_a_file() {
+    let dir = tempfile::tempdir().expect("temp");
+    let html = r#"<!doctype html><link rel="stylesheet" href="a.css"><p class="x">Text</p>"#;
+    fs::write(dir.path().join("index.html"), html).expect("html");
+    fs::write(
+        dir.path().join("a.css"),
+        r#"@import "missing.css"; @import "bytes.css"; @import "a.css"; @import "b.css"; .x{color:red}"#,
+    )
+    .expect("a");
+    fs::write(dir.path().join("b.css"), ".x{color:blue}").expect("b");
+    fs::write(dir.path().join("bytes.css"), b".x{}\xff").expect("bytes");
+    let model = extract(dir.path(), Path::new("index.html")).expect("the site is mapped");
+    let sheet = model
+        .files
+        .iter()
+        .find(|file| file.path == "a.css")
+        .expect("a.css");
+    assert_eq!(sheet.imports, ["b.css"]);
+    let unread = unread(&model);
+    assert_eq!(
+        unread,
+        [
+            (
+                "missing.css".to_owned(),
+                "stylesheet is unavailable inside the served document root".to_owned()
+            ),
+            ("bytes.css".to_owned(), "stylesheet is not UTF-8".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn a_stylesheet_with_a_scheme_that_is_not_fetched_is_an_unread_sheet() {
+    let dir = tempfile::tempdir().expect("temp");
+    let href = "ftp://styles.example.test/a.css";
+    fs::write(
+        dir.path().join("index.html"),
+        format!(
+            r#"<!doctype html><html><head><title>Home</title><link rel="stylesheet" href="{href}"></head><body><p>Text</p></body></html>"#
+        ),
+    )
+    .expect("html");
+    let reason = "stylesheets are fetched over HTTP and HTTPS only";
+    for model in [
+        extract(dir.path(), Path::new("index.html")).expect("the site is mapped"),
+        extract_directory(dir.path(), Path::new("."))
+            .expect("the directory is mapped")
+            .model,
+    ] {
+        assert_eq!(unread(&model), [(href.to_owned(), reason.to_owned())]);
+        let document = model.document_style.expect("document style");
+        assert!(document.external_stylesheets.is_empty());
+        let sheets = model.built_css_cascade.expect("cascade").unknown_sheets;
+        assert_eq!(sheets[0].href.as_deref(), Some(href));
+        assert_eq!(sheets[0].reason, reason);
+    }
+}
+
+#[test]
+fn a_link_relation_is_read_without_regard_to_case() {
+    let dir = tempfile::tempdir().expect("temp");
+    fs::write(dir.path().join("a.css"), "p{color:red}").expect("css");
+    fs::write(
+        dir.path().join("index.html"),
+        r#"<!doctype html><link rel="StyleSheet" href="a.css"><p>Text</p>"#,
+    )
+    .expect("html");
+    let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+    let page = model
+        .files
+        .iter()
+        .find(|file| file.path == "index.html")
+        .expect("page");
+    assert_eq!(page.imports, ["a.css"]);
 }

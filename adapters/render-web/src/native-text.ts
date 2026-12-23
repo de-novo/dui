@@ -16,6 +16,8 @@ type Issue = { property?: string; text: string; reason: string };
  *   CSS `min-height` in `lh`.
  * - `minLineBoxHeight`, `maxLineBoxHeight` (`NSParagraphStyle` minimum and maximum line
  *   height): the line height is kept between them, the minimum winning, as CSS `clamp()`.
+ * - `lineHeightMultiple` (`NSParagraphStyle.lineHeightMultiple`) is reported: CSS has no line
+ *   height that is a multiple of the font's own normal line height.
  * - `leadingDistribution` (Flutter `TextLeadingDistribution`): the share of the leading above
  *   the glyphs. CSS splits it evenly, so the text moves down by the share past one half of
  *   the leading, `line-height` less the font's ascent and descent as the browser measures and
@@ -87,6 +89,11 @@ export function nativeText(
 
   const lines = number("minLines");
   if (lines !== undefined && lines > 0) style.minHeight = `${lines}lh`;
+
+  const multiple = number("lineHeightMultiple");
+  const ownHeight = values.lineHeight;
+  if (multiple !== undefined && (ownHeight === undefined || ownHeight.value === "normal"))
+    report("lineHeightMultiple", "CSS has no line height relative to the font's normal one");
 
   const least = length("minLineBoxHeight");
   const most = length("maxLineBoxHeight");

@@ -300,6 +300,34 @@ fn the_own_declarations_of_the_app_win() {
     assert_eq!(paint(part(root(&switch), "track")), "#0000ff");
 }
 
+/// Compose draws `TextField(Modifier.width(160.dp))` 160 dp wide although its own minimum,
+/// `TextFieldDefaults.MinWidth`, is 280 dp (rules/controls/measured/compose.v1.json): a side the
+/// app fixes drops the look's minimum of it, and a size that fits the content keeps it.
+#[test]
+fn a_size_the_app_fixes_wins_over_the_minimum_of_the_look() {
+    let width = |value: Value| {
+        json!([{ "property": "width", "value": value,
+                 "from": { "syntax": "inline", "text": "own", "location": location() } }])
+    };
+    let field = |style: Value| {
+        let mut field = model(
+            json!({ "kind": "text-field", "look": "material3" }),
+            &["placeholder"],
+            style,
+        );
+        expand(&mut field, ColorScheme::Light).expect("the control is drawn");
+        root(&field)
+            .style
+            .iter()
+            .any(|declaration| declaration.property == P::MinWidth)
+    };
+    assert!(!field(width(
+        json!({ "kind": "length", "value": 160, "unit": "dp" })
+    )));
+    assert!(field(width(json!({ "kind": "keyword", "value": "fit" }))));
+    assert!(field(json!([])));
+}
+
 #[test]
 fn what_cannot_be_drawn_is_named() {
     let open = |model: &SourceModel| {

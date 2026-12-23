@@ -911,3 +911,17 @@ test("SwiftUI line heights: a multiple of the point size, a fixed total, or the 
       assert.equal(reasons(line(open)).length, 1);
   }
 });
+
+test("NSParagraphStyle lineHeightMultiple: a multiple of the font's natural line height, 0 for none", () => {
+  for (const on of [
+    U + "NSMutableParagraphStyle.",
+    U + "NSParagraphStyle.",
+    A + "NSParagraphStyle.",
+  ]) {
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", 1.5]]), { lineHeightMultiple: 1.5 });
+    // "The default value of this property is 0.0": the natural line height.
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", 0]]), { lineHeightMultiple: "none" });
+    // "(if positive)": another factor leaves it too.
+    assert.deepEqual(drawn([[on + "lineHeightMultiple", -1]]), { lineHeightMultiple: "none" });
+  }
+});

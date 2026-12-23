@@ -1,8 +1,8 @@
 //! The layers of `background`, and layers composed from separate longhands.
 
-use super::border::color_like;
 use super::expansion::Expansion;
 use crate::legacy::LegacyValue;
+use crate::value::color_like;
 use dui_core::source_model as m;
 use std::borrow::Cow;
 
@@ -20,7 +20,7 @@ struct BackgroundLayer {
 fn parse_background_layer(raw: &str) -> Option<BackgroundLayer> {
     let mut layer = BackgroundLayer::default();
     let mut in_size = false;
-    let words = crate::fill::components(raw);
+    let words = crate::css_text::components(raw);
     if words.is_empty() {
         return None;
     }

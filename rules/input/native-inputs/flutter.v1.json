@@ -5392,6 +5392,19 @@
           "inputs": [
             "widgets.ModalRoute.filter"
           ]
+        },
+        {
+          "as": "widgets.Text.strutStyle",
+          "inputs": [
+            "cupertino.CupertinoTextField.strutStyle",
+            "material.SelectableText.strutStyle",
+            "material.TextField.strutStyle",
+            "painting.TextPainter.strutStyle",
+            "rendering.RenderEditable.strutStyle",
+            "rendering.RenderParagraph.strutStyle",
+            "widgets.EditableText.strutStyle",
+            "widgets.RichText.strutStyle"
+          ]
         }
       ],
       "bundles": [
@@ -7522,26 +7535,23 @@
           ]
         },
         {
-          "reason": "no-model-property",
-          "needs": "line strut: a least ascent and descent for every line",
+          "reason": "component",
+          "needs": "a field of StrutStyle, converted with the strutStyle argument that holds it",
           "inputs": [
-            "cupertino.CupertinoTextField.strutStyle",
-            "material.SelectableText.strutStyle",
-            "material.TextField.strutStyle",
             "painting.StrutStyle.fontFamily",
-            "painting.StrutStyle.fontFamilyFallback",
             "painting.StrutStyle.fontSize",
             "painting.StrutStyle.fontStyle",
             "painting.StrutStyle.fontWeight",
             "painting.StrutStyle.forceStrutHeight",
             "painting.StrutStyle.height",
-            "painting.StrutStyle.leadingDistribution",
-            "painting.TextPainter.strutStyle",
-            "rendering.RenderEditable.strutStyle",
-            "rendering.RenderParagraph.strutStyle",
-            "widgets.EditableText.strutStyle",
-            "widgets.RichText.strutStyle",
-            "widgets.Text.strutStyle"
+            "painting.StrutStyle.leadingDistribution"
+          ]
+        },
+        {
+          "reason": "resource",
+          "needs": "StrutStyle.fontFamilyFallback: the first listed family that is installed, which needs the installed fonts",
+          "inputs": [
+            "painting.StrutStyle.fontFamilyFallback"
           ]
         },
         {

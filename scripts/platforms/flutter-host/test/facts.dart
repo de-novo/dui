@@ -1,4 +1,6 @@
 // What Flutter answers about a drawn case, written as the facts of the measured file.
+import 'dart:typed_data';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -105,4 +107,84 @@ Map<String, Object> measured(WidgetTester tester, GlobalKey control, Set<String>
     facts['style'] = buttonStyle(widget, tester.element(find.byWidget(widget)), states);
   }
   return facts;
+}
+
+/// Flutter's iOS system colors, light and dark, by name.
+Map<String, Object> cupertinoColors() {
+  const colors = <String, CupertinoDynamicColor>{
+    'systemBlue': CupertinoColors.systemBlue,
+    'systemGreen': CupertinoColors.systemGreen,
+    'systemMint': CupertinoColors.systemMint,
+    'systemIndigo': CupertinoColors.systemIndigo,
+    'systemOrange': CupertinoColors.systemOrange,
+    'systemPink': CupertinoColors.systemPink,
+    'systemBrown': CupertinoColors.systemBrown,
+    'systemPurple': CupertinoColors.systemPurple,
+    'systemRed': CupertinoColors.systemRed,
+    'systemTeal': CupertinoColors.systemTeal,
+    'systemCyan': CupertinoColors.systemCyan,
+    'systemYellow': CupertinoColors.systemYellow,
+    'systemGrey': CupertinoColors.systemGrey,
+    'systemGrey2': CupertinoColors.systemGrey2,
+    'systemGrey3': CupertinoColors.systemGrey3,
+    'systemGrey4': CupertinoColors.systemGrey4,
+    'systemGrey5': CupertinoColors.systemGrey5,
+    'systemGrey6': CupertinoColors.systemGrey6,
+    'label': CupertinoColors.label,
+    'secondaryLabel': CupertinoColors.secondaryLabel,
+    'tertiaryLabel': CupertinoColors.tertiaryLabel,
+    'quaternaryLabel': CupertinoColors.quaternaryLabel,
+    'systemFill': CupertinoColors.systemFill,
+    'secondarySystemFill': CupertinoColors.secondarySystemFill,
+    'tertiarySystemFill': CupertinoColors.tertiarySystemFill,
+    'quaternarySystemFill': CupertinoColors.quaternarySystemFill,
+    'placeholderText': CupertinoColors.placeholderText,
+    'systemBackground': CupertinoColors.systemBackground,
+    'secondarySystemBackground': CupertinoColors.secondarySystemBackground,
+    'tertiarySystemBackground': CupertinoColors.tertiarySystemBackground,
+    'systemGroupedBackground': CupertinoColors.systemGroupedBackground,
+    'secondarySystemGroupedBackground': CupertinoColors.secondarySystemGroupedBackground,
+    'tertiarySystemGroupedBackground': CupertinoColors.tertiarySystemGroupedBackground,
+    'separator': CupertinoColors.separator,
+    'opaqueSeparator': CupertinoColors.opaqueSeparator,
+    'link': CupertinoColors.link,
+  };
+  return {
+    for (final MapEntry(:key, :value) in colors.entries)
+      key: {'light': hex(value.color), 'dark': hex(value.darkColor)},
+  };
+}
+
+/// The color of the pixel at x, y of an RGBA picture.
+String pixel(ByteData rgba, int width, int x, int y) {
+  final at = (y * width + x) * 4;
+  String byte(int offset) => rgba.getUint8(at + offset).toRadixString(16).padLeft(2, '0');
+  return '#${byte(0)}${byte(1)}${byte(2)}';
+}
+
+/// The largest difference of one channel between two colors.
+int spread(String a, String b) {
+  int value(String hex, int at) => int.parse(hex.substring(at, at + 2), radix: 16);
+  return [1, 3, 5].map((at) => (value(a, at) - value(b, at)).abs()).reduce((x, y) => x > y ? x : y);
+}
+
+/// The inks of each rectangle of a widget whose top left corner is at `origin` in the picture:
+/// `fill`, the color most pixels have, and `mark`, the most common one at least 32 levels
+/// away from it, when there is one.
+Map<String, Object> inks(ByteData rgba, int width, Offset origin, Map<String, Rect> rects) {
+  final found = <String, Object>{};
+  for (final MapEntry(key: name, value: rect) in rects.entries) {
+    final counts = <String, int>{};
+    for (var y = rect.top.round(); y < rect.bottom.round(); y++) {
+      for (var x = rect.left.round(); x < rect.right.round(); x++) {
+        final color = pixel(rgba, width, origin.dx.round() + x, origin.dy.round() + y);
+        counts[color] = (counts[color] ?? 0) + 1;
+      }
+    }
+    final ranked = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final fill = ranked.first.key;
+    final mark = ranked.where((entry) => spread(entry.key, fill) >= 32).firstOrNull;
+    found[name] = {'fill': fill, if (mark != null) 'mark': mark.key};
+  }
+  return found;
 }

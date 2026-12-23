@@ -103,6 +103,7 @@ impl LeafContext {
                 trim: super::text_rules::BoxTrim::default(),
                 spacing: (0.0, 0.0),
                 above: 0.0,
+                exact: false,
             },
             intrinsic: None,
             float_rects: Vec::new(),

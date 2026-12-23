@@ -216,7 +216,7 @@ fn hue_degrees(raw: &str) -> Option<f64> {
     }
     raw.parse::<f64>()
         .ok()
-        .or_else(|| crate::gradient::angle(raw))
+        .or_else(|| crate::value::angle_or_zero(raw))
 }
 
 fn hsl(hue: f64, saturation: f64, lightness: f64) -> Rgb {

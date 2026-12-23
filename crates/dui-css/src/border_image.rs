@@ -4,7 +4,8 @@
 //! [`m::StyleValue::NineSlice`]. A source of `none` draws the border lines instead, so the
 //! whole value is then the keyword `none`.
 
-use crate::fill::{components, parse_image_paint};
+use crate::css_text::components;
+use crate::fill::parse_image_paint;
 use crate::length_sum::length_from_zero;
 use dui_core::source_model as m;
 

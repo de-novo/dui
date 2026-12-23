@@ -7,10 +7,10 @@
 //   DUI_FLUTTER=…/bin/flutter node scripts/platforms/flutter-controls.mjs          compare
 //   DUI_FLUTTER=…/bin/flutter node scripts/platforms/flutter-controls.mjs --write  record
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { compact, format } from "./appkit-controls.mjs";
+import { compact, record } from "./appkit-controls.mjs";
 
 const root = new URL("../../", import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
@@ -53,16 +53,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     schemaVersion: 1,
     source: source(command),
     system: facts.system,
-    colors: facts.colors,
+    // The windows the cases stand on, and Flutter's iOS system colors by name.
+    colors: { ...facts.cupertinoColors, ...facts.colors },
     cases: compact(facts),
   };
-  const text = format(document);
-  if (process.argv.includes("--write")) {
-    writeFileSync(OUTPUT, text);
-    console.log(`wrote ${Object.keys(document.cases).length} cases`);
-  } else {
-    const same = readFileSync(OUTPUT, "utf8") === text;
-    console.log(same ? "flutter controls: same as recorded" : "flutter controls: differ from the recorded file");
-    process.exitCode = same ? 0 : 1;
-  }
+  record("flutter", OUTPUT, document);
 }

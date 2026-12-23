@@ -1,0 +1,654 @@
+//! One screen of the archive: its model, the state a reviewer selected and its layout.
+
+use super::{
+    controls::{Choice, ChoiceKind, DeclaredOverlay, DeclaredState, ListControl},
+    executed_models::{Variant, ViewportCard},
+    expressions::ProjectionContext,
+    mock_values::generate_mock_value,
+    overlay::composite_overlay,
+    projection::project_node,
+    source_inputs::SourceInputTruncation,
+};
+use crate::{
+    RenderEnv,
+    viewer::{
+        images::Images,
+        value_sets::{ListCount, SavedValueSet, slugify},
+    },
+};
+use dui_core::source_model::ItemSchema;
+use gpui::Window;
+use serde_json::Value;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
+
+/// A card of the archive, laid out.
+pub type Frame = crate::Card;
+
+#[derive(Clone)]
+pub struct Card {
+    pub(super) id: String,
+    pub(super) metadata: Rc<Value>,
+    pub(super) images: Images,
+    pub(super) item_schemas: Rc<BTreeMap<String, ItemSchema>>,
+    pub name: String,
+    pub route: String,
+    pub source: String,
+    pub states: Vec<DeclaredState>,
+    pub active_state: usize,
+    pub state_truncation: Option<SourceInputTruncation>,
+    pub overlays: Vec<DeclaredOverlay>,
+    pub active_overlay: Option<usize>,
+    pub choices: Vec<Choice>,
+    pub lists: Vec<ListControl>,
+    pub frame: Result<Rc<Frame>, String>,
+    pub(super) variants: BTreeMap<String, Variant>,
+    pub(super) component: Rc<Value>,
+    pub(super) slot_ids: BTreeSet<String>,
+    pub(super) slot_names: BTreeMap<String, String>,
+}
+
+pub fn location(loc: &Value) -> Option<String> {
+    Some(format!(
+        "{}:{}:{}",
+        loc["file"].as_str()?,
+        loc["line"].as_u64()?,
+        loc["column"].as_u64()?
+    ))
+}
+
+type ProjectionValues = (
+    BTreeMap<String, Value>,
+    BTreeMap<String, bool>,
+    BTreeMap<String, Vec<Option<Value>>>,
+);
+
+impl Card {
+    /// A card without a model, which shows `reason` instead of a frame.
+    pub(super) fn undrawn(
+        id: String,
+        name: String,
+        route: String,
+        source: String,
+        reason: String,
+    ) -> Self {
+        Self {
+            id,
+            metadata: Rc::default(),
+            images: Images::default(),
+            item_schemas: Rc::default(),
+            name,
+            route,
+            source,
+            states: Vec::new(),
+            active_state: 0,
+            state_truncation: None,
+            overlays: Vec::new(),
+            active_overlay: None,
+            choices: Vec::new(),
+            lists: Vec::new(),
+            frame: Err(reason),
+            variants: BTreeMap::new(),
+            component: Rc::new(Value::Null),
+            slot_ids: BTreeSet::new(),
+            slot_names: BTreeMap::new(),
+        }
+    }
+
+    pub fn has_controls(&self) -> bool {
+        !self.states.is_empty()
+            || !self.overlays.is_empty()
+            || !self.choices.is_empty()
+            || !self.lists.is_empty()
+            || self.state_truncation.is_some()
+    }
+
+    pub fn has_interactive_controls(&self) -> bool {
+        !self.states.is_empty()
+            || !self.overlays.is_empty()
+            || !self.choices.is_empty()
+            || !self.lists.is_empty()
+    }
+
+    pub fn active_state_label(&self) -> Option<&str> {
+        self.states.get(self.active_state).map(|s| s.label.as_str())
+    }
+
+    pub fn active_state_id(&self) -> Option<&str> {
+        self.states.get(self.active_state).map(|s| s.id.as_str())
+    }
+
+    pub fn active_overlay_name(&self) -> Option<&str> {
+        self.active_overlay
+            .and_then(|i| self.overlays.get(i))
+            .map(|o| o.name.as_str())
+    }
+
+    pub fn active_overlay_id(&self) -> Option<&str> {
+        self.active_overlay
+            .and_then(|i| self.overlays.get(i))
+            .map(|o| o.id.as_str())
+    }
+
+    pub fn select_state(&mut self, index: usize) {
+        if index < self.states.len() {
+            self.active_state = index;
+            let state_slots = self.states[index].slots.clone();
+            for choice in &mut self.choices {
+                if let Some(val) = state_slots.get(&choice.id) {
+                    choice.set_if_valid(val);
+                }
+            }
+            for list in &mut self.lists {
+                list.restore_source(Some(&self.states[index]));
+            }
+        }
+    }
+
+    pub fn cycle_state(&mut self) {
+        if !self.states.is_empty() {
+            let next = (self.active_state + 1) % self.states.len();
+            self.select_state(next);
+        }
+    }
+
+    pub fn select_overlay(&mut self, overlay: Option<usize>) {
+        self.active_overlay = overlay.filter(|&i| i < self.overlays.len());
+    }
+
+    pub fn cycle_overlay(&mut self) {
+        if self.overlays.is_empty() {
+            self.active_overlay = None;
+            return;
+        }
+        self.active_overlay = match self.active_overlay {
+            None => Some(0),
+            Some(i) if i + 1 < self.overlays.len() => Some(i + 1),
+            Some(_) => None,
+        };
+    }
+
+    pub fn set_list_count(&mut self, index: usize, count: ListCount) -> bool {
+        if let Some(list) = self.lists.get_mut(index) {
+            list.set_count(count);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn capture_value_set(
+        &self,
+        custom_name: Option<&str>,
+        fallback_index: usize,
+    ) -> SavedValueSet {
+        let mut slots = BTreeMap::new();
+        for choice in &self.choices {
+            if let Some(val) = &choice.current {
+                slots.insert(choice.id.clone(), val.clone());
+            }
+        }
+        let mut list_counts = BTreeMap::new();
+        for list in &self.lists {
+            if list.user_override {
+                list_counts.insert(list.id.clone(), list.count);
+            }
+        }
+        let name = custom_name
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("Set {fallback_index}"));
+        let id = slugify(&name, fallback_index);
+        SavedValueSet {
+            id,
+            name,
+            state: self.active_state_id().map(str::to_owned),
+            overlay: self.active_overlay_id().map(str::to_owned),
+            slots,
+            list_counts,
+        }
+    }
+
+    pub fn apply_value_set(&mut self, set: &SavedValueSet) {
+        if let Some(state_id) = &set.state
+            && let Some(idx) = self.states.iter().position(|s| &s.id == state_id)
+        {
+            self.select_state(idx);
+        }
+        if let Some(overlay_id) = &set.overlay {
+            let idx = self.overlays.iter().position(|o| &o.id == overlay_id);
+            self.select_overlay(idx);
+        } else {
+            self.select_overlay(None);
+        }
+        for choice in &mut self.choices {
+            if let Some(val) = set.slots.get(&choice.id) {
+                choice.set_if_valid(val);
+            }
+        }
+        for list in &mut self.lists {
+            if let Some(&count) = set.list_counts.get(&list.id) {
+                list.set_count(count);
+            } else {
+                list.restore_source(self.states.get(self.active_state));
+            }
+        }
+    }
+
+    pub fn matches_value_set(&self, set: &SavedValueSet) -> bool {
+        if set.state.as_deref() != self.active_state_id() {
+            return false;
+        }
+        if set.overlay.as_deref() != self.active_overlay_id() {
+            return false;
+        }
+        for choice in &self.choices {
+            if set.slots.get(&choice.id) != choice.current.as_ref() {
+                return false;
+            }
+        }
+        if set.list_counts.len() != self.lists.iter().filter(|list| list.user_override).count() {
+            return false;
+        }
+        for list in &self.lists {
+            if set.list_counts.get(&list.id).copied() != list.user_override.then_some(list.count) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn effective_projection(&self) -> ProjectionValues {
+        let mut bindings = BTreeMap::new();
+        let mut slot_presence = BTreeMap::new();
+        if let Some(state) = self.states.get(self.active_state) {
+            for (k, v) in &state.slots {
+                bindings.insert(k.clone(), v.clone());
+            }
+        }
+        for choice in &self.choices {
+            if let Some(val) = &choice.current {
+                match choice.kind {
+                    ChoiceKind::SlotPresence => {
+                        let present = val.as_str() != Some("empty");
+                        slot_presence.insert(choice.id.clone(), present);
+                    }
+                    ChoiceKind::Boolean | ChoiceKind::Enum => {
+                        bindings.insert(choice.id.clone(), val.clone());
+                    }
+                }
+            }
+        }
+        let mut list_items = BTreeMap::new();
+        for list in &self.lists {
+            let bound_arr = list.source_items(self.states.get(self.active_state));
+            let items: Vec<Option<Value>> = if !list.user_override
+                && let Some(arr) = bound_arr
+            {
+                arr.iter().cloned().map(Some).collect()
+            } else {
+                let target = list.count.count();
+                (0..target)
+                    .map(|idx| {
+                        if let Some(existing) = bound_arr.and_then(|arr| arr.get(idx)) {
+                            Some(existing.clone())
+                        } else {
+                            generate_mock_value(
+                                &list.item_type,
+                                &self.item_schemas,
+                                &list.item_name,
+                                idx + 1,
+                                0,
+                            )
+                        }
+                    })
+                    .collect()
+            };
+            if let Some(slot_id) = &list.source_slot {
+                let arr: Vec<Value> = items
+                    .iter()
+                    .map(|entry| entry.clone().unwrap_or(Value::Null))
+                    .collect();
+                bindings.insert(slot_id.clone(), Value::Array(arr));
+            }
+            list_items.insert(list.id.clone(), items);
+        }
+        (bindings, slot_presence, list_items)
+    }
+
+    pub(super) fn executed_state(&self) -> Option<&ViewportCard> {
+        self.variants
+            .get(self.active_state_id()?)?
+            .loaded
+            .as_deref()
+    }
+
+    pub(crate) fn model(&self, env: &RenderEnv) -> Value {
+        let state = self.executed_state();
+        let mut model = (**state.map_or(&self.metadata, |s| &s.metadata)).clone();
+        let mut component = (**state.map_or(&self.component, |s| &s.component)).clone();
+        let (bindings, slot_presence, list_items) = self.effective_projection();
+        let ctx = ProjectionContext {
+            bindings: &bindings,
+            slot_presence: &slot_presence,
+            slot_names: &self.slot_names,
+            list_items: &list_items,
+            item_env: BTreeMap::new(),
+        };
+        project_node(&mut component["root"], &ctx);
+        if let Some(ov_idx) = self.active_overlay
+            && let Some(overlay) = self.overlays.get(ov_idx)
+        {
+            let mut overlay_root = overlay.component["root"].clone();
+            project_node(&mut overlay_root, &ctx);
+            let base_root = component["root"].take();
+            component["root"] = composite_overlay(base_root, overlay_root, env);
+        }
+        model["components"] = Value::Array(vec![component]);
+        model
+    }
+
+    pub(super) fn layout(&self, env: &RenderEnv, window: &Window) -> Result<Rc<Frame>, String> {
+        let model = self.model(env);
+        let files = &self
+            .executed_state()
+            .map_or(&self.images, |s| &s.images)
+            .assets;
+        crate::Card::lay_out(&model, env, Some(files), window.text_system().clone()).map(Rc::new)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        super::{Archive, test_support::interactive_fixture_json},
+        *,
+    };
+    use dui_core::source_model::SourceModel;
+    use serde_json::json;
+
+    #[test]
+    fn switch_rebinds_one_screen_without_mutating_archive() {
+        let env = RenderEnv::default();
+        let mut archive = Archive::read(&crate::viewer::demo()).expect("valid demo");
+        let card = &mut archive.cards[3];
+        let before = card.model(&env);
+        card.choices[0].cycle();
+        let after = card.model(&env);
+        let part = "/components/0/root/children/4/children/0/parts/0/value";
+        assert_eq!(before.pointer(part), Some(&json!("Day pass")));
+        assert_eq!(after.pointer(part), Some(&json!("Weekend pass")));
+        assert_eq!(archive.cards[0].choices[0].current, Some(json!("Day pass")));
+        assert_eq!(archive.edges.len(), 32);
+        assert!(archive.edges.contains(&(3, 4)));
+        assert!(!archive.edges.contains(&(4, 5)));
+    }
+
+    fn layout_card(card: &Card, env: &RenderEnv) -> dui_layout::BoxTree {
+        let model_val = card.model(env);
+        let source: SourceModel =
+            serde_json::from_value(model_val).expect("projected model is valid SourceModel");
+        let component = source.components[0].id.clone();
+        let input = dui_layout::LayoutInput {
+            component,
+            width: env.width as f64,
+            height: env.height as f64,
+            root_font_size: Some(env.root_font_size as f64),
+            font_scale: Some(env.font_scale as f64),
+            zoom: None,
+            color_scheme: Some(env.color_scheme.clone()),
+        };
+        let mut measurer = dui_layout::DeterministicTextMeasurer::default();
+        dui_layout::layout_model(&source, &input, &mut measurer).expect("layout succeeds")
+    }
+
+    fn find_box<'a>(node: &'a dui_layout::BoxNode, id: &str) -> Option<&'a dui_layout::BoxNode> {
+        if node.id == id {
+            return Some(node);
+        }
+        node.children.iter().find_map(|c| find_box(c, id))
+    }
+
+    fn collect_placeholders<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
+        if node.get("kind").and_then(Value::as_str) == Some("placeholder") {
+            out.push(node);
+        }
+        if let Some(children) = node.get("children").and_then(Value::as_array) {
+            for child in children {
+                collect_placeholders(child, out);
+            }
+        }
+        if let Some(child) = node.get("child") {
+            collect_placeholders(child, out);
+        }
+    }
+
+    #[test]
+    fn toggling_is_open_and_slot_presence_updates_tree_and_geometry() {
+        let env = RenderEnv::default();
+        let mut archive = Archive::read(&interactive_fixture_json()).expect("fixture");
+        let card = &mut archive.cards[0];
+
+        // Unknown slot `unproven` must never become a toggleable choice.
+        assert!(!card.choices.iter().any(|c| c.id == "slot:unproven"));
+        let open_idx = card
+            .choices
+            .iter()
+            .position(|c| c.id == "slot:isOpen")
+            .expect("isOpen boolean toggle");
+        let header_idx = card
+            .choices
+            .iter()
+            .position(|c| c.id == "slot:header")
+            .expect("header node slot toggle");
+        assert_eq!(card.choices[open_idx].kind, ChoiceKind::Boolean);
+        assert_eq!(card.choices[header_idx].kind, ChoiceKind::SlotPresence);
+
+        // Initially isOpen=false => drawer absent from projected model and layout geometry.
+        let closed_tree = layout_card(card, &env);
+        assert!(find_box(&closed_tree.root, "el:drawer").is_none());
+        let closed_model = card.model(&env).to_string();
+        assert!(!closed_model.contains("Drawer open"));
+
+        // Toggle isOpen=true => drawer appears with deterministic 64px height in dui-layout.
+        assert!(card.choices[open_idx].set_str("true"));
+        let open_tree = layout_card(card, &env);
+        let drawer_box = find_box(&open_tree.root, "el:drawer").expect("drawer painted");
+        assert!((drawer_box.height - 64.0).abs() < 0.5);
+        assert!(card.model(&env).to_string().contains("Drawer open"));
+
+        // Toggle header slot from present (explicit placeholder) to empty (removed).
+        let present_model = card.model(&env);
+        let mut present_placeholders = Vec::new();
+        collect_placeholders(
+            &present_model["components"][0]["root"],
+            &mut present_placeholders,
+        );
+        assert!(
+            present_placeholders
+                .iter()
+                .any(|p| p["id"] == "outlet:header" && p["subject"] == "header"),
+            "present node slot renders explicit placeholder, never invented UI"
+        );
+
+        assert!(card.choices[header_idx].set_str("empty"));
+        let empty_model = card.model(&env);
+        let mut empty_placeholders = Vec::new();
+        collect_placeholders(
+            &empty_model["components"][0]["root"],
+            &mut empty_placeholders,
+        );
+        assert!(
+            !empty_placeholders
+                .iter()
+                .any(|p| p["id"] == "outlet:header"),
+            "empty node slot removes placeholder cleanly"
+        );
+    }
+
+    #[test]
+    fn presets_preserve_source_rows_and_explicit_many_independently() {
+        for len in [2, 4] {
+            let mut archive = Archive::read(&interactive_fixture_json()).expect("fixture");
+            let card = &mut archive.cards[0];
+            let index = card
+                .lists
+                .iter()
+                .position(|l| l.id == "list:orders")
+                .expect("orders");
+            let slot = card.lists[index].source_slot.clone().expect("slot");
+            let rows: Vec<_> = (0..len)
+                .map(|n| json!({"title":format!("real-{n}"), "id":100+n}))
+                .collect();
+            card.states = vec![DeclaredState {
+                id: "bound".into(),
+                label: "bound".into(),
+                is_measured: false,
+                is_mock: false,
+                slots: BTreeMap::from([(slot, Value::Array(rows.clone()))]),
+                provenance: vec![],
+            }];
+            card.select_state(0);
+            let original = card.capture_value_set(None, 1);
+            let source: SavedValueSet = serde_json::from_value(json!(original)).expect("reload");
+            assert!(source.list_counts.is_empty());
+            card.set_list_count(index, ListCount::Many);
+            let many = card.capture_value_set(None, 2);
+            assert!(!card.matches_value_set(&source));
+            card.set_list_count(index, ListCount::Zero);
+            card.apply_value_set(&source);
+            assert!(card.matches_value_set(&source));
+            assert!(!card.matches_value_set(&many));
+            assert_eq!(
+                card.effective_projection().2["list:orders"],
+                rows.into_iter().map(Some).collect::<Vec<_>>()
+            );
+            card.apply_value_set(&many);
+            assert!(card.matches_value_set(&many));
+            assert_eq!(card.effective_projection().2["list:orders"].len(), 3);
+        }
+    }
+
+    #[test]
+    fn toggling_list_counts_generates_schema_mocks_and_keeps_unknowns_placeholders() {
+        let env = RenderEnv::default();
+        let mut archive = Archive::read(&interactive_fixture_json()).expect("fixture");
+        let card = &mut archive.cards[0];
+
+        let known_idx = card
+            .lists
+            .iter()
+            .position(|l| l.id == "list:orders")
+            .expect("known schema list");
+        let opaque_idx = card
+            .lists
+            .iter()
+            .position(|l| l.id == "list:opaque")
+            .expect("opaque list");
+        assert!(card.lists[known_idx].schema_known);
+        assert!(!card.lists[opaque_idx].schema_known);
+
+        // Count = 0 -> orders.length === 0 branch switches to empty state, 0 rows painted.
+        assert!(card.set_list_count(known_idx, ListCount::Zero));
+        let model_zero = card.model(&env);
+        assert!(model_zero.to_string().contains("No orders"));
+        let tree_zero = layout_card(card, &env);
+        let wrap_zero = find_box(&tree_zero.root, "el:known-list-wrap").expect("wrap 0");
+        assert!(find_box(&tree_zero.root, "el:row#0").is_none());
+
+        // Count = 1 -> 1 schema-backed mock item ("mock title 1", "open"), secret stays placeholder.
+        assert!(card.set_list_count(known_idx, ListCount::One));
+        let model_one = card.model(&env);
+        let one_str = model_one.to_string();
+        assert!(one_str.contains("mock title 1"));
+        assert!(one_str.contains("open"));
+        assert!(!one_str.contains("mock title 2"));
+        let tree_one = layout_card(card, &env);
+        let wrap_one = find_box(&tree_one.root, "el:known-list-wrap").expect("wrap 1");
+        assert!(find_box(&tree_one.root, "el:row#0").is_some());
+        assert!(find_box(&tree_one.root, "el:row#1").is_none());
+
+        // Unknown field `secret`, unknown list item `opaque`, and unknown slot `unproven` stay placeholders!
+        let mut placeholders = Vec::new();
+        collect_placeholders(&model_one["components"][0]["root"], &mut placeholders);
+        assert!(
+            placeholders.iter().any(|p| p["subject"] == "item.secret"),
+            "unknown field on known schema must remain an explicit placeholder"
+        );
+        assert!(
+            placeholders.iter().any(|p| p["subject"] == "item.label"),
+            "unknown list item type must remain an explicit placeholder"
+        );
+        assert!(
+            placeholders.iter().any(|p| p["subject"] == "unproven"),
+            "unknown slot must remain an explicit placeholder"
+        );
+
+        // Count = many -> 3 deterministic mock items, painted wrapper height grows strictly (3 * 40 = 120px).
+        assert!(card.set_list_count(known_idx, ListCount::Many));
+        let model_many = card.model(&env);
+        let many_str = model_many.to_string();
+        assert!(many_str.contains("mock title 1"));
+        assert!(many_str.contains("mock title 2"));
+        assert!(many_str.contains("mock title 3"));
+        assert!(many_str.contains("shipped"));
+        let tree_many = layout_card(card, &env);
+        let wrap_many = find_box(&tree_many.root, "el:known-list-wrap").expect("wrap many");
+        assert!(find_box(&tree_many.root, "el:row#0").is_some());
+        assert!(find_box(&tree_many.root, "el:row#1").is_some());
+        assert!(find_box(&tree_many.root, "el:row#2").is_some());
+        assert!(wrap_many.height > wrap_one.height);
+        assert!(wrap_one.height > wrap_zero.height);
+        assert!((wrap_many.height - 120.0).abs() < 0.5);
+    }
+
+    #[test]
+    fn card_value_sets_capture_persist_reload_and_reapply_deterministically() {
+        use crate::viewer::value_sets::ValueSetStore;
+
+        let env = RenderEnv::default();
+        let mut archive = Archive::read(&interactive_fixture_json()).expect("fixture");
+        let card = &mut archive.cards[0];
+
+        let open_idx = card
+            .choices
+            .iter()
+            .position(|c| c.id == "slot:isOpen")
+            .expect("isOpen");
+        let known_idx = card
+            .lists
+            .iter()
+            .position(|l| l.id == "list:orders")
+            .expect("orders list");
+
+        assert!(card.choices[open_idx].set_str("true"));
+        assert!(card.set_list_count(known_idx, ListCount::Many));
+        let captured = card.capture_value_set(Some("Drawer Open · Many Orders"), 1);
+        assert!(card.matches_value_set(&captured));
+
+        let mut store = ValueSetStore::default();
+        let id = store.save("demo", &card.route, captured);
+        let json = store.to_json().expect("serialize");
+        let reloaded = ValueSetStore::from_json(&json).expect("deserialize");
+        let saved = reloaded
+            .get("demo", &card.route, &id)
+            .expect("reloaded value set");
+
+        // Mutate card back to closed + empty, verify geometry changed, then reapply saved set.
+        assert!(card.choices[open_idx].set_str("false"));
+        assert!(card.set_list_count(known_idx, ListCount::Zero));
+        assert!(!card.matches_value_set(saved));
+        let closed_tree = layout_card(card, &env);
+        assert!(find_box(&closed_tree.root, "el:drawer").is_none());
+        assert!(find_box(&closed_tree.root, "el:row#2").is_none());
+
+        card.apply_value_set(saved);
+        assert!(card.matches_value_set(saved));
+        let restored_tree = layout_card(card, &env);
+        assert!(find_box(&restored_tree.root, "el:drawer").is_some());
+        assert!(find_box(&restored_tree.root, "el:row#2").is_some());
+    }
+}

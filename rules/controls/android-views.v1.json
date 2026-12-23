@@ -357,8 +357,23 @@
                   "height": 36,
                   "color": "$textSecondary"
                 },
+                "only": ["!slot:weekdays"],
                 "repeat": 7,
                 "texts": ["S", "M", "T", "W", "T", "F", "S"]
+              },
+              {
+                "name": "weekday",
+                "type": "caption",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 40,
+                  "height": 36,
+                  "color": "$textSecondary"
+                },
+                "only": ["slot:weekdays"],
+                "repeat": "slot:weekdays",
+                "slot": "item"
               }
             ]
           },
@@ -548,8 +563,23 @@
                       "height": 36,
                       "color": "$textSecondary"
                     },
+                    "only": ["!slot:weekdays"],
                     "repeat": 7,
                     "texts": ["S", "M", "T", "W", "T", "F", "S"]
+                  },
+                  {
+                    "name": "weekday",
+                    "type": "caption",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 40,
+                      "height": 36,
+                      "color": "$textSecondary"
+                    },
+                    "only": ["slot:weekdays"],
+                    "repeat": "slot:weekdays",
+                    "slot": "item"
                   }
                 ]
               },

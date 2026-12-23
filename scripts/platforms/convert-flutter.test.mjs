@@ -442,3 +442,39 @@ test("a padded tap target is the minimum interactive size, not the button's own 
   assert.deepEqual(target("padded"), { minInteractiveSize: length(48, "dp") });
   assert.deepEqual(target("shrinkWrap"), { minInteractiveSize: length(0, "dp") });
 });
+
+test("a strut style is the line strut, with the defaults StrutStyle documents", () => {
+  const strut = (args, path = "widgets.Text.strutStyle") => [path, args];
+  // "Strut is defined independently from any text content or TextStyles": a field left out
+  // takes the platform's default family, 14 logical pixels, w400 and normal.
+  assert.deepEqual(resolved("Flutter", [strut({ forceStrutHeight: { value: true } })]), {
+    lineStrutFontFamily: word("system-ui"),
+    lineStrutFontSize: length(14, "dp"),
+    lineStrutFontWeight: number(400),
+    lineStrutFontStyle: word("normal"),
+    lineStrutLineHeight: word("normal"),
+    lineStrutLeading: word("font"),
+    lineStrutMode: word("exact"),
+  });
+  const given = resolved("Flutter", [
+    strut(
+      {
+        fontFamily: { value: "Roboto" },
+        fontSize: dp(20),
+        height: { value: 1.5 },
+        leading: { value: 0 },
+        leadingDistribution: { value: "even" },
+      },
+      "widgets.RichText.strutStyle",
+    ),
+  ]);
+  assert.deepEqual(given.lineStrutFontFamily, word('"Roboto"'));
+  assert.deepEqual(given.lineStrutLineHeight, number(1.5));
+  assert.deepEqual(given.lineStrutLeading, number(0));
+  assert.deepEqual(given.lineStrutLeadingDistribution, number(0.5));
+  assert.deepEqual(given.lineStrutMode, word("minimum"));
+  // A height with a null leadingDistribution defers to the paragraph's text height behavior.
+  open("Flutter", [strut({ height: { value: 1.5 } })]);
+  // The first installed family of a fallback list needs the installed fonts.
+  open("Flutter", [strut({ fontFamilyFallback: { value: ["A", "B"] } })]);
+});

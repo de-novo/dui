@@ -15,10 +15,12 @@ mod size;
 mod spacing;
 mod text;
 mod transform;
+mod unit;
 
 pub use alignment::{alignment_keyword, alignment_shorthand, flex_keyword, unresolved_alignment};
-pub(crate) use angle::angle_degrees_public;
-pub use color::{color, light_dark, system_color_keyword, with_alpha};
+pub(crate) use angle::{angle_degrees_public, angle_or_zero};
+pub(crate) use color::color_like;
+pub use color::{alpha_mix, color, light_dark, system_color_keyword, with_alpha};
 pub use columns::columns_shorthand;
 pub use flex::flex_flow;
 pub use font_family::{font_family_list, font_family_parts};
@@ -33,7 +35,7 @@ pub use grid::tracks::{NUMERIC_GRID_SPAN_REASON, grid_tracks};
 pub use ident::css_ident;
 pub use length::{
     border_spacing, border_width_keyword_px, css_components, export_value, length,
-    nonnegative_length, numeric_length,
+    nonnegative_length,
 };
 pub use shorthand::shorthand;
 pub use size::{aspect_ratio, grow_factor, size_property, size_value};
@@ -43,6 +45,7 @@ pub use transform::{
     rotate_value, scale_value, svg_transform_attribute_value, transform_origin,
     transform_origin_depth, transform_value, translate_value,
 };
+pub use unit::numeric_length;
 
 #[cfg(test)]
 mod tests;

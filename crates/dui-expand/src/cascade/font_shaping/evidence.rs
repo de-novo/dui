@@ -244,177 +244,172 @@ pub(in crate::cascade) fn collect_font_inline_evidence(
     root: &sm::Node,
     tree: &ElementTree,
 ) -> BTreeMap<usize, FontInlineEvidence> {
-    let mut out = BTreeMap::<usize, FontInlineEvidence>::new();
-    let mut seen = BTreeMap::<usize, BTreeSet<(String, String, bool)>>::new();
-    // Synthetic document shell elements of a component model are outside the
-    // extracted surface. Exactly like their inherited ordinary properties, their
-    // element-attached style is treated as absent unless extraction recorded it.
-    // The captured style attribute is exact at capture time for every element,
-    // exactly like the ordinary longhand pipeline reads it: attribute openness is
-    // a selector-matching and mutation-settling fact, not proof that the captured
-    // declarations are incomplete. Only the unclosed-capture flavor, where the
-    // style attribute content itself was never recorded, keeps the input open.
-    for (index, record) in tree.elements.iter().enumerate() {
-        let mut evidence = FontInlineEvidence {
-            declarations: Vec::new(),
-            open: record.unknown_attrs.contains("style"),
-        };
-        if let Some(style) = record.attrs.get("style")
-            && let Some(location) = &record.location
-        {
-            for declaration in font_style_attribute_declarations(style, location) {
-                remember_font_inline_declaration(
-                    &mut evidence,
-                    seen.entry(index).or_default(),
-                    declaration,
-                );
+    let mut collector = FontInlineCollector {
+        tree,
+        evidence: BTreeMap::new(),
+        seen: BTreeMap::new(),
+    };
+    collector.add_style_attributes();
+    collector.visit(root);
+    collector.evidence
+}
+
+struct FontInlineCollector<'a> {
+    tree: &'a ElementTree,
+    evidence: BTreeMap<usize, FontInlineEvidence>,
+    seen: BTreeMap<usize, BTreeSet<(String, String, bool)>>,
+}
+
+impl FontInlineCollector<'_> {
+    /// Synthetic document shell elements of a component model are outside the
+    /// extracted surface. Exactly like their inherited ordinary properties, their
+    /// element-attached style is treated as absent unless extraction recorded it.
+    /// The captured style attribute is exact at capture time for every element,
+    /// exactly like the ordinary longhand pipeline reads it: attribute openness is
+    /// a selector-matching and mutation-settling fact, not proof that the captured
+    /// declarations are incomplete. Only the unclosed-capture flavor, where the
+    /// style attribute content itself was never recorded, keeps the input open.
+    fn add_style_attributes(&mut self) {
+        for (index, record) in self.tree.elements.iter().enumerate() {
+            let mut evidence = FontInlineEvidence {
+                declarations: Vec::new(),
+                open: record.unknown_attrs.contains("style"),
+            };
+            if let Some(style) = record.attrs.get("style")
+                && let Some(location) = &record.location
+            {
+                for declaration in font_style_attribute_declarations(style, location) {
+                    remember_font_inline_declaration(
+                        &mut evidence,
+                        self.seen.entry(index).or_default(),
+                        declaration,
+                    );
+                }
             }
-        }
-        if evidence.open || !evidence.declarations.is_empty() {
-            out.insert(index, evidence);
+            if evidence.open || !evidence.declarations.is_empty() {
+                self.evidence.insert(index, evidence);
+            }
         }
     }
 
-    fn visit(
-        node: &sm::Node,
-        tree: &ElementTree,
-        out: &mut BTreeMap<usize, FontInlineEvidence>,
-        seen: &mut BTreeMap<usize, BTreeSet<(String, String, bool)>>,
-    ) {
+    fn visit(&mut self, node: &sm::Node) {
         if let sm::Node::Element(element) = node
-            && let Some(index) = tree.by_id.get(&element.id).copied()
+            && let Some(index) = self.tree.by_id.get(&element.id).copied()
         {
-            let evidence = out.entry(index).or_default();
-            evidence.open |= font_inline_evidence_open(element);
-            let mut order = evidence
-                .declarations
-                .iter()
-                .map(|declaration| declaration.order)
-                .max()
-                .map(|order| order + 1)
-                .unwrap_or(0);
-            let mut seen_pairs = BTreeSet::new();
-            for declaration in &element.style {
-                if declaration.from.syntax != sm::StyleSyntax::Inline
-                    || !matches!(
-                        declaration.property,
-                        sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
-                    )
-                    || !seen_pairs.insert(declaration.from.text.clone())
-                {
-                    continue;
-                }
-                let Some((key, mut raw_value)) = font_pair_key_value(&declaration.from.text) else {
-                    continue;
-                };
-                if !font_input_key_relevant(&key) {
-                    continue;
-                }
-                let mut invalid_reason = None;
-                if let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value {
-                    if reason == dui_css::FONT_SHAPING_PENDING_REASON {
-                        raw_value = text.clone();
-                    }
-                    if reason == dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON {
-                        invalid_reason = Some(reason.clone());
-                    }
-                }
-                remember_font_inline_declaration(
-                    evidence,
-                    seen.entry(index).or_default(),
-                    FontInlineDeclarationEvidence {
-                        css_property: key,
-                        raw_value,
-                        important: declaration.important == Some(true),
-                        order,
-                        invalid_reason,
-                        from: declaration.from.clone(),
-                    },
-                );
-                order += 1;
-            }
-            for style in element
-                .unmodeled_style
-                .iter()
-                .map(|style| {
-                    (
-                        Some(style.css_property.as_str()),
-                        style.text.as_str(),
-                        style.syntax,
-                        &style.location,
-                    )
-                })
-                .chain(element.unresolved_style.iter().map(|style| {
-                    (
-                        style.css_property.as_deref(),
-                        style.text.as_str(),
-                        style.syntax,
-                        &style.location,
-                    )
-                }))
-            {
-                let (css_property, text, syntax, location) = style;
-                if syntax != sm::StyleSyntax::Inline {
-                    continue;
-                }
-                let parsed = css_property
-                    .and_then(normalize_font_input_key)
-                    .and_then(|key| {
-                        text.split_once(':').map(|(_, raw)| {
-                            let (raw, importance) = dui_css::syntax::split_declaration_importance(
-                                inline_value_text(raw),
-                            );
-                            (
-                                key,
-                                raw.trim().to_owned(),
-                                importance == Some(true),
-                                importance.is_none(),
-                            )
-                        })
-                    })
-                    .or_else(|| {
-                        let (key, raw) = font_pair_key_value(text)?;
-                        let (raw, importance) =
-                            dui_css::syntax::split_declaration_importance(raw.trim());
-                        Some((
-                            key,
-                            raw.trim().to_owned(),
-                            importance == Some(true),
-                            importance.is_none(),
-                        ))
-                    });
-                let Some((key, raw_value, important, malformed)) = parsed else {
-                    continue;
-                };
-                if !font_input_key_relevant(&key) {
-                    continue;
-                }
-                remember_font_inline_declaration(
-                    evidence,
-                    seen.entry(index).or_default(),
-                    FontInlineDeclarationEvidence {
-                        css_property: key,
-                        raw_value,
-                        important,
-                        order,
-                        invalid_reason: malformed
-                            .then(|| "Malformed CSS declaration importance".to_owned()),
-                        from: sm::StyleSource {
-                            syntax: sm::StyleSyntax::Inline,
-                            text: text.into(),
-                            location: location.clone(),
-                        },
-                    },
-                );
-                order += 1;
-            }
+            self.add_element(index, element);
         }
         for child in node.children() {
-            visit(child, tree, out, seen);
+            self.visit(child);
         }
     }
-    visit(root, tree, &mut out, &mut seen);
+
+    fn add_element(&mut self, index: usize, element: &sm::Element) {
+        let evidence = self.evidence.entry(index).or_default();
+        evidence.open |= font_inline_evidence_open(element);
+        let first_order = evidence
+            .declarations
+            .iter()
+            .map(|declaration| declaration.order + 1)
+            .max()
+            .unwrap_or(0);
+        let declarations = typed_font_declarations(element)
+            .into_iter()
+            .chain(untyped_font_declarations(element));
+        for (order, declaration) in (first_order..).zip(declarations) {
+            remember_font_inline_declaration(
+                evidence,
+                self.seen.entry(index).or_default(),
+                FontInlineDeclarationEvidence {
+                    order,
+                    ..declaration
+                },
+            );
+        }
+    }
+}
+
+/// The font inputs behind the element's typed inline declarations. The collector sets the order.
+fn typed_font_declarations(element: &sm::Element) -> Vec<FontInlineDeclarationEvidence> {
+    let mut seen_pairs = BTreeSet::new();
+    let mut out = Vec::new();
+    for declaration in &element.style {
+        if declaration.from.syntax != sm::StyleSyntax::Inline
+            || !matches!(
+                declaration.property,
+                sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
+            )
+            || !seen_pairs.insert(declaration.from.text.as_str())
+        {
+            continue;
+        }
+        let Some((css_property, mut raw_value)) = font_pair_key_value(&declaration.from.text)
+        else {
+            continue;
+        };
+        if !font_input_key_relevant(&css_property) {
+            continue;
+        }
+        let mut invalid_reason = None;
+        if let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value {
+            if reason == dui_css::FONT_SHAPING_PENDING_REASON {
+                raw_value = text.clone();
+            }
+            if reason == dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON {
+                invalid_reason = Some(reason.clone());
+            }
+        }
+        out.push(FontInlineDeclarationEvidence {
+            css_property,
+            raw_value,
+            important: declaration.important == Some(true),
+            order: 0,
+            invalid_reason,
+            from: declaration.from.clone(),
+        });
+    }
     out
+}
+
+/// The font inputs in the inline style extraction could not type. The collector sets the order.
+fn untyped_font_declarations(
+    element: &sm::Element,
+) -> impl Iterator<Item = FontInlineDeclarationEvidence> + '_ {
+    let unmodeled = element.unmodeled_style.iter().map(|style| {
+        let property = Some(style.css_property.as_str());
+        (property, &style.text, style.syntax, &style.location)
+    });
+    let unresolved = element.unresolved_style.iter().map(|style| {
+        let property = style.css_property.as_deref();
+        (property, &style.text, style.syntax, &style.location)
+    });
+    unmodeled
+        .chain(unresolved)
+        .filter(|(_, _, syntax, _)| *syntax == sm::StyleSyntax::Inline)
+        .filter_map(|(property, text, syntax, location)| {
+            let (css_property, raw) = property
+                .and_then(normalize_font_input_key)
+                .zip(text.split_once(':').map(|(_, raw)| raw))
+                .map(|(key, raw)| (key, inline_value_text(raw).to_owned()))
+                .or_else(|| font_pair_key_value(text))?;
+            if !font_input_key_relevant(&css_property) {
+                return None;
+            }
+            let (raw_value, importance) = dui_css::syntax::split_declaration_importance(raw.trim());
+            Some(FontInlineDeclarationEvidence {
+                css_property,
+                raw_value: raw_value.trim().to_owned(),
+                important: importance == Some(true),
+                order: 0,
+                invalid_reason: importance
+                    .is_none()
+                    .then(|| "Malformed CSS declaration importance".to_owned()),
+                from: sm::StyleSource {
+                    syntax,
+                    text: text.clone(),
+                    location: location.clone(),
+                },
+            })
+        })
 }
 
 #[cfg(test)]

@@ -164,7 +164,7 @@ pub(super) struct SubjectIndex {
 }
 
 /// What the tree proves about scroll marker groups and fragment targets.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub(super) struct ScrollMarkerFacts {
     /// Whether each element is a group; empty when no rule or inline style can make one.
     pub(super) groups: Vec<Tri>,

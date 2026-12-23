@@ -638,3 +638,79 @@ fn static_site_extracts_modern_css_local_assets_and_proven_classes_deterministic
         "only the two matchMedia-dependent demo links should keep opaque href"
     );
 }
+
+fn page(body: &str) -> m::SourceModel {
+    let temp = tempfile::tempdir().expect("tempdir");
+    fs::write(
+        temp.path().join("index.html"),
+        format!("<!doctype html><title>Home</title><body>{body}</body>"),
+    )
+    .expect("html");
+    extract_with_assets(temp.path(), Path::new("index.html"))
+        .expect("extract")
+        .model
+}
+
+fn tags_under(node: &m::Node, out: &mut Vec<String>) {
+    match node {
+        m::Node::Element(element) => {
+            out.push(element.tag.clone());
+            for child in &element.children {
+                tags_under(child, out);
+            }
+        }
+        m::Node::Text(text) => out.push(serde_json::to_string(&text.parts).expect("parts")),
+        _ => {}
+    }
+}
+
+fn screen_content(model: &m::SourceModel, route: &str) -> String {
+    let screen = model
+        .screens
+        .iter()
+        .find(|screen| screen.route.as_deref() == Some(route))
+        .unwrap_or_else(|| panic!("no screen {route}"));
+    let component = model
+        .components
+        .iter()
+        .find(|component| component.id == screen.component)
+        .expect("component");
+    let mut out = Vec::new();
+    tags_under(&component.root, &mut out);
+    out.join(" ")
+}
+
+#[test]
+fn a_dialog_inside_a_dialog_is_a_screen_of_its_own() {
+    let model = page(
+        r#"<button commandfor="inner">x</button><dialog id="outer"><p>Outer text</p><dialog id="inner"><i>Inner text</i></dialog></dialog>"#,
+    );
+    // The inner dialog stays closed on the page and while only the outer one is open.
+    assert!(!screen_content(&model, "/").contains("dialog"));
+    let outer = screen_content(&model, "/#overlay:outer");
+    assert!(outer.contains("Outer text") && !outer.contains("Inner text"));
+    let inner = screen_content(&model, "/#overlay:inner");
+    assert!(inner.contains("Inner text") && !inner.contains("Outer text"));
+    assert!(model.edges.iter().any(|edge| {
+        edge.kind == m::EdgeKind::Present
+            && edge.to
+                == m::EdgeTarget::Screen {
+                    screen: "route:/#overlay:inner".into(),
+                }
+    }));
+}
+
+#[test]
+fn dialogs_whose_ids_give_the_same_name_are_told_apart() {
+    let model = page(
+        r#"<dialog id="정보">One</dialog><dialog id="도움">Two</dialog><dialog id="Info">Three</dialog><dialog id="info">Four</dialog>"#,
+    );
+    let routes: Vec<_> = model
+        .screens
+        .iter()
+        .filter_map(|screen| screen.route.as_deref())
+        .collect();
+    assert_eq!(routes.len(), 5, "{routes:?}");
+    assert!(screen_content(&model, "/#overlay:dialog").contains("One"));
+    assert!(screen_content(&model, "/#overlay:info").contains("Three"));
+}

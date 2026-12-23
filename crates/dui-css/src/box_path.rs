@@ -130,7 +130,7 @@ fn arc(x: LengthSum, y: LengthSum, words: &[&str]) -> Option<S> {
             "cw" | "ccw" if sweep.is_none() => sweep = Some(words[at] == "cw"),
             "large" | "small" if large.is_none() => large = Some(words[at] == "large"),
             "rotate" if rotation.is_none() => {
-                rotation = Some(crate::gradient::angle(words.get(at + 1)?)?);
+                rotation = Some(crate::value::angle_or_zero(words.get(at + 1)?)?);
                 at += 1;
             }
             _ => return None,

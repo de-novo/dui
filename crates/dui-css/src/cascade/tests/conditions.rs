@@ -432,6 +432,29 @@ fn container_query_range_strictness_and_unit_conflicts_stay_structured() {
 }
 
 #[test]
+fn container_query_equality_reads_the_same_from_both_sides() {
+    for (length_first, name_first) in [
+        ("(10px = width)", "(width = 10px)"),
+        ("(2rem=inline-size)", "(inline-size=2rem)"),
+    ] {
+        let condition = container_condition(length_first);
+        assert!(condition.unsupported.is_empty(), "{condition:#?}");
+        let bounds = |condition: &m::BuiltCssContainerCondition| {
+            (
+                condition.min_width.clone(),
+                condition.max_width.clone(),
+                condition.logic.clone(),
+            )
+        };
+        assert_eq!(
+            bounds(&condition),
+            bounds(&container_condition(name_first)),
+            "{length_first}"
+        );
+    }
+}
+
+#[test]
 fn container_query_unsupported_leaves_stay_inside_boolean_logic() {
     let condition = container_condition("(width > 400px) or (height > 200px)");
     let Some(m::BuiltCssContainerLogic::Or { queries }) = &condition.logic else {

@@ -99,6 +99,28 @@ fn collect_dialogs(dom: &Dom) -> Vec<usize> {
         .collect()
 }
 
+/// The closed dialogs with their ids and the names of their screens. Ids that give the same
+/// name, or none because they have no ASCII letter or digit, are told apart by their place.
+fn named_dialogs(dom: &Dom) -> Vec<(usize, String, String)> {
+    let mut names = BTreeSet::new();
+    collect_dialogs(dom)
+        .into_iter()
+        .map(|index| {
+            let place = dom.nodes[index].offset_key();
+            let id =
+                element_text_attr(dom, index, "id").unwrap_or_else(|| format!("dialog-{place}"));
+            let mut name = slug(&id);
+            if name.is_empty() {
+                name = "dialog".into();
+            }
+            while !names.insert(name.clone()) {
+                name = format!("{name}-{place}");
+            }
+            (index, id, name)
+        })
+        .collect()
+}
+
 fn dialog_trigger_edges(
     dom: &Dom,
     dialogs: &[(usize, String, String)],
@@ -192,17 +214,7 @@ pub(super) fn extract_document(
     let body = find_first(dom, "body");
     let html = find_first(dom, "html");
     let route = route_for_file(&dom.site_path);
-    let dialogs = collect_dialogs(dom);
-    let dialog_meta: Vec<(usize, String, String)> = dialogs
-        .iter()
-        .copied()
-        .map(|index| {
-            let id = element_text_attr(dom, index, "id")
-                .unwrap_or_else(|| format!("dialog-{}", dom.nodes[index].offset_key()));
-            let slugged = slug(&id);
-            (index, id, slugged)
-        })
-        .collect();
+    let dialogs = named_dialogs(dom);
     let script_facts =
         scripts::analyze_first_visit_scripts(site_root, site_prefix, dom, diagnostics);
     let script_has_unproven_effects = script_facts.has_unproven_effects;
@@ -215,8 +227,7 @@ pub(super) fn extract_document(
         assets,
         diagnostics,
         edges: vec![],
-        overlay_screens: dialog_meta.clone(),
-        skip_dialogs: dialogs.into_iter().collect(),
+        skip_dialogs: dialogs.iter().map(|(index, _, _)| *index).collect(),
         overlay_mode: false,
         script_facts,
     };
@@ -249,18 +260,18 @@ pub(super) fn extract_document(
         location: dom.nodes[root_index].location.clone(),
     }];
     let mut components = vec![component];
-    for dialog in &dialog_meta {
-        build.overlay_mode = true;
-        build.skip_dialogs.clear();
+    build.overlay_mode = true;
+    for dialog in &dialogs {
+        // A dialog inside this one stays closed until it is opened itself.
+        build.skip_dialogs.remove(&dialog.0);
         if let Some((component, screen)) = dialog_overlay(&mut build, &route, dialog) {
             components.push(component);
             screens.push(screen);
         }
-        build.overlay_mode = false;
-        build.skip_dialogs = dialog_meta.iter().map(|(index, _, _)| *index).collect();
+        build.skip_dialogs.insert(dialog.0);
     }
     let mut edges = build.edges;
-    edges.extend(dialog_trigger_edges(dom, &dialog_meta, &route));
+    edges.extend(dialog_trigger_edges(dom, &dialogs, &route));
     (
         screens,
         components,

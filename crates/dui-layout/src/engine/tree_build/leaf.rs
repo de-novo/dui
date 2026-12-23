@@ -23,6 +23,7 @@ use crate::{
         leaf_context::{IntrinsicSize, LeafContext, TextIndent},
         line_clamp,
         line_clamp::{LINE_CLAMP_UNTOKENIZED, line_clamp_lines},
+        line_strut,
         list_marker::PreparedListMarker,
         natural_ratio,
         reasons::{push_unresolved_once, split_scrollbar_unresolved},
@@ -245,17 +246,26 @@ impl Builder<'_> {
         } else {
             None
         };
-        let mut strut = inline_strut_metrics(
-            text,
-            normal_line_height,
-            inline_align::relative_line_height(style),
-            text_rules::TextRules::of(style, self.env).leading_share,
-            self.measurer,
-        );
+        let share = text_rules::TextRules::of(style, self.env).leading_share;
+        let mut reasons = Vec::new();
+        let custom = line_strut::custom_strut(style, text, self.env, share, self.measurer);
+        let mut strut = match custom {
+            Some(Ok(strut)) => strut,
+            own => {
+                reasons.extend(own.and_then(Result::err));
+                inline_strut_metrics(
+                    text,
+                    normal_line_height,
+                    inline_align::relative_line_height(style),
+                    share,
+                    self.measurer,
+                )
+            }
+        };
+        strut.exact = line_strut::exact(style);
         // CSS Inline 3 §text-box-trim applies to block containers and inline boxes. The
         // text of a flex or grid container sits in an anonymous item that does not inherit
         // it.
-        let mut reasons = Vec::new();
         if text_rules::trims_its_lines(display) {
             let trim = text_rules::BoxTrim::of(style, text, self.measurer);
             strut.trim = trim

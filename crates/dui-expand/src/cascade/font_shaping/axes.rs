@@ -1,200 +1,97 @@
 //! Variation axes composed from weight, width, style and `font-variation-settings`.
 
-use super::features::{FontScalar, FontScalarInheritance, font_composition_fallback_source};
+use super::composition::Composition;
+use super::features::{FontScalar, FontScalarInheritance};
 use super::states::FontInputState;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
-fn axis_input_problem(
-    css_property: &str,
-    reason: impl Into<String>,
-    from: Option<sm::StyleSource>,
-) -> (String, Option<sm::StyleSource>) {
-    (
-        format!(
-            "{css_property} could not be composed into font variation axes: {}",
-            reason.into()
-        ),
-        from,
-    )
-}
+type Axes = Composition<(f64, sm::FontVariationAxisOrigin)>;
 
-fn insert_variation_axes(
-    entries: &mut BTreeMap<String, (f64, sm::FontVariationAxisOrigin)>,
-    primary_source: &mut Option<sm::StyleSource>,
-    axes: &[sm::FontVariationAxis],
-    from: &sm::StyleSource,
-) {
-    if axes.is_empty() {
-        return;
-    }
-    for axis in axes {
-        entries.insert(axis.tag.clone(), (axis.value, axis.origin));
-    }
-    *primary_source = Some(from.clone());
-}
-
+/// An unresolved font-weight, font-style or font-size scalar already degrades measurement
+/// through its own declaration. The axis is only its projection, so it stays absent instead
+/// of double-poisoning the element and every descendant inheriting the scalar.
 pub(super) fn compose_font_variation_axes(
     element: &sm::Element,
     states: &[BTreeMap<&'static str, FontInputState>],
     element_index: usize,
     scalars: &FontScalarInheritance,
 ) -> Option<(sm::StyleValue, sm::StyleSource)> {
+    use sm::FontVariationAxisOrigin::FontMatching;
     let state = states.get(element_index)?;
-    let mut entries = BTreeMap::<String, (f64, sm::FontVariationAxisOrigin)>::new();
-    let mut primary_source: Option<sm::StyleSource> = None;
-    let mut problem: Option<(String, Option<sm::StyleSource>)> = None;
-
-    match &scalars.weight {
-        FontScalar::Value(value, from) => insert_variation_axes(
-            &mut entries,
-            &mut primary_source,
-            &[sm::FontVariationAxis {
-                tag: "wght".into(),
-                value: *value,
-                origin: sm::FontVariationAxisOrigin::FontMatching,
-            }],
-            from,
-        ),
-        // The unresolved font-weight scalar already degrades measurement through its
-        // own fontWeight declaration. The wght axis is only its projection, so the
-        // axis stays absent instead of double-poisoning the element and every
-        // descendant inheriting the scalar.
-        FontScalar::Unresolved => {}
+    let mut axes = Axes::new("font variation axes");
+    if let FontScalar::Value(weight, from) = &scalars.weight {
+        axes.insert([("wght".to_owned(), (*weight, FontMatching))], from);
     }
-
     if let Some(input) = state.get("font-width") {
-        match input {
-            FontInputState::Value {
-                value: sm::StyleValue::FontVariationAxes { axes },
-                from,
-            } => insert_variation_axes(&mut entries, &mut primary_source, axes, from),
-            FontInputState::Value { from, .. } => {
-                problem = Some(axis_input_problem(
-                    "font-width",
-                    "the input value is not a resolved width axis",
-                    Some(from.clone()),
-                ));
-            }
-            FontInputState::Unresolved { reason, from } => {
-                problem = Some((reason.clone(), from.clone()));
-            }
+        add_axis_input(&mut axes, "font-width", input, scalars);
+    }
+    if let FontScalar::Value(true, from) = &scalars.italic {
+        axes.insert([("ital".to_owned(), (1.0, FontMatching))], from);
+    }
+    for css_property in ["font-optical-sizing", "font-variation-settings"] {
+        if let Some(input) = state.get(css_property) {
+            add_axis_input(&mut axes, css_property, input, scalars);
         }
     }
+    axes.finish(element, |entries| sm::StyleValue::FontVariationAxes {
+        axes: entries
+            .into_iter()
+            .map(|(tag, (value, origin))| sm::FontVariationAxis { tag, value, origin })
+            .collect(),
+    })
+}
 
-    match &scalars.italic {
-        FontScalar::Value(true, from) => insert_variation_axes(
-            &mut entries,
-            &mut primary_source,
-            &[sm::FontVariationAxis {
-                tag: "ital".into(),
-                value: 1.0,
-                origin: sm::FontVariationAxisOrigin::FontMatching,
-            }],
+fn add_axis_input(
+    axes: &mut Axes,
+    css_property: &str,
+    input: &FontInputState,
+    scalars: &FontScalarInheritance,
+) {
+    let (value, from) = match input {
+        FontInputState::Value { value, from } => (value, from),
+        FontInputState::Unresolved { reason, from } => {
+            axes.unresolved(reason.clone(), from.clone());
+            return;
+        }
+    };
+    let keyword = if let sm::StyleValue::Keyword { value } = value {
+        Some(value.as_str())
+    } else {
+        None
+    };
+    match (css_property, keyword) {
+        ("font-optical-sizing", Some("none")) | ("font-variation-settings", Some("normal")) => {}
+        ("font-optical-sizing", Some("auto")) => {
+            if let FontScalar::Value(size, _) = &scalars.font_size_px {
+                let optical = (*size, sm::FontVariationAxisOrigin::OpticalSizing);
+                axes.insert([("opsz".to_owned(), optical)], from);
+            }
+        }
+        ("font-optical-sizing", _) => axes.reject(
+            css_property,
+            "the input value is not `auto` or `none`",
             from,
         ),
-        FontScalar::Value(false, _) => {}
-        // Same projection rule as font-weight: the unresolved font-style scalar is
-        // already recorded through its own declaration.
-        FontScalar::Unresolved => {}
-    }
-
-    if let Some(input) = state.get("font-optical-sizing") {
-        match input {
-            FontInputState::Value {
-                value: sm::StyleValue::Keyword { value },
-                from,
-            } if value == "none" => {
-                let _ = from;
-            }
-            FontInputState::Value {
-                value: sm::StyleValue::Keyword { value },
-                from,
-            } if value == "auto" => match &scalars.font_size_px {
-                FontScalar::Value(size, _) => insert_variation_axes(
-                    &mut entries,
-                    &mut primary_source,
-                    &[sm::FontVariationAxis {
-                        tag: "opsz".into(),
-                        value: *size,
-                        origin: sm::FontVariationAxisOrigin::OpticalSizing,
-                    }],
+        _ => {
+            if let sm::StyleValue::FontVariationAxes { axes: given } = value {
+                let given = given
+                    .iter()
+                    .map(|axis| (axis.tag.clone(), (axis.value, axis.origin)));
+                axes.insert(given, from);
+            } else if css_property == "font-width" {
+                axes.reject(
+                    css_property,
+                    "the input value is not a resolved width axis",
                     from,
-                ),
-                // The opsz axis value is a projection of the computed font size.
-                // Its uncertainty already degrades measurement through the fontSize
-                // declaration itself, so no separate union error is fabricated.
-                FontScalar::Unresolved => {
-                    let _ = from;
-                }
-            },
-            FontInputState::Value { from, .. } => {
-                problem = Some(axis_input_problem(
-                    "font-optical-sizing",
-                    "the input value is not `auto` or `none`",
-                    Some(from.clone()),
-                ));
-            }
-            FontInputState::Unresolved { reason, from } => {
-                problem = Some((reason.clone(), from.clone()));
-            }
-        }
-    }
-
-    if let Some(input) = state.get("font-variation-settings") {
-        match input {
-            FontInputState::Value {
-                value: sm::StyleValue::FontVariationAxes { axes },
-                from,
-            } => insert_variation_axes(&mut entries, &mut primary_source, axes, from),
-            FontInputState::Value {
-                value: sm::StyleValue::Keyword { value },
-                ..
-            } if value == "normal" => {}
-            FontInputState::Value { from, .. } => {
-                problem = Some(axis_input_problem(
-                    "font-variation-settings",
+                );
+            } else {
+                axes.reject(
+                    css_property,
                     "the input value is not a resolved axis map or `normal`",
-                    Some(from.clone()),
-                ));
-            }
-            FontInputState::Unresolved { reason, from } => {
-                problem = Some((reason.clone(), from.clone()));
+                    from,
+                );
             }
         }
     }
-
-    if entries.is_empty() && problem.is_none() {
-        return None;
-    }
-    let source = problem
-        .as_ref()
-        .and_then(|(_, from)| from.clone())
-        .or_else(|| primary_source.clone())
-        .unwrap_or_else(|| {
-            font_composition_fallback_source(element, "font variation axes: initial")
-        });
-    let axes = entries
-        .iter()
-        .map(|(tag, (value, origin))| sm::FontVariationAxis {
-            tag: tag.clone(),
-            value: *value,
-            origin: *origin,
-        })
-        .collect::<Vec<_>>();
-    if let Some((reason, from)) = problem {
-        return Some((
-            sm::StyleValue::Unresolved {
-                text: from
-                    .as_ref()
-                    .map(|from| from.text.clone())
-                    .unwrap_or_else(|| "font variation axes".into()),
-                reason,
-                refinement: (!axes.is_empty())
-                    .then(|| Box::new(sm::StyleValue::FontVariationAxes { axes })),
-            },
-            from.unwrap_or(source),
-        ));
-    }
-    Some((sm::StyleValue::FontVariationAxes { axes }, source))
 }

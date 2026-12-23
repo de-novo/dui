@@ -34,7 +34,6 @@ pub use shorthand::background::{
     BACKGROUND_INLINE_PENDING, BackgroundInput, background_composed_model_property,
     background_input_property, compose_background,
 };
-pub(crate) use shorthand::border::{color_like, parse_border_parts};
 pub use shorthand::expand::expand_declaration;
 pub use shorthand::list_style::parse_list_style;
 pub use stylesheet::{

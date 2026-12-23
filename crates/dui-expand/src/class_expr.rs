@@ -2,218 +2,17 @@
 //! opaque runtime value; it only unions finite source arms and keeps opaque tails open.
 
 mod parse;
+mod parsed;
+mod text;
 
-use self::parse::{PExpr, parse_finite};
 use crate::expander::state::Expander;
-use crate::runtime::js_value::{runtime_string, same_json, truthy};
+use crate::runtime::js_value::{runtime_string, truthy};
 use crate::runtime::value::{ClassText, Eval, RuntimeValue, Scope};
 use dui_core::source_model as sm;
+use parse::parse_finite;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
-
-const MAX_ALTERNATIVES: usize = 96;
-
-fn class_tokens(text: &str) -> BTreeSet<String> {
-    text.split_ascii_whitespace().map(str::to_owned).collect()
-}
-
-impl ClassText {
-    pub(crate) fn literal(text: impl Into<String>) -> Self {
-        let text = text.into();
-        Self {
-            alternatives: BTreeSet::from([text.clone()]),
-            required: class_tokens(&text),
-            uncertain: BTreeSet::new(),
-            open: false,
-            sources: Vec::new(),
-        }
-    }
-    pub(crate) fn unknown() -> Self {
-        Self {
-            alternatives: BTreeSet::new(),
-            required: BTreeSet::new(),
-            uncertain: BTreeSet::new(),
-            open: true,
-            sources: Vec::new(),
-        }
-    }
-    fn empty() -> Self {
-        Self::literal("")
-    }
-    fn union(&self, other: &Self) -> Self {
-        let mut alternatives = self.alternatives.clone();
-        alternatives.extend(other.alternatives.iter().cloned());
-        if alternatives.len() > MAX_ALTERNATIVES {
-            alternatives.clear();
-        }
-        let overflowed = alternatives.is_empty();
-        Self {
-            alternatives,
-            required: self
-                .required
-                .intersection(&other.required)
-                .cloned()
-                .collect(),
-            uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
-            open: self.open || other.open || overflowed,
-            sources: merge_sources(&self.sources, &other.sources),
-        }
-    }
-    pub(crate) fn concat(&self, other: &Self) -> Self {
-        if self.open || other.open {
-            return Self {
-                alternatives: BTreeSet::new(),
-                required: BTreeSet::new(),
-                uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
-                open: true,
-                sources: merge_sources(&self.sources, &other.sources),
-            };
-        }
-        let mut out = BTreeSet::new();
-        for left in &self.alternatives {
-            for right in &other.alternatives {
-                out.insert(format!("{left}{right}"));
-                if out.len() > MAX_ALTERNATIVES {
-                    return Self {
-                        alternatives: BTreeSet::new(),
-                        required: BTreeSet::new(),
-                        uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
-                        open: true,
-                        sources: merge_sources(&self.sources, &other.sources),
-                    };
-                }
-            }
-        }
-        Self {
-            alternatives: out,
-            required: BTreeSet::new(),
-            uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
-            open: false,
-            sources: merge_sources(&self.sources, &other.sources),
-        }
-    }
-    /// Join two class-helper inputs as class lists. Empty finite inputs contribute no
-    /// token and no extra separator. When either side is open the result is open, but
-    /// finite samples from the other side remain visible as `maybe` evidence instead of
-    /// silently dropping authored or package-documented class facts.
-    fn join_classes(&self, other: &Self) -> Self {
-        let sample = |value: &Self| {
-            if value.alternatives.is_empty() {
-                BTreeSet::from([String::new()])
-            } else {
-                value.alternatives.clone()
-            }
-        };
-        let mut out = BTreeSet::new();
-        for left in sample(self) {
-            for right in sample(other) {
-                let joined = match (left.is_empty(), right.is_empty()) {
-                    (true, true) => String::new(),
-                    (false, true) => left.clone(),
-                    (true, false) => right.clone(),
-                    (false, false) => format!("{left} {right}"),
-                };
-                out.insert(joined);
-                if out.len() > MAX_ALTERNATIVES {
-                    return Self {
-                        alternatives: BTreeSet::new(),
-                        required: self.required.union(&other.required).cloned().collect(),
-                        uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
-                        open: true,
-                        sources: merge_sources(&self.sources, &other.sources),
-                    };
-                }
-            }
-        }
-        Self {
-            alternatives: out,
-            required: self.required.union(&other.required).cloned().collect(),
-            uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
-            open: self.open || other.open,
-            sources: merge_sources(&self.sources, &other.sources),
-        }
-    }
-    pub(crate) fn add_source(&mut self, source: sm::CallerClassSource) {
-        if !self.sources.contains(&source) {
-            self.sources.push(source);
-            self.sources.sort_by(|a, b| {
-                (&a.instance, &a.prop, a.location.start).cmp(&(
-                    &b.instance,
-                    &b.prop,
-                    b.location.start,
-                ))
-            });
-        }
-    }
-    pub(crate) fn exact(&self) -> Option<String> {
-        (!self.open && self.uncertain.is_empty() && self.alternatives.len() == 1)
-            .then(|| self.alternatives.iter().next().cloned())
-            .flatten()
-    }
-    pub(crate) fn evidence(&self) -> sm::ElementClassEvidence {
-        let split = |text: &str| {
-            text.split_ascii_whitespace()
-                .map(str::to_owned)
-                .collect::<BTreeSet<_>>()
-        };
-        let mut yes: Option<BTreeSet<String>> = None;
-        let mut possible = BTreeSet::new();
-        for alternative in &self.alternatives {
-            let classes = split(alternative);
-            possible.extend(classes.iter().cloned());
-            yes = Some(match yes {
-                None => classes,
-                Some(previous) => previous.intersection(&classes).cloned().collect(),
-            });
-        }
-        let yes = yes.unwrap_or_default();
-        possible.extend(self.uncertain.iter().cloned());
-        let mut facts = Vec::new();
-        // A finite sample of an open class set does not by itself prove presence:
-        // the opaque portion may be the whole runtime value. Array/clsx joining does,
-        // however, preserve tokens known to be separate contributions; those are in
-        // `required`. Absence is still impossible because `closed` is false.
-        let mut present = self.required.clone();
-        if !self.open {
-            present.extend(yes);
-        }
-        present.retain(|name| !self.uncertain.contains(name));
-        for name in &present {
-            facts.push(sm::ElementClassFact {
-                name: name.clone(),
-                presence: sm::ElementClassPresence::Present,
-                sources: self.sources.clone(),
-            });
-        }
-        for name in possible.difference(&present) {
-            facts.push(sm::ElementClassFact {
-                name: name.clone(),
-                presence: sm::ElementClassPresence::Maybe,
-                sources: self.sources.clone(),
-            });
-        }
-        sm::ElementClassEvidence {
-            closed: !self.open,
-            classes: facts,
-        }
-    }
-}
-
-fn merge_sources(
-    left: &[sm::CallerClassSource],
-    right: &[sm::CallerClassSource],
-) -> Vec<sm::CallerClassSource> {
-    let mut out = left.to_vec();
-    for source in right {
-        if !out.contains(source) {
-            out.push(source.clone());
-        }
-    }
-    out.sort_by(|a, b| {
-        (&a.instance, &a.prop, a.location.start).cmp(&(&b.instance, &b.prop, b.location.start))
-    });
-    out
-}
+use text::MAX_ALTERNATIVES;
 
 pub(crate) fn is_class_prop(name: &str) -> bool {
     name == "class" || name == "className" || name.ends_with("ClassName")
@@ -252,8 +51,23 @@ fn scalar(value: &RuntimeValue, use_: Use) -> Option<String> {
     }
 }
 
+/// What the left side of `&&` adds when it is falsey. In a class-item context every falsey
+/// result collapses to the empty class contribution. In concatenation falsey JavaScript values
+/// still have a finite set of string conversions.
+fn falsey_class_text(class_item: bool) -> ClassText {
+    if class_item {
+        return ClassText::empty();
+    }
+    let mut out = ClassText::unknown();
+    for falsey in ["", "0", "NaN", "false", "null", "undefined"] {
+        out = out.union(&ClassText::literal(falsey));
+    }
+    out.open = false;
+    out
+}
+
 impl<'a> Expander<'a> {
-    fn class_from_eval(&mut self, value: Eval, use_: Use) -> ClassText {
+    pub(super) fn class_from_eval(&mut self, value: Eval, use_: Use) -> ClassText {
         if !value.known {
             return ClassText::unknown();
         }
@@ -330,27 +144,15 @@ impl<'a> Expander<'a> {
                 left,
                 right,
             } if operator == "&&" => {
-                let left_value = self.eval_expr(left, scope, None, budget);
-                if left_value.known {
-                    if truthy(&left_value.value) {
-                        return self.eval_class_text(right, scope, use_, budget);
-                    }
-                    return self.class_from_eval(left_value, item_use);
+                let left = self.eval_expr(left, scope, None, budget);
+                if left.known && !truthy(&left.value) {
+                    return self.class_from_eval(left, item_use);
                 }
-                if use_ {
-                    // In a class-item context every falsey result collapses to the empty
-                    // class contribution; the truthy case is exactly the right operand.
-                    return ClassText::empty()
-                        .union(&self.eval_class_text(right, scope, use_, budget));
+                let right = self.eval_class_text(right, scope, use_, budget);
+                if left.known {
+                    return right;
                 }
-                // In concatenation falsey JavaScript values still have a finite set of
-                // string conversions. Keep those arms explicit rather than guessing.
-                let mut out = ClassText::unknown();
-                for falsey in ["", "0", "NaN", "false", "null", "undefined"] {
-                    out = out.union(&ClassText::literal(falsey));
-                }
-                out.open = false;
-                out.union(&self.eval_class_text(right, scope, use_, budget))
+                falsey_class_text(use_).union(&right)
             }
             sm::Expr::Binary { operator, .. }
                 if matches!(
@@ -693,237 +495,6 @@ impl<'a> Expander<'a> {
             sources: input.sources.clone(),
         }
     }
-
-    fn resolve_read<'b>(name: &str, reads: &'b [sm::Expr]) -> Option<&'b sm::Expr> {
-        if reads.len() == 1 {
-            return reads.first();
-        }
-        let base = name.split('.').next().unwrap_or(name);
-        let mut matches = reads.iter().filter(|read| match read {
-            sm::Expr::Slot { slot, path } => {
-                slot.rsplit('.').next() == Some(base)
-                    && (name == base
-                        || path.join(".")
-                            == name.split_once('.').map(|(_, rest)| rest).unwrap_or(""))
-            }
-            sm::Expr::Binding {
-                name: binding,
-                path,
-            } => {
-                binding == base
-                    && (name == base
-                        || path.join(".")
-                            == name.split_once('.').map(|(_, rest)| rest).unwrap_or(""))
-            }
-            _ => false,
-        });
-        let first = matches.next()?;
-        if matches.next().is_none() {
-            Some(first)
-        } else {
-            None
-        }
-    }
-
-    fn eval_parsed_class(
-        &mut self,
-        expr: &PExpr,
-        reads: &[sm::Expr],
-        scope: &Scope,
-        use_: bool,
-        budget: &mut usize,
-    ) -> ClassText {
-        let item_use = if use_ { Use::ClassItem } else { Use::Concat };
-        match expr {
-            PExpr::Literal(value) => self.class_from_eval(
-                Eval::known(crate::runtime::json::json_runtime(value)),
-                item_use,
-            ),
-            PExpr::Unknown => ClassText::unknown(),
-            PExpr::Dynamic(name) => {
-                let Some(read) = Self::resolve_read(name, reads) else {
-                    return ClassText::unknown();
-                };
-                self.eval_class_text(read, scope, use_, budget)
-            }
-            PExpr::Array(_) => ClassText::unknown(),
-            PExpr::Join(items, separator) => {
-                let mut out = ClassText::empty();
-                for (index, item) in items.iter().enumerate() {
-                    if index > 0 {
-                        out = out.concat(&ClassText::literal(separator.clone()));
-                    }
-                    let piece = self.eval_parsed_join_item(item, reads, scope, budget);
-                    out = out.concat(&piece);
-                }
-                out
-            }
-            PExpr::Unary(_, _) => {
-                let value = self.eval_parsed_runtime(expr, reads, scope, budget);
-                self.class_from_eval(value, item_use)
-            }
-            PExpr::Conditional(condition, yes, no) => {
-                let condition = self.eval_parsed_runtime(condition, reads, scope, budget);
-                if condition.known {
-                    return self.eval_parsed_class(
-                        if truthy(&condition.value) { yes } else { no },
-                        reads,
-                        scope,
-                        use_,
-                        budget,
-                    );
-                }
-                let yes = self.eval_parsed_class(yes, reads, scope, use_, budget);
-                let no = self.eval_parsed_class(no, reads, scope, use_, budget);
-                yes.union(&no)
-            }
-            PExpr::Binary(operator, left, right) if operator == "+" => {
-                let left = self.eval_parsed_class(left, reads, scope, false, budget);
-                let right = self.eval_parsed_class(right, reads, scope, false, budget);
-                left.concat(&right)
-            }
-            PExpr::Binary(operator, left, right) if operator == "&&" => {
-                let left_value = self.eval_parsed_runtime(left, reads, scope, budget);
-                if left_value.known {
-                    if truthy(&left_value.value) {
-                        return self.eval_parsed_class(right, reads, scope, use_, budget);
-                    }
-                    return self.class_from_eval(left_value, item_use);
-                }
-                if use_ {
-                    ClassText::empty()
-                        .union(&self.eval_parsed_class(right, reads, scope, use_, budget))
-                } else {
-                    let mut out = ClassText::empty();
-                    for falsey in ["0", "NaN", "false", "null", "undefined"] {
-                        out = out.union(&ClassText::literal(falsey));
-                    }
-                    out.union(&self.eval_parsed_class(right, reads, scope, use_, budget))
-                }
-            }
-            PExpr::Binary(_, _, _) => {
-                let value = self.eval_parsed_runtime(expr, reads, scope, budget);
-                self.class_from_eval(value, item_use)
-            }
-        }
-    }
-
-    fn eval_parsed_join_item(
-        &mut self,
-        expr: &PExpr,
-        reads: &[sm::Expr],
-        scope: &Scope,
-        budget: &mut usize,
-    ) -> ClassText {
-        // `Array.prototype.join` stringifies nullish entries as empty strings. The
-        // generic evaluator is conservative for the rest; registry class helpers are
-        // deliberately not modeled here.
-        match expr {
-            PExpr::Literal(Value::Null) => ClassText::empty(),
-            _ => self.eval_parsed_class(expr, reads, scope, false, budget),
-        }
-    }
-
-    fn eval_parsed_runtime(
-        &mut self,
-        expr: &PExpr,
-        reads: &[sm::Expr],
-        scope: &Scope,
-        budget: &mut usize,
-    ) -> Eval {
-        match expr {
-            PExpr::Literal(value) => Eval::known(crate::runtime::json::json_runtime(value)),
-            PExpr::Dynamic(name) => {
-                let Some(read) = Self::resolve_read(name, reads) else {
-                    return Eval::unknown();
-                };
-                self.eval_expr(read, scope, None, budget)
-            }
-            PExpr::Unary(operator, value) if operator == "!" => {
-                let value = self.eval_parsed_runtime(value, reads, scope, budget);
-                if value.known {
-                    Eval::known(RuntimeValue::Bool(!truthy(&value.value)))
-                } else {
-                    Eval::unknown()
-                }
-            }
-            PExpr::Binary(operator, left, right) => {
-                let left_value = self.eval_parsed_runtime(left, reads, scope, budget);
-                if operator == "&&" {
-                    if left_value.known && !truthy(&left_value.value) {
-                        return left_value;
-                    }
-                    let right_value = self.eval_parsed_runtime(right, reads, scope, budget);
-                    return if left_value.known {
-                        right_value
-                    } else {
-                        Eval::unknown()
-                    };
-                }
-                if operator == "||" {
-                    if left_value.known && truthy(&left_value.value) {
-                        return left_value;
-                    }
-                    let right_value = self.eval_parsed_runtime(right, reads, scope, budget);
-                    return if left_value.known {
-                        right_value
-                    } else {
-                        Eval::unknown()
-                    };
-                }
-                if !left_value.known {
-                    return Eval::unknown();
-                }
-                let right_value = self.eval_parsed_runtime(right, reads, scope, budget);
-                if !right_value.known {
-                    return Eval::unknown();
-                }
-                match operator.as_str() {
-                    "??" => {
-                        if matches!(
-                            left_value.value,
-                            RuntimeValue::Null | RuntimeValue::Undefined
-                        ) {
-                            right_value
-                        } else {
-                            left_value
-                        }
-                    }
-                    "===" => Eval::known(RuntimeValue::Bool(same_json(
-                        &left_value.value,
-                        &right_value.value,
-                    ))),
-                    "!==" => Eval::known(RuntimeValue::Bool(!same_json(
-                        &left_value.value,
-                        &right_value.value,
-                    ))),
-                    "+" => match (&left_value.value, &right_value.value) {
-                        (RuntimeValue::String(a), RuntimeValue::String(b)) => {
-                            Eval::known(RuntimeValue::String(format!("{a}{b}")))
-                        }
-                        (RuntimeValue::Number(a), RuntimeValue::Number(b)) => {
-                            Eval::known(RuntimeValue::Number(a + b))
-                        }
-                        _ => Eval::unknown(),
-                    },
-                    _ => Eval::unknown(),
-                }
-            }
-            PExpr::Conditional(condition, yes, no) => {
-                let condition = self.eval_parsed_runtime(condition, reads, scope, budget);
-                if !condition.known {
-                    return Eval::unknown();
-                }
-                self.eval_parsed_runtime(
-                    if truthy(&condition.value) { yes } else { no },
-                    reads,
-                    scope,
-                    budget,
-                )
-            }
-            _ => Eval::unknown(),
-        }
-    }
 }
 
 /// The conflict group of a utility class and how sure it is.
@@ -1047,143 +618,80 @@ fn utility_group(token: &str, theme: Option<&BTreeMap<String, Vec<String>>>) -> 
     ("unknown", UtilityCertainty::Uncertain)
 }
 
+/// The first prefix of a layout utility decides its conflict group.
+const LAYOUT_PREFIXES: &[(&str, &str)] = &[
+    ("z-", "z"),
+    ("order-", "order"),
+    ("col-", "grid-column"),
+    ("row-", "grid-row"),
+    ("grow", "grow"),
+    ("shrink", "shrink"),
+    ("basis-", "basis"),
+    ("justify-items-", "justify-items"),
+    ("justify-self-", "justify-self"),
+    ("items-", "align-items"),
+    ("content-", "align-content"),
+    ("self-", "align-self"),
+    ("justify-", "justify-content"),
+    ("place-content-", "place-content"),
+    ("place-items-", "place-items"),
+    ("place-self-", "place-self"),
+    ("gap-x-", "column-gap"),
+    ("gap-y-", "row-gap"),
+    ("gap-", "gap"),
+    ("size-", "size"),
+    ("min-w-", "min-width"),
+    ("max-w-", "max-width"),
+    ("min-h-", "min-height"),
+    ("max-h-", "max-height"),
+    ("w-", "width"),
+    ("h-", "height"),
+    ("m-", "margin"),
+    ("mx-", "margin-x"),
+    ("my-", "margin-y"),
+    ("ms-", "margin-inline-start"),
+    ("me-", "margin-inline-end"),
+    ("mt-", "margin-top"),
+    ("mr-", "margin-right"),
+    ("mb-", "margin-bottom"),
+    ("ml-", "margin-left"),
+    ("p-", "padding"),
+    ("px-", "padding-x"),
+    ("py-", "padding-y"),
+    ("ps-", "padding-inline-start"),
+    ("pe-", "padding-inline-end"),
+    ("pt-", "padding-top"),
+    ("pr-", "padding-right"),
+    ("pb-", "padding-bottom"),
+    ("pl-", "padding-left"),
+    ("inset-x-", "inset-x"),
+    ("inset-y-", "inset-y"),
+    ("inset-", "inset"),
+    ("top-", "top"),
+    ("right-", "right"),
+    ("bottom-", "bottom"),
+    ("left-", "left"),
+    ("start-", "inset-inline-start"),
+    ("end-", "inset-inline-end"),
+];
+
 fn layout_conflict(base: &str) -> Option<UtilityConflict> {
-    if matches!(
-        base,
-        "block"
-            | "inline-block"
-            | "inline"
-            | "flex"
-            | "inline-flex"
-            | "grid"
-            | "inline-grid"
-            | "hidden"
-            | "table"
-            | "contents"
-            | "flow-root"
-            | "list-item"
-    ) {
-        return Some(exact("display"));
-    }
-    if matches!(
-        base,
-        "static" | "fixed" | "absolute" | "relative" | "sticky"
-    ) {
-        return Some(exact("position"));
-    }
-    if matches!(base, "visible" | "invisible" | "collapse") {
-        return Some(exact("visibility"));
-    }
-    if base.starts_with("z-") {
-        return Some(exact("z"));
-    }
-    if base.starts_with("order-") {
-        return Some(exact("order"));
-    }
-    if base.starts_with("col-") {
-        return Some(exact("grid-column"));
-    }
-    if base.starts_with("row-") {
-        return Some(exact("grid-row"));
-    }
-    if matches!(
-        base,
-        "flex-row" | "flex-row-reverse" | "flex-col" | "flex-col-reverse"
-    ) {
-        return Some(exact("flex-direction"));
-    }
-    if matches!(base, "flex-wrap" | "flex-wrap-reverse" | "flex-nowrap") {
-        return Some(exact("flex-wrap"));
-    }
-    if base.starts_with("grow") {
-        return Some(exact("grow"));
-    }
-    if base.starts_with("shrink") {
-        return Some(exact("shrink"));
-    }
-    if base.starts_with("basis-") {
-        return Some(exact("basis"));
-    }
-    if matches!(base, "flex-1" | "flex-auto" | "flex-initial" | "flex-none") {
-        return Some(exact("flex"));
-    }
-    for (prefix, group) in [
-        ("justify-items-", "justify-items"),
-        ("justify-self-", "justify-self"),
-        ("items-", "align-items"),
-        ("content-", "align-content"),
-        ("self-", "align-self"),
-        ("justify-", "justify-content"),
-        ("place-content-", "place-content"),
-        ("place-items-", "place-items"),
-        ("place-self-", "place-self"),
-    ] {
-        if base.starts_with(prefix) {
-            return Some(exact(group));
+    let group = match base {
+        "block" | "inline-block" | "inline" | "flex" | "inline-flex" | "grid" | "inline-grid"
+        | "hidden" | "table" | "contents" | "flow-root" | "list-item" => "display",
+        "static" | "fixed" | "absolute" | "relative" | "sticky" => "position",
+        "visible" | "invisible" | "collapse" => "visibility",
+        "flex-row" | "flex-row-reverse" | "flex-col" | "flex-col-reverse" => "flex-direction",
+        "flex-wrap" | "flex-wrap-reverse" | "flex-nowrap" => "flex-wrap",
+        "flex-1" | "flex-auto" | "flex-initial" | "flex-none" => "flex",
+        _ => {
+            LAYOUT_PREFIXES
+                .iter()
+                .find(|(prefix, _)| base.starts_with(prefix))?
+                .1
         }
-    }
-    if base.starts_with("gap-x-") {
-        return Some(exact("column-gap"));
-    }
-    if base.starts_with("gap-y-") {
-        return Some(exact("row-gap"));
-    }
-    if base.starts_with("gap-") {
-        return Some(exact("gap"));
-    }
-    for (prefix, group) in [
-        ("size-", "size"),
-        ("min-w-", "min-width"),
-        ("max-w-", "max-width"),
-        ("min-h-", "min-height"),
-        ("max-h-", "max-height"),
-        ("w-", "width"),
-        ("h-", "height"),
-    ] {
-        if base.starts_with(prefix) {
-            return Some(exact(group));
-        }
-    }
-    for (prefix, group) in [
-        ("m-", "margin"),
-        ("mx-", "margin-x"),
-        ("my-", "margin-y"),
-        ("ms-", "margin-inline-start"),
-        ("me-", "margin-inline-end"),
-        ("mt-", "margin-top"),
-        ("mr-", "margin-right"),
-        ("mb-", "margin-bottom"),
-        ("ml-", "margin-left"),
-        ("p-", "padding"),
-        ("px-", "padding-x"),
-        ("py-", "padding-y"),
-        ("ps-", "padding-inline-start"),
-        ("pe-", "padding-inline-end"),
-        ("pt-", "padding-top"),
-        ("pr-", "padding-right"),
-        ("pb-", "padding-bottom"),
-        ("pl-", "padding-left"),
-    ] {
-        if base.starts_with(prefix) {
-            return Some(exact(group));
-        }
-    }
-    for (prefix, group) in [
-        ("inset-x-", "inset-x"),
-        ("inset-y-", "inset-y"),
-        ("inset-", "inset"),
-        ("top-", "top"),
-        ("right-", "right"),
-        ("bottom-", "bottom"),
-        ("left-", "left"),
-        ("start-", "inset-inline-start"),
-        ("end-", "inset-inline-end"),
-    ] {
-        if base.starts_with(prefix) {
-            return Some(exact(group));
-        }
-    }
-    None
+    };
+    Some(exact(group))
 }
 
 fn border_conflict(base: &str) -> UtilityConflict {
@@ -1244,6 +752,9 @@ fn text_conflict(
         "text-left" | "text-center" | "text-right" | "text-justify" | "text-start" | "text-end"
     ) {
         return exact("text-align");
+    }
+    if base == "text-ellipsis" || base == "text-clip" {
+        return exact("text-overflow");
     }
     if base.starts_with("text-[length:") || base.starts_with("text-[size:") {
         return exact("font-size");
@@ -1317,7 +828,7 @@ fn typography_conflict(base: &str) -> Option<UtilityConflict> {
     if base.starts_with("whitespace-") {
         return Some(exact("white-space"));
     }
-    if base == "truncate" || base.starts_with("text-ellipsis") || base.starts_with("text-clip") {
+    if base == "truncate" {
         return Some(exact("text-overflow"));
     }
     if base.starts_with("underline-offset-") {

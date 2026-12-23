@@ -15,7 +15,8 @@
 //             paths computed from paths (boolean operations, reversed, trimmed, stroke
 //             outlines) follow path-operations.mjs
 // A vector image (ImageVector, VectorDrawable) is one `vectorImage` fact: vector-image.mjs.
-// Points drawn by a point mode are one `points` fact: draw-points.mjs. A replayed graphics
+// Points drawn by a point mode are one `points` fact: draw-points.mjs. A triangle mesh is
+// one `vertices` fact: draw-vertices.mjs. A replayed graphics
 // layer is one `drawLayer` fact holding its recorded facts: graphics-layer.mjs.
 // Text the platform lays out (drawText, NSString draw(in:)) is a `textBox`: text-box.mjs.
 // Scopes (`withSave`, `withTransform`, SwiftUI context copies, layer closures) are written
@@ -31,6 +32,7 @@ import {
   shapeOf,
 } from "./path-operations.mjs";
 import { pointCommands } from "./draw-points.mjs";
+import { vertexCommands } from "./draw-vertices.mjs";
 import { graphicsLayerCommands } from "./graphics-layer.mjs";
 import {
   layerFilters,
@@ -478,6 +480,8 @@ function contentCommands(op, v, rule, size) {
       return textBoxCommands(v, { source, unsupported });
     case "points":
       return pointCommands(v, { painted, unsupported });
+    case "vertices":
+      return vertexCommands(v, { painted, unsupported, blends: BLENDS });
     case "drawLayer": {
       const blend = v.layer?.blendMode ?? "source-over";
       if (!BLENDS.has(blend))
@@ -527,6 +531,23 @@ function shapeCommands(op, v, rule, layers, size) {
     }
     case "rect":
       return painted({ segments: rectSegments(v.rect) }, v.paint);
+    case "rectFrame": {
+      // UIKit `UIRectFrame`: a frame one point wide inside the rectangle's edge, filled
+      // with the current fill color and blend mode.
+      const { left, top, right, bottom } = v.rect;
+      const inner = {
+        left: left + 1,
+        top: top + 1,
+        right: right - 1,
+        bottom: bottom - 1,
+      };
+      const hollow = inner.right > inner.left && inner.bottom > inner.top;
+      const segments = [
+        ...rectSegments(v.rect),
+        ...(hollow ? rectSegments(inner) : []),
+      ];
+      return painted({ segments }, { ...v.paint, style: "fill" }, "evenodd");
+    }
     case "roundRect": {
       // Corners of one size; a rectangle with different corners is reported.
       const radii = v.radii ?? [{ x: v.rx, y: v.ry ?? v.rx }];
