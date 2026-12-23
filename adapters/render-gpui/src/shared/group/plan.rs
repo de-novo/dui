@@ -49,6 +49,7 @@ pub(super) fn has_content(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
         || !node.text_lines.is_empty()
         || !node.inline_ellipses.is_empty()
         || !node.inline_fragments.is_empty()
+        || !node.formula_lines.is_empty()
         || matches!(painter.tag(node), "svg" | "img")
 }
 

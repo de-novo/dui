@@ -150,6 +150,7 @@ impl<'a> SharedPainter<'a> {
         }
         !node.text_lines.is_empty()
             || !node.inline_ellipses.is_empty()
+            || !node.formula_lines.is_empty()
             || node
                 .children
                 .iter()
