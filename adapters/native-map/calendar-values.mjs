@@ -195,7 +195,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   }
   const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
   if (rule.grid && isNamed) found.slots.weekdays = weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
-  if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule.weeks));
+  if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule));
   const time = values.hour === undefined && selected ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() } : values;
   const parts = [];
   if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});

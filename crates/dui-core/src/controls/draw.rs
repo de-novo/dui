@@ -3,10 +3,10 @@
 use super::{
     Chain, Looks, app_size,
     copy::copies,
-    hands::is_in,
+    hands::Item,
     repetition::Repetition,
     shapes,
-    table::{Amount, Arc, Look, Morph, Part, Repeat, Table, Use},
+    table::{Arc, Look, Morph, Part, Repeat, Table, Use},
     value::{Context, Style, amount, apply, color, property},
 };
 use crate::source_model::{
@@ -49,7 +49,8 @@ pub(super) fn control(
                 open: &mut open,
                 depth: 0,
                 item: None,
-                selected: Vec::new(),
+                items: Vec::new(),
+                each: None,
             };
             match scene.root(&element.id, &mut slots) {
                 Ok((style, children)) => {
@@ -184,7 +185,7 @@ impl Slots {
 pub(super) struct Scene<'a> {
     chain: &'a Chain<'a>,
     table: &'a Table,
-    look: &'a Look,
+    pub(super) look: &'a Look,
     pub(super) control: &'a Control,
     pub(super) scheme: ColorScheme,
     author: &'a [StyleDeclaration],
@@ -193,8 +194,10 @@ pub(super) struct Scene<'a> {
     depth: usize,
     /// The repetition a part belongs to.
     pub(super) item: Option<Repetition>,
-    /// Whether each node of the repeated slot is a selected control.
-    pub(super) selected: Vec<bool>,
+    /// The nodes of the repeated slot.
+    pub(super) items: Vec<Item>,
+    /// Where the number that the repetition stands for lies in the range of the control.
+    pub(super) each: Option<f64>,
 }
 
 impl Context for Scene<'_> {
@@ -219,31 +222,8 @@ impl Context for Scene<'_> {
     }
 
     fn number(&self, name: &str) -> Result<f64, String> {
-        let low = self.raw("minimum").unwrap_or(0.0);
-        let high = self.raw("maximum").unwrap_or(1.0);
-        let fraction = |name: &str| {
-            self.raw(name).map(|value| {
-                if high > low {
-                    ((value - low) / (high - low)).clamp(0.0, 1.0)
-                } else {
-                    0.0
-                }
-            })
-        };
-        let found = match name {
-            "value" | "start" | "neutral" => fraction(name),
-            "rest" => fraction("value").map(|value| 1.0 - value),
-            "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
-            "span" => fraction("value")
-                .zip(fraction("start"))
-                .map(|(value, start)| (value - start).max(0.0)),
-            "item" => self.item.map(Repetition::place),
-            // The range in whole units, and how far into it the value lies.
-            "units" => Some((high - low).max(0.0).round()),
-            "level" => self.raw("value").map(|value| value - low),
-            _ => self.raw(name),
-        };
-        found.ok_or_else(|| format!("{} has no number {name}", self.control.kind))
+        self.computed(name)?
+            .ok_or_else(|| format!("{} has no number {name}", self.control.kind))
     }
 
     fn author(&self, property: P) -> Option<V> {
@@ -263,12 +243,6 @@ impl Context for Scene<'_> {
 }
 
 impl Scene<'_> {
-    /// A number as the app states it, or as the platform assumes it.
-    pub(super) fn raw(&self, name: &str) -> Option<f64> {
-        let stated = self.control.numbers.get(name);
-        stated.or_else(|| self.look.defaults.get(name)).copied()
-    }
-
     /// The control's own box and what is inside it.
     fn root(&mut self, id: &str, slots: &mut Slots) -> Result<(Style, Vec<Node>), String> {
         for open in &self.look.open {
@@ -351,7 +325,14 @@ impl Scene<'_> {
             && let Some(text) = text
         {
             let number = self.item.map_or(0, |item| item.index + 1).to_string();
-            children.push(self.text(&format!("{id}/text"), text.replace("{n}", &number)));
+            let mut text = text.replace("{n}", &number);
+            if text.contains("{accent}") {
+                let Some(V::Color { value, .. }) = self.author(P::AccentColor) else {
+                    return Ok(children);
+                };
+                text = text.replace("{accent}", &color(&value, self)?);
+            }
+            children.push(self.text(&format!("{id}/text"), text));
         }
         if let Some(name) = &part.glyph {
             children.push(self.glyph(name, &format!("{id}/glyph"))?);
@@ -380,9 +361,8 @@ impl Scene<'_> {
             Repeat::Named(name) if name.starts_with("slot:") => {
                 let items = slots.take(name.trim_start_matches("slot:"));
                 let count = items.len();
-                let is_selected = |item| is_in(item, ControlState::Selected);
-                let outer =
-                    std::mem::replace(&mut self.selected, items.iter().map(is_selected).collect());
+                let known = items.iter().map(Item::of).collect();
+                let outer = std::mem::replace(&mut self.items, known);
                 for (index, item) in items.into_iter().enumerate() {
                     self.item = Some(Repetition { index, count });
                     let before = slots.nodes.insert("item".to_owned(), vec![item]);
@@ -392,7 +372,28 @@ impl Scene<'_> {
                         .nodes
                         .extend(before.map(|nodes| ("item".to_owned(), nodes)));
                 }
-                self.selected = outer;
+                self.items = outer;
+            }
+            Repeat::Named(name) if name.starts_with("each:") => {
+                let family = name.trim_start_matches("each:");
+                let names: Vec<String> = (1..=MAX_REPEAT)
+                    .map(|at| format!("{family}-{at}"))
+                    .take_while(|name| self.control.numbers.contains_key(name))
+                    .collect();
+                let (count, before) = (names.len(), self.each);
+                for (index, name) in names.iter().enumerate() {
+                    self.item = Some(Repetition { index, count });
+                    self.each = self.fraction(name);
+                    if let Some(count) = slots.present.get(name).copied() {
+                        let text = slots.take(name);
+                        slots.nodes.insert("each".to_owned(), text);
+                        slots.present.insert("each".to_owned(), count);
+                    }
+                    nodes.extend(self.one(part, &format!("{id}.{index}"), slots)?);
+                    slots.nodes.remove("each");
+                    slots.present.remove("each");
+                }
+                self.each = before;
             }
             Repeat::Named(_) | Repeat::Times(_) => {
                 let count = match repeat {
@@ -465,7 +466,7 @@ impl Scene<'_> {
         let given = inner
             .numbers
             .iter()
-            .map(|(name, amount)| Ok((name.clone(), self.amount(amount)?)));
+            .map(|(name, value)| Ok((name.clone(), amount(value, self)?)));
         let numbers: Result<BTreeMap<_, _>, String> = shared.chain(given).collect();
         let mut nodes: BTreeMap<String, Vec<Node>> = inner
             .slots
@@ -498,22 +499,10 @@ impl Scene<'_> {
             open: self.open,
             depth: self.depth + 1,
             item: None,
-            selected: Vec::new(),
+            items: Vec::new(),
+            each: None,
         }
         .root(id, &mut Slots::new(nodes))
-    }
-
-    fn amount(&self, value: &Amount) -> Result<f64, String> {
-        Ok(match value {
-            Amount::Fixed(value) => *value,
-            Amount::Linear(linear) => amount(
-                linear
-                    .times
-                    .as_deref()
-                    .map_or(Ok(1.0), |name| self.number(name))?,
-                linear,
-            ),
-        })
     }
 
     fn glyph(&self, name: &str, id: &str) -> Result<Node, String> {
@@ -533,7 +522,7 @@ impl Scene<'_> {
 
     /// Nothing is left of an arc whose end a value moved past its start.
     fn arc(&self, arc: &Arc, id: &str) -> Result<Option<Node>, String> {
-        let (from, to) = (self.amount(&arc.from)?, self.amount(&arc.to)?);
+        let (from, to) = (amount(&arc.from, self)?, amount(&arc.to, self)?);
         if to < from {
             return Ok(None);
         }
@@ -557,7 +546,7 @@ impl Scene<'_> {
                 .ok_or_else(|| format!("unknown glyph {name}"))
         };
         let (from, to) = (find(&morph.from)?, find(&morph.to)?);
-        let d = shapes::between(&from.d, &to.d, self.amount(&morph.at)?)?;
+        let d = shapes::between(&from.d, &to.d, amount(&morph.at, self)?)?;
         Ok(self.drawing(id, &from.view_box, d, from.stroke, true, "100%"))
     }
 

@@ -245,6 +245,8 @@ A motion fact becomes items of the model's [`animations`](source-model.md#animat
 
 [`rules/input/motion.v1.json`](../../rules/input/motion.v1.json) holds the curves, springs, durations, transitions and widgets of each platform, each with the page it comes from: the official documentation, or the published source of Android, Jetpack Compose and Flutter. Only the constants and formulas of such a source are used, none of its code. A duration, curve or spring that neither gives is an `open` entry with the reason, and nothing takes its place. Three results come from measurements on macOS 26 and iOS 18, as no document states them: how a duration and a damping ratio give a UIKit or SwiftUI spring, that a persistent SwiftUI spring moves in steps of 1/300 second, and the deceleration rates of a scroll view. Any style input of the registry can be animated.
 
+GTK documents the names and the default durations of the transitions of `GtkRevealer` and `GtkStack`, but no curve. `scripts/platforms/gtk-host/motion.py` therefore looks at a revealer and a stack after every frame of an animation of one second. Each pixel of the two pages says where it lies in its page, so a picture shows how far each page moved and what is cut off. `node scripts/platforms/gtk-motion.mjs --write` compares the values with the standard easing curves and records the nearest in [`rules/controls/measured/gtk-motion.v1.json`](../../rules/controls/measured/gtk-motion.v1.json). In GTK 4.24.1 every size, place and opacity follows a cubic ease-out within two points, or two of 255 steps, and only the crossfade of a stack is linear. A revealer that slides right or down holds its child at the edge that moves, and one that slides left or up at the edge that stays. The transitions that swing or rotate turn in depth, and GTK does not state the perspective, so they stay `open`. The file also has the knob of a switch (100 ms, the same curve) and the spinner (one turn in two seconds, linear); a look has no place for motion yet.
+
 A movement that friction slows down takes its distance, and an Android fling its length too, from the speed at the start. A fact gives that speed as an argument of the spec, in density-independent pixels per second for a fling. A page that covers another one has two widget rules: that of its builder for the page on top, and the same name with `.delegatedTransition` for the page below. Compose spline keyframes convert for inputs whose values are numbers.
 
 A box that moves along an arc takes the [`path`](source-model.md#animations) of its spec or of the fact: Compose's `ArcMode`, the arc tweens of a Flutter hero, and Android's `arcMotion` and `patternPathMotion`. A hero without a tween of its own takes the arc that a `MaterialApp` gives it; the fact names `RectTween` for a `CupertinoApp`. The simulations of Flutter that change their forces on the way (`BouncingScrollSimulation`) or stop at a bound (`ClampedSimulation`) become keyframes at the places the simulation has, to within 0.05 pixels. `node scripts/platforms/motion-samples.mjs compose flutter` samples these ways and simulations from the frameworks themselves into [`samples.json`](../../fixtures/native-motion/samples.json), which the tests of both sides read. Android's two come from the published source, as no host runs them.
@@ -509,6 +511,117 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `toolbar` | 16 | 0 | 0 | |
 | `tooltip` | 8 | 0 | 0 | |
 
+`scripts/platforms/gtk-host` does the same for GTK 4 with libadwaita. It is a Python program that uses the public API through GObject introspection, draws each widget offscreen with `GtkWidgetPaintable` and the Cairo renderer, and needs Linux with an X or Wayland display. dui neither ships nor links it. `setup.sh ROOT` unpacks an Ubuntu release into a folder, so the machine keeps its own packages, and `run.sh ROOT OUT` draws every case there under Xvfb. Copy `OUT` to `target/gtk-host`; on any machine, `node scripts/platforms/gtk-controls.mjs --write` then records [`rules/controls/measured/gtk.v1.json`](../../rules/controls/measured/gtk.v1.json), and `node scripts/platforms/adwaita-look.mjs --write` turns it into the `adwaita` look, [`rules/controls/adwaita.v1.json`](../../rules/controls/adwaita.v1.json).
+
+The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 26.10: GTK 4.24.1, libadwaita 1.10.0, Pango 1.58.0 and Cairo 1.18.4, with the font Adwaita Sans 11 and the blue accent color. GTK and libadwaita are under the LGPL, so the [clean-room rule](../../CONTRIBUTING.md#2-clean-room-rule) limits the host to three sources: the public documentation, what the public API answers at runtime, and the pixels a running GTK draws. No theme file, icon or source text of theirs is read or stored. An icon in a case is the host's own solid square, and the marks of the look are plain geometry.
+
+`GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The `adwaita` look describes libadwaita's style sheet in both schemes. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
+
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 840 equal, 52 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+
+| Kind | Equal | Near | Different | Limited | What differs |
+|---|---|---|---|---|---|
+| `alert-dialog` | 20 | 0 | 0 | 0 |  |
+| `button` | 80 | 0 | 0 | 0 |  |
+| `calendar` | 8 | 0 | 0 | 0 |  |
+| `checkbox` | 48 | 0 | 0 | 0 |  |
+| `color-button` | 12 | 0 | 0 | 0 |  |
+| `color-picker` | 24 | 0 | 0 | 0 |  |
+| `divider` | 8 | 0 | 0 | 0 |  |
+| `drop-down-list` | 20 | 0 | 0 | 0 |  |
+| `expander` | 12 | 0 | 0 | 0 |  |
+| `gauge` | 24 | 0 | 0 | 0 |  |
+| `group-box` | 4 | 0 | 0 | 0 |  |
+| `icon` | 8 | 0 | 0 | 0 |  |
+| `icon-button` | 20 | 0 | 0 | 0 |  |
+| `link` | 24 | 0 | 0 | 0 |  |
+| `list` | 4 | 0 | 0 | 0 |  |
+| `list-row` | 20 | 0 | 0 | 0 |  |
+| `menu` | 8 | 0 | 0 | 0 |  |
+| `menu-bar` | 8 | 0 | 0 | 0 |  |
+| `menu-button` | 24 | 0 | 0 | 0 |  |
+| `message-bar` | 20 | 0 | 0 | 0 |  |
+| `navigation-sidebar` | 4 | 0 | 0 | 0 |  |
+| `number-field` | 12 | 0 | 0 | 0 |  |
+| `page` | 4 | 0 | 0 | 0 |  |
+| `password-field` | 12 | 0 | 0 | 0 |  |
+| `popover` | 4 | 0 | 0 | 0 |  |
+| `progress-bar` | 12 | 0 | 0 | 0 |  |
+| `progress-ring` | 0 | 0 | 0 | 4 | the spinner turns, and a picture shows one moment |
+| `radio-button` | 40 | 0 | 0 | 0 |  |
+| `scrollbar` | 8 | 0 | 0 | 0 |  |
+| `search-field` | 16 | 0 | 0 | 0 |  |
+| `segmented-control` | 16 | 0 | 0 | 0 |  |
+| `slider` | 116 | 12 | 0 | 0 | the turned knob of a disabled slider with marks: the renderer has no smooth edges for turned content inside a faded group |
+| `status-bar` | 4 | 0 | 0 | 0 |  |
+| `switch` | 40 | 0 | 0 | 0 |  |
+| `table` | 12 | 4 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `text-area` | 8 | 0 | 0 | 0 |  |
+| `text-field` | 52 | 0 | 0 | 0 |  |
+| `text-label` | 24 | 0 | 0 | 0 |  |
+| `title-bar` | 4 | 0 | 0 | 0 |  |
+| `toggle-button` | 36 | 0 | 0 | 0 |  |
+| `toolbar` | 4 | 0 | 0 | 0 |  |
+| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `volume-button` | 12 | 0 | 0 | 0 |  |
+| `window-controls` | 4 | 0 | 0 | 0 |  |
+
+An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
+
+Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 different and 4 limited of 896:
+
+| Kind | Equal | Near | Different | Limited | What differs |
+|---|---|---|---|---|---|
+| `alert-dialog` | 20 | 0 | 0 | 0 |  |
+| `button` | 80 | 0 | 0 | 0 |  |
+| `calendar` | 4 | 4 | 0 | 0 | GTK shares the width between seven columns in whole points, and a column here is a seventh |
+| `checkbox` | 48 | 0 | 0 | 0 |  |
+| `color-button` | 12 | 0 | 0 | 0 |  |
+| `color-picker` | 22 | 2 | 0 | 0 | the smooth corner of a light swatch under a dark edge |
+| `divider` | 8 | 0 | 0 | 0 |  |
+| `drop-down-list` | 20 | 0 | 0 | 0 |  |
+| `expander` | 12 | 0 | 0 | 0 |  |
+| `gauge` | 24 | 0 | 0 | 0 |  |
+| `group-box` | 4 | 0 | 0 | 0 |  |
+| `icon` | 8 | 0 | 0 | 0 |  |
+| `icon-button` | 20 | 0 | 0 | 0 |  |
+| `link` | 24 | 0 | 0 | 0 |  |
+| `list` | 4 | 0 | 0 | 0 |  |
+| `list-row` | 20 | 0 | 0 | 0 |  |
+| `menu` | 4 | 4 | 0 | 0 | the shadow shows through the translucent edge at a rounded corner; the renderer should clip it there |
+| `menu-bar` | 8 | 0 | 0 | 0 |  |
+| `menu-button` | 24 | 0 | 0 | 0 |  |
+| `message-bar` | 20 | 0 | 0 | 0 |  |
+| `navigation-sidebar` | 4 | 0 | 0 | 0 |  |
+| `number-field` | 12 | 0 | 0 | 0 |  |
+| `page` | 4 | 0 | 0 | 0 |  |
+| `password-field` | 12 | 0 | 0 | 0 |  |
+| `popover` | 2 | 2 | 0 | 0 | as for `menu` |
+| `progress-bar` | 12 | 0 | 0 | 0 |  |
+| `progress-ring` | 0 | 0 | 0 | 4 | the spinner turns, and a picture shows one moment |
+| `radio-button` | 40 | 0 | 0 | 0 |  |
+| `scrollbar` | 8 | 0 | 0 | 0 |  |
+| `search-field` | 16 | 0 | 0 | 0 |  |
+| `segmented-control` | 16 | 0 | 0 | 0 |  |
+| `slider` | 110 | 18 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
+| `status-bar` | 4 | 0 | 0 | 0 |  |
+| `switch` | 40 | 0 | 0 | 0 |  |
+| `table` | 10 | 6 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `text-area` | 8 | 0 | 0 | 0 |  |
+| `text-field` | 52 | 0 | 0 | 0 |  |
+| `text-label` | 24 | 0 | 0 | 0 |  |
+| `title-bar` | 4 | 0 | 0 | 0 |  |
+| `toggle-button` | 36 | 0 | 0 | 0 |  |
+| `toolbar` | 4 | 0 | 0 | 0 |  |
+| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `volume-button` | 12 | 0 | 0 | 0 |  |
+| `window-controls` | 4 | 0 | 0 | 0 |  |
+
+Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
+
+Text pixels count apart, because the two sides rasterize glyphs differently, so a text drawn in the wrong color could pass as equal. The comparison therefore also reports, per kind, texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out, and the verdicts do not change. It found the Compose placeholder of a disabled field, which `material3` does not dim and Compose draws in `onSurface/0.38`; the `compose` look now takes that color. It also finds differences no look has addressed yet:
+- AppKit: 200 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields, 20 password fields, 10 toggle buttons, and a few texts each of eight more kinds, most of them at the mini size;
+- UIKit: 16 buttons, 13 table texts, 5 tab bar texts and an alert text.
 Text pixels count apart, because the two sides rasterize glyphs differently. So the comparison checks each text itself ([`picture-texts.mjs`](../../adapters/render-gpui/scripts/picture-texts.mjs)): at the place the host recorded for it, both pictures must show ink of the text's color, or neither. Texts that are there cover from 0.46 to 1.6 times the host's ink, and the check asks for a quarter of it. This decides before the other pixels do and has two verdicts of its own:
 
 - **`textMissing`.** One picture shows a text there and the other does not, or the model has no place for a text that the host was given. No case of the four hosts has this verdict now.

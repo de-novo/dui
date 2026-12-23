@@ -56,6 +56,10 @@ impl<'a> Check<'a> {
                 self.length_expression(&format!("{pointer}/preferred"), preferred);
                 self.length_expression(&format!("{pointer}/max"), max);
             }
+            Node::Round { value, step, .. } => {
+                self.length_expression(&format!("{pointer}/value"), value);
+                self.length_expression(&format!("{pointer}/step"), step);
+            }
             Node::Anchor {
                 size,
                 name,

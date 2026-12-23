@@ -392,8 +392,10 @@
     ],
     "GTK": [
       {"inputs": ["Stack.transition-running"], "verdict": "not-visual", "note": "reports"},
-      {"inputs": ["Revealer.*", "Stack.transition*"], "verdict": "open", "note": "noCurve"},
-      {"inputs": ["Stack.interpolate-size"], "verdict": "converted", "where": "whether a `geometry` item changes `size`", "note": "its curve is open with that of the stack"}
+      {"inputs": ["Revealer.transition-duration", "Stack.transition-duration"], "verdict": "converted", "where": "`durationMs`"},
+      {"inputs": ["Revealer.transition-type"], "verdict": "converted", "where": "`presence` items that change `size` and `opacity`", "note": "the types that swing are open: a turn in depth needs a perspective, which GTK does not state"},
+      {"inputs": ["Stack.transition-type"], "verdict": "converted", "where": "`presence` items that move the pages or change their `opacity`", "note": "the types that rotate a cube are open: a turn in depth needs a perspective, which GTK does not state"},
+      {"inputs": ["Stack.interpolate-size"], "verdict": "converted", "where": "whether a `geometry` item changes `size`"}
     ],
     "WinUI": [
       {"inputs": ["UIElement.*"], "verdict": "open", "note": "The reference names theme transitions without their distances, times or curves"}

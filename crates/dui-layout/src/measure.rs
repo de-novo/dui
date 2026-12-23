@@ -426,10 +426,13 @@ impl TextMeasurer for DeterministicTextMeasurer {
 
 /// Distribute the leading of one inline font contribution over its ascent and
 /// descent. The ascent half is floored and the descent receives the remainder,
-/// matching the fixed-point line-layout behavior this model verifies against.
+/// matching the fixed-point line-layout behavior this model verifies against: Chrome 161
+/// takes the line height in 1/64 px and drops what half of it has below that. Arial of 16px
+/// moves down a pixel at 4.98px and 7px, not at 5px and 7px.
 pub fn inline_leading_metrics(ascent: f64, descent: f64, line_height: f64) -> (f64, f64) {
     let leading = line_height - ascent - descent;
-    let ascent_leading = (leading / 2.0).floor();
+    let units = ((line_height * 64.0).round() - (ascent + descent) * 64.0) / 2.0;
+    let ascent_leading = (units.trunc() / 64.0).floor();
     (ascent + ascent_leading, descent + leading - ascent_leading)
 }
 
@@ -549,6 +552,25 @@ fn measure_with_advances_impl(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn half_the_leading_is_counted_in_sixty_fourths_of_a_pixel() {
+        // The top of 16px Arial over its line box in Chrome 161, with its ascent of 14 and
+        // descent of 3.
+        for (height, above) in [
+            (4.5, -7.0),
+            (4.96, -7.0),
+            (4.98, -6.0),
+            (5.0, -6.0),
+            (7.0, -5.0),
+        ] {
+            assert_eq!(
+                inline_leading_metrics(14.0, 3.0, height).0,
+                14.0 + above,
+                "{height}"
+            );
+        }
+    }
 
     fn style(size: f64, line_height: f64) -> TextStyle {
         TextStyle {

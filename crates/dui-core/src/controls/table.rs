@@ -72,7 +72,8 @@ pub(super) struct Look {
     pub plain: Vec<String>,
     #[serde(default)]
     pub open: Vec<Open>,
-    /// What the controls inside take from this one unless they state it: `size`, `variant` and states.
+    /// What the controls inside take from this one unless they state it: `size`, `variant`,
+    /// states, and numbers such as `number:column-lines`.
     #[serde(default)]
     pub hands: Vec<String>,
     pub root: Part,
@@ -239,6 +240,10 @@ pub(super) struct Linear {
     pub by: Option<f64>,
     pub percent: Option<f64>,
     pub dp: Option<f64>,
+    /// A number of its own, so it may follow another one than `times`.
+    pub plus: Option<Box<Amount>>,
+    /// A length in whole points, rounded down, also when a percentage makes it known only to
+    /// the layout.
     #[serde(default)]
-    pub plus: f64,
+    pub floor: bool,
 }

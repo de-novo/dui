@@ -21,7 +21,10 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use dui_core::source_model as sm;
 
-use super::output::{BoxNode, EdgeSizes};
+use super::{
+    inline_align::layout_unit,
+    output::{BoxNode, EdgeSizes},
+};
 use crate::{corner_radii::CornerRadii, style::LayoutEnvironment};
 
 /// The wrap-shape styles of one floating element, resolved when its box is known.
@@ -578,8 +581,9 @@ impl FloatShape {
                 out?
             }
         };
-        // CSS Shapes 1 §3.1: the float area is clipped to the margin box.
-        let (low, high) = (low.max(0.0), high.min(self.width));
+        // CSS Shapes 1 §3.1: the float area is clipped to the margin box. Chrome 161 rounds
+        // both of its ends down to 1/64 px, on a left and on a right float.
+        let (low, high) = (layout_unit(low.max(0.0)), layout_unit(high.min(self.width)));
         (low <= high).then_some((low, high))
     }
 }

@@ -209,7 +209,11 @@ pub(crate) fn paint_card(
 ) {
     let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
-    pixel_snapping::apply(&mut root, f64::from(window.scale_factor()));
+    pixel_snapping::apply(
+        &mut root,
+        f64::from(window.scale_factor()),
+        (scale - 1.0).abs() > f32::EPSILON,
+    );
     SharedPainter::new(context, env, &layout.coverage, scale)
         .with_canvas(&root.id, background)
         .paint_tree(&root, window, cx);

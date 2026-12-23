@@ -164,7 +164,7 @@ pub(super) fn reflow_column_blocks(
             continue;
         };
         let style = builder.tree.style(record.taffy)?;
-        if style.display != Display::Block
+        if !matches!(style.display, Display::Block | Display::FlowRoot)
             || !style.size.width.is_auto()
             || matches!(style.position, Position::Absolute | Position::Fixed)
             || style.aspect_ratio.is_some()

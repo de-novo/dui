@@ -583,6 +583,33 @@ fn unresolved_spacing(text: &str) -> sm::StyleValue {
     }
 }
 
+/// GTK `ColumnView`: a column that expands takes an equal share of what the contents leave.
+#[test]
+fn growing_columns_are_as_wide_as_their_contents_and_share_the_rest() {
+    let grow = |share: f64| vec![(P::Grow, sm::StyleValue::Number { value: share })];
+    let widths = |shares: [f64; 2]| {
+        let row = |id: &str, contents: [f64; 2]| {
+            let cells = contents.into_iter().enumerate();
+            tr(
+                id,
+                cells
+                    .map(|(at, width)| {
+                        td(&format!("{id}{at}"), block(width, 10.0), grow(shares[at]))
+                    })
+                    .collect(),
+            )
+        };
+        let rows = vec![row("head", [35.0, 47.0]), row("body", [29.0, 10.0])];
+        let style = vec![(P::Width, px(240.0)), (P::TableLayout, keyword("grow"))];
+        let root = element("root", "div", nodes(vec![table(rows, style)]));
+        let tree = layout_test_tree(root);
+        ["head0", "head1", "body0", "body1"].map(|id| box_by_id(&tree, id).width)
+    };
+    assert_eq!(widths([1.0, 1.0]), [114.0, 126.0, 114.0, 126.0]);
+    assert_eq!(widths([0.0, 1.0]), [35.0, 205.0, 35.0, 205.0]);
+    assert_eq!(widths([0.0, 0.0]), [35.0, 47.0, 35.0, 47.0]);
+}
+
 #[test]
 fn fixed_table_shares_first_row_tracks_across_groups_and_keeps_both_gaps() {
     let table = fixed_test_table(

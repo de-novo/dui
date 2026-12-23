@@ -141,6 +141,13 @@ function turns({ place, count, ...phases }, given) {
   return Object.assign({}, ...Object.entries(phases).map(([phase, course]) => turn(phase, course)));
 }
 
+/** A null timing says that the box takes its new size at once. So do an argument that is off, and
+ * one with the name of a transition that does not run. */
+function takesSizeAtOnce({ timing, when, unless = {} }, values) {
+  const isNamed = ([argument, name]) => String(values[argument]).toLowerCase().endsWith(name);
+  return values[timing] === null || (when !== undefined && values[when] !== true) || Object.entries(unless).some(isNamed);
+}
+
 function widget(fact, options) {
   const { platform, type, arguments: given } = fact;
   const rule = ruleOf(platform, "widgets", type);
@@ -156,8 +163,7 @@ function widget(fact, options) {
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;
   const found = phases(fact, way, values, options);
-  // A null timing says that the box takes its new size at once.
-  if (!way.resize || values[way.resize.timing] === null) return found;
+  if (!way.resize || takesSizeAtOnce(way.resize, values)) return found;
   const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
   return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options) }))];
 }

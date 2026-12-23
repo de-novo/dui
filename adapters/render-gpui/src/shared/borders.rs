@@ -4,6 +4,7 @@ use super::{
     background::quad,
     border_sides::{Stroke, border_sides, side_points},
     line_pattern, line_style,
+    pixel_snapping::paint_split,
     radii::{EllipticalRadii, circular_radii, elliptical_radii, inset, rounded_border_path, snap},
     style_values::{Rect, Values, edges, frame, with_opacity},
 };
@@ -28,11 +29,7 @@ pub(super) fn paint_ring(
     let Some(first) = sides.iter().find(|s| s.width > px(0.)) else {
         return;
     };
-    if first.style == "solid"
-        && sides
-            .iter()
-            .all(|s| s.width == px(0.) || (s.style == first.style && s.color == first.color))
-    {
+    if one_solid_line(first, &sides) {
         let ink = with_opacity(hsla(first.color), opacity);
         if let Some(circular) = circular_radii(rect, radii) {
             let mut quad = quad(rect, circular, Hsla::transparent_black());
@@ -76,6 +73,14 @@ pub(super) fn paint_ring(
             fill_polygons(&polygons, ink, window);
         }
     }
+}
+
+/// Whether every side with a width is a solid line of the color of `first`.
+fn one_solid_line(first: &Stroke<'_>, sides: &[Stroke<'_>; 4]) -> bool {
+    first.style == "solid"
+        && sides
+            .iter()
+            .all(|s| s.width == px(0.) || (s.style == first.style && s.color == first.color))
 }
 
 /// Fills closed contours by the even-odd rule, through the current transform.
@@ -163,11 +168,16 @@ fn paint_bands(
 
 pub(super) fn paint_border(node: &BoxNode, values: &Values, opacity: f32, window: &mut Window) {
     let rect = frame(node);
-    paint_ring(
-        rect,
-        elliptical_radii(values, rect),
-        border_sides(values, edges(node.border)),
-        opacity,
-        window,
-    );
+    let radii = elliptical_radii(values, rect);
+    let widths = edges(node.border);
+    let sides = border_sides(values, widths);
+    let first = sides.iter().find(|side| side.width > px(0.));
+    if let Some(first) = first.filter(|first| one_solid_line(first, &sides)) {
+        let inner = inset(rect, radii, widths);
+        let ink = with_opacity(hsla(first.color), opacity);
+        if paint_split(node, (rect, radii), Some(inner), ink, window) {
+            return;
+        }
+    }
+    paint_ring(rect, radii, sides, opacity, window);
 }

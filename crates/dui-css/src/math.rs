@@ -5,7 +5,7 @@
 //! performed here. Unsupported functions, units and keywords are errors with
 //! evidence text rather than partial evaluation.
 
-use dui_core::source_model::{LengthExpressionNode as Node, LengthUnit};
+use dui_core::source_model::{LengthExpressionNode as Node, LengthUnit, RoundStrategy};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -568,6 +568,10 @@ fn expression_type(node: &Node) -> Result<NumericType, MathError> {
                 .ok_or_else(|| type_error_add(&min_type, &preferred_type))?;
             NumericType::add(&result, &max_type).ok_or_else(|| type_error_add(&result, &max_type))
         }
+        Node::Round { value, step, .. } => {
+            let (value, step) = (expression_type(value)?, expression_type(step)?);
+            NumericType::add(&value, &step).ok_or_else(|| type_error_add(&value, &step))
+        }
         // CSS Anchor Positioning 1 §3.2 and §4.1: both functions resolve to a length.
         Node::Anchor { .. } => Ok(NumericType::length()),
     }
@@ -739,6 +743,41 @@ impl Parser<'_> {
         })
     }
 
+    /// `round( <rounding-strategy>?, <calc-sum>, <calc-sum>? )` (CSS Values 4 §10.3).
+    fn round(&mut self) -> Result<Node, MathError> {
+        let strategy = match self.peek() {
+            Some(Token::Ident(word)) => match word.as_str() {
+                "nearest" => Some(RoundStrategy::Nearest),
+                "up" => Some(RoundStrategy::Up),
+                "down" => Some(RoundStrategy::Down),
+                "to-zero" => Some(RoundStrategy::ToZero),
+                _ => None,
+            },
+            _ => None,
+        };
+        if strategy.is_some() {
+            self.at += 1;
+            if self.take() != Some(&Token::Comma) {
+                return Err(MathError::new("round() needs a value after its strategy"));
+            }
+        }
+        let mut values = self.comma_sums()?.into_iter();
+        let (Some(value), step, None) = (values.next(), values.next(), values.next()) else {
+            return Err(MathError::new("round() takes a value and a step"));
+        };
+        let step = match step {
+            Some(step) => step,
+            // Only a plain number has a step of its own, which is one.
+            None if expression_type(&value)?.matches_number() => Node::Number { value: 1.0 },
+            None => return Err(MathError::new("round() of a length needs a step")),
+        };
+        Ok(Node::Round {
+            strategy: strategy.unwrap_or(RoundStrategy::Nearest),
+            value: Box::new(value),
+            step: Box::new(step),
+        })
+    }
+
     fn function(&mut self, name: &str) -> Result<Node, MathError> {
         match name {
             "calc" => {
@@ -776,12 +815,13 @@ impl Parser<'_> {
                     max: Box::new(max.clone()),
                 })
             }
+            "round" => self.round(),
             "anchor" | "anchor-size" => self.anchor(name == "anchor-size"),
             "attr" => Err(MathError::new(
                 "CSS attr() in a math function requires element attribute evaluation",
             )),
             _ => Err(MathError::new(format!(
-                "CSS math function `{name}()` is outside the representable calc/min/max/clamp set"
+                "CSS math function `{name}()` is outside the representable calc/min/max/clamp/round set"
             ))),
         }
     }
@@ -837,9 +877,17 @@ impl Parser<'_> {
 /// Whether the complete value text starts with one of the modeled math functions.
 pub fn math_function_value(raw: &str) -> bool {
     let lower = raw.trim_start().to_ascii_lowercase();
-    ["calc(", "min(", "max(", "clamp(", "anchor(", "anchor-size("]
-        .iter()
-        .any(|prefix| lower.starts_with(prefix))
+    [
+        "calc(",
+        "min(",
+        "max(",
+        "clamp(",
+        "round(",
+        "anchor(",
+        "anchor-size(",
+    ]
+    .iter()
+    .any(|prefix| lower.starts_with(prefix))
 }
 
 /// Whether the text is exactly one top-level math function. Multi-component
@@ -1010,6 +1058,33 @@ mod tests {
     }
 
     #[test]
+    fn parses_round_with_and_without_a_strategy() {
+        for (raw, wanted) in [
+            ("round(down, 100% / 3, 1px)", RoundStrategy::Down),
+            ("round(to-zero, 5px, 2px)", RoundStrategy::ToZero),
+            ("round(5px, 2px)", RoundStrategy::Nearest),
+            ("calc(1px * round(up, 2.2))", RoundStrategy::Up),
+        ] {
+            let node = match parse(raw) {
+                Node::Product { factors } => factors[1].clone(),
+                node => node,
+            };
+            let Node::Round { strategy, .. } = node else {
+                panic!("{raw} is {node:?}");
+            };
+            assert_eq!(strategy, wanted, "{raw}");
+        }
+        for raw in [
+            "round(5px)",
+            "round(5px, 2)",
+            "round(down 5px, 2px)",
+            "round(up)",
+        ] {
+            assert!(length_expression(raw).is_err(), "{raw}");
+        }
+    }
+
+    #[test]
     fn requires_whitespace_around_additive_operators() {
         assert!(length_expression("calc(1px+2px)").is_err());
         assert!(length_expression("calc(1px + 2px)").is_ok());
@@ -1030,10 +1105,10 @@ mod tests {
                 .contains("`in`")
         );
         assert!(
-            length_expression("round(1px, 2px)")
+            length_expression("mod(5px, 2px)")
                 .expect_err("unsupported function")
                 .reason()
-                .contains("round")
+                .contains("mod")
         );
         assert!(
             length_expression("calc(attr(data-width type(<number>)) * 1px)")

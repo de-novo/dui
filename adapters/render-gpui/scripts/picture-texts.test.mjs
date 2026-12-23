@@ -50,6 +50,11 @@ test("a text the model has no place for is missing, at any depth of the content"
   assert.deepEqual(compared(picture(WHITE), picture(WHITE), facts, model("Save", "Undo")).missing, []);
 });
 
+test("the color that a picker shows is a value, not a text it writes", () => {
+  const facts = { ...one, texts: { label: "Save", color: "#123456" } };
+  assert.deepEqual(compared(picture(WHITE, word(BLACK)), picture(WHITE, word(BLACK)), facts), { missing: [], recolored: [], unchecked: 0 });
+});
+
 test("a text without a recorded place is counted, not passed over", () => {
   assert.equal(compared(picture(WHITE), picture(WHITE), { texts: { label: "Save" }, scenes: {} }).unchecked, 1);
 });

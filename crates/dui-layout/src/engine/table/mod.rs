@@ -24,7 +24,7 @@ use super::{
     model_text::literal_expr,
     output::LayoutError,
     solver::measure_block_cell,
-    style_values::{keyword, non_percent_style_length_px},
+    style_values::{keyword, non_percent_style_length_px, number},
     text_style::{specified_font_size_of, use_border_widths},
     tree_build::{
         builder::Builder,
@@ -129,6 +129,10 @@ pub(super) struct Part {
     spacing: (f64, f64),
     collapse: bool,
     fixed: bool,
+    /// Whether the `grow` of the cells shares the width that their contents leave.
+    growing: bool,
+    /// The `grow` of a cell.
+    grow: f64,
     columns: Vec<(Option<Extent>, Lines)>,
 }
 
@@ -240,6 +244,7 @@ impl Part {
             };
             part.min_width = px(P::MinWidth).unwrap_or(0.0);
             part.max_width = px(P::MaxWidth);
+            part.grow = number(&style.values, P::Grow).unwrap_or(0.0).max(0.0);
             part.padding = [P::PaddingStart, P::PaddingEnd]
                 .iter()
                 .map(|property| horizontal_style_px(&style.values, *property, env, font))
@@ -268,6 +273,7 @@ impl Part {
         let font = specified_font_size_of(style, env, env.root_font_size);
         part.take_table_style(style, env, font);
         part.fixed = false;
+        part.growing = false;
         part
     }
 
@@ -287,6 +293,7 @@ impl Part {
         // CSS 2.2 §17.5.2: without a width the automatic algorithm is used.
         self.fixed =
             keyword(&style.values, P::TableLayout) == Some("fixed") && self.width.is_some();
+        self.growing = keyword(&style.values, P::TableLayout) == Some("grow");
     }
 
     /// The least and preferred outer width of a cell, and the width it asks for. `extras` is
@@ -403,6 +410,7 @@ pub(super) struct Table {
     columns: Vec<columns::Column>,
     /// The first row and the column boxes of `table-layout: fixed`.
     fixed: Option<(Vec<Option<Extent>>, Vec<Request>)>,
+    growing: bool,
     spacing: (f64, f64),
     borders: Option<borders::Grid>,
 }
@@ -420,6 +428,7 @@ fn grid(builder: &Builder<'_>, table: NodeId) -> Result<Table, LayoutError> {
         captions: Vec::new(),
         columns: Vec::new(),
         fixed: None,
+        growing: false,
         spacing: (0.0, 0.0),
         borders: None,
     };
@@ -662,8 +671,10 @@ pub(super) fn prepare(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
                 min,
                 max,
                 width,
+                grow: own.grow,
             });
         }
+        table.growing = part.growing;
         let boxes: Vec<_> = part.columns.iter().map(|(width, _)| *width).collect();
         if part.fixed {
             let first = table
@@ -922,6 +933,7 @@ fn table_widths(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutEr
     let available = (content - gaps).max(0.0);
     let widths = match &table.fixed {
         Some((boxes, first)) => columns::fixed(table.columns.len(), boxes, first, available, gap),
+        None if table.growing => columns::growing(&table.columns, available),
         None => columns::widths(&table.columns, available),
     };
     let used = widths.iter().sum::<f64>() + gaps;

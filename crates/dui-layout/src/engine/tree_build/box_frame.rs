@@ -23,6 +23,7 @@ use crate::{
         text_style::specified_font_size_of,
         writing_mode::WritingModeOrientation,
     },
+    pixel_snapping::PixelSnapping,
     style::ComputedStyle,
 };
 use dui_core::source_model as sm;
@@ -94,8 +95,9 @@ impl Builder<'_> {
         if let Some(slot) = slot_placement::Slot::of(&style.values) {
             self.slots.insert(id.to_owned(), slot);
         }
-        if crate::pixel_snapping::rounds(keyword(&style.values, sm::StyleProperty::PixelSnapping)) {
-            self.pixel_snapped.insert(id.to_owned());
+        let snapping = PixelSnapping::of(keyword(&style.values, sm::StyleProperty::PixelSnapping));
+        if !snapping.is_auto() {
+            self.pixel_snapping.insert(id.to_owned(), snapping);
         }
         if let Some(wheel) = crate::wheel::Wheel::of(&style.values) {
             self.wheels.insert(id.to_owned(), wheel);

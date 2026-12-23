@@ -8,6 +8,7 @@ use super::{
 use crate::{
     containing_block::PositionedContainer,
     measure::{TextMeasurer, TextStyle},
+    pixel_snapping::PixelSnapping,
     style::QueryContainers,
 };
 use dui_core::source_model as sm;
@@ -196,10 +197,9 @@ pub struct BoxNode {
     /// The arrow of a popover, pointing at its source ([`crate::PopoverArrow`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub popover_arrow: Option<crate::PopoverArrow>,
-    /// `pixelSnapping: round`: the painter puts the edges of this box on whole device pixels
-    /// ([`crate::pixel_snapping`]).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub pixel_snapped: bool,
+    /// How the painter puts the edges of this box on device pixels.
+    #[serde(default, skip_serializing_if = "PixelSnapping::is_auto")]
+    pub pixel_snapping: PixelSnapping,
     /// The classic scroll indicators of a scroll container in the frame a still capture
     /// shows ([`scroll::ScrollIndicators`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -261,7 +261,7 @@ impl BoxNode {
             scroll_shift: None,
             placement_hidden: false,
             popover_arrow: None,
-            pixel_snapped: false,
+            pixel_snapping: PixelSnapping::Auto,
             scroll_indicators: None,
             placed_transform: None,
             copy_tint: None,

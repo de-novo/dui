@@ -10,6 +10,7 @@ const put = (found, slot, items) => (found.slots[slot] ??= []).push(...items);
 const without = (given, names) => Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name)));
 
 const ROW = "tab-sidebar-item";
+const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 
 /** Whether a page is an entry with a page in it: of the class `type`, or one of the `same`. */
 const isEntry = (page, { type, same = [] }) => page.type === type || same.includes(page.type);
@@ -61,8 +62,8 @@ function pageContent(page, rule) {
 
 // The page that is chosen: by its place, by a value it carries, or the page itself. A bar of
 // tabs always shows one, so it starts with the first.
-function chosenPage(pages, wanted, by) {
-  if (wanted === undefined) return 0;
+function chosenPage(pages, wanted, { by, stated }) {
+  if (wanted === undefined) return stated ? Math.max(pages.findIndex(({ arguments: given }) => lastName(own(given, stated[0])) === stated[1]), 0) : 0;
   if (Number.isInteger(wanted) && !by.length) return wanted;
   const isWanted = (page) => isDeepStrictEqual(page, wanted) || by.some((name) => page.arguments?.[name] === wanted);
   return Math.max(pages.findIndex(isWanted), 0);
@@ -72,17 +73,33 @@ function chosenPage(pages, wanted, by) {
 const isSearch = (page, { search }) => page.type === search?.type || holds({ when: search?.when ?? { role: "\0" } }, page.arguments ?? {});
 const asSearch = (entry) => ({ ...entry, control: { kind: "tab-bar-item", variant: "search" } });
 
+/** An entry of a bar that shows only the text of its pages: `bare` lists the arguments that
+ * it leaves out, also those of a label with a text and an icon. */
+function asText(entry, { bare = [] }) {
+  if (!bare.length) return entry;
+  const given = Object.entries(without(entry.arguments ?? {}, bare));
+  const plain = given.map(([name, value]) => [name, isNode(value) && value.type.endsWith("Label") ? (value.arguments?._ ?? value.arguments?.title ?? value) : value]);
+  return { ...entry, arguments: Object.fromEntries(plain) };
+}
+
+/** Which side of its page a bar stands on, and its size. Without tabs there is no bar. */
+function sideOf({ sides, sized }, given) {
+  const side = sides && own(sides.of, lastName(given[sides.by]));
+  const size = sized && lastName(given[sized]);
+  return { isHidden: side === null, look: { ...(side ? { variant: side } : {}), ...(size && size !== "regular" ? { size } : {}) } };
+}
+
 /** The bar with its entries, and the accessory above it. What is shown over an entry goes with it. */
 function bar(pages, at, { rule, given, boxes }) {
-  const bare = pages.map((page, index) => tabOf(page, rule, index === at));
-  if (bare.includes(undefined)) return;
-  const entries = bare.map((entry, index) => (isEntry(pages[index], rule) ? boxes.get(pages[index])(entry) : entry));
+  const named = pages.map((page, index) => tabOf(page, rule, index === at));
+  if (named.includes(undefined)) return;
+  const entries = named.map((entry) => asText(entry, rule)).map((entry, index) => (isEntry(pages[index], rule) ? boxes.get(pages[index])(entry) : entry));
   const slots = {};
   const apart = pages.findIndex((page) => isSearch(page, rule));
   if (apart >= 0) slots.search = entries.splice(apart, 1).map(asSearch);
   const accessory = own(given, rule.accessory);
   if (accessory && given.isAccessoryEnabled !== false) slots.accessory = [accessory].flat();
-  return { control: { kind: rule.bar ?? "tab-bar" }, content: entries, slots };
+  return { control: { kind: rule.bar ?? "tab-bar", ...sideOf(rule, given).look }, content: entries, slots };
 }
 
 const row = (entry, facts = {}) => ({ ...entry, control: { kind: ROW, ...facts } });
@@ -122,10 +139,10 @@ const leaves = (pages, rule) => pages.flatMap((page) => (rule.groups?.includes(p
 function shownPage(pages, given, rule) {
   const every = leaves(pages, rule);
   const wanted = own(given, rule.selected);
-  const top = pages[chosenPage(pages, wanted, rule.by)];
-  if (every.includes(top)) return every[chosenPage(every, wanted, rule.by)];
+  const top = pages[chosenPage(pages, wanted, rule)];
+  if (every.includes(top)) return every[chosenPage(every, wanted, rule)];
   const inner = leaves([top], rule);
-  return inner[chosenPage(inner, own(top.arguments, "selectedChild"), rule.by)];
+  return inner[chosenPage(inner, own(top.arguments, "selectedChild"), rule)];
 }
 
 /** Pages with a bar of tabs, or with the sidebar that takes its place. */
@@ -139,8 +156,8 @@ export function tabs(found, wrapped, { rule, given }) {
   if (inSidebar) {
     const { variant } = rule.sidebar;
     put(found, "sidebar", [{ control: { kind: "tab-sidebar", ...(variant ? { variant } : {}) }, content: rowsOf(pages, page, { ...rule, items: own(given, rule.sidebar.items) }), slots: around(given, rule.sidebar) }]);
-  } else {
-    const made = bar(pages, chosenPage(pages, given[rule.selected], rule.by), { rule, given, boxes });
+  } else if (!sideOf(rule, given).isHidden) {
+    const made = bar(pages, chosenPage(pages, given[rule.selected], rule), { rule, given, boxes });
     if (!made) return false;
     put(found, "tab-bar", [made]);
   }
@@ -148,4 +165,13 @@ export function tabs(found, wrapped, { rule, given }) {
   // What is shown over a view belongs to the page.
   const content = pageContent(page, rule);
   put(found, "content", isEntry(page, rule) ? content : content.map(boxes.get(page)));
+}
+
+/** A row of buttons apart from its pages: each one is of the class `buttons` and takes what its
+ * page says, but for the arguments that are not about the button. */
+export function buttons(found, pages, { rule, given }) {
+  if (!arePages(pages)) return false;
+  const at = chosenPage(pages, given[rule.selected], { by: [rule.by] });
+  const buttonOf = (page, index) => ({ type: rule.buttons, arguments: { ...without(page.arguments ?? {}, rule.without), ...(index === at ? { isSelected: true } : {}) } });
+  put(found, "content", pages.map(buttonOf));
 }

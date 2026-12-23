@@ -39,7 +39,7 @@ pub(super) fn apply(
             anchors: &anchors,
         },
     );
-    crate::pixel_snapping::mark(root_box, &builder.pixel_snapped);
+    crate::pixel_snapping::mark(root_box, &builder.pixel_snapping);
     crate::wheel::apply(root_box, &builder.wheels);
     crate::repeated_copies::apply(root_box, &builder.replicators);
 }

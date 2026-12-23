@@ -18,7 +18,7 @@ const TARGET = path("target/uikit-host/");
 const run = (command, args) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28 });
 
 /// Builds sources as a Mac Catalyst app of this name and returns its executable.
-function build(name, sources) {
+export function build(name, sources) {
   const bundle = `${TARGET}${name}.app`;
   mkdirSync(`${bundle}/Contents/MacOS`, { recursive: true });
   copyFileSync(HOST + "Info.plist", `${bundle}/Contents/Info.plist`);

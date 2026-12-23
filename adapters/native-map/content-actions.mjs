@@ -4,12 +4,15 @@ import { acceleratorKeys, acceleratorOf } from "./accelerators.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
-import { isAnchored, overlay } from "./overlays.mjs";
+import { beside, isAnchored, overlay } from "./overlays.mjs";
+import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
-import { tabs } from "./tab-pages.mjs";
-import { rows, table } from "./table-rows.mjs";
+import { panes } from "./split-panes.mjs";
+import { buttons, tabs } from "./tab-pages.mjs";
+import { columns, rows, table } from "./table-rows.mjs";
+import { hosted, windowTabs } from "./window-tabs.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -77,7 +80,13 @@ function iconAt([lowest, highest = lowest, ...between], at) {
 export const ACTIONS = {
   tabs,
   stack,
+  buttons,
   table,
+  columns,
+  panes,
+  grid,
+  windowTabs,
+  hosted,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
@@ -92,6 +101,20 @@ export const ACTIONS = {
     const held = rule.draws ? [{ control: { kind: rule.draws }, content: items }] : items;
     found.children.push(overlay(rule.overlay, held));
     if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
+  },
+  // A view that fills the widget behind all that it shows.
+  behind(found, value) {
+    if (!isNode(value)) return false;
+    found.children = [overlay("behind", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
+    found.style.push(["position", "relative"]);
+  },
+  // A bar that takes room from what the widget shows, at the edge that another argument names.
+  barAt(found, value, { rule, given }) {
+    if (!isNode(value)) return false;
+    const edge = own(rule.barAt, lastName(given[rule.by]) ?? "default");
+    if (!edge) return false;
+    const shown = found.children.length === 1 ? found.children[0] : { type: "content", children: found.children };
+    found.children = [beside(shown, [value], { edge, alignment: "fill", gap: 0 })];
   },
   // Several children in one object, such as a list delegate.
   inline(found, value, { platform, read }) {
@@ -145,15 +168,25 @@ export const ACTIONS = {
     if (keyword === null) return;
     found.style.push([rule.keyword, keyword]);
   },
+  // A named value that is several style properties, for a text of `oneLine`: while none of these
+  // arguments asks for more lines.
+  styles(found, value, { rule, given }) {
+    const styles = own(rule.styles, value);
+    if (!styles || (rule.oneLine ?? []).some((name) => given[name] > 1)) return false;
+    found.style.push(...Object.entries(styles));
+  },
   // A color of the widget itself, such as the one a color button holds.
   color(found, value, { rule }) {
     if (!isText(value) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) return false;
     found.style.push([rule.color, { kind: "color", value: value.toLowerCase() }]);
   },
-  // A number written as text, with as many decimals as another argument says.
+  // A number written as text, with as many decimals as another argument says, or `else`. It
+  // is the value itself or the argument `of`, and it can give the control a `variant`.
   written(found, value, { rule, given }) {
-    if (!Number.isFinite(value)) return false;
-    put(found, rule.written, [value.toFixed(given[rule.decimals] ?? 0)]);
+    const number = rule.of ? given[rule.of] : value;
+    if (!Number.isFinite(number)) return false;
+    put(found, rule.written, [number.toFixed(given[rule.decimals] ?? rule.else ?? 0)]);
+    if (rule.variant) found.variant ??= rule.variant;
   },
   // The keys of a shortcut, one after the other.
   keys(found, value, { rule }) {
@@ -217,6 +250,20 @@ export const ACTIONS = {
       if (field !== "number") continue;
       const [name, number = 1] = fact.split("=");
       found.numbers[name] = Number(number);
+    }
+  },
+  // The marks of a slider, each with its value, its side and perhaps a text in markup. The first
+  // on a side is the number `NAME-1` of the control, and its text the slot of that name.
+  ticks(found, value, { rule, given }) {
+    if (!Array.isArray(value)) return false;
+    const counts = {};
+    for (const { arguments: tick } of value) {
+      const side = own(rule.ticks, tick?.[rule.at]);
+      if (!side || !Number.isFinite(tick.value)) return false;
+      const name = `${side}-${(counts[side] = (counts[side] ?? 0) + 1)}`;
+      found.numbers[name] = tick.value;
+      const text = tick[rule.text];
+      if (text != null && ACTIONS.markup(found, text, { rule: { markup: name }, given }) === false) return false;
     }
   },
   // A named entry of the platform, with the text, the icon, the numbers or the part of a date

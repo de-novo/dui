@@ -4,10 +4,6 @@
 
 const PENDING: { group: string; properties: string[] }[] = [
   {
-    group: "Shadows: the light that casts an elevation",
-    properties: ["elevationLight"],
-  },
-  {
     group: "Layout: containment, fragmentation, multi-column, margin trim, embedded content",
     properties: [
       "embeddedContentSizing",
@@ -25,14 +21,8 @@ const PENDING: { group: string; properties: string[] }[] = [
     properties: ["lineStrutFontFamily"],
   },
   {
-    group: "Strokes and edge cutouts",
+    group: "Edge cutouts",
     properties: [
-      "pathTrimStart",
-      "pathTrimEnd",
-      "pathTrimOffset",
-      "strokeAlignment",
-      "strokeWaveAmplitude",
-      "strokeWaveLength",
       "edgeCutoutEdge",
       "edgeCutoutCenter",
       "edgeCutoutRadius",

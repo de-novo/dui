@@ -5,8 +5,8 @@
 //   cargo build --example expand_controls -p dui-core
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
-//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter- or compose-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose] [--filter a,b]
+//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose- or gtk-controls.mjs)
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default] [--filter a,b]
 //     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -26,7 +26,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
-import { contentNodes, declare, location, px, textNode } from "./picture-content.mjs";
+import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
 import { marks } from "./picture-diff.mjs";
 import { colorAt, compareTexts, spread, textFrames } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
@@ -92,6 +92,27 @@ const HOSTS = {
     // The Roboto faces the host loaded.
     fonts: () => composeFonts(),
   },
+  // GTK 4 with libadwaita, drawn by scripts/platforms/gtk-host on Linux; its output folder is
+  // copied here with the fonts it drew with.
+  gtk: {
+    measured: "rules/controls/measured/gtk.v1.json",
+    pictures: "target/gtk-host/pictures",
+    margin: 8,
+    windowColor: "window",
+    look: () => "adwaita",
+    compared: () => true,
+    fonts: () => path.join(repoRoot, "target/gtk-host/fonts"),
+  },
+  // The same host with GTK's own theme (DUI_GTK_THEME=gtk).
+  "gtk-default": {
+    measured: "rules/controls/measured/gtk-default.v1.json",
+    pictures: "target/gtk-default-host/pictures",
+    margin: 8,
+    windowColor: "window",
+    look: () => "gtk",
+    compared: () => true,
+    fonts: () => path.join(repoRoot, "target/gtk-default-host/fonts"),
+  },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
@@ -100,6 +121,11 @@ const SLOTS = {
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },
+  heading: { default: "title" },
+  detail: { default: "text" },
+  month: { default: "month" },
+  year: { default: "year" },
+  value: { default: "value" },
 };
 
 /// Texts the host records as items, each one a control of its own in the content, selected
@@ -130,7 +156,6 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "ut
 const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
-const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /// A model of one case in one scene: the window background with the control at the margin.
 function model(id, one, scene, width, height) {
@@ -145,7 +170,7 @@ function model(id, one, scene, width, height) {
   const slots = {};
   for (const [name, value] of Object.entries(one.texts ?? {})) {
     if (ITEMS[name]) {
-      children.push(...value.map((text, at) => item(ITEMS[name], text, at === one.numbers?.index, { ...control, state })));
+      children.push(...value.map((text, at) => item(ITEMS[name], text, at, one.numbers ?? {}, { ...control, state })));
       continue;
     }
     const slot = SLOTS[name]?.[one.kind] ?? SLOTS[name]?.default;
@@ -156,9 +181,9 @@ function model(id, one, scene, width, height) {
       if (slot !== "content") (slots[slot] ??= []).push(child);
     }
   }
-  addGiven(one.given?.slots, { control, state }, slots, children);
   if (Object.keys(slots).length) control.slots = slots;
-  children.push(...contentNodes(one, "piece", control, measured.colors?.onSurface));
+  // The content of the case, and what a staged case was given by slot.
+  children.push(...contentNodes(one, "piece", control, measured.colors?.onSurface), ...contentNodes({ slots: one.given?.slots }, "given", control, measured.colors?.onSurface));
   // Content the host's own layout placed inside the control, such as the label of a table
   // row, stands where the host put it: the app's layout, not the look.
   const placed = one.parts?.contentFrame;
@@ -182,9 +207,14 @@ function model(id, one, scene, width, height) {
   const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (!host.framesRoom?.(one)) element.style = sized;
   // A size the app gave the control, as a container gives one, stays the app's layout.
-  else if (one.given) element.style = ["width", "height"].filter((side) => one.given[side]).map((side) => declare(side, px(one.given[side])));
+  else if (one.given) element.style = givenStyle(one.given);
   // The color the application chose in the control, and the one it put behind it.
   for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
+  // What the app's own arguments of the control say as style.
+  const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
+  // The color a chooser holds is the app's own accent color of it.
+  if (one.texts?.color) own.push(declare("accentColor", { kind: "color", value: one.texts.color }));
+  if (own.length) element.style = [...(element.style ?? []), ...own];
   if (children.length) element.children = children;
   const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)
@@ -224,56 +254,16 @@ function model(id, one, scene, width, height) {
   };
 }
 
-/// The content a staged case was given, by slot: a text, a plain block that stands for a view
-/// or an image, or another control with its label.
-function addGiven(given = {}, parent, slots, children, around = "") {
-  for (const [slot, items] of Object.entries(given)) {
-    for (const value of items) {
-      const node = givenNode(value, `${around}${slot}.${children.length}`, parent);
-      children.push(node);
-      if (slot !== "content") (slots[slot] ??= []).push(node.id);
-    }
-  }
-}
-
-function givenNode(value, id, { control: outer, state }) {
-  if (typeof value === "string") return { kind: "text", id, location, parts: [{ kind: "literal", value }] };
-  if (value.block) {
-    const { width, height, color } = value.block;
-    if (color === "ink") return inkSquare(id, width, height);
-    // A block without a size fills the place it is in, as an image does that the toolkit scales.
-    const side = (length) => (length === undefined ? { kind: "length", value: 100, unit: "percent" } : px(length));
-    const style = [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })];
-    return { kind: "element", id, tag: "div", location, style };
-  }
-  const control = { kind: value.kind, look: outer.look, scheme: outer.scheme };
-  if (value.variant) control.variant = value.variant;
-  if (value.size) control.size = sizeName(value.size);
-  const own = [...(value.state ?? []), ...(state.includes("inactive") ? ["inactive"] : [])];
-  if (own.length) control.state = own;
-  const [slots, children] = [{}, []];
-  addGiven(value.slots ?? { label: [value.label] }, { control, state }, slots, children, `${id}/`);
-  if (Object.keys(slots).length) control.slots = slots;
-  return { kind: "element", id, tag: "Control", location, control, children };
-}
-
-/// A square in the color of the text around it, as an icon is.
-function inkSquare(id, width, height) {
-  const node = (own, tag, props, style, children) => ({
-    kind: "element", id: own, tag, location, style, ...(children ? { children } : {}),
-    props: Object.fromEntries(Object.entries(props).map(([name, value]) => [name, { kind: "literal", value }])),
-  });
-  const shape = node(`${id}/shape`, "path", { d: "M0 0H1V1H0Z" }, [declare("fillPaint", { kind: "keyword", value: "currentcolor" })]);
-  return node(id, "svg", { viewBox: "0 0 1 1" }, [declare("width", px(width)), declare("height", px(height))], [shape]);
-}
-
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
-/// state of its parent, and selected when `selected` holds.
-function item(kind, text, selected, parent) {
+/// state of its parent. The parent's numbers name the item that is selected (`index`), pointed
+/// at (`hovered`) or asks for attention (`attention`).
+function item(kind, text, at, numbers, parent) {
   const id = `${kind}.${text}`;
-  const state = [...parent.state.filter((one) => one !== "selected"), ...(selected ? ["selected"] : [])];
+  const own = [["selected", "index"], ["hovered", "hovered"]].filter(([, name]) => numbers[name] === at).map(([state]) => state);
+  const state = [...parent.state.filter((one) => one !== "selected"), ...own];
   const control = { kind, look: parent.look, scheme: parent.scheme, slots: { label: [`${id}/label`] } };
   if (state.length) control.state = state;
+  if (numbers.attention === at) control.numbers = { attention: 1 };
   const label = { kind: "text", id: `${id}/label`, location, parts: [{ kind: "literal", value: text }] };
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }

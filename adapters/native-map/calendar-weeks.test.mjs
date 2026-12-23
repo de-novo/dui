@@ -9,11 +9,14 @@ const at = (text) => dateOf(text);
 
 test("six weeks hold the days of the months around", () => {
   const shown = at("2026-01-02");
-  const { before, after } = daysAround(shown, daysOf({ shown }), 6);
+  const { before, after } = daysAround(shown, daysOf({ shown }), { weeks: 6 });
   assert.deepEqual(before, ["28", "29", "30", "31"]);
   assert.deepEqual(after, ["1", "2", "3", "4", "5", "6", "7"]);
   const february = at("2026-02-10");
-  assert.equal(daysAround(february, daysOf({ shown: february }), 6).before, undefined);
+  assert.equal(daysAround(february, daysOf({ shown: february }), { weeks: 6 }).before, undefined);
+  // GTK puts a week of January before it.
+  const led = daysAround(february, daysOf({ shown: february }), { weeks: 6, leads: true });
+  assert.deepEqual([led.before[0], led.before.length, led.after.length], ["25", 7, 7]);
 });
 
 test("a language names the weekdays and its region begins the week", () => {

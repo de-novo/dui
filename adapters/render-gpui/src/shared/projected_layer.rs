@@ -41,7 +41,7 @@ pub(super) fn raster_scale(node: &BoxNode) -> f32 {
 }
 
 /// The nearest whole number to the largest stretch of the plane at the centres of the corner
-/// pixels of `rect`, at least 1.
+/// pixels of `rect`, at least 1. A plane that passes the viewer has no largest stretch.
 fn whole_scale(page: &Homography, (x, y, width, height): (f64, f64, f64, f64)) -> f32 {
     let inset = |start: f64, size: f64| {
         let half = (size / 2.0).min(0.5);
@@ -51,7 +51,10 @@ fn whole_scale(page: &Homography, (x, y, width, height): (f64, f64, f64, f64)) -
     for px in inset(x, width) {
         for py in inset(y, height) {
             let [across, down, w] = page.map(|row| row[0] * px + row[1] * py + row[2]);
-            if w > 0.0 {
+            if w <= 0.0 {
+                // The plane passes the viewer, and is stretched without bound there.
+                return f32::INFINITY;
+            } else {
                 // How far the shown point moves along one axis of the page for a step along
                 // each axis of the layer.
                 let moved = |row: [f64; 3], at: f64| {

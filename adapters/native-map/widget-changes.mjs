@@ -75,13 +75,23 @@ function barred(node, rule, { content, spacing, alignment, ...given }) {
   return beside(node, [content].flat(), place);
 }
 
-/** What a modifier makes around the view: a box with something over it or beside it. The view
+/** What a modifier makes around the view: another widget, or a box with something over it or beside it. The view
  * itself when that is not shown, and `undefined` for arguments that are not understood. */
 function boxed(view, rule, given) {
+  if (rule.around) return surrounded(view, rule, given);
   const made = rule.beside ? barred(view, rule, given) : presented(rule, given);
   if (!made) return;
   if (!isShown(rule, given)) return view;
   return { type: "modified", arguments: {}, unread: [], children: rule.beside ? [made] : [view, made] };
+}
+
+/** The view in the widget that a modifier puts around it, such as the split view of an
+ * inspector. A view that is such a widget itself takes the arguments. */
+function surrounded(view, { around, as, gives, ...rule }, given) {
+  if (!isShown(rule, given)) return view;
+  const facts = taken(gives, given);
+  if (view.type === around) return { ...view, arguments: { ...view.arguments, ...facts } };
+  return { type: around, arguments: { [as]: view, ...facts }, unread: [] };
 }
 
 /** The labels of a modifier that its rule explains. */
@@ -98,7 +108,7 @@ function withModifiers(node, rules) {
     // The same name with other labels can be another modifier.
     const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
     const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
-    const isBox = known && (rule.over || rule.beside);
+    const isBox = known && (rule.over || rule.beside || rule.around);
     const box = isBox ? boxed(output, rule, given) : undefined;
     if (!known || (isBox && !box)) output.unread.push(name);
     else if (box) output = box;

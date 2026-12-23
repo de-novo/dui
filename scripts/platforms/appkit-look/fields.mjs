@@ -6,7 +6,7 @@ import { chevron, magnifier } from "../shapes.mjs";
 
 /// The radius of a circle whose edge, half a point inside its top, lies `inset` points
 /// from where the circle's box begins: r − √(r − ¼) = inset.
-function radiusAt(inset) {
+export function radiusAt(inset) {
   let radius = inset;
   for (let step = 0; step < 50; step++) radius = inset + Math.sqrt(Math.max(0, radius - 0.25));
   return round(radius);
