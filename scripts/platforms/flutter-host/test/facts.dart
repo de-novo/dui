@@ -79,11 +79,11 @@ Map<String, Object> buttonStyle(ButtonStyleButton button, BuildContext context, 
 }
 
 /// Where the widget draws text, from its frame's top left: each paragraph it lays out, a
-/// hint and a placeholder included.
+/// hint and a placeholder included, and the text one can edit.
 List<Map<String, Object>> texts(RenderBox control) {
   final found = <Map<String, Object>>[];
   void visit(RenderObject child) {
-    if (child is RenderParagraph && child.hasSize) {
+    if (child is RenderBox && (child is RenderParagraph || child is RenderEditable) && child.hasSize) {
       final origin = child.localToGlobal(Offset.zero, ancestor: control);
       found.add({
         'x': number(origin.dx),
