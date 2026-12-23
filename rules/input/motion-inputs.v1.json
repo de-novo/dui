@@ -309,8 +309,8 @@
       {"inputs": ["AppKit.NSAnimation.animationCurve", "AppKit.NSAnimation.duration"], "verdict": "converted", "where": "`timing`", "note": "curves read from AppKit; what moves is up to the application"},
       {"inputs": ["AppKit.NSAnimation.*"], "verdict": "not-visual", "note": "reports"},
       {"inputs": ["AppKit.NSScrubber.floatsSelectionViews"], "verdict": "converted", "where": "`geometry` that changes `position`"},
-      {"inputs": ["AppKit.NSPopover.animates"], "verdict": "open", "note": "The window server draws the window of a popover, which a window that is never shown cannot open"},
-      {"inputs": ["AppKit.NSDragging*"], "verdict": "open", "note": "The window server moves the dragged picture, and only while a person drags"},
+      {"inputs": ["AppKit.NSPopover.animates"], "verdict": "converted", "where": "`opacity` and `transform` of an `enter` and an `exit` animation", "note": "`anchor` is the side with the tip of the arrow; without `animates` it is there and gone at once"},
+      {"inputs": ["AppKit.NSDragging*"], "verdict": "open", "note": "The documentation names no time or curve. The window server moves the dragged picture, and a drag takes the mouse of the person at the Mac"},
       {"inputs": ["AppKit.NSScrubber.*"], "verdict": "open", "note": "The reference names the animation without a number"},
       {"inputs": ["AppKit.NSSound.duration"], "verdict": "not-visual", "note": "sound"}
     ],
