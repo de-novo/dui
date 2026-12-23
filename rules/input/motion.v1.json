@@ -28,8 +28,6 @@
     "reversedDelay": "The reference does not say where the delay lies in a repetition that runs backwards",
     "nestedRepeat": "A repeated animation inside another repetition has no single timing in the model",
     "noDuration": "No duration is given and the platform's automatic one is not documented",
-    "addedTexts": "The old and the new text add up where they overlap and what they share moves; the model has no group around the two contents",
-    "movingGlyphs": "Every glyph that changes moves, blurs and scales on a spring of its own, and the glyphs of a text are no nodes of the model",
     "ownPicture": "The sequence takes the place of a picture that the element has of its own, which the model cannot leave out for a time",
     "dimmingMaterial": "Mac Catalyst draws the materials of the Mac here, so the blur and the colors of an iPhone are not measured",
     "keyframeSpeed": "SwiftUI gives no usable speed for the end of the curve that meets this keyframe",
@@ -1497,8 +1495,8 @@
         "glassEffect": {"same": "GlassEffectTransition.matchedGeometry"},
         "ContentTransition.identity": {"same": "identity"},
         "ContentTransition.opacity": {"same": "opacity"},
-        "ContentTransition.interpolate": {"open": "addedTexts"},
-        "ContentTransition.numericText": {"open": "movingGlyphs"},
+        "ContentTransition.interpolate": {"phase": "enter", "glyphs": {"adds": true}},
+        "ContentTransition.numericText": {"phase": "enter", "glyphs": {"fade": {"type": "interpolatingSpring", "arguments": {"stiffness": 350, "damping": 37.4}}, "move": {"type": "interpolatingSpring", "arguments": {"stiffness": 235, "damping": 17}}, "scale": 0.4, "away": 0.6, "blur": 0.25, "apart": 0.12, "most": 0.16, "down": "countsDown", "number": "value"}, "defaults": {"countsDown": false}},
         "symbolEffect": {
           "open": "noNumber"
         }

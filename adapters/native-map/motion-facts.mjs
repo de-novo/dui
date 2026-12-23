@@ -7,7 +7,8 @@
 // - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`;
 // - `group`: several `animations`, each an `animate` fact, run by the clock of `spec`;
 // - `transition`: `transition` says how the element appears and goes away; a piece of `glass` has
-//   the other pieces around it (motion-glass.mjs);
+//   the other pieces around it (motion-glass.mjs), and a text whose `glyphs` change has those of
+//   both texts (motion-glyphs.mjs);
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
 //   nearest shared element around it with a cut of its own;
@@ -135,7 +136,7 @@ function group({ animations, spec, ...fact }, options) {
   });
 }
 
-const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, yAxis, colorScheme, glass, arguments: given }, options) => ({
+const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, yAxis, colorScheme, glass, glyphs, arguments: given }, options) => ({
   platform,
   yAxis,
   colorScheme,
@@ -145,6 +146,7 @@ const contextOf = ({ platform, spec, unit, size, source, cornerRadius, backgroun
   cornerRadius,
   background,
   glass,
+  glyphs,
   timing: spec,
   sizes,
   // Where the container of a widget places its content.
@@ -310,8 +312,8 @@ const KINDS = { change, animate, group, transition, widget, shared, effect, bodi
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
- * `under` its other content, or `before` or `after` it in its parent, whose box it then covers. `options.convert` converts
- * the style facts of one element, `target` is its node, `direction` its writing direction,
+ * `under` its other content, or `before` or `after` it in its parent, whose box it then covers.
+ * One that stands for a glyph has its `text`. `options.convert` converts the style facts of one element, `target` is its node, `direction` its writing direction,
  * `transformOrigin` its own origin as shares of its size, and `ownTransform` says that its
  * style has a transform. */
 export function nativeMotion(facts, options) {

@@ -5,6 +5,7 @@ import { coverEffect } from "./motion-covers.mjs";
 import { flipEffects } from "./motion-flips.mjs";
 import { throughContainer, toContainerEdge } from "./motion-container.mjs";
 import { glassEffects } from "./motion-glass.mjs";
+import { glyphEffects } from "./motion-glyphs.mjs";
 import { pointOf } from "./motion-places.mjs";
 import { roundsEffect } from "./motion-rounds.mjs";
 import { partTrack, transform } from "./motion-tracks.mjs";
@@ -175,6 +176,7 @@ export function transitionEffects(platform, value, context) {
   const timing = (rule.timing && values[rule.timing]) ?? context.timing;
   if (rule.flip) return PHASES[rule.phase].flatMap((phase) => flipEffects(rule, phase, context.size).map((effect) => ({ phase, timing, ...effect })));
   if (rule.zooms) return PHASES[rule.phase].flatMap((phase) => zoomEffects(rule, values, phase, context));
+  if (rule.glyphs) return glyphEffects(rule, values, { ...context, platform });
   if (rule.glass) return PHASES[rule.phase].flatMap((phase) => glassEffects(rule.glass, phase, context).map((effect) => ({ phase, timing, ...effect })));
   const effects = PHASES[rule.phase].map((phase) => ({ phase, timing, ...effectOf(rule, values, phase, { ...context, platform }) }));
   const [start, end] = (rule.progress ?? []).map((name) => values[name]);

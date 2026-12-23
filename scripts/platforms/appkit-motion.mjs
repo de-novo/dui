@@ -7,14 +7,18 @@
 //   node scripts/platforms/appkit-motion.mjs views     one group
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { path, read, shownBy, sourcesOf, writeRows } from "./motion-host.mjs";
+import { clock, path, read, shownBy, sourcesOf, writeRows } from "./motion-host.mjs";
 import { toolchain } from "./uikit-controls.mjs";
 
 const FIXTURE = path("fixtures/native-motion/appkit-motion.json");
 const TARGET = path("target/appkit-motion-host/");
 /** The groups of UIKit's cases that run here as they are, with their fixtures. */
-const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", customs: "swiftui-customs", glass: "swiftui-glass", scrolls: "swiftui-scrolls" };
+const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", customs: "swiftui-customs", glass: "swiftui-glass", texts: "swiftui-texts", scrolls: "swiftui-scrolls" };
 const NEAR = 1e-4;
+/** Where a color is summed up over a glyph, one step of a pixel's shade makes this much. */
+const SHADES = { texts: 0.11 };
+/** The groups whose host holds the time. */
+const HELD = new Set(["texts"]);
 
 function build() {
   mkdirSync(TARGET, { recursive: true });
@@ -23,12 +27,12 @@ function build() {
   return host;
 }
 
-/** Whether two recordings are the same, numbers to the last digit that is written down. */
-function alike(one, other) {
-  if (typeof one === "number" && typeof other === "number") return Math.abs(one - other) <= NEAR;
-  if (typeof one !== "object" || typeof other !== "object") return one === other;
+/** Whether two recordings are the same, numbers up to `near`. */
+function alike(one, other, near) {
+  if (typeof one === "number" && typeof other === "number") return Math.abs(one - other) <= near;
+  if (typeof one !== "object" || typeof other !== "object" || !one || !other) return one === other;
   const names = new Set([...Object.keys(one), ...Object.keys(other)]);
-  return [...names].every((name) => name in one && name in other && alike(one[name], other[name]));
+  return [...names].every((name) => name in one && name in other && alike(one[name], other[name], near));
 }
 
 const host = build();
@@ -38,8 +42,8 @@ const isChosen = (group) => !chosen.length || chosen.includes(group);
 
 for (const [group, file] of Object.entries(ALIKE).filter(([group]) => isChosen(group))) {
   const { rows } = read(path(`fixtures/native-motion/${file}.json`));
-  const found = await shownBy(host, group, rows, { folder: TARGET });
-  const other = rows.filter(({ at }, index) => !alike(at, found[index].at));
+  const found = await shownBy(host, group, rows, { folder: TARGET, held: HELD.has(group) && clock("arm64-apple-macos26.0", TARGET) });
+  const other = rows.filter(({ at }, index) => !alike(at, found[index].at, SHADES[group] ?? NEAR));
   if (other.length) throw new Error(`AppKit shows something else for ${other.map(({ name }) => name).join(", ")}`);
   same[group] = rows.length;
 }
