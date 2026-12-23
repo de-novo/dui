@@ -10,7 +10,7 @@
     "pictures": "npm run build && node dist/pictures.js",
     "check": "npm run generate && node dist/check.js",
     "check:cell": "npm run generate && node dist/check.js --cell",
-    "test": "npm run build && node --test dist/column-cells.test.js && node dist/pictures.js --check && node dist/test-unresolved.js"
+    "test": "npm run build && node --test dist/column-cells.test.js dist/unparsed.test.js && node dist/pictures.js --check && node dist/test-unresolved.js"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
