@@ -778,7 +778,7 @@ An app that writes `Switch(checked = true)` shows a complete control that the pl
 | Field | Meaning |
 | --- | --- |
 | `kind` | The control, such as `button`, `switch` or `tab-strip` |
-| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick`, `appkit` or `uikit` |
+| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick`, `appkit`, `uikit` or `flutter` |
 | `variant`, `size` | The SDK's variant and size class, when the source names one |
 | `scheme` | `light` or `dark`. Absent means the scheme the caller of the expansion selects |
 | `state` | Conditions that hold: `disabled`, `checked`, `mixed`, `selected`, `hovered`, `pressed`, `focused`, `expanded`, `error`, `indeterminate`, `inactive` (the window that holds the control is not the active one; absent means the active window) |
@@ -815,7 +815,7 @@ Conditions, with `!` for not:
 | `first`, `last` | Inside `repeat`: the first or last part |
 | `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |
 
-Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
+Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
 
 A size, color or shape without a published source is not in a table. The control lists it in `open`. A kind without a table entry keeps its content and gets a placeholder with the reason. So does a control that lacks a number its look needs, such as the days of a month. The offline converter reads [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) to turn an SDK class and its arguments into `control`. See [Platform inventory](platform-inventory.md#controls).
 
@@ -1149,6 +1149,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `controlThumbColor` | color, or keyword `auto` | The thumb color of a switch or slider (Android `thumbTint`). |
 | `tickMarks` | whole number from 0 to 1000, or keyword `auto` | The number of marks along a slider (`NSSlider.numberOfTickMarks`). `auto` is what the control itself says, such as the `list` of a range input. |
 | `tickMarkSide` | keyword: `auto`, `before`, `after`, `both` | The side of the track the marks stand on (`NSSlider.TickMarkPosition`); `auto` is `after`. |
+| `minInteractiveSize` | nonnegative length without `%` | The smallest square a control takes part in layout with, so that it can be touched (Flutter `MaterialTapTargetSize.padded`, Compose `minimumInteractiveComponentSize`). dui-layout grows the frame that its parent lays out to at least this width and height and keeps the drawn control centered in it at its own size; margins, offsets and flex or grid placement belong to that frame. `0` adds nothing. |
 | `caretColor` | color, or keyword `auto`, `currentcolor` | Inherited. The color of the text cursor (CSS UI 4 `caret-color`, Flutter `cursorColor`). |
 | `caretShape` | keyword: `auto`, `bar`, `block`, `underscore` | Inherited. The form of the text cursor (CSS UI 4 `caret-shape`). |
 | `caretWidth`, `caretHeight` | nonnegative length without `%`, or keyword `auto` | Inherited. The size of the text cursor (Flutter `cursorWidth`, `cursorHeight`). |

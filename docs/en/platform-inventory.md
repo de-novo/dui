@@ -360,6 +360,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `material3` | `brand-logo` | A trademark drawing |
+| `flutter` | `brand-logo` | A trademark drawing, as in `material3` |
 
 A kind that is drawn can still miss a detail, such as the exact outline of an icon or the shadow of a window. The table lists each one under `open`, and the drawn control repeats it.
 

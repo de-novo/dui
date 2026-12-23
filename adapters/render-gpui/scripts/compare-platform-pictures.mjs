@@ -49,8 +49,18 @@ const HOSTS = {
     pictures: "target/flutter-host/pictures",
     margin: 8,
     windowColor: (one) => (one.look === "cupertino" ? "systemBackground" : "surface"),
-    look: (one) => one.look,
+    // Flutter's material widgets draw in the flutter look, which extends material3.
+    look: (one) => (one.look === "material3" ? "flutter" : one.look),
     compared: () => true,
+    // A material widget sizes itself in the loose constraints of a column, and its frame
+    // holds the minimum interactive size around it: the frame is the room it stands in, not
+    // its size. Cupertino text draws in the test's placeholder font, whose widths no look
+    // knows, so a Cupertino widget takes the frame the host measured.
+    framesRoom: (one) => one.look === "material3",
+    // The Roboto faces of the Flutter SDK that the host test loads.
+    fonts: () =>
+      process.env.DUI_FLUTTER &&
+      path.join(path.dirname(process.env.DUI_FLUTTER), "cache/artifacts/material_fonts"),
   },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
@@ -129,8 +139,19 @@ function model(id, one, scene, width, height) {
   // a fitting size up to whole points, so a 64.5pt button is 65pt wide, and that rounding is
   // the window's layout, not the look.
   const { frame } = one.geometry;
-  element.style = [declare("width", px(frame.width)), declare("height", px(frame.height))];
+  const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
+  if (!host.framesRoom?.(one)) element.style = sized;
   if (children.length) element.children = children;
+  const room = host.framesRoom?.(one)
+    ? {
+        kind: "element",
+        id: "room",
+        tag: "div",
+        location,
+        style: [...sized, declare("direction", { kind: "keyword", value: "column" }), declare("alignItems", { kind: "keyword", value: "start" })],
+        children: [element],
+      }
+    : element;
   const background = windowOf(one, dark);
   const root = {
     kind: "element",
@@ -146,7 +167,7 @@ function model(id, one, scene, width, height) {
       declare("alignItems", { kind: "keyword", value: "start" }),
       ...["paddingTop", "paddingEnd", "paddingBottom", "paddingStart"].map((side) => declare(side, px(host.margin))),
     ],
-    children: [element],
+    children: [room],
   };
   return {
     schemaVersion: 1,
@@ -243,13 +264,17 @@ if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its scri
 await run(path.join(repoRoot, "target/debug/examples/expand_controls"), jobs.flatMap((job) => [job.model, job.expanded]));
 const list = path.join(out, "dui.tsv");
 fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, job.width, job.height].join("\t")).join("\n"));
+// The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
+const fonts = host.fonts?.();
+if (fonts) process.env.DUI_DRAW_FONTS = fonts;
 await run(path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models"))), [list]);
 
 const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));
 const near = Number(option("--near", "2")) / 100;
 const rows = jobs.map((job) => {
-  const open = JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root.children[0].control.open ?? [];
+  const shown = JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root.children[0];
+  const open = (shown.control ?? shown.children[0].control).open ?? [];
   const found = compare(job, limit);
   const frame = job.case.geometry.frame;
   const verdict = job.case.captureLimit ? "limited" : found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height ? "near" : "different";

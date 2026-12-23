@@ -142,6 +142,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "combinedUprightText",
     "listMarkerGap",
     "listMarkerSize",
+    // dui-layout grows the frame to the minimum interactive size and centers the control.
+    "minInteractiveSize",
 ];
 
 #[cfg(test)]

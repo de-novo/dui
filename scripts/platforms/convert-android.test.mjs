@@ -608,3 +608,13 @@ test("Compose tooltip and menu position providers name a side of the anchor", ()
   assert.deepEqual(winner(at("End"), "anchorPlacement"), word("end"));
   assert.equal(problems(at("Below", 8)).length, 1);
 });
+
+test("the minimum interactive size a Compose composition provides", () => {
+  // developer.android.com LocalMinimumInteractiveComponentSize: Material 3 components that
+  // take input grow their frame to it; 48.dp by default, and Dp.Unspecified (0) turns it off.
+  const size = (value) =>
+    winner(chain([["material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentSize", value, "dp"]]),
+      "minInteractiveSize");
+  assert.deepEqual(size(48), len(48));
+  assert.deepEqual(size(40), len(40));
+});

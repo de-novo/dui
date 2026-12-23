@@ -434,3 +434,11 @@ test("GTK popovers, menu buttons and carets follow the GTK 4 reference", () => {
   assert.deepEqual(resolved("GTK", [["Gtk.caret-color", RED]]).caretColor, { kind: "color", value: "#ff0000ff" });
   open("GTK", [["Gtk.-gtk-secondary-caret-color", RED]]);
 });
+
+test("a padded tap target is the minimum interactive size, not the button's own size", () => {
+  // api.flutter.dev MaterialTapTargetSize: padded grows the button's frame to 48 by 48 and
+  // centers the button in it; shrinkWrap adds nothing.
+  const target = (value) => resolved("Flutter", [["material.ButtonStyle.tapTargetSize", value]]);
+  assert.deepEqual(target("padded"), { minInteractiveSize: length(48, "dp") });
+  assert.deepEqual(target("shrinkWrap"), { minInteractiveSize: length(0, "dp") });
+});

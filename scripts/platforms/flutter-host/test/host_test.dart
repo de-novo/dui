@@ -83,6 +83,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(800, 600);
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+    // flutter_test draws a hairline in place of each shadow unless told otherwise; the
+    // pictures show the shadows an app draws.
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
     final cases = <String, Object>{};
     for (final spec in specs) {
       for (final states in spec.states) {

@@ -6,7 +6,7 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const LOOKS: [&str; 8] = [
+const LOOKS: [&str; 9] = [
     "material3",
     "android-views",
     "winui",
@@ -15,6 +15,7 @@ const LOOKS: [&str; 8] = [
     "qt-quick",
     "appkit",
     "uikit",
+    "flutter",
 ];
 const STATES: [ControlState; 11] = [
     ControlState::Disabled,
@@ -198,6 +199,17 @@ fn every_control_draws_in_every_state_variant_and_scheme() {
         }
     }
     assert!(count > 1000, "{count} pictures");
+}
+
+/// A disabled slider thumb is the disabled color laid over the surface, opaque: Flutter
+/// 3.50.4 draws #a8a3aa on the light surface #fef7ff (rules/controls/measured/flutter.v1.json).
+#[test]
+fn a_color_laid_over_another_is_opaque() {
+    let slider = drawn(
+        json!({ "kind": "slider", "look": "flutter", "state": ["disabled"], "numbers": { "value": 0.25 } }),
+        &[],
+    );
+    assert_eq!(paint(part(root(&slider), "handle")), "#a8a3aa");
 }
 
 /// The numbers of the official pages the tables name.
