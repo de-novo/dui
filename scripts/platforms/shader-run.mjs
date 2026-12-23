@@ -70,7 +70,7 @@ function record(host, given) {
     host: "SwiftUI ImageRenderer",
     tools: host.tools,
     appPlatform,
-    ...(elsewhere ? { unverified: `run on macOS; nobody compared the picture with ${appPlatform}` } : {}),
+    ...(elsewhere ? { unverified: `run on macOS; nobody compared the picture with ${appPlatform}${appPlatform === "iOS" ? ", only that of Mac Catalyst (shader-proof.mjs), which is the same" : ""}` } : {}),
     programs: programs.map(({ effect, function: name, arguments: args, maxSampleOffset, dithersColor }) => ({
       effect,
       function: name,

@@ -3,7 +3,11 @@
 //
 //   shader-proof LIBRARY.metallib FOLDER
 //   shader-proof compare A.png B.png      the largest difference and how many pixels differ
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import SwiftUI
 
 /// Three things painted over each other, or only one of them.
@@ -95,7 +99,11 @@ func compare(_ paths: ArraySlice<String>) {
           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
       else { fatalError("no picture") }
       context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+      #if os(macOS)
       let png = NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])
+      #else
+      let png = UIImage(cgImage: context.makeImage()!).pngData()
+      #endif
       try png!.write(to: folder.appendingPathComponent("\(name).png"))
     }
     let color = library.duotone(

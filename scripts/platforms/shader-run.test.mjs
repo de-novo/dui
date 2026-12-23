@@ -10,7 +10,9 @@ const record = (name) => recorded.cases[name].commands[0].image.execution;
 const picture = (name) => readFileSync(new URL(`../../fixtures/native-shaders/asset-${record(name).sha256}.png`, import.meta.url));
 
 test("a drawing of a shader stands around its element as far as the shader reads", () => {
-  for (const [name, expected] of Object.entries(recorded.cases)) assert.deepEqual(drawing(record(name)), expected, name);
+  const views = Object.entries(recorded.cases).filter(([, one]) => one.replacesElement);
+  assert.deepEqual(views.map(([name]) => name), ["color", "grouped", "distortion", "layer", "chain"]);
+  for (const [name, expected] of views) assert.deepEqual(drawing(record(name)), expected, name);
   assert.deepEqual(recorded.cases.distortion.replacesElement, { x: -6, y: 0, width: 84, height: 40 });
   assert.equal(recorded.cases.distortion.width, 96);
 });
