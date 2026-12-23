@@ -17,12 +17,67 @@ use super::{
 use crate::measure::TextMeasurer;
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// How much more an item of the next lower priority shrinks, and one of the next higher
 /// priority grows. Flex layout freezes an item at its limit and goes on with the others, so
 /// a large ratio serves one priority after the other.
 const STEP: f64 = 10_000.0;
+
+/// The properties [`own`] is asked for.
+const READ: [P; 9] = [
+    P::SpacePriority,
+    P::ShrinkOrder,
+    P::Direction,
+    P::Wrap,
+    P::Position,
+    P::Grow,
+    P::Shrink,
+    P::OverflowX,
+    P::OverflowY,
+];
+
+/// The value a token stands for, or the value itself.
+fn resolved(value: &sm::StyleValue) -> &sm::StyleValue {
+    match value {
+        sm::StyleValue::Token {
+            resolved: Some(value),
+            ..
+        } => resolved(value),
+        _ => value,
+    }
+}
+
+/// Writes the value of the parent in the place of each `inherit` of the properties this module
+/// reads. One whose parent declares nothing stays as it is.
+fn spell_out_inherited(node: &mut sm::Node, parent: &BTreeMap<P, sm::StyleValue>) {
+    let mut own_values = BTreeMap::new();
+    if let sm::Node::Element(element) = node {
+        for item in element.style.iter_mut().filter(|item| item.when.is_none()) {
+            if !READ.contains(&item.property) {
+                continue;
+            }
+            let inherits = matches!(resolved(&item.value),
+                sm::StyleValue::Keyword { value } if value == "inherit");
+            if inherits {
+                let Some(value) = parent.get(&item.property) else {
+                    own_values.remove(&item.property);
+                    continue;
+                };
+                item.value = value.clone();
+            }
+            own_values.insert(item.property, item.value.clone());
+        }
+    }
+    for child in node.children_mut() {
+        spell_out_inherited(child, &own_values);
+    }
+}
+
+fn declares(node: &sm::Node, properties: &[P]) -> bool {
+    matches!(node, sm::Node::Element(element)
+        if element.style.iter().any(|item| properties.contains(&item.property)))
+}
 
 pub(super) fn own(element: &sm::Element, property: P) -> Option<&sm::StyleValue> {
     let declared = |item: &&sm::StyleDeclaration| item.property == property && item.when.is_none();
@@ -30,7 +85,7 @@ pub(super) fn own(element: &sm::Element, property: P) -> Option<&sm::StyleValue>
         .style
         .iter()
         .rfind(declared)
-        .map(|item| &item.value)
+        .map(|item| resolved(&item.value))
         .filter(|value| !matches!(value, sm::StyleValue::Keyword { value } if value == "auto"))
 }
 
@@ -144,12 +199,16 @@ pub(super) fn layout(
     let (Some(index), Some(root)) = (component, root) else {
         return lay_out(model);
     };
-    let ranked = any(root, &|node| priority(node).is_some());
-    let ordered = any(root, &shrink_order::applies);
-    if !ranked && !ordered {
+    if !any(root, &|node| {
+        declares(node, &[P::SpacePriority, P::ShrinkOrder])
+    }) {
         return lay_out(model);
     }
     let mut prepared = model.clone();
+    let root = &mut prepared.components[index].root;
+    spell_out_inherited(root, &BTreeMap::new());
+    let ranked = any(root, &|node| priority(node).is_some());
+    let ordered = any(root, &shrink_order::applies);
     if ranked {
         prepare(&mut prepared.components[index].root);
     }
