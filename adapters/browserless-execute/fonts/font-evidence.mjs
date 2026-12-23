@@ -1,13 +1,13 @@
 // Runtime font faces as evidence.
+import { sha256Hex } from '../host/digest.mjs';
 import { FONT_FACE_MAX_SOURCES } from './font-descriptors.mjs';
 import { runtimeFontFaces } from './font-face-state.mjs';
-import { fontHash } from './font-loading.mjs';
 
 const FONT_FACE_EVIDENCE_MAX_TOTAL_BYTES = 12 * 1024 * 1024;
 
 function serializeFontSourceEvidence(bytes, bodyBudget) {
   if (!bytes) return {};
-  const sha256 = fontHash(bytes);
+  const sha256 = sha256Hex(bytes);
   if (bytes.length + bodyBudget.used <= FONT_FACE_EVIDENCE_MAX_TOTAL_BYTES) {
     bodyBudget.used += bytes.length;
     return { sha256, bytes: bytes.length, bodyBase64: bytes.toString('base64') };
@@ -40,7 +40,7 @@ export function fontFaceEvidence() {
         if (source.sourceKind !== 'binary') {
           Object.assign(loadedSource, serializeFontSourceEvidence(source.bytes, bodyBudget));
         } else if (internal.bytes) {
-          loadedSource.sha256 = fontHash(internal.bytes);
+          loadedSource.sha256 = sha256Hex(internal.bytes);
           loadedSource.bytes = internal.bytes.length;
         }
       }

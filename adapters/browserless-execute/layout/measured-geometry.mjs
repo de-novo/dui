@@ -1,6 +1,6 @@
 // The geometry API of elements and ranges, answered from proven boxes.
-import { createHash } from 'node:crypto';
 import { xpath } from '../dom/xpath.mjs';
+import { sha256Hex } from '../host/digest.mjs';
 import { height, liveResizeEnabled, width } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { documentParsingMode } from '../network/served-resources.mjs';
@@ -96,7 +96,7 @@ function scheduledTextLookup(element, found, text) {
   // Keep the temporary string dictionary out of the published read records.
   if (boxLookups[found.lookupIndex]) {
     const ordinal = layoutMeasurements.probeTexts?.indexOf(text);
-    const identity = ordinal === -1 && box ? createHash('sha256').update(text).digest('hex') : ordinal;
+    const identity = ordinal === -1 && box ? sha256Hex(text) : ordinal;
     boxLookups[found.lookupIndex].textRun = [identity,
       box ? box.x - viewportScroll.x : null, box ? box.y - viewportScroll.y : null, box?.width, box?.height];
   }
@@ -168,7 +168,7 @@ function prewriteLookup(element, api, found) {
     const snapshot = liveDocumentSnapshot(doc);
     const bytes = JSON.stringify(snapshot);
     if (Buffer.byteLength(bytes) > 1048576) return unproven;
-    const digest = createHash('sha256').update(bytes).digest('hex');
+    const digest = sha256Hex(bytes);
     if (!request.box) {
       if (first && !found.box) keepReadTimeSnapshot({ ...snapshot, digest });
       return unproven;

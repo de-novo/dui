@@ -1,7 +1,7 @@
 // The shipped content of the document before any script ran, and whether it survived.
-import { createHash } from 'node:crypto';
 import { executableClassicScript } from '../document-scripts.mjs';
 import { assetPrefix, html, state } from '../host/artifacts.mjs';
+import { sha256Hex } from '../host/digest.mjs';
 import { documentScriptsMode, entryOverride } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 
@@ -9,7 +9,7 @@ import { window } from '../host/sandbox.mjs';
 export const mappedDocument = state._duiMappedDocument;
 export const sitePrefix = mappedDocument?.route ? assetPrefix : undefined;
 export const mappedPath = mappedDocument?.path === window.location.pathname &&
-  mappedDocument.sha256 === createHash('sha256').update(html).digest('hex');
+  mappedDocument.sha256 === sha256Hex(html);
 export const NON_MARKUP_BODY_TAGS = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript']);
 export const initialMeaningfulChildren = new WeakMap();
 // A classic prelude to a separate module is not the app entry.

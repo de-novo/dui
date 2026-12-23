@@ -1,8 +1,8 @@
 // Loading the sources of a face from declared, local or recorded bytes.
-import { createHash } from 'node:crypto';
 import parseDataUrl from 'data-urls';
 import { remoteBodyBytes } from '../remote-rules.mjs';
 import { readArtifact, state } from '../host/artifacts.mjs';
+import { sha256Hex } from '../host/digest.mjs';
 import { network } from '../network/ledger.mjs';
 import { pendingRemoteRequest } from '../network/request-facts.mjs';
 import { documentBaseUrl, executedOrigin, resolveLocal } from '../network/served-resources.mjs';
@@ -10,9 +10,6 @@ import { fontFormatHintAccepted, fontTechSupported, parseFontData } from './font
 
 const fontNetworkLedger = new Set();
 
-export function fontHash(bytes) {
-  return createHash('sha256').update(bytes).digest('hex');
-}
 export function copyBufferSource(source) {
   if (ArrayBuffer.isView(source)) {
     return Buffer.from(new Uint8Array(source.buffer, source.byteOffset, source.byteLength));
@@ -62,11 +59,11 @@ function dataFontSource(internal, source, absolute, common) {
   const parsed = parseFontData(bytes);
   if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
     return fontSourceResolution({
-      ...common, outcome: 'failure', bytes: bytes.length, sha256: fontHash(bytes),
+      ...common, outcome: 'failure', bytes: bytes.length, sha256: sha256Hex(bytes),
       reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
     }, internal);
   }
-  noteFontNetwork('answered', absolute, { source: 'data-url', sha256: fontHash(bytes), bytes: bytes.length });
+  noteFontNetwork('answered', absolute, { source: 'data-url', sha256: sha256Hex(bytes), bytes: bytes.length });
   return {
     ...common, outcome: 'loaded', sourceKind: 'data-url', bytes,
     contentType: data.mimeType.toString(), format: parsed.format,
@@ -87,7 +84,7 @@ function artifactFontSource(internal, source, absolute, common) {
     }, internal);
   }
   const parsed = parseFontData(bytes);
-  const sha256 = fontHash(bytes);
+  const sha256 = sha256Hex(bytes);
   if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
     noteFontNetwork('answered', absolute, { source: 'local-file', file, sha256, bytes: bytes.length });
     return fontSourceResolution({
@@ -119,7 +116,7 @@ function recordedFontSource(internal, source, absolute, common) {
     return refuse('the remote font response lacks origin-independent Access-Control-Allow-Origin: *');
   }
   const bytes = remoteBodyBytes(entry) ? Buffer.from(remoteBodyBytes(entry)) : null;
-  const sha256 = bytes ? fontHash(bytes) : null;
+  const sha256 = bytes ? sha256Hex(bytes) : null;
   if (!bytes || sha256 !== entry.sha256) {
     return refuse('the recorded remote font bytes are missing or contradict their content hash');
   }

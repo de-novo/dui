@@ -1,6 +1,6 @@
 // One live rectangle: the budget, the shared layouts and the request itself.
-import { createHash } from 'node:crypto';
 import { state } from '../host/artifacts.mjs';
+import { sha256Hex } from '../host/digest.mjs';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';
 import { virtualNow } from '../time/clock.mjs';
@@ -178,7 +178,7 @@ function measureLiveDocument(element, key, purpose) {
   const size = Buffer.byteLength(bytes);
   if (size > snapshotDecodedLimit) return null;
   if (size > 524288 && rectangleLayouts.size >= 6) full = true;
-  const digest = createHash('sha256').update(bytes).digest('hex');
+  const digest = sha256Hex(bytes);
   // A queued observer for this exact element can share its live request.
   // Delivery still rechecks the document digest and registration identity.
   if (purpose === 'clientSize' && compactLayouts && !sampling && !rectangleLayouts.has(digest)) {

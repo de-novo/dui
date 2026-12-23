@@ -1,9 +1,9 @@
 // The served build files and the declared state: the only inputs this process reads. Every
 // file read goes through `readArtifact`, which records the bytes that were consumed.
-import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import servedContentTypeTable from '../../../rules/served-content-types.v1.json' with { type: 'json' };
+import { sha256Hex } from './digest.mjs';
 import { baseUrl, htmlPath, root, statePath } from './options.mjs';
 
 // Hash the actual bytes passed to the runtime, including lazy imports. A
@@ -22,7 +22,7 @@ export function readArtifact(file, encoding, kind = 'asset') {
     relative = path.relative(base, file).split(path.sep).join('/');
   }
   const key = kind + ':' + relative;
-  const digest = createHash('sha256').update(bytes).digest('hex');
+  const digest = sha256Hex(bytes);
   const prior = artifactReads.get(key);
   if ((prior && prior.sha256 !== digest) || (!prior && artifactReads.size >= 8192) ||
       Buffer.byteLength(relative) > 4096) {

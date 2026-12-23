@@ -1,5 +1,5 @@
 // Repeated measurements of one out-of-flow text leaf, shaped in batches.
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '../host/digest.mjs';
 import { liveResizeEnabled } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';
@@ -78,7 +78,7 @@ export function textRectangle(element, key, text) {
       const bytes = JSON.stringify({ rectangle: true, targets: [key], probeTexts: runs,
         ...liveDocumentSnapshot(doc) });
       if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
-      const digest = createHash('sha256').update(bytes).digest('hex');
+      const digest = sha256Hex(bytes);
       if (!rectangleLayouts.has(digest)) {
         limitCompactLayouts(Buffer.byteLength(bytes) <= 524288);
         rectangleLayouts.set(digest, null);

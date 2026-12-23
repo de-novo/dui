@@ -1,6 +1,6 @@
 // The dialog close algorithm and the activation of one mapped dialog.
-import { createHash } from 'node:crypto';
 import { html } from '../host/artifacts.mjs';
+import { sha256Hex } from '../host/digest.mjs';
 import { documentScriptsMode } from '../host/options.mjs';
 import { dom, window } from '../host/sandbox.mjs';
 import { enqueueVirtualTask, virtualTimers } from '../time/virtual-tasks.mjs';
@@ -63,7 +63,7 @@ export function installDialogClose() {
 // Dispatch the real control, never interpret its handler or infer an open state.
 export function mappedDialogActivation(binding) {
   if (!documentScriptsMode || !binding) return null;
-  if (createHash('sha256').update(html).digest('hex') !== binding.sha256) return null;
+  if (sha256Hex(html) !== binding.sha256) return null;
   const doc = window.document;
   const at = (element, offset) => {
     const location = dom.nodeLocation(element);

@@ -1,6 +1,6 @@
 // The one live layout that a resize delivery checkpoint may share between its registrations.
-import { createHash } from 'node:crypto';
 import { xpath } from '../dom/xpath.mjs';
+import { sha256Hex } from '../host/digest.mjs';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';
 import { bindResizeDelivery } from './live-rectangles.mjs';
@@ -115,7 +115,7 @@ export function deliverySize(ticket, found) {
       if (saved) {
         // Revalidate at the real checkpoint, after all synchronous writes.
         // A later registration must independently match its planned path.
-        const digest = createHash('sha256').update(rectangleBytes(snapshot)).digest('hex');
+        const digest = sha256Hex(rectangleBytes(snapshot));
         if (saved.digest === digest) {
           for (const [entry, path] of targets) {
             const planned = entry.id > saved.registration && !saved.cancelled.has(entry.element) &&
@@ -127,7 +127,7 @@ export function deliverySize(ticket, found) {
           batch.pendingReason = saved.pendingReason;
         }
       } else if (movedIntersections.size) {
-        requestDelivery(snapshot, new Set(targets.values()), createHash('sha256').update(rectangleBytes(snapshot)).digest('hex'));
+        requestDelivery(snapshot, new Set(targets.values()), sha256Hex(rectangleBytes(snapshot)));
         batch.boxes = saved.boxes;
         batch.pendingReason = saved.pendingReason;
       } else {
