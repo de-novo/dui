@@ -7,6 +7,7 @@ import { divider, groupBox } from "./containers.mjs";
 import { calendar, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, label, passwordField, search, textField } from "./fields.mjs";
+import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
 import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
@@ -30,7 +31,7 @@ export const CONTROLS = {
   checkbox,
   "date-picker": datePicker,
   divider,
-  "drop-down-list": (facts) => popup(facts),
+  "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
   "column-browser": columnBrowser,
   "browser-column": browserColumn,
   "browser-row": browserRow,
@@ -50,6 +51,8 @@ export const CONTROLS = {
   "progress-ring": ring,
   "radio-button": radio,
   "rating-bar": rating,
+  "rule-editor": ruleEditor,
+  "rule-editor-row": ruleRow,
   "search-field": (facts) => withToolbarSearch(search(facts), facts),
   segment,
   "segmented-control": segmentedControl,
@@ -65,8 +68,8 @@ export const CONTROLS = {
   table,
   "table-column": tableColumn,
   "table-row": tableRow,
-  "text-field": (facts) => textField(facts),
-  "text-label": label,
+  "text-field": (facts) => conditionField(textField(facts)),
+  "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,
   "toolbar-button": toolbarButton,
