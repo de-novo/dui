@@ -42,7 +42,11 @@ test("a stock lens looks above itself by the distance its widget adds", () => {
 
 test("GTK ignores its low-level font settings while it sets the rendering up itself", () => {
   const low = [["Settings.gtk-xft-hintstyle", "hintfull"], ["Settings.gtk-xft-hinting", 1], ["Settings.gtk-hint-font-metrics", true]];
-  assert.deepEqual(styles(convert("GTK", low)), { glyphHinting: "full", glyphPlacement: "pixel" });
+  assert.deepEqual(styles(convert("GTK", low)), {
+    glyphHinting: "full",
+    glyphPlacement: "pixel",
+    glyphAdvanceRounding: "device-pixel",
+  });
   const winner = (facts) => convert("GTK", facts).style.findLast(({ property }) => property === "glyphHinting").value.value;
   assert.equal(winner([...low, ["Settings.gtk-font-rendering", "automatic"]]), "auto");
   assert.equal(winner([low[0], ["Settings.gtk-xft-hinting", 0]]), "none");

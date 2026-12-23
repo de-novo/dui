@@ -30,7 +30,7 @@ use crate::{
         style_values::{keyword, number},
         text_rules,
         text_style::specified_font_size_of,
-        truncation,
+        text_width_rounding, truncation,
     },
     measure::TextStyle,
     style::{ComputedStyle, LayoutEnvironment},
@@ -366,6 +366,7 @@ impl Builder<'_> {
             no_wrap,
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)
                 == Some("longest-line"),
+            width_unit: text_width_rounding::unit(style, self.measurer),
             measure_insets,
             inline_tokens: inline_tokens.clone(),
             text_indent: text_indent.clone(),

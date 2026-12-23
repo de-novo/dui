@@ -327,7 +327,9 @@ pub(super) fn glyph_shape(
             .and_then(|value| value_length_px(value, env, font_size, font_size))
             .filter(|advance| advance.is_finite() && *advance >= 0.0),
         size: 1.0,
-        whole_pixels: keyword(&style.values, sm::StyleProperty::GlyphPlacement) == Some("pixel"),
+        whole_places: keyword(&style.values, sm::StyleProperty::GlyphPlacement) == Some("pixel"),
+        whole_advances: keyword(&style.values, sm::StyleProperty::GlyphAdvanceRounding)
+            == Some("device-pixel"),
         without_line_gap: super::font_leading::without_line_gap(style),
     };
     (shape != crate::measure::GlyphShape::default()).then_some(shape)

@@ -261,7 +261,7 @@ impl SharedPainter<'_> {
             .style
             .font
             .glyphs
-            .is_some_and(|glyphs| glyphs.whole_pixels)
+            .is_some_and(|glyphs| glyphs.whole_places)
             && !crate::transform::active()
         {
             *line = Arc::new(whole_pixels::placed(&line, origin.x, window.scale_factor()));
@@ -371,7 +371,7 @@ impl SharedPainter<'_> {
         let plain = (*line).clone();
         let font = &fragment.style.font;
         let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
-        let whole = shape.is_some_and(|shape| shape.whole_pixels);
+        let whole = shape.is_some_and(|shape| shape.whole_advances);
         if whole {
             let step = self.scale / self.env.device_scale;
             *line = Arc::new(whole_pixels::advances(

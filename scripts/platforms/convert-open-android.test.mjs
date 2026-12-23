@@ -205,6 +205,11 @@ test("Compose bullets, text backgrounds and text motion", () => {
   // hinting that Static turns on rounds the advances and changes no picture (measured).
   assert.deepEqual(drawn([T + "TextStyle.textMotion", "Static"]), {
     glyphPlacement: "pixel",
+    glyphAdvanceRounding: "device-pixel",
+  });
+  assert.deepEqual(drawn([T + "TextStyle.textMotion", "Animated"]), {
+    glyphPlacement: "subpixel",
+    glyphAdvanceRounding: "none",
   });
 });
 

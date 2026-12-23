@@ -55807,6 +55807,100 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.topLayerScope=unresolved"
     },
     {
+      "cell": "style.elevationUnderBox=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=band",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=whole",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevationUnderBox=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.elevationUnderBox=unresolved"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=device-pixel",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=unresolved"
+    },
+    {
+      "cell": "style.textWidthRounding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=whole",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=device-pixel",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",

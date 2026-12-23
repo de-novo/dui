@@ -34,6 +34,7 @@ use dui_layout::BoxNode;
 use gpui::{App, Pixels, Point, SharedString, Window, point, px};
 use std::hash::{Hash, Hasher};
 
+mod behind;
 mod blending;
 mod box_paint;
 mod description;
@@ -44,6 +45,7 @@ mod plan;
 mod refusals;
 mod shaped_box;
 mod subtree;
+use behind::Behind;
 use blending::{blend_into, clip_into, over_into, sub_raster, work};
 pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
@@ -359,8 +361,15 @@ impl Drawer<'_, '_> {
             // The page root's group starts from the canvas.
             over_into(&mut layer, out, 1.0);
         }
-        if !root && let Ok(Some(deviation)) = isolation::backdrop_blur(&values) {
-            backdrop(&mut layer, out, border_box, &values, deviation);
+        match Behind::of(&values) {
+            Ok(Some(Behind::Blurred(deviation))) if !root => {
+                backdrop(&mut layer, out, border_box, &values, deviation);
+            }
+            Ok(Some(Behind::Lens(lens))) if !root => {
+                let place = (border_box, painter.scale);
+                behind::magnify(&mut layer, out, place, &values, lens);
+            }
+            Ok(_) | Err(()) => {}
         }
         self.steps(&mut layer, steps, base, glyphs)?;
         let mut filtered = self.filtered(out, layer, raw, &values, (border_box, needed))?;
@@ -503,7 +512,10 @@ impl SharedPainter<'_> {
             return false;
         };
         if scale < texels {
-            if matches!(property, "opacity" | "blendMode" | "backdropBlur") {
+            if matches!(
+                property,
+                "opacity" | "blendMode" | "backdropBlur" | "lensMagnification"
+            ) {
                 // A coarser group would blur crisp content; the GPU path keeps it sharp.
                 raster::report(property, TOO_LARGE);
                 return false;
@@ -613,25 +625,19 @@ impl SharedPainter<'_> {
             return;
         }
         // The area the result differs in, and the area it is drawn from: a backdrop blur
-        // reads the backdrop around the box.
+        // reads the backdrop around the box, a lens the place it looks at.
         let Some(area) = pending
             .blend
             .iter()
-            .chain(&pending.backdrop)
+            .chain(pending.backdrop.iter().map(|(element, _)| element))
             .map(|element| box_extent(self, element))
             .reduce(|a, b| a.union(&b))
         else {
             return;
         };
-        let source = area.dilate(px(pending
-            .backdrop
-            .iter()
-            .filter_map(|element| {
-                let values = self.values(element);
-                isolation::backdrop_blur(&values).ok().flatten()
-            })
-            .fold(0.0, f32::max)
-            * 3.0));
+        let source = (pending.backdrop.iter())
+            .map(|(element, behind)| behind.area(frame(element), self.scale))
+            .fold(area, |all, read| all.union(&read));
         if let Some(reason) = check(self, steps, 0, Some(source)) {
             raster::report(property, reason);
             return;

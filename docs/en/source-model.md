@@ -1149,6 +1149,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `elevationAmbientColor` | color | The ambient part of the elevation shadow (Android `outlineAmbientShadowColor`). |
 | `elevationSpotColor` | color | The directional part of the elevation shadow (Android `outlineSpotShadowColor`). |
 | `elevationLight` | keyword: `levels`, `window`, `overhead` | Inherited. The light that casts the elevation shadow, as [Elevation shadows](#elevation-shadows) defines it. `levels` is Material's published scale. `window` is a light above the window's top edge (Android and Compose). `overhead` is a light from above and in front of every box (Flutter). |
+| `elevationUnderBox` | keyword: `none`, `band`, `whole` | What the shadow of a `window` or `overhead` light draws under the box itself, which shows when the box is see-through, as [Elevation shadows](#elevation-shadows) defines it. |
 | `contentTintColor` | color, or keyword `none` or `currentcolor` | The color that recolors an image or symbol (Android `tint`, UIKit `tintColor` on template images). |
 | `contentTintMode` | keyword: `source-in`, `source-atop`, `source-over`, `multiply`, `screen`, `plus` | How `contentTintColor` combines with the image (Android `tintMode`). |
 | `surfaceMaterial` | keyword: `none`, `ultra-thin`, `thin`, `regular`, `thick`, `ultra-thick`, `bar`, `chrome`, `glass`, `glass-clear` | The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`). |
@@ -1207,7 +1208,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `dynamicRangeHeadroom` | number of 1 or more, or keyword `auto` | How many times brighter than standard white the content was made to go (Core Animation `contentsHeadroom`). `dynamicRangeLimit` says how much of it is shown. |
 | `toneMapping` | keyword: `auto`, `none`, `when-supported` | Whether content brighter than the display is mapped into its range (Core Animation `CALayer.toneMapMode`). |
 | `listMarkerFormat` | quoted text, or keyword `auto` | Inherited. The text of a list marker, quoted, with `{decimal}`, `{lower-alpha}` and the other counter styles in place of the number and `{enclosing}` in place of the marker of the outer item (`NSTextList.markerFormat`, `.prependEnclosingMarker`). The items of one list follow each other with the same format; another format starts a list inside it. The marker of level *n* starts at 11 + 36(*n* − 1) and the text at 36*n*, or at the next multiple of 28 when the marker does not fit, in place of the indents and tab stops of the paragraph (measured with TextKit 2 on macOS 26). A letter starts again at `a` after `z`. |
-| `fontLeading` | keyword: `auto`, `none`, `tight`, `standard`, `loose` | Inherited. How much of the line gap of its font a line keeps: `none` leaves it out (`usesFontLeading`), and the others are the variants of a system font (SwiftUI `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`). Of an Apple font only the text styles have `tight` and `loose`: 2 pt less and more between two lines. |
+| `fontLeading` | keyword: `auto`, `none`, `tight`, `standard`, `loose` | Inherited. How much of the line gap of its font a line keeps: `none` leaves it out, of a fallback font too (`usesFontLeading`), and the others are the variants of a system font (SwiftUI `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`). Of an Apple font only the text styles have `tight` and `loose`: 2 pt less and more between two lines. |
 | `symbolScale` | keyword: `auto`, `small`, `medium`, `large` | Inherited. The size of a symbol relative to the text beside it (SwiftUI `imageScale(_:)`, `UIImage.SymbolScale`). Of its own symbols the system chooses the size. Other pictures are drawn at 0.8 of their size when `small` and 1.28 when `large`, the mean of what AppKit gives. |
 | `symbolColorRenderingMode` | keyword: `auto`, `flat`, `gradient` | Inherited. Whether each layer of a symbol is filled with a flat color or with a gradient made from it (SwiftUI `symbolColorRenderingMode(_:)`). The gradient is the one the system makes of the color, over the height that the symbol inks. |
 | `symbolVariableValueMode` | keyword: `auto`, `color`, `draw` | Inherited. How a variable symbol shows its value: by coloring its layers or by drawing part of its outline (SwiftUI `symbolVariableValueMode(_:)`). |
@@ -1217,7 +1218,8 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `imageMinificationBias` | number | The bias of the level of detail that `mipmap` picks (Core Animation `minificationFilterBias`). It is added to the level. |
 | `edgeAntialiasing` | keyword `auto`, `none`, or an ordered set of `top`, `right`, `bottom`, `left` | The edges of a box that are smoothed when they do not fall on device pixels (Core Animation `edgeAntialiasingMask`). An edge that is not listed goes to the nearest whole device pixel. A box under a rotation is always smoothed. |
 | `glyphHinting` | keyword: `auto`, `none`, `slight`, `medium`, `full` | Inherited. How far glyph outlines are fitted to device pixels (GTK `gtk-xft-hintstyle`). |
-| `glyphPlacement` | keyword: `auto`, `subpixel`, `pixel` | Inherited. Whether glyphs may stand between device pixels (Compose `TextMotion`, Core Animation `allowsFontSubpixelQuantization`). |
+| `glyphPlacement` | keyword: `auto`, `subpixel`, `pixel` | Inherited. Where glyphs are drawn: `auto` at the quarters of a pixel the text system uses, `subpixel` exactly at their places, `pixel` at the nearest pixel of the screen (Compose `TextMotion`, Core Animation `allowsFontSubpixelQuantization`). It moves no advance; `glyphAdvanceRounding` does. |
+| `glyphAdvanceRounding` | keyword: `none`, `device-pixel` | Inherited. Whether the advance of each glyph is rounded to a pixel of the screen, before kerning and letter spacing, which keep their fractions (Android text with font hinting, Compose `TextMotion.Static`). Lines break by the rounded advances. |
 | `lensFocusOffsetX` | signed length without `%` | How far right of the lens the center of the content it shows lies (Flutter `RawMagnifier.focalPointOffset`). |
 | `lensFocusOffsetY` | signed length without `%` | How far below the lens the center of the content it shows lies (Flutter `RawMagnifier.focalPointOffset`). |
 | `layoutQuarterTurns` | whole number from 0 to 3 | Clockwise quarter turns of a box that its parent sees: an odd number swaps the width and height it takes (Flutter `RotatedBox.quarterTurns`). |
@@ -1229,6 +1231,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `widthStep` | nonnegative length without `%` | The step whose multiple the width of a content-sized box is rounded up to (Flutter `IntrinsicWidth.stepWidth`). `0` does not round. |
 | `heightStep` | nonnegative length without `%` | The step whose multiple the height of a content-sized box is rounded up to (Flutter `IntrinsicWidth.stepHeight`). `0` does not round. |
 | `textWidthMeasure` | keyword: `advance`, `ink`, `ink-shifted` | Whether the width of a text holds the advances of its glyphs or also their ink; `ink-shifted` also moves the text so that its start ink fits (Android `useBoundsForWidth`, `shiftDrawingOffsetForStartOverhang`). |
+| `textWidthRounding` | keyword: `none`, `device-pixel`, `whole` | Inherited. What the width that a text takes is rounded up to: nothing, a pixel of the screen (an AppKit label) or a whole px (an AppKit button). |
 | `textBackgroundSpreadTop` | signed length without `%` | How far the background of a run of text reaches above it without moving the text (Compose `BackgroundAnnotation.spread`). |
 | `textBackgroundSpreadBottom` | signed length without `%` | How far the background of a run of text reaches below it (Compose `BackgroundAnnotation.spread`). |
 | `textBackgroundSpreadStart` | signed length without `%` | How far the background of a run of text reaches before its start (Compose `BackgroundAnnotation.spread`). |
@@ -1243,7 +1246,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `caretAspectRatio` | number above 0, or keyword `auto` | Inherited. The width of the text cursor as a part of its height (GTK `gtk-cursor-aspect-ratio`). |
 | `fontFallback` | keyword: `auto`, `none` | Inherited. Whether a glyph that the font lacks is taken from another font (GTK `TextTag.fallback`). |
 | `fallbackFontSpacing` | keyword: `auto`, `none` | Inherited. Whether the glyphs of a fallback font may make a line higher (Android `fallbackLineSpacing`). |
-| `rowStripeColor` | color, or keyword `none`, `auto` | The background of every second row of a list or table; `auto` is the system's (`NSTableView.usesAlternatingRowBackgroundColors`). The first row has none, and the stripes go on below the last row at its height. |
+| `rowStripeColor` | color, or keyword `none`, `auto` | The background of every second row of a list or table; `auto` is the system's (`NSTableView.usesAlternatingRowBackgroundColors`). The first row has none, and the stripes go on below the last row at its height. A stripe keeps the side margins and the corners of its row, as in the inset table style. |
 | `textScale` | keyword: `auto`, `secondary` | Inherited. The scale of a run of text beside the main one; `secondary` is the smaller one that the font chooses (SwiftUI `textScale(_:)`). |
 | `cornerFillColor` | color, or keyword `none`, `currentcolor` | The color that fills the corners cut off by the corner radii (React Native `overlayColor`). |
 | `trackGap` | keyword: `none`, `thumb` | Whether the track of a slider or switch is left out around its thumb (Android `splitTrack`). |
@@ -1398,7 +1401,11 @@ Built-CSS `transform-origin` is one authored declaration that feeds both model a
 
 ### Elevation shadows
 
-`elevation`, `elevationSpotColor`, `elevationAmbientColor` and `elevationLight` describe one shadow: that of a box raised above the surface behind it. The shape is the outline of the box, with its corners, its `boxShape` or its edge cutout. Nothing is painted under the box itself.
+`elevation`, `elevationSpotColor`, `elevationAmbientColor` and `elevationLight` describe one shadow: that of a box raised above the surface behind it. The shape is the outline of the box, with its corners, its `boxShape` or its edge cutout. Under the box itself, `elevationUnderBox` decides what is painted. It shows only when the box is see-through:
+
+- `none` paints nothing there.
+- `band` lets the band go on to its inner edge and paints nothing beyond it (Android with an opaque `Outline`).
+- `whole` also fills the rest of the box with the strength of the inner edge (Android with a see-through `Outline`). The opacity of that outline goes into the alpha of the two shadow colors.
 
 With `elevationLight: levels` the shadow is Material's published scale of six levels, and a height between two levels is reported. With `window` and `overhead` a light casts it. The light draws an ambient shadow and, over it, a spot shadow. Each one is an outline and a band along it:
 

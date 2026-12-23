@@ -355,7 +355,12 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::TextFitSizes
                 | P::TextExclusion
                 | P::TextWidthMeasure
-                | P::GlyphPlacement
+                | P::PlacementMarginTop
+                | P::PlacementMarginBottom
+                | P::PlacementMarginLeft
+                | P::PlacementMarginRight
+                | P::GlyphAdvanceRounding
+                | P::TextWidthRounding
                 | P::FontExtentPadding
                 | P::SubtreeFit
                 | P::MinLines
@@ -1212,7 +1217,7 @@ simple_styles! {
         SimpleValue::Groups { single: &["auto", "none"], groups: &[&["top"], &["right"], &["bottom"], &["left"]] };
     GlyphHinting, "glyphHinting", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "slight", "medium", "full"]);
-    GlyphPlacement, "glyphPlacement", true, true, SimpleInitial::Keyword("auto"),
+    GlyphPlacement, "glyphPlacement", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "subpixel", "pixel"]);
     LensFocusOffsetX, "lensFocusOffsetX", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
@@ -1298,6 +1303,12 @@ simple_styles! {
         SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
     TopLayerScope, "topLayerScope", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "painted"]);
+    ElevationUnderBox, "elevationUnderBox", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "band", "whole"]);
+    GlyphAdvanceRounding, "glyphAdvanceRounding", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "device-pixel"]);
+    TextWidthRounding, "textWidthRounding", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

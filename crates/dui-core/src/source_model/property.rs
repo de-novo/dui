@@ -1321,4 +1321,14 @@ pub enum StyleProperty {
     /// its clip and opacity and below what follows it, and not above the whole document
     /// (Compose `SharedTransitionLayout`, whose overlay holds its shared elements).
     TopLayerScope,
+    /// What the shadow of a light source draws under its box, which shows when the box is
+    /// see-through: nothing, its band and nothing beyond, or all of it (Android decides it by
+    /// the opacity of the view's `Outline`).
+    ElevationUnderBox,
+    /// Whether the advance of each glyph is a whole number of device pixels, before kerning and
+    /// letter spacing (Android font hinting, Compose `TextMotion.Static`).
+    GlyphAdvanceRounding,
+    /// What the width that a text takes is rounded up to (AppKit `intrinsicContentSize` of a
+    /// label: device pixels; of a button: whole points).
+    TextWidthRounding,
 }

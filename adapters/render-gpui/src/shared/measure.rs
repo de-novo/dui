@@ -55,7 +55,11 @@ impl GpuiTextMeasurer {
         let mut line =
             self.text_system
                 .shape_line(SharedString::from(text.to_owned()), px(size), &runs, None);
-        if style.font.glyphs.is_some_and(|glyphs| glyphs.whole_pixels) {
+        if style
+            .font
+            .glyphs
+            .is_some_and(|glyphs| glyphs.whole_advances)
+        {
             *line =
                 whole_pixels::advances(&line, text, &self.text_system, self.device.recip()).into();
         }
@@ -101,6 +105,10 @@ fn normalized_text(text: &str, white_space: &str) -> String {
 }
 
 impl TextMeasurer for GpuiTextMeasurer {
+    fn device_scale(&mut self) -> f64 {
+        self.device.into()
+    }
+
     fn symbol_extent(
         &mut self,
         symbol: &dui_core::source_model::Symbol,

@@ -65,7 +65,9 @@ fn shape(area: Rect, (top, height, _): Stripe, row: Option<&Values>) -> (Rect, E
         row.and_then(|row| length_px_value(row, name))
             .unwrap_or(0.0)
     };
-    let (left, right) = (margin("marginLeft"), margin("marginRight"));
+    let rtl = row.is_some_and(|row| keyword(row, "writingDirection") == Some("rtl"));
+    let (start, end) = (margin("marginStart"), margin("marginEnd"));
+    let (left, right) = if rtl { (end, start) } else { (start, end) };
     let stripe = Bounds {
         origin: point(area.left() + px(left), px(top as f32)),
         size: size(
@@ -136,20 +138,23 @@ mod tests {
             origin: point(px(0.0), px(0.0)),
             size: size(px(220.0), px(200.0)),
         };
-        let row: Values = ["marginLeft", "marginRight", "borderTopLeftRadius"]
+        let mut row: Values = ["marginStart", "marginEnd", "borderTopLeftRadius"]
             .into_iter()
-            .zip([10.0, 10.0, 6.0])
+            .zip([10.0, 14.0, 6.0])
             .map(|(name, value)| {
-                (
-                    name.to_owned(),
-                    crate::RValue::Length(crate::values::LengthValue::Px(value)),
-                )
+                let value = crate::RValue::Length(crate::values::LengthValue::Px(value));
+                (name.to_owned(), value)
             })
             .collect();
         let (place, corners) = shape(area, (34.0, 24.0, 1), Some(&row));
-        assert_eq!(place.left(), px(10.0));
-        assert_eq!(place.right(), px(210.0));
+        assert_eq!((place.left(), place.right()), (px(10.0), px(206.0)));
         assert_eq!(corners.top_left.horizontal, 6.0);
+        row.insert(
+            "writingDirection".to_owned(),
+            crate::RValue::Keyword("rtl".to_owned()),
+        );
+        let (place, _) = shape(area, (34.0, 24.0, 1), Some(&row));
+        assert_eq!((place.left(), place.right()), (px(14.0), px(210.0)));
         assert_eq!(shape(area, (34.0, 24.0, 1), None).0.size.width, px(220.0));
     }
 }

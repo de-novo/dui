@@ -18998,6 +18998,13 @@
      "kind": "keyword",
      "value": "pixel"
     }
+   ],
+   [
+    "glyphAdvanceRounding",
+    {
+     "kind": "keyword",
+     "value": "device-pixel"
+    }
    ]
   ],
   "unresolved": 0
@@ -19956,6 +19963,13 @@
     {
      "kind": "keyword",
      "value": "pixel"
+    }
+   ],
+   [
+    "glyphAdvanceRounding",
+    {
+     "kind": "keyword",
+     "value": "device-pixel"
     }
    ]
   ],
@@ -35985,6 +35999,13 @@
     {
      "kind": "keyword",
      "value": "pixel"
+    }
+   ],
+   [
+    "glyphAdvanceRounding",
+    {
+     "kind": "keyword",
+     "value": "device-pixel"
     }
    ]
   ],

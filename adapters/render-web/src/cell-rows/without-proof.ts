@@ -179,6 +179,8 @@ export const WITHOUT_PROOF: Group[] = [
       "glyphPlacement",
       "truncationTighteningLimit",
       "textWidthMeasure",
+      "glyphAdvanceRounding",
+      "textWidthRounding",
       "textBackgroundSpreadTop",
       "textBackgroundSpreadBottom",
       "textBackgroundSpreadStart",
@@ -232,6 +234,11 @@ export const WITHOUT_PROOF: Group[] = [
     reason:
       "CSS has no line height relative to the font's normal line height (NSParagraphStyle.lineHeightMultiple)",
     properties: ["lineHeightMultiple"],
+  },
+  {
+    reason:
+      "a CSS box shadow is never drawn under its box, and CSS has no shadow of a light source, which this part of it belongs to",
+    properties: ["elevationUnderBox"],
   },
   {
     reason:

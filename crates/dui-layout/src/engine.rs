@@ -103,6 +103,7 @@ mod text_rules;
 mod text_scale;
 mod text_selection;
 mod text_style;
+mod text_width_rounding;
 mod tightening;
 mod transforms;
 mod tree_build;

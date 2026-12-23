@@ -405,6 +405,13 @@ pub(crate) fn support(
             }
             _ => Err("the backdrop filter value cannot be read"),
         },
+        "lensMagnification" | "lensFocusOffsetX" | "lensFocusOffsetY" => {
+            if group_refusal(node, values) {
+                Err(BACKDROP_REASON)
+            } else {
+                Ok(())
+            }
+        }
         "fillLayers" if blend_modes(values).any(|mode| mode != "normal") => {
             // A layer the painter cannot read keeps the reason `fill_layers` reports.
             if let Some(RValue::FillLayers(value)) = values.get("fillLayers")

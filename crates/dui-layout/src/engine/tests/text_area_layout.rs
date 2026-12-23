@@ -1,4 +1,4 @@
-//! `textExclusion` and `textWidthMeasure`: the area a text flows around, and the width it takes.
+//! `textExclusion`, `textWidthMeasure` and `textWidthRounding`: the area a text flows around, and the width it takes.
 
 use super::{declaration, element, keyword, layout_test_tree_with_measurer, px, text};
 use crate::{
@@ -8,16 +8,23 @@ use crate::{
 use dui_core::source_model::{self as sm, StyleProperty as P};
 
 /// Every character is 10px wide, and `f` inks 2px to the left of its place and 3px past its
-/// advance.
+/// advance. `.` is 3.3px wide. The screen has two device pixels for each CSS pixel.
 struct Cells;
 
 impl TextMeasurer for Cells {
     fn measure(&mut self, text: &str, style: &TextStyle, _: Option<f64>) -> TextMeasure {
         TextMeasure {
-            width: text.chars().count() as f64 * 10.0,
+            width: text
+                .chars()
+                .map(|ch| if ch == '.' { 3.3 } else { 10.0 })
+                .sum(),
             height: style.line_height.unwrap_or(20.0),
             ascent: 15.0,
         }
+    }
+
+    fn device_scale(&mut self) -> f64 {
+        2.0
     }
 
     fn glyph_ink(&mut self, text: &str, _: &TextStyle) -> Option<(f64, f64)> {
@@ -156,4 +163,22 @@ fn the_width_of_a_text_can_hold_its_ink() {
     assert_eq!(label("ink", "faaf aaf").1.len(), 2);
     assert_eq!(label("ink", "aaa aaf").1.len(), 1);
     assert_eq!(label("ink", "faa aaa").1.len(), 1);
+}
+
+/// AppKit: a label takes whole device pixels, a button whole points, and both inherit it.
+#[test]
+fn a_text_can_take_whole_pixels() {
+    let width = |rounding: &str, room: f64| {
+        let label = element("label", "div", vec![text("t", "aa.")]);
+        let styles = vec![
+            (P::Display, keyword("flex")),
+            (P::Width, px(room)),
+            (P::TextWidthRounding, keyword(rounding)),
+        ];
+        block(styles, vec![sm::Node::Element(label)]).children[0].width
+    };
+    // The layout itself has units of 1/64 px.
+    assert_eq!(width("none", 90.0), (23.3_f64 * 64.0).ceil() / 64.0);
+    assert_eq!(width("device-pixel", 90.0), 23.5);
+    assert_eq!(width("whole", 90.0), 24.0);
 }

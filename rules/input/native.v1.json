@@ -9372,6 +9372,15 @@
             "Animated": "subpixel"
           },
           "unset": true
+        },
+        {
+          "property": "glyphAdvanceRounding",
+          "kind": "keyword",
+          "values": {
+            "Static": "device-pixel",
+            "Animated": "none"
+          },
+          "unset": true
         }
       ]
     },
@@ -9899,6 +9908,15 @@
           "values": {
             "Static": "pixel",
             "Animated": "subpixel"
+          },
+          "unset": true
+        },
+        {
+          "property": "glyphAdvanceRounding",
+          "kind": "keyword",
+          "values": {
+            "Static": "device-pixel",
+            "Animated": "none"
           },
           "unset": true
         }
@@ -18466,6 +18484,14 @@
           "kind": "keyword",
           "values": {
             "true": "pixel"
+          },
+          "partial": true
+        },
+        {
+          "property": "glyphAdvanceRounding",
+          "kind": "keyword",
+          "values": {
+            "true": "device-pixel"
           },
           "partial": true
         }
