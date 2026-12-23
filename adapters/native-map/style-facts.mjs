@@ -4,6 +4,7 @@ import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { convertShape, hasOnly, hex, isColor, SHAPE_KINDS } from "./native-shapes.mjs";
 import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
 import { SET_GROUPS } from "./native-sets.mjs";
+import { FOREGROUND_GROUPS } from "./foreground-layers.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
 import { convertView, VIEW_KINDS } from "./android-views.mjs";
 import { namedCalls, namedValues } from "./named-values.mjs";
@@ -811,7 +812,7 @@ function groupedAxes(entries, sourceForGroup) {
 }
 
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
-const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS };
+const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...FOREGROUND_GROUPS };
 const GROUPS = {
   fontAxisSet: [groupedAxes, "A font variation axis is invalid"],
   androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],

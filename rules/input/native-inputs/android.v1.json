@@ -2477,6 +2477,18 @@
      "inputs": [
       "androidx.compose.ui.text.style.LineHeightStyle.Alignment.topRatio"
      ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.VectorPath.pathData",
+     "inputs": [
+      "androidx.compose.ui.graphics.vector.VectorKt.PathData"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.draw.BlurScope.grainIntensity",
+     "inputs": [
+      "androidx.compose.ui.draw.BackdropBlurScope.grainIntensity"
+     ]
     }
    ],
    "bundles": [
@@ -3714,13 +3726,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "foregroundLayers",
-     "inputs": [
-      "androidx.compose.foundation.style.AppearanceScope.foreground"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "anchorPlacement",
      "inputs": [
       "androidx.compose.material3.DefaultTooltipCaretShape.caretSize",
@@ -3773,14 +3778,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "grainTexture",
-     "inputs": [
-      "androidx.compose.ui.draw.BackdropBlurScope.grainIntensity",
-      "androidx.compose.ui.draw.BlurScope.grainIntensity"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "boxShadow with a brush",
      "inputs": [
       "androidx.compose.ui.draw.ShadowScope.brush",
@@ -3827,23 +3824,6 @@
       "androidx.compose.ui.graphics.blur.BlurRadiusSpec.Companion.verticalGradient",
       "androidx.compose.ui.graphics.blur.BlurStop.fraction",
       "androidx.compose.ui.graphics.blur.BlurStop.radius"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "vectorViewBox",
-     "inputs": [
-      "androidx.compose.ui.graphics.vector.ImageVector.viewportHeight",
-      "androidx.compose.ui.graphics.vector.ImageVector.viewportWidth"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "pathData",
-     "inputs": [
-      "androidx.compose.ui.graphics.vector.VectorGroup.clipPathData",
-      "androidx.compose.ui.graphics.vector.VectorKt.PathData",
-      "androidx.compose.ui.graphics.vector.VectorPath.pathData"
      ]
     },
     {
@@ -4236,6 +4216,13 @@
      "inputs": [
       "androidx.compose.foundation.shape.PolygonShapeGeometry.perVertexRounding",
       "androidx.compose.foundation.shape.PolygonShapeGeometry.rounding"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "the clip of one group in a vector image, which the drawing converter reads",
+     "inputs": [
+      "androidx.compose.ui.graphics.vector.VectorGroup.clipPathData"
      ]
     }
    ]
@@ -6390,15 +6377,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "foregroundLayers",
-     "inputs": [
-      "R.attr.foregroundGravity",
-      "R.attr.foregroundTint",
-      "R.attr.foregroundTintMode"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "clipShape with a hole, for a ring in the bounds of the drawable",
      "inputs": [
       "R.attr.innerRadius",
@@ -6458,13 +6436,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "pathData",
-     "inputs": [
-      "R.attr.pathData"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "a line at the edge of a scrolled area",
      "inputs": [
       "R.attr.scrollIndicators"
@@ -6490,14 +6461,6 @@
      "needs": "a gap in the track around the thumb",
      "inputs": [
       "R.attr.splitTrack"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "vectorViewBox",
-     "inputs": [
-      "R.attr.viewportHeight",
-      "R.attr.viewportWidth"
      ]
     },
     {

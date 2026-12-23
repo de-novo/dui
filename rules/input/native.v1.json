@@ -697,25 +697,27 @@
     },
     {
       "input": "Android/R.attr.foreground",
-      "writes": [
-        {
-          "property": "foregroundLayers",
-          "kind": "androidDrawable",
-          "aspect": "foreground"
-        }
-      ],
-      "context": [
-        {
-          "input": "Android/R.attr.foregroundTint",
-          "when": "present",
-          "reason": "A tint changes the colors of the foreground drawable"
-        },
-        {
-          "input": "Android/R.attr.foregroundGravity",
-          "when": "present",
-          "reason": "A gravity other than fill places the foreground drawable at its own size"
-        }
-      ]
+      "property": "foregroundLayers",
+      "kind": "androidForeground",
+      "part": "drawable"
+    },
+    {
+      "input": "Android/R.attr.foregroundGravity",
+      "property": "foregroundLayers",
+      "kind": "androidForeground",
+      "part": "gravity"
+    },
+    {
+      "input": "Android/R.attr.foregroundTint",
+      "property": "foregroundLayers",
+      "kind": "androidForeground",
+      "part": "tint"
+    },
+    {
+      "input": "Android/R.attr.foregroundTintMode",
+      "property": "foregroundLayers",
+      "kind": "androidForeground",
+      "part": "mode"
     },
     {
       "input": "Android/R.attr.gravity",
@@ -1628,6 +1630,15 @@
       ]
     },
     {
+      "input": "Android/R.attr.pathData",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "pathOutline"
+        }
+      ]
+    },
+    {
       "input": "Android/R.attr.pivotX",
       "property": "transformOriginX",
       "kind": "pixels"
@@ -2364,6 +2375,18 @@
       "input": "Android/R.attr.verticalSpacing",
       "property": "rowGap",
       "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.viewportHeight",
+      "property": "vectorViewBox",
+      "kind": "vectorViewport",
+      "part": "height"
+    },
+    {
+      "input": "Android/R.attr.viewportWidth",
+      "property": "vectorViewBox",
+      "kind": "vectorViewport",
+      "part": "width"
     },
     {
       "input": "Android/R.attr.visibility",
@@ -5181,6 +5204,15 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.foundation.style.AppearanceScope.foreground",
+      "writes": [
+        {
+          "property": "foregroundLayers",
+          "kind": "composeForeground"
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.foundation.style.AppearanceScope.innerShadow",
       "writes": [
         {
@@ -6618,6 +6650,11 @@
       "modifier": "outer-first"
     },
     {
+      "input": "Compose/androidx.compose.ui.draw.BlurScope.grainIntensity",
+      "property": "grainTexture",
+      "kind": "opacity"
+    },
+    {
       "input": "Compose/androidx.compose.ui.draw.ClipKt.clip",
       "writes": [
         {
@@ -7771,6 +7808,18 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.ui.graphics.vector.ImageVector.viewportHeight",
+      "property": "vectorViewBox",
+      "kind": "vectorViewport",
+      "part": "height"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.ImageVector.viewportWidth",
+      "property": "vectorViewBox",
+      "kind": "vectorViewport",
+      "part": "width"
+    },
+    {
       "input": "Compose/androidx.compose.ui.graphics.vector.VectorGroup.pivotX",
       "property": "transformOriginX",
       "kind": "pixels"
@@ -7824,6 +7873,15 @@
       "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.fillAlpha",
       "property": "fillOpacity",
       "kind": "opacity"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.pathData",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "pathOutline"
+        }
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.pathFillType",
@@ -11577,6 +11635,12 @@
           "field": "minWidth"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.Container.foregroundDecoration",
+      "property": "foregroundLayers",
+      "kind": "flutterForeground",
+      "part": "decoration"
     },
     {
       "input": "Flutter/widgets.Container.margin",
@@ -16575,6 +16639,12 @@
       ]
     },
     {
+      "input": "GTK/TextView.tabs",
+      "property": "tabStops",
+      "kind": "tabStopSet",
+      "part": "pango"
+    },
+    {
       "input": "GTK/TextView.top-margin",
       "property": "paddingTop",
       "kind": "dimension"
@@ -17229,6 +17299,12 @@
           "default": true
         }
       ]
+    },
+    {
+      "input": "Qt/Item.layer.effect",
+      "property": "shaderEffect",
+      "kind": "presence",
+      "then": "layer"
     },
     {
       "input": "Qt/Item.layer.enabled",
@@ -20962,6 +21038,15 @@
       ]
     },
     {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.preservesDepth",
+      "property": "transformDepthMode",
+      "kind": "keyword",
+      "values": {
+        "true": "shared",
+        "false": "flat"
+      }
+    },
+    {
       "input": "iOS/QuartzCore.CAShapeLayer.fillColor",
       "property": "fillPaint",
       "kind": "rgba"
@@ -21014,6 +21099,16 @@
       "input": "iOS/QuartzCore.CAShapeLayer.miterLimit",
       "property": "strokeMiterlimit",
       "kind": "nonnegative"
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.path",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "pathOutline",
+          "space": "layer"
+        }
+      ]
     },
     {
       "input": "iOS/QuartzCore.CAShapeLayer.strokeColor",
@@ -21443,6 +21538,11 @@
           "field": "width"
         }
       ]
+    },
+    {
+      "input": "iOS/SwiftUI.UIHostingController.safeAreaRegions",
+      "property": "safeAreaInsets",
+      "kind": "safeAreaRegions"
     },
     {
       "input": "iOS/SwiftUI.View.backgroundExtensionEffect()",
@@ -22912,6 +23012,30 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.View.colorEffect(_:isEnabled:)",
+      "writes": [
+        {
+          "property": "shaderEffect",
+          "kind": "keyword",
+          "field": "isEnabled",
+          "values": {
+            "true": "color",
+            "false": "none"
+          }
+        }
+      ],
+      "ignore": [
+        "shader",
+        "maxSampleOffset"
+      ],
+      "declared": {
+        "isEnabled": {
+          "value": true
+        }
+      },
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.colorInvert()",
       "writes": [
         {
@@ -22973,6 +23097,30 @@
         "antialiased": [
           true
         ]
+      },
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.distortionEffect(_:maxSampleOffset:isEnabled:)",
+      "writes": [
+        {
+          "property": "shaderEffect",
+          "kind": "keyword",
+          "field": "isEnabled",
+          "values": {
+            "true": "distortion",
+            "false": "none"
+          }
+        }
+      ],
+      "ignore": [
+        "shader",
+        "maxSampleOffset"
+      ],
+      "declared": {
+        "isEnabled": {
+          "value": true
+        }
       },
       "modifier": "inner-first"
     },
@@ -23409,6 +23557,24 @@
       }
     },
     {
+      "input": "iOS/SwiftUICore.View.glassEffectUnion(id:namespace:)",
+      "writes": [
+        {
+          "property": "materialUnion",
+          "kind": "glassUnion",
+          "fields": {
+            "id": "id",
+            "namespace": "namespace"
+          },
+          "defaults": {
+            "namespace": {
+              "value": null
+            }
+          }
+        }
+      ]
+    },
+    {
       "input": "iOS/SwiftUICore.View.grayscale(_:)",
       "property": "filter",
       "kind": "filterAmount",
@@ -23473,6 +23639,30 @@
       "input": "iOS/SwiftUICore.View.kerning(_:)",
       "property": "letterSpacing",
       "kind": "signedDp",
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.layerEffect(_:maxSampleOffset:isEnabled:)",
+      "writes": [
+        {
+          "property": "shaderEffect",
+          "kind": "keyword",
+          "field": "isEnabled",
+          "values": {
+            "true": "layer",
+            "false": "none"
+          }
+        }
+      ],
+      "ignore": [
+        "shader",
+        "maxSampleOffset"
+      ],
+      "declared": {
+        "isEnabled": {
+          "value": true
+        }
+      },
       "modifier": "inner-first"
     },
     {
@@ -24424,6 +24614,14 @@
       ]
     },
     {
+      "input": "iOS/UIKit.NSAttributedString.Key.verticalGlyphForm",
+      "property": "writingMode",
+      "kind": "keyword",
+      "values": {
+        "0": "horizontal-tb"
+      }
+    },
+    {
       "input": "iOS/UIKit.NSCollectionLayoutEdgeSpacing.bottom",
       "writes": [
         {
@@ -24652,6 +24850,12 @@
       ]
     },
     {
+      "input": "iOS/UIKit.NSParagraphStyle.addTabStop(_:)",
+      "property": "tabStops",
+      "kind": "tabStopSet",
+      "part": "add"
+    },
+    {
       "input": "iOS/UIKit.NSParagraphStyle.baseWritingDirection",
       "property": "writingDirection",
       "kind": "keyword",
@@ -24742,6 +24946,18 @@
       "kind": "dp"
     },
     {
+      "input": "iOS/UIKit.NSParagraphStyle.removeTabStop(_:)",
+      "property": "tabStops",
+      "kind": "tabStopSet",
+      "part": "remove"
+    },
+    {
+      "input": "iOS/UIKit.NSParagraphStyle.tabStops",
+      "property": "tabStops",
+      "kind": "tabStopSet",
+      "part": "list"
+    },
+    {
       "input": "iOS/UIKit.NSParagraphStyle.tailIndent",
       "property": "textIndent",
       "also": [
@@ -24772,6 +24988,15 @@
           "kind": "dp"
         }
       ]
+    },
+    {
+      "input": "iOS/UIKit.NSTextLayoutOrientationProvider.layoutOrientation",
+      "property": "writingMode",
+      "kind": "keyword",
+      "values": {
+        "horizontal": "horizontal-tb",
+        "vertical": "vertical-rl"
+      }
     },
     {
       "input": "iOS/UIKit.NSTextList.markerFormat",
@@ -25032,6 +25257,16 @@
       "on": "sectionHeader"
     },
     {
+      "input": "iOS/UIKit.UICollectionViewCompositionalLayoutConfiguration.contentInsetsReference",
+      "property": "safeAreaInsets",
+      "kind": "keyword",
+      "values": {
+        "automatic": "auto",
+        "safeArea": "auto",
+        "none": "container"
+      }
+    },
+    {
       "input": "iOS/UIKit.UICollectionViewCompositionalLayoutConfiguration.interSectionSpacing",
       "property": "gap",
       "kind": "dp"
@@ -25106,6 +25341,15 @@
           }
         }
       ]
+    },
+    {
+      "input": "iOS/UIKit.UICollectionViewFlowLayout.sectionInsetReference",
+      "property": "safeAreaInsets",
+      "kind": "keyword",
+      "values": {
+        "fromContentInset": "auto",
+        "fromSafeArea": "auto"
+      }
     },
     {
       "input": "iOS/UIKit.UICollectionViewLayoutAttributes.size",
@@ -25902,6 +26146,16 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UIScrollView.contentInsetAdjustmentBehavior",
+      "property": "safeAreaInsets",
+      "kind": "keyword",
+      "values": {
+        "automatic": "auto",
+        "always": "auto",
+        "never": "container"
+      }
+    },
+    {
       "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
       "writes": [
         {
@@ -26564,6 +26818,15 @@
       "part": "frame"
     },
     {
+      "input": "iOS/UIKit.UIView.insetsLayoutMarginsFromSafeArea",
+      "property": "safeAreaInsets",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "container"
+      }
+    },
+    {
       "input": "iOS/UIKit.UIView.isHidden",
       "writes": [
         {
@@ -26665,6 +26928,40 @@
       "input": "iOS/UIKit.UIView.transform",
       "property": "transform",
       "kind": "matrixTransform"
+    },
+    {
+      "input": "iOS/UIKit.UIViewController.additionalSafeAreaInsets",
+      "writes": [
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIViewController.edgesForExtendedLayout",
+      "property": "safeAreaInsets",
+      "kind": "extendedEdges"
     },
     {
       "input": "iOS/UIKit.UIVisualEffectView.effect",

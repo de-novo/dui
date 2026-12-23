@@ -574,8 +574,17 @@ test("Android popups, scroll bars, cursors, menu items and foregrounds follow R.
   assert.deepEqual(one("foreground", [0, 0, 0, 128], "foregroundLayers"), scrim);
   const rounded = { drawable: "shape", solid: [0, 0, 0, 128], corners: { radius: dp(8) } };
   assert.equal(problems((attributes([["foreground", rounded]]))).length, 1);
-  const tinted = attributes([["foreground", [0, 0, 0, 128]], ["foregroundTint", [255, 0, 0, 255]]]);
-  assert.ok(problems(tinted).length >= 1);
+  // View.setForegroundTintMode: "The default mode is SRC_IN", so the tint keeps the alpha.
+  const layer = (...given) => {
+    const { style, unresolvedStyle } = attributes([["foreground", [0, 0, 0, 128]], ...given]);
+    assert.deepEqual(unresolvedStyle, []);
+    return style.find((s) => s.property === "foregroundLayers").value;
+  };
+  assert.equal(layer(["foregroundTint", [255, 0, 0, 255]]).layers[0].paint.color, "#ff000080");
+  const over = layer(["foregroundTint", [255, 0, 0, 128]], ["foregroundTintMode", "src_over"]);
+  assert.equal(over.layers[0].paint.color, "#aa0000c0");
+  // A color has no size of its own, so a gravity other than fill draws nothing.
+  assert.deepEqual(layer(["foregroundGravity", "center"]), word("none"));
 });
 
 test("Compose tooltip and menu position providers name a side of the anchor", () => {

@@ -1981,7 +1981,8 @@
     {
      "as": "SwiftUICore.View.padding(_:_:)",
      "inputs": [
-      "SwiftUI.UIHostingConfiguration.margins(_:_:)"
+      "SwiftUI.UIHostingConfiguration.margins(_:_:)",
+      "SwiftUICore.View.safeAreaPadding(_:_:)"
      ]
     },
     {
@@ -2233,6 +2234,40 @@
      "inputs": [
       "SwiftUICore.AttributeScopes.SwiftUIAttributes.lineHeight",
       "SwiftUICore.EnvironmentValues.lineHeight"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.padding(_:)",
+     "inputs": [
+      "SwiftUICore.View.safeAreaPadding(_:)"
+     ]
+    },
+    {
+     "as": "UIKit.UICollectionViewCompositionalLayoutConfiguration.contentInsetsReference",
+     "inputs": [
+      "UIKit.NSCollectionLayoutSection.contentInsetsReference",
+      "UIKit.NSCollectionLayoutSection.supplementaryContentInsetsReference"
+     ]
+    },
+    {
+     "as": "UIKit.UIView.insetsLayoutMarginsFromSafeArea",
+     "inputs": [
+      "UIKit.UITableView.insetsContentViewsToSafeArea",
+      "UIKit.UIViewController.automaticallyAdjustsScrollViewInsets"
+     ]
+    },
+    {
+     "as": "UIKit.NSTextLayoutOrientationProvider.layoutOrientation",
+     "inputs": [
+      "UIKit.NSAttributedString.TextLayoutSectionKey.orientation"
+     ]
+    },
+    {
+     "as": "UIKit.UIImage.scale",
+     "inputs": [
+      "SwiftUICore.ImageRenderer.scale",
+      "UIKit.UIGraphicsImageRendererFormat.scale",
+      "UIKit.UIView.contentScaleFactor"
      ]
     }
    ],
@@ -3955,15 +3990,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "imageResolution: pixels per point of an image",
-     "inputs": [
-      "SwiftUICore.ImageRenderer.scale",
-      "UIKit.UIGraphicsImageRendererFormat.scale",
-      "UIKit.UIView.contentScaleFactor"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "imageScale: size of a symbol relative to its text",
      "inputs": [
       "SwiftUICore.EnvironmentValues.imageScale",
@@ -4045,7 +4071,6 @@
      "needs": "materialUnion: neighbouring glass drawn as one surface",
      "inputs": [
       "SwiftUICore.GlassEffectContainer.init(spacing:content:)",
-      "SwiftUICore.View.glassEffectUnion(id:namespace:)",
       "UIKit.UIGlassContainerEffect.spacing"
      ]
     },
@@ -4111,13 +4136,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "pathData: the outline of a drawn shape",
-     "inputs": [
-      "QuartzCore.CAShapeLayer.path"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "pinnedSection: headers that stay in view while their section scrolls",
      "inputs": [
       "SwiftUICore.PinnedScrollableViews.sectionFooters",
@@ -4125,13 +4143,6 @@
       "UIKit.NSCollectionLayoutBoundarySupplementaryItem.pinToVisibleBounds",
       "UIKit.UICollectionViewFlowLayout.sectionFootersPinToVisibleBounds",
       "UIKit.UICollectionViewFlowLayout.sectionHeadersPinToVisibleBounds"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "repeatedCopies: copies of a layer with an offset per copy",
-     "inputs": [
-      "QuartzCore.CAReplicatorLayer.preservesDepth"
      ]
     },
     {
@@ -4159,43 +4170,7 @@
      "reason": "no-model-property",
      "needs": "safeAreaInsets: space the system reserves at the edges",
      "inputs": [
-      "SwiftUI.UIHostingController.safeAreaRegions",
-      "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:content:)",
-      "SwiftUICore.View.safeAreaPadding(_:)",
-      "SwiftUICore.View.safeAreaPadding(_:_:)",
-      "UIKit.NSCollectionLayoutSection.contentInsetsReference",
-      "UIKit.NSCollectionLayoutSection.supplementaryContentInsetsReference",
-      "UIKit.UICollectionViewCompositionalLayoutConfiguration.contentInsetsReference",
-      "UIKit.UICollectionViewFlowLayout.sectionInsetReference",
-      "UIKit.UIContentUnavailableConfiguration.axesPreservingSuperviewLayoutMargins",
-      "UIKit.UIListContentConfiguration.axesPreservingSuperviewLayoutMargins",
-      "UIKit.UIScrollView.contentInsetAdjustmentBehavior",
-      "UIKit.UITableView.cellLayoutMarginsFollowReadableWidth",
-      "UIKit.UITableView.insetsContentViewsToSafeArea",
-      "UIKit.UITableView.separatorInsetReference",
-      "UIKit.UIView.insetsLayoutMarginsFromSafeArea",
-      "UIKit.UIView.preservesSuperviewLayoutMargins",
-      "UIKit.UIViewController.additionalSafeAreaInsets",
-      "UIKit.UIViewController.automaticallyAdjustsScrollViewInsets",
-      "UIKit.UIViewController.edgesForExtendedLayout",
-      "UIKit.UIViewController.extendedLayoutIncludesOpaqueBars",
-      "UIKit.UIViewController.viewRespectsSystemMinimumLayoutMargins"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "shaderEffect: a custom drawing program over the element",
-     "inputs": [
-      "SwiftUICore.Shader.Argument.color(_:)",
-      "SwiftUICore.Shader.UsageType.colorEffect",
-      "SwiftUICore.Shader.UsageType.distortionEffect",
-      "SwiftUICore.Shader.UsageType.layerEffect",
-      "SwiftUICore.View.colorEffect(_:isEnabled:)",
-      "SwiftUICore.View.distortionEffect(_:maxSampleOffset:isEnabled:)",
-      "SwiftUICore.View.layerEffect(_:maxSampleOffset:isEnabled:)",
-      "SwiftUICore.VisualEffect.colorEffect(_:isEnabled:)",
-      "SwiftUICore.VisualEffect.distortionEffect(_:maxSampleOffset:isEnabled:)",
-      "SwiftUICore.VisualEffect.layerEffect(_:maxSampleOffset:isEnabled:)"
+      "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:content:)"
      ]
     },
     {
@@ -4227,17 +4202,6 @@
       "SwiftUICore.SymbolVariableValueMode.color",
       "SwiftUICore.View.symbolVariableValueMode(_:)",
       "UIKit.UIImage.SymbolConfiguration.init(variableValueMode:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "tabStops: positions of tab stops in a line",
-     "inputs": [
-      "UIKit.NSMutableParagraphStyle.addTabStop(_:)",
-      "UIKit.NSMutableParagraphStyle.removeTabStop(_:)",
-      "UIKit.NSMutableParagraphStyle.tabStops",
-      "UIKit.NSParagraphStyle.tabStops",
-      "UIKit.NSTextTab.init(textAlignment:location:options:)"
      ]
     },
     {
@@ -4283,16 +4247,6 @@
      "needs": "wrapShape: areas that lines of the text avoid",
      "inputs": [
       "UIKit.NSTextContainer.exclusionPaths"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "writingMode: vertical text layout",
-     "inputs": [
-      "UIKit.NSAttributedString.Key.verticalGlyphForm",
-      "UIKit.NSAttributedString.TextLayoutSectionKey.orientation",
-      "UIKit.NSTextLayoutOrientationProvider.layoutOrientation",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitVertical"
      ]
     },
     {
@@ -5643,6 +5597,48 @@
       "UIKit.UIScrollView.horizontalScrollIndicatorInsets",
       "UIKit.UIScrollView.verticalScrollIndicatorInsets"
      ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it compiles a shader ahead of its first use",
+     "inputs": [
+      "SwiftUICore.Shader.UsageType.colorEffect",
+      "SwiftUICore.Shader.UsageType.distortionEffect",
+      "SwiftUICore.Shader.UsageType.layerEffect"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "an argument of the app's own shader program, which decides what the color does",
+     "inputs": [
+      "SwiftUICore.Shader.Argument.color(_:)"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the margins of the superview or the window at runtime",
+     "inputs": [
+      "UIKit.UIContentUnavailableConfiguration.axesPreservingSuperviewLayoutMargins",
+      "UIKit.UIListContentConfiguration.axesPreservingSuperviewLayoutMargins",
+      "UIKit.UITableView.cellLayoutMarginsFollowReadableWidth",
+      "UIKit.UITableView.separatorInsetReference",
+      "UIKit.UIView.preservesSuperviewLayoutMargins",
+      "UIKit.UIViewController.viewRespectsSystemMinimumLayoutMargins"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "whether the bars of the container are opaque",
+     "inputs": [
+      "UIKit.UIViewController.extendedLayoutIncludesOpaqueBars"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "which font face the system chose",
+     "inputs": [
+      "UIKit.UIFontDescriptor.SymbolicTraits.traitVertical"
+     ]
     }
    ]
   },
@@ -6744,6 +6740,57 @@
       "SwiftUICore.EnvironmentValues.lineHeight",
       "SwiftUICore.Foundation.AttributeScopes.lineHeight"
      ]
+    },
+    {
+     "as": "SwiftUICore.View.padding(_:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.View.safeAreaPadding(_:)"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.padding(_:_:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.View.safeAreaPadding(_:_:)"
+     ]
+    },
+    {
+     "as": "SwiftUI.UIHostingController.safeAreaRegions",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUI.NSHostingController.safeAreaRegions",
+      "SwiftUI.NSHostingView.safeAreaRegions"
+     ]
+    },
+    {
+     "as": "UIKit.UIView.insetsLayoutMarginsFromSafeArea",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSClipView.automaticallyAdjustsContentInsets",
+      "AppKit.NSScrollView.automaticallyAdjustsContentInsets"
+     ]
+    },
+    {
+     "as": "UIKit.UIViewController.additionalSafeAreaInsets",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSView.additionalSafeAreaInsets"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.glassEffectUnion(id:namespace:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.View.glassEffectUnion(id:)"
+     ]
+    },
+    {
+     "as": "UIKit.UIImage.scale",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.ImageRenderer.scale"
+     ]
     }
    ],
    "bundles": [
@@ -7814,13 +7861,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "imageResolution: pixels per point of an image",
-     "inputs": [
-      "SwiftUICore.ImageRenderer.scale"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "imageScale: size of a symbol relative to its text",
      "inputs": [
       "SwiftUICore.EnvironmentValues.imageScale",
@@ -7890,8 +7930,7 @@
      "reason": "no-model-property",
      "needs": "materialUnion: neighbouring glass drawn as one surface",
      "inputs": [
-      "AppKit.NSGlassEffectContainerView.spacing",
-      "SwiftUICore.View.glassEffectUnion(id:)"
+      "AppKit.NSGlassEffectContainerView.spacing"
      ]
     },
     {
@@ -7929,13 +7968,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "pathData: the outline of a drawn shape",
-     "inputs": [
-      "QuartzCore.CAShapeLayer.path"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "pinnedSection: headers that stay in view while their section scrolls",
      "inputs": [
       "AppKit.NSCollectionLayoutBoundarySupplementaryItem.pinToVisibleBounds",
@@ -7944,13 +7976,6 @@
       "AppKit.NSTableView.floatsGroupRows",
       "SwiftUICore.PinnedScrollableViews.sectionFooters",
       "SwiftUICore.PinnedScrollableViews.sectionHeaders"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "repeatedCopies: copies of a layer with an offset per copy",
-     "inputs": [
-      "QuartzCore.CAReplicatorLayer.preservesDepth"
      ]
     },
     {
@@ -7971,53 +7996,9 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "safeAreaDepth: depth alignment in a volume",
-     "inputs": [
-      "SwiftUICore.Alignment3D.back",
-      "SwiftUICore.Alignment3D.bottom",
-      "SwiftUICore.Alignment3D.bottomBack",
-      "SwiftUICore.Alignment3D.bottomFront",
-      "SwiftUICore.Alignment3D.bottomLeading",
-      "SwiftUICore.Alignment3D.bottomLeadingBack",
-      "SwiftUICore.Alignment3D.bottomLeadingFront",
-      "SwiftUICore.Alignment3D.bottomTrailing",
-      "SwiftUICore.Alignment3D.bottomTrailingBack",
-      "SwiftUICore.Alignment3D.bottomTrailingFront",
-      "SwiftUICore.Alignment3D.center",
-      "SwiftUICore.Alignment3D.front",
-      "SwiftUICore.Alignment3D.leading",
-      "SwiftUICore.Alignment3D.leadingBack",
-      "SwiftUICore.Alignment3D.leadingFront",
-      "SwiftUICore.Alignment3D.top",
-      "SwiftUICore.Alignment3D.topBack",
-      "SwiftUICore.Alignment3D.topFront",
-      "SwiftUICore.Alignment3D.topLeading",
-      "SwiftUICore.Alignment3D.topLeadingBack",
-      "SwiftUICore.Alignment3D.topLeadingFront",
-      "SwiftUICore.Alignment3D.topTrailing",
-      "SwiftUICore.Alignment3D.topTrailingBack",
-      "SwiftUICore.Alignment3D.topTrailingFront",
-      "SwiftUICore.Alignment3D.trailing",
-      "SwiftUICore.Alignment3D.trailingBack",
-      "SwiftUICore.Alignment3D.trailingFront",
-      "SwiftUICore.DepthAlignment.back",
-      "SwiftUICore.DepthAlignment.center",
-      "SwiftUICore.DepthAlignment.front"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "safeAreaInsets: space the system reserves at the edges",
      "inputs": [
-      "AppKit.NSClipView.automaticallyAdjustsContentInsets",
-      "AppKit.NSScrollView.automaticallyAdjustsContentInsets",
-      "AppKit.NSSplitViewItem.automaticallyAdjustsSafeAreaInsets",
-      "AppKit.NSView.additionalSafeAreaInsets",
-      "SwiftUI.NSHostingController.safeAreaRegions",
-      "SwiftUI.NSHostingView.safeAreaRegions",
-      "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:)",
-      "SwiftUICore.View.safeAreaPadding(_:)",
-      "SwiftUICore.View.safeAreaPadding(_:_:)"
+      "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:)"
      ]
     },
     {
@@ -8026,22 +8007,6 @@
      "inputs": [
       "SwiftUI._ScrollViewConfig.contentInsets",
       "SwiftUI._ScrollViewConfig.indicatorInsets"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "shaderEffect: a custom drawing program over the element",
-     "inputs": [
-      "SwiftUICore.Shader.color(_:)",
-      "SwiftUICore.Shader.colorEffect",
-      "SwiftUICore.Shader.distortionEffect",
-      "SwiftUICore.Shader.layerEffect",
-      "SwiftUICore.View.colorEffect(_:isEnabled:)",
-      "SwiftUICore.View.distortionEffect(_:maxSampleOffset:isEnabled:)",
-      "SwiftUICore.View.layerEffect(_:maxSampleOffset:isEnabled:)",
-      "SwiftUICore.VisualEffect.colorEffect(_:isEnabled:)",
-      "SwiftUICore.VisualEffect.distortionEffect(_:maxSampleOffset:isEnabled:)",
-      "SwiftUICore.VisualEffect.layerEffect(_:maxSampleOffset:isEnabled:)"
      ]
     },
     {
@@ -8071,14 +8036,6 @@
       "SwiftUICore.Image.symbolVariableValueMode(_:)",
       "SwiftUICore.SymbolVariableValueMode.color",
       "SwiftUICore.View.symbolVariableValueMode(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "tabStops: positions of tab stops in a line",
-     "inputs": [
-      "AppKit.NSMutableParagraphStyle.tabStops",
-      "AppKit.NSParagraphStyle.tabStops"
      ]
     },
     {
@@ -8124,14 +8081,6 @@
      "needs": "wrapShape: areas that lines of the text avoid",
      "inputs": [
       "AppKit.NSTextContainer.exclusionPaths"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "writingMode: vertical text layout",
-     "inputs": [
-      "AppKit.NSFont.vertical",
-      "AppKit.NSTextLayoutOrientationProvider.layoutOrientation"
      ]
     },
     {
@@ -8983,6 +8932,72 @@
      "needs": "the size of the image, which turns its alignment rectangle into insets",
      "inputs": [
       "AppKit.NSImage.alignmentRect"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it compiles a shader ahead of its first use",
+     "inputs": [
+      "SwiftUICore.Shader.colorEffect",
+      "SwiftUICore.Shader.distortionEffect",
+      "SwiftUICore.Shader.layerEffect"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "an argument of the app's own shader program, which decides what the color does",
+     "inputs": [
+      "SwiftUICore.Shader.color(_:)"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "which split view items overlay this one in the window",
+     "inputs": [
+      "AppKit.NSSplitViewItem.automaticallyAdjustsSafeAreaInsets"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "which font face the system chose",
+     "inputs": [
+      "AppKit.NSFont.vertical"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "the SDK marks it unavailable on macOS; only visionOS has a depth axis",
+     "inputs": [
+      "SwiftUICore.Alignment3D.bottom",
+      "SwiftUICore.Alignment3D.bottomBack",
+      "SwiftUICore.Alignment3D.bottomFront",
+      "SwiftUICore.Alignment3D.bottomLeading",
+      "SwiftUICore.Alignment3D.bottomLeadingBack",
+      "SwiftUICore.Alignment3D.bottomLeadingFront",
+      "SwiftUICore.Alignment3D.bottomTrailing",
+      "SwiftUICore.Alignment3D.bottomTrailingBack",
+      "SwiftUICore.Alignment3D.bottomTrailingFront",
+      "SwiftUICore.Alignment3D.leading",
+      "SwiftUICore.Alignment3D.leadingBack",
+      "SwiftUICore.Alignment3D.leadingFront",
+      "SwiftUICore.Alignment3D.top",
+      "SwiftUICore.Alignment3D.topBack",
+      "SwiftUICore.Alignment3D.topFront",
+      "SwiftUICore.Alignment3D.topLeading",
+      "SwiftUICore.Alignment3D.topLeadingBack",
+      "SwiftUICore.Alignment3D.topLeadingFront",
+      "SwiftUICore.Alignment3D.topTrailing",
+      "SwiftUICore.Alignment3D.topTrailingBack",
+      "SwiftUICore.Alignment3D.topTrailingFront",
+      "SwiftUICore.Alignment3D.trailing",
+      "SwiftUICore.Alignment3D.trailingBack",
+      "SwiftUICore.Alignment3D.trailingFront",
+      "SwiftUICore.Alignment3D.front",
+      "SwiftUICore.Alignment3D.back",
+      "SwiftUICore.Alignment3D.center",
+      "SwiftUICore.DepthAlignment.back",
+      "SwiftUICore.DepthAlignment.center",
+      "SwiftUICore.DepthAlignment.front"
      ]
     }
    ]

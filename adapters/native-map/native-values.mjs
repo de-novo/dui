@@ -15,6 +15,7 @@ import measured from "../../rules/input/native-values/apple-measured.v1.json" wi
 import { throughFamilies } from "./native-inputs.mjs";
 import { hasOnly, isColor } from "./native-shapes.mjs";
 import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
+import { textTab } from "./tab-stops.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -240,6 +241,7 @@ const RECIPES = {
   },
   // The arguments themselves, under the names of the type's members.
   record: (args, { type }) => typed(type, args),
+  textTab,
   // A record whose members all take one argument.
   uniform: ({ value }, { type, members }) =>
     value && typed(type, Object.fromEntries(members.map((name) => [name, value]))),

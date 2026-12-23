@@ -5404,6 +5404,12 @@
             "widgets.EditableText.strutStyle",
             "widgets.RichText.strutStyle"
           ]
+        },
+        {
+          "as": "widgets.Container.foregroundDecoration",
+          "inputs": [
+            "widgets.AnimatedContainer.foregroundDecoration"
+          ]
         }
       ],
       "bundles": [
@@ -7492,14 +7498,6 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "foregroundLayers",
-          "inputs": [
-            "widgets.AnimatedContainer.foregroundDecoration",
-            "widgets.Container.foregroundDecoration"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "image slice: a stretched middle region",
           "inputs": [
             "painting.DecorationImage.centerSlice",
@@ -7512,9 +7510,7 @@
           "reason": "no-model-property",
           "needs": "imageResolution",
           "inputs": [
-            "painting.DecorationImage.scale",
-            "painting.ResizeImage.height",
-            "painting.ResizeImage.width"
+            "painting.DecorationImage.scale"
           ]
         },
         {
@@ -8166,6 +8162,14 @@
           "inputs": [
             "widgets.TooltipPositionContext.preferBelow",
             "widgets.TooltipPositionContext.verticalOffset"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the pixel size of the image file",
+          "inputs": [
+            "painting.ResizeImage.height",
+            "painting.ResizeImage.width"
           ]
         }
       ]

@@ -436,6 +436,14 @@
       "trailing",
       "numeric"
      ]
+    },
+    {
+     "type": "SwiftUICore.SafeAreaRegions",
+     "names": [
+      "all",
+      "container",
+      "keyboard"
+     ]
     }
    ],
    "constants": [
@@ -1947,6 +1955,50 @@
       "constrainedHigh",
       "high"
      ]
+    },
+    {
+     "type": "UIKit.UIRectEdge",
+     "names": [
+      "top",
+      "left",
+      "bottom",
+      "right",
+      "all"
+     ]
+    },
+    {
+     "type": "UIKit.UIScrollView.ContentInsetAdjustmentBehavior",
+     "names": [
+      "automatic",
+      "scrollableAxes",
+      "never",
+      "always"
+     ]
+    },
+    {
+     "type": "UIKit.UIContentInsetsReference",
+     "names": [
+      "automatic",
+      "none",
+      "safeArea",
+      "layoutMargins",
+      "readableContent"
+     ]
+    },
+    {
+     "type": "UIKit.UICollectionViewFlowLayout.SectionInsetReference",
+     "names": [
+      "fromContentInset",
+      "fromSafeArea",
+      "fromLayoutMargins"
+     ]
+    },
+    {
+     "type": "UIKit.NSLayoutManager.TextLayoutOrientation",
+     "names": [
+      "horizontal",
+      "vertical"
+     ]
     }
    ],
    "constants": [
@@ -2792,6 +2844,12 @@
      },
      "inputs": [
       "UIKit.UIImage.SymbolConfiguration.preferringMulticolor()"
+     ]
+    },
+    {
+     "make": "textTab",
+     "inputs": [
+      "UIKit.NSTextTab.init(textAlignment:location:options:)"
      ]
     }
    ]

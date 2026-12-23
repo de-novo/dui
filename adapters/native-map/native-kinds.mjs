@@ -7,7 +7,11 @@ import { typeOf } from "./value-types.mjs";
 import { replicatorStep } from "./repeated-copies.mjs";
 import { unitRect } from "./unit-rect.mjs";
 import { appleLineHeight, lineHeightFactor } from "./line-height.mjs";
-import { safeAreaIgnore } from "./safe-area.mjs";
+import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs";
+import { tabStopSet } from "./tab-stops.mjs";
+import { pathOutline, vectorViewport } from "./vector-outline.mjs";
+import { composeForeground } from "./foreground-layers.mjs";
+import { glassUnion, presence } from "./one-word-kinds.mjs";
 
 const finite = (arg) =>
   arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined;
@@ -379,6 +383,12 @@ const KINDS = {
   maskedRadius,
   replicatorStep,
   safeAreaIgnore,
+  safeAreaRegions,
+  extendedEdges,
+  pathOutline,
+  presence,
+  glassUnion,
+  composeForeground,
   unitRect,
   appleLineHeight,
   lineHeightFactor,
@@ -568,4 +578,9 @@ export const NATIVE_GROUPS = {
     "A paragraph indent is invalid or needs the width of the text container",
   ],
   layerGradient: [layerGradient, "The layer gradient is incomplete, slanted or not opaque"],
+  tabStopSet: [
+    tabStopSet,
+    "A tab stop is invalid, two share a place, or its side needs the text direction",
+  ],
+  vectorViewport: [vectorViewport, "A vector viewport needs its width and its height"],
 };

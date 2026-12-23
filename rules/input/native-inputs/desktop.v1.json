@@ -452,6 +452,15 @@
           "inputs": [
             "Calendar.show-week-numbers"
           ]
+        },
+        {
+          "as": "TextView.tabs",
+          "inputs": [
+            "Entry.tabs",
+            "Label.tabs",
+            "Text.tabs",
+            "TextTag.tabs"
+          ]
         }
       ],
       "bundles": [
@@ -1281,17 +1290,6 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "tab stops",
-          "inputs": [
-            "Entry.tabs",
-            "Label.tabs",
-            "Text.tabs",
-            "TextTag.tabs",
-            "TextView.tabs"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "text background extent: the whole line instead of the glyph box",
           "inputs": [
             "TextTag.background-full-height"
@@ -1828,13 +1826,6 @@
           "needs": "pixelSnapping",
           "inputs": [
             "Item.anchors.alignWhenCentered"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "shader effect: a custom shader applied to the finished layer",
-          "inputs": [
-            "Item.layer.effect"
           ]
         },
         {

@@ -50,7 +50,7 @@ import {
   rad,
   rectSegments,
   roundRectSegments,
-} from "./drawn-shapes.mjs";
+} from "../../adapters/native-map/drawn-shapes.mjs";
 import { affine, flat, placeProjections } from "./layer-projection.mjs";
 import { imageCommands, patternCommands } from "./image-commands.mjs";
 import { meshCommands } from "./mesh-gradient.mjs";
