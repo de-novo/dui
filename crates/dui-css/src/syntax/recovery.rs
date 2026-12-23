@@ -56,146 +56,161 @@ fn parse_format_after(src: &str, mut pos: usize) -> Option<(usize, usize)> {
     Some((fmt_open, pos))
 }
 
-fn unquoted_url_error(src: &str, n: Ast<'_>, parent: Ast<'_>) -> bool {
-    let (decl, full_end, in_block) = match parent.kind() {
-        "declaration" => {
-            let mut end = parent.end_byte();
-            if let Some(next) = parent.next_sibling()
-                && next.is_error()
+/// The declaration an error node belongs to.
+struct BrokenDeclaration<'a> {
+    node: Ast<'a>,
+    /// Where its text ends, a `)` the parser left outside included.
+    end: usize,
+    /// The error is that `)`, a sibling of the declaration in the block.
+    error_follows: bool,
+}
+
+fn only_whitespace(text: &str) -> bool {
+    text.bytes().all(|b| b.is_ascii_whitespace())
+}
+
+/// The end of a declaration, or of the stray `)` straight after it.
+fn end_with_parenthesis(src: &str, declaration: Ast<'_>) -> usize {
+    let end = declaration.end_byte();
+    declaration
+        .next_sibling()
+        .filter(|next| {
+            next.is_error()
                 && &src[next.byte_range()] == ")"
-                && src[parent.end_byte()..next.start_byte()]
-                    .bytes()
-                    .all(|b| b.is_ascii_whitespace())
-            {
-                end = next.end_byte();
-            }
-            (parent, end, false)
+                && only_whitespace(&src[end..next.start_byte()])
+        })
+        .map_or(end, |next| next.end_byte())
+}
+
+fn broken_declaration<'a>(
+    src: &str,
+    error: Ast<'a>,
+    parent: Ast<'a>,
+) -> Option<BrokenDeclaration<'a>> {
+    let node = match parent.kind() {
+        "declaration" => parent,
+        "binary_expression" => parent.parent().filter(|p| p.kind() == "declaration")?,
+        "block" if &src[error.byte_range()] == ")" => {
+            let node = error.prev_sibling().filter(|previous| {
+                previous.kind() == "declaration"
+                    && only_whitespace(&src[previous.end_byte()..error.start_byte()])
+            })?;
+            return Some(BrokenDeclaration {
+                node,
+                end: error.end_byte(),
+                error_follows: true,
+            });
         }
-        "binary_expression" => {
-            let Some(gp) = parent.parent().filter(|p| p.kind() == "declaration") else {
-                return false;
-            };
-            let mut end = gp.end_byte();
-            if let Some(next) = gp.next_sibling()
-                && next.is_error()
-                && &src[next.byte_range()] == ")"
-                && src[gp.end_byte()..next.start_byte()]
-                    .bytes()
-                    .all(|b| b.is_ascii_whitespace())
-            {
-                end = next.end_byte();
-            }
-            (gp, end, false)
-        }
-        "block" if &src[n.byte_range()] == ")" => {
-            let Some(prev) = n.prev_sibling() else {
-                return false;
-            };
-            if prev.kind() != "declaration"
-                || !src[prev.end_byte()..n.start_byte()]
-                    .bytes()
-                    .all(|b| b.is_ascii_whitespace())
-            {
-                return false;
-            }
-            (prev, n.end_byte(), true)
-        }
-        _ => return false,
+        _ => return None,
     };
-    let Some(value_start) = decl
-        .children(&mut decl.walk())
-        .find(|c| c.kind() == ":")
-        .map(|c| c.end_byte())
-    else {
+    Some(BrokenDeclaration {
+        node,
+        end: end_with_parenthesis(src, node),
+        error_follows: false,
+    })
+}
+
+/// The end of the string or comment that starts at `pos`. Both may lack their end.
+fn quoted_end(bytes: &[u8], pos: usize) -> Option<usize> {
+    match bytes[pos] {
+        quote @ (b'"' | b'\'') => {
+            let mut at = pos + 1;
+            while at < bytes.len() && bytes[at] != quote {
+                at += if bytes[at] == b'\\' { 2 } else { 1 };
+            }
+            Some((at + 1).min(bytes.len()))
+        }
+        b'/' if bytes.get(pos + 1) == Some(&b'*') => {
+            let body = pos + 2;
+            let end = bytes[body..].windows(2).position(|pair| pair == b"*/");
+            Some(end.map_or(bytes.len(), |end| body + end + 2))
+        }
+        _ => None,
+    }
+}
+
+/// A valid unquoted `url(…)` and the `format(…)` after it, as byte positions of parentheses.
+struct UnquotedUrl {
+    open: usize,
+    close: usize,
+    format: Option<(usize, usize)>,
+}
+
+fn unquoted_url_at(text: &str, pos: usize) -> Option<UnquotedUrl> {
+    let bytes = text.as_bytes();
+    let whole_word = |previous: u8| {
+        !(previous.is_ascii_alphanumeric()
+            || matches!(previous, b'-' | b'_')
+            || !previous.is_ascii())
+    };
+    if !text.get(pos..pos + 4)?.eq_ignore_ascii_case("url(")
+        || !pos.checked_sub(1).is_none_or(|at| whole_word(bytes[at]))
+    {
+        return None;
+    }
+    let skip_whitespace = |mut at: usize| {
+        while bytes.get(at).is_some_and(u8::is_ascii_whitespace) {
+            at += 1;
+        }
+        at
+    };
+    let start = skip_whitespace(pos + 4);
+    let length = text[start..]
+        .find(|c: char| {
+            c.is_control()
+                || c.is_whitespace()
+                || matches!(c, '"' | '\'' | '(' | ')' | '\\' | '{' | '}' | ';')
+        })
+        .filter(|length| *length > 0)?;
+    let close = skip_whitespace(start + length);
+    (bytes.get(close) == Some(&b')')).then(|| UnquotedUrl {
+        open: pos + 3,
+        close,
+        format: parse_format_after(text, close + 1),
+    })
+}
+
+impl UnquotedUrl {
+    /// Whether the parser marks exactly a part of this valid token as an error.
+    fn explains(&self, error: Ast<'_>, error_follows: bool) -> bool {
+        let (start, end) = (error.start_byte(), error.end_byte());
+        if error_follows {
+            let closing = self.format.map_or(self.close, |(_, close)| close);
+            return start == closing && end == closing + 1;
+        }
+        (start == self.open && end <= self.close)
+            || (start == self.close && end == self.close + 1)
+            || self.format.is_some_and(|(open, close)| {
+                (start == self.close && end == open + 1) || (start == close && end == close + 1)
+            })
+    }
+
+    fn end(&self) -> usize {
+        self.format.map_or(self.close, |(_, close)| close) + 1
+    }
+}
+
+fn unquoted_url_error(src: &str, n: Ast<'_>, parent: Ast<'_>) -> bool {
+    let Some(declaration) = broken_declaration(src, n, parent) else {
         return false;
     };
-    let slice = &src[..full_end];
-    let bytes = slice.as_bytes();
-    let mut pos = value_start;
-    while pos < full_end {
-        match bytes[pos] {
-            b'"' | b'\'' => {
-                let quote = bytes[pos];
-                pos += 1;
-                let mut escaped = false;
-                while pos < full_end {
-                    let b = bytes[pos];
-                    if escaped {
-                        escaped = false;
-                    } else if b == b'\\' {
-                        escaped = true;
-                    } else if b == quote {
-                        pos += 1;
-                        break;
-                    }
-                    pos += 1;
-                }
-                continue;
+    let node = declaration.node;
+    let colon = node.children(&mut node.walk()).find(|c| c.kind() == ":");
+    let Some(mut pos) = colon.map(|colon| colon.end_byte()) else {
+        return false;
+    };
+    let text = &src[..declaration.end];
+    while pos < text.len() {
+        if let Some(end) = quoted_end(text.as_bytes(), pos) {
+            pos = end;
+        } else if let Some(url) = unquoted_url_at(text, pos) {
+            if url.explains(n, declaration.error_follows) {
+                return true;
             }
-            b'/' if bytes.get(pos + 1) == Some(&b'*') => {
-                pos += 2;
-                while pos + 1 < full_end && !(bytes[pos] == b'*' && bytes[pos + 1] == b'/') {
-                    pos += 1;
-                }
-                pos = (pos + 2).min(full_end);
-                continue;
-            }
-            _ => {}
+            pos = url.end();
+        } else {
+            pos += 1;
         }
-        let boundary = pos == value_start
-            || !(bytes[pos - 1].is_ascii_alphanumeric()
-                || matches!(bytes[pos - 1], b'-' | b'_')
-                || !bytes[pos - 1].is_ascii());
-        if boundary
-            && slice
-                .get(pos..pos + 4)
-                .is_some_and(|head| head.eq_ignore_ascii_case("url("))
-        {
-            let url_open = pos + 3;
-            let mut cursor = pos + 4;
-            while cursor < full_end && bytes[cursor].is_ascii_whitespace() {
-                cursor += 1;
-            }
-            if cursor < full_end && !matches!(bytes[cursor], b'"' | b'\'') {
-                let body_start = cursor;
-                while let Some(c) = slice[cursor..].chars().next() {
-                    if c.is_control()
-                        || c.is_whitespace()
-                        || matches!(c, '"' | '\'' | '(' | ')' | '\\' | '{' | '}' | ';')
-                    {
-                        break;
-                    }
-                    cursor += c.len_utf8();
-                }
-                let body_end = cursor;
-                while cursor < full_end && bytes[cursor].is_ascii_whitespace() {
-                    cursor += 1;
-                }
-                if body_end > body_start && bytes.get(cursor) == Some(&b')') {
-                    let url_close = cursor;
-                    let fmt = parse_format_after(slice, url_close + 1);
-                    let start = n.start_byte();
-                    let end = n.end_byte();
-                    if in_block {
-                        let closing = fmt.map_or(url_close, |(_, fmt_close)| fmt_close);
-                        if start == closing && end == closing + 1 {
-                            return true;
-                        }
-                    } else if (start == url_open && end <= url_close)
-                        || (start == url_close && end == url_close + 1)
-                        || fmt.is_some_and(|(fmt_open, fmt_close)| {
-                            (start == url_close && end == fmt_open + 1)
-                                || (start == fmt_close && end == fmt_close + 1)
-                        })
-                    {
-                        return true;
-                    }
-                    pos = fmt.map_or(url_close + 1, |(_, fmt_close)| fmt_close + 1);
-                    continue;
-                }
-            }
-        }
-        pos += 1;
     }
     false
 }

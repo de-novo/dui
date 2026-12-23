@@ -107,12 +107,8 @@ pub fn resolve_embedded_var_parts(
     let mut pos = 0usize;
     let mut quote = None;
     let mut escaped = false;
-    while pos < raw.len() {
-        let Some(c) = raw[pos..].chars().next() else {
-            break;
-        };
+    while let Some(c) = raw[pos..].chars().next() {
         if let Some(mark) = quote {
-            out.push(c);
             if escaped {
                 escaped = false;
             } else if c == '\\' {
@@ -120,77 +116,19 @@ pub fn resolve_embedded_var_parts(
             } else if c == mark {
                 quote = None;
             }
-            pos += c.len_utf8();
-            continue;
-        }
-        if raw[pos..].starts_with("var(") {
-            let inner_start = pos + 4;
-            let mut cursor = inner_start;
-            let mut nesting = 1usize;
-            let mut inner_quote = None;
-            let mut inner_escaped = false;
-            let mut end = None;
-            while cursor < raw.len() {
-                let Some(inner) = raw[cursor..].chars().next() else {
-                    break;
-                };
-                if inner_escaped {
-                    inner_escaped = false;
-                } else if inner == '\\' {
-                    inner_escaped = true;
-                } else if let Some(mark) = inner_quote {
-                    if inner == mark {
-                        inner_quote = None;
-                    }
-                } else {
-                    match inner {
-                        '"' | '\'' => inner_quote = Some(inner),
-                        '(' => nesting += 1,
-                        ')' => {
-                            nesting = nesting.saturating_sub(1);
-                            if nesting == 0 {
-                                end = Some(cursor);
-                                break;
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-                cursor += inner.len_utf8();
-            }
-            let Some(end) = end else {
+        } else if let Some(inner) = raw[pos..].strip_prefix("var(") {
+            let Some(end) = closing_parenthesis(inner) else {
                 return EmbeddedVarResolution::Unknown;
             };
-            let Some((name, fallback)) = split_var_inner(&raw[inner_start..end]) else {
-                return EmbeddedVarResolution::Unknown;
-            };
-            let state = match vars.get(name) {
-                Some(Some(value)) if !value.eq_ignore_ascii_case("initial") => {
-                    resolve_embedded_var_parts(value, vars, depth + 1)
-                }
-                Some(Some(_)) | None => EmbeddedVarResolution::Missing,
-                Some(None) => EmbeddedVarResolution::Unknown,
-            };
-            let resolved = match state {
-                EmbeddedVarResolution::Value(value) => EmbeddedVarResolution::Value(value),
-                EmbeddedVarResolution::Unknown => EmbeddedVarResolution::Unknown,
-                EmbeddedVarResolution::Missing => {
-                    if let Some(fallback) = fallback {
-                        resolve_embedded_var_parts(fallback, vars, depth + 1)
-                    } else {
-                        EmbeddedVarResolution::Missing
-                    }
-                }
-            };
-            match resolved {
+            match embedded_var(&inner[..end], vars, depth) {
                 EmbeddedVarResolution::Value(replacement) => out.push_str(&replacement),
-                EmbeddedVarResolution::Missing => return EmbeddedVarResolution::Missing,
-                EmbeddedVarResolution::Unknown => return EmbeddedVarResolution::Unknown,
+                missing @ (EmbeddedVarResolution::Missing | EmbeddedVarResolution::Unknown) => {
+                    return missing;
+                }
             }
-            pos = end + 1;
+            pos += "var(".len() + end + 1;
             continue;
-        }
-        if c == '"' || c == '\'' {
+        } else if matches!(c, '"' | '\'') {
             quote = Some(c);
         }
         out.push(c);
@@ -200,6 +138,61 @@ pub fn resolve_embedded_var_parts(
         EmbeddedVarResolution::Unknown
     } else {
         EmbeddedVarResolution::Value(out)
+    }
+}
+
+/// The index of the `)` that closes a parenthesis opened before `text`.
+fn closing_parenthesis(text: &str) -> Option<usize> {
+    let mut nesting = 1usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for (index, c) in text.char_indices() {
+        if escaped {
+            escaped = false;
+        } else if c == '\\' {
+            escaped = true;
+        } else if let Some(mark) = quote {
+            if c == mark {
+                quote = None;
+            }
+        } else {
+            match c {
+                '"' | '\'' => quote = Some(c),
+                '(' => nesting += 1,
+                ')' => {
+                    nesting -= 1;
+                    if nesting == 0 {
+                        return Some(index);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+/// The value of one `var()` with the arguments `inner`, or of its fallback.
+fn embedded_var(
+    inner: &str,
+    vars: &BTreeMap<&str, Option<&str>>,
+    depth: usize,
+) -> EmbeddedVarResolution {
+    let Some((name, fallback)) = split_var_inner(inner) else {
+        return EmbeddedVarResolution::Unknown;
+    };
+    let value = match vars.get(name) {
+        Some(Some(value)) if !value.eq_ignore_ascii_case("initial") => {
+            resolve_embedded_var_parts(value, vars, depth + 1)
+        }
+        Some(Some(_)) | None => EmbeddedVarResolution::Missing,
+        Some(None) => EmbeddedVarResolution::Unknown,
+    };
+    match (value, fallback) {
+        (EmbeddedVarResolution::Missing, Some(fallback)) => {
+            resolve_embedded_var_parts(fallback, vars, depth + 1)
+        }
+        (value, _) => value,
     }
 }
 

@@ -181,107 +181,103 @@ pub fn parse_dotted_layer_at<'a>(
     index: usize,
 ) -> Option<DottedLayer<'a>> {
     let first = *kids.get(index)?;
-    if first.kind() != "at_rule" {
-        return None;
-    }
-    let head = src.get(first.start_byte()..first.end_byte())?;
-    let after_kw = head.get(..6)?;
-    if !after_kw.eq_ignore_ascii_case("@layer") {
-        return None;
-    }
-    if !src
-        .as_bytes()
-        .get(first.start_byte() + 6)
-        .is_some_and(|b| b.is_ascii_whitespace() || *b == b'/')
-    {
-        return None;
-    }
-    if children(first).iter().any(|c| c.kind() == "block") {
-        return None;
-    }
-    let mut cursor = first.walk();
-    let has_missing_semi = first
-        .children(&mut cursor)
-        .any(|c| c.is_missing() && c.kind() == ";");
-    if !has_missing_semi {
+    if !is_cut_layer_rule(src, first) {
         return None;
     }
     let mut pos = skip_ws_and_comments(src, first.start_byte() + 6);
     let mut names = Vec::new();
-    let mut saw_dot = false;
     loop {
         let (name, next) = parse_layer_name_at(src, pos)?;
-        if name.contains('.') {
-            saw_dot = true;
-        }
         names.push(name);
         pos = skip_ws_and_comments(src, next);
+        let dotted = names.iter().any(|name| name.contains('.'));
         match src.as_bytes().get(pos) {
-            Some(b',') => {
-                pos = skip_ws_and_comments(src, pos + 1);
-            }
-            Some(b';') if saw_dot => {
-                let end = pos + 1;
-                let mut end_idx = index;
-                while let Some(next_node) = kids.get(end_idx + 1) {
-                    if next_node.start_byte() < end {
-                        end_idx += 1;
-                    } else {
-                        break;
-                    }
-                }
-                if kids[end_idx].end_byte() == end {
-                    return Some(DottedLayer::Statement {
-                        names,
-                        next_index: end_idx + 1,
-                        range: (first.start_byte(), end),
-                        trailing_rule: None,
-                    });
-                }
-                if kids[end_idx].kind() == "rule_set"
-                    && let Some(block) = children(kids[end_idx])
-                        .into_iter()
-                        .find(|c| c.kind() == "block")
-                    && block.start_byte() > end
-                {
-                    return Some(DottedLayer::Statement {
-                        names,
-                        next_index: end_idx + 1,
-                        range: (first.start_byte(), end),
-                        trailing_rule: Some((kids[end_idx], end)),
-                    });
-                }
-                return None;
-            }
-            Some(b'{') if saw_dot && names.len() == 1 => {
-                let brace = pos;
-                let mut j = index + 1;
-                while let Some(candidate) = kids.get(j) {
-                    if candidate.start_byte() > brace {
-                        return None;
-                    }
-                    if candidate.kind() == "rule_set"
-                        && let Some(block) = children(*candidate)
-                            .into_iter()
-                            .find(|c| c.kind() == "block" && c.start_byte() == brace)
-                    {
-                        return Some(DottedLayer::Block {
-                            name: names.into_iter().next()?,
-                            block,
-                            next_index: j + 1,
-                            header_range: (first.start_byte(), brace),
-                        });
-                    }
-                    if candidate.end_byte() > brace {
-                        return None;
-                    }
-                    j += 1;
-                }
-                return None;
+            Some(b',') => pos = skip_ws_and_comments(src, pos + 1),
+            Some(b';') if dotted => return dotted_statement(kids, index, names, pos + 1),
+            Some(b'{') if dotted && names.len() == 1 => {
+                return dotted_block(kids, index, names.pop()?, pos);
             }
             _ => return None,
         }
     }
+}
+
+/// Whether the parser ended this `@layer` rule early with a missing `;`.
+fn is_cut_layer_rule(src: &str, rule: Ast<'_>) -> bool {
+    let start = rule.start_byte();
+    rule.kind() == "at_rule"
+        && src
+            .get(start..rule.end_byte())
+            .and_then(|head| head.get(..6))
+            .is_some_and(|keyword| keyword.eq_ignore_ascii_case("@layer"))
+        && src
+            .as_bytes()
+            .get(start + 6)
+            .is_some_and(|b| b.is_ascii_whitespace() || *b == b'/')
+        && children(rule).iter().all(|c| c.kind() != "block")
+        && rule
+            .children(&mut rule.walk())
+            .any(|c| c.is_missing() && c.kind() == ";")
+}
+
+/// The statement that starts at `kids[index]` and ends at `end`, just past its `;`. The parser
+/// may have joined the rest of the statement to the rule after it.
+fn dotted_statement<'a>(
+    kids: &[Ast<'a>],
+    index: usize,
+    names: Vec<String>,
+    end: usize,
+) -> Option<DottedLayer<'a>> {
+    let following = kids[index + 1..]
+        .iter()
+        .take_while(|next| next.start_byte() < end)
+        .count();
+    let last = kids[index + following];
+    let trailing_rule = if last.end_byte() == end {
+        None
+    } else {
+        let block = children(last).into_iter().find(|c| c.kind() == "block")?;
+        if last.kind() != "rule_set" || block.start_byte() <= end {
+            return None;
+        }
+        Some((last, end))
+    };
+    Some(DottedLayer::Statement {
+        names,
+        next_index: index + following + 1,
+        range: (kids[index].start_byte(), end),
+        trailing_rule,
+    })
+}
+
+/// The layer block that starts at `kids[index]` with its `{` at `brace`.
+fn dotted_block<'a>(
+    kids: &[Ast<'a>],
+    index: usize,
+    name: String,
+    brace: usize,
+) -> Option<DottedLayer<'a>> {
+    for (at, candidate) in kids.iter().enumerate().skip(index + 1) {
+        if candidate.start_byte() > brace {
+            return None;
+        }
+        if candidate.kind() == "rule_set"
+            && let Some(block) = children(*candidate)
+                .into_iter()
+                .find(|c| c.kind() == "block" && c.start_byte() == brace)
+        {
+            return Some(DottedLayer::Block {
+                name,
+                block,
+                next_index: at + 1,
+                header_range: (kids[index].start_byte(), brace),
+            });
+        }
+        if candidate.end_byte() > brace {
+            return None;
+        }
+    }
+    None
 }
 
 pub(super) fn collect_dotted_layer_ranges(src: &str, root: Ast<'_>) -> Vec<(usize, usize)> {
