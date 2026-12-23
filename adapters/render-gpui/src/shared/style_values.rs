@@ -41,7 +41,10 @@ pub(super) const HAIR: f64 = 1.0 / 1024.0;
 /// box between pixels lies a hair further along, and both choose the same.
 pub(super) fn frame(node: &BoxNode) -> Bounds<Pixels> {
     let chrome = match node.pixel_snapping {
-        PixelSnapping::Auto | PixelSnapping::Round => true,
+        PixelSnapping::Auto
+        | PixelSnapping::Round
+        | PixelSnapping::TextPoint
+        | PixelSnapping::TextPixel => true,
         PixelSnapping::HalfDown | PixelSnapping::None => false,
     };
     // The noise of sums and of `f32` lengths must not take a whole unit away.

@@ -167,11 +167,13 @@ function directions(elements, direction) {
 const PLACED = /^R\.attr\.layout_(gravity|align|to(Left|Right|Start|End)Of|above|below)/;
 
 /// A text view rounds the advance of each glyph to a pixel of the screen, and its width up to one.
-/// The spacing of its letters stands only between them.
+/// The spacing of its letters stands only between them. What centers a text drops the half pixel
+/// that is left over.
 const TEXT_VIEW = [
   ["glyphAdvanceRounding", "device-pixel"],
   ["textWidthRounding", "device-pixel"],
   ["letterSpacingEdges", "trim"],
+  ["pixelSnapping", "text-pixel"],
 ].map(([property, value]) => ({ property, value: { kind: "keyword", value } }));
 
 // `options.theme` is the name of the app's theme, such as `Theme.Material3.DayNight`.

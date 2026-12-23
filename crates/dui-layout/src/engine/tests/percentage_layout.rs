@@ -337,17 +337,12 @@ fn flow_height_does_not_use_a_flex_items_provisional_main_size() {
         ]);
         let tree = layout_test_tree(outer);
         let node = box_by_id(&tree, "item");
-        if direction == "row" {
-            assert!(
-                node.unresolved.is_empty() && (node.height - 39.0).abs() < 0.01,
-                "{node:?}"
-            );
-        } else {
-            assert!(
-                node.unresolved.iter().any(|e| e.starts_with("height:")),
-                "{node:?}"
-            );
-        }
+        // The item of a column has shrunk to the 20 px of the column.
+        let wanted = if direction == "row" { 39.0 } else { 19.0 };
+        assert!(
+            node.unresolved.is_empty() && (node.height - wanted).abs() < 0.01,
+            "{node:?}"
+        );
     }
 }
 
@@ -536,5 +531,133 @@ fn an_expression_reads_the_width_between_two_edges() {
         near(width(sum(60.0, 6.0), percent(50.0), display), 37.0);
         near(width(percent(60.0), sum(50.0, -2.0), display), 38.0);
         near(width(sum(60.0, 6.0), sum(50.0, -2.0), display), 35.0);
+    }
+}
+
+#[test]
+fn a_percentage_waits_for_the_boxes_around_it() {
+    use sm::StyleProperty as P;
+    // calc(share% + more px)
+    let sum = |share, more| {
+        math_expression(math_sum(vec![
+            math_dimension(share, sm::LengthUnit::Percent),
+            math_dimension(more, sm::LengthUnit::Px),
+        ]))
+    };
+    let half = || sum(50.0, 0.0);
+    let boxes = |display: &str, outer: Vec<sm::StyleDeclaration>, levels: usize| {
+        let mut inner = element("inner", "div", vec![]);
+        inner.style = vec![
+            declaration(P::Width, half()),
+            declaration(P::Height, half()),
+        ];
+        for level in 0..levels {
+            let mut around = element(
+                &format!("around-{level}"),
+                "div",
+                vec![sm::Node::Element(inner)],
+            );
+            around.style = outer.clone();
+            inner = around;
+        }
+        let mut root = element("root", "div", vec![sm::Node::Element(inner)]);
+        root.style = vec![
+            declaration(P::Display, keyword(display)),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Width, px(340.0)),
+            declaration(P::Height, px(200.0)),
+        ];
+        let inner = box_by_id(&layout_test_tree(root), "inner").clone();
+        (inner.width, inner.height)
+    };
+    let near = |found: f64, wanted: f64| assert!((found - wanted).abs() < 1e-3, "{found} {wanted}");
+    for display in ["block", "flex"] {
+        for (property, wanted) in [
+            (P::Width, 60.0),
+            (P::MarginEnd, 110.0),
+            (P::MarginStart, 110.0),
+            (P::PaddingStart, 110.0),
+            (P::PaddingEnd, 110.0),
+        ] {
+            // Of the 340 px, the property takes 120: the width itself, or what is beside it.
+            near(
+                boxes(display, vec![declaration(property, sum(40.0, -16.0))], 1).0,
+                wanted,
+            );
+        }
+    }
+    let height = vec![declaration(P::Height, sum(100.0, -44.0))];
+    near(boxes("block", height.clone(), 1).1, 78.0);
+    // An item of a column with a height has a definite one too, also when it had to shrink.
+    near(boxes("flex", height, 1).1, 78.0);
+    let tall = vec![
+        declaration(P::Height, px(300.0)),
+        declaration(P::MinHeight, px(0.0)),
+    ];
+    near(boxes("flex", tall, 1).1, 100.0);
+    let shrunk = vec![declaration(P::Height, px(300.0))];
+    near(boxes("flex", shrunk, 1).1, 100.0);
+    let padded = vec![
+        declaration(P::BoxSizing, keyword("border-box")),
+        declaration(P::Height, px(200.0)),
+        declaration(P::PaddingTop, sum(20.0, 2.0)),
+    ];
+    near(boxes("block", padded, 1).1, 65.0);
+    // Boxes in each other settle from the outside in: 340, 326, 312, ...
+    let margin = vec![declaration(P::MarginEnd, sum(0.0001, 13.99966))];
+    assert!((boxes("block", margin, 12).0 - (340.0 - 12.0 * 14.0) / 2.0).abs() < 0.01);
+}
+
+/// Two items of 280 px share 200 px, or two of 40 px grow to it, and each holds a share of itself.
+#[test]
+fn a_share_of_a_flex_item_does_not_change_the_item() {
+    use sm::StyleProperty as P;
+    let share = |percent, more| {
+        math_expression(math_sum(vec![
+            math_dimension(percent, sm::LengthUnit::Percent),
+            math_dimension(more, sm::LengthUnit::Px),
+        ]))
+    };
+    for (direction, along) in [("row", P::Width), ("column", P::Height)] {
+        for (own, more) in [(280.0, 10.0), (280.0, -10.0), (40.0, 10.0)] {
+            let item = |name: &str| {
+                let mut inner = element(&format!("inner-{name}"), "div", vec![]);
+                inner.style = vec![declaration(along, share(100.0, more))];
+                let mut item = element(name, "div", vec![sm::Node::Element(inner)]);
+                item.style = vec![
+                    declaration(along, px(own)),
+                    declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+                ];
+                sm::Node::Element(item)
+            };
+            let mut root = element("root", "div", vec![item("one"), item("two")]);
+            root.style = vec![
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword(direction)),
+                declaration(P::Width, px(200.0)),
+                declaration(P::Height, px(200.0)),
+            ];
+            let tree = layout_test_tree(root);
+            let size = |id: &str| {
+                let found = box_by_id(&tree, id);
+                if direction == "row" {
+                    found.width
+                } else {
+                    found.height
+                }
+            };
+            for name in ["one", "two"] {
+                let inner = size(&format!("inner-{name}"));
+                assert!(
+                    (size(name) - 100.0).abs() < 0.01,
+                    "{direction} {own} {}",
+                    size(name)
+                );
+                assert!(
+                    (inner - 100.0 - more).abs() < 0.01,
+                    "{direction} {own} {inner}"
+                );
+            }
+        }
     }
 }
