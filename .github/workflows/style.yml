@@ -52,11 +52,13 @@ jobs:
       - run: npm run check:deps
       - run: npm ci
       - run: npm run check:style
-      - run: node --test scripts/viewer-coverage.test.mts scripts/install-viewer.test.mts scripts/pr-verification-policy.test.mts scripts/generate-homebrew-formula.test.mts
+      - name: Test the scripts
+        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime
         run: node --test adapters/browserless-execute/*.test.mjs
       - run: python3 -B scripts/platforms/test_catalog.py
-      - run: node --test scripts/platforms/convert.test.mjs scripts/platforms/convert-motion.test.mjs scripts/platforms/convert-bodies.test.mjs scripts/platforms/convert-layers.test.mjs scripts/platforms/convert-transitions.test.mjs scripts/platforms/convert-widgets.test.mjs scripts/platforms/convert-zooms.test.mjs scripts/platforms/convert-symbols.test.mjs scripts/platforms/convert-appkit.test.mjs scripts/platforms/controls.test.mjs scripts/platforms/drawing.test.mjs scripts/platforms/path-data.test.mjs scripts/platforms/path-geometry.test.mjs scripts/platforms/layer-filters.test.mjs scripts/platforms/inverse-clip.test.mjs scripts/platforms/draw-vertices.test.mjs adapters/render-gpui/scripts/picture-texts.test.mjs scripts/support-matrix.test.mts
+      - name: Test the converters of the platforms
+        run: node --test scripts/platforms/*.test.mjs adapters/native-map/*.test.mjs adapters/render-gpui/scripts/*.test.mjs
       - run: node scripts/support-matrix.mts --check
       - name: Validate the versioned source model
         run: npm run check:source-model

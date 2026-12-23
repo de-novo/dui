@@ -3,6 +3,7 @@
   "look": "android-material",
   "system": "Material Components for Android 1.14.0",
   "extends": "material3",
+  "base": {"glyphAdvanceRounding": "device-pixel", "textWidthRounding": "device-pixel", "letterSpacingEdges": "trim"},
   "sources": {
     "measured": "rules/controls/measured/android-material.v1.json (scripts/platforms/android-host --material: the library's own views, drawn by layoutlib)",
     "drawn": "scripts/platforms/android-material-look/controls.mjs: plain geometry at the places the host shows"
@@ -17,6 +18,9 @@
     "switchCheckedPressed": {"light": "#64597331", "dark": "#cbc1db31", "source": "measured"},
     "switchCheckedFocused": {"light": "#60597328", "dark": "#ccbfdf28", "source": "measured"},
     "tooltip": {"light": "#0d0e12", "dark": "#0d0e12", "source": "measured"},
+    "rowHovered": {"light": "#00000006", "dark": "#ffffff0a", "source": "measured"},
+    "rowPressed": {"light": "#0000001a", "dark": "#ffffff2b", "source": "measured"},
+    "rowFocused": {"light": "#00000013", "dark": "#ffffff1f", "source": "measured"},
     "sliderDisabledHandle": {"light": "#1d1a2061", "dark": "#e5dfea61", "source": "measured"}
   },
   "text": {
@@ -112,12 +116,6 @@
     }
   },
   "glyphs": {
-    "progressWave": {
-      "viewBox": "0 0 2400 10",
-      "d": "M2 6.08Q11 10.4 20 5t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0",
-      "stroke": 4,
-      "source": "drawn"
-    },
     "loadingStart": {
       "viewBox": "0 0 48 48",
       "d": "M42.696 24C42.696 24.403 42.681 24.802 42.658 25.201C42.593 26.193 42.449 27.177 42.232 28.138C41.978 29.248 41.628 30.331 41.18 31.376C40.788 32.288 40.325 33.169 39.789 34.013C39.576 34.344 39.356 34.67 39.124 34.99C38.888 35.313 38.641 35.632 38.387 35.94C37.752 36.703 37.061 37.414 36.316 38.064C35.461 38.812 34.541 39.481 33.565 40.063C32.71 40.572 31.817 41.013 30.889 41.381C30.525 41.526 30.152 41.659 29.776 41.78C29.396 41.906 29.008 42.016 28.621 42.115C27.659 42.362 26.683 42.529 25.699 42.616C24.566 42.723 23.426 42.723 22.294 42.616C21.306 42.525 20.325 42.358 19.356 42.111C18.976 42.012 18.6 41.902 18.224 41.78C17.84 41.655 17.464 41.518 17.092 41.37C16.168 41.005 15.279 40.564 14.432 40.059C13.455 39.477 12.532 38.809 11.677 38.06C10.932 37.406 10.236 36.692 9.598 35.921C9.347 35.62 9.108 35.309 8.876 34.99C8.64 34.663 8.412 34.332 8.2 33.994C7.668 33.154 7.208 32.276 6.82 31.368C6.372 30.323 6.018 29.24 5.768 28.131C5.547 27.165 5.407 26.177 5.342 25.182C5.319 24.79 5.304 24.395 5.304 24C5.304 23.597 5.319 23.198 5.342 22.799C5.407 21.807 5.551 20.823 5.768 19.862C6.022 18.752 6.372 17.669 6.82 16.624C7.212 15.712 7.675 14.831 8.211 13.987C8.424 13.656 8.644 13.33 8.876 13.01C9.112 12.687 9.359 12.368 9.613 12.06C10.248 11.297 10.939 10.586 11.684 9.936C12.539 9.188 13.459 8.519 14.435 7.937C15.29 7.428 16.183 6.987 17.111 6.619C17.475 6.474 17.848 6.341 18.224 6.22C18.604 6.094 18.992 5.984 19.379 5.885C20.341 5.638 21.317 5.471 22.301 5.384C23.434 5.277 24.574 5.277 25.706 5.384C26.694 5.475 27.675 5.642 28.644 5.889C29.024 5.988 29.4 6.098 29.776 6.22C30.16 6.345 30.536 6.482 30.908 6.63C31.832 6.995 32.721 7.436 33.568 7.941C34.545 8.523 35.468 9.191 36.323 9.94C37.068 10.594 37.764 11.308 38.402 12.079C38.653 12.38 38.892 12.691 39.124 13.01C39.36 13.337 39.588 13.668 39.8 14.006C40.332 14.846 40.792 15.724 41.18 16.632C41.628 17.677 41.982 18.76 42.232 19.869C42.453 20.835 42.593 21.823 42.658 22.818C42.681 23.21 42.696 23.605 42.696 24Z",
@@ -131,6 +129,17 @@
     "loadingFirst": {
       "viewBox": "0 0 48 48",
       "d": "M12.681 17.149C13.493 16.948 14.044 16.189 13.978 15.357C13.958 15.077 13.935 14.796 13.915 14.516C13.859 13.81 13.806 13.1 13.75 12.394C13.655 11.127 14.925 10.199 16.103 10.678C16.763 10.945 17.423 11.216 18.086 11.483C18.347 11.592 18.608 11.698 18.872 11.803C19.647 12.12 20.535 11.83 20.974 11.117C21.119 10.876 21.268 10.638 21.416 10.401C21.786 9.794 22.159 9.19 22.532 8.586C23.198 7.503 24.772 7.5 25.442 8.579C25.818 9.186 26.195 9.794 26.571 10.397C26.719 10.638 26.871 10.879 27.02 11.12C27.462 11.83 28.349 12.117 29.125 11.797C29.382 11.691 29.643 11.585 29.904 11.477C30.56 11.206 31.217 10.935 31.874 10.668C33.049 10.183 34.322 11.104 34.23 12.371C34.177 13.084 34.128 13.796 34.075 14.506C34.055 14.79 34.035 15.07 34.016 15.354C33.953 16.189 34.504 16.945 35.319 17.139C35.59 17.205 35.864 17.271 36.137 17.337C36.827 17.506 37.517 17.674 38.207 17.839C39.441 18.139 39.929 19.634 39.111 20.608C38.652 21.152 38.19 21.697 37.731 22.241C37.55 22.459 37.365 22.673 37.183 22.891C36.646 23.531 36.646 24.465 37.187 25.102C37.372 25.317 37.553 25.531 37.735 25.746C38.193 26.284 38.652 26.825 39.114 27.366C39.936 28.336 39.454 29.831 38.22 30.138C37.527 30.306 36.834 30.478 36.141 30.65C35.867 30.716 35.593 30.785 35.319 30.851C34.507 31.052 33.956 31.811 34.022 32.643C34.042 32.923 34.065 33.204 34.085 33.484C34.141 34.19 34.194 34.9 34.25 35.606C34.346 36.877 33.075 37.801 31.897 37.322C30.973 36.946 30.052 36.57 29.128 36.197C28.353 35.88 27.465 36.17 27.026 36.883C26.508 37.728 25.987 38.57 25.469 39.414C25.181 39.883 24.723 40.147 24.244 40.213C23.611 40.299 22.941 40.035 22.558 39.421C22.033 38.573 21.505 37.728 20.981 36.88C20.538 36.17 19.651 35.883 18.875 36.203C18.618 36.309 18.357 36.415 18.096 36.524C17.44 36.794 16.783 37.065 16.126 37.332C14.951 37.817 13.678 36.896 13.77 35.629C13.823 34.916 13.872 34.204 13.925 33.494C13.945 33.21 13.965 32.93 13.985 32.646C14.047 31.811 13.496 31.055 12.681 30.861C12.41 30.795 12.137 30.729 11.863 30.663C11.173 30.494 10.483 30.326 9.794 30.161C8.559 29.861 8.071 28.366 8.889 27.392C9.348 26.848 9.81 26.303 10.269 25.759C10.45 25.541 10.635 25.327 10.817 25.109C11.354 24.469 11.354 23.535 10.813 22.898C10.628 22.683 10.447 22.469 10.265 22.254C9.807 21.716 9.348 21.175 8.886 20.634C8.064 19.664 8.546 18.169 9.78 17.862C10.473 17.694 11.166 17.522 11.859 17.351C12.133 17.285 12.407 17.215 12.681 17.149Z",
+      "source": "drawn"
+    },
+    "materialWave": {
+      "viewBox": "0 0 1600 10",
+      "d": "M2 7.906C9.767 7.142 11.113 2 20 2c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6c9.6 0 10.4 -6 20 -6c9.6 0 10.4 6 20 6",
+      "stroke": 4,
+      "source": "drawn"
+    },
+    "barCut": {
+      "viewBox": "0 0 96 22",
+      "d": "M0 0H10.31A4 4 0 0 1 14.262 3.385A22 22 0 0 0 36 22H60A22 22 0 0 0 81.738 3.385A4 4 0 0 1 85.69 0H96V22H0Z",
       "source": "drawn"
     },
     "materialBack": {
@@ -395,7 +404,7 @@
             }
           },
           {
-            "if": ["variant:text|button-bar"],
+            "if": ["variant:text|button-bar|toolbar|toolbar-vibrant"],
             "style": {
               "background": "#00000000",
               "color": "$primary",
@@ -403,14 +412,17 @@
             }
           },
           {
-            "if": ["variant:text|button-bar", "slot:icon"],
+            "if": [
+              "variant:text|button-bar|toolbar|toolbar-vibrant",
+              "slot:icon"
+            ],
             "style": {"paddingEnd": 16}
           },
           {
             "if": [
               "hovered",
               "!pressed",
-              "!variant:elevated|outlined|text|button-bar"
+              "!variant:elevated|outlined|text|button-bar|toolbar|toolbar-vibrant"
             ],
             "style": {"elevation": 1}
           },
@@ -423,12 +435,27 @@
             "style": {"color": "$onSurface/0.38", "elevation": 0}
           },
           {
-            "if": ["disabled", "!variant:text|outlined|button-bar"],
+            "if": [
+              "disabled",
+              "!variant:text|outlined|button-bar|toolbar|toolbar-vibrant"
+            ],
             "style": {"background": "$onSurface/0.12"}
           },
           {
             "if": ["disabled", "variant:outlined"],
             "style": {"borderColor": "$onSurface/0.12"}
+          },
+          {
+            "if": ["variant:toolbar", "!disabled"],
+            "style": {"color": "$onSurfaceVariant"}
+          },
+          {
+            "if": ["variant:toolbar-vibrant", "!disabled"],
+            "style": {"color": "$onPrimaryContainer"}
+          },
+          {
+            "if": ["variant:toolbar|toolbar-vibrant"],
+            "style": {"paddingX": 16}
           },
           {
             "if": ["variant:button-bar"],
@@ -982,6 +1009,35 @@
         ],
         "parts": [
           {
+            "name": "highlight",
+            "only": [
+              "!variant:range|range-input",
+              "has:touched-toggle"
+            ],
+            "style": {
+              "position": "absolute",
+              "right": 16,
+              "top": 68,
+              "width": 40,
+              "height": 40,
+              "borderRadius": 9999
+            },
+            "when": [
+              {
+                "if": ["has:touched-toggle", "hovered"],
+                "style": {"background": "$rowHovered"}
+              },
+              {
+                "if": ["has:touched-toggle", "pressed"],
+                "style": {"background": "$rowPressed"}
+              },
+              {
+                "if": ["has:touched-toggle", "focused"],
+                "style": {"background": "$rowFocused"}
+              }
+            ]
+          },
+          {
             "name": "title",
             "style": {
               "position": "absolute",
@@ -1091,6 +1147,258 @@
             },
             "parts": [
               {
+                "name": "highlight",
+                "only": ["has:touched-month"],
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "left": -12,
+                  "right": -12.276999999999987,
+                  "borderRadius": 9999
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:touched-month",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$primary/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-month",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$primary/0.09"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-month",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$primary/0.1"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "month",
+                "style": {
+                  "fontSize": 14,
+                  "fontWeight": 500,
+                  "letterSpacing": 0.1,
+                  "fontExtentPadding": "font-extents",
+                  "whiteSpace": "nowrap",
+                  "color": "$onSurfaceVariant"
+                },
+                "slot": "month"
+              },
+              {
+                "name": "years",
+                "style": {"square": 24},
+                "glyph": "dropDown"
+              }
+            ],
+            "only": ["variant:years"]
+          },
+          {
+            "name": "list",
+            "style": {
+              "position": "absolute",
+              "left": 48,
+              "width": 264,
+              "top": 176,
+              "height": 336,
+              "overflow": "hidden",
+              "wrap": "wrap",
+              "alignContent": "start"
+            },
+            "parts": [
+              {
+                "name": "year",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 88,
+                  "height": 52
+                },
+                "repeat": "slot:years",
+                "parts": [
+                  {
+                    "name": "number",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "fontSize": 16,
+                      "fontWeight": 400,
+                      "letterSpacing": 0.5,
+                      "fontExtentPadding": "font-extents",
+                      "whiteSpace": "nowrap",
+                      "width": 72,
+                      "height": 36,
+                      "borderRadius": 9999,
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:today",
+                          "current:today"
+                        ],
+                        "style": {
+                          "border": 1,
+                          "borderColor": "$primary",
+                          "color": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "current:index"
+                        ],
+                        "style": {
+                          "border": 0,
+                          "background": "$primary",
+                          "color": "$onPrimary"
+                        }
+                      }
+                    ],
+                    "slot": "item"
+                  }
+                ]
+              }
+            ],
+            "only": ["variant:years"]
+          },
+          {
+            "name": "cancel",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+              "right": 80,
+              "top": 514,
+              "width": 67.5,
+              "height": 48
+            },
+            "parts": [
+              {
+                "name": "button",
+                "use": {
+                  "kind": "button",
+                  "variant": "button-bar",
+                  "texts": {"label": "Cancel"}
+                }
+              }
+            ],
+            "only": ["variant:years"]
+          },
+          {
+            "name": "confirm",
+            "only": ["variant:years", "has:index"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+              "right": 8,
+              "top": 514,
+              "width": 64,
+              "height": 48
+            },
+            "parts": [
+              {
+                "name": "button",
+                "use": {
+                  "kind": "button",
+                  "variant": "button-bar",
+                  "texts": {"label": "OK"}
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirm",
+            "only": ["variant:years", "!has:index"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+              "right": 8,
+              "top": 514,
+              "width": 64,
+              "height": 48
+            },
+            "parts": [
+              {
+                "name": "button",
+                "use": {
+                  "kind": "button",
+                  "variant": "button-bar",
+                  "texts": {"label": "OK"},
+                  "state": ["disabled"]
+                }
+              }
+            ]
+          },
+          {
+            "name": "month-row",
+            "style": {
+              "alignItems": "center",
+              "gap": 4,
+              "position": "absolute",
+              "left": 24,
+              "top": 124,
+              "height": 48,
+              "color": "$onSurfaceVariant"
+            },
+            "parts": [
+              {
+                "name": "highlight",
+                "only": ["has:touched-month"],
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "left": -12,
+                  "right": -12.276999999999987,
+                  "borderRadius": 9999
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:touched-month",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$primary/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-month",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$primary/0.09"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-month",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$primary/0.1"
+                    }
+                  }
+                ]
+              },
+              {
                 "name": "month",
                 "style": {
                   "fontSize": 14,
@@ -1110,7 +1418,70 @@
             ],
             "only": [
               "!variant:range|range-input",
-              "!variant:input|range-input"
+              "!variant:input|range-input",
+              "!variant:years"
+            ]
+          },
+          {
+            "name": "highlight",
+            "only": [
+              "!variant:range|range-input",
+              "!variant:input|range-input",
+              "!variant:years",
+              "has:touched-previous"
+            ],
+            "style": {
+              "position": "absolute",
+              "right": 60,
+              "top": 124,
+              "width": 48,
+              "height": 48,
+              "borderRadius": 9999
+            },
+            "when": [
+              {
+                "if": ["has:touched-previous", "hovered"],
+                "style": {"background": "$primary/0.08"}
+              },
+              {
+                "if": ["has:touched-previous", "pressed"],
+                "style": {"background": "$primary/0.09"}
+              },
+              {
+                "if": ["has:touched-previous", "focused"],
+                "style": {"background": "$primary/0.1"}
+              }
+            ]
+          },
+          {
+            "name": "highlight",
+            "only": [
+              "!variant:range|range-input",
+              "!variant:input|range-input",
+              "!variant:years",
+              "has:touched-next"
+            ],
+            "style": {
+              "position": "absolute",
+              "right": 12,
+              "top": 124,
+              "width": 48,
+              "height": 48,
+              "borderRadius": 9999
+            },
+            "when": [
+              {
+                "if": ["has:touched-next", "hovered"],
+                "style": {"background": "$primary/0.08"}
+              },
+              {
+                "if": ["has:touched-next", "pressed"],
+                "style": {"background": "$primary/0.09"}
+              },
+              {
+                "if": ["has:touched-next", "focused"],
+                "style": {"background": "$primary/0.1"}
+              }
             ]
           },
           {
@@ -1134,7 +1505,8 @@
             ],
             "only": [
               "!variant:range|range-input",
-              "!variant:input|range-input"
+              "!variant:input|range-input",
+              "!variant:years"
             ]
           },
           {
@@ -1158,7 +1530,8 @@
             ],
             "only": [
               "!variant:range|range-input",
-              "!variant:input|range-input"
+              "!variant:input|range-input",
+              "!variant:years"
             ]
           },
           {
@@ -1218,7 +1591,8 @@
             ],
             "only": [
               "!variant:range|range-input",
-              "!variant:input|range-input"
+              "!variant:input|range-input",
+              "!variant:years"
             ]
           },
           {
@@ -1340,7 +1714,8 @@
             ],
             "only": [
               "!variant:range|range-input",
-              "!variant:input|range-input"
+              "!variant:input|range-input",
+              "!variant:years"
             ]
           },
           {
@@ -1366,7 +1741,8 @@
             ],
             "only": [
               "!variant:range|range-input",
-              "!variant:input|range-input"
+              "!variant:input|range-input",
+              "!variant:years"
             ]
           },
           {
@@ -1374,6 +1750,7 @@
             "only": [
               "!variant:range|range-input",
               "!variant:input|range-input",
+              "!variant:years",
               "has:index"
             ],
             "style": {
@@ -1401,6 +1778,7 @@
             "only": [
               "!variant:range|range-input",
               "!variant:input|range-input",
+              "!variant:years",
               "!has:index"
             ],
             "style": {
@@ -1581,6 +1959,35 @@
                   "texts": {"label": "Save"},
                   "state": ["disabled"]
                 }
+              }
+            ]
+          },
+          {
+            "name": "highlight",
+            "only": [
+              "variant:range|range-input",
+              "has:touched-toggle"
+            ],
+            "style": {
+              "position": "absolute",
+              "right": 8,
+              "top": 80,
+              "width": 40,
+              "height": 40,
+              "borderRadius": 9999
+            },
+            "when": [
+              {
+                "if": ["has:touched-toggle", "hovered"],
+                "style": {"background": "$rowHovered"}
+              },
+              {
+                "if": ["has:touched-toggle", "pressed"],
+                "style": {"background": "$rowPressed"}
+              },
+              {
+                "if": ["has:touched-toggle", "focused"],
+                "style": {"background": "$rowFocused"}
               }
             ]
           },
@@ -2096,6 +2503,1400 @@
         ]
       }
     },
+    "drop-down-list": {
+      "source": "measured",
+      "root": {
+        "name": "field",
+        "style": {
+          "direction": "column",
+          "minWidth": {"author": "width", "else": 280},
+          "gap": 4
+        },
+        "parts": [
+          {
+            "name": "container",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 55.5,
+              "paddingX": 16,
+              "gap": 16,
+              "borderTopLeftRadius": 4,
+              "borderTopRightRadius": 4,
+              "background": "$surfaceContainerHighest",
+              "color": "$onSurface",
+              "borderBottomWidth": 1,
+              "borderBottomStyle": "solid",
+              "borderBottomColor": "$outline"
+            },
+            "when": [
+              {
+                "if": ["slot:leading-icon"],
+                "style": {"paddingStart": 12}
+              },
+              {"if": [], "style": {"paddingEnd": 12}},
+              {
+                "if": ["focused"],
+                "style": {
+                  "borderBottomWidth": 2,
+                  "borderBottomColor": "$primary"
+                }
+              },
+              {
+                "if": ["error"],
+                "style": {"borderBottomColor": "$error"}
+              },
+              {
+                "if": ["disabled", "!variant:outlined"],
+                "style": {
+                  "background": "$onSurface/0.04",
+                  "borderBottomColor": "$onSurface/0.38"
+                }
+              },
+              {
+                "if": ["variant:outlined"],
+                "style": {
+                  "background": "#00000000",
+                  "border": 1,
+                  "borderColor": "$outline",
+                  "borderRadius": 4
+                }
+              },
+              {
+                "if": ["variant:outlined", "focused"],
+                "style": {
+                  "border": 2,
+                  "borderColor": "$primary"
+                }
+              },
+              {
+                "if": ["variant:outlined", "error"],
+                "style": {"borderColor": "$error"}
+              },
+              {
+                "if": ["variant:outlined", "disabled"],
+                "style": {
+                  "borderColor": "$onSurface/0.38"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "slot:label",
+                  "slot:text"
+                ],
+                "style": {"borderColor": "#00000000"}
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "slot:label",
+                  "!slot:text",
+                  "focused"
+                ],
+                "style": {"borderColor": "#00000000"}
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "slot:label",
+                  "!slot:text",
+                  "!focused",
+                  "is:label-minimized=1"
+                ],
+                "style": {"borderColor": "#00000000"}
+              },
+              {
+                "if": ["variant:outlined"],
+                "style": {"paddingX": 15}
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "slot:leading-icon"
+                ],
+                "style": {"paddingStart": 11}
+              },
+              {
+                "if": ["variant:outlined"],
+                "style": {"paddingEnd": 11}
+              },
+              {
+                "if": ["variant:outlined", "focused"],
+                "style": {"paddingX": 14}
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "focused",
+                  "slot:leading-icon"
+                ],
+                "style": {"paddingStart": 10}
+              },
+              {
+                "if": ["variant:outlined", "focused"],
+                "style": {"paddingEnd": 10}
+              },
+              {
+                "if": ["focused", "!variant:outlined"],
+                "style": {"paddingTop": 1}
+              },
+              {
+                "if": ["disabled", "!variant:outlined"],
+                "style": {
+                  "background": "$surfaceContainerHighest"
+                }
+              },
+              {
+                "if": [
+                  "error",
+                  "!disabled",
+                  "!variant:outlined"
+                ],
+                "style": {"paddingEnd": 12}
+              },
+              {
+                "if": [
+                  "error",
+                  "!disabled",
+                  "variant:outlined"
+                ],
+                "style": {"paddingEnd": 11}
+              }
+            ],
+            "parts": [
+              {
+                "name": "outline",
+                "style": {"inset": 0},
+                "when": [
+                  {
+                    "if": [],
+                    "style": {"inset": -1}
+                  },
+                  {
+                    "if": ["focused"],
+                    "style": {"inset": -2}
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "start",
+                    "style": {
+                      "width": 12,
+                      "borderTopLeftRadius": 4,
+                      "borderBottomLeftRadius": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            1,
+                            0,
+                            1,
+                            1
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            2,
+                            0,
+                            2,
+                            2
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "gap",
+                    "style": {
+                      "paddingX": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            0,
+                            0,
+                            1,
+                            0
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            0,
+                            0,
+                            2,
+                            0
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "outline-label",
+                        "type": "bodySmall",
+                        "style": {
+                          "whiteSpace": "nowrap",
+                          "paddingX": 0,
+                          "color": "$onSurfaceVariant",
+                          "height": 14,
+                          "marginTop": -5.5,
+                          "lineHeight": 14,
+                          "fontExtentPadding": "none"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "focused"
+                            ],
+                            "style": {
+                              "color": "$primary"
+                            }
+                          },
+                          {
+                            "if": [
+                              "error"
+                            ],
+                            "style": {
+                              "color": "$error"
+                            }
+                          },
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.38"
+                            }
+                          }
+                        ],
+                        "slot": "label"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "end",
+                    "style": {
+                      "grow": 1,
+                      "borderTopRightRadius": 4,
+                      "borderBottomRightRadius": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            1,
+                            1,
+                            1,
+                            0
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            2,
+                            2,
+                            2,
+                            0
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "only": [
+                  "variant:outlined",
+                  "slot:label",
+                  "slot:text"
+                ]
+              },
+              {
+                "name": "outline",
+                "style": {"inset": 0},
+                "when": [
+                  {
+                    "if": [],
+                    "style": {"inset": -1}
+                  },
+                  {
+                    "if": ["focused"],
+                    "style": {"inset": -2}
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "start",
+                    "style": {
+                      "width": 12,
+                      "borderTopLeftRadius": 4,
+                      "borderBottomLeftRadius": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            1,
+                            0,
+                            1,
+                            1
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            2,
+                            0,
+                            2,
+                            2
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "gap",
+                    "style": {
+                      "paddingX": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            0,
+                            0,
+                            1,
+                            0
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            0,
+                            0,
+                            2,
+                            0
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "outline-label",
+                        "type": "bodySmall",
+                        "style": {
+                          "whiteSpace": "nowrap",
+                          "paddingX": 0,
+                          "color": "$onSurfaceVariant",
+                          "height": 14,
+                          "marginTop": -5.5,
+                          "lineHeight": 14,
+                          "fontExtentPadding": "none"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "focused"
+                            ],
+                            "style": {
+                              "color": "$primary"
+                            }
+                          },
+                          {
+                            "if": [
+                              "error"
+                            ],
+                            "style": {
+                              "color": "$error"
+                            }
+                          },
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.38"
+                            }
+                          }
+                        ],
+                        "slot": "label"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "end",
+                    "style": {
+                      "grow": 1,
+                      "borderTopRightRadius": 4,
+                      "borderBottomRightRadius": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            1,
+                            1,
+                            1,
+                            0
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            2,
+                            2,
+                            2,
+                            0
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "only": [
+                  "variant:outlined",
+                  "slot:label",
+                  "!slot:text",
+                  "focused"
+                ]
+              },
+              {
+                "name": "outline",
+                "style": {"inset": 0},
+                "when": [
+                  {
+                    "if": [],
+                    "style": {"inset": -1}
+                  },
+                  {
+                    "if": ["focused"],
+                    "style": {"inset": -2}
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "start",
+                    "style": {
+                      "width": 12,
+                      "borderTopLeftRadius": 4,
+                      "borderBottomLeftRadius": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            1,
+                            0,
+                            1,
+                            1
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            2,
+                            0,
+                            2,
+                            2
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "gap",
+                    "style": {
+                      "paddingX": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            0,
+                            0,
+                            1,
+                            0
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            0,
+                            0,
+                            2,
+                            0
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "outline-label",
+                        "type": "bodySmall",
+                        "style": {
+                          "whiteSpace": "nowrap",
+                          "paddingX": 0,
+                          "color": "$onSurfaceVariant",
+                          "height": 14,
+                          "marginTop": -5.5,
+                          "lineHeight": 14,
+                          "fontExtentPadding": "none"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "focused"
+                            ],
+                            "style": {
+                              "color": "$primary"
+                            }
+                          },
+                          {
+                            "if": [
+                              "error"
+                            ],
+                            "style": {
+                              "color": "$error"
+                            }
+                          },
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.38"
+                            }
+                          }
+                        ],
+                        "slot": "label"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "end",
+                    "style": {
+                      "grow": 1,
+                      "borderTopRightRadius": 4,
+                      "borderBottomRightRadius": 4,
+                      "height": "fill"
+                    },
+                    "when": [
+                      {
+                        "if": [],
+                        "style": {
+                          "border": [
+                            1,
+                            1,
+                            1,
+                            0
+                          ],
+                          "borderColor": "$outline"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "border": [
+                            2,
+                            2,
+                            2,
+                            0
+                          ],
+                          "borderColor": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "borderColor": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "borderColor": "$onSurface/0.38"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "only": [
+                  "variant:outlined",
+                  "slot:label",
+                  "!slot:text",
+                  "!focused",
+                  "is:label-minimized=1"
+                ]
+              },
+              {
+                "name": "leading-icon",
+                "style": {
+                  "square": 24,
+                  "color": "$onSurfaceVariant"
+                },
+                "when": [
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "color": "$onSurface/0.38"
+                    }
+                  }
+                ],
+                "slot": "leading-icon"
+              },
+              {
+                "name": "texts",
+                "style": {
+                  "direction": "column",
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0
+                },
+                "parts": [
+                  {
+                    "name": "small-label",
+                    "type": "bodySmall",
+                    "only": [
+                      "!variant:outlined",
+                      "slot:text"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "color": "$onSurfaceVariant",
+                      "height": 14,
+                      "lineHeight": 14,
+                      "fontExtentPadding": "none"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "color": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "label"
+                  },
+                  {
+                    "name": "small-label",
+                    "type": "bodySmall",
+                    "only": [
+                      "!variant:outlined",
+                      "!slot:text",
+                      "focused"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "color": "$onSurfaceVariant",
+                      "height": 14,
+                      "lineHeight": 14,
+                      "fontExtentPadding": "none"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "color": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "label"
+                  },
+                  {
+                    "name": "small-label",
+                    "type": "bodySmall",
+                    "only": [
+                      "!variant:outlined",
+                      "!slot:text",
+                      "!focused",
+                      "is:label-minimized=1"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "color": "$onSurfaceVariant",
+                      "height": 14,
+                      "lineHeight": 14,
+                      "fontExtentPadding": "none"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "color": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "label"
+                  },
+                  {
+                    "name": "label",
+                    "type": "bodyLarge",
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "color": "$onSurfaceVariant",
+                      "height": 19,
+                      "lineHeight": 19,
+                      "fontExtentPadding": "none"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "color": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "label"
+                  },
+                  {
+                    "name": "typed",
+                    "only": ["slot:text"],
+                    "style": {
+                      "display": "block"
+                    },
+                    "parts": [
+                      {
+                        "name": "text",
+                        "type": "bodyLarge",
+                        "when": [
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "color": "$onSurface/0.38"
+                            }
+                          }
+                        ],
+                        "slot": "text",
+                        "style": {
+                          "display": "inline"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "line",
+                    "only": [
+                      "focused",
+                      "!slot:text",
+                      "!slot:label",
+                      "!slot:placeholder"
+                    ],
+                    "style": {"height": 21.5}
+                  },
+                  {
+                    "name": "placeholder",
+                    "type": "bodyLarge",
+                    "only": [
+                      "!slot:text",
+                      "!slot:label"
+                    ],
+                    "style": {
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "!disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "!disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "placeholder"
+                  },
+                  {
+                    "name": "placeholder",
+                    "type": "bodyLarge",
+                    "only": [
+                      "!slot:text",
+                      "focused",
+                      "slot:label"
+                    ],
+                    "style": {
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "!disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "!disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "placeholder"
+                  },
+                  {
+                    "name": "placeholder",
+                    "type": "bodyLarge",
+                    "only": [
+                      "!slot:text",
+                      "!focused",
+                      "is:label-minimized=1",
+                      "slot:label"
+                    ],
+                    "style": {
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "!disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "!disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "placeholder"
+                  },
+                  {
+                    "name": "content",
+                    "type": "bodyLarge",
+                    "slot": "content"
+                  },
+                  {
+                    "name": "line",
+                    "style": {"height": 21.5},
+                    "only": [
+                      "slot:label",
+                      "!slot:placeholder",
+                      "!slot:text",
+                      "focused"
+                    ]
+                  },
+                  {
+                    "name": "line",
+                    "style": {"height": 21.5},
+                    "only": [
+                      "slot:label",
+                      "!slot:placeholder",
+                      "!slot:text",
+                      "!focused",
+                      "is:label-minimized=1"
+                    ]
+                  }
+                ],
+                "when": [
+                  {
+                    "if": [
+                      "!variant:outlined",
+                      "!slot:label"
+                    ],
+                    "style": {
+                      "paddingTop": 14
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:outlined",
+                      "slot:label",
+                      "!slot:text",
+                      "!focused",
+                      "!is:label-minimized=1"
+                    ],
+                    "style": {
+                      "paddingBottom": 1.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:outlined",
+                      "slot:label",
+                      "!slot:text",
+                      "!focused",
+                      "!is:label-minimized=1"
+                    ],
+                    "style": {
+                      "paddingBottom": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "arrow",
+                "style": {
+                  "square": 24,
+                  "color": "$onSurfaceVariant"
+                },
+                "when": [
+                  {
+                    "if": ["focused"],
+                    "style": {
+                      "color": "$primary"
+                    }
+                  },
+                  {
+                    "if": ["error"],
+                    "style": {
+                      "color": "$error"
+                    }
+                  },
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "color": "$onSurface/0.38"
+                    }
+                  }
+                ],
+                "glyph": "dropDown"
+              }
+            ]
+          },
+          {
+            "name": "supporting-text",
+            "type": "bodySmall",
+            "style": {"paddingX": 16, "color": "$onSurfaceVariant"},
+            "when": [
+              {
+                "if": ["error"],
+                "style": {"color": "$error"}
+              },
+              {
+                "if": ["disabled"],
+                "style": {"color": "$onSurface/0.38"}
+              }
+            ],
+            "slot": "supporting-text"
+          }
+        ],
+        "when": [
+          {
+            "if": ["variant:outlined", "slot:label"],
+            "style": {"paddingTop": 5.5}
+          }
+        ]
+      }
+    },
     "floating-action-button": {
       "source": "measured",
       "root": {
@@ -2509,6 +4310,7 @@
           "paddingY": 10,
           "gap": 16,
           "color": "$onSurface",
+          "background": "#00000000",
           "borderRadius": 16
         },
         "when": [
@@ -2590,7 +4392,10 @@
             "style": {"background": "$secondaryContainer"}
           },
           {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}},
-          {"if": ["hovered"], "style": {"elevation": 1}}
+          {
+            "if": ["hovered"],
+            "style": {"elevation": 1, "elevationUnderBox": "band"}
+          }
         ],
         "parts": [
           {
@@ -2713,7 +4518,7 @@
             "style": {
               "inset": 0,
               "borderRadius": 0,
-              "background": "$onSurface/0.08"
+              "background": "$rowHovered"
             }
           },
           {
@@ -2722,7 +4527,7 @@
             "style": {
               "inset": 0,
               "borderRadius": 0,
-              "background": "$onSurface/0.1"
+              "background": "$rowPressed"
             }
           },
           {
@@ -2731,7 +4536,7 @@
             "style": {
               "inset": 0,
               "borderRadius": 0,
-              "background": "$onSurface/0.1"
+              "background": "$rowFocused"
             }
           },
           {
@@ -3078,8 +4883,8 @@
           "what": "The moving indicator of an unknown progress is motion"
         },
         {
-          "if": ["variant:wavy", "above:0.1", "!above:0.9499"],
-          "what": "The round end of the wave, which follows the width of the bar"
+          "if": ["variant:wavy", "above:0.1", "!above:0.9"],
+          "what": "The round end of the wave, and waves a little longer than 40dp that fill a bar without a rest"
         }
       ],
       "root": {
@@ -3122,7 +4927,7 @@
               "width": {
                 "times": "value",
                 "percent": 100,
-                "plus": 2
+                "plus": 0
               },
               "background": "$primary"
             },
@@ -3134,7 +4939,7 @@
               "has:value",
               "!indeterminate",
               "variant:wavy",
-              "above:0.9499"
+              "above:0.9"
             ],
             "style": {
               "position": "absolute",
@@ -3145,7 +4950,7 @@
               "width": {
                 "times": "value",
                 "percent": 100,
-                "plus": 2
+                "plus": 0
               },
               "background": "$primary"
             },
@@ -3158,7 +4963,7 @@
               "!indeterminate",
               "variant:wavy",
               "above:0.1",
-              "!above:0.9499"
+              "!above:0.9"
             ],
             "style": {
               "position": "absolute",
@@ -3168,7 +4973,7 @@
               "width": {
                 "times": "value",
                 "percent": 100,
-                "plus": 1.5707963267948966
+                "plus": -0.42920367320510344
               },
               "overflow": "hidden",
               "color": "$primary"
@@ -3176,8 +4981,8 @@
             "parts": [
               {
                 "name": "line",
-                "style": {"width": 2400, "height": 10},
-                "glyph": "progressWave"
+                "style": {"width": 1600, "height": 10},
+                "glyph": "materialWave"
               }
             ]
           },
@@ -3281,8 +5086,8 @@
             "arc": {
               "size": 48,
               "stroke": 4,
-              "from": {"times": "value", "plus": 0.0579},
-              "to": 0.9421,
+              "from": {"times": "value", "plus": 0.0434},
+              "to": 0.9566,
               "round": true
             }
           },
@@ -3298,8 +5103,8 @@
             "arc": {
               "size": 48,
               "stroke": 4,
-              "from": 0,
-              "to": {"times": "value"},
+              "from": 0.0145,
+              "to": {"times": "value", "plus": -0.0145},
               "round": true
             }
           },
@@ -3309,14 +5114,14 @@
               "has:value",
               "!indeterminate",
               "variant:wavy",
-              "above:0.9499"
+              "above:0.9"
             ],
             "style": {"inset": 0, "color": "$primary"},
             "arc": {
               "size": 48,
               "stroke": 4,
-              "from": 0,
-              "to": {"times": "value"},
+              "from": 0.0145,
+              "to": {"times": "value", "plus": -0.0145},
               "round": true
             }
           },
@@ -3327,19 +5132,19 @@
               "!indeterminate",
               "variant:wavy",
               "above:0.1",
-              "!above:0.9499"
+              "!above:0.9"
             ],
             "style": {"inset": 0, "color": "$primary"},
             "arc": {
               "size": 48,
               "stroke": 4,
-              "from": 0,
-              "to": {"times": "value"},
+              "from": 0.0145,
+              "to": {"times": "value", "plus": -0.0145},
               "round": true,
               "wave": {
                 "count": 9,
-                "inner": 18.95,
-                "outer": 21.5
+                "inner": 18.8,
+                "outer": 22
               }
             }
           },
@@ -3811,8 +5616,8 @@
               "position": "absolute",
               "top": 0,
               "height": 44,
-              "left": 10,
-              "right": 10
+              "left": 22,
+              "right": 22
             },
             "parts": [
               {
@@ -3825,7 +5630,7 @@
                   "width": {
                     "times": "start",
                     "percent": 100,
-                    "plus": 0
+                    "plus": 2
                   },
                   "borderTopLeftRadius": 8,
                   "borderBottomLeftRadius": 8,
@@ -3851,12 +5656,12 @@
                   "left": {
                     "times": "start",
                     "percent": 100,
-                    "plus": 8
+                    "plus": 6
                   },
                   "right": {
                     "times": "rest",
                     "percent": 100,
-                    "plus": 8
+                    "plus": 6
                   },
                   "borderTopLeftRadius": 2,
                   "borderBottomLeftRadius": 2,
@@ -3882,7 +5687,7 @@
                   "left": {
                     "times": "value",
                     "percent": 100,
-                    "plus": 8
+                    "plus": 6
                   },
                   "right": -8,
                   "borderTopLeftRadius": 2,
@@ -3901,22 +5706,107 @@
                 ]
               },
               {
-                "name": "start",
+                "name": "steps",
+                "only": ["!is:steps=0", "has:start"],
                 "style": {
                   "position": "absolute",
-                  "top": 20,
                   "height": 4,
-                  "left": -2,
-                  "width": 4,
-                  "borderRadius": 2,
-                  "background": "$primary"
+                  "top": 20,
+                  "overflow": "hidden",
+                  "left": -8,
+                  "width": {
+                    "times": "start",
+                    "percent": 100,
+                    "plus": 2
+                  }
                 },
-                "when": [
+                "parts": [
                   {
-                    "if": ["disabled"],
+                    "name": "track",
                     "style": {
-                      "background": "$onSurface/0.38"
-                    }
+                      "position": "absolute",
+                      "height": 4,
+                      "top": 0,
+                      "left": 8,
+                      "width": {
+                        "times": "whole-start",
+                        "percent": 100,
+                        "dp": -2
+                      }
+                    },
+                    "parts": [
+                      {
+                        "name": "marks",
+                        "style": {
+                          "position": "absolute",
+                          "left": -2,
+                          "width": "100%",
+                          "height": 4,
+                          "display": "grid",
+                          "gridColumnMinimum": 8,
+                          "overflow": "hidden"
+                        },
+                        "parts": [
+                          {
+                            "name": "from",
+                            "style": {
+                              "square": 4,
+                              "borderRadius": 2,
+                              "background": "$onSecondaryContainer"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "background": "$onSurface"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "name": "step",
+                            "repeat": "steps",
+                            "style": {
+                              "square": 4,
+                              "borderRadius": 2,
+                              "background": "$onSecondaryContainer"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "background": "$onSurface"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "to",
+                        "style": {
+                          "position": "absolute",
+                          "right": -2,
+                          "square": 4,
+                          "borderRadius": 2,
+                          "background": "$onSecondaryContainer"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "background": "$onSurface"
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -3925,94 +5815,244 @@
                 "only": ["!is:steps=0"],
                 "style": {
                   "position": "absolute",
-                  "left": -2,
-                  "right": -2,
+                  "height": 4,
                   "top": 20,
-                  "direction": "row",
-                  "justifyContent": "spaceBetween"
+                  "overflow": "hidden",
+                  "right": -8,
+                  "width": {
+                    "times": "start-rest",
+                    "percent": 100,
+                    "plus": 2
+                  }
                 },
                 "parts": [
                   {
-                    "name": "from",
-                    "style": {"square": 4}
-                  },
-                  {
-                    "name": "step",
-                    "repeat": "steps",
+                    "name": "track",
                     "style": {
-                      "square": 4,
-                      "borderRadius": 2,
-                      "background": "$primary"
+                      "position": "absolute",
+                      "height": 4,
+                      "top": 0,
+                      "right": 8,
+                      "width": {
+                        "times": "whole-start-rest",
+                        "percent": 100,
+                        "dp": -2
+                      }
                     },
-                    "when": [
+                    "parts": [
                       {
-                        "if": [
-                          "disabled"
+                        "name": "steps",
+                        "only": [
+                          "!is:steps=0"
                         ],
                         "style": {
-                          "background": "$onSurface/0.38"
-                        }
-                      },
-                      {
-                        "if": [
-                          "below:value",
-                          "!below:start"
-                        ],
-                        "style": {
-                          "background": "$secondaryContainer"
-                        }
-                      },
-                      {
-                        "if": [
-                          "below:value",
-                          "!below:start",
-                          "disabled"
-                        ],
-                        "style": {
-                          "background": "$onSurface/0.12"
-                        }
-                      },
-                      {
-                        "if": [
-                          "at:start"
-                        ],
-                        "style": {
-                          "visibility": "hidden"
-                        }
-                      },
-                      {
-                        "if": [
-                          "at:value"
-                        ],
-                        "style": {
-                          "visibility": "hidden"
-                        }
+                          "position": "absolute",
+                          "height": 4,
+                          "top": 0,
+                          "overflow": "hidden",
+                          "left": -8,
+                          "width": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": 2
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "track",
+                            "style": {
+                              "position": "absolute",
+                              "height": 4,
+                              "top": 0,
+                              "left": 8,
+                              "width": {
+                                "times": "whole-value",
+                                "percent": 100,
+                                "dp": -2
+                              }
+                            },
+                            "parts": [
+                              {
+                                "name": "marks",
+                                "style": {
+                                  "position": "absolute",
+                                  "left": -2,
+                                  "width": "100%",
+                                  "height": 4,
+                                  "display": "grid",
+                                  "gridColumnMinimum": 8,
+                                  "overflow": "hidden"
+                                },
+                                "parts": [
+                                  {
+                                    "name": "from",
+                                    "style": {
+                                      "square": 4,
+                                      "borderRadius": 2,
+                                      "background": "$onPrimary"
+                                    },
+                                    "when": [
+                                      {
+                                        "if": [
+                                          "disabled"
+                                        ],
+                                        "style": {
+                                          "background": "$inverseOnSurface"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "name": "step",
+                                    "repeat": "steps",
+                                    "style": {
+                                      "square": 4,
+                                      "borderRadius": 2,
+                                      "background": "$onPrimary"
+                                    },
+                                    "when": [
+                                      {
+                                        "if": [
+                                          "disabled"
+                                        ],
+                                        "style": {
+                                          "background": "$inverseOnSurface"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "name": "to",
+                                "style": {
+                                  "position": "absolute",
+                                  "right": -2,
+                                  "square": 4,
+                                  "borderRadius": 2,
+                                  "background": "$onPrimary"
+                                },
+                                "when": [
+                                  {
+                                    "if": [
+                                      "disabled"
+                                    ],
+                                    "style": {
+                                      "background": "$inverseOnSurface"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
-                  },
-                  {
-                    "name": "to",
-                    "style": {"square": 4}
                   }
                 ]
               },
               {
-                "name": "stop",
+                "name": "steps",
+                "only": ["!is:steps=0"],
                 "style": {
                   "position": "absolute",
-                  "top": 20,
                   "height": 4,
-                  "right": -2,
-                  "width": 4,
-                  "borderRadius": 2,
-                  "background": "$primary"
+                  "top": 20,
+                  "overflow": "hidden",
+                  "right": -8,
+                  "width": {
+                    "times": "rest",
+                    "percent": 100,
+                    "plus": 2
+                  }
                 },
-                "when": [
+                "parts": [
                   {
-                    "if": ["disabled"],
+                    "name": "track",
                     "style": {
-                      "background": "$onSurface/0.38"
-                    }
+                      "position": "absolute",
+                      "height": 4,
+                      "top": 0,
+                      "right": 8,
+                      "width": {
+                        "times": "whole-rest",
+                        "percent": 100,
+                        "dp": -2
+                      }
+                    },
+                    "parts": [
+                      {
+                        "name": "marks",
+                        "style": {
+                          "position": "absolute",
+                          "left": -2,
+                          "width": "100%",
+                          "height": 4,
+                          "display": "grid",
+                          "gridColumnMinimum": 8,
+                          "overflow": "hidden"
+                        },
+                        "parts": [
+                          {
+                            "name": "from",
+                            "style": {
+                              "square": 4,
+                              "borderRadius": 2,
+                              "background": "$onSecondaryContainer"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "background": "$onSurface"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "name": "step",
+                            "repeat": "steps",
+                            "style": {
+                              "square": 4,
+                              "borderRadius": 2,
+                              "background": "$onSecondaryContainer"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "background": "$onSurface"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "to",
+                        "style": {
+                          "position": "absolute",
+                          "right": -2,
+                          "square": 4,
+                          "borderRadius": 2,
+                          "background": "$onSecondaryContainer"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "background": "$onSurface"
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -4032,6 +6072,12 @@
                   "background": "$primary"
                 },
                 "when": [
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "background": "$sliderDisabledHandle"
+                    }
+                  },
                   {
                     "if": ["disabled"],
                     "style": {
@@ -4080,6 +6126,12 @@
                   "background": "$primary"
                 },
                 "when": [
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "background": "$sliderDisabledHandle"
+                    }
+                  },
                   {
                     "if": ["disabled"],
                     "style": {
@@ -4605,8 +6657,8 @@
               "position": "absolute",
               "top": 0,
               "height": 44,
-              "left": 10,
-              "right": 10
+              "left": 22,
+              "right": 22
             },
             "parts": [
               {
@@ -4619,7 +6671,7 @@
                   "right": {
                     "times": "rest",
                     "percent": 100,
-                    "plus": 8
+                    "plus": 6
                   },
                   "borderTopLeftRadius": 8,
                   "borderBottomLeftRadius": 8,
@@ -4645,7 +6697,7 @@
                   "left": {
                     "times": "value",
                     "percent": 100,
-                    "plus": 8
+                    "plus": 6
                   },
                   "right": -8,
                   "borderTopLeftRadius": 2,
@@ -4664,23 +6716,107 @@
                 ]
               },
               {
-                "name": "start",
-                "only": ["above:0"],
+                "name": "steps",
+                "only": ["!is:steps=0", "has:value"],
                 "style": {
                   "position": "absolute",
-                  "top": 20,
                   "height": 4,
-                  "left": -2,
-                  "width": 4,
-                  "borderRadius": 2,
-                  "background": "$secondaryContainer"
+                  "top": 20,
+                  "overflow": "hidden",
+                  "left": -8,
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "plus": 2
+                  }
                 },
-                "when": [
+                "parts": [
                   {
-                    "if": ["disabled"],
+                    "name": "track",
                     "style": {
-                      "background": "$onSurface/0.12"
-                    }
+                      "position": "absolute",
+                      "height": 4,
+                      "top": 0,
+                      "left": 8,
+                      "width": {
+                        "times": "whole-value",
+                        "percent": 100,
+                        "dp": -2
+                      }
+                    },
+                    "parts": [
+                      {
+                        "name": "marks",
+                        "style": {
+                          "position": "absolute",
+                          "left": -2,
+                          "width": "100%",
+                          "height": 4,
+                          "display": "grid",
+                          "gridColumnMinimum": 8,
+                          "overflow": "hidden"
+                        },
+                        "parts": [
+                          {
+                            "name": "from",
+                            "style": {
+                              "square": 4,
+                              "borderRadius": 2,
+                              "background": "$onPrimary"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "background": "$inverseOnSurface"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "name": "step",
+                            "repeat": "steps",
+                            "style": {
+                              "square": 4,
+                              "borderRadius": 2,
+                              "background": "$onPrimary"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "background": "$inverseOnSurface"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "to",
+                        "style": {
+                          "position": "absolute",
+                          "right": -2,
+                          "square": 4,
+                          "borderRadius": 2,
+                          "background": "$onPrimary"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "background": "$inverseOnSurface"
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -4689,80 +6825,103 @@
                 "only": ["!is:steps=0"],
                 "style": {
                   "position": "absolute",
-                  "left": -2,
-                  "right": -2,
+                  "height": 4,
                   "top": 20,
-                  "direction": "row",
-                  "justifyContent": "spaceBetween"
+                  "overflow": "hidden",
+                  "right": -8,
+                  "width": {
+                    "times": "rest",
+                    "percent": 100,
+                    "plus": 2
+                  }
                 },
                 "parts": [
                   {
-                    "name": "from",
-                    "style": {"square": 4}
-                  },
-                  {
-                    "name": "step",
-                    "repeat": "steps",
+                    "name": "track",
                     "style": {
-                      "square": 4,
-                      "borderRadius": 2,
-                      "background": "$primary"
+                      "position": "absolute",
+                      "height": 4,
+                      "top": 0,
+                      "right": 8,
+                      "width": {
+                        "times": "whole-rest",
+                        "percent": 100,
+                        "dp": -2
+                      }
                     },
-                    "when": [
+                    "parts": [
                       {
-                        "if": ["disabled"],
+                        "name": "marks",
                         "style": {
-                          "background": "$onSurface/0.38"
-                        }
+                          "position": "absolute",
+                          "left": -2,
+                          "width": "100%",
+                          "height": 4,
+                          "display": "grid",
+                          "gridColumnMinimum": 8,
+                          "overflow": "hidden"
+                        },
+                        "parts": [
+                          {
+                            "name": "from",
+                            "style": {
+                              "square": 4,
+                              "borderRadius": 2,
+                              "background": "$onSecondaryContainer"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "background": "$onSurface"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "name": "step",
+                            "repeat": "steps",
+                            "style": {
+                              "square": 4,
+                              "borderRadius": 2,
+                              "background": "$onSecondaryContainer"
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "disabled"
+                                ],
+                                "style": {
+                                  "background": "$onSurface"
+                                }
+                              }
+                            ]
+                          }
+                        ]
                       },
                       {
-                        "if": [
-                          "below:value"
-                        ],
+                        "name": "to",
                         "style": {
-                          "background": "$secondaryContainer"
-                        }
-                      },
-                      {
-                        "if": [
-                          "below:value",
-                          "disabled"
-                        ],
-                        "style": {
-                          "background": "$onSurface/0.12"
-                        }
-                      },
-                      {
-                        "if": ["at:value"],
-                        "style": {
-                          "visibility": "hidden"
-                        }
+                          "position": "absolute",
+                          "right": -2,
+                          "square": 4,
+                          "borderRadius": 2,
+                          "background": "$onSecondaryContainer"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "background": "$onSurface"
+                            }
+                          }
+                        ]
                       }
                     ]
-                  },
-                  {
-                    "name": "to",
-                    "style": {"square": 4}
-                  }
-                ]
-              },
-              {
-                "name": "stop",
-                "style": {
-                  "position": "absolute",
-                  "top": 20,
-                  "height": 4,
-                  "right": -2,
-                  "width": 4,
-                  "borderRadius": 2,
-                  "background": "$primary"
-                },
-                "when": [
-                  {
-                    "if": ["disabled"],
-                    "style": {
-                      "background": "$onSurface/0.38"
-                    }
                   }
                 ]
               },
@@ -4782,6 +6941,12 @@
                   "background": "$primary"
                 },
                 "when": [
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "background": "$sliderDisabledHandle"
+                    }
+                  },
                   {
                     "if": ["disabled"],
                     "style": {
@@ -8668,6 +10833,32 @@
         "when": [{"if": ["variant:twenty-four"], "style": {"width": 264}}],
         "parts": [
           {
+            "name": "highlight",
+            "only": ["has:touched-toggle"],
+            "style": {
+              "position": "absolute",
+              "left": 12,
+              "top": 172.5,
+              "width": 48,
+              "height": 48,
+              "borderRadius": 9999
+            },
+            "when": [
+              {
+                "if": ["has:touched-toggle", "hovered"],
+                "style": {"background": "$onSurface/0.08"}
+              },
+              {
+                "if": ["has:touched-toggle", "pressed"],
+                "style": {"background": "$onSurface/0.08"}
+              },
+              {
+                "if": ["has:touched-toggle", "focused"],
+                "style": {"background": "$onSurface/0.1"}
+              }
+            ]
+          },
+          {
             "name": "title",
             "style": {
               "position": "absolute",
@@ -8768,10 +10959,67 @@
                 },
                 "when": [
                   {
+                    "if": [
+                      "has:touched-hour",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.08 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-hour",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-hour",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.1 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
                     "if": ["!is:minute-dial=1"],
                     "style": {
                       "background": "$primaryContainer",
                       "color": "$onPrimaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!is:minute-dial=1",
+                      "has:touched-hour",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!is:minute-dial=1",
+                      "has:touched-hour",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!is:minute-dial=1",
+                      "has:touched-hour",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.1 over $primaryContainer"
                     }
                   },
                   {
@@ -8818,10 +11066,67 @@
                 },
                 "when": [
                   {
+                    "if": [
+                      "has:touched-minute",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.08 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-minute",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-minute",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.1 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
                     "if": ["is:minute-dial=1"],
                     "style": {
                       "background": "$primaryContainer",
                       "color": "$onPrimaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "is:minute-dial=1",
+                      "has:touched-minute",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "is:minute-dial=1",
+                      "has:touched-minute",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "is:minute-dial=1",
+                      "has:touched-minute",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.1 over $primaryContainer"
                     }
                   },
                   {
@@ -8898,10 +11203,67 @@
                 },
                 "when": [
                   {
+                    "if": [
+                      "has:touched-am",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onSurfaceVariant/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-am",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-am",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onSurfaceVariant/0.1"
+                    }
+                  },
+                  {
                     "if": ["!variant:pm"],
                     "style": {
                       "background": "$tertiaryContainer",
                       "color": "$onTertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:pm",
+                      "has:touched-am",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08 over $tertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:pm",
+                      "has:touched-am",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08 over $tertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:pm",
+                      "has:touched-am",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.1 over $tertiaryContainer"
                     }
                   }
                 ],
@@ -8926,10 +11288,67 @@
                 },
                 "when": [
                   {
+                    "if": [
+                      "has:touched-pm",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onSurfaceVariant/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-pm",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-pm",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onSurfaceVariant/0.1"
+                    }
+                  },
+                  {
                     "if": ["variant:pm"],
                     "style": {
                       "background": "$tertiaryContainer",
                       "color": "$onTertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:pm",
+                      "has:touched-pm",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08 over $tertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:pm",
+                      "has:touched-pm",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08 over $tertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:pm",
+                      "has:touched-pm",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.1 over $tertiaryContainer"
                     }
                   }
                 ],
@@ -8999,6 +11418,32 @@
         },
         "when": [{"if": ["variant:twenty-four"], "style": {"width": 304}}],
         "parts": [
+          {
+            "name": "highlight",
+            "only": ["has:touched-toggle"],
+            "style": {
+              "position": "absolute",
+              "left": 12,
+              "top": 450,
+              "width": 48,
+              "height": 48,
+              "borderRadius": 9999
+            },
+            "when": [
+              {
+                "if": ["has:touched-toggle", "hovered"],
+                "style": {"background": "$onSurface/0.08"}
+              },
+              {
+                "if": ["has:touched-toggle", "pressed"],
+                "style": {"background": "$onSurface/0.08"}
+              },
+              {
+                "if": ["has:touched-toggle", "focused"],
+                "style": {"background": "$onSurface/0.1"}
+              }
+            ]
+          },
           {
             "name": "title",
             "style": {
@@ -9100,10 +11545,67 @@
                 },
                 "when": [
                   {
+                    "if": [
+                      "has:touched-hour",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.08 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-hour",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-hour",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.1 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
                     "if": ["!is:minute-dial=1"],
                     "style": {
                       "background": "$primaryContainer",
                       "color": "$onPrimaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!is:minute-dial=1",
+                      "has:touched-hour",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!is:minute-dial=1",
+                      "has:touched-hour",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!is:minute-dial=1",
+                      "has:touched-hour",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.1 over $primaryContainer"
                     }
                   }
                 ],
@@ -9143,10 +11645,67 @@
                 },
                 "when": [
                   {
+                    "if": [
+                      "has:touched-minute",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.08 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-minute",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-minute",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.1 over $surfaceContainerHighest"
+                    }
+                  },
+                  {
                     "if": ["is:minute-dial=1"],
                     "style": {
                       "background": "$primaryContainer",
                       "color": "$onPrimaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "is:minute-dial=1",
+                      "has:touched-minute",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "is:minute-dial=1",
+                      "has:touched-minute",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.08 over $primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "is:minute-dial=1",
+                      "has:touched-minute",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onPrimaryContainer/0.1 over $primaryContainer"
                     }
                   }
                 ],
@@ -9192,10 +11751,67 @@
                 },
                 "when": [
                   {
+                    "if": [
+                      "has:touched-am",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onSurfaceVariant/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-am",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-am",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onSurfaceVariant/0.1"
+                    }
+                  },
+                  {
                     "if": ["!variant:pm"],
                     "style": {
                       "background": "$tertiaryContainer",
                       "color": "$onTertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:pm",
+                      "has:touched-am",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08 over $tertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:pm",
+                      "has:touched-am",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08 over $tertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:pm",
+                      "has:touched-am",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.1 over $tertiaryContainer"
                     }
                   }
                 ],
@@ -9220,10 +11836,67 @@
                 },
                 "when": [
                   {
+                    "if": [
+                      "has:touched-pm",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onSurfaceVariant/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-pm",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:touched-pm",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onSurfaceVariant/0.1"
+                    }
+                  },
+                  {
                     "if": ["variant:pm"],
                     "style": {
                       "background": "$tertiaryContainer",
                       "color": "$onTertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:pm",
+                      "has:touched-pm",
+                      "hovered"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08 over $tertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:pm",
+                      "has:touched-pm",
+                      "pressed"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.08 over $tertiaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:pm",
+                      "has:touched-pm",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$onTertiaryContainer/0.1 over $tertiaryContainer"
                     }
                   }
                 ],
@@ -11462,6 +14135,1071 @@
         },
         "parts": [
           {
+            "name": "shadow",
+            "only": ["variant:bottom-legacy"],
+            "style": {"inset": 0},
+            "parts": [
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": -1.5,
+                  "height": 2.5,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 0,
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "only": ["!slot:floating-button"]
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "top": -1.5,
+                  "height": 2.5,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 0,
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "left": 0,
+                  "width": {
+                    "percent": 50,
+                    "dp": -37.69
+                  }
+                },
+                "only": ["slot:floating-button"],
+                "when": [
+                  {
+                    "if": ["is:button-end=1"],
+                    "style": {
+                      "width": {
+                        "percent": 100,
+                        "dp": -97.69
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "top": -1.5,
+                  "height": 2.5,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 0,
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "right": 0,
+                  "left": {
+                    "percent": 50,
+                    "dp": 37.69
+                  }
+                },
+                "only": ["slot:floating-button"],
+                "when": [
+                  {
+                    "if": ["is:button-end=1"],
+                    "style": {
+                      "left": {
+                        "percent": 100,
+                        "dp": -22.31
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "cut",
+                "only": ["slot:floating-button"],
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 96,
+                  "left": {"percent": 50, "dp": -48}
+                },
+                "parts": [
+                  {
+                    "name": "clip",
+                    "style": {
+                      "position": "absolute",
+                      "top": -1.5,
+                      "height": 5.884615384615385,
+                      "width": 6.5,
+                      "overflow": "hidden",
+                      "left": 10.31
+                    },
+                    "parts": [
+                      {
+                        "name": "shade",
+                        "style": {
+                          "position": "absolute",
+                          "top": 0,
+                          "left": 0,
+                          "square": 6.5,
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "radialGradient",
+                                  "shape": "circle",
+                                  "extent": "farthestSide",
+                                  "radius": {
+                                    "x": {
+                                      "value": 6.5,
+                                      "unit": "dp"
+                                    },
+                                    "y": {
+                                      "value": 6.5,
+                                      "unit": "dp"
+                                    }
+                                  },
+                                  "center": {
+                                    "x": {
+                                      "alignment": 0
+                                    },
+                                    "y": {
+                                      "alignment": 1
+                                    }
+                                  },
+                                  "stops": [
+                                    {
+                                      "color": "#00000044",
+                                      "start": {
+                                        "value": 61.538,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00000014",
+                                      "start": {
+                                        "value": 80.769,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00000000",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "clip",
+                    "style": {
+                      "position": "absolute",
+                      "top": 4.384615384615385,
+                      "height": 18.615384615384617,
+                      "width": 22,
+                      "overflow": "hidden",
+                      "left": 14
+                    },
+                    "parts": [
+                      {
+                        "name": "shade",
+                        "style": {
+                          "position": "absolute",
+                          "top": -3.3846153846153846,
+                          "left": 0,
+                          "square": 22,
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "radialGradient",
+                                  "shape": "circle",
+                                  "extent": "farthestSide",
+                                  "radius": {
+                                    "x": {
+                                      "value": 22,
+                                      "unit": "dp"
+                                    },
+                                    "y": {
+                                      "value": 22,
+                                      "unit": "dp"
+                                    }
+                                  },
+                                  "center": {
+                                    "x": {
+                                      "alignment": 1
+                                    },
+                                    "y": {
+                                      "alignment": 0
+                                    }
+                                  },
+                                  "stops": [
+                                    {
+                                      "color": "#00000000",
+                                      "start": {
+                                        "value": 88.636,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00000014",
+                                      "start": {
+                                        "value": 94.318,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00000044",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "clip",
+                    "style": {
+                      "position": "absolute",
+                      "top": -1.5,
+                      "height": 5.884615384615385,
+                      "width": 6.5,
+                      "overflow": "hidden",
+                      "right": 10.31
+                    },
+                    "parts": [
+                      {
+                        "name": "shade",
+                        "style": {
+                          "position": "absolute",
+                          "top": 0,
+                          "left": 0,
+                          "square": 6.5,
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "radialGradient",
+                                  "shape": "circle",
+                                  "extent": "farthestSide",
+                                  "radius": {
+                                    "x": {
+                                      "value": 6.5,
+                                      "unit": "dp"
+                                    },
+                                    "y": {
+                                      "value": 6.5,
+                                      "unit": "dp"
+                                    }
+                                  },
+                                  "center": {
+                                    "x": {
+                                      "alignment": 1
+                                    },
+                                    "y": {
+                                      "alignment": 1
+                                    }
+                                  },
+                                  "stops": [
+                                    {
+                                      "color": "#00000044",
+                                      "start": {
+                                        "value": 61.538,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00000014",
+                                      "start": {
+                                        "value": 80.769,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00000000",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "clip",
+                    "style": {
+                      "position": "absolute",
+                      "top": 4.384615384615385,
+                      "height": 18.615384615384617,
+                      "width": 22,
+                      "overflow": "hidden",
+                      "right": 14
+                    },
+                    "parts": [
+                      {
+                        "name": "shade",
+                        "style": {
+                          "position": "absolute",
+                          "top": -3.3846153846153846,
+                          "left": 0,
+                          "square": 22,
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "radialGradient",
+                                  "shape": "circle",
+                                  "extent": "farthestSide",
+                                  "radius": {
+                                    "x": {
+                                      "value": 22,
+                                      "unit": "dp"
+                                    },
+                                    "y": {
+                                      "value": 22,
+                                      "unit": "dp"
+                                    }
+                                  },
+                                  "center": {
+                                    "x": {
+                                      "alignment": 0
+                                    },
+                                    "y": {
+                                      "alignment": 0
+                                    }
+                                  },
+                                  "stops": [
+                                    {
+                                      "color": "#00000000",
+                                      "start": {
+                                        "value": 88.636,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00000014",
+                                      "start": {
+                                        "value": 94.318,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00000044",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "shade",
+                    "style": {
+                      "position": "absolute",
+                      "left": 36,
+                      "right": 36,
+                      "top": 20.5,
+                      "height": 2.5,
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 0,
+                              "stops": [
+                                {
+                                  "color": "#00000044",
+                                  "start": {
+                                    "value": 0,
+                                    "unit": "percent"
+                                  }
+                                },
+                                {
+                                  "color": "#00000014",
+                                  "start": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  }
+                                },
+                                {
+                                  "color": "#00000000",
+                                  "start": {
+                                    "value": 100,
+                                    "unit": "percent"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "when": [
+                  {
+                    "if": ["is:button-end=1"],
+                    "style": {
+                      "left": {
+                        "percent": 100,
+                        "dp": -108
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "bottom": -3.5,
+                  "height": 2.5,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 180,
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "left": -2.5,
+                  "width": 2.5,
+                  "top": 1,
+                  "bottom": -1,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 270,
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "right": -2.5,
+                  "width": 2.5,
+                  "top": 1,
+                  "bottom": -1,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 90,
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "left": -2.5,
+                  "top": -1.5,
+                  "height": 2.5,
+                  "width": 2.5,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 2.5,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 2.5,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 1
+                            },
+                            "y": {
+                              "alignment": 1
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "right": -2.5,
+                  "top": -1.5,
+                  "height": 2.5,
+                  "width": 2.5,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 2.5,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 2.5,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 0
+                            },
+                            "y": {
+                              "alignment": 1
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "left": -2.5,
+                  "bottom": -3.5,
+                  "height": 2.5,
+                  "width": 2.5,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 2.5,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 2.5,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 1
+                            },
+                            "y": {
+                              "alignment": 0
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "right": -2.5,
+                  "bottom": -3.5,
+                  "height": 2.5,
+                  "width": 2.5,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 2.5,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 2.5,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 0
+                            },
+                            "y": {
+                              "alignment": 0
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#00000044",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000014",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "shade",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "bottom": -1,
+                  "height": 1,
+                  "background": "#00000044"
+                }
+              }
+            ]
+          },
+          {
+            "name": "ground",
+            "only": ["variant:bottom-legacy", "!slot:floating-button"],
+            "style": {"inset": 0, "background": "$surfaceContainer"},
+            "when": []
+          },
+          {
+            "name": "ground",
+            "only": ["variant:bottom-legacy", "slot:floating-button"],
+            "style": {"inset": 0},
+            "parts": [
+              {
+                "name": "piece",
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "left": 0,
+                  "background": "$surfaceContainer",
+                  "width": {"percent": 50, "dp": -48}
+                },
+                "when": [
+                  {
+                    "if": ["is:button-end=1"],
+                    "style": {
+                      "width": {
+                        "percent": 100,
+                        "dp": -108
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "piece",
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 96,
+                  "left": {"percent": 50, "dp": -48}
+                },
+                "parts": [
+                  {
+                    "name": "cut",
+                    "style": {
+                      "position": "absolute",
+                      "top": 0,
+                      "left": 0,
+                      "width": 96,
+                      "height": 22,
+                      "color": "$surfaceContainer"
+                    },
+                    "glyph": "barCut",
+                    "when": []
+                  },
+                  {
+                    "name": "piece",
+                    "style": {
+                      "position": "absolute",
+                      "top": 22,
+                      "bottom": 0,
+                      "left": 0,
+                      "right": 0,
+                      "background": "$surfaceContainer"
+                    },
+                    "when": []
+                  }
+                ],
+                "when": [
+                  {
+                    "if": ["is:button-end=1"],
+                    "style": {
+                      "left": {
+                        "percent": 100,
+                        "dp": -108
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "piece",
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "right": 0,
+                  "background": "$surfaceContainer",
+                  "left": {"percent": 50, "dp": 48}
+                },
+                "when": [
+                  {
+                    "if": ["is:button-end=1"],
+                    "style": {
+                      "left": {
+                        "percent": 100,
+                        "dp": -12
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "leading",
+            "only": ["slot:leading"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "minWidth": 48
+            },
+            "slot": "leading",
+            "when": [
+              {
+                "if": ["variant:bottom-legacy"],
+                "style": {"minWidth": 56}
+              }
+            ]
+          },
+          {
+            "name": "space",
+            "only": ["variant:bottom-legacy", "!is:button-end=1"],
+            "style": {"grow": 1}
+          },
+          {
+            "name": "actions",
+            "only": ["slot:actions"],
+            "style": {"alignItems": "center"},
+            "slot": "actions"
+          },
+          {
             "name": "items",
             "style": {"alignItems": "center", "grow": 1},
             "slot": "content",
@@ -11471,10 +15209,36 @@
                   "variant:floating-vertical|floating-vertical-vibrant"
                 ],
                 "style": {"direction": "column"}
+              },
+              {
+                "if": ["variant:bottom-legacy"],
+                "style": {"grow": 0}
               }
             ]
           },
-          {"name": "action", "slot": "action"}
+          {"name": "action", "slot": "action"},
+          {
+            "name": "floating-button",
+            "only": ["variant:bottom-legacy", "slot:floating-button"],
+            "style": {
+              "position": "absolute",
+              "top": -40,
+              "left": {"percent": 50, "dp": -28}
+            },
+            "slot": "floating-button",
+            "when": [
+              {
+                "if": ["is:button-end=1"],
+                "style": {"left": {"percent": 100, "dp": -88}}
+              }
+            ]
+          },
+          {
+            "name": "floating-button",
+            "only": ["slot:floating-button", "!variant:bottom-legacy"],
+            "style": {"position": "absolute", "top": 12, "right": 16},
+            "slot": "floating-button"
+          }
         ],
         "when": [
           {
@@ -11504,6 +15268,14 @@
             "style": {
               "background": "$primaryContainer",
               "color": "$onPrimaryContainer"
+            }
+          },
+          {
+            "if": ["variant:bottom-legacy"],
+            "style": {
+              "minHeight": 56,
+              "paddingX": 0,
+              "background": "#00000000"
             }
           }
         ]

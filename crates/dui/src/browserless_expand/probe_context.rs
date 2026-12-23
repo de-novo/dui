@@ -46,6 +46,8 @@ pub(super) struct ProbeContext {
     pub(super) font_inputs: Arc<[sm::RemoteResource]>,
     /// `url: reason` for each remote resource that could not be read.
     pub(super) remote_unavailable: Arc<[String]>,
+    /// What the server worker reported, when a server entry rendered the document.
+    pub(super) server_output: Option<Arc<Value>>,
     /// Set when the requested route is a declared redirect source (#915).
     pub(super) redirect: Option<RedirectExpectation>,
 }

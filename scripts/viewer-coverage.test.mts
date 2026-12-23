@@ -1950,11 +1950,11 @@ test("runtime entry count follows the runtime loader budget", (t) => {
 
 test("runtime budgets match the CLI runtime resource loader", () => {
   const source = readFileSync(
-    new URL("../crates/dui/src/remote_resources.rs", import.meta.url),
+    new URL("../crates/dui/src/remote_resources/runtime.rs", import.meta.url),
     "utf8",
   );
   const constant = (name: string) => {
-    const line = source.split("\n").find((text) => text.startsWith(`pub const ${name}: `));
+    const line = source.split("\n").find((text) => text.startsWith(`pub(super) const ${name}: `));
     assert.ok(line, name);
     const expression = line.slice(line.indexOf("=") + 1, line.lastIndexOf(";"));
     return expression

@@ -17,7 +17,6 @@ pub mod layout_sizes;
 mod moment;
 mod path;
 mod placement;
-mod room;
 mod running;
 mod sample;
 pub mod spring;

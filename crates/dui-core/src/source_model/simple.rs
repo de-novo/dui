@@ -1310,6 +1310,8 @@ simple_styles! {
         SimpleValue::Keywords(&["none", "device-pixel"]);
     TextWidthRounding, "textWidthRounding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
+    ShrinkOrder, "shrinkOrder", false, true, SimpleInitial::Keyword("together"),
+        SimpleValue::Keywords(&["together", "last-first"]);
     LetterSpacingEdges, "letterSpacingEdges", true, true, SimpleInitial::Keyword("keep"),
         SimpleValue::Keywords(&["keep", "trim"]);
 }

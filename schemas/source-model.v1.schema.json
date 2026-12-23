@@ -401,6 +401,14 @@
         "randomReads": {
           "type": "integer",
           "minimum": 0
+        },
+        "unseeded": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
         }
       }
     },
@@ -3315,6 +3323,8 @@
         "elevationUnderBox",
         "glyphAdvanceRounding",
         "textWidthRounding",
+        "decorationArea",
+        "shrinkOrder",
         "letterSpacingEdges"
       ]
     },
@@ -6344,7 +6354,8 @@
       "enum": [
         "replace",
         "add",
-        "accumulate"
+        "accumulate",
+        "intersect"
       ]
     },
     "animationTrack": {

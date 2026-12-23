@@ -158,6 +158,109 @@ fn unknown_sheet_media_bound(media: &str, load_pending: bool) -> Vec<sm::BuiltCs
     vec![dui_css::cascade::media_condition(media)]
 }
 
+/// One sheet of the settled document, as the probe reported it.
+struct RuntimeSheet<'a> {
+    position: u32,
+    report: &'a Value,
+    kind: &'a str,
+    media: &'a str,
+    /// Its rules, when the document could read them.
+    css: Option<&'a str>,
+    readable: bool,
+    path: String,
+}
+
+impl<'a> RuntimeSheet<'a> {
+    /// None for a sheet without effect: a disabled one, or one whose load failed.
+    fn new(position: usize, report: &'a Value) -> Option<Self> {
+        let text = |field: &str| report.get(field).and_then(Value::as_str);
+        let flag = |field: &str| report.get(field).and_then(Value::as_bool);
+        let status = text("status");
+        if flag("disabled") == Some(true) || status == Some("failed") {
+            return None;
+        }
+        let kind = text("kind").unwrap_or("stylesheet");
+        let unchanged_style = kind == "style"
+            && flag("initial") == Some(true)
+            && flag("runtimeModified") != Some(true);
+        let initial_css = text("initialText").filter(|_| unchanged_style);
+        Some(Self {
+            position: position as u32,
+            report,
+            kind,
+            media: text("media").unwrap_or_default(),
+            css: initial_css.or_else(|| text("cssText")),
+            readable: status == Some("readable"),
+            path: format!("browserless-runtime-stylesheet/{position:04}-{kind}.css"),
+        })
+    }
+
+    fn text(&self, field: &str) -> Option<&'a str> {
+        self.report.get(field).and_then(Value::as_str)
+    }
+
+    fn href(&self) -> Option<String> {
+        self.text("resolvedHref")
+            .or_else(|| self.text("href"))
+            .filter(|href| !href.is_empty())
+            .map(str::to_owned)
+    }
+
+    fn unknown(&self, reason: String, load_pending: bool) -> sm::BuiltCssUnknownSheet {
+        sm::BuiltCssUnknownSheet {
+            position: self.position,
+            href: self.href(),
+            reason,
+            when: unknown_sheet_media_bound(self.media, load_pending),
+        }
+    }
+
+    /// The sheet as an unknown one, when some of its rules could not be read.
+    fn gap(
+        &self,
+        execution: &Value,
+        remote: &Map<String, Value>,
+    ) -> Option<sm::BuiltCssUnknownSheet> {
+        const UNREAD: &str = "the sheet's rules could not be read";
+        if !self.readable {
+            let reason = self.text("reason").unwrap_or(UNREAD).to_owned();
+            return Some(self.unknown(reason, self.has_pending_load()));
+        }
+        if let Some(reason) = self.text("unsupportedReason") {
+            return Some(self.unknown(reason.to_owned(), true));
+        }
+        let Some(css) = self.css else {
+            return Some(self.unknown(UNREAD.to_owned(), false));
+        };
+        // Relative URLs in a sheet resolve against the sheet's own URL (its final URL after
+        // redirects for a remote sheet), and against the document for a `<style>` element.
+        let sheet_url = self
+            .report
+            .get("finalUrl")
+            .or_else(|| self.report.get("resolvedHref"))
+            .or_else(|| execution.get("settledUrl"))
+            .and_then(Value::as_str)
+            .and_then(|text| url::Url::parse(text).ok());
+        runtime_sheet_import_gap(sheet_url.as_ref(), &self.path, css, remote, 0)
+            .map(|gap| self.unknown(gap, true))
+    }
+
+    fn has_pending_load(&self) -> bool {
+        self.kind == "link" || self.text("unsupportedReason").is_some()
+    }
+}
+
+fn unreadable_document(reason: &str) -> sm::BuiltCssCascade {
+    let mut table = empty_runtime_cascade();
+    table.unknown_sheets.push(sm::BuiltCssUnknownSheet {
+        position: 0,
+        href: None,
+        reason: reason.to_owned(),
+        when: Vec::new(),
+    });
+    table
+}
+
 /// Build the author cascade observed by the settled execution. The probe output is the
 /// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
 /// parsed through the same concatenated built-CSS path instead of being simulated.
@@ -166,175 +269,88 @@ fn runtime_stylesheet_cascade(
     execution: &Value,
     remote: &Map<String, Value>,
 ) -> Option<(sm::BuiltCssCascade, Vec<sm::Diagnostic>)> {
-    let sheets = execution.get("stylesheets")?.as_array()?;
-    let mut owned = Vec::<(String, String)>::new();
-    // Per entry of `owned`: the sheet position, its URL and its settled media.
-    let mut owned_sheets = Vec::<(u32, Option<String>, String)>::new();
-    let mut unknown_sheets = Vec::<sm::BuiltCssUnknownSheet>::new();
-    for (position, sheet) in sheets.iter().enumerate() {
-        if sheet.get("disabled").and_then(Value::as_bool) == Some(true) {
-            continue;
-        }
-        // A declared failed load is an observed load failure: the sheet has no rules.
-        if sheet.get("status").and_then(Value::as_str) == Some("failed") {
-            continue;
-        }
-        let readable = sheet.get("status").and_then(Value::as_str) == Some("readable");
-        let unsupported_reason = sheet.get("unsupportedReason").and_then(Value::as_str);
-        let kind = sheet
-            .get("kind")
-            .and_then(Value::as_str)
-            .unwrap_or("stylesheet");
-        let serialized_css = sheet.get("cssText").and_then(Value::as_str);
-        let css = if kind == "style"
-            && sheet.get("initial").and_then(Value::as_bool) == Some(true)
-            && sheet.get("runtimeModified").and_then(Value::as_bool) != Some(true)
-        {
-            sheet
-                .get("initialText")
-                .and_then(Value::as_str)
-                .or(serialized_css)
-        } else {
-            serialized_css
-        };
-        let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
-        // Relative URLs in a sheet resolve against the sheet's own URL (its final URL after
-        // redirects for a remote sheet), and against the document for a `<style>` element.
-        let sheet_url = sheet
-            .get("finalUrl")
-            .or_else(|| sheet.get("resolvedHref"))
-            .or_else(|| execution.get("settledUrl"))
-            .and_then(Value::as_str)
-            .and_then(|text| url::Url::parse(text).ok());
-        let import_gap = if readable {
-            css.and_then(|css| runtime_sheet_import_gap(sheet_url.as_ref(), &path, css, remote, 0))
-        } else {
-            None
-        };
-        let css_has_import = import_gap.is_some();
-        let media = sheet
-            .get("media")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let unknown_reason = if !readable {
-            Some(
-                sheet
-                    .get("reason")
-                    .and_then(Value::as_str)
-                    .unwrap_or("the sheet's rules could not be read")
-                    .to_owned(),
-            )
-        } else if let Some(reason) = unsupported_reason {
-            Some(reason.to_owned())
-        } else if let Some(gap) = import_gap {
-            Some(gap)
-        } else if css.is_none() {
-            Some("the sheet's rules could not be read".to_owned())
-        } else {
-            None
-        };
-        if let Some(reason) = unknown_reason {
-            let load_pending =
-                (kind == "link" && !readable) || unsupported_reason.is_some() || css_has_import;
-            let href = sheet
-                .get("resolvedHref")
-                .and_then(Value::as_str)
-                .or_else(|| sheet.get("href").and_then(Value::as_str))
-                .filter(|href| !href.is_empty())
-                .map(str::to_owned);
-            unknown_sheets.push(sm::BuiltCssUnknownSheet {
-                position: position as u32,
-                href,
-                reason,
-                when: unknown_sheet_media_bound(media, load_pending),
-            });
-        }
-        if !readable {
-            continue;
-        }
-        let Some(css) = css else {
-            continue;
-        };
-        owned.push((path, runtime_sheet_css(css, media)));
-        let href = sheet
-            .get("resolvedHref")
-            .and_then(Value::as_str)
-            .or_else(|| sheet.get("href").and_then(Value::as_str))
-            .filter(|href| !href.is_empty())
-            .map(str::to_owned);
-        owned_sheets.push((position as u32, href, media.to_owned()));
-    }
-    let whole_document_unreadable = |reason: &str| {
-        let mut table = empty_runtime_cascade();
-        table.unknown_sheets.push(sm::BuiltCssUnknownSheet {
-            position: 0,
-            href: None,
-            reason: reason.to_owned(),
-            when: Vec::new(),
-        });
-        table
-    };
-    let table_pair = if owned.is_empty() {
+    let sheets: Vec<_> = execution
+        .get("stylesheets")?
+        .as_array()?
+        .iter()
+        .enumerate()
+        .filter_map(|(position, report)| RuntimeSheet::new(position, report))
+        .collect();
+    let mut unknown_sheets: Vec<_> = sheets
+        .iter()
+        .filter_map(|sheet| sheet.gap(execution, remote))
+        .collect();
+    let read: Vec<_> = sheets
+        .iter()
+        .filter(|sheet| sheet.readable)
+        .filter_map(|sheet| Some((sheet, runtime_sheet_css(sheet.css?, sheet.media))))
+        .collect();
+    let (mut table, drops) = if read.is_empty() {
         (empty_runtime_cascade(), Vec::new())
     } else {
-        let sources: Vec<_> = owned
-            .iter()
-            .enumerate()
-            .map(|(index, (path, css))| dui_css::StylesheetSource {
-                path,
-                src: css,
-                order_tied: false,
-                order_group: index as u32,
-            })
-            .collect();
-        let Ok(combined) = dui_css::combine_sources(&sources) else {
-            return Some((
-                whole_document_unreadable(
-                    "the document's runtime stylesheets could not be combined",
-                ),
-                Vec::new(),
-            ));
-        };
-        let Ok(file) = dui_css::StylesheetFile::parse("<dui-runtime-css>.css", combined.src) else {
-            return Some((
-                whole_document_unreadable("the document's runtime stylesheets could not be parsed"),
-                Vec::new(),
-            ));
-        };
-        // Recoverable syntax errors are handled per rule by the same parser the map path
-        // uses for build CSS; they do not make the whole document unreadable.
-        // A browser parses every sheet on its own. A top-level node that runs across a sheet
-        // boundary in the concatenated parse means the rules after it were not read the way
-        // the browser reads them, so every sheet it spans is unknown.
-        for index in sheets_spanned_by_parse_errors(&file, &combined.segments) {
-            let Some((position, href, media)) = owned_sheets.get(index) else {
-                continue;
-            };
-            unknown_sheets.push(sm::BuiltCssUnknownSheet {
-                position: *position,
-                href: href.clone(),
-                reason: "css-parse: a syntax error, unclosed block or unterminated comment runs across this sheet's boundary, so its rules were not read as a browser reads them".to_owned(),
-                when: unknown_sheet_media_bound(media, false),
-            });
+        match read_together(&read) {
+            Ok((table, drops, spanned)) => {
+                unknown_sheets.extend(spanned);
+                (table, drops)
+            }
+            Err(reason) => return Some((unreadable_document(reason), Vec::new())),
         }
-        // Sheet starts keep each sheet's CSS Namespaces scope while source order remains
-        // document-wide.
-        let sheet_starts: Vec<u32> = combined
-            .segments
-            .iter()
-            .map(|segment| segment.start)
-            .collect();
-        let mut parsed = dui_css::parse_concatenated_file(&file, &sheet_starts);
-        dui_css::finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
-        let mut table = parsed.model;
-        table.candidate_sets.clear();
-        (table, parsed.drops)
     };
     unknown_sheets.sort_by_key(|sheet| sheet.position);
     unknown_sheets.dedup_by_key(|sheet| sheet.position);
-    let (mut table, drops) = table_pair;
     table.unknown_sheets = unknown_sheets;
     Some((table, drops))
+}
+
+type ReadTogether = (
+    sm::BuiltCssCascade,
+    Vec<sm::Diagnostic>,
+    Vec<sm::BuiltCssUnknownSheet>,
+);
+
+/// Parses the sheets as one source, and names those the parse did not read as a browser does.
+fn read_together(read: &[(&RuntimeSheet<'_>, String)]) -> Result<ReadTogether, &'static str> {
+    let sources: Vec<_> = read
+        .iter()
+        .enumerate()
+        .map(|(index, (sheet, css))| dui_css::StylesheetSource {
+            path: &sheet.path,
+            src: css,
+            order_tied: false,
+            order_group: index as u32,
+        })
+        .collect();
+    let combined = dui_css::combine_sources(&sources)
+        .map_err(|_| "the document's runtime stylesheets could not be combined")?;
+    let file = dui_css::StylesheetFile::parse("<dui-runtime-css>.css", combined.src)
+        .map_err(|_| "the document's runtime stylesheets could not be parsed")?;
+    // Recoverable syntax errors are handled per rule by the same parser the map path
+    // uses for build CSS; they do not make the whole document unreadable.
+    // A browser parses every sheet on its own. A top-level node that runs across a sheet
+    // boundary in the concatenated parse means the rules after it were not read the way
+    // the browser reads them, so every sheet it spans is unknown.
+    let spanned = sheets_spanned_by_parse_errors(&file, &combined.segments)
+        .into_iter()
+        .filter_map(|index| read.get(index))
+        .map(|(sheet, _)| {
+            sheet.unknown(
+                "css-parse: a syntax error, unclosed block or unterminated comment runs across this sheet's boundary, so its rules were not read as a browser reads them".to_owned(),
+                false,
+            )
+        })
+        .collect();
+    // Sheet starts keep each sheet's CSS Namespaces scope while source order remains
+    // document-wide.
+    let sheet_starts: Vec<u32> = combined
+        .segments
+        .iter()
+        .map(|segment| segment.start)
+        .collect();
+    let mut parsed = dui_css::parse_concatenated_file(&file, &sheet_starts);
+    dui_css::finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
+    let mut table = parsed.model;
+    table.candidate_sets.clear();
+    Ok((table, parsed.drops, spanned))
 }
 
 /// Indexes of the concatenated segments whose parse is not their own. A browser parses each
@@ -402,6 +418,51 @@ fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
     }
 }
 
+fn sheet_kind(sheet: &Value) -> &str {
+    sheet
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("stylesheet")
+}
+
+/// States that the styles of the screens lack a stylesheet, once for each reason.
+fn record_unreadable_initial(
+    model: &mut SourceModel,
+    screens: &[String],
+    sheet: &Value,
+    observed: sm::StyleEvidenceKind,
+    href: Option<&str>,
+) {
+    let reason = sheet
+        .get("reason")
+        .and_then(Value::as_str)
+        .unwrap_or("An initial document stylesheet could not be read.")
+        .to_owned();
+    if !model.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == "initial-stylesheet-unreadable" && diagnostic.message == reason
+    }) {
+        model.diagnostics.push(sm::Diagnostic {
+            code: "initial-stylesheet-unreadable".into(),
+            message: reason.clone(),
+            location: None,
+        });
+    }
+    let href = href
+        .or_else(|| sheet.get("ownerXpath").and_then(Value::as_str))
+        .unwrap_or_else(|| sheet_kind(sheet));
+    let document = model.document_style.get_or_insert_with(Default::default);
+    for screen in screens {
+        document.record_style_evidence(
+            screen,
+            Some(observed),
+            Some(sm::UnreadableStylesheet {
+                href: href.to_owned(),
+                reason: reason.clone(),
+            }),
+        );
+    }
+}
+
 fn record_initial_stylesheet_evidence(
     model: &mut SourceModel,
     execution: &Value,
@@ -427,10 +488,7 @@ fn record_initial_stylesheet_evidence(
         if sheet.get("initial").and_then(Value::as_bool) != Some(true) {
             continue;
         }
-        let kind = sheet
-            .get("kind")
-            .and_then(Value::as_str)
-            .unwrap_or("stylesheet");
+        let kind = sheet_kind(sheet);
         let observed = if kind == "style" {
             sm::StyleEvidenceKind::StyleElement
         } else {
@@ -474,41 +532,8 @@ fn record_initial_stylesheet_evidence(
         // A failed load (a declared failure, or a response the executor refused as a
         // stylesheet) is a known fact: the sheet has no rules. It is not incomplete style
         // evidence; `record_failed_stylesheet_loads` reports it.
-        let unreadable_initial = sheet.get("status").and_then(Value::as_str) == Some("unreadable");
-        if unreadable_initial {
-            let reason = sheet
-                .get("reason")
-                .and_then(Value::as_str)
-                .unwrap_or("An initial document stylesheet could not be read.")
-                .to_owned();
-            if !model.diagnostics.iter().any(|diagnostic| {
-                diagnostic.code == "initial-stylesheet-unreadable" && diagnostic.message == reason
-            }) {
-                model.diagnostics.push(sm::Diagnostic {
-                    code: "initial-stylesheet-unreadable".into(),
-                    message: reason.clone(),
-                    location: None,
-                });
-            }
-            let href = href
-                .or_else(|| {
-                    sheet
-                        .get("ownerXpath")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                })
-                .unwrap_or_else(|| kind.to_owned());
-            let document = model.document_style.get_or_insert_with(Default::default);
-            for screen in &screens {
-                document.record_style_evidence(
-                    screen,
-                    Some(observed),
-                    Some(sm::UnreadableStylesheet {
-                        href: href.clone(),
-                        reason: reason.clone(),
-                    }),
-                );
-            }
+        if sheet.get("status").and_then(Value::as_str) == Some("unreadable") {
+            record_unreadable_initial(model, &screens, sheet, observed, href.as_deref());
         }
     }
 }

@@ -10,6 +10,14 @@ const path = (relative) =>
 const table = (look) => path(`rules/controls/${look}.v1.json`);
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 
+/// A text view rounds the advance of each glyph to a pixel of the screen, and the spacing of
+/// letters stands only between them.
+const TEXT = {
+  glyphAdvanceRounding: "device-pixel",
+  textWidthRounding: "device-pixel",
+  letterSpacingEdges: "trim",
+};
+
 /// The glyphs of `tables` that `controls` draw and the names in `known` do not give; the first
 /// table that has one gives it.
 function borrowed(controls, known, tables) {
@@ -50,6 +58,7 @@ export function buildLook(design, measured) {
       look: design.look,
       system: system + (design.name ?? ""),
       extends: "material3",
+      base: TEXT,
       sources: design.sources,
       colors,
       text: design.textsOf(measured, material3),

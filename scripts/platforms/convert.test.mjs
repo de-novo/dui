@@ -360,7 +360,7 @@ test("input order, signed margins, explicit units and zero are preserved", () =>
     fact("iOS/UIKit.UIView.alpha", 1),
   ]);
   assert.deepEqual(
-    style.map((s) => s.value),
+    style.filter(({ property }) => property !== "clipShape").map((s) => s.value),
     [
       { kind: "length", value: -8, unit: "px" },
       { kind: "number", value: 0 },

@@ -5,8 +5,8 @@ use super::{
     runtime_stylesheets::apply_runtime_stylesheet_cascade,
 };
 use dui_core::source_model::{self as sm, SourceModel};
-use serde_json::{Map, Value};
-use std::path::Path;
+use serde_json::{Map, Value, json};
+use std::{collections::BTreeSet, path::Path};
 
 /// The executor serves `artifact_root` at the root path of `base_url`'s origin and resolves
 /// same-origin resource URLs through exactly that pair. Recording the pair lets a renderer
@@ -168,12 +168,41 @@ fn execution_determinism_evidence(execution: &Value) -> Option<sm::ExecutionDete
         timezone,
         clock_reads,
         random_reads,
+        unseeded: unseeded_operations(raw.get("unseeded"))
+            .into_iter()
+            .collect(),
     })
+}
+
+/// The names of operations whose random results no seed reaches.
+fn unseeded_operations(names: Option<&Value>) -> BTreeSet<String> {
+    names
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Adds what stayed random when the server rendered the document this execution started from.
+pub(super) fn add_server_randomness(execution: &mut Value, server_output: &Value) {
+    let mut names = unseeded_operations(server_output.pointer("/diagnostics/unseeded"));
+    if names.is_empty() {
+        return;
+    }
+    if let Some(determinism) = execution
+        .get_mut("determinism")
+        .and_then(Value::as_object_mut)
+    {
+        names.extend(unseeded_operations(determinism.get("unseeded")));
+        determinism.insert("unseeded".to_owned(), json!(names));
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{executed_document, execution_time_evidence};
+    use super::{add_server_randomness, executed_document, execution_time_evidence};
     use dui_core::source_model::{self as sm};
     use serde_json::{Value, json};
 
@@ -198,6 +227,20 @@ mod tests {
         bad["timeStates"]["selection"] = Value::Null;
         bad["timeStates"]["offered"] = json!([state, late]);
         assert!(execution_time_evidence(&bad).is_none());
+    }
+
+    #[test]
+    fn what_a_server_left_random_joins_the_evidence_of_the_execution() {
+        let server = json!({"diagnostics": {"unseeded": ["sign", "generateKeys"]}});
+        let mut execution = json!({"determinism": {"unseeded": ["sign", "publicEncrypt"]}});
+        add_server_randomness(&mut execution, &server);
+        assert_eq!(
+            execution["determinism"]["unseeded"],
+            json!(["generateKeys", "publicEncrypt", "sign"])
+        );
+        let mut seeded = json!({"determinism": {"seed": 1}});
+        add_server_randomness(&mut seeded, &json!({"diagnostics": {}}));
+        assert_eq!(seeded, json!({"determinism": {"seed": 1}}));
     }
 
     #[test]
@@ -227,6 +270,7 @@ mod tests {
                 timezone: "UTC".to_owned(),
                 clock_reads: 3,
                 random_reads: 7,
+                unseeded: Vec::new(),
             })
         );
     }

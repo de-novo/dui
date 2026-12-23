@@ -58,7 +58,7 @@ function withCalls(node, rules) {
 }
 
 /** What a rule makes of the arguments: a widget of its own, or the arguments under new names. */
-const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } } : taken(rule.gives, given));
+const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } } : { ...rule.sets, ...taken(rule.gives, given) });
 
 /** The tree with arguments for each widget of these types in it, such as the icon of every
  * dialog that a view presents. What the widget says itself is stronger. */
@@ -78,7 +78,8 @@ const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasO
 function presented(rule, given) {
   const content = own(given, "content");
   const made = rule.makes && !(isNode(content) && rule.ready) ? { type: rule.makes, arguments: taken(rule.gives, given) } : content;
-  return made === undefined ? undefined : overlay(rule.over, [made].flat());
+  const place = own(rule.places?.of, nameOf(given[rule.places?.by])) ?? rule.over;
+  return made === undefined ? undefined : overlay(place, [made].flat());
 }
 
 /** The view with a bar at one of its edges. The platform has its own space between them when

@@ -5,6 +5,7 @@ import { curveOf, flipped } from "./motion-curves.mjs";
 import { decayOf, flingOf } from "./motion-decay.mjs";
 import { trackFrames } from "./motion-keys.mjs";
 import { layerFrames } from "./motion-layers.mjs";
+import { sampledTiming } from "./motion-samples.mjs";
 import { settlingSpring, springOf } from "./motion-springs.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 
@@ -156,6 +157,7 @@ const KINDS = {
     const timing = clean({ ...base(platform, rule, values), easing });
     return clean({ timing, frames: framesOf(platform, values[rule.frames], rule.framesUnit, timing.durationMs), smooth: rule.smooth });
   },
+  samples: (call) => sampledTiming(call, UNITS[call.rule.unit]),
   decay: decayOf,
   fling: (call) => flingOf(call, curveOf(call.platform, call.rule.easing)),
   segments: segmentsOf,

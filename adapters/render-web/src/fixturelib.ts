@@ -271,6 +271,29 @@ export function scalarCss(value: Json | undefined, view: View): string | undefin
   return undefined;
 }
 
+/**
+ * A `filters` list as the Filter Effects 1 functions of the same names (§13), in list order:
+ * amounts are fractions, `hueRotate` turns by degrees, and `dropShadow` without a colour is
+ * `currentcolor`. `undefined` for a function CSS does not have.
+ */
+function filtersText(value: Json, view: View): string | undefined {
+  const names: Record<string, string> = { hueRotate: "hue-rotate", dropShadow: "drop-shadow" };
+  const parts: string[] = [];
+  for (const operation of (value.operations ?? []) as Json[]) {
+    const name = names[operation.kind] ?? operation.kind;
+    if (operation.kind === "blur") parts.push(`blur(${lengthCss(operation.radius, view)})`);
+    else if (operation.kind === "hueRotate") parts.push(`${name}(${operation.degrees}deg)`);
+    else if (operation.kind === "dropShadow") {
+      const lengths = [operation.x, operation.y, operation.blur]
+        .filter(Boolean)
+        .map((length: Json) => lengthCss(length, view));
+      parts.push(`${name}(${[operation.color ?? "currentcolor", ...lengths].join(" ")})`);
+    } else if (typeof operation.amount === "number") parts.push(`${name}(${operation.amount})`);
+    else return undefined;
+  }
+  return parts.join(" ") || "none";
+}
+
 function keywordOf(value: Json | undefined): string | undefined {
   return value?.kind === "keyword" ? String(value.value) : undefined;
 }
@@ -947,7 +970,12 @@ export function referenceCssFor(
         );
       break;
     case "backdropBlur":
-      if (scalar) push(css, "backdrop-filter", `blur(${scalar})`);
+      if (value.kind === "filters") push(css, "backdrop-filter", filtersText(value, view));
+      else if (scalar) push(css, "backdrop-filter", `blur(${scalar})`);
+      break;
+    case "filter":
+      if (value.kind === "filters") push(css, "filter", filtersText(value, view));
+      else pushKeyword(css, "filter", value);
       break;
     case "position":
       pushKeyword(css, "position", value);

@@ -1,6 +1,7 @@
 //! The data of `rules/controls/<look>.v1.json`. It says what a platform draws for a control.
 //! Nothing here depends on the platform: a look adds values, not code.
 
+use super::moves::Moves;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -128,6 +129,9 @@ pub(super) struct Part {
     pub morph: Option<Morph>,
     #[serde(rename = "use")]
     pub control: Option<Use>,
+    /// What moves by itself for as long as the control shows the part.
+    #[serde(default)]
+    pub moves: Vec<Moves>,
     #[serde(default)]
     pub parts: Vec<Part>,
 }
@@ -175,6 +179,9 @@ pub(super) struct Arc {
     pub to: Amount,
     #[serde(default)]
     pub round: bool,
+    /// The ends go on straight for half the stroke.
+    #[serde(default)]
+    pub square: bool,
     pub wave: Option<Wave>,
 }
 

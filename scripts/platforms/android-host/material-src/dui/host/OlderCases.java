@@ -68,11 +68,23 @@ final class OlderCases {
 
   private static Stream<Spec> windows() {
     return Stream.of(
-        MaterialWindows.snackBar(null), MaterialWindows.snackBar("Action"), MaterialWindows.item("", "disabled"), MaterialWindows.menu(), MaterialWindows.alert(),
+        MaterialWindows.snackBar(null), MaterialWindows.snackBar("Action"), MaterialWindows.item("", "disabled", "hovered", "pressed", "focused"), MaterialWindows.menu(), MaterialWindows.alert(),
         MaterialWindows.progress("progress-bar", "LinearProgressIndicator", 160), MaterialWindows.progress("progress-ring", "CircularProgressIndicator", null));
   }
 
+  /** Styles with the accent color in light mode and that of a surface in the dark. */
+  private static Stream<Spec> primarySurface() {
+    String variant = "primary-surface";
+    return Stream.of(
+        MaterialPanes.tabs(variant, "PrimarySurface", false),
+        MaterialPanes.places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", variant, style("BottomNavigationView.PrimarySurface"), WIDTH, null),
+        MaterialPanes.places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", variant, style("NavigationRailView.PrimarySurface"), null, 280),
+        MaterialPanes.toolbar(variant, style("Toolbar.PrimarySurface"), "Subtitle", false), MaterialPanes.toolbar("surface", style("Toolbar.Surface"), "Subtitle", false),
+        MaterialBars.bottom("bottom", "", false), MaterialBars.anchored(MaterialBars.bottom("bottom", "", false), "", 56), MaterialBars.anchored(MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), "", 56),
+        MaterialBars.anchored(MaterialBars.bottom("bottom", "app:fabAlignmentMode=\"end\"", false), "", 56).form("button-end").number("button-end", 1), MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), MaterialBars.bottom("bottom-primary-surface", style("BottomAppBar.PrimarySurface"), false));
+  }
+
   static Stream<Spec> all() {
-    return Stream.of(buttons(), choices(), fields(null, null, "FilledBox"), fields("outlined", null, "OutlinedBox"), fields(null, "dense", "FilledBox.Dense"), fields("outlined", "dense", "OutlinedBox.Dense"), panes(), windows(), MaterialPickers.all()).flatMap(one -> one);
+    return Stream.of(buttons(), choices(), fields(null, null, "FilledBox"), fields("outlined", null, "OutlinedBox"), fields(null, "dense", "FilledBox.Dense"), fields("outlined", "dense", "OutlinedBox.Dense"), panes(), windows(), MaterialPickers.all(), primarySurface(), MaterialInputs.dropDowns(), MaterialInputs.steps(), MaterialInputs.hovered("switchmaterial.SwitchMaterial")).flatMap(one -> one);
   }
 }

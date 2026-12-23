@@ -56,7 +56,7 @@ final class Case {
   /** Lets the view come to the moment that the case shows. */
   private void move(RenderSession session, Clock clock, View page, View view) {
     session.execute(() -> {
-      view.setPressed(states.contains("pressed"));
+      touched(view).setPressed(states.contains("pressed"));
       layOut(page);
     });
     clock.frame();
@@ -66,6 +66,14 @@ final class Case {
       clock.settle();
       // What the focus started then only began to move.
       if (states.contains("focused")) clock.settle();
+      if (spec.followed) {
+        // A movement counts its time from its first frame.
+        clock.frame();
+        clock.settle();
+        // The second movement need not ask for a new picture.
+        session.execute(view::invalidate);
+        clock.frame();
+      }
     }
   }
 
@@ -99,14 +107,19 @@ final class Case {
     params.setMargins(margin, margin, margin, margin);
     page.addView(view, params);
     if (states.contains("disabled")) disable(view);
+    View touched = touched(view);
     // A group gives the focus to the view inside it that takes it.
-    if (states.contains("focused") && !view.requestFocus()) {
-      view.setFocusableInTouchMode(true);
-      view.requestFocus();
+    if (states.contains("focused") && !touched.requestFocus()) {
+      touched.setFocusableInTouchMode(true);
+      touched.requestFocus();
     }
     view.setSelected(states.contains("selected"));
-    view.setHovered(states.contains("hovered"));
+    touched.setHovered(states.contains("hovered"));
     return view;
+  }
+
+  private View touched(View view) {
+    return spec.touched == null ? view : view.findViewById(spec.touched);
   }
 
   /** The bridge lays a page out once; its content changes with every case. */

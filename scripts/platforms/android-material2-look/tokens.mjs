@@ -1,4 +1,5 @@
 // The colors and the text styles of the `android-material2` look.
+import { rowHighlights } from "../android-material-look/tokens.mjs";
 
 const SCHEMES = ["light", "dark"];
 const round = (value) => Math.round(value * 100) / 100;
@@ -74,6 +75,7 @@ export function colorsOf({ cases, colors: { window } }) {
     surface: { ...window, source: "measured" },
     ...table(PAINTS, ({ measured }, name) => measured[name]),
     ...table(TEXTS, ({ colors }, at) => colors[at]),
+    ...rowHighlights(cases),
     onSurfaceVariant: both((scheme) => cases["tab-bar"].scenes[scheme].colors[1]),
     field: field("text-field-label"),
     fieldDisabled: field("text-field-label-disabled"),

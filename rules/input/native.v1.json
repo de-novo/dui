@@ -3421,6 +3421,12 @@
           "always": true
         },
         {
+          "property": "shrinkOrder",
+          "kind": "constant",
+          "constant": "last-first",
+          "always": true
+        },
+        {
           "property": "justifyContent",
           "kind": "composeArrange",
           "field": "verticalArrangement",
@@ -4203,6 +4209,12 @@
           "property": "direction",
           "kind": "constant",
           "constant": "row",
+          "always": true
+        },
+        {
+          "property": "shrinkOrder",
+          "kind": "constant",
+          "constant": "last-first",
           "always": true
         },
         {
@@ -7996,6 +8008,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8011,6 +8026,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8026,6 +8044,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8041,6 +8062,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8056,6 +8080,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8071,6 +8098,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8086,6 +8116,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8101,6 +8134,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8115,6 +8151,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"

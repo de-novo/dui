@@ -519,13 +519,14 @@ fn corroborate(
     Ok(result)
 }
 
-fn finish(jobs: &[Job], analysis: &Value, out: &Path) -> Reply {
-    let facts = analysis["facts"]
-        .as_array()
-        .ok_or_else(|| io("missing facts"))?;
-    let has_branch = facts.iter().any(|f| f["kind"] == "branch");
+/// Single-slot plans and the unmodified screen, which pairwise plans are compared with.
+fn collect_controls(
+    jobs: &[Job],
+    analysis: &Value,
+    has_branch: bool,
+    out: &Path,
+) -> Result<Controls, Error> {
     let mut controls = Controls::new();
-    // Single-slot plans and the unmodified screen are controls for pairwise plans.
     for slots in [0, 1] {
         for (i, job) in jobs
             .iter()
@@ -557,97 +558,141 @@ fn finish(jobs: &[Job], analysis: &Value, out: &Path) -> Reply {
             );
         }
     }
+    Ok(controls)
+}
+
+/// What an independent reference proves about a cell without declared assertions: the
+/// witnesses, and why they do not suffice.
+fn judge_by_reference(
+    cell: &mut Value,
+    expected: &Intent<'_>,
+    job: &Job,
+    obs: &Value,
+    reference: &Value,
+    controls: &Controls,
+) -> (BTreeMap<String, Value>, Option<&'static str>) {
+    let result = match corroborate(job, obs, reference, controls) {
+        Ok(result) => result,
+        Err(why) => {
+            cell["referenceViewMatched"] = json!(false);
+            return (BTreeMap::new(), Some(why));
+        }
+    };
+    cell["referenceViewMatched"] = json!(true);
+    let backed = result.supported.keys().cloned().collect();
+    if expected.failure_with(obs, &backed).is_none() {
+        return (result.supported, None);
+    }
+    let first = result.missing.values().copied().min();
+    cell["witnessFailures"] = json!(result.missing);
+    (
+        result.supported,
+        Some(first.unwrap_or("missing-state-assertion")),
+    )
+}
+
+/// The cell of one capture with its verdict. `got` is the selected capture.
+fn judged_cell(
+    index: usize,
+    job: &Job,
+    expected: &Intent<'_>,
+    got: &Value,
+    controls: &Controls,
+    out: &Path,
+) -> Reply {
+    let obs = &got["observation"];
+    let mut cell = job.cell.clone();
+    let mut evidence = BTreeMap::new();
+    let mut method = "declared-assertions";
+    let mut reason = Value::Null;
+    if got["error"].is_object() {
+        reason = json!("render-failed")
+    } else if let Some(f) = expected.observation_failure(obs) {
+        reason = json!(f)
+    } else if expected.failure(obs).is_some() {
+        let path = format!("reference/{index}.json");
+        if let Some(reference) = crate::reference::load(&out.join(&path))? {
+            let (supported, failure) =
+                judge_by_reference(&mut cell, expected, job, obs, &reference, controls);
+            evidence = supported;
+            method = "independent-setter-replay";
+            reason = json!(failure);
+            cell["reference"] = json!(path);
+        } else {
+            reason = json!("missing-state-assertion")
+        }
+    }
+    if reason.is_null() {
+        cell["verificationMethod"] = json!(method)
+    } else {
+        let unconfirmed: Vec<_> = job
+            .inputs
+            .keys()
+            .filter(|id| {
+                !job.checks()
+                    .iter()
+                    .any(|c| c["slot"].as_str() == Some(id.as_str()))
+                    && !evidence.contains_key(*id)
+            })
+            .collect();
+        cell["unconfirmedSlots"] = json!(unconfirmed);
+    }
+    cell["status"] = json!(if reason.is_null() {
+        "verified"
+    } else {
+        "unverified"
+    });
+    cell["reason"] = reason;
+    if got["rejectedRetry"].is_string() {
+        cell["rejectedRetry"] = got["rejectedRetry"].clone();
+    }
+    cell["witnesses"] = json!(evidence);
+    let capture_file = format!("captures/{index}.json");
+    if got["selectedCapture"].is_string() {
+        cell["injectionPhase"] = json!("after-mount");
+        cell["initialCapture"] = json!(capture_file);
+        cell["capture"] = got["selectedCapture"].clone();
+    } else {
+        cell["capture"] = json!(capture_file);
+        cell["injectionPhase"] = json!("initial");
+    }
+    cell["image"] = got["image"].clone();
+    cell["observation"] = json!({"hits":obs["hits"],"semantic":obs["semantic"]});
+    Ok(cell)
+}
+
+fn evidence_summary(cells: &[Value]) -> Value {
+    json!({
+        "declared":cells.iter().filter(|c|c["verificationMethod"]=="declared-assertions").count(),
+        "independentReplay":cells.iter().filter(|c|c["verificationMethod"]=="independent-setter-replay").count(),
+        "referenceViewMatches":cells.iter().filter(|c|c["referenceViewMatched"]==true).count(),
+        "postMountAttempts":cells.iter().filter(|c|c["injectionPhase"]=="after-mount" || c.get("rejectedRetry").is_some()).count(),
+        "verifiedAfterMount":cells.iter().filter(|c|c["injectionPhase"]=="after-mount" && c["status"]=="verified").count(),
+    })
+}
+
+fn finish(jobs: &[Job], analysis: &Value, out: &Path) -> Reply {
+    let facts = analysis["facts"]
+        .as_array()
+        .ok_or_else(|| io("missing facts"))?;
+    let has_branch = facts.iter().any(|f| f["kind"] == "branch");
+    let controls = collect_controls(jobs, analysis, has_branch, out)?;
     let mut cells = Vec::new();
     let mut hits = BTreeSet::new();
-    let mut verified = 0;
     let mut reasons = BTreeMap::<String, usize>::new();
     let mut checked_images = BTreeSet::new();
     for (i, job) in jobs.iter().enumerate() {
-        let capture_file = format!("captures/{i}.json");
         let got = selected(out, i, job)?;
         check_image(&got, job.width, out, &mut checked_images)?;
-        let obs = &got["observation"];
-        let mut cell = job.cell.clone();
         let expected = intent(job, analysis, has_branch);
-        let mut evidence = BTreeMap::new();
-        let mut method = "declared-assertions";
-        let mut reason = Value::Null;
-        if got["error"].is_object() {
-            reason = json!("render-failed")
-        } else if let Some(f) = expected.observation_failure(obs) {
-            reason = json!(f)
-        } else if expected.failure(obs).is_some() {
-            let path = format!("reference/{i}.json");
-            let reference = crate::reference::load(&out.join(&path))?;
-            if let Some(r) = reference {
-                match corroborate(job, obs, &r, &controls) {
-                    Ok(result) => {
-                        cell["referenceViewMatched"] = json!(true);
-                        evidence = result.supported;
-                        let backed = evidence.keys().cloned().collect();
-                        if expected.failure_with(obs, &backed).is_none() {
-                            method = "independent-setter-replay";
-                        } else {
-                            let first = result
-                                .missing
-                                .values()
-                                .copied()
-                                .min()
-                                .unwrap_or("missing-state-assertion");
-                            reason = json!(first);
-                            cell["witnessFailures"] = json!(result.missing);
-                        }
-                    }
-                    Err(why) => {
-                        reason = json!(why);
-                        cell["referenceViewMatched"] = json!(false);
-                    }
-                }
-                cell["reference"] = json!(path);
-            } else {
-                reason = json!("missing-state-assertion")
-            }
-        }
-        if reason.is_null() {
-            verified += 1;
-            cell["verificationMethod"] = json!(method)
-        } else {
-            cell["unconfirmedSlots"] = json!(
-                job.inputs
-                    .keys()
-                    .filter(|id| !job
-                        .checks()
-                        .iter()
-                        .any(|c| c["slot"].as_str() == Some(id.as_str()))
-                        && !evidence.contains_key(*id))
-                    .collect::<Vec<_>>()
-            );
+        let cell = judged_cell(i, job, &expected, &got, &controls, out)?;
+        if !cell["reason"].is_null() {
             *reasons
-                .entry(reason.as_str().unwrap_or("unknown").into())
+                .entry(cell["reason"].as_str().unwrap_or("unknown").into())
                 .or_default() += 1;
         }
-        cell["status"] = json!(if reason.is_null() {
-            "verified"
-        } else {
-            "unverified"
-        });
-        cell["reason"] = reason;
-        if got["rejectedRetry"].is_string() {
-            cell["rejectedRetry"] = got["rejectedRetry"].clone();
-        }
-        cell["witnesses"] = json!(evidence);
-        if got["selectedCapture"].is_string() {
-            cell["injectionPhase"] = json!("after-mount");
-            cell["initialCapture"] = json!(capture_file);
-            cell["capture"] = got["selectedCapture"].clone();
-        } else {
-            cell["capture"] = json!(capture_file);
-            cell["injectionPhase"] = json!("initial");
-        }
-        cell["image"] = got["image"].clone();
-        cell["observation"] = json!({"hits":obs["hits"],"semantic":obs["semantic"]});
         hits.extend(
-            obs["hits"]
+            got["observation"]["hits"]
                 .as_array()
                 .into_iter()
                 .flatten()
@@ -656,19 +701,13 @@ fn finish(jobs: &[Job], analysis: &Value, out: &Path) -> Reply {
         );
         cells.push(cell);
     }
+    let all_verified = reasons.is_empty();
     let expected: BTreeSet<_> = facts
         .iter()
         .filter(|f| f["kind"] == "branch")
         .flat_map(|f| [format!("{}:true", key(f)), format!("{}:false", key(f))])
         .collect();
-    let summary = json!({
-        "declared":cells.iter().filter(|c|c["verificationMethod"]=="declared-assertions").count(),
-        "independentReplay":cells.iter().filter(|c|c["verificationMethod"]=="independent-setter-replay").count(),
-        "referenceViewMatches":cells.iter().filter(|c|c["referenceViewMatched"]==true).count(),
-        "postMountAttempts":cells.iter().filter(|c|c["injectionPhase"]=="after-mount" || c.get("rejectedRetry").is_some()).count(),
-        "verifiedAfterMount":cells.iter().filter(|c|c["injectionPhase"]=="after-mount" && c["status"]=="verified").count(),
-    });
-    let mut report = json!({"evidenceSummary":summary,"versions":analysis["versions"],"sourceFiles":analysis["sourceFiles"],"os":std::env::consts::OS,"unverifiedReasons":reasons,"coverage":crate::coverage::base(&cells),"remainingPlans":0,"unobservedBranches":expected.difference(&hits).collect::<Vec<_>>(),"cells":cells,"compiler":analysis["compiler"],"diagnostics":analysis["diagnostics"]});
+    let mut report = json!({"evidenceSummary":evidence_summary(&cells),"versions":analysis["versions"],"sourceFiles":analysis["sourceFiles"],"os":std::env::consts::OS,"unverifiedReasons":reasons,"coverage":crate::coverage::base(&cells),"remainingPlans":0,"unobservedBranches":expected.difference(&hits).collect::<Vec<_>>(),"cells":cells,"compiler":analysis["compiler"],"diagnostics":analysis["diagnostics"]});
     report["coverage"]["branchOutcomes"] = json!(expected.len());
     report["coverage"]["observedBranchOutcomes"] = json!(expected.intersection(&hits).count());
     if let Some(environment) = crate::reference::load(&out.join("environment.json"))? {
@@ -689,7 +728,7 @@ fn finish(jobs: &[Job], analysis: &Value, out: &Path) -> Reply {
     }
     store(&out.join("graph.json"), &g)?;
     store(&out.join("report.json"), &report)?;
-    if verified == jobs.len() {
+    if all_verified {
         Ok(report)
     } else {
         Err((5, report))

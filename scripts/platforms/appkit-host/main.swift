@@ -76,24 +76,26 @@ func staged(_ spec: Spec, size: NSControl.ControlSize?, states: [String], scene:
   let window = host(view, in: scene) { frameSize($0, width: spec.width) }
   settle(window, view)
   window.displayIfNeeded()
-  return Staged(window: window, frame: view, layers: [view])
+  return Staged(window: window, frame: view, layers: [view], time: spec.moment.map { moving(view, in: window, at: $0) })
 }
 
 /// What AppKit answers about the control, which is the same in every scene.
-func answers(_ spec: Spec, _ view: NSView) -> Facts {
+func answers(_ spec: Spec, _ stage: Staged) -> Facts {
+  let view = stage.frame
   var facts: Facts = [
     "geometry": geometry(view), "parts": parts(view), "texts": texts(view),
     "points": points(spec.probes(view)), "numbers": numbers(view).merging(spec.counts) { $1 },
   ]
   if let control = view as? NSControl { facts["cell"] = cell(control) }
   if spec.stage != nil {
-    facts["parts"] = laidOut(view).merging(parts(view)) { $1 }.merging(pageParts(view)) { $1 }
+    facts["parts"] = (stage.taken?.parts ?? laidOut(view)).merging(parts(view)) { $1 }.merging(pageParts(view)) { $1 }
     facts["texts"] = nil
   }
   if let words = spec.words {
     let around = spec.stage == nil ? [:] : facts["parts"] as? Facts ?? [:]
     facts["parts"] = around.merging(["labels": words(view).map { ["frame": rect($0)] }]) { $1 }
   }
+  if spec.moment != nil { facts["motion"] = motionFacts(view) }
   if spec.unshown > 0 { facts["unshown"] = spec.unshown }
   var given: Facts = spec.stage != nil || !spec.given.isEmpty ? ["slots": spec.given] : [:]
   given["accentColor"] = spec.accent
@@ -109,7 +111,7 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
   let probes = spec.probes(view)
   drawn["shadows"] = shadows(view)
   for scale in scales {
-    let rep = try layerPicture(stage, scene: scene, scale: scale)
+    let rep = try stage.taken?.pictures[scale] ?? layerPicture(stage, scene: scene, scale: scale)
     let file = "\(name)-\(scene.name)@\(Int(scale))x.png"
     try write(rep, to: pictures.appendingPathComponent(file))
     drawn["picture@\(Int(scale))x"] = file
@@ -137,10 +139,11 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
   facts["variant"] = spec.variant
   facts["size"] = size.map(controlSizeName)
   facts["captureLimit"] = spec.limit(states)
+  facts["moment"] = spec.moment
   var scenes: Facts = [:]
   for scene in spec.scenes {
     guard let stage = staged(spec, size: size, states: states, scene: scene) else { return nil }
-    if scenes.isEmpty { facts.merge(answers(spec, stage.frame)) { $1 } }
+    if scenes.isEmpty { facts.merge(answers(spec, stage)) { $1 } }
     var drawn = try draw(stage, spec, name: name, scene: scene)
     stage.window.close()
     // A picture takes the layers out of their window, so the words are read from a new control.

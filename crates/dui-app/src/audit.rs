@@ -9,6 +9,60 @@ use dui_ports::{AppStore, Reply, failure};
 use serde_json::{Value, json};
 use std::path::Path;
 
+fn audit_cells(report: &Value) -> Vec<AuditCellInput> {
+    let default_path = report["path"].as_str().unwrap_or("/");
+    let text = |value: &Value| value.as_str().map(str::to_owned);
+    report["cells"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| AuditCellInput {
+            path: item["path"]
+                .as_str()
+                .filter(|path| !path.is_empty())
+                .unwrap_or(default_path)
+                .to_owned(),
+            state: text(&item["state"]),
+            width: item["width"].as_u64().unwrap_or(0) as u32,
+            status: item["status"].as_str().unwrap_or("unverified").to_owned(),
+            reason: text(&item["reason"]),
+            locale: text(&item["locale"]),
+        })
+        .collect()
+}
+
+/// The comments of a project, each with a name for what it is about.
+fn audit_comments<S: AppStore>(store: &mut S, project: &ProjectId) -> Vec<AuditCommentInput> {
+    let mut comments = Vec::new();
+    for c in store
+        .list_comments_by_project(project)
+        .into_iter()
+        .flatten()
+    {
+        let loc = store.describe_comment_target(c.target());
+        let path = loc["path"].as_str().map(str::to_owned);
+        let target_label = if let Some(to) = loc["to"].as_str() {
+            format!("{} -> {to}", path.as_deref().unwrap_or("?"))
+        } else if let Some(w) = loc["width"].as_u64() {
+            format!("{w} px")
+        } else {
+            path.clone().unwrap_or_else(|| "target".into())
+        };
+        comments.push(AuditCommentInput {
+            id: c.id().as_str().to_owned(),
+            path,
+            target_label,
+            author: c.author().to_owned(),
+            body: c.body().to_owned(),
+            status: match c.status() {
+                CommentStatus::Open => "open".into(),
+                CommentStatus::Resolved => "resolved".into(),
+            },
+        });
+    }
+    comments
+}
+
 pub fn audit_run<S: AppStore>(
     store: Option<&mut S>,
     run_dir: &Path,
@@ -19,32 +73,7 @@ pub fn audit_run<S: AppStore>(
     }
     let report = read_json(&run_dir.join("report.json"))?;
     let snapshot = read_json(&run_dir.join("snapshot.json")).ok();
-    let default_path = report["path"].as_str().unwrap_or("/").to_owned();
-
-    let mut cells = Vec::new();
-    if let Some(arr) = report["cells"].as_array() {
-        for item in arr {
-            let path = item["path"]
-                .as_str()
-                .filter(|s| !s.is_empty())
-                .unwrap_or(&default_path)
-                .to_owned();
-            let width = item["width"].as_u64().unwrap_or(0) as u32;
-            let status = item["status"].as_str().unwrap_or("unverified").to_owned();
-            let reason = item["reason"].as_str().map(str::to_owned);
-            let state = item["state"].as_str().map(str::to_owned);
-            let locale = item["locale"].as_str().map(str::to_owned);
-            cells.push(AuditCellInput {
-                path,
-                state,
-                width,
-                status,
-                reason,
-                locale,
-            });
-        }
-    }
-
+    let cells = audit_cells(&report);
     let branch_outcomes = report["coverage"]["branchOutcomes"].as_u64().unwrap_or(0);
     let observed_branch_outcomes = report["coverage"]["observedBranchOutcomes"]
         .as_u64()
@@ -64,30 +93,7 @@ pub fn audit_run<S: AppStore>(
         && let Some(store) = store
     {
         let _ = store.import_run_dir(run_dir);
-        if let Ok(found) = store.list_comments_by_project(&pid) {
-            for c in found {
-                let loc = store.describe_comment_target(c.target());
-                let path = loc["path"].as_str().map(str::to_owned);
-                let target_label = if let Some(to) = loc["to"].as_str() {
-                    format!("{} -> {to}", path.as_deref().unwrap_or("?"))
-                } else if let Some(w) = loc["width"].as_u64() {
-                    format!("{w} px")
-                } else {
-                    path.clone().unwrap_or_else(|| "target".into())
-                };
-                comments.push(AuditCommentInput {
-                    id: c.id().as_str().to_owned(),
-                    path,
-                    target_label,
-                    author: c.author().to_owned(),
-                    body: c.body().to_owned(),
-                    status: match c.status() {
-                        CommentStatus::Open => "open".into(),
-                        CommentStatus::Resolved => "resolved".into(),
-                    },
-                });
-            }
-        }
+        comments = audit_comments(store, &pid);
     }
 
     let input = AuditInput {

@@ -1,7 +1,11 @@
 # dui 소스 모델
 > 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`), 시스템 재질 `surfaceMaterial`과 `materialActivity`의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 룩의 수 `start-rest`와 `whole-이름`, 호의 네모난 끝 `square`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판의 `executedDocument.determinism`에 `unseeded`가 추가되었다. 시드가 닿지 않아 결과가 무작위로 남는 작업(페이지와 서버 렌더)의 이름이며, 있으면 `random-values-unseeded` 진단이 붙고 화면은 미검증으로 남는다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 줄 양 끝의 자간을 빼는 `letterSpacingEdges`와, `pathTrimOffset`이 윤곽의 끝을 지나 처음으로 이어지는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `backdropBlur`가 길이 하나뿐 아니라 `filters` 목록도 받을 수 있게 되었다(`backdrop-filter: saturate(180%) blur(20px)`). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에서 룩의 부분이 스스로 움직이는 `moves`(끝을 모르는 진행 막대 등)를 가질 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 비치는 상자 아래의 그림자 `elevationUnderBox`, 글자 폭을 기기 픽셀로 맞추는 `glyphAdvanceRounding`, 글 전체의 폭을 올림하는 `textWidthRounding`과, 글 배경·`glyphPlacement`·`rowStripeColor`의 자세한 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`, 주변이 변하는 동안 최종 자리나 크기를 지키는 `holds`, 상자를 바로 데려가는 노드 `movesWith`, 자기를 함께 자르는 노드 `clipWithin`, 내용을 처음부터 최종 크기로 배치해 두는 `keepsContent`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가, 그런 상자를 자기 끝에 그리는 상자의 `topLayerScope`가, `filter`에 상자의 가장자리 픽셀을 밖으로 되풀이하는 `edgeExtend`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영문판에 `listMarkerFormat`, `symbolScale`, `symbolColorRenderingMode`, `shadowOutline`, `imageMinification`, `imageMinificationBias`, `edgeAntialiasing`, `rowStripeColor`, `borderDashLength`, `fontLeading`이 어떻게 그려지는지에 대한 설명이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
@@ -152,6 +156,10 @@
 > 2026-12-19: 영어판에 `tableLayout`/`borderSpacing` 모델 속성과 `borderSpacing` 복합 값이 추가되고, fixed table layout이 typed 값만 읽는다는 규칙이 추가되었다(#1565). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어 원문에 일급 모델 값 `lengthExpression`이 추가되었다: CSS Values and Units Level 4 §10 수학 함수 `calc()`/`min()`/`max()`/`clamp()`(임의 중첩)가 타입 검사를 통과하면 타입화된 식 트리(리프는 `dimension`/`number`, 연산자는 `sum`/`negate`/`product`/`invert`/`min`/`max`/`clamp`)로 표현되며, `var()` 치환 후 컴파일된 CSS에서 만들어지고 하류에서 텍스트를 다시 파싱하지 않는다; 레이아웃은 속성의 퍼센트 기준(CSS2 §10.1, §10.3.7, §10.5——absolute 위치 박스는 containing block의 padding box)과 뷰포트, 폰트 메트릭, 컨테이너 쿼리 기준으로 식을 평가한다; 명세가 평가할 수 없는 입력(지원하지 않는 단위, `calc(10px + 5)`나 `calc(1px * 1px)` 같은 타입 불일치, `attr()`, 0으로 나누기)은 정확한 이유의 unresolved로 남는다; 레이아웃에서 스타일 텍스트 파싱이 모두 제거되어 `table-layout: fixed`와 `border-spacing`의 레이아웃 동작도 사라지고 승자 선언은 추적되는 갭으로 `unmodeledStyle`에 남는다(#1565). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 텍스트 장식 색상·선 pattern·두께·밑줄 오프셋·밑줄 위치·skip-ink의 모델 속성, CSS shorthand/longhand 매핑, 상속 규칙, paint-only layout-read 규칙이 추가되었다(#1580). 이 번역은 아직 반영하지 않았다.
+
+> 2026-12-23: 영어판에 애니메이션 `composition`의 `intersect` 값과 스타일 속성 `decorationArea`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판에 스타일 속성 `shrinkOrder`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-19: 영어판에 `:has()` 상대 선택자를 확장된 구체 렌더 트리에서 평가하는 규칙이 추가되었다. descendant 기본형과 leading child 외에 leading next-sibling/subsequent-sibling과 그 뒤의 상대 복합 선택자 체인을 지원하며, 열린 sibling 위치·opaque attribute·미증명 class evidence는 불확실로 남는다(#1586). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 글꼴 셰이핑 입력(`font-feature-settings`, `font-kerning`, `font-variant-*` longhand와 shorthand, `font-variation-settings`, `font-optical-sizing`, `font-width`/`font-stretch`)이 CSS Fonts 4 §6–7의 두 union 개념 `fontFeatures`/`fontVariationAxes` 모델 속성으로 요소별 합성된다는 규칙이 추가되었다(#1583). 기능 map은 §7.2 우선순위 순서를 따르고(0이 아닌 `letter-spacing`은 ligature를 끄고 low-level 설정이 마지막에 적용), 축 map은 `font-weight`→`wght`(font-matching), italic→`ital`, `font-optical-sizing: auto`→계산된 글자 크기의 `opsz`(optical-sizing), 명시적 `font-variation-settings`(explicit)을 마지막에 적용한다. 두 모델 속성은 상속되고, 해석할 수 없는 입력은 정확한 이유와 부분 map refinement로 unresolved로 남는다. 아카이브 측정기는 해석된 기능과 축으로 셰이핑하고(`wght`는 §7.4로 클램프, 알 수 없는 축은 브라우저처럼 무시), 기능 없는 fallback에 대한 guard 근거가 갱신되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 container query와 container-query unit이 unscaled CSS pixel로 평가된다는 규칙이 추가되었다: unit 기준과 layout이 증명한 query width는 query container의 effective zoom으로 나눈 zoomed-space content box이고, 소비하는 요소의 effective zoom은 used length가 만들어질 때 정확히 한 번 적용된다(#1575). 이 번역은 아직 반영하지 않았다.

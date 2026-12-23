@@ -709,6 +709,78 @@ fn manifest(extraction: &AstroExtraction, capture: bool) -> Value {
     spec
 }
 
+/// Gives each screen of the graph the page source of its route.
+fn name_screens(graph: &mut Value, routes: &[Value]) {
+    let by_route: BTreeMap<&str, &Value> = routes
+        .iter()
+        .filter_map(|route| route["route"].as_str().map(|path| (path, route)))
+        .collect();
+    if let Some(nodes) = graph["nodes"].as_array_mut() {
+        for node in nodes {
+            if node["kind"] != "screen" {
+                continue;
+            }
+            let Some(route) = node["label"].as_str().and_then(|path| by_route.get(path)) else {
+                continue;
+            };
+            let path = route["route"].as_str().unwrap_or_default();
+            node["component"] = json!(format!("astro:{path}"));
+            node["name"] = json!(path);
+            node["location"] = json!({"file": route["source"], "line": 1, "column": 1});
+        }
+    }
+}
+
+/// Adds the links the static pages have between their routes.
+fn link_routes(graph: &mut Value, routes: &[Value]) {
+    let route_ids: BTreeSet<String> = routes
+        .iter()
+        .filter_map(|route| route["route"].as_str().map(|path| format!("route:{path}")))
+        .collect();
+    let mut existing = BTreeSet::new();
+    if let Some(edges) = graph["edges"].as_array() {
+        for edge in edges {
+            if edge["kind"] == "linksTo"
+                && let (Some(source), Some(target)) =
+                    (edge["source"].as_str(), edge["target"].as_str())
+            {
+                existing.insert((source.to_owned(), target.to_owned()));
+            }
+        }
+    }
+    let mut additions = Vec::new();
+    for route in routes {
+        let Some(source) = route["route"].as_str() else {
+            continue;
+        };
+        for target in route["links"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+        {
+            let source_id = format!("route:{source}");
+            let target_id = format!("route:{target}");
+            if source_id == target_id || !route_ids.contains(&target_id) {
+                continue;
+            }
+            if existing.insert((source_id.clone(), target_id.clone())) {
+                additions.push(json!({
+                    "source": source_id,
+                    "target": target_id,
+                    "kind": "linksTo",
+                    "origin": "syntax",
+                    "provenance": "extracted",
+                    "replayVerified": false,
+                }));
+            }
+        }
+    }
+    if let Some(edges) = graph["edges"].as_array_mut() {
+        edges.extend(additions);
+    }
+}
+
 fn attach_model(
     project: &Path,
     out: &Path,
@@ -728,25 +800,7 @@ fn attach_model(
     let graph_path = out.join("graph.json");
     let mut graph: Value =
         serde_json::from_slice(&fs::read(&graph_path).map_err(io)?).map_err(io)?;
-    let by_route: BTreeMap<&str, &Value> = extraction
-        .routes
-        .iter()
-        .filter_map(|route| route["route"].as_str().map(|path| (path, route)))
-        .collect();
-    if let Some(nodes) = graph["nodes"].as_array_mut() {
-        for node in nodes {
-            if node["kind"] != "screen" {
-                continue;
-            }
-            let Some(route) = node["label"].as_str().and_then(|path| by_route.get(path)) else {
-                continue;
-            };
-            let path = route["route"].as_str().unwrap_or_default();
-            node["component"] = json!(format!("astro:{path}"));
-            node["name"] = json!(path);
-            node["location"] = json!({"file": route["source"], "line": 1, "column": 1});
-        }
-    }
+    name_screens(&mut graph, &extraction.routes);
     graph["sourceModel"] = json!("source-model.json");
     graph["sourceEntry"] = json!("dist/index.html");
     graph["screenDiscovery"]["kind"] = json!("astro-static");
@@ -755,52 +809,7 @@ fn attach_model(
         "Utility-class styles, framework components with no HTML representation, images and vector artwork remain placeholders or unresolved in the approximate model.",
         "Dynamic routes are correlated with file-based Astro page sources by pattern score; generated content remains evidenced by the static HTML file."
     ]);
-
-    let route_ids: BTreeSet<String> = extraction
-        .routes
-        .iter()
-        .filter_map(|route| route["route"].as_str().map(|path| format!("route:{path}")))
-        .collect();
-    let mut existing = BTreeSet::new();
-    if let Some(edges) = graph["edges"].as_array() {
-        for edge in edges {
-            if edge["kind"] == "linksTo" {
-                existing.insert(format!("{}->{}", edge["source"], edge["target"]));
-            }
-        }
-    }
-    let mut additions = Vec::new();
-    for route in &extraction.routes {
-        let Some(source) = route["route"].as_str() else {
-            continue;
-        };
-        for target in route["links"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-        {
-            let source_id = format!("route:{source}");
-            let target_id = format!("route:{target}");
-            if source_id == target_id || !route_ids.contains(&target_id) {
-                continue;
-            }
-            let key = format!("{source_id}->{target_id}");
-            if existing.insert(key) {
-                additions.push(json!({
-                    "source": source_id,
-                    "target": target_id,
-                    "kind": "linksTo",
-                    "origin": "syntax",
-                    "provenance": "extracted",
-                    "replayVerified": false,
-                }));
-            }
-        }
-    }
-    if let Some(edges) = graph["edges"].as_array_mut() {
-        edges.extend(additions);
-    }
+    link_routes(&mut graph, &extraction.routes);
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntry"] = json!("dist/index.html");
     report["screenDiscovery"]["mode"] = json!("astro-static");
@@ -876,6 +885,29 @@ mod tests {
         )
         .expect("package");
         assert!(is_astro_project(dir.path()));
+    }
+
+    #[test]
+    fn a_link_the_graph_already_has_is_not_added_again() {
+        let mut graph = json!({"edges": [
+            {"source": "route:/", "target": "route:/about", "kind": "linksTo", "selector": "a.nav"},
+        ]});
+        let routes = [
+            json!({"route": "/", "links": ["/about", "/about", "/", "/missing"]}),
+            json!({"route": "/about", "links": ["/"]}),
+        ];
+        link_routes(&mut graph, &routes);
+        let links: Vec<_> = graph["edges"]
+            .as_array()
+            .expect("edges")
+            .iter()
+            .map(|edge| (&edge["source"], &edge["target"]))
+            .collect();
+        assert_eq!(
+            json!(links),
+            json!([["route:/", "route:/about"], ["route:/about", "route:/"]])
+        );
+        assert_eq!(graph["edges"][0]["selector"], "a.nav");
     }
 
     fn write(path: &Path, body: &str) {

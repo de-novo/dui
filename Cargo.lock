@@ -246,6 +246,7 @@ dependencies = [
  "png",
  "regex",
  "roxmltree",
+ "rusqlite",
  "rustybuzz",
  "serde",
  "serde_json",

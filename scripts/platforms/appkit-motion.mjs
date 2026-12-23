@@ -1,7 +1,7 @@
 // Builds the AppKit motion host (scripts/platforms/appkit-motion-host) and writes down what
 // AppKit and Core Animation show on a Mac. Most cases are those of UIKit: `same` names the ones
 // that look alike to the last digit, and only the others have rows of their own. Opt-in: it needs
-// a Mac with Xcode. Its windows are never shown.
+// a Mac with Xcode. Its windows are never shown on a screen.
 //
 //   node scripts/platforms/appkit-motion.mjs           everything
 //   node scripts/platforms/appkit-motion.mjs views     one group
@@ -13,7 +13,7 @@ import { toolchain } from "./uikit-controls.mjs";
 const FIXTURE = path("fixtures/native-motion/appkit-motion.json");
 const TARGET = path("target/appkit-motion-host/");
 /** The groups of UIKit's cases that run here as they are, with their fixtures. */
-const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", scrolls: "swiftui-scrolls" };
+const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", customs: "swiftui-customs", scrolls: "swiftui-scrolls" };
 const NEAR = 1e-4;
 
 function build() {
@@ -45,7 +45,7 @@ for (const [group, file] of Object.entries(ALIKE).filter(([group]) => isChosen(g
 }
 for (const group of Object.keys(own).filter(isChosen)) {
   // One host at a time looks at what goes by the time of the machine.
-  const found = await shownBy(host, group, own[group], { folder: TARGET, alone: group === "clocks" });
+  const found = await shownBy(host, group, own[group], { folder: TARGET, alone: ["clocks", "popovers"].includes(group) });
   own[group] = own[group].map((row, index) => ({ ...row, at: found[index].at }));
 }
 writeRows(FIXTURE, `Measured by scripts/platforms/appkit-motion-host, ${toolchain()}`, own, { same });

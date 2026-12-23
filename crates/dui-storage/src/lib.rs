@@ -17,6 +17,7 @@ mod runs;
 mod test_support;
 mod workspaces;
 
+pub use archive_import::{ArchiveImport, UnreadableRun};
 use dui_core::{
     model::{
         BlobId, CacheInputs, CellId, Comment, EdgeId, ProjectId, RunId, ScreenId, StateId, Width,

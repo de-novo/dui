@@ -391,6 +391,13 @@ fn converted_keyframe_tracks_have_the_values_of_swiftui() {
     ));
 }
 
+#[test]
+fn sampled_animations_of_an_application_go_as_swiftui_shows_them() {
+    compare_recorded(include_str!(
+        "../../../fixtures/native-motion/swiftui-customs.json"
+    ));
+}
+
 fn compare(rows: &[Animated]) {
     for row in rows {
         let model = screen(row);

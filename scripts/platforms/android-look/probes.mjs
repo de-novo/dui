@@ -76,13 +76,16 @@ const ring = (shot, one) => {
   const [start, stroke] = row.find(([, length, paint]) => length > 1 && paint.length === 7);
   const radius = middle - start - stroke / 2;
   const steps = 720;
-  const painted = (step) => {
+  const opacity = (step) => {
     const angle = (step / steps) * 2 * Math.PI;
-    const { length } = shot.paint({ x: middle + radius * Math.sin(angle), y: middle - radius * Math.cos(angle) });
-    return length === 7;
+    const paint = shot.paint({ x: middle + radius * Math.sin(angle), y: middle - radius * Math.cos(angle) });
+    return parseInt(paint.slice(7) || "ff", 16) / 255;
   };
-  const turn = Array.from({ length: steps }, (_, step) => step).filter((step) => !painted(step));
-  return { row, from: (turn.at(-1) + 1) / steps, to: 1 + turn[0] / steps };
+  const gap = Array.from({ length: steps }, (_, step) => ({ step, ink: opacity(step) })).filter(({ ink }) => ink < 1);
+  const clear = gap.filter(({ ink }) => ink === 0).map(({ step }) => step);
+  // A pixel at an end counts by its opacity.
+  const ink = (side) => gap.filter(({ step }) => side(step)).reduce((sum, one) => sum + one.ink, 0);
+  return { row, from: (gap.at(-1).step + 1 - ink((step) => step > clear.at(-1))) / steps, to: 1 + (gap[0].step + ink((step) => step < clear[0])) / steps };
 };
 
 const stars = (shot, one) => {

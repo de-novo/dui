@@ -1,4 +1,5 @@
 // Bars at the edges of a page, tabs and the drawer.
+import { barGround, beforeActions, barShadow, buttonInCut, cutFor, cutGlyph } from "../android-material-look/bar-cut.mjs";
 import { ON_SURFACE, extend, icon, layers, part, recolored, rule, text } from "./shared.mjs";
 
 /// Columns of one width, whatever they hold.
@@ -18,7 +19,10 @@ const items = (style) => ({
 const QUIET = { ...ON_SURFACE, pressed: 0.08 };
 /// The same on a bar in the accent color.
 const COLORED = { hovered: 0.08, pressed: 0.16, focused: 0.24 };
-const PRIMARY = "variant:primary";
+/// When a bar is in the accent color: always, or outside the dark alone. In the dark a
+/// `primary-surface` bar is a plain one.
+const ACCENTED = [["variant:primary"], ["variant:primary-surface", "!scheme:dark"]];
+const accented = (style, ...states) => ACCENTED.map((when) => rule([...when, ...states], style));
 
 /// Bars have no color of their own; what stands around them gives it.
 export const navigationBar = ({ newer, facts }) =>
@@ -38,7 +42,11 @@ export const navigationBar = ({ newer, facts }) =>
     const colored = "navigation-bar.primary-subtitle";
     facts.textColor(colored, "$onPrimary");
     root.when = [
-      rule([PRIMARY], {
+      rule(["variant:surface|primary-surface"], {
+        background: facts.paint("navigation-bar.surface-subtitle", "fill", "$surface"),
+        color: facts.textColor("navigation-bar.surface-subtitle", "$onSurface/0.87"),
+      }),
+      ...accented({
         background: "$primary",
         color: "$onPrimary",
         elevation: facts.elevation(colored),
@@ -58,11 +66,14 @@ export const navigationBar = ({ newer, facts }) =>
     const subtitle = part(root, "subtitle");
     subtitle.style.color = facts.textColor("navigation-bar-subtitle", "$textSecondary", 1);
     (subtitle.when ??= []).push(
-      rule([PRIMARY], { color: facts.textColor(colored, "$onPrimary/0.6", 1) }),
+      rule(["variant:surface|primary-surface"], {
+        color: facts.textColor("navigation-bar.surface-subtitle", "$onSurface/0.6", 1),
+      }),
+      ...accented({ color: facts.textColor(colored, "$onPrimary/0.6", 1) }),
     );
     const actions = part(root, "actions");
     actions.style.color = "$textSecondary";
-    (actions.when ??= []).push(rule([PRIMARY], { color: "$onPrimary" }));
+    (actions.when ??= []).push(...accented({ color: "$onPrimary" }));
   });
 
 export const tabBar = ({ facts }) => ({
@@ -75,7 +86,7 @@ export const tabBar = ({ facts }) => ({
       elevation: facts.elevation("tab-bar"),
       ...COLUMNS,
     },
-    when: [rule([PRIMARY], { background: facts.paint("tab-bar.primary", "fill", "$primary") })],
+    when: [...accented({ background: facts.paint("tab-bar.primary", "fill", "$primary") })],
     parts: [items({ justifyContent: "center" })],
   },
 });
@@ -83,7 +94,7 @@ export const tabBar = ({ facts }) => ({
 /// The layers of a place: in the accent color once it is chosen, and in the color that stands on
 /// a bar in the accent color.
 function tinted(states) {
-  recolored(states, PRIMARY, "$onPrimary", COLORED);
+  for (const when of ACCENTED) recolored(states, when, "$onPrimary", COLORED);
   for (const one of states)
     one.when.unshift(
       rule(["selected"], { background: one.style.background.replace("onSurface", "primary") }),
@@ -116,8 +127,8 @@ function place(facts, id, { view, top, gap, line, width }) {
       },
       when: [
         rule(["selected"], { color: chosen }),
-        rule([PRIMARY], { color: quiet }),
-        rule([PRIMARY, "selected"], { color: current }),
+        ...accented({ color: quiet }),
+        ...accented({ color: current }, "selected"),
         rule(["disabled"], { color: "$onSurface/0.38" }),
       ],
       parts: [...states, icon(24), icon(24, "content"), label],
@@ -152,7 +163,7 @@ export const navigationRail = ({ facts }) => ({
       paddingY: facts.view("navigation-rail", "NavigationRailMenuView").y,
     },
     when: [
-      rule([PRIMARY], { background: facts.paint("navigation-rail.primary", "fill", "$primary") }),
+      ...accented({ background: facts.paint("navigation-rail.primary", "fill", "$primary") }),
     ],
     parts: [
       { name: "header", slot: "header" },
@@ -247,7 +258,7 @@ export const tabStrip = () => ({
   root: {
     name: "strip",
     style: { width: "fill", background: "$surface", ...COLUMNS },
-    when: [rule([PRIMARY], { background: "$primary" })],
+    when: [...accented({ background: "$primary" })],
     parts: [items({ direction: "column" })],
   },
 });
@@ -280,8 +291,8 @@ export function tab({ facts }) {
       when: [
         rule(["slot:icon", "slot:label"], { height: facts.size("tab-strip-icons").height }),
         rule(["selected"], { color: facts.textColor("tab-strip", "$primary") }),
-        rule([PRIMARY], { color: facts.textColor("tab-strip.primary", "$onPrimary/0.6", 1) }),
-        rule([PRIMARY, "selected"], { color: facts.textColor("tab-strip.primary", "$onPrimary") }),
+        ...accented({ color: facts.textColor("tab-strip.primary", "$onPrimary/0.6", 1) }),
+        ...accented({ color: facts.textColor("tab-strip.primary", "$onPrimary") }, "selected"),
         rule(["disabled"], { color: "$onSurface/0.38" }),
       ],
       parts: [
@@ -293,9 +304,52 @@ export function tab({ facts }) {
           name: "indicator",
           only: ["selected"],
           style: { position: "absolute", bottom: 0, left: 0, right: 0, height: length, background: "$primary" },
-          when: [rule([PRIMARY], { background: "$onPrimary" })],
+          when: [...accented({ background: "$onPrimary" })],
         },
       ],
     },
   };
 }
+
+/// The bar below a page stands 8dp over it: how far its own shadow reaches and lies below it.
+const BAR_SHADOW = { reach: 6, down: 2 };
+/// The cut around a round button, whose middle stands on the edge of the bar.
+const CUT = cutFor({ size: 56, room: 5, edge: 8 });
+export const barCut = cutGlyph(CUT);
+const BARS = "variant:bottom|bottom-primary|bottom-primary-surface";
+
+/// The bar below a page: a button at its start and its actions at its end.
+export const toolbar = ({ base, facts }) => {
+  const id = "toolbar.bottom";
+  const button = facts.view(id, "AppCompatImageButton");
+  const style = { alignItems: "center" };
+  const accent = facts.paint(`${id}-primary`, "fill", "$primary");
+  const colored = "variant:bottom-primary";
+  const surface = "variant:bottom-primary-surface";
+  return {
+    ...base.toolbar,
+    root: {
+      name: "bar",
+      style: { ...style, minHeight: facts.size(id).height, width: "fill", color: "$textSecondary" },
+      parts: [
+        barShadow(BAR_SHADOW, CUT, [BARS]),
+        ...barGround(facts.paint(id, "fill", "$bar"), [[[colored], accent], [[surface, "!scheme:dark"], accent]], CUT, "barCut", []),
+        {
+          name: "leading",
+          only: ["slot:leading"],
+          style: { ...style, justifyContent: "center", minWidth: button.width },
+          slot: "leading",
+        },
+        { name: "items", style: { ...style, grow: 1 }, slot: "content" },
+        beforeActions(["!slot:content"]),
+        { name: "actions", style, slot: "actions" },
+        { name: "action", slot: "action" },
+        buttonInCut(CUT, []),
+      ],
+      when: [
+        rule([colored], { color: "$onPrimary" }),
+        rule([surface, "!scheme:dark"], { color: "$onPrimary" }),
+      ],
+    },
+  };
+};

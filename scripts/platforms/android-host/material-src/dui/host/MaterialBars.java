@@ -13,11 +13,14 @@ import android.view.View;
 import android.view.ViewGroup.LayoutParams;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.drawerlayout.widget.DrawerLayout;
 import com.google.android.material.R;
+import com.google.android.material.bottomappbar.BottomAppBar;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.listitem.ListItemLayout;
 import com.google.android.material.navigation.NavigationView;
 import java.util.ArrayList;
@@ -32,6 +35,9 @@ final class MaterialBars {
   private static final int ICON = 24;
   private static final int BUTTONS = 3;
   private static final int SHEET = 160;
+  private static final String BORDERLESS = "style=\"?attr/borderlessButtonStyle\"";
+  /** Room above a bar for the part of a button that stands out of it. */
+  private static final int ABOVE = 40;
 
   private MaterialBars() {}
 
@@ -55,6 +61,64 @@ final class MaterialBars {
       bar.addView(row, new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
       return bar;
     }).variant(variant).slot("content", pieces).given(width, null);
+  }
+
+  /** A toolbar of buttons with texts. */
+  private static Spec words(String variant, String type, String name) {
+    return words(variant, type, name, BORDERLESS, "One", "Two").form("text");
+  }
+
+  /** Buttons whose texts are wider than a button has to be, so that their sides show. */
+  private static Spec wide(String variant, String type, String name, String button) {
+    return words(variant, type, name, button, "Longer text", "Longest of texts");
+  }
+
+  private static Spec words(String variant, String type, String name, String button, String... texts) {
+    Object[] pieces = java.util.Arrays.stream(texts).map(text -> Map.of("kind", "button", "variant", variant.endsWith("vibrant") ? "toolbar-vibrant" : "toolbar", "slots", Map.of("label", List.of(text)))).toArray();
+    Spec plain = Markup.spec("toolbar", PLACE + type, style(name));
+    return new Spec(plain.kind, plain.source, (context, states) -> {
+      FrameLayout bar = (FrameLayout) plain.build.in(context, states);
+      LinearLayout row = new LinearLayout(bar.getContext());
+      for (String text : texts) row.addView(Markup.view(bar.getContext(), PLACE + "button.MaterialButton", button + text(text)));
+      bar.addView(row, new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+      return bar;
+    }).variant(variant).slot("content", pieces);
+  }
+
+  /** The bar below a page, with a picture at its start and two actions at its end. */
+  static Spec bottom(String variant, String style, boolean tinted) {
+    Map<String, Object> action = Map.of("kind", "icon-button", "variant", "toolbar", "slots", Map.of("icon", List.of(Piece.icon(ICON))));
+    Object[] actions = {action, action};
+    Spec plain = Markup.spec("toolbar", PLACE + "bottomappbar.BottomAppBar", style);
+    return new Spec(plain.kind, plain.source, (context, states) -> {
+      BottomAppBar bar = (BottomAppBar) plain.build.in(context, states);
+      bar.setNavigationIcon(Piece.icon(context, ICON));
+      for (int at = 0; at < actions.length; at++) bar.getMenu().add("Action").setIcon(Piece.icon(context, ICON)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+      return bar;
+    }).variant(variant).slot("leading", tinted ? Map.of("block", ICON) : Piece.icon(ICON)).slot("actions", actions).given(WIDTH, null);
+  }
+
+  /** The bar with a floating button that is anchored to it, for which it may have a cut. */
+  static Spec anchored(Spec bar, String attributes, int height) {
+    Map<String, Object> button = new java.util.TreeMap<>(Map.of("kind", "floating-action-button", "slots", Map.of("icon", List.of(Piece.icon(ICON)))));
+    if (Design.DRAWN != Design.OLDER && "bottom".equals(bar.variant)) button.put("given", Map.of("elevation", 0));
+    Spec page = new Spec(bar.kind, bar.source, (context, states) -> {
+      CoordinatorLayout around = new CoordinatorLayout(context);
+      View below = bar.build.in(context, states);
+      below.setId(View.generateViewId());
+      CoordinatorLayout.LayoutParams place = new CoordinatorLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+      place.gravity = Gravity.BOTTOM;
+      around.addView(below, place);
+      FloatingActionButton floating = (FloatingActionButton) Markup.view(context, PLACE + "floatingactionbutton.FloatingActionButton", attributes);
+      floating.setImageTintList(null);
+      floating.setImageDrawable(Piece.icon(context, ICON));
+      CoordinatorLayout.LayoutParams anchored = new CoordinatorLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+      anchored.setAnchorId(below.getId());
+      around.addView(floating, anchored);
+      return around;
+    }).variant(bar.variant).form("button").slot("floating-button", button).given(WIDTH, height + ABOVE).below(ABOVE);
+    bar.slots.forEach((name, pieces) -> page.slot(name, pieces.toArray()));
+    return page;
   }
 
   private static void add(NavigationView drawer, List<Object> pieces, int group, String text, boolean chosen) {
@@ -144,6 +208,8 @@ final class MaterialBars {
             toolbar("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar", false, WIDTH), toolbar("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant", false, WIDTH),
             toolbar("floating", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar", false, null), toolbar("floating-vibrant", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar.Vibrant", false, null),
             toolbar("floating-vertical", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar", true, null),
+            words("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar"), words("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant"), words("floating", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar"), words("floating-vibrant", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar.Vibrant"), bottom("bottom", "", true), anchored(bottom("bottom", "", true), "", 80), bottom("bottom-legacy", style("BottomAppBar.Legacy"), true), anchored(bottom("bottom-legacy", style("BottomAppBar.Legacy"), true), "", 56), wide("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant", "").form("filled"), wide("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar", "").form("filled"),
+            wide("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar", BORDERLESS).form("text-wide"),
             drawer(true), drawer(false), sheet(true), sheet(false)),
         rows(false), rows(true)).flatMap(one -> one);
   }

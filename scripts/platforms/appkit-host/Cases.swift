@@ -7,9 +7,6 @@ func button(_ title: String, _ style: NSButton.BezelStyle) -> NSButton {
   return button
 }
 
-/// Offscreen nothing scrolls, so an overlay scroller shows its track alone.
-let scrolling = "AppKit shows the knob of an overlay scroller only while its content scrolls"
-
 /// A stepper from 0 to 5 that stops at its limits.
 private func bounded(at value: Double) -> NSStepper {
   let stepper = NSStepper()
@@ -102,17 +99,14 @@ let valueSpecs: [Spec] = [
   Spec(kind: "stepper", variant: nil, source: "NSStepper.valueWraps", sizes: [.regular], states: [[], ["disabled"]],
        part: "between", make: { bounded(at: 3) }),
   Spec(kind: "progress-bar", variant: nil, source: "NSProgressIndicator.Style.bar",
-       sizes: allSizes, states: [[]], width: 160,
-       make: {
-         let bar = NSProgressIndicator()
-         bar.style = .bar
-         bar.isIndeterminate = false
-         bar.doubleValue = 40
-         return bar
-       }),
-  Spec(kind: "progress-ring", variant: nil, source: "NSProgressIndicator.Style.spinning",
-       sizes: allSizes, states: [["indeterminate"]], limits: ["*": "It turns, and a picture shows one moment"],
-       make: { let ring = NSProgressIndicator(); ring.style = .spinning; return ring }),
+       sizes: allSizes, states: [[]], width: 160, make: { bar(at: 40) }),
+  Spec(kind: "progress-bar", variant: nil, source: "NSProgressIndicator.minValue", sizes: [.small, .regular],
+       part: "empty", width: 160, make: { bar(at: 0) }),
+  Spec(kind: "progress-bar", variant: nil, source: "NSProgressIndicator.maxValue", sizes: [.small, .regular],
+       part: "full", width: 160, make: { bar(at: 100) }),
+  movingBar(at: 60), movingBar(at: 250), movingBar(at: 450), movingBar(at: 700), movingBar(at: 1150), movingBar(at: 1600),
+  movingBar(at: 350, sizes: [.mini, .small, .large, .extraLarge]), movingBar(at: 400, width: 300),
+  spinner(at: 10, sizes: allSizes), spinner(at: 310), spinner(at: 720),
   Spec(kind: "progress-ring", variant: "determinate",
        source: "NSProgressIndicator.Style.spinning, isIndeterminate false", sizes: allSizes,
        states: [[]],
@@ -194,33 +188,9 @@ let containerSpecs: [Spec] = [
          box.boxType = .separator
          return box
        }),
-  Spec(kind: "tab-strip", variant: nil, source: "NSTabView()", states: [[]],
-       make: {
-         let tabs = NSTabView(frame: NSRect(x: 0, y: 0, width: 240, height: 100))
-         for label in ["One", "Two"] {
-           let item = NSTabViewItem(identifier: label)
-           item.label = label
-           tabs.addTabViewItem(item)
-         }
-         return tabs
-       }),
-  Spec(kind: "scrollbar", variant: "legacy", source: "NSScroller.Style.legacy", states: [[]],
-       make: { scroller(.legacy) }),
-  Spec(kind: "scrollbar", variant: "overlay", source: "NSScroller.Style.overlay", states: [[]],
-       limits: ["*": scrolling], make: { scroller(.overlay) }),
   Spec(kind: "list-row", variant: nil, source: "NSTableRowView", states: [[], ["selected"]],
        make: { row(.regular) }),
 ]
-
-func scroller(_ style: NSScroller.Style) -> NSScroller {
-  let width = NSScroller.scrollerWidth(for: .regular, scrollerStyle: style)
-  let scroller = NSScroller(frame: NSRect(x: 0, y: 0, width: width, height: 120))
-  scroller.scrollerStyle = style
-  scroller.knobProportion = 0.3
-  scroller.doubleValue = 0.2
-  scroller.isEnabled = true
-  return scroller
-}
 
 func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   let row = NSTableRowView(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
@@ -239,7 +209,7 @@ private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-
   return wide
 }
 
-let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + menuSpecs + popoverSpecs + radioSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

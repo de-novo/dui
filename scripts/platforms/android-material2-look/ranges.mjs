@@ -1,5 +1,6 @@
 // Sliders and progress.
 import { amount } from "../android-material-look/shared.mjs";
+import { stepMarks } from "../android-material-look/steps.mjs";
 import { ROUND, agrees, rule } from "./shared.mjs";
 
 /// The knob is 20dp wide on a track of 4dp, whose round ends lie outside the way of the knob.
@@ -54,7 +55,12 @@ const highlight = (state) => ({
   },
 });
 
-const STEPS = { if: ["!is:steps=0"], what: "The dots of the steps were not drawn by the host" };
+/// A round mark at each step and at both ends of the way of the knob, on what is chosen of the
+/// track and on the rest. The knob covers the marks at its own place.
+const ACTIVE = ["$onPrimary/0.54", "$onPrimary/0.12"];
+const QUIET = ["$primary/0.54", "$onSurface/0.12"];
+const MARK = 2;
+const { before, between, after } = stepMarks({ size: MARK, top: (KNOB - MARK) / 2, cap: CAP, gap: 0 });
 
 function rail(facts, id, parts) {
   const { height } = facts.size(id);
@@ -72,7 +78,6 @@ function rail(facts, id, parts) {
         },
       ],
     },
-    open: [STEPS],
   };
 }
 
@@ -81,11 +86,13 @@ export function slider({ base, facts }) {
   const entry = rail(facts, "slider", [
     active("active", { left: -CAP, right: amount("rest", 0), ...from }),
     inactive("inactive", { left: amount("value", 0), right: -CAP, ...to }),
+    before("value", ACTIVE),
+    after("rest", QUIET),
     highlight("focused"),
     highlight("pressed"),
     knob("handle", "value"),
   ]);
-  return { ...entry, defaults: base.slider.defaults };
+  return { ...entry, defaults: { ...base.slider.defaults, steps: 0 } };
 }
 
 export function rangeSlider({ compose, facts }) {
@@ -93,6 +100,9 @@ export function rangeSlider({ compose, facts }) {
     inactive("before", { left: -CAP, width: amount("start", CAP), ...from }),
     active("active", { left: amount("start", 0), right: amount("rest", 0) }),
     inactive("after", { left: amount("value", 0), right: -CAP, ...to }),
+    before("start", QUIET),
+    between(ACTIVE),
+    after("rest", QUIET),
     knob("start-handle", "start"),
     knob("end-handle", "value"),
   ]);

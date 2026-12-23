@@ -1,5 +1,6 @@
 // Text fields: the shape is that of the newer design, in other colors and with a lower one for
 // dense forms.
+import { withArrow } from "../android-material-look/fields.mjs";
 import { clone, part, rule } from "./shared.mjs";
 
 /// The colors of the newer field to those of this one.
@@ -74,3 +75,6 @@ export function textField({ newer, facts }) {
   dense(root, facts);
   return entry;
 }
+
+export const dropDownList = (from) =>
+  withArrow(textField(from), from.facts, "$onSurface/0.6", "$onSurface/0.38");

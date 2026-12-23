@@ -1,8 +1,58 @@
 // Toolbars, the navigation drawer, sheets and the rows of a list.
+import { beforeActions, barGround, barShadow, buttonInCut, cutFor, cutGlyph } from "./bar-cut.mjs";
 import { chosen } from "./panes.mjs";
 import { agrees, extend, part, rule } from "./shared.mjs";
 
-/// Leaves the app bar at the bottom of `material3` as it is and adds the two toolbars.
+/// A bar below a page has a button at its start and then its actions, each as wide as a finger.
+function bottomParts(root, facts) {
+  const id = "toolbar.bottom";
+  const button = facts.view(id, "AppCompatImageButton");
+  const actions = facts.view(id, "ActionMenuView");
+  agrees(root.style.paddingStart, button.x, "the start of the bar");
+  agrees(button.x + button.width, actions.x, "the actions follow the button");
+  const row = { alignItems: "center" };
+  root.parts.unshift(
+    {
+      name: "leading",
+      only: ["slot:leading"],
+      style: { ...row, justifyContent: "center", minWidth: button.width },
+      slot: "leading",
+    },
+    { name: "actions", only: ["slot:actions"], style: row, slot: "actions" },
+  );
+}
+
+/// `BottomAppBar.Legacy` paints a shadow of its own, has its actions at its end, and a cut around a
+/// button with corners, whose middle stands 12dp over the edge of the bar.
+const LEGACY = "variant:bottom-legacy";
+const CUT = cutFor({ size: 56, corner: 16, room: 6, edge: 4, lift: 12 });
+export const barCut = cutGlyph(CUT);
+function legacyBar(root, facts) {
+  const id = "toolbar.bottom-legacy";
+  const button = facts.view(id, "AppCompatImageButton");
+  const paint = facts.paint(id, "fill", "$surfaceContainer");
+  root.when.push(rule([LEGACY], { minHeight: facts.size(id).height, paddingX: 0, background: "#00000000" }));
+  part(root, "leading").when = [rule([LEGACY], { minWidth: button.width })];
+  part(root, "items").when.push(rule([LEGACY], { grow: 0 }));
+  const at = root.parts.findIndex(({ name }) => name === "actions");
+  root.parts.splice(at, 0, beforeActions([LEGACY]));
+  root.parts.unshift(barShadow({ reach: 2.5, down: 1 }, CUT, [LEGACY]), ...barGround(paint, [], CUT, "barCut", [LEGACY]));
+  root.parts.push(buttonInCut(CUT, [LEGACY]));
+}
+
+/// The newer bar holds a floating button near its end, which has no shadow there.
+function embedded(root, facts) {
+  const id = "toolbar.bottom-button";
+  const [bar, page, button] = [facts.view(id, "BottomAppBar"), facts.size(id), facts.view(id, "FloatingActionButton")];
+  root.parts.push({
+    name: "floating-button",
+    only: ["slot:floating-button", `!${LEGACY}`],
+    style: { position: "absolute", top: button.y - bar.y, right: page.width - button.x - button.width },
+    slot: "floating-button",
+  });
+}
+
+/// The app bar at the bottom of `material3` with its parts, and the two toolbars.
 export function toolbar({ base, facts }) {
   return extend(base.toolbar, ({ root }) => {
     const [docked, floating] = ["toolbar.docked", "toolbar.floating"];
@@ -26,9 +76,12 @@ export function toolbar({ base, facts }) {
         color: "$onPrimaryContainer",
       }),
     ];
+    bottomParts(root, facts);
     (part(root, "items").when ??= []).push(
       rule(["variant:floating-vertical|floating-vertical-vibrant"], { direction: "column" }),
     );
+    legacyBar(root, facts);
+    embedded(root, facts);
   });
 }
 
@@ -91,6 +144,7 @@ export function listRow({ base, facts }) {
     );
     root.style = {
       ...root.style,
+      background: facts.paint("list-row", "fill", "#00000000"),
       minHeight: 0,
       paddingX: words.x,
       paddingY: words.y,
@@ -112,6 +166,8 @@ export function listRow({ base, facts }) {
       rule(["disabled"], { color: "$onSurface/0.38" }),
       rule(["hovered"], {
         elevation: facts.node("list-row-hovered", "ListItemCardView").elevation,
+        // The card is a `MaterialShapeDrawable`, whose outline is opaque even where it is clear.
+        elevationUnderBox: "band",
       }),
     ];
     for (const name of ["hover", "press", "focus"]) part(root, name).style.borderRadius = "inherit";

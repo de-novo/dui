@@ -1,11 +1,13 @@
 // The ways to choose a date: a dialog with one month, the page of months for a range, and the
 // fields of both to type into (`MaterialDatePicker`).
-import { CENTRED, Window, formed, ground, rule } from "./dialogs.mjs";
+import { CENTRED, Window, formed, ground, inks, rule } from "./dialogs.mjs";
+import { agrees } from "./shared.mjs";
 
 const ONE = "date-picker";
 const RANGE = "date-picker.range";
 const RANGES = "variant:range|range-input";
 const TYPED = "variant:input|range-input";
+const YEARS = "variant:years";
 const [QUIET, INK] = ["$onSurfaceVariant", "$onSurface"];
 
 /// What a design gives the picker: its ground, the colors of its texts and the kind of its
@@ -18,10 +20,15 @@ const MATERIAL_3 = {
   quiet: QUIET,
   weekday: INK,
   day: INK,
+  year: QUIET,
+  thisYear: "$primary",
   bar: "$secondaryContainer",
   line: INK,
   field: "outlined",
+  touched: { colors: inks("$primary", [0.08, 0.09, 0.1]), corner: 9999 },
 };
+/// The button at the title has the highlight of the framework, which reaches 20dp around it.
+const HEADER = { colors: ["$rowHovered", "$rowPressed", "$rowFocused"], size: 40 };
 const COLUMNS = 7;
 /// The share of a column, cut so that seven of them never need more than there is.
 const COLUMN = Math.floor(100000 / COLUMNS) / 1000;
@@ -115,7 +122,10 @@ function head(window, { title: { ink, upper } }, title, headline, fallback) {
   const [edit, calendar] = ["materialEdit", "materialCalendar"].map((glyph) =>
     window.picture("toggle", toggle, glyph, ink, "right"),
   );
+  const room = (toggle.width - HEADER.size) / 2;
+  const circle = { x: toggle.x + room, y: toggle.y + room, width: HEADER.size, height: HEADER.size };
   return [
+    window.highlight("toggle", circle, HEADER.colors, 9999, "right"),
     { ...at, name: "title", only: ["!slot:title"], text: title },
     { ...at, name: "title", only: ["slot:title"], slot: "title" },
     { ...window.text(headline, ink), name: "headline", slot: "headline", text: fallback },
@@ -124,20 +134,18 @@ function head(window, { title: { ink, upper } }, title, headline, fallback) {
   ];
 }
 
-/// The arrows and the name of the month over one month.
-function month(facts, window, design) {
-  const grid = window.named("month_grid");
-  const cell = window.view("MaterialTextView", 2).height;
-  const [name, previous, next] = ["fragment_toggle", "previous", "next"].map((one) =>
-    window.named(`month_navigation_${one}`),
-  );
+/// The name of the month, which opens the list of the years.
+function monthName(window, design) {
+  const name = window.named("month_navigation_fragment_toggle");
   const label = window.words("January 2025").frame;
-  return [
+  const [gap, arrow] = [4, 24];
+  const { colors, corner: borderRadius } = design.touched;
+  return (
     {
       name: "month-row",
       style: {
         alignItems: "center",
-        gap: 4,
+        gap,
         position: "absolute",
         left: label.x,
         top: name.y,
@@ -146,13 +154,41 @@ function month(facts, window, design) {
       },
       parts: [
         {
+          ...window.highlight("month", name, colors, borderRadius),
+          style: {
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: name.x - label.x,
+            right: label.x + label.width + gap + arrow - name.x - name.width,
+            borderRadius,
+          },
+        },
+        {
           name: "month",
           style: window.font("January 2025", design.quiet, { upper: design.title.upper }),
           slot: "month",
         },
-        { name: "years", style: { square: 24 }, glyph: "dropDown" },
+        { name: "years", style: { square: arrow }, glyph: "dropDown" },
       ],
-    },
+    }
+  );
+}
+
+/// The arrows and the name of the month over one month.
+function month(facts, window, design) {
+  const grid = window.named("month_grid");
+  const cell = window.view("MaterialTextView", 2).height;
+  const [previous, next] = ["previous", "next"].map((one) =>
+    window.named(`month_navigation_${one}`),
+  );
+  const { corner } = design.touched;
+  const colors = window.touched("next", design.touched.colors, design.ground);
+  window.touched("month", colors, design.ground);
+  return [
+    monthName(window, design),
+    window.highlight("previous", previous, colors, corner, "right"),
+    window.highlight("next", next, colors, corner, "right"),
     window.picture("previous", previous, "materialChevronLeft", design.quiet, "right", design.arrow),
     window.picture("next", next, "materialChevronRight", design.quiet, "right", design.arrow),
     weekdays(window, design, window.named("mtrl_calendar_days_of_week")),
@@ -160,6 +196,66 @@ function month(facts, window, design) {
       name: "calendar",
       style: { position: "absolute", left: grid.x, right: grid.x, top: grid.y },
       parts: [days(window, design, cell, mark(facts, ONE), numbersOf(""))],
+    },
+  ];
+}
+
+/// The years in three columns, from the row of the chosen one on: a list over the calendar.
+function years(facts, window, design) {
+  const list = window.named("mtrl_calendar_year_selector_frame");
+  const [first, , third, fourth] = [0, 1, 2, 3].map((at) => window.view("MaterialTextView", at + 2));
+  // The pixels at the round ends of the mark are painted partly.
+  const { start, length } = facts.run(`${ONE}.years`, "chosen", "$primary");
+  const room = agrees(8, start - third.x, "the room around the mark of a year");
+  agrees(third.width - 2 * room, length + 1, "the width of the mark of a year");
+  const { color: _, ...font } = window.font("2023", design.year);
+  return [
+    monthName(window, design),
+    {
+      name: "list",
+      style: {
+        position: "absolute",
+        left: list.x,
+        width: third.x + third.width - first.x,
+        top: list.y,
+        height: list.height,
+        overflow: "hidden",
+        wrap: "wrap",
+        alignContent: "start",
+      },
+      parts: [
+        {
+          name: "year",
+          style: { ...CENTRED, width: first.width, height: fourth.y - first.y },
+          repeat: "slot:years",
+          parts: [
+            {
+              name: "number",
+              style: {
+                ...CENTRED,
+                ...font,
+                width: first.width - 2 * room,
+                height: fourth.y - first.y - 2 * room,
+                borderRadius: 9999,
+                color: design.year,
+              },
+              when: [
+                rule(["has:today", "current:today"], {
+                  border: 1,
+                  borderColor: design.thisYear,
+                  color: window.font("2026", design.thisYear).color,
+                }),
+                rule(["current:index"], {
+                  border: 0,
+                  background: "$primary",
+                  color: window.font("2025", "$onPrimary").color,
+                }),
+              ],
+              slot: "item",
+            },
+          ],
+        },
+      ],
     },
   ];
 }
@@ -240,7 +336,13 @@ const fields = (window, variant, names) =>
 
 export function datePicker({ facts }, design = MATERIAL_3) {
   const { title, header, field } = design;
-  const [one, input, range, both] = [ONE, `${ONE}.input`, RANGE, `${RANGE}-input`].map(
+  const [one, input, chosen, range, both] = [
+    ONE,
+    `${ONE}.input`,
+    `${ONE}.years`,
+    RANGE,
+    `${RANGE}-input`,
+  ].map(
     (id) => new Window(facts, id),
   );
   const actions = (window) => [
@@ -272,7 +374,8 @@ export function datePicker({ facts }, design = MATERIAL_3) {
       ],
       parts: [
         ...formed([`!${RANGES}`], [...behind(one, header), ...head(one, design, "Select Date", "Jan 10, 2025", "Selected date")]),
-        ...formed([`!${RANGES}`, `!${TYPED}`], [...month(facts, one, design), ...actions(one)]),
+        ...formed([YEARS], [...years(facts, chosen, design), ...actions(chosen)]),
+        ...formed([`!${RANGES}`, `!${TYPED}`, `!${YEARS}`], [...month(facts, one, design), ...actions(one)]),
         ...formed(["variant:input"], [...fields(input, field, [["Date", "text"]]), ...actions(input)]),
         ...formed(
           [RANGES],

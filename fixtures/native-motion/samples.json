@@ -15412,6 +15412,258 @@
         }
       ]
     },
+    "layerCuts": {
+      "none": {
+        "row": [20, 99],
+        "column": [50, 69]
+      },
+      "alpha 1": {
+        "row": [20, 99],
+        "column": [50, 69]
+      },
+      "alpha 0.999": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "alpha 0.5": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "layer alpha 1": {
+        "row": [20, 99],
+        "column": [50, 69]
+      },
+      "layer alpha 0.5": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "layer Auto alpha 0.5": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "Offscreen": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "Offscreen alpha 0.5": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "ModulateAlpha": {
+        "row": [20, 99],
+        "column": [50, 69]
+      },
+      "ModulateAlpha alpha 0.5": {
+        "row": [20, 99],
+        "column": [50, 69]
+      },
+      "blendMode": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "colorFilter": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "renderEffect": {
+        "row": [39, 80],
+        "column": [49, 70]
+      },
+      "shape": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "shape clip": {
+        "row": [40, 79],
+        "column": [50, 69]
+      },
+      "scale alpha 0.5": {
+        "row": [30, 89],
+        "column": [45, 74]
+      },
+      "alpha outside scale": {
+        "row": [40, 79],
+        "column": [45, 74]
+      },
+      "scale outside alpha": {
+        "row": [30, 89],
+        "column": [45, 74]
+      },
+      "layer shadow": {
+        "row": [16, 103],
+        "column": [18, 105]
+      },
+      "layer shadow alpha 0.5": {
+        "row": [18, 101],
+        "column": [20, 103]
+      },
+      "shadow in alpha 0.5": {
+        "row": [40, 79],
+        "column": [40, 79]
+      },
+      "alpha 0.5 in shadow": {
+        "row": [16, 103],
+        "column": [18, 105]
+      }
+    },
+    "fadeCuts": {
+      "fadeIn": {
+        "half": [40, 79],
+        "after": [20, 99]
+      },
+      "scaleIn": {
+        "half": [30, 89],
+        "after": [20, 99]
+      },
+      "Crossfade": {
+        "half": [40, 79],
+        "after": [20, 99]
+      },
+      "alpha": {
+        "half": [40, 79],
+        "after": [20, 99]
+      }
+    },
+    "squeezed": [
+      {
+        "line": "column",
+        "between": 0,
+        "place": "start",
+        "children": [60, 60, 20],
+        "placed": [
+          [0, 60],
+          [60, 40],
+          [100, 0]
+        ]
+      },
+      {
+        "line": "column",
+        "between": 8,
+        "place": "start",
+        "children": [60, 30, 20],
+        "placed": [
+          [0, 60],
+          [68, 30],
+          [100, 0]
+        ]
+      },
+      {
+        "line": "column",
+        "between": 4,
+        "place": "start",
+        "children": [50, 44, 20],
+        "placed": [
+          [0, 50],
+          [54, 44],
+          [100, 0]
+        ]
+      },
+      {
+        "line": "column",
+        "between": 4,
+        "place": "center",
+        "children": [50, 44, 20],
+        "placed": [
+          [0, 50],
+          [54, 44],
+          [100, 0]
+        ]
+      },
+      {
+        "line": "column",
+        "between": 4,
+        "place": "end",
+        "children": [50, 44, 20],
+        "placed": [
+          [0, 50],
+          [54, 44],
+          [100, 0]
+        ]
+      },
+      {
+        "line": "column",
+        "between": 5,
+        "place": "end",
+        "children": [20, 30, 40],
+        "placed": [
+          [0, 20],
+          [25, 30],
+          [60, 40]
+        ]
+      },
+      {
+        "line": "column",
+        "between": 6,
+        "place": "start",
+        "children": [
+          30,
+          "fill",
+          20
+        ],
+        "placed": [
+          [0, 30],
+          [36, 64],
+          [100, 0]
+        ]
+      },
+      {
+        "line": "column",
+        "between": 0,
+        "place": "start",
+        "children": [
+          60,
+          {
+            "weight": 1
+          },
+          60
+        ],
+        "placed": [
+          [0, 60],
+          [60, 0],
+          [60, 40]
+        ]
+      },
+      {
+        "line": "column",
+        "between": 6,
+        "place": "start",
+        "children": [
+          30,
+          {
+            "weight": 1
+          },
+          20
+        ],
+        "placed": [
+          [0, 30],
+          [36, 38],
+          [80, 20]
+        ]
+      },
+      {
+        "line": "row",
+        "between": 8,
+        "place": "start",
+        "children": [60, 30, 20],
+        "placed": [
+          [0, 60],
+          [68, 30],
+          [100, 0]
+        ]
+      },
+      {
+        "line": "column",
+        "scrolls": true,
+        "between": 8,
+        "place": "start",
+        "children": [60, 30, 20],
+        "placed": [
+          [0, 60],
+          [68, 30],
+          [106, 20]
+        ]
+      }
+    ],
     "lookahead": {
       "kept": [
         {
@@ -16277,6 +16529,107 @@
               "parent": [100, 50, 120, 100],
               "content": [160, 96, 60, 50],
               "below": [220, 150, 0, 0]
+            }
+          ]
+        }
+      ],
+      "keptBeforeAnother": [
+        {
+          "place": "start",
+          "first": 12,
+          "last": 30,
+          "between": 4,
+          "samples": [
+            {
+              "parent": [20, 10, 40, 30],
+              "content": [20, 26, 60, 50],
+              "below": [20, 40, 30, 0]
+            },
+            {
+              "parent": [40, 20, 60, 48],
+              "content": [40, 36, 60, 50],
+              "below": [40, 68, 30, 0]
+            },
+            {
+              "parent": [60, 30, 80, 65],
+              "content": [60, 46, 60, 50],
+              "below": [60, 95, 30, 0]
+            },
+            {
+              "parent": [80, 40, 100, 83],
+              "content": [80, 56, 60, 50],
+              "below": [80, 110, 30, 13]
+            },
+            {
+              "parent": [100, 50, 120, 100],
+              "content": [100, 66, 60, 50],
+              "below": [100, 120, 30, 30]
+            }
+          ]
+        },
+        {
+          "place": "center",
+          "first": 12,
+          "last": 30,
+          "between": 4,
+          "samples": [
+            {
+              "parent": [20, 10, 40, 30],
+              "content": [20, 26, 60, 50],
+              "below": [25, 40, 30, 0]
+            },
+            {
+              "parent": [40, 20, 60, 48],
+              "content": [40, 36, 60, 50],
+              "below": [55, 68, 30, 0]
+            },
+            {
+              "parent": [60, 30, 80, 65],
+              "content": [70, 46, 60, 50],
+              "below": [85, 95, 30, 0]
+            },
+            {
+              "parent": [80, 40, 100, 83],
+              "content": [100, 56, 60, 50],
+              "below": [115, 110, 30, 13]
+            },
+            {
+              "parent": [100, 50, 120, 100],
+              "content": [130, 66, 60, 50],
+              "below": [145, 120, 30, 30]
+            }
+          ]
+        },
+        {
+          "place": "end",
+          "first": 12,
+          "last": 30,
+          "between": 4,
+          "samples": [
+            {
+              "parent": [20, 10, 40, 30],
+              "content": [20, 26, 60, 50],
+              "below": [30, 40, 30, 0]
+            },
+            {
+              "parent": [40, 20, 60, 48],
+              "content": [40, 36, 60, 50],
+              "below": [70, 68, 30, 0]
+            },
+            {
+              "parent": [60, 30, 80, 65],
+              "content": [80, 46, 60, 50],
+              "below": [110, 95, 30, 0]
+            },
+            {
+              "parent": [80, 40, 100, 83],
+              "content": [120, 56, 60, 50],
+              "below": [150, 110, 30, 13]
+            },
+            {
+              "parent": [100, 50, 120, 100],
+              "content": [160, 66, 60, 50],
+              "below": [190, 120, 30, 30]
             }
           ]
         }

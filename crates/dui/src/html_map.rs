@@ -380,6 +380,99 @@ pub(crate) fn merge_limitations(discovery: &mut Value, additions: &[String]) {
     discovery["limitations"] = Value::Array(merged);
 }
 
+/// The discovery facts of the archive with those of the extraction.
+fn merged_discovery(report: &Value, projected: &Value, extra_limitations: &[String]) -> Value {
+    let mut discovery = report
+        .get("screenDiscovery")
+        .filter(|value| value.is_object())
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    discovery["kind"] = json!("html-source");
+    if discovery.get("mode").and_then(Value::as_str).is_none() {
+        discovery["mode"] = json!("html-source");
+    }
+    for key in [
+        "declared",
+        "resolvedRelations",
+        "unresolvedRelations",
+        "diagnostics",
+    ] {
+        discovery[key] = projected[key].clone();
+    }
+    let projection_limits: Vec<String> = projected["limitations"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    merge_limitations(&mut discovery, &projection_limits);
+    merge_limitations(&mut discovery, extra_limitations);
+    discovery
+}
+
+/// Puts the extracted facts on the planned nodes, and adds the screens the plan lacks.
+fn merge_nodes(graph: &mut Value, projected: Vec<Value>) {
+    let Some(nodes) = graph["nodes"].as_array_mut() else {
+        return;
+    };
+    for projected in projected {
+        let Some(id) = projected["id"].as_str() else {
+            continue;
+        };
+        let Some(existing) = nodes
+            .iter_mut()
+            .find(|node| node["id"].as_str() == Some(id))
+        else {
+            nodes.push(projected);
+            continue;
+        };
+        for key in ["name", "component", "location"] {
+            if let Some(value) = projected.get(key) {
+                existing[key] = value.clone();
+            }
+        }
+    }
+}
+
+/// Adds the extracted links between screens of the graph. A planned link keeps its facts.
+fn merge_edges(graph: &mut Value, projected: Vec<Value>) {
+    let node_ids: BTreeSet<String> = graph["nodes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|node| node["id"].as_str().map(str::to_owned))
+        .collect();
+    let Some(edges) = graph["edges"].as_array_mut() else {
+        return;
+    };
+    for projected in projected {
+        let (Some(source), Some(target)) =
+            (projected["source"].as_str(), projected["target"].as_str())
+        else {
+            continue;
+        };
+        if source == target || !node_ids.contains(source) || !node_ids.contains(target) {
+            continue;
+        }
+        let Some(existing) = edges.iter_mut().find(|edge| {
+            edge["kind"] == "linksTo"
+                && edge["source"].as_str() == Some(source)
+                && edge["target"].as_str() == Some(target)
+        }) else {
+            edges.push(projected);
+            continue;
+        };
+        for key in ["modelEdge", "navigationKind", "location", "origin"] {
+            if existing.get(key).is_none()
+                && let Some(value) = projected.get(key)
+            {
+                existing[key] = value.clone();
+            }
+        }
+    }
+}
+
 /// Attach a static HTML extraction (`source-model.json`, bounded media assets, projected screen
 /// metadata and reciprocal `linksTo` edges) onto a planned archive written in `out`.
 pub(crate) fn integrate_extraction(
@@ -398,91 +491,13 @@ pub(crate) fn integrate_extraction(
 
     let projection = project_model(model);
     let source_entry = project_relative_entry(project, entry);
-    let mut discovery = report
-        .get("screenDiscovery")
-        .filter(|value| value.is_object())
-        .cloned()
-        .unwrap_or_else(|| json!({}));
-    discovery["kind"] = json!("html-source");
-    if discovery.get("mode").and_then(Value::as_str).is_none() {
-        discovery["mode"] = json!("html-source");
-    }
-    discovery["declared"] = projection.discovery["declared"].clone();
-    discovery["resolvedRelations"] = projection.discovery["resolvedRelations"].clone();
-    discovery["unresolvedRelations"] = projection.discovery["unresolvedRelations"].clone();
-    discovery["diagnostics"] = projection.discovery["diagnostics"].clone();
-    let projection_limits: Vec<String> = projection.discovery["limitations"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(str::to_owned)
-        .collect();
-    merge_limitations(&mut discovery, &projection_limits);
-    merge_limitations(&mut discovery, extra_limitations);
+    let discovery = merged_discovery(report, &projection.discovery, extra_limitations);
 
     let graph_path = out.join("graph.json");
     let mut graph: Value =
         serde_json::from_slice(&fs::read(&graph_path).map_err(io)?).map_err(io)?;
-    let mut node_ids: BTreeSet<String> = graph["nodes"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|node| node["id"].as_str().map(str::to_owned))
-        .collect();
-    if let Some(nodes) = graph["nodes"].as_array_mut() {
-        for projected in projection.nodes {
-            let Some(id) = projected["id"].as_str().map(str::to_owned) else {
-                continue;
-            };
-            if let Some(existing) = nodes
-                .iter_mut()
-                .find(|node| node["id"].as_str() == Some(id.as_str()))
-            {
-                for key in ["name", "component", "location"] {
-                    if let Some(value) = projected.get(key) {
-                        existing[key] = value.clone();
-                    }
-                }
-            } else {
-                node_ids.insert(id);
-                nodes.push(projected);
-            }
-        }
-    }
-    if let Some(edges) = graph["edges"].as_array_mut() {
-        for projected in projection.edges {
-            let Some(source) = projected["source"].as_str() else {
-                continue;
-            };
-            let Some(target) = projected["target"].as_str() else {
-                continue;
-            };
-            if source == target || !node_ids.contains(source) || !node_ids.contains(target) {
-                continue;
-            }
-            if let Some(existing) = edges.iter_mut().find(|edge| {
-                edge["kind"] == "linksTo"
-                    && edge["source"].as_str() == Some(source)
-                    && edge["target"].as_str() == Some(target)
-            }) {
-                for key in ["modelEdge", "navigationKind", "location"] {
-                    if existing.get(key).is_none()
-                        && let Some(value) = projected.get(key)
-                    {
-                        existing[key] = value.clone();
-                    }
-                }
-                if existing.get("origin").is_none()
-                    && let Some(origin) = projected.get("origin")
-                {
-                    existing["origin"] = origin.clone();
-                }
-            } else {
-                edges.push(projected);
-            }
-        }
-    }
+    merge_nodes(&mut graph, projection.nodes);
+    merge_edges(&mut graph, projection.edges);
     graph["sourceModel"] = json!("source-model.json");
     if let Some(entry_rel) = &source_entry {
         graph["sourceEntry"] = json!(entry_rel);

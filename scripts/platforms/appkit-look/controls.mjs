@@ -12,8 +12,11 @@ import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
+import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
+import { radioGroup, radioItem } from "./radio-group.mjs";
 import { ruler, rulerMarker } from "./rulers.mjs";
+import { scrollbar } from "./scrollbars.mjs";
 import { scrubber, scrubberItem } from "./scrubbers.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
@@ -54,20 +57,27 @@ export const CONTROLS = {
   list,
   "list-row": listRow,
   "list-section": listSection,
+  menu,
   "menu-button": pullDown,
+  "menu-item": menuItem,
+  "menu-separator": menuSeparator,
   "navigation-bar": navigationBar,
   page,
   "password-field": passwordField,
   "path-control": pathControl,
   "path-item": pathItem,
+  popover,
   "progress-bar": progress,
   "progress-ring": ring,
   "radio-button": radio,
+  "radio-group": radioGroup,
+  "radio-item": radioItem,
   "rating-bar": rating,
   "rule-editor": ruleEditor,
   "rule-editor-row": ruleRow,
   ruler,
   "ruler-marker": rulerMarker,
+  scrollbar,
   "search-field": (facts) => withToolbarSearch(search(facts), facts),
   segment,
   "segmented-control": segmentedControl,

@@ -1,5 +1,5 @@
 // Every kind whose look differs from `material3`, and the builder of its entry.
-import { bottomSheet, listRow, navigationDrawer, navigationDrawerItem, toolbar } from "./bars.mjs";
+import { barCut, bottomSheet, listRow, navigationDrawer, navigationDrawerItem, toolbar } from "./bars.mjs";
 import {
   button,
   floatingButton,
@@ -17,7 +17,7 @@ import {
   toggleSwitch,
 } from "./choices.mjs";
 import { datePicker } from "./dates.mjs";
-import { searchField, textField } from "./fields.mjs";
+import { dropDownList, searchField, textField } from "./fields.mjs";
 import {
   alertDialog,
   badge,
@@ -33,7 +33,7 @@ import {
   tooltip,
 } from "./panes.mjs";
 import { carousel, searchView } from "./pages.mjs";
-import { progressBar, progressRing, rangeSlider, slider } from "./ranges.mjs";
+import { materialWave, progressBar, progressRing, rangeSlider, slider } from "./ranges.mjs";
 import { timeInput, timePicker } from "./times.mjs";
 
 export const CONTROLS = {
@@ -45,6 +45,7 @@ export const CONTROLS = {
   checkbox: checkbox,
   chip: chip,
   "date-picker": datePicker,
+  "drop-down-list": dropDownList,
   "floating-action-button": floatingButton,
   "icon-button": iconButton,
   "list-row": listRow,
@@ -81,6 +82,8 @@ export const CONTROLS = {
 
 /// Plain geometry at the places the host shows.
 export const GLYPHS = {
+  materialWave: materialWave(),
+  barCut,
   materialBack: {
     viewBox: "0 0 24 24",
     d: "M20 11H7.8L13.4 5.4L12 4L4 12L12 20L13.4 18.6L7.8 13H20Z",

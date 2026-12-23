@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
+import { outlined, plain } from "./android-outline.mjs";
 import { convertElement } from "./convert.mjs";
 
 const LITERALS = { true: true, false: false };
@@ -10,21 +11,34 @@ const LITERALS = { true: true, false: false };
 // The name of a widget style of the framework, its compatible copy or Material Components:
 // `borderlessButtonStyle` for `?android:attr/borderlessButtonStyle`, `Button.Colored` for
 // `@android:style/Widget.Material.Light.Button.Colored`.
-const STYLE = /^(?:\?(?:[\w.]+:)?(?:attr\/)?|@(?:[\w.]+:)?style\/Widget\.(?:(?:Material|DeviceDefault|Holo|AppCompat)\.(?:Light\.)?|Material3\.|MaterialComponents\.)?)([\w.]+)$/;
+const STYLE = /^(?:\?(?:[\w.]+:)?(?:attr\/)?|@(?:[\w.]+:)?style\/Widget\.(?:(?:Material|DeviceDefault|Holo|AppCompat)\.(?:Light\.)?|Material3(?:Expressive)?\.|MaterialComponents\.)?)([\w.]+)$/;
 const styleName = (raw) => raw?.match(STYLE)?.[1];
 
 const LIBRARY = "com.google.android.material.";
 const FIELD = LIBRARY + "textfield.TextInputLayout";
-const FIELD_TEXT = LIBRARY + "textfield.TextInputEditText";
+// What a text can be typed into or chosen from inside a field.
+const FIELD_TEXTS = new Set([
+  LIBRARY + "textfield.TextInputEditText",
+  LIBRARY + "textfield.MaterialAutoCompleteTextView",
+  "AutoCompleteTextView",
+  "EditText",
+]);
+const BUTTON = LIBRARY + "button.MaterialButton";
+const SLIDER = /^com\.google\.android\.material\.slider\.(?:Range)?Slider$/;
 const SEGMENTS = LIBRARY + "button.MaterialButtonToggleGroup";
 const LISTS = "androidx.recyclerview.widget.RecyclerView";
 const MANAGER = "http://schemas.android.com/apk/res-auto layoutManager";
 const CAROUSEL = LIBRARY + "carousel.CarouselLayoutManager";
 const DRAWERS = "androidx.drawerlayout.widget.DrawerLayout";
-// The theme overlay of a toolbar gives the picture buttons in it their own style.
+// The theme overlay of a toolbar gives the buttons in it their own styles.
 const TOOLBARS = {
   [LIBRARY + "dockedtoolbar.DockedToolbarLayout"]: "DockedToolbar",
   [LIBRARY + "floatingtoolbar.FloatingToolbarLayout"]: "FloatingToolbar",
+};
+const TOOLBAR_BUTTONS = {
+  materialIconButtonStyle: "IconButton",
+  materialButtonStyle: "Button",
+  borderlessButtonStyle: "TextButton",
 };
 // Under a theme of the library it makes its own view for a plain tag of a layout.
 // https://developer.android.com/reference/com/google/android/material/theme/MaterialComponentsViewInflater
@@ -38,7 +52,7 @@ const REPLACED = {
 const NEWER = "android";
 const OLDER = "android-material2";
 const DESIGNS = [
-  [/^(?:Theme|@style\/Widget)\.Material3(?:\.|$)/, NEWER],
+  [/^(?:Theme|@style\/Widget)\.Material3(?:Expressive)?(?:\.|$)/, NEWER],
   [/^(?:Theme|@style\/Widget)\.MaterialComponents(?:\.|$)/, OLDER],
 ];
 /// The design that the name of a view's own style says, or else that of the app's theme.
@@ -57,15 +71,34 @@ function typeOf({ tag, attributes }, theme) {
 
 /// What a view of the library is because of the view that it stands in.
 function placed(one, parent, found) {
-  if (one.type === LIBRARY + "button.MaterialButton") {
+  if (one.type === BUTTON) {
     if (parent?.type === SEGMENTS) return { kind: "segment" };
-    if (styleName(one.attributes.style) !== "materialIconButtonStyle") return {};
+    const inner = TOOLBAR_BUTTONS[styleName(one.attributes.style) ?? "materialButtonStyle"];
+    if (one.attributes.style && !inner) return {};
     for (let place = parent; place; place = found[place.parent])
-      if (Object.hasOwn(TOOLBARS, place.type)) return { style: `${TOOLBARS[place.type]}.IconButton` };
+      if (Object.hasOwn(TOOLBARS, place.type)) {
+        const vibrant = /Vibrant(?:Style)?$/.test(place.attributes.style ?? "") ? ".Vibrant" : "";
+        return { style: `${TOOLBARS[place.type]}.${inner}${vibrant}` };
+      }
   }
   // A drawer that slides over the page has round corners; one beside it has none.
   if (one.type === LIBRARY + "navigation.NavigationView" && parent?.type === DRAWERS) return { variant: undefined };
   return {};
+}
+
+/// Whether a view starts closed, so that the page of an app does not show it: a view at a side
+/// of a drawer layout, which `layout_gravity` says, and the page of a search.
+/// https://developer.android.com/reference/androidx/drawerlayout/widget/DrawerLayout
+const startsClosed = (tag, { layout_gravity: side = "" }, parent) =>
+  tag === LIBRARY + "search.SearchView" ||
+  (parent?.tag === DRAWERS && /\b(?:start|end|left|right)\b/.test(side));
+
+/// The number of stops between the ends of a slider, from the length of a step. A slider of the
+/// library goes from 0 to 1 unless the layout says otherwise.
+function stops({ stepSize, valueFrom = 0, valueTo = 1 }) {
+  const steps = (valueTo - valueFrom) / stepSize - 1;
+  const whole = Math.round(steps);
+  return stepSize > 0 && whole >= 0 && Math.abs(steps - whole) < 1e-4 ? whole : undefined;
 }
 
 /// The elements as the library reads them: a plain tag is its own view, and the text typed
@@ -74,7 +107,7 @@ function withLibrary(elements, theme) {
   const found = elements.map((one) => ({ ...one, type: typeOf(one, theme), design: designOf(theme, one.attributes.style), literals: { ...one.literals } }));
   found.forEach((one) => {
     const parent = found[one.parent];
-    if (one.type === FIELD_TEXT && parent?.type === FIELD) {
+    if (FIELD_TEXTS.has(one.type) && parent?.type === FIELD) {
       for (const name of ["text", "enabled"]) if (Object.hasOwn(one.literals, name)) parent.literals[name] ??= one.literals[name];
       one.type = undefined;
     }
@@ -85,17 +118,27 @@ function withLibrary(elements, theme) {
   return found;
 }
 
+// The attributes that a library declares, such as `app:endIconMode`, by their plain names.
+const DECLARED = "http://schemas.android.com/apk/res-auto ";
+const ownAttributes = (attributes) =>
+  Object.fromEntries(
+    Object.entries(attributes)
+      .filter(([name]) => name.startsWith(DECLARED))
+      .map(([name, raw]) => [name.slice(DECLARED.length), raw]),
+  );
+
 // A `<Switch android:checked="true"/>` draws a complete control. Attributes the control does
 // not know, and references to resources, stay in `attributes`.
 function controlOf({ type, design, place = {}, upright, attributes, literals }) {
   if (!type) return {};
   const args = {};
-  for (const [name, raw] of Object.entries(literals)) {
+  for (const [name, raw] of Object.entries({ ...ownAttributes(attributes), ...literals })) {
     if (/^[@?]/.test(raw)) continue;
     const number = /^[+-]?[0-9.]+$/.test(raw) ? Number(raw) : NaN;
     args[name] = Object.hasOwn(LITERALS, raw) ? LITERALS[raw] : raw;
     if (Number.isFinite(number) && !/text|hint|title/i.test(name)) args[name] = number;
   }
+  if (SLIDER.test(type) && stops(args) !== undefined) args.steps = stops(args);
   const read = readControl({ platform: boundIn(design, type), type, arguments: args, style: place.style ?? styleName(attributes.style) });
   if (!read) return {};
   const texts = Object.fromEntries(
@@ -121,6 +164,14 @@ function directions(elements, direction) {
 }
 // The parent places these with its own direction. A view reads all others with its own.
 const PLACED = /^R\.attr\.layout_(gravity|align|to(Left|Right|Start|End)Of|above|below)/;
+
+/// A text view rounds the advance of each glyph to a pixel of the screen, and its width up to one.
+/// The spacing of its letters stands only between them.
+const TEXT_VIEW = [
+  ["glyphAdvanceRounding", "device-pixel"],
+  ["textWidthRounding", "device-pixel"],
+  ["letterSpacingEdges", "trim"],
+].map(([property, value]) => ({ property, value: { kind: "keyword", value } }));
 
 // `options.theme` is the name of the app's theme, such as `Theme.Material3.DayNight`.
 // `options.direction` is the text direction of the locale and `options.values` holds the
@@ -151,8 +202,9 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
   const sides = directions(elements, direction);
   const siblings = siblingFacts(elements, sides);
   const library = withLibrary(elements, theme);
+  const parents = new Set(elements.map(({ parent }) => parent));
   return elements.map((source, index) => {
-    const { facts: _facts, literals: _literals, ...element } = source;
+    const { facts: _facts, literals, words, opening, ...element } = source;
     const parent = elements[element.parent];
     const container = parent && { tag: parent.tag, orientation: parent.literals.orientation };
     const known = siblings.facts[index].map((fact) => ({
@@ -168,7 +220,15 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
         from: constraint.from,
         value: { kind: "keyword", value: `"${constraint.text}"` },
       });
-    return { ...element, ...controlOf(library[index]), ...converted };
+    const drawn = controlOf(library[index]);
+    if (startsClosed(element.tag, literals, parent))
+      converted.style.push({ property: "display", from: opening, value: { kind: "keyword", value: "none" } });
+    // A control whose layout gives it no background has the outline of its look.
+    outlined(element, converted, plain(element.tag) && !words && !parents.has(index));
+    // A look rounds the text of its controls; other text says so itself.
+    if (words && !drawn.control)
+      converted.style.push(...TEXT_VIEW.map((one) => ({ ...one, from: words })));
+    return { ...element, ...drawn, ...converted };
   });
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

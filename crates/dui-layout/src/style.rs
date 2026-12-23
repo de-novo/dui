@@ -1149,6 +1149,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::OffsetPath => "offsetPath",
             sm::StyleProperty::WrapShape => "wrapShape",
             sm::StyleProperty::ImageCrop => "imageCrop",
+            sm::StyleProperty::DecorationArea => "decorationArea",
             sm::StyleProperty::ImageSlice => "imageSlice",
             sm::StyleProperty::ForegroundLayers => "foregroundLayers",
             sm::StyleProperty::BoxShape => "boxShape",
@@ -1387,6 +1388,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::WrapShape
         // CSS Images 5 §object-view-box: the view box is the image's natural size.
         | sm::StyleProperty::ImageCrop
+        // It says where the box paints, which the box tree carries.
+        | sm::StyleProperty::DecorationArea
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize

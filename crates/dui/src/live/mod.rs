@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use session::Session;
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     fs::{self, DirBuilder, File, OpenOptions},
     io::{BufRead, BufReader, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
@@ -17,6 +18,7 @@ use std::{
     os::unix::process::CommandExt,
     path::PathBuf,
     process::{Command, Stdio},
+    rc::Rc,
     thread,
     time::{Duration, Instant},
 };
@@ -258,7 +260,7 @@ struct Live {
 /// Open a session for `open` in this owner and register it for its clients.
 fn attach(
     open: &Value,
-    bench: &mut Option<std::rc::Rc<session::Workbench>>,
+    bench: &mut Option<Rc<session::Workbench>>,
     port: u16,
     token: &str,
 ) -> Result<(String, Live, Value), (u8, Value)> {
@@ -289,22 +291,97 @@ fn attach(
 /// for a preview's next request, short enough not to hold a browser's memory while idle.
 const POOL_IDLE: Duration = Duration::from_secs(20);
 
+/// The sessions of this process and what they share.
+struct Owner {
+    port: u16,
+    token: String,
+    opened: HashMap<String, Value>,
+    sessions: HashMap<String, Live>,
+    bench: Option<Rc<session::Workbench>>,
+}
+
+impl Owner {
+    fn attach(&mut self, open: &Value) -> Reply {
+        let (id, live, reply) = attach(open, &mut self.bench, self.port, &self.token)?;
+        self.sessions.insert(id.clone(), live);
+        self.opened.insert(id, reply.clone());
+        Ok(reply)
+    }
+
+    /// The answer to one request, or none for a session this owner does not have.
+    fn respond(&mut self, request: &Value) -> Option<Value> {
+        let op = &request["op"];
+        if op == "attach" && request.get("session").is_none() {
+            return Some(encode(if self.bench.is_some() {
+                self.attach(&request["open"])
+            } else {
+                Err(invalid("pool-unavailable"))
+            }));
+        }
+        let id = request["session"].as_str()?;
+        let live = self.sessions.get_mut(id)?;
+        live.last = Instant::now();
+        let close = op == "close";
+        let result = if close {
+            Ok(json!({"session":id,"closed":true}))
+        } else if op == "opened" {
+            Ok(self.opened.get(id).cloned().unwrap_or(Value::Null))
+        } else {
+            live.session.handle(request)
+        };
+        let terminate = close
+            || (matches!(result, Err((3, _))) && (op != "save" || live.session.tick().is_err()));
+        let response = encode(result);
+        if terminate {
+            self.sessions.remove(id);
+            self.opened.remove(id);
+        }
+        Some(response)
+    }
+}
+
+/// The request of a client that has the token. Anything else gets no answer.
+fn read_request(stream: &TcpStream, token: &str) -> Result<Option<Value>, (u8, Value)> {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .map_err(io)?;
+    stream
+        .set_write_timeout(Some(Duration::from_secs(5)))
+        .map_err(io)?;
+    let mut bytes = Vec::new();
+    if BufReader::new(stream.take(1024 * 1024))
+        .read_until(b'\n', &mut bytes)
+        .is_err()
+        || bytes.last() != Some(&b'\n')
+    {
+        return Ok(None);
+    }
+    Ok(serde_json::from_slice::<Value>(&bytes)
+        .ok()
+        .filter(|frame| frame["token"] == token)
+        .map(|mut frame| frame["request"].take()))
+}
+
 fn serve() -> Result<(), (u8, Value)> {
     let open: Value = serde_json::from_reader(std::io::stdin().lock()).map_err(io)?;
     let token = random()?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(io)?;
-    let port = listener.local_addr().map_err(io)?.port();
-    let mut bench = None;
-    let mut sessions: std::collections::HashMap<String, Live> = Default::default();
-    let mut opened = std::collections::HashMap::new();
-    let (first, live, reply) = attach(&open, &mut bench, port, &token)?;
-    sessions.insert(first.clone(), live);
-    opened.insert(first, reply.clone());
+    let mut owner = Owner {
+        port: listener.local_addr().map_err(io)?.port(),
+        token,
+        opened: HashMap::new(),
+        sessions: HashMap::new(),
+        bench: None,
+    };
+    let reply = owner.attach(&open)?;
     // Only web sessions share a workbench; other owners serve their one session.
-    let pool = match (&bench, pool_key(&open)) {
+    let pool = match (&owner.bench, pool_key(&open)) {
         (Some(_), Some(pool)) => {
             let file = Registration(root()?.join(format!("pool-{pool}")));
-            analysis::store(&file.0, &json!({"port":port,"token":token,"pool":pool}))?;
+            analysis::store(
+                &file.0,
+                &json!({"port":owner.port,"token":owner.token,"pool":pool}),
+            )?;
             let lease = File::open(&file.0).map_err(io)?;
             lease.lock().map_err(io)?;
             Some((file, lease))
@@ -324,8 +401,10 @@ fn serve() -> Result<(), (u8, Value)> {
     loop {
         // Sessions idle for half an hour close; an owner without sessions ends, after a warm
         // period when it holds a workbench.
-        sessions.retain(|_, live| live.last.elapsed() < Duration::from_secs(1800));
-        if sessions.is_empty() {
+        owner
+            .sessions
+            .retain(|_, live| live.last.elapsed() < Duration::from_secs(1800));
+        if owner.sessions.is_empty() {
             let since = *empty_since.get_or_insert_with(Instant::now);
             if pool.is_none() || since.elapsed() >= POOL_IDLE {
                 return Ok(());
@@ -336,69 +415,16 @@ fn serve() -> Result<(), (u8, Value)> {
         let stream = match connections.recv_timeout(Duration::from_secs(1)) {
             Ok(connection) => connection.map_err(io)?,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                sessions.retain(|_, live| live.session.tick().is_ok());
+                owner.sessions.retain(|_, live| live.session.tick().is_ok());
                 continue;
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
         };
-        stream
-            .set_read_timeout(Some(Duration::from_secs(2)))
-            .map_err(io)?;
-        stream
-            .set_write_timeout(Some(Duration::from_secs(5)))
-            .map_err(io)?;
-        let mut bytes = Vec::new();
-        if BufReader::new((&stream).take(1024 * 1024))
-            .read_until(b'\n', &mut bytes)
-            .is_err()
-            || bytes.last() != Some(&b'\n')
+        if let Some(request) = read_request(&stream, &owner.token)?
+            && let Some(response) = owner.respond(&request)
         {
-            continue;
+            let _ = serde_json::to_writer(stream, &response);
         }
-        let Ok(frame) = serde_json::from_slice::<Value>(&bytes) else {
-            continue;
-        };
-        if frame["token"] != token {
-            continue;
-        }
-        let r = &frame["request"];
-        if r["op"] == "attach" && r.get("session").is_none() {
-            let result = if bench.is_some() {
-                attach(&r["open"], &mut bench, port, &token).map(|(id, live, reply)| {
-                    sessions.insert(id.clone(), live);
-                    opened.insert(id, reply.clone());
-                    reply
-                })
-            } else {
-                Err(invalid("pool-unavailable"))
-            };
-            let _ = serde_json::to_writer(stream, &encode(result));
-            continue;
-        }
-        let Some(id) = r["session"].as_str().map(str::to_owned) else {
-            continue;
-        };
-        let Some(live) = sessions.get_mut(&id) else {
-            continue;
-        };
-        live.last = Instant::now();
-        let close = r["op"] == "close";
-        let result = if close {
-            Ok(json!({"session":id,"closed":true}))
-        } else if r["op"] == "opened" {
-            Ok(opened.get(&id).cloned().unwrap_or(Value::Null))
-        } else {
-            live.session.handle(r)
-        };
-        let terminate = close
-            || (matches!(result, Err((3, _)))
-                && (r["op"] != "save" || live.session.tick().is_err()));
-        let response = encode(result);
-        if terminate {
-            sessions.remove(&id);
-            opened.remove(&id);
-        }
-        let _ = serde_json::to_writer(stream, &response);
     }
 }
 

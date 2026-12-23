@@ -441,6 +441,112 @@ fn validate_shadow_stylesheets(
     Ok(())
 }
 
+/// The root is one unnamed slot that shows every light child.
+fn validate_default_slot(
+    boundary: &Map<String, Value>,
+    facts: &ShadowTreeFacts,
+    light_children: &BTreeMap<u64, ShadowLightChild>,
+) -> Result<(), String> {
+    if facts.nodes != 1
+        || facts.slots != 1
+        || facts.nested_hosts != 0
+        || facts.style_owners != 0
+        || shadow_u64(boundary, "adoptedSheets") != Some(0)
+        || !boundary
+            .get("styleSheets")
+            .and_then(Value::as_array)
+            .is_some_and(Vec::is_empty)
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    let children = boundary["children"]
+        .as_array()
+        .ok_or_else(shadow_evidence_invalid)?;
+    let [slot] = children.as_slice() else {
+        return Err(shadow_evidence_invalid());
+    };
+    if slot["tag"] != "slot"
+        || !slot["attributes"].as_object().is_some_and(Map::is_empty)
+        || !slot["children"].as_array().is_some_and(Vec::is_empty)
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    let light_count =
+        shadow_u64(boundary, "lightChildCount").ok_or_else(shadow_evidence_invalid)?;
+    if light_count as usize != light_children.len()
+        || light_count > SHADOW_LIGHT_CHILD_LIMIT
+        || !light_children
+            .keys()
+            .enumerate()
+            .all(|(index, child_index)| *child_index == index as u64)
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    let assignments = boundary["slotAssignments"]
+        .as_array()
+        .ok_or_else(shadow_evidence_invalid)?;
+    let [assignment] = assignments.as_slice() else {
+        return Err(shadow_evidence_invalid());
+    };
+    let assigned = assignment["assigned"]
+        .as_array()
+        .ok_or_else(shadow_evidence_invalid)?;
+    if assignment["name"] != ""
+        || assigned.len() as u64 != light_count
+        || assigned.len() != light_children.len()
+        || !assigned
+            .iter()
+            .zip(light_children.iter())
+            .all(|(entry, (index, child))| {
+                entry["lightIndex"].as_u64() == Some(*index)
+                    && (child.kind == "text"
+                        || child.slot_name.as_deref().is_none_or(str::is_empty))
+            })
+        || boundary
+            .get("assigned")
+            .is_some_and(|count| count.as_u64() != Some(assigned.len() as u64))
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
+/// The root is one empty live region, and the host has no content.
+fn validate_empty_live_region(
+    host: &Value,
+    boundary: &Map<String, Value>,
+    facts: &ShadowTreeFacts,
+    light_children: &BTreeMap<u64, ShadowLightChild>,
+) -> Result<(), String> {
+    if facts.nodes != 1
+        || facts.slots != 0
+        || facts.nested_hosts != 0
+        || facts.style_owners != 0
+        || shadow_u64(boundary, "adoptedSheets") != Some(0)
+        || shadow_u64(boundary, "lightChildCount") != Some(0)
+        || !light_children.is_empty()
+        || host["children"]
+            .as_array()
+            .is_none_or(|children| !children.is_empty())
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    let region = shadow_object(
+        boundary.get("region").ok_or_else(shadow_evidence_invalid)?,
+        &["live", "role", "empty", "absolute", "zeroClip", "contained"],
+    )
+    .ok_or_else(shadow_evidence_invalid)?;
+    if !matches!(shadow_string(region, "live"), Some("polite" | "assertive"))
+        || !matches!(shadow_string(region, "role"), Some("status" | "alert"))
+        || ["empty", "absolute", "zeroClip", "contained"]
+            .iter()
+            .any(|key| region[*key] != true)
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
 fn validate_shadow_projection(
     host: &Value,
     boundary: &Map<String, Value>,
@@ -449,101 +555,48 @@ fn validate_shadow_projection(
 ) -> Result<(), String> {
     match shadow_string(boundary, "projection").ok_or_else(shadow_evidence_invalid)? {
         "represented" => Ok(()),
-        "default-slot" => {
-            if facts.nodes != 1
-                || facts.slots != 1
-                || facts.nested_hosts != 0
-                || facts.style_owners != 0
-                || shadow_u64(boundary, "adoptedSheets") != Some(0)
-                || !boundary
-                    .get("styleSheets")
-                    .and_then(Value::as_array)
-                    .is_some_and(Vec::is_empty)
-            {
-                return Err(shadow_evidence_invalid());
-            }
-            let children = boundary["children"]
-                .as_array()
-                .ok_or_else(shadow_evidence_invalid)?;
-            let [slot] = children.as_slice() else {
-                return Err(shadow_evidence_invalid());
-            };
-            if slot["tag"] != "slot"
-                || !slot["attributes"].as_object().is_some_and(Map::is_empty)
-                || !slot["children"].as_array().is_some_and(Vec::is_empty)
-            {
-                return Err(shadow_evidence_invalid());
-            }
-            let light_count =
-                shadow_u64(boundary, "lightChildCount").ok_or_else(shadow_evidence_invalid)?;
-            if light_count as usize != light_children.len()
-                || light_count > SHADOW_LIGHT_CHILD_LIMIT
-                || !light_children
-                    .keys()
-                    .enumerate()
-                    .all(|(index, child_index)| *child_index == index as u64)
-            {
-                return Err(shadow_evidence_invalid());
-            }
-            let assignments = boundary["slotAssignments"]
-                .as_array()
-                .ok_or_else(shadow_evidence_invalid)?;
-            let [assignment] = assignments.as_slice() else {
-                return Err(shadow_evidence_invalid());
-            };
-            let assigned = assignment["assigned"]
-                .as_array()
-                .ok_or_else(shadow_evidence_invalid)?;
-            if assignment["name"] != ""
-                || assigned.len() as u64 != light_count
-                || assigned.len() != light_children.len()
-                || !assigned
-                    .iter()
-                    .zip(light_children.iter())
-                    .all(|(entry, (index, child))| {
-                        entry["lightIndex"].as_u64() == Some(*index)
-                            && (child.kind == "text"
-                                || child.slot_name.as_deref().is_none_or(str::is_empty))
-                    })
-                || boundary
-                    .get("assigned")
-                    .is_some_and(|count| count.as_u64() != Some(assigned.len() as u64))
-            {
-                return Err(shadow_evidence_invalid());
-            }
-            Ok(())
-        }
-        "empty-live-region" => {
-            if facts.nodes != 1
-                || facts.slots != 0
-                || facts.nested_hosts != 0
-                || facts.style_owners != 0
-                || shadow_u64(boundary, "adoptedSheets") != Some(0)
-                || shadow_u64(boundary, "lightChildCount") != Some(0)
-                || !light_children.is_empty()
-                || host["children"]
-                    .as_array()
-                    .is_none_or(|children| !children.is_empty())
-            {
-                return Err(shadow_evidence_invalid());
-            }
-            let region = shadow_object(
-                boundary.get("region").ok_or_else(shadow_evidence_invalid)?,
-                &["live", "role", "empty", "absolute", "zeroClip", "contained"],
-            )
-            .ok_or_else(shadow_evidence_invalid)?;
-            if !matches!(shadow_string(region, "live"), Some("polite" | "assertive"))
-                || !matches!(shadow_string(region, "role"), Some("status" | "alert"))
-                || ["empty", "absolute", "zeroClip", "contained"]
-                    .iter()
-                    .any(|key| region[*key] != true)
-            {
-                return Err(shadow_evidence_invalid());
-            }
-            Ok(())
-        }
+        "default-slot" => validate_default_slot(boundary, facts, light_children),
+        "empty-live-region" => validate_empty_live_region(host, boundary, facts, light_children),
         _ => Err(shadow_evidence_invalid()),
     }
+}
+
+/// A closed root shows only that it exists.
+fn validate_closed_boundary(object: &Map<String, Value>) -> Result<(), String> {
+    if shadow_string(object, "projection") != Some("omitted")
+        || shadow_string(object, "omittedCause") != Some("closed")
+        || object.keys().any(|key| {
+            !matches!(
+                key.as_str(),
+                "version" | "mode" | "slotAssignment" | "projection" | "omittedCause" | "reason"
+            )
+        })
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
+/// An open root the worker left out has counts and the cause, but no content.
+fn validate_omitted_boundary(object: &Map<String, Value>) -> Result<(), String> {
+    let has_content = [
+        "children",
+        "slotAssignments",
+        "styleSheets",
+        "region",
+        "assigned",
+    ]
+    .iter()
+    .any(|key| object.contains_key(*key));
+    let cause_agrees = match shadow_string(object, "omittedCause") {
+        Some("truncated") => object.get("truncated") == Some(&Value::Bool(true)),
+        Some("unsupported") => !object.contains_key("truncated"),
+        _ => false,
+    };
+    if has_content || !cause_agrees {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
 }
 
 fn validate_shadow_boundary(
@@ -584,25 +637,7 @@ fn validate_shadow_boundary(
         return Err(shadow_evidence_invalid());
     }
     match shadow_string(object, "mode") {
-        Some("closed") => {
-            if shadow_string(object, "projection") != Some("omitted")
-                || shadow_string(object, "omittedCause") != Some("closed")
-                || object.keys().any(|key| {
-                    !matches!(
-                        key.as_str(),
-                        "version"
-                            | "mode"
-                            | "slotAssignment"
-                            | "projection"
-                            | "omittedCause"
-                            | "reason"
-                    )
-                })
-            {
-                return Err(shadow_evidence_invalid());
-            }
-            return Ok(());
-        }
+        Some("closed") => return validate_closed_boundary(object),
         Some("open") => {}
         _ => return Err(shadow_evidence_invalid()),
     }
@@ -623,23 +658,7 @@ fn validate_shadow_boundary(
         return Err(shadow_evidence_invalid());
     }
     if projection == "omitted" {
-        if !matches!(
-            shadow_string(object, "omittedCause"),
-            Some("truncated" | "unsupported")
-        ) || object.contains_key("children")
-            || object.contains_key("slotAssignments")
-            || object.contains_key("styleSheets")
-            || object.contains_key("region")
-            || object.contains_key("assigned")
-        {
-            return Err(shadow_evidence_invalid());
-        }
-        match shadow_string(object, "omittedCause") {
-            Some("truncated") if object.get("truncated") == Some(&Value::Bool(true)) => {}
-            Some("unsupported") if !object.contains_key("truncated") => {}
-            _ => return Err(shadow_evidence_invalid()),
-        }
-        return Ok(());
+        return validate_omitted_boundary(object);
     }
     if object.contains_key("omittedCause")
         || object.contains_key("reason")

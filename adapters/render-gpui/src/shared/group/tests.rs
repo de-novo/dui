@@ -33,7 +33,7 @@ impl Glyphs for Blocks {
 
 /// Test keys in a spec's styles: `#text` makes a text run, `#tag` sets the tag,
 /// `#lines` lists text lines `[owner, x, y, width, height]` relative to the box,
-/// `#inline` lists inline box fragments, and `#nobox` leaves the node out of layout.
+/// `#inline` lists inline box fragments, `#area` is the decoration area, and `#nobox` leaves the node out of layout.
 fn test_key<'v>(styles: &'v Value, key: &str) -> Option<&'v Value> {
     styles.get(key)
 }
@@ -107,10 +107,14 @@ fn layout_node(specs: &[Spec<'_>], id: &str) -> Value {
             json!({"line":0,"x":part[0],"y":part[1],"width":part[2],"height":part[3]})
         })
         .collect();
+    let area = test_key(styles, "#area").map(|area| {
+        let area = numbers(area);
+        json!({"x":area[0],"y":area[1],"width":area[2],"height":area[3]})
+    });
     json!({"id":id,"kind":if text {"text"} else {"element"},"x":x,"y":y,
         "width":width,"height":height,
         "border":{"left":border,"top":border,"right":border,"bottom":border},
-        "textLines":lines,"inlineFragments":inline,"children":children})
+        "decorationArea":area,"textLines":lines,"inlineFragments":inline,"children":children})
 }
 
 /// Draws the scene's first box as a CPU group over `area` at `scale`, the way
@@ -510,6 +514,35 @@ fn the_shadow_under_a_faded_group_shows_through_it() {
     assert!(shade > 0.2, "{shade}");
     let faded = middle(0.5, "#ffffff");
     assert!((faded - (1.0 - shade * 0.5 * 0.5)).abs() < 0.01, "{faded}");
+}
+
+/// A box with a decoration area looks like a box of that size: its shadow, border, round
+/// corners, background and the cut of its content.
+#[test]
+fn a_box_paints_itself_on_its_decoration_area() {
+    let look = json!({
+        "opacity":{"kind":"number","value":0.5},
+        "borderStyle":{"kind":"keyword","value":"solid"},
+        "borderColor":{"kind":"color","value":"#000000"},
+        "borderRadius":{"kind":"length","value":8,"unit":"px"},
+        "boxShadow":{"kind":"keyword","value":"6px 0px 0px 0px #00ff00"},
+        "overflow":{"kind":"keyword","value":"clip"},
+        "backgroundColor":{"kind":"color","value":"#ffffff"}});
+    let zero = json!({ "value": 0, "unit": "px" });
+    let mut smaller = look.clone();
+    smaller["#area"] = json!([0, 0, 30, 24]);
+    smaller["decorationArea"] = json!({"kind":"clipShape","clips":[{"shape":{"inset":{
+        "top":zero,"left":zero,"right":{"value":10,"unit":"px"},
+        "bottom":{"value":16,"unit":"px"}}}}]});
+    let picture = |size: [f64; 2], look: &Value| {
+        let specs = [
+            ("g", None, [10.0, 10.0, size[0], size[1], 2.0], look.clone()),
+            ("a", Some("g"), [30.0, 20.0, 40.0, 30.0, 0.0], red()),
+        ];
+        draw(&specs, area(70.0, 60.0), 1.0).pixels
+    };
+    assert!(picture([40.0, 40.0], &smaller) == picture([30.0, 24.0], &look));
+    assert!(picture([40.0, 40.0], &smaller) != picture([40.0, 40.0], &look));
 }
 
 #[test]

@@ -121,7 +121,7 @@ pub(in crate::engine) fn resolve_ratio_minimum(item: &mut Style, tag: &str) {
     }
 }
 
-fn length(size: Dimension) -> Option<f32> {
+pub(in crate::engine) fn length(size: Dimension) -> Option<f32> {
     match size.expand() {
         ExpandedDimension::Length(length) => Some(length),
         ExpandedDimension::Percent(_)

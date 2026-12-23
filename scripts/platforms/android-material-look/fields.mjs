@@ -118,6 +118,43 @@ export function textField({ compose, facts }) {
   return entry;
 }
 
+/// Where the arrow of a field stands that opens a menu, and its colors.
+const arrow = (quiet, disabled) => ({
+  name: "arrow",
+  style: { square: 24, color: quiet },
+  when: [
+    rule(["focused"], { color: "$primary" }),
+    rule(["error"], { color: "$error" }),
+    rule(["disabled"], { color: disabled }),
+  ],
+  glyph: "dropDown",
+});
+
+/// A field whose text is chosen from a menu: `field` with an arrow at its end.
+export function withArrow(field, facts, quiet, disabled) {
+  const entry = clone(field);
+  const without = "!slot:trailing-icon";
+  walk(entry.root, (one) => {
+    if (one.name === "trailing-icon" || one.only?.includes(without)) return false;
+    for (const change of one.when ?? [])
+      change.if = change.if.filter((condition) => condition !== "slot:trailing-icon");
+    return true;
+  });
+  const { width } = facts.size("drop-down-list-label");
+  const { x, width: length } = facts.drawable(
+    "drop-down-list-label",
+    "CheckableImageButton",
+    "image",
+  );
+  agrees(12, width - x - length, "the room after the arrow");
+  part(entry.root, "container").parts.push(arrow(quiet, disabled));
+  delete entry.open;
+  return entry;
+}
+
+export const dropDownList = (from) =>
+  withArrow(textField(from), from.facts, "$onSurfaceVariant", "$onSurface/0.38");
+
 export function searchField({ base, facts }) {
   return extend(base["search-field"], ({ root }) => {
     const { frame, font } = facts.label("search-field-placeholder");

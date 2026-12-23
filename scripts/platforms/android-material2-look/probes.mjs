@@ -21,7 +21,9 @@ export const PROBES = {
   card: above(20),
   chip: (shot, one) => ({ ...NEWER.chip(shot, one), ...above(11)(shot, one) }),
   divider: above(0.5),
+  "drop-down-list": NEWER["text-field"],
   menu: above(4),
+  "navigation-bar": beside,
   "navigation-rail": beside,
   "segmented-control": (shot, one) => ({ row: shot.runs("x", 10, 0, one.geometry.frame.width) }),
   slider: (shot, one) => ({
