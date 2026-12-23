@@ -244,3 +244,33 @@ fn one_of_several_conditions_is_enough() {
         [0, 1]
     );
 }
+
+#[test]
+fn content_that_a_look_hides_in_this_state_does_not_show_elsewhere() {
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "text-field": { "source": "own", "root": { "name": "root", "parts": [
+            { "name": "hint", "only": ["focused"], "slot": "placeholder" },
+        ] } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let drawn = |state: Value| {
+        let control = json!({ "kind": "text-field", "look": "test", "state": state });
+        let mut model = model(control, &["placeholder", "unknown"], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the field is drawn");
+        model
+    };
+    let hidden = |model: &SourceModel| -> Vec<bool> {
+        let none = V::Keyword {
+            value: "none".to_owned(),
+        };
+        let shows_nothing =
+            |one: &StyleDeclaration| one.property == P::Display && one.value == none;
+        let of = |node: &Node| matches!(node, Node::Element(element) if element.style.iter().any(shows_nothing));
+        root(model).children.iter().map(of).collect()
+    };
+    // The hint is in the model, but no picture shows it. A slot no part ever draws stays visible.
+    assert_eq!(hidden(&drawn(json!([]))), [true, false]);
+    assert_eq!(hidden(&drawn(json!(["focused"]))), [false, false]);
+}

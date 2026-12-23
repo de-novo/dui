@@ -143,6 +143,17 @@ pub(super) struct Part {
 }
 
 impl Part {
+    /// Whether this part or one in it has a place for the slot, whatever the conditions say.
+    pub fn holds_slot(&self, slot: &str) -> bool {
+        let inner = self
+            .control
+            .iter()
+            .flat_map(|control| control.slots.values());
+        self.slot.as_deref() == Some(slot)
+            || inner.into_iter().any(|outer| outer == slot)
+            || self.parts.iter().any(|part| part.holds_slot(slot))
+    }
+
     fn names(&self, field: &str, name: &str) -> bool {
         let whens = self.when.iter().flat_map(|when| &when.conditions);
         let each = self.only.iter().chain(whens);
