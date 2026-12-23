@@ -156,3 +156,17 @@ export function question(mark, runs, source) {
     `L${point(stemTop)}L${point(stemEnd)}M${point([stemX, dot[0]])}L${point([stemX, dot[1]])}`;
   return glyph(mark, d, stroke, source);
 }
+
+/// A filled triangle that points `left` or `right`, over the whole of its box.
+export function triangle(mark, direction, source) {
+  const [width, height] = [round(mark.width), round(mark.height)];
+  const [tip, base] = direction === "left" ? [0, width] : [width, 0];
+  return { viewBox: `0 0 ${width} ${height}`, d: `M${tip} ${round(height / 2)}L${base} 0L${base} ${height}Z`, source };
+}
+
+/// A filled circle over the whole of its box.
+export function disc(mark, source) {
+  const [side, radius] = [round(mark.width), round(mark.width / 2)];
+  const arc = `A${radius} ${radius} 0 1 1`;
+  return { viewBox: `0 0 ${side} ${side}`, d: `M0 ${radius}${arc} ${side} ${radius}${arc} 0 ${radius}Z`, source };
+}

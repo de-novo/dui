@@ -81,14 +81,15 @@ func staged(_ spec: Spec, size: NSControl.ControlSize?, states: [String], scene:
 func answers(_ spec: Spec, _ view: NSView) -> Facts {
   var facts: Facts = [
     "geometry": geometry(view), "parts": parts(view), "texts": texts(view),
-    "points": points(spec.probes(view)), "numbers": numbers(view),
+    "points": points(spec.probes(view)), "numbers": numbers(view).merging(spec.counts) { $1 },
   ]
   if let control = view as? NSControl { facts["cell"] = cell(control) }
+  if let words = spec.words { facts["parts"] = ["labels": words(view).map { ["frame": rect($0)] }] }
   if spec.stage != nil {
     facts["parts"] = laidOut(view)
     facts["texts"] = nil
-    facts["given"] = ["slots": spec.given]
   }
+  if spec.stage != nil || !spec.given.isEmpty { facts["given"] = ["slots": spec.given] }
   return facts
 }
 

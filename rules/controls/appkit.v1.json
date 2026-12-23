@@ -21,6 +21,7 @@
     "field": "https://developer.apple.com/documentation/appkit/nstextfield",
     "popup": "https://developer.apple.com/documentation/appkit/nspopupbutton",
     "stepper": "https://developer.apple.com/documentation/appkit/nsstepper",
+    "datePicker": "https://developer.apple.com/documentation/appkit/nsdatepicker",
     "search": "https://developer.apple.com/documentation/appkit/nssearchfield",
     "combo": "https://developer.apple.com/documentation/appkit/nscombobox",
     "drawn": "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
@@ -192,6 +193,51 @@
       "dark": "#444444",
       "source": "measured"
     },
+    "calendarArrow": {
+      "light": "#7f7f7f",
+      "dark": "#9e9e9e",
+      "source": "measured"
+    },
+    "calendarArrowDisabled": {
+      "light": "#bfbfbf",
+      "dark": "#5a5a5a",
+      "source": "measured"
+    },
+    "calendarBottom": {
+      "light": "#c2c2c2",
+      "dark": "#585858",
+      "source": "measured"
+    },
+    "calendarBottomDisabled": {
+      "light": "#e4e4e4",
+      "dark": "#383838",
+      "source": "measured"
+    },
+    "calendarEdge": {
+      "light": "#ebebeb",
+      "dark": "#343434",
+      "source": "measured"
+    },
+    "calendarEdgeDisabled": {
+      "light": "#fafafa",
+      "dark": "#272727",
+      "source": "measured"
+    },
+    "calendarFill": {
+      "light": "#ffffff",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "calendarFillDisabled": {
+      "light": "#ffffff",
+      "dark": "#232323",
+      "source": "measured"
+    },
+    "calendarLine": {
+      "light": "#e6e6e6",
+      "dark": "#3e3e3e",
+      "source": "measured"
+    },
     "checkDisabled": {
       "light": "#f2f2f2",
       "dark": "#292929",
@@ -316,6 +362,61 @@
       "light": "#000000d8",
       "dark": "#ffffffd8",
       "source": "colors"
+    },
+    "dateArrow": {
+      "light": "#242424",
+      "dark": "#dfdfdf",
+      "source": "measured"
+    },
+    "dateArrowDisabled": {
+      "light": "#b6b6b6",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "dateArrowDisabledInactive": {
+      "light": "#7b7b7b",
+      "dark": "#9d9d9d",
+      "source": "measured"
+    },
+    "dateArrowInactive": {
+      "light": "#767676",
+      "dark": "#a2a2a2",
+      "source": "measured"
+    },
+    "dateField": {
+      "light": "#ffffff",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "dateFieldOutline": {
+      "light": "#f5f5f5",
+      "dark": "#262626",
+      "source": "measured"
+    },
+    "dateOutline": {
+      "light": "#f3f3f3",
+      "dark": "#373737",
+      "source": "measured"
+    },
+    "dateStepper": {
+      "light": "#ebebeb",
+      "dark": "#303030",
+      "source": "measured"
+    },
+    "dateStepperDisabled": {
+      "light": "#f5f5f5",
+      "dark": "#262626",
+      "source": "measured"
+    },
+    "dateStepperLine": {
+      "light": "#d4d4d4",
+      "dark": "#444444",
+      "source": "measured"
+    },
+    "dateStepperLineDisabled": {
+      "light": "#dddddd",
+      "dark": "#3b3b3b",
+      "source": "measured"
     },
     "defaultFill": {
       "light": "#007aff",
@@ -532,6 +633,11 @@
       "dark": "#303030",
       "source": "measured"
     },
+    "quaternaryLabel": {
+      "light": "#00000019",
+      "dark": "#ffffff19",
+      "source": "colors"
+    },
     "radioDisabled": {
       "light": "#f2f2f2",
       "dark": "#292929",
@@ -626,6 +732,11 @@
       "light": "#dfdfdf",
       "dark": "#545454",
       "source": "measured"
+    },
+    "secondaryLabel": {
+      "light": "#0000007f",
+      "dark": "#ffffff8c",
+      "source": "colors"
     },
     "segmentChosen": {
       "light": "#e6e6e6",
@@ -781,6 +892,11 @@
       "light": "#dbdbdb",
       "dark": "#3e3e3e",
       "source": "measured"
+    },
+    "tertiaryLabel": {
+      "light": "#00000042",
+      "dark": "#ffffff3f",
+      "source": "colors"
     },
     "text": {
       "light": "#000000",
@@ -986,6 +1102,21 @@
       "source": "drawn",
       "stroke": 1.5
     },
+    "month-previous": {
+      "viewBox": "0 0 5.5 7",
+      "d": "M0 3.5L5.5 0L5.5 7Z",
+      "source": "drawn"
+    },
+    "month-today": {
+      "viewBox": "0 0 7 7",
+      "d": "M0 3.5A3.5 3.5 0 1 1 7 3.5A3.5 3.5 0 1 1 0 3.5Z",
+      "source": "drawn"
+    },
+    "month-next": {
+      "viewBox": "0 0 5.5 7",
+      "d": "M5.5 3.5L0 0L0 7Z",
+      "source": "drawn"
+    },
     "check-mini": {
       "viewBox": "0 0 7.5 7",
       "d": "M0.78 3.77L2.95 6.22L6.72 0.74",
@@ -1015,6 +1146,66 @@
       "d": "M1.04 6.33L4.56 10.46L10.46 1.35",
       "source": "drawn",
       "stroke": 2.08
+    },
+    "date-upArrow-mini": {
+      "viewBox": "0 0 7 4",
+      "d": "M0.65 3.35L3.58 0.65L6.35 3.35",
+      "source": "drawn",
+      "stroke": 1.29
+    },
+    "date-upArrow-small": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
+      "source": "drawn",
+      "stroke": 1.32
+    },
+    "date-upArrow-regular": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
+      "source": "drawn",
+      "stroke": 1.32
+    },
+    "date-upArrow-large": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
+      "source": "drawn",
+      "stroke": 1.71
+    },
+    "date-upArrow-extra-large": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
+      "source": "drawn",
+      "stroke": 1.71
+    },
+    "date-downArrow-mini": {
+      "viewBox": "0 0 7 4",
+      "d": "M0.65 0.65L3.58 3.35L6.35 0.65",
+      "source": "drawn",
+      "stroke": 1.29
+    },
+    "date-downArrow-small": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
+      "source": "drawn",
+      "stroke": 1.32
+    },
+    "date-downArrow-regular": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
+      "source": "drawn",
+      "stroke": 1.32
+    },
+    "date-downArrow-large": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
+      "source": "drawn",
+      "stroke": 1.71
+    },
+    "date-downArrow-extra-large": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
+      "source": "drawn",
+      "stroke": 1.71
     },
     "drop-down-list-upArrow-mini": {
       "viewBox": "0 0 6 3.5",
@@ -3212,6 +3403,464 @@
         ]
       }
     },
+    "calendar": {
+      "source": "datePicker",
+      "defaults": {
+        "firstWeekday": 0
+      },
+      "open": [
+        {
+          "if": [
+            "!slot:month"
+          ],
+          "what": "The month to show is not known"
+        },
+        {
+          "if": [
+            "variant:clock"
+          ],
+          "what": "The clock beside the month"
+        },
+        {
+          "if": [
+            "has:range-end"
+          ],
+          "what": "The days of the next month in a range that goes on there"
+        },
+        {
+          "if": [
+            "has:today"
+          ],
+          "what": "The blue number of today, which the host's fixed dates never show"
+        }
+      ],
+      "root": {
+        "name": "month",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": 138.5,
+          "height": 148,
+          "color": "$label"
+        },
+        "parts": [
+          {
+            "name": "page",
+            "style": {
+              "position": "absolute",
+              "inset": 0.5,
+              "background": "$calendarFill",
+              "border": 0.5,
+              "borderColor": "$calendarEdge"
+            },
+            "when": [
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "style": {
+                  "inset": 1
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$calendarFillDisabled",
+                  "borderColor": "$calendarEdgeDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "foot",
+            "style": {
+              "position": "absolute",
+              "left": 0.5,
+              "right": 0.5,
+              "bottom": 0,
+              "height": 1,
+              "background": "$calendarBottom"
+            },
+            "when": [
+              {
+                "if": [
+                  "scheme:dark"
+                ],
+                "style": {
+                  "left": 1,
+                  "right": 1,
+                  "bottom": 1
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$calendarBottomDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "head",
+            "style": {
+              "alignItems": "center",
+              "fontWeight": 700,
+              "paddingStart": 2.5,
+              "marginTop": 2.43,
+              "height": 15.31
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$disabledControlText"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "month",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "month"
+              }
+            ]
+          },
+          {
+            "name": "previous",
+            "source": "measured",
+            "glyph": "month-previous",
+            "style": {
+              "position": "absolute",
+              "left": 98,
+              "top": 7,
+              "width": 5.5,
+              "height": 7,
+              "color": "$calendarArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$calendarArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "today",
+            "source": "measured",
+            "glyph": "month-today",
+            "style": {
+              "position": "absolute",
+              "left": 111.5,
+              "top": 7,
+              "width": 7,
+              "height": 7,
+              "color": "$calendarArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$calendarArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "next",
+            "source": "measured",
+            "glyph": "month-next",
+            "style": {
+              "position": "absolute",
+              "left": 126.5,
+              "top": 7,
+              "width": 5.5,
+              "height": 7,
+              "color": "$calendarArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$calendarArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "weekdays",
+            "style": {
+              "fontSize": 10,
+              "position": "absolute",
+              "left": 4,
+              "top": 23,
+              "width": 129.5
+            },
+            "parts": [
+              {
+                "name": "weekday",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "end",
+                  "width": 18.5,
+                  "height": 13,
+                  "paddingEnd": 2,
+                  "fontWeight": 700,
+                  "color": "$secondaryLabel"
+                },
+                "only": [
+                  "slot:weekdays"
+                ],
+                "repeat": "slot:weekdays",
+                "slot": "item"
+              },
+              {
+                "name": "weekday",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "end",
+                  "width": 18.5,
+                  "height": 13,
+                  "paddingEnd": 2,
+                  "fontWeight": 700,
+                  "color": "$secondaryLabel"
+                },
+                "only": [
+                  "!slot:weekdays"
+                ],
+                "repeat": 7,
+                "texts": [
+                  "Su",
+                  "Mo",
+                  "Tu",
+                  "We",
+                  "Th",
+                  "Fr",
+                  "Sa"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "line",
+            "style": {
+              "position": "absolute",
+              "left": 3,
+              "top": 37,
+              "width": 132.5,
+              "height": 1,
+              "background": "$calendarLine"
+            }
+          },
+          {
+            "name": "weeks",
+            "style": {
+              "fontSize": 10,
+              "position": "absolute",
+              "left": 0,
+              "top": 38
+            },
+            "parts": [
+              {
+                "name": "days",
+                "style": {
+                  "wrap": "wrap",
+                  "width": 129.5,
+                  "marginStart": 4
+                },
+                "parts": [
+                  {
+                    "name": "before",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "end",
+                      "width": 18.5,
+                      "height": 18,
+                      "paddingEnd": 2,
+                      "color": "$tertiaryLabel"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:first-enabled"
+                        ],
+                        "style": {
+                          "color": "$quaternaryLabel"
+                        }
+                      }
+                    ],
+                    "repeat": "slot:before",
+                    "slot": "item"
+                  },
+                  {
+                    "name": "day",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "end",
+                      "width": 18.5,
+                      "height": 18,
+                      "paddingEnd": 2,
+                      "position": "relative"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "first",
+                          "!slot:before"
+                        ],
+                        "style": {
+                          "marginStart": {
+                            "times": "firstWeekday",
+                            "by": 18.5
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "before:first-enabled"
+                        ],
+                        "style": {
+                          "color": "$tertiaryLabel"
+                        }
+                      },
+                      {
+                        "if": [
+                          "after:last-enabled"
+                        ],
+                        "style": {
+                          "color": "$tertiaryLabel"
+                        }
+                      }
+                    ],
+                    "repeat": "days",
+                    "parts": [
+                      {
+                        "name": "chosen",
+                        "source": "measured",
+                        "only": [
+                          "current",
+                          "!has:range-end"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "top": 1,
+                          "height": 16,
+                          "background": "$unemphasizedSelectedContent",
+                          "width": 19,
+                          "borderRadius": 3.05
+                        }
+                      },
+                      {
+                        "name": "range",
+                        "source": "measured",
+                        "only": [
+                          "has:range-end",
+                          "!before:index",
+                          "!after:range-end"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "top": 1,
+                          "height": 16,
+                          "background": "$unemphasizedSelectedContent",
+                          "width": 18.5
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "current"
+                            ],
+                            "style": {
+                              "borderTopLeftRadius": 3.05,
+                              "borderBottomLeftRadius": 3.05
+                            }
+                          },
+                          {
+                            "if": [
+                              "column:firstWeekday/7=0"
+                            ],
+                            "style": {
+                              "borderTopLeftRadius": 3.05,
+                              "borderBottomLeftRadius": 3.05
+                            }
+                          },
+                          {
+                            "if": [
+                              "!before:range-end"
+                            ],
+                            "style": {
+                              "borderTopRightRadius": 3.05,
+                              "borderBottomRightRadius": 3.05
+                            }
+                          },
+                          {
+                            "if": [
+                              "column:firstWeekday/7=6"
+                            ],
+                            "style": {
+                              "borderTopRightRadius": 3.05,
+                              "borderBottomRightRadius": 3.05
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "name": "number",
+                        "style": {
+                          "position": "relative"
+                        },
+                        "text": "{n}"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "after",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "end",
+                      "width": 18.5,
+                      "height": 18,
+                      "paddingEnd": 2,
+                      "color": "$tertiaryLabel"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:last-enabled"
+                        ],
+                        "style": {
+                          "color": "$quaternaryLabel"
+                        }
+                      }
+                    ],
+                    "repeat": "slot:after",
+                    "slot": "item"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
     "checkbox": {
       "source": "checkbox",
       "plain": [
@@ -3664,6 +4313,941 @@
               "whiteSpace": "nowrap"
             },
             "slot": "label"
+          }
+        ]
+      }
+    },
+    "date-picker": {
+      "source": "datePicker",
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "if": [
+            "!slot:text"
+          ],
+          "what": "The date to show is not known"
+        },
+        {
+          "if": [
+            "variant:compact"
+          ],
+          "what": "The compact style, which the host has not measured"
+        },
+        {
+          "what": "AppKit spreads the numbers of the date over the room of the widest ones"
+        },
+        {
+          "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        }
+      ],
+      "root": {
+        "name": "picker",
+        "style": {
+          "alignItems": "start",
+          "height": 26,
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 22
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 30
+            }
+          },
+          {
+            "if": [
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 38
+            }
+          },
+          {
+            "if": [
+              "slot:label"
+            ],
+            "style": {
+              "height": 22
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:mini"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:small"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:large"
+            ],
+            "style": {
+              "height": 26
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 34
+            }
+          },
+          {
+            "if": [
+              "variant:field"
+            ],
+            "style": {
+              "height": 21
+            }
+          },
+          {
+            "if": [
+              "variant:field",
+              "size:mini"
+            ],
+            "style": {
+              "height": 16
+            }
+          },
+          {
+            "if": [
+              "variant:field",
+              "size:small"
+            ],
+            "style": {
+              "height": 19
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "label",
+            "only": [
+              "slot:label"
+            ],
+            "style": {
+              "alignSelf": "center",
+              "whiteSpace": "nowrap",
+              "marginEnd": 7.5
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:field"
+                ],
+                "style": {
+                  "marginEnd": 8
+                }
+              }
+            ],
+            "slot": "label"
+          },
+          {
+            "name": "field",
+            "source": "measured",
+            "style": {
+              "alignItems": "end",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0,
+              "color": "$controlText",
+              "background": "$dateField",
+              "border": 1,
+              "borderColor": "$dateOutline",
+              "borderRadius": 5,
+              "paddingStart": 2,
+              "marginStart": 0.5,
+              "marginTop": 3.5,
+              "marginEnd": 8,
+              "height": 23,
+              "paddingBottom": 2.76,
+              "fontSize": 13
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "marginTop": -0.5,
+                  "marginEnd": 4.5,
+                  "height": 21,
+                  "paddingBottom": 2.6,
+                  "fontSize": 9
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 1.5,
+                  "marginEnd": 6.5,
+                  "height": 21,
+                  "paddingBottom": 3.18,
+                  "fontSize": 11
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "marginTop": -0.5,
+                  "marginEnd": 4.5,
+                  "height": 31
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "marginTop": -0.5,
+                  "marginEnd": 4.5,
+                  "height": 39
+                }
+              },
+              {
+                "if": [
+                  "slot:label"
+                ],
+                "style": {
+                  "marginTop": -0.5
+                }
+              },
+              {
+                "if": [
+                  "slot:label",
+                  "size:large"
+                ],
+                "style": {
+                  "marginTop": -4.5
+                }
+              },
+              {
+                "if": [
+                  "slot:label",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "marginTop": -4.5
+                }
+              },
+              {
+                "if": [
+                  "variant:field"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "marginStart": 0,
+                  "marginEnd": 0,
+                  "border": 0,
+                  "boxShadow": "0px 0px 0px 1px $dateFieldOutline",
+                  "borderRadius": 4,
+                  "paddingStart": 3,
+                  "paddingEnd": 3,
+                  "height": 21,
+                  "paddingBottom": 4.26,
+                  "fontSize": 13
+                }
+              },
+              {
+                "if": [
+                  "variant:field",
+                  "size:mini"
+                ],
+                "style": {
+                  "height": 16,
+                  "paddingBottom": 4.1,
+                  "fontSize": 9
+                }
+              },
+              {
+                "if": [
+                  "variant:field",
+                  "size:small"
+                ],
+                "style": {
+                  "height": 19,
+                  "paddingBottom": 4.68,
+                  "fontSize": 11
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$disabledControlText"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "text"
+              }
+            ]
+          },
+          {
+            "name": "stepper",
+            "source": "measured",
+            "only": [
+              "!variant:field"
+            ],
+            "style": {
+              "position": "relative",
+              "background": "$dateStepper",
+              "marginTop": 5,
+              "marginEnd": 3.5,
+              "width": 13,
+              "height": 20,
+              "borderRadius": 5.13
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "marginTop": 3.5,
+                  "marginEnd": 0,
+                  "height": 13,
+                  "borderRadius": 3.34
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 4,
+                  "marginEnd": 2,
+                  "height": 16,
+                  "borderRadius": 4.13
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "marginEnd": 0,
+                  "width": 23,
+                  "height": 30,
+                  "borderRadius": 7.18
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "marginTop": 0,
+                  "marginEnd": 0,
+                  "width": 30,
+                  "height": 38,
+                  "borderRadius": 9.24
+                }
+              },
+              {
+                "if": [
+                  "slot:label"
+                ],
+                "style": {
+                  "marginTop": 1,
+                  "marginEnd": 0.5
+                }
+              },
+              {
+                "if": [
+                  "slot:label",
+                  "size:mini"
+                ],
+                "style": {
+                  "marginTop": 3.5,
+                  "marginEnd": -2
+                }
+              },
+              {
+                "if": [
+                  "slot:label",
+                  "size:small"
+                ],
+                "style": {
+                  "marginTop": 2,
+                  "marginEnd": 0
+                }
+              },
+              {
+                "if": [
+                  "slot:label",
+                  "size:large"
+                ],
+                "style": {
+                  "marginTop": -4,
+                  "marginEnd": -3
+                }
+              },
+              {
+                "if": [
+                  "slot:label",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "marginTop": -4,
+                  "marginEnd": -3
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$dateStepperDisabled"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "middle",
+                "style": {
+                  "position": "absolute",
+                  "background": "$dateStepperLine",
+                  "left": 1.11,
+                  "top": 9.5,
+                  "width": 10.78,
+                  "height": 1
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "left": 3.11,
+                      "top": 6,
+                      "width": 6.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "left": 2.11,
+                      "top": 7.5,
+                      "width": 8.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 4.11,
+                      "top": 14.5,
+                      "width": 14.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "left": 5.11,
+                      "top": 18.5,
+                      "width": 19.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$dateStepperLineDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-upArrow",
+                "source": "measured",
+                "only": [
+                  "size:mini"
+                ],
+                "glyph": "date-upArrow-mini",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 1,
+                  "width": 7,
+                  "height": 4,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-upArrow",
+                "source": "measured",
+                "only": [
+                  "size:small"
+                ],
+                "glyph": "date-upArrow-small",
+                "style": {
+                  "position": "absolute",
+                  "left": 2.5,
+                  "top": 1.5,
+                  "width": 7.5,
+                  "height": 4.5,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-upArrow",
+                "source": "measured",
+                "only": [
+                  "!size:mini|small|large|extra-large"
+                ],
+                "glyph": "date-upArrow-regular",
+                "style": {
+                  "position": "absolute",
+                  "left": 2.5,
+                  "top": 2.5,
+                  "width": 7.5,
+                  "height": 4.5,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-upArrow",
+                "source": "measured",
+                "only": [
+                  "size:large"
+                ],
+                "glyph": "date-upArrow-large",
+                "style": {
+                  "position": "absolute",
+                  "left": 6,
+                  "top": 4,
+                  "width": 11.5,
+                  "height": 6.5,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-upArrow",
+                "source": "measured",
+                "only": [
+                  "size:extra-large"
+                ],
+                "glyph": "date-upArrow-extra-large",
+                "style": {
+                  "position": "absolute",
+                  "left": 9.5,
+                  "top": 6,
+                  "width": 11.5,
+                  "height": 6.5,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-downArrow",
+                "source": "measured",
+                "only": [
+                  "size:mini"
+                ],
+                "glyph": "date-downArrow-mini",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 7.5,
+                  "width": 7,
+                  "height": 4,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-downArrow",
+                "source": "measured",
+                "only": [
+                  "size:small"
+                ],
+                "glyph": "date-downArrow-small",
+                "style": {
+                  "position": "absolute",
+                  "left": 2.5,
+                  "top": 9.5,
+                  "width": 7.5,
+                  "height": 4.5,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-downArrow",
+                "source": "measured",
+                "only": [
+                  "!size:mini|small|large|extra-large"
+                ],
+                "glyph": "date-downArrow-regular",
+                "style": {
+                  "position": "absolute",
+                  "left": 2.5,
+                  "top": 12.5,
+                  "width": 7.5,
+                  "height": 4.5,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-downArrow",
+                "source": "measured",
+                "only": [
+                  "size:large"
+                ],
+                "glyph": "date-downArrow-large",
+                "style": {
+                  "position": "absolute",
+                  "left": 6,
+                  "top": 19,
+                  "width": 11.5,
+                  "height": 6.5,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "date-downArrow",
+                "source": "measured",
+                "only": [
+                  "size:extra-large"
+                ],
+                "glyph": "date-downArrow-extra-large",
+                "style": {
+                  "position": "absolute",
+                  "left": 9.5,
+                  "top": 25,
+                  "width": 11.5,
+                  "height": 6.5,
+                  "color": "$dateArrow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$dateArrowDisabledInactive"
+                    }
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

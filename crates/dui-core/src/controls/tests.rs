@@ -490,3 +490,35 @@ fn a_condition_counts_what_a_slot_holds() {
     assert_eq!(direction(&["a", "b"]), keyword("row-reverse"));
     assert_eq!(direction(&["a", "b", "c"]), keyword("column"));
 }
+
+#[test]
+fn a_repeated_part_knows_its_row_and_the_days_that_bound_it() {
+    let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
+        "controls": { "calendar": { "source": "page", "root": { "parts": [{
+            "name": "day", "repeat": "days", "text": "{n}", "when": [
+                { "if": ["before:first-enabled"], "style": { "opacity": 0.25 } },
+                { "if": ["after:last-enabled"], "style": { "opacity": 0.5 } },
+                { "if": ["column:firstWeekday/7=0"], "style": { "width": 10 } }
+            ] }] } } } });
+    let looks = Looks::parse(&[&table.to_string()]).expect("a table");
+    let mut element: Element = serde_json::from_value(json!({
+        "id": "month", "tag": "Month", "location": location(),
+        "control": { "kind": "calendar", "look": "a", "numbers":
+            { "days": 9, "firstWeekday": 5, "first-enabled": 1, "last-enabled": 6 } }
+    }))
+    .expect("an element");
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    assert_eq!(missing, Ok(None));
+    let with = |property: P| -> Vec<usize> {
+        let has = |node: &Node| match node {
+            Node::Element(day) => day.style.iter().any(|one| one.property == property),
+            _ => false,
+        };
+        let days = element.children.iter().enumerate();
+        days.filter(|(_, node)| has(node))
+            .map(|(day, _)| day)
+            .collect()
+    };
+    assert_eq!(with(P::Opacity), [0, 7, 8]);
+    assert_eq!(with(P::Width), [2]);
+}

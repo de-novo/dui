@@ -77,13 +77,14 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       if (value === true) found.variant = rule.variantWhen;
     } else if (rule.size) {
       found.size = own(rule.size, value) ?? found.size;
-    } else if (rule.kindWhen) {
-      const kind = isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : own(rule.kindWhen, value);
-      if (kind) found.kind = kind;
     } else if (Object.hasOwn(rule, "action")) {
       if (!isText(value)) return false;
       const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
       if (value) put("actions", { control, content: [value] });
+    }
+    if (rule.kindWhen) {
+      const kind = isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : own(rule.kindWhen, value);
+      if (kind) found.kind = kind;
     }
     return true;
   };
@@ -126,10 +127,12 @@ function withFacts(control, ...found) {
 }
 
 // What the date arguments of a control show. A text the application gives for a slot stays.
-function withCalendar(control, platform, filled, ...found) {
+// `$calendar` of a class says what it shows without the application's word.
+function withCalendar(control, { platform, type }, filled, ...found) {
   const given = Object.assign({}, ...found.map(({ calendar }) => calendar));
   if (!Object.keys(given).length) return control;
-  const shown = calendarOf({ platform, look: control.look, kind: control.kind }, given);
+  const usual = contentRules(platform, type).exact?.$calendar;
+  const shown = calendarOf({ platform, look: control.look, kind: control.kind }, { ...usual, ...given });
   if (!shown) return;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
   return { ...withFacts(control, { states: [], numbers: shown.numbers }), ...(shown.variant ? { variant: shown.variant } : {}) };
@@ -152,7 +155,7 @@ function filledControl(node, read, own, rest) {
     own.variant = arranged.variant ?? own.variant;
   }
   const facts = withFacts(read.control, own, rest);
-  const control = withCalendar(facts, node.platform, filled, own, rest);
+  const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
   return { control: control ?? facts, slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };

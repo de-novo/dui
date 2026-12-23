@@ -30,6 +30,7 @@ export const SOURCES = {
   field: `${DOCS}nstextfield`,
   popup: `${DOCS}nspopupbutton`,
   stepper: `${DOCS}nsstepper`,
+  datePicker: `${DOCS}nsdatepicker`,
   search: `${DOCS}nssearchfield`,
   combo: `${DOCS}nscombobox`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
@@ -52,6 +53,9 @@ const SYSTEM_COLORS = {
   selectedContent: "selectedContentBackgroundColor",
   unemphasizedSelectedContent: "unemphasizedSelectedContentBackgroundColor",
   separator: "separatorColor",
+  secondaryLabel: "secondaryLabelColor",
+  tertiaryLabel: "tertiaryLabelColor",
+  quaternaryLabel: "quaternaryLabelColor",
   text: "textColor",
   placeholderText: "placeholderTextColor",
 };

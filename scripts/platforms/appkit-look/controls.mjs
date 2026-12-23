@@ -4,6 +4,7 @@ import { buttonGroup, navigationBar, toolbar, toolbarButton, window, withToolbar
 import { button, popup, pullDown, stepper, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox, row } from "./containers.mjs";
+import { calendar, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, label, search, textField } from "./fields.mjs";
 import { progress, ring, slider } from "./values.mjs";
@@ -13,7 +14,9 @@ export const CONTROLS = {
   "autocomplete-field": combo,
   button,
   "button-group": buttonGroup,
+  calendar,
   checkbox,
+  "date-picker": datePicker,
   divider,
   "drop-down-list": (facts) => popup(facts),
   "group-box": groupBox,

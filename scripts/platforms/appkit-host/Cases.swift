@@ -18,20 +18,6 @@ let scrolling = "A scroller outside a scrolling scroll view draws nothing offscr
 let pressable = [[], ["disabled"], ["pressed"]]
 let checkable = [[], ["checked"], ["disabled"], ["checked", "disabled"], ["pressed"]]
 
-/// The fixed date every date picker shows, 2 January 2026 09:41 UTC.
-let fixedDate = Date(timeIntervalSince1970: 1_767_346_860)
-
-func datePicker(_ style: NSDatePicker.Style) -> NSDatePicker {
-  let picker = NSDatePicker()
-  picker.datePickerStyle = style
-  picker.locale = Locale(identifier: "en_US_POSIX")
-  picker.timeZone = TimeZone(identifier: "UTC")
-  picker.calendar = Calendar(identifier: .gregorian)
-  picker.dateValue = fixedDate
-  picker.datePickerElements = [.yearMonthDay]
-  return picker
-}
-
 let buttonSpecs: [Spec] = [
   Spec(kind: "button", variant: nil, source: "NSButton(title:target:action:)", sizes: allSizes,
        states: pressable, make: { button("Button", .push) }),
@@ -205,11 +191,6 @@ let fieldSpecs: [Spec] = [
   Spec(kind: "split-button", variant: nil, source: "NSComboButton(title:menu:target:action:)",
        sizes: allSizes, states: [[], ["disabled"]],
        make: { NSComboButton(title: "Button", menu: NSMenu(), target: nil, action: nil) }),
-  Spec(kind: "date-picker", variant: nil, source: "NSDatePicker.Style.textFieldAndStepper",
-       sizes: allSizes, states: [[], ["disabled"]],
-       make: { datePicker(.textFieldAndStepper) }),
-  Spec(kind: "calendar", variant: nil, source: "NSDatePicker.Style.clockAndCalendar",
-       states: [[]], make: { datePicker(.clockAndCalendar) }),
   Spec(kind: "color-button", variant: nil, source: "NSColorWell.Style.default",
        sizes: allSizes, states: [[], ["disabled"]],
        make: { let well = NSColorWell(style: .default); well.color = .systemRed; return well }),
@@ -272,7 +253,7 @@ func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   return row
 }
 
-let specs = (buttonSpecs + choiceSpecs + valueSpecs + fieldSpecs + containerSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + choiceSpecs + valueSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

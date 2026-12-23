@@ -24,6 +24,10 @@ struct Spec {
   /// What the control is given, by slot, so that a comparison can give a look the same: a
   /// text, a plain block, or a control with its label.
   var given: Facts = [:]
+  /// The numbers it is given that AppKit does not answer, such as the day a month begins on.
+  var counts: Facts = [:]
+  /// Where the texts stand in a control whose cell answers one title rect for all of itself.
+  var words: ((NSView) -> [NSRect])? = nil
   /// Makes the control in a window that AppKit lays out itself, in place of `make`.
   var stage: ((Scene) -> Staged)? = nil
   let make: () -> NSView

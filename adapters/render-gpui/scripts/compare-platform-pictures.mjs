@@ -250,9 +250,10 @@ function item(kind, text, selected, parent) {
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }
 
-/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side. A
+/// host that names every label answers for the whole control.
 function textRects(one) {
-  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
+  const title = one.parts?.labels ? undefined : one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
   const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
   if (!one.texts && !one.given) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};

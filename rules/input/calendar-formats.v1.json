@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "What a date or time control writes for its value. Keys are `platform/look` and the kind of control. `texts` fills a slot with a date: `of` is the chosen day (`selected`), the month on show (`shown`) or the chosen range, `format` the fields as `Intl.DateTimeFormat` names them, `join` what stands between them in place of the words of the language. A mode of the control has its own entry in `modes`. `grid` gives the days of the month on show as numbers. `clock` fills the time: `digits` of the hour on a 12-hour clock, and where the half of the day goes, a `slot` or the `variant`.",
+  "description": "What a date or time control writes for its value. Keys are `platform/look` and the kind of control. `texts` fills a slot with a date: `of` is the chosen day (`selected`), the month on show (`shown`) or the chosen range, `format` the fields as `Intl.DateTimeFormat` names them, `join` what stands between them in place of the words of the language. A mode of the control has its own entry in `modes`. `pad` stands before a month, day or hour of one digit. A list of modes shows the parts of each, in one text or with the `variant` that one of them asks for. `grid` gives the days of the month on show as numbers, `weeks` also the days around it that fill as many rows, `localWeeks` the weekday its region begins on, and `weekdays.letters` how many letters name a weekday in a language that does not show one. `clock` fills the time: `digits` of the hour on a 12-hour clock, and where the half of the day goes, a `slot` or the `variant`.",
   "sources": [
     {"platform": "compose", "url": "https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerDefaults", "facts": "skeletons yMMMd for the chosen date and yMMMM for the month"},
     {"platform": "compose", "url": "https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt", "facts": "hour and minute with two digits"},
@@ -116,18 +116,30 @@
     },
     "macos/appkit": {
       "date-picker": {
-        "mode": "date",
+        "mode": ["date", "hourAndMinute"],
         "modes": {
-          "date": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
-          "time": {"texts": {"text": {"of": "selected", "format": {"hour": "numeric", "minute": "2-digit", "second": "2-digit"}}}},
-          "dateAndTime": {
-            "texts": {
-              "text": {
-                "of": "selected",
-                "format": {"year": "numeric", "month": "numeric", "day": "numeric", "hour": "numeric", "minute": "2-digit", "second": "2-digit"}
-              }
-            }
-          }
+          "date": {"texts": {"text": {"of": "selected", "pad": "\u2007", "format": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
+          "yearMonthDay": {"texts": {"text": {"of": "selected", "pad": "\u2007", "format": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
+          "yearMonth": {"texts": {"text": {"of": "selected", "pad": "\u2007", "format": {"year": "numeric", "month": "numeric"}}}},
+          "hourAndMinute": {"texts": {"text": {"of": "selected", "pad": "\u2007", "format": {"hour": "numeric", "minute": "2-digit"}}}},
+          "hourMinute": {"texts": {"text": {"of": "selected", "pad": "\u2007", "format": {"hour": "numeric", "minute": "2-digit"}}}},
+          "hourMinuteSecond": {"texts": {"text": {"of": "selected", "pad": "\u2007", "format": {"hour": "numeric", "minute": "2-digit", "second": "2-digit"}}}}
+        }
+      },
+      "calendar": {
+        "grid": true,
+        "weeks": 6,
+        "localWeeks": true,
+        "weekdays": {"letters": {"en": 2}},
+        "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "short"}}},
+        "mode": ["date", "hourAndMinute"],
+        "modes": {
+          "date": {},
+          "yearMonthDay": {},
+          "yearMonth": {},
+          "hourAndMinute": {"variant": "clock"},
+          "hourMinute": {"variant": "clock"},
+          "hourMinuteSecond": {"variant": "clock"}
         }
       }
     }

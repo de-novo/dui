@@ -5,6 +5,7 @@
 //! See docs/en/source-model.md, "Platform controls".
 
 mod app_size;
+mod condition;
 mod draw;
 mod table;
 mod value;

@@ -813,6 +813,8 @@ Conditions, with `!` for not:
 | `above:0.5` | `value` lies above this fraction of the range |
 | `scheme:dark` | The control is drawn in the dark scheme |
 | `first`, `last` | Inside `repeat`: the first or last part |
+| `before:number`, `after:number` | Inside `repeat`: the part lies before or after the one that the number names |
+| `column:number/7=0` | Inside `repeat`: the parts fill rows of 7, the first part in the column that the number names, and this part is in column 0 |
 | `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |
 
 Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.

@@ -1632,8 +1632,14 @@
         "AppKit.NSComboBox": {"kind": "autocomplete-field", "arguments": {}},
         "AppKit.NSComboBoxCell": {"kind": "autocomplete-field"},
         "AppKit.NSComboButton": {"kind": "split-button"},
-        "AppKit.NSDatePicker": {"kind": "date-picker"},
-        "AppKit.NSDatePickerCell": {"kind": "date-picker"},
+        "AppKit.NSDatePicker": {
+          "kind": "date-picker",
+          "arguments": {"datePickerStyle": {"kindWhen": {"clockAndCalendar": "calendar"}, "variant": {"textField": "field"}}}
+        },
+        "AppKit.NSDatePickerCell": {
+          "kind": "date-picker",
+          "arguments": {"datePickerStyle": {"kindWhen": {"clockAndCalendar": "calendar"}, "variant": {"textField": "field"}}}
+        },
         "AppKit.NSFontPanel": {"kind": "font-picker"},
         "AppKit.NSFormCell": {"kind": "text-field"},
         "AppKit.NSLevelIndicator": {"kind": "gauge"},
@@ -1731,6 +1737,10 @@
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.GroupBox": {"kind": "group-box"},
         "SwiftUI.Menu": {"kind": "menu-button"},
+        "SwiftUI.DatePicker": {
+          "kind": "date-picker",
+          "arguments": {"datePickerStyle": {"kindWhen": {"graphical": "calendar"}, "variant": {"field": "field", "compact": "compact"}}}
+        },
         "SwiftUI.NavigationStack": {"kind": "navigation-bar"},
         "SwiftUI.NavigationView": {"kind": "navigation-bar"},
         "SwiftUI.Picker": {

@@ -11,6 +11,8 @@ function ofCondition(condition) {
   if (field === "more") return [`slot ${names.split("=")[0]}`];
   if (field === "is") return [`number ${names.split("=")[0]}`];
   if (field === "above") return ["number value"];
+  if (field === "before" || field === "after") return [`number ${names}`];
+  if (field === "column") return [`number ${names.split("/")[0]}`];
   return names.split("|").map((name) => `${field} ${name}`);
 }
 
