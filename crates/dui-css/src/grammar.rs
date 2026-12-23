@@ -93,7 +93,7 @@ fn path_function_invalid(css_property: &str, tokens: &[Cv]) -> bool {
             && (!fill_rule && args.len() > 1
                 // CSS Shapes 1 §3.1: a string that is not path data makes the function invalid.
                 || args.iter().any(|arg| {
-                    matches!(arg, Cv::Str(data) if crate::motion::path_data(data).is_none())
+                    matches!(arg, Cv::Str(data) if crate::path_data::path_data(data).is_none())
                 }))
     })
 }

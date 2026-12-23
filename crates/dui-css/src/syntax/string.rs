@@ -162,3 +162,25 @@ pub fn strip_css_comments(src: &str) -> Cow<'_, str> {
     }
     Cow::Owned(out)
 }
+
+pub(crate) fn find_subslice(bytes: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
+    bytes
+        .get(from..)?
+        .windows(needle.len())
+        .position(|window| window == needle)
+        .map(|offset| from + offset)
+}
+
+/// The index just past a string token that starts after its opening `quote`. A newline ends a
+/// bad string; an escaped character, including an escaped newline, stays inside.
+pub(crate) fn skip_string(bytes: &[u8], mut i: usize, quote: u8) -> usize {
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'\n' | b'\r' | b'\x0c' => return i,
+            byte if byte == quote => return i + 1,
+            _ => i += 1,
+        }
+    }
+    bytes.len()
+}

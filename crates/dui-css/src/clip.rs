@@ -119,7 +119,7 @@ fn split_round_clause(inner: &str) -> Option<(Vec<&str>, Option<m::ClipShapeCorn
 }
 
 pub(crate) fn position_center(raw: &str) -> Option<m::ClipShapeCenter> {
-    let position = crate::fill::parse_position(raw)?;
+    let position = crate::position::parse_position(raw)?;
     let axis = |axis: m::FillAxisPosition| m::ClipShapeCenterAxis {
         alignment: axis.alignment,
         offset: axis.offset,
@@ -384,7 +384,7 @@ fn path(inner: &str) -> Option<m::ClipShape> {
         }
         _ => return None,
     };
-    crate::motion::path_shape(data, rule)
+    crate::path_data::path_shape(data, rule)
 }
 
 const UNMODELED_URL_REASON: &str =
@@ -640,7 +640,7 @@ mod tests {
         assert_eq!(shape.path.fill_rule, Some(m::ClipShapeFillRule::Evenodd));
         assert_eq!(
             shape.path.segments,
-            crate::motion::path_data("M10 10 L30 10 V40 Z").expect("segments")
+            crate::path_data::path_data("M10 10 L30 10 V40 Z").expect("segments")
         );
         assert_eq!(
             clips[0].reference_box,

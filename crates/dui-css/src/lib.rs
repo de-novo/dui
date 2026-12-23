@@ -6,6 +6,7 @@
 pub mod animation;
 pub mod animation_list;
 pub mod border_image;
+mod border_parts;
 pub mod box_shape;
 pub mod candidate;
 pub mod cascade;
@@ -33,6 +34,8 @@ pub mod mask_border;
 pub mod math;
 pub mod motion;
 pub mod paint;
+mod path_data;
+mod position;
 pub mod properties;
 pub mod property_effects;
 pub mod property_values;

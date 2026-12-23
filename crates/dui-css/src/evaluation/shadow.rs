@@ -3,7 +3,8 @@
 use super::list::split_top_level;
 use super::model_length;
 use super::vars::split_var_inner;
-use crate::properties::{alpha_mix, css_words};
+use crate::css_text::unquoted_words;
+use crate::value::alpha_mix;
 use dui_core::source_model as m;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 use std::collections::BTreeMap;
@@ -194,7 +195,7 @@ pub fn text_shadow(raw: &str) -> Option<V> {
     let mut layers = Vec::with_capacity(items.len());
     // CSS lists the top layer first. The model stores painter order.
     for item in items.into_iter().rev() {
-        let words = css_words(item);
+        let words = unquoted_words(item);
         let mut lengths = words.as_slice();
         let color = if let Some(first) = shadow_color(lengths.first()?, &vars) {
             lengths = &lengths[1..];
@@ -251,7 +252,7 @@ pub fn parse_box_shadow(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Optio
         let mut inset = false;
         let mut color = None;
         let mut lengths = Vec::new();
-        for token in css_words(layer) {
+        for token in unquoted_words(layer) {
             if token.eq_ignore_ascii_case("inset") && !inset {
                 inset = true;
                 continue;

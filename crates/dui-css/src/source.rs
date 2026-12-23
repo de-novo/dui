@@ -2,6 +2,7 @@
 //!
 //! Adapters own file discovery and reading. This crate receives already loaded text and, when
 //! available, the tree-sitter tree produced from exactly that text.
+use crate::syntax::{consume_css_escape, find_subslice, skip_string};
 use std::borrow::Cow;
 
 use dui_core::source_model::Location;
@@ -171,7 +172,7 @@ pub fn parser_input(src: &str) -> Cow<'_, str> {
             }
             quote @ (b'"' | b'\'') => i = skip_string(bytes, i + 1, quote),
             b'\\' => {
-                if let Some(end) = crate::syntax::consume_css_escape(src, i) {
+                if let Some(end) = consume_css_escape(src, i) {
                     masked.get_or_insert_with(|| bytes.to_vec())[i..end].fill(b'x');
                     i = end;
                 } else {
@@ -207,28 +208,6 @@ pub fn parser_input(src: &str) -> Cow<'_, str> {
         // result is always UTF-8; fall back to the source if that ever does not hold.
         Some(Err(_)) | None => Cow::Borrowed(src),
     })
-}
-
-pub(crate) fn find_subslice(bytes: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
-    bytes
-        .get(from..)?
-        .windows(needle.len())
-        .position(|window| window == needle)
-        .map(|offset| from + offset)
-}
-
-/// The index just past a string token that starts after its opening `quote`. A newline ends a
-/// bad string; an escaped character, including an escaped newline, stays inside.
-pub(crate) fn skip_string(bytes: &[u8], mut i: usize, quote: u8) -> usize {
-    while i < bytes.len() {
-        match bytes[i] {
-            b'\\' => i += 2,
-            b'\n' | b'\r' | b'\x0c' => return i,
-            byte if byte == quote => return i + 1,
-            _ => i += 1,
-        }
-    }
-    bytes.len()
 }
 
 fn is_name_byte(byte: u8) -> bool {

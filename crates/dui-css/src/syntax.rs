@@ -21,7 +21,7 @@ pub use importance::{
 };
 pub use layers::{DottedLayer, LayerTree, is_layer_name, parse_dotted_layer_at};
 pub use recovery::{has_structural_error, unrecoverable_errors};
-pub(crate) use string::decode_string_token;
+pub(crate) use string::{decode_string_token, find_subslice, skip_string};
 pub use string::{literal_content, strip_css_comments};
 
 #[cfg(test)]

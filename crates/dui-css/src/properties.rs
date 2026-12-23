@@ -1,8 +1,9 @@
 //! Built-CSS property coverage and shorthand expansion facts.
 
+pub use crate::css_text::unquoted_words as css_words;
+pub use crate::value::alpha_mix;
 use crate::value::spacing;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
-use std::collections::BTreeMap;
 
 // Each supported property uses the same value parser as a source stylesheet.
 const DIRECT: &[(&str, P)] = &[
@@ -263,52 +264,6 @@ pub fn edge_properties(name: &str) -> Option<Vec<P>> {
             .chain(EDGES.iter().map(|(_, props)| props[i]))
             .collect(),
     })
-}
-
-pub fn alpha_mix(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
-    let mut args = raw
-        .strip_prefix("color-mix(")?
-        .strip_suffix(')')?
-        .split(',')
-        .map(str::trim);
-    let space = args.next()?;
-    if !matches!(space, "in srgb" | "in oklab" | "in oklch") {
-        return None;
-    }
-    let (base, weight) = args.next()?.rsplit_once(' ')?;
-    if args.next()? != "transparent" || args.next().is_some() || !weight.ends_with('%') {
-        return None;
-    }
-    let base = if let Some(key) = base.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) {
-        vars.get(key)?.as_ref()?
-    } else {
-        base
-    };
-    crate::value::color(&format!("color-mix({space}, {base} {weight}, transparent)"))
-}
-pub fn css_words(raw: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut start = None;
-    let mut depth = 0usize;
-    for (index, c) in raw.char_indices() {
-        match c {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            c if c.is_ascii_whitespace() && depth == 0 => {
-                if let Some(from) = start.take() {
-                    out.push(&raw[from..index]);
-                }
-            }
-            _ => {}
-        }
-        if !c.is_ascii_whitespace() && start.is_none() {
-            start = Some(index);
-        }
-    }
-    if let Some(from) = start {
-        out.push(&raw[from..]);
-    }
-    out
 }
 
 pub fn four_sides(raw: &str) -> Option<[&str; 4]> {
