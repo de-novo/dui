@@ -113,12 +113,21 @@ pub(super) fn remove_line_marks(node: &mut BoxNode) {
     node.children.iter_mut().for_each(remove_line_marks);
 }
 
-fn in_flow<'a>(child: &BoxNode, facts: &'a LayoutFacts) -> Option<&'a NodeLayoutFacts> {
+pub(super) fn in_flow<'a>(child: &BoxNode, facts: &'a LayoutFacts) -> Option<&'a NodeLayoutFacts> {
     facts.get(&child.id).filter(|fact| {
         fact.float.is_none()
             && !matches!(fact.position.as_deref(), Some("absolute" | "fixed"))
             && fact.display.as_deref() != Some("none")
     })
+}
+
+/// The first baseline of a flex or grid item (CSS Flexbox 1 §8.5).
+pub(super) fn of_box(node: &BoxNode, facts: &LayoutFacts) -> Option<f64> {
+    if facts.get(&node.id).is_some_and(has_items) {
+        item_baseline(node, facts, false)
+    } else {
+        line_baseline(node, facts, false)
+    }
 }
 
 fn has_items(fact: &NodeLayoutFacts) -> bool {

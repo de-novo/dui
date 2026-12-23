@@ -35,6 +35,7 @@ pub(super) fn compute_element_style(
     if matches!(display, "inline" | "contents" | "none") || display.starts_with("ruby") {
         style.font_state.block_rtl_below = block_rtl;
     }
+    super::quarter_turns::turn_drawing(&mut style);
     ruby::take_role(&mut style, &element.tag);
     style
 }

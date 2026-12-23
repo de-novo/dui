@@ -8,6 +8,8 @@
 mod glyph;
 #[cfg(target_os = "macos")]
 mod sf;
+#[cfg(target_os = "macos")]
+mod sf_gradient;
 mod theme;
 
 use crate::{RValue, RenderEnv, RenderIssue, vector_image::Vector};
@@ -27,6 +29,10 @@ pub(crate) struct Look {
     mode: String,
     variant: String,
     value: Option<f64>,
+    /// `symbolScale`, `symbolColorRenderingMode` and `symbolVariableValueMode`.
+    scale: String,
+    fill: String,
+    value_mode: String,
     axes: Vec<(String, f32)>,
 }
 
@@ -83,19 +89,28 @@ pub(crate) fn look(node: &Value, values: &Values) -> Look {
         mode: keyword("symbolRenderingMode", "automatic"),
         variant: keyword("symbolVariant", "none"),
         value: number("symbolVariableValue"),
+        scale: keyword("symbolScale", "auto"),
+        fill: keyword("symbolColorRenderingMode", "auto"),
+        value_mode: keyword("symbolVariableValueMode", "auto"),
         axes: axes(node),
     }
 }
 
 /// The width and height in ems of a picture that only the operating system has.
-pub(crate) fn system_extent(symbol: &sm::Symbol, weight: f32, variant: &str) -> Option<(f64, f64)> {
+pub(crate) fn system_extent(
+    symbol: &sm::Symbol,
+    weight: f32,
+    variant: &str,
+    scale: &str,
+) -> Option<(f64, f64)> {
     if symbol.set != sm::SymbolSet::SfSymbols {
         return None;
     }
     let mut look = look(&Value::Null, &Values::new());
     look.weight = weight;
     variant.clone_into(&mut look.variant);
-    let (width, height) = picture(symbol, &look, |_| None).ok()?.extent();
+    scale.clone_into(&mut look.scale);
+    let (width, height) = picture(symbol, &look, |_| None).ok()?.extent(&look);
     Some((width.into(), height.into()))
 }
 
@@ -164,11 +179,12 @@ pub(crate) fn picture(
 
 impl Picture {
     /// The width and height for one unit of font size.
-    pub(crate) fn extent(&self) -> (f32, f32) {
+    pub(crate) fn extent(&self, look: &Look) -> (f32, f32) {
         match self {
             Self::Outlines(vector) => {
                 let (width, height) = vector.natural().size;
-                (width / height, 1.0)
+                let scale = dui_layout::outline_scale(&look.scale) as f32;
+                (width / height * scale, scale)
             }
             #[cfg(target_os = "macos")]
             Self::System(image) => image.extent(),

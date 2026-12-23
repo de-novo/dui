@@ -79,7 +79,9 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         Some(sm::StyleValue::Number { value }) => Some(value * size),
         other => other.and_then(|value| value_length_px(value, env, specified_size, size)),
     };
-    let line_height = line_height.or_else(|| super::line_height_multiple::used(style, zoom));
+    let line_height = line_height
+        .or_else(|| super::line_height_multiple::used(style, zoom))
+        .or_else(|| super::font_leading::used(style, zoom));
     let line_height = bounded_line_height(style, env, line_height);
     let family = match style.values.get(&sm::StyleProperty::FontFamily) {
         Some(sm::StyleValue::Keyword { value }) => value.clone(),
@@ -117,23 +119,25 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         Some(sm::StyleValue::FontVariationAxes { axes }) => axes.clone(),
         _ => Vec::new(),
     };
+    let mut font = TextFont {
+        family,
+        size: glyph_size,
+        weight,
+        italic,
+        letter_spacing,
+        word_spacing,
+        features,
+        variation_axes,
+        variant_numeric: None,
+        synthesis: font_synthesis(style, italic),
+        palette: keyword(&style.values, sm::StyleProperty::FontPalette)
+            .filter(|palette| *palette != "normal")
+            .map(str::to_owned),
+        glyphs: text_rules::glyph_shape(style, env, size),
+    };
+    super::text_scale::apply(style, &mut font);
     TextStyle {
-        font: TextFont {
-            family,
-            size: glyph_size,
-            weight,
-            italic,
-            letter_spacing,
-            word_spacing,
-            features,
-            variation_axes,
-            variant_numeric: None,
-            synthesis: font_synthesis(style, italic),
-            palette: keyword(&style.values, sm::StyleProperty::FontPalette)
-                .filter(|palette| *palette != "normal")
-                .map(str::to_owned),
-            glyphs: text_rules::glyph_shape(style, env, size),
-        },
+        font,
         line_height,
         white_space,
         overflow_wrap,
@@ -257,7 +261,10 @@ pub(super) fn font_environment(
         );
     }
     freeze_line_bounds(style, line_env);
-    super::line_height_multiple::record(style, own_metrics.normal_line_height);
+    let normal = own_metrics.normal_line_height;
+    let natural = super::font_leading::natural_line_height(style, &metrics_style, normal, measurer);
+    super::font_leading::record(style, natural);
+    super::line_height_multiple::record(style, natural.or(normal));
     let line_probe = text_style(style, line_env);
     let line_height = bounded_line_height(
         style,

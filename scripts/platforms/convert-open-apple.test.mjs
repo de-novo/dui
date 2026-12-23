@@ -140,13 +140,18 @@ test("content priorities name the axis they hold for", () => {
   );
 });
 
-test("a font carries its leading to the text that takes it", () => {
-  const body = { api: "SwiftUICore.Font.system(size:weight:design:)", args: { size: dp(17) } };
-  const tight = {
+test("a text style carries its leading to the text that takes it", () => {
+  const tight = (font) => ({
     api: "SwiftUICore.Font.leading(_:)",
-    args: { self: { value: body }, leading: { value: { api: "SwiftUICore.Font.Leading.tight" } } },
-  };
-  const style = drawn(fact(S + "View.font(_:)", tight));
+    args: { self: { value: font }, leading: { value: { api: "SwiftUICore.Font.Leading.tight" } } },
+  });
+  const reader = { environment: { contentSize: "large" } };
+  const title = tight({ api: "SwiftUICore.Font.title2" });
+  const style = drawn(fact(S + "View.font(_:)", title, reader));
   assert.equal(style.fontLeading, "tight");
-  assert.equal(style.fontSize.value, 17);
+  // A font of a given size has one leading (measured with NSFont on macOS 26).
+  const fixed = { api: "SwiftUICore.Font.system(size:weight:design:)", args: { size: dp(17) } };
+  const plain = drawn(fact(S + "View.font(_:)", tight(fixed)));
+  assert.equal(plain.fontLeading, undefined);
+  assert.equal(plain.fontSize.value, 17);
 });
