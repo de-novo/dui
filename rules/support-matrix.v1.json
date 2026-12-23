@@ -26129,7 +26129,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         }
       },
@@ -26239,7 +26239,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 6,
           "total": 7
         }
       },
@@ -26307,7 +26307,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 2,
           "total": 3
         }
       },
@@ -26411,7 +26411,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 37,
           "total": 38
         }
       },
@@ -26524,7 +26524,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 37,
           "total": 38
         }
       },
@@ -26628,7 +26628,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 37,
           "total": 38
         }
       },
@@ -26741,7 +26741,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 37,
           "total": 38
         }
       },
@@ -26845,7 +26845,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -26958,7 +26958,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -27062,7 +27062,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -27175,7 +27175,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -39208,7 +39208,7 @@
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
     "modelProperties": 457,
-    "modelPropertiesWithoutRendererSupport": 158,
+    "modelPropertiesWithoutRendererSupport": 147,
     "renderers": {
       "android": {
         "supported": 211,
@@ -39235,7 +39235,7 @@
         "total": 1552
       },
       "web": {
-        "supported": 4448,
+        "supported": 4747,
         "total": 7034
       }
     },

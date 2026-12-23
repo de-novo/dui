@@ -15,26 +15,6 @@ const PENDING: { group: string; properties: string[] }[] = [
     ],
   },
   {
-    group: "Scrolling and scroll markers",
-    properties: [
-      "scrollSnapType",
-      "scrollSnapAlign",
-      "scrollPaddingTop",
-      "scrollPaddingRight",
-      "scrollPaddingBottom",
-      "scrollPaddingLeft",
-      "scrollMarginTop",
-      "scrollMarginRight",
-      "scrollMarginBottom",
-      "scrollMarginLeft",
-      "initialScrollTarget",
-      "scrollMarkerGroup",
-      "scrollMarkers",
-      "scrollEdgeEffect",
-      "scrollEdgeEffectLength",
-    ],
-  },
-  {
     group: "Anchor positioning",
     properties: [
       "anchorName",
