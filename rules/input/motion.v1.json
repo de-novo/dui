@@ -1436,7 +1436,10 @@
         "layout": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/animation/LayoutTransition.java",
         "transition": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/transition/",
         "resources": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/",
-        "drawable": "https://android.googlesource.com/platform/frameworks/base/+/main/graphics/java/android/graphics/drawable/DrawableContainer.java"
+        "drawable": "https://android.googlesource.com/platform/frameworks/base/+/main/graphics/java/android/graphics/drawable/DrawableContainer.java",
+        "attributes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/attrs.xml",
+        "themes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/themes_material.xml",
+        "levels": "https://developer.android.com/reference/android/graphics/drawable/Drawable#setLevel(int)"
       },
       "prefixes": ["@android:anim/", "@android:interpolator/", "android.view.animation.", "android.animation.", "androidx.interpolator.view.animation.", "android:", "@android:transition/", "@android:animator/", "android.transition."],
       "constants": {},
@@ -1677,6 +1680,20 @@
         },
         "pathMotion": {"open": "custom"}
       },
+      "levels": {
+        "rotate": {
+          "ignore": ["drawable", "visible", "fromDegrees", "toDegrees", "pivotX", "pivotY"],
+          "defaults": {"fromDegrees": 0, "toDegrees": 360, "pivotX": 0.5, "pivotY": 0.5}
+        },
+        "clip": {
+          "sides": {
+            "horizontal": {"left": 0, "start": 0, "right": 1, "end": 1},
+            "vertical": {"top": 0, "bottom": 1}
+          },
+          "ignore": ["drawable"],
+          "defaults": {"clipOrientation": "horizontal", "gravity": "left"}
+        }
+      },
       "widgets": {
         "EdgeEffect": {
           "glow": {"color": "colorEdgeEffect", "radius": 1.2, "opacity": [0.09, 0.15], "curve": "decelerate_interpolator"},
@@ -1696,7 +1713,15 @@
             "type": "animation",
             "arguments": {"duration": "$scrollbarFadeDuration", "startOffset": "$scrollbarDefaultDelayBeforeFade", "interpolator": "linear", "fillAfter": true}
           },
-          "defaults": {"scrollbarTrackVertical": "#00000000", "scrollbarFadeDuration": 250, "scrollbarDefaultDelayBeforeFade": 300}
+          "firstShown": {"wait": "scrollbarDefaultDelayBeforeFade", "atLeast": 750},
+          "defaults": {"scrollbarTrackVertical": "#00000000", "scrollbarFadeDuration": 250, "scrollbarDefaultDelayBeforeFade": 400}
+        },
+        "indeterminate": {
+          "level": {"type": "animator", "arguments": {"duration": "$indeterminateDuration", "repeatCount": "infinite", "repeatMode": "$repeatMode", "interpolator": "$interpolator"}},
+          "behavior": "indeterminateBehavior",
+          "repeats": {"repeat": "restart", "cycle": "reverse"},
+          "ignore": ["animationResolution"],
+          "defaults": {"indeterminateBehavior": "repeat", "indeterminateDuration": 3500, "interpolator": "linear"}
         },
         "fade": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
@@ -1743,7 +1768,7 @@
           "defaults": {"duration": 0}
         },
         "animateLayoutChanges": {
-          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 300, "startOffset": 300}}}},
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 300}}}},
           "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 300}}}},
           "resize": {"timing": {"type": "animator", "arguments": {"duration": 300, "interpolator": "decelerate_interpolator"}}, "changes": "both"}
         }

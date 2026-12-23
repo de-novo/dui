@@ -11,6 +11,7 @@
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`.
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
+import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
@@ -161,7 +162,8 @@ function widget(fact, options) {
     const inputs = fact.inputs ?? gap("The arguments the widget animates are not known", type);
     return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
   }
-  if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
+  if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger, isShown: fact.isShown }))];
+  if (rule.level) return [levelMotion(platform, rule, given, { picture: fact.picture, filled, origin: options.transformOrigin, rtl: isRtl(options) })];
   if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
   if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
   if (rule.raises) return raisedMotion(platform, rule, given, fact);

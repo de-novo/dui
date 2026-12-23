@@ -385,7 +385,7 @@ test("a scroll indicator fades and a cursor blinks as their platform lets them",
   const compose = mark("Compose", "nonInteractiveScrollbar", { thumbColor: "#123456", fadeDelayMillis: 700 });
   assert.deepEqual([compose.timing.delayMs, compose.timing.durationMs, compose.timing.fill], [700, 250, "both"]);
   const android = mark("Android", "scrollbars", { scrollbarThumbVertical: "#123456" });
-  assert.deepEqual([android.timing.delayMs, android.timing.durationMs, android.timing.easing, android.timing.fill], [300, 250, undefined, "both"]);
+  assert.deepEqual([android.timing.delayMs, android.timing.durationMs, android.timing.easing, android.timing.fill], [750, 250, undefined, "both"]);
 
   // The share of the cursor's opacity just after each change that Flutter's own cursor made.
   const { jumps, fades } = read("fixtures/native-motion/samples.json").flutter.blinking;
@@ -593,7 +593,7 @@ test("Flutter pages come and go along the published curves", () => {
 
 test("Android layouts and transitions have the framework's defaults", () => {
   const layout = widget("Android", "animateLayoutChanges");
-  assert.deepEqual(layout.map(({ timing }) => [timing.delayMs ?? 0, timing.durationMs, timing.easing.kind]), [[300, 300, "halfCosine"], [0, 300, "halfCosine"], [0, 300, "flipped"]]);
+  assert.deepEqual(layout.map(({ timing }) => [timing.delayMs ?? 0, timing.durationMs, timing.easing.kind]), [[0, 300, "halfCosine"], [0, 300, "halfCosine"], [0, 300, "flipped"]]);
   assert.deepEqual(widget("Android", "fade.fade_in", { duration: 120 }).map(({ trigger, timing }) => [trigger.phase, timing.durationMs]), [["enter", 120]]);
   assert.deepEqual(widget("Android", "changeBounds.resizeClip")[0].geometry, { changes: "both", anchor: { x: 0, y: 0 }, clip: true });
   assert.equal(widget("Android", "exitFadeDuration", { duration: 80 })[0].timing.easing, undefined);
