@@ -28,8 +28,8 @@ const numeric = ([one, other, share], read) => mix(read(one.value), read(other.v
 /** Where the content of a node is and where it is cut, as UIKit counts them. */
 function contentAt(animations, target, time, { width, height }) {
   const { transform, clipShape, opacity } = values(animations, target, time);
-  const scale = numeric(transform, ({ operations }) => operations[1].scale.x);
-  const [x, y] = ["x", "y"].map((axis) => numeric(transform, ({ operations }) => operations[0].translate[axis].value));
+  const scale = numeric(transform, ({ operations }) => operations[0].scale.x);
+  const [x, y] = ["x", "y"].map((axis) => numeric(transform, ({ operations }) => operations[1].translate[axis].value));
   const corner = [x + (width * (1 - scale)) / 2, y + (height * (1 - scale)) / 2];
   const cut = (read) => numeric(clipShape, ({ clips }) => read(clips[0].shape.xywh)) * scale;
   const box = [corner[0] + cut((rect) => rect.x.value), corner[1] + cut((rect) => rect.y.value), cut((rect) => rect.width.value), cut((rect) => rect.height.value), cut((rect) => rect.round?.topLeft.x.value ?? 0)];

@@ -353,7 +353,7 @@
       {"inputs": ["cupertino.*Magnifier.*"], "verdict": "converted", "where": "`presence` animations of the lens", "note": "what the lens shows is `lensMagnification`"},
       {"inputs": ["cupertino.*.transitionBetweenRoutes"], "verdict": "open", "note": "The parts of the two bars fly over the screen as copies, which are no nodes of the model"},
       {"inputs": ["material.ZoomPageTransitionsBuilder.allowEnterRouteSnapshotting"], "verdict": "not-visual", "note": "It lets a picture of the page stand for the page while it moves"},
-      {"inputs": ["cupertino.CupertinoSheetRoute.delegatedTransition"], "verdict": "open", "note": "The corners of the page below follow those of the device, and its clip exists only while the sheet is open"},
+      {"inputs": ["cupertino.CupertinoSheetRoute.delegatedTransition"], "verdict": "converted", "where": "`presence` animations of the page below, with a shade and a cut", "note": "The fact gives the size of the page, the theme's brightness and the room at the top, from which Flutter reads the corners of the device; over another sheet it is `CupertinoSheetTransition.secondary`"},
       {"inputs": ["widgets.PageTransitionsBuilder.*", "*.receivedTransition", "widgets.ModalRoute.delegatedTransition"], "verdict": "needs-context", "note": "The route of the application says which of the transitions below runs"},
       {"inputs": ["cupertino.*Transition.*", "*.delegatedTransition", "*PageTransitions*"], "verdict": "converted", "where": "`presence` animations of the two screens"},
       {"inputs": ["*.transitionBuilder", "widgets.DualTransitionBuilder.*"], "verdict": "needs-context", "note": "builder"},

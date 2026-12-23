@@ -291,8 +291,8 @@ test("Android views raise, turn and fit their text as the SDK documents", () => 
   assert.equal(winner(attributes([["elevation", 4, "dp"]]), "elevationLight").value, "window");
   // The default camera is 8 inches of 72 points away (Sk3DView).
   assert.deepEqual(winner(attributes([["rotationX", 30]]), "transform").operations, [
-    { perspective: { distance: { value: 576, unit: "px" } } },
     { rotate3d: { x: 1, y: 0, z: 0, degrees: 30 } },
+    { perspective: { distance: { value: 576, unit: "px" } } },
   ]);
   // TextView: autosize runs from 12sp to 112sp by default.
   const auto = attributes([
@@ -545,11 +545,12 @@ test("every field of a graphics layer converts together", () => {
     [LAYER + "translationX", 4, "px"],
   ]);
   assert.deepEqual(problems(layer), []);
-  // RenderProperties translates, then rotates, then scales.
+  // RenderProperties multiplies the translation, the rotation and the scale, so the content
+  // scales first.
   assert.deepEqual(winner(layer, "transform").operations, [
-    { translate: { x: { value: 4, unit: "px" }, y: { value: 0, unit: "px" } } },
-    { rotate: { degrees: 15 } },
     { scale: { x: 2, y: 1 } },
+    { rotate: { degrees: 15 } },
+    { translate: { x: { value: 4, unit: "px" }, y: { value: 0, unit: "px" } } },
   ]);
 });
 

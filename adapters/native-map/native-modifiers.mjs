@@ -95,15 +95,14 @@ export function composeModifiers(results) {
       else if (dropsShadow(value) && before("opacity").length) replace(result, unresolved(result, FADED));
     }
   }
-  // Filters apply in modifier order. A transform wraps the ones before it, so its matrix
-  // comes first. Both join only when nothing else comes between the calls.
+  // Filters and transforms apply in modifier order. They join only when nothing else comes
+  // between the calls.
   for (const property of ["filter", "transform"]) {
     const list = of(property);
     if (list.length < 2 || list.some((r) => replaced.has(r))) continue;
     if (list.some((r, k) => k && r.index !== list[k - 1].index + 1)) continue;
-    const ordered = property === "filter" ? list : list.toReversed();
     const last = list.at(-1);
-    const value = { ...last.style.value, operations: ordered.flatMap((r) => r.style.value.operations) };
+    const value = { ...last.style.value, operations: list.flatMap((r) => r.style.value.operations) };
     for (const result of list) replace(result);
     replace(last, { ...last, style: { ...last.style, value } });
   }

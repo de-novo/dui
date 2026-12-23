@@ -2417,6 +2417,28 @@
           "fill": "none",
           "timing": "timing"
         },
+        "$sheetShadeIn": {
+          "phase": "enter",
+          "veil": {"of": "brightness", "names": {"Brightness.light": "#000000", "Brightness.dark": "#c8c8c8"}},
+          "shares": [0.1, 0],
+          "timing": "timing"
+        },
+        "$sheetShadeOut": {
+          "phase": "exit",
+          "veil": {"of": "brightness", "names": {"Brightness.light": "#000000", "Brightness.dark": "#c8c8c8"}},
+          "shares": [0, 0.1],
+          "timing": "timing"
+        },
+        "$roundsIn": {
+          "phase": "enter",
+          "rounds": {"device": {"room": "topViewPadding", "share": 0.9, "over": 20}, "to": 12},
+          "timing": "timing"
+        },
+        "$roundsOut": {
+          "phase": "exit",
+          "rounds": {"device": {"room": "topViewPadding", "share": 0.9, "over": 20}, "to": 12},
+          "timing": "timing"
+        },
         "$scaleIn": {
           "phase": "enter",
           "part": "scale",
@@ -2766,6 +2788,26 @@
           "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$slideIn", "arguments": {"offset": [0, -0.005], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}}}}}, {"type": "$scaleIn", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}}}}}]}},
           "ignore": ["primaryRouteAnimation", "secondaryRouteAnimation", "child", "linearTransition", "topGap"],
           "defaults": {"duration": 500}
+        },
+        "CupertinoSheetRoute.delegatedTransition": {
+          "exit": {"type": "$all", "arguments": {"transitions": [
+            {"type": "$slideOut", "arguments": {"offset": [0, 0.07], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$scaleOut", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$sheetShadeOut", "arguments": {"brightness": "$brightness", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$roundsOut", "arguments": {"topViewPadding": "$topViewPadding", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}}
+          ]}},
+          "enter": {"type": "$all", "arguments": {"transitions": [
+            {"type": "$slideIn", "arguments": {"offset": [0, 0.07], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$scaleIn", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$sheetShadeIn", "arguments": {"brightness": "$brightness", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$roundsIn", "arguments": {"topViewPadding": "$topViewPadding", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}}
+          ]}},
+          "ignore": ["animation", "secondaryAnimation", "allowSnapshotting", "child"],
+          "defaults": {"duration": 500, "curve": "Curves.linearToEaseOut", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}},
+          "switches": {"linearTransition": {"curve": "Curves.linear", "reverseCurve": "Curves.linear"}}
+        },
+        "CupertinoSheetTransition.delegateTransition": {
+          "same": "CupertinoSheetRoute.delegatedTransition"
         },
         "CupertinoDialogRoute": {
           "builds": {"enter": {"builder": "transitionBuilder", "timing": "moves"}, "exit": {"builder": "transitionBuilder", "timing": "moves"}},

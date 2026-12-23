@@ -217,14 +217,14 @@
       "kind": "transforms",
       "operations": [
        {
-        "rotate": {
-         "degrees": 30
-        }
-       },
-       {
         "scale": {
          "x": 2,
          "y": 2
+        }
+       },
+       {
+        "rotate": {
+         "degrees": 30
         }
        }
       ]

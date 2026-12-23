@@ -64,17 +64,27 @@ const alphaOf = ({ value }) => (value.value.length === 9 ? Number.parseInt(value
 const length = ({ value, unit }, size) => (unit === "percent" ? (value / 100) * size : value);
 const RADIANS = Math.PI / 180;
 
-/** A point moved by one operation; the last operation of a list comes first. `at` is how much
+/** A point moved by one operation; the first operation of a list comes first. `at` is how much
  * of the operation there is. */
 const MOVES = {
   scale: ({ x, y }, at, [px, py, pz, w]) => [px * at(x), py * at(y), pz, w],
   translate: ({ x, y, z }, at, [px, py, pz, w], box) => [px + at(length(x, box.width)), py + at(length(y, box.height)), pz + at(z ? length(z) : 0), w],
+  rotate: ({ degrees }, at, [px, py, pz, w]) => {
+    const [cos, sin] = [Math.cos(at(degrees) * RADIANS), Math.sin(at(degrees) * RADIANS)];
+    return [px * cos - py * sin, px * sin + py * cos, pz, w];
+  },
   rotate3d: ({ x, degrees }, at, [px, py, pz, w]) => {
     const [cos, sin] = [Math.cos(at(degrees) * RADIANS), Math.sin(at(degrees) * RADIANS)];
     return x ? [px, py * cos - pz * sin, py * sin + pz * cos, w] : [px * cos + pz * sin, py, pz * cos - px * sin, w];
   },
   perspective: ({ distance }, _at, [px, py, pz, w]) => [px, py, pz, w - pz / length(distance)],
 };
+
+/** Where a list of operations puts a point around the middle of a box. */
+export function pointAt(operations, point, box) {
+  const [x, y, , w] = operations.reduce((at, operation) => moved(operation, operation, 0, at, box), [...point, 0, 1]);
+  return [x / w, y / w];
+}
 
 /** One operation part way from `from` to `to`; a missing one is that which changes nothing. */
 function moved(from, to, share, point, box) {
@@ -93,13 +103,16 @@ function blend(one, other, start, end, key, box) {
   return { value: length(one, size) * start + length(other, size) * end, unit: "px" };
 }
 
+/** The parts of a transform in the order in which they apply. */
+const PARTS = ["functions", "scale", "rotate", "translate"];
+
 /** Where the transforms of the tracks put a corner of the box around its middle. */
 function placed(tracks, timing, time, corner, box) {
   let point = [...corner, 0, 1];
-  for (const track of tracks) {
+  for (const track of tracks.toSorted((one, other) => PARTS.indexOf(one.part) - PARTS.indexOf(other.part))) {
     const [from, to, share] = around(track, timing, time);
     const [one, other] = [from, to].map(({ value }) => value?.operations ?? []);
-    for (let index = Math.max(one.length, other.length) - 1; index >= 0; index -= 1) point = moved(one[index], other[index], share, point, box);
+    for (let index = 0; index < Math.max(one.length, other.length); index += 1) point = moved(one[index], other[index], share, point, box);
   }
   const [x, y, , w] = point;
   return [x / w, y / w];
