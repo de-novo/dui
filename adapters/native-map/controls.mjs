@@ -9,6 +9,7 @@ import { changeRules, contentRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
+import { atPlace, statesAt } from "./environment-values.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 
@@ -204,7 +205,8 @@ function filledControl(node, read, own, rest) {
   }
   // What the widget around it says comes after what it says itself.
   const { numbers, variant, states = [] } = node.gives ?? {};
-  const facts = withFacts(read.control, { states, numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
+  const here = statesAt(node.environment, changeRules(node.platform).environment, { kind: read.control.kind, variant: read.control.variant ?? own.variant ?? rest.variant });
+  const facts = withFacts(read.control, { states: [...states, ...here], numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
@@ -217,7 +219,8 @@ export function controlTree(root, convert) {
   const build = (item, id, parent) => {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const node = withParts({ platform: parent.platform, apple: parent.apple, ...item, location }, (one) => kindIn(parent.platform, one));
+    const placed = atPlace({ platform: parent.platform, apple: parent.apple, ...item, location }, parent.environment, changeRules(parent.platform).environment);
+    const node = withParts(placed, (one) => kindIn(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);

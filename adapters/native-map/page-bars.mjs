@@ -1,5 +1,6 @@
 // A stack of pages names what stands in the bar above them: SwiftUI and UIKit write the title
 // and the buttons on the page itself.
+import { holds } from "./rule-conditions.mjs";
 import { topItem } from "./uikit-bars.mjs";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -19,10 +20,14 @@ function entryOf(page, rule) {
 }
 
 /** A stack of pages shows the last one, with its entry in the bar over it and its tools in
- * the bar under it. */
+ * the bar under it. `bare` says when it shows the page without its bars. */
 export function stack(found, pages, { rule, given }) {
   if (!arePages(pages) || !pages.length) return false;
   const page = pages.at(-1);
+  if (rule.bare && holds({ when: rule.bare }, given)) {
+    put(found, "content", [page]);
+    return;
+  }
   put(found, "navigation-bar", [topItem(pages.map((one) => entryOf(one, rule)), given.navigationBar?.arguments)]);
   put(found, "content", [page]);
   const tools = rule.tools ? toolsOf(page, rule.tools, given) : [];

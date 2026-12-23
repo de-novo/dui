@@ -936,6 +936,13 @@ Some arguments are code that the converter does not run. The producer runs it an
 - A format, a formatter, a date style or a span of time is an object with the text that it wrote in `output`. A value without that text stays open.
 - The `runs` of an attributed string are its parts in order. Each is an attributed string with its own style facts, a text, a picture or a view.
 
+Some values hold for every view inside the one that says them. `environment` lists them: `values` says what each one does to the controls in it (`states`) or which classes take it as an `argument`, `holders` names the arguments of UIKit that carry traits, and [`environment-values.mjs`](../../adapters/native-map/environment-values.mjs) hands them down.
+
+- `disabled(true)` and `environment(\.isEnabled, false)` give the same pictures on macOS 26.5. `disabled(false)` enables nothing that a view around it disabled.
+- `activeAppearance` is the trait with which the inactive UIKit look was measured. In SwiftUI on macOS only the prominent button follows `appearsActive` and `controlActiveState`; 24 other controls and texts keep their picture.
+- At compact width a split view shows one column. The application says which (`preferredCompactColumn`, `compact`, or `topColumn` of a `UISplitViewController`); without that the view stays open.
+- On macOS the size classes and `isLuminanceReduced` changed no picture. `isFocused`, `isPresented`, `isSearching` and `colorSchemeContrast` can only be read, so they set nothing.
+
 A widget that is no control shows its `content` as children. Something for another place of a control is then reported.
 
 The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.

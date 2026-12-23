@@ -23,6 +23,7 @@ function tableOf(platform) {
     modifiers: { ...base.modifiers, ...table.modifiers },
     entries: { ...base.entries, ...table.entries },
     composes: { ...base.composes, ...table.composes },
+    environment: layered(base.environment ?? {}, table.environment ?? {}),
   };
 }
 const tables = new Map();

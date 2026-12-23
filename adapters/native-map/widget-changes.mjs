@@ -2,6 +2,7 @@
 // and view modifiers such as `.navigationTitle(_:)`. Both become arguments of the widget they
 // belong to, so that the converter has one form to read. rules/input/content.v1.json has the
 // meaning of each in `calls` and `modifiers`.
+import { handedDown } from "./environment-values.mjs";
 import { beside, overlay } from "./overlays.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -125,12 +126,12 @@ function surrounded(view, { around, as, gives, ...rule }, given) {
 }
 
 /** The labels of a modifier that its rule explains. */
-const explained = ({ gives, shown = [], silent = [], beside: edge }) =>
-  new Set([...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), "content"]);
+const explained = ({ gives, environment = {}, shown = [], silent = [], beside: edge }) =>
+  new Set([...Object.values(environment).map((one) => one.of ?? one), ...Object.keys(gives ?? {}), ...shown, ...silent, ...(edge ? [edge, "spacing", "alignment"] : []), "content"]);
 
 /** The widget with its modifiers done. `up` are the arguments for a widget around it, such as
  * the title of a page for the bar above it. */
-function withModifiers(node, rules) {
+function withModifiers(node, rules, environment) {
   const { modifiers = [], ...rest } = node;
   let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
   const up = [];
@@ -140,8 +141,11 @@ function withModifiers(node, rules) {
     const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
     const isBox = known && (rule.over || rule.beside || rule.around);
     const box = isBox ? boxed(output, name, rule, given) : undefined;
-    if (!known || (isBox && !box)) output.unread.push(name);
+    const handed = known && rule.environment ? handedDown(rule.environment, given, environment) : {};
+    if (!known || (isBox && !box) || !handed) output.unread.push(name);
     else if (box) output = box;
+    // The value nearer to the view is the one it has.
+    else if (rule.environment) output.environment = { ...handed, ...output.environment };
     else {
       const facts = { ...rule.sets, ...made(rule, given) };
       if (rule.on) up.push({ on: rule.on, belongs: rule.belongs, name, arguments: facts });
@@ -164,8 +168,8 @@ function givenTo(node, { belongs, arguments: given }) {
 }
 
 /** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
- * `rules` are the `calls` and `modifiers` of the platform. */
-export function settled(root, { calls = {}, modifiers = {} }, kindOf) {
+ * `rules` are the `calls`, the `modifiers` and the `environment` of the platform. */
+export function settled(root, { calls = {}, modifiers = {}, environment }, kindOf) {
   const visit = (node) => {
     const waiting = [];
     const inner = (value) => {
@@ -176,7 +180,7 @@ export function settled(root, { calls = {}, modifiers = {} }, kindOf) {
     const inside = { ...node };
     for (const key of ["arguments", "modifiers", "calls"]) if (node[key]) inside[key] = key === "arguments" ? mapArguments(node[key], inner) : node[key].map((one) => ({ ...one, arguments: mapArguments(one.arguments ?? {}, inner) }));
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
-    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers);
+    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers, environment);
     const kind = kindOf(node);
     // What the widget says itself is stronger than what its content says.
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];

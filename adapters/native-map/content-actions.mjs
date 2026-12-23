@@ -14,7 +14,7 @@ import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { evenTicks } from "./slider-ticks.mjs";
-import { panes } from "./split-panes.mjs";
+import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
@@ -92,6 +92,7 @@ const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height
 export const ACTIONS = {
   tabs,
   stack,
+  column,
   buttons,
   table,
   columns,
