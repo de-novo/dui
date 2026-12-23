@@ -56,6 +56,10 @@ pub(super) struct Glyph {
     pub d: String,
     /// Stroke width in view box units. Without it the shape is filled.
     pub stroke: Option<f64>,
+    /// Whether the shape takes the width and the height of its box apart, with a stroke that
+    /// keeps its width. Without it the shape keeps its proportions.
+    #[serde(default)]
+    pub stretch: bool,
     pub source: String,
 }
 
