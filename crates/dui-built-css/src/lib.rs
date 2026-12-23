@@ -10,6 +10,8 @@ mod chunk_groups;
 mod concatenation;
 mod discovery;
 mod document_links;
+mod inventory;
+mod loaded_sheets;
 mod order;
 pub mod remote;
 pub mod woff2;
