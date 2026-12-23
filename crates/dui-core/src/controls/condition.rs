@@ -47,6 +47,7 @@ impl Scene<'_> {
         Ok(match condition {
             "first" => self.place().is_some_and(Repetition::is_first),
             "last" => self.place().is_some_and(Repetition::is_last),
+            "odd" => self.item.is_some_and(Repetition::is_odd),
             // A repetition the control's `index` names, and those below its `value`.
             "current" => self.is_chosen(),
             "filled" => {
@@ -72,6 +73,7 @@ impl Scene<'_> {
                 let (name, most) = sides::<usize>(test)?;
                 slots.present.get(name).is_some_and(|count| *count > most)
             }
+            "odd" => slots.present.get(test).is_some_and(|count| count % 2 == 1),
             // The app states the number, so a default of the look does not count.
             "has" => self.control.numbers.contains_key(test),
             "scheme" if test == "dark" => self.scheme == ColorScheme::Dark,
@@ -111,9 +113,9 @@ impl Scene<'_> {
             let both = self.item.zip(self.number(test).ok());
             both.is_some_and(|(item, number)| holds(item, number))
         };
-        let is_selected = |index: Option<usize>| {
-            let selected = index.and_then(|index| self.selected.get(index));
-            selected.is_some_and(|selected| *selected)
+        let is = |index: Option<usize>| {
+            let node = index.and_then(|index| self.items.get(index));
+            node.is_some_and(|node| node.is(test))
         };
         Ok(Some(match (field, test) {
             // `below:value`: the step this repetition stands for lies below that number.
@@ -142,11 +144,11 @@ impl Scene<'_> {
                 self.item
                     .is_some_and(|item| item.column(from, columns) == wanted)
             }
-            // The node of a repeated slot, or the one before it, is a selected control.
-            ("item", "selected") => is_selected(self.item.map(|item| item.index)),
-            ("previous", "selected") => {
-                is_selected(self.item.and_then(|item| item.index.checked_sub(1)))
-            }
+            // `item:selected`, `next:row`: the node of a repeated slot, or the one before or
+            // after it, is a selected control or a control of this kind.
+            ("item", _) => is(self.item.map(|item| item.index)),
+            ("previous", _) => is(self.item.and_then(|item| item.index.checked_sub(1))),
+            ("next", _) => is(self.item.map(|item| item.index + 1)),
             _ => return Ok(None),
         }))
     }

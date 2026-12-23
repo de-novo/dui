@@ -84,10 +84,13 @@ func answers(_ spec: Spec, _ view: NSView) -> Facts {
     "points": points(spec.probes(view)), "numbers": numbers(view).merging(spec.counts) { $1 },
   ]
   if let control = view as? NSControl { facts["cell"] = cell(control) }
-  if let words = spec.words { facts["parts"] = ["labels": words(view).map { ["frame": rect($0)] }] }
   if spec.stage != nil {
-    facts["parts"] = laidOut(view)
+    facts["parts"] = laidOut(view).merging(parts(view)) { $1 }.merging(pageParts(view)) { $1 }
     facts["texts"] = nil
+  }
+  if let words = spec.words {
+    let around = spec.stage == nil ? [:] : facts["parts"] as? Facts ?? [:]
+    facts["parts"] = around.merging(["labels": words(view).map { ["frame": rect($0)] }]) { $1 }
   }
   if spec.stage != nil || !spec.given.isEmpty { facts["given"] = ["slots": spec.given] }
   return facts

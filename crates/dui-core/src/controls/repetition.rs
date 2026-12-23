@@ -17,6 +17,11 @@ impl Repetition {
         self.index + 1 == self.count
     }
 
+    /// Every second repetition, from the second on.
+    pub fn is_odd(self) -> bool {
+        self.index % 2 == 1
+    }
+
     pub fn place(self) -> f64 {
         self.index as f64
     }

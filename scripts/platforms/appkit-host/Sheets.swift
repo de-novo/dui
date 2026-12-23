@@ -6,6 +6,8 @@ import SwiftUI
 private final class SheetTaker: NSWindow {
   var taken: NSWindow?
   override var isKeyWindow: Bool { true }
+  // SwiftUI waits with a sheet until its window is visible. This one never is.
+  override var isVisible: Bool { true }
   override func beginSheet(
     _ sheet: NSWindow, completionHandler: ((NSApplication.ModalResponse) -> Void)? = nil
   ) { taken = sheet }
@@ -28,7 +30,9 @@ func presented(_ view: some View, _ scene: Scene) -> Staged {
   guard let panel = window.taken else { fatalError("SwiftUI presents no sheet") }
   panel.appearance = scene.appearance
   keptWindows.append(window)
-  return stagedPanel(panel, scene)
+  let staged = stagedPanel(panel, scene)
+  settle(panel)
+  return staged
 }
 /// The window that presents a sheet has to outlive its pictures.
 private var keptWindows: [NSWindow] = []
@@ -67,4 +71,16 @@ let dialogCases: [DialogCase] = [
       Button("Keep") {}
       Button("Later") {}
     } message: { message }),
+]
+
+/// A sheet with an app's own content, which its window takes the size of. SwiftUI draws that
+/// content only once the window is on the screen, so the picture shows what stands behind it.
+let sheetSpecs: [Spec] = [
+  Spec(
+    kind: "bottom-sheet", variant: nil, source: "SwiftUI.View.sheet(isPresented:onDismiss:content:)", probes: { _ in ["fill": .color(100, 80)] },
+    given: ["content": [["block": ["width": 200, "height": 100, "color": hex([0, 0, 0, 0])]] as Facts]],
+    stage: { scene in
+      let sheet = presented(Text("Page").sheet(isPresented: isShown) { Color.clear.frame(width: 200, height: 100) }, scene)
+      return Staged(window: sheet.window, frame: sheet.window.contentView!, layers: sheet.layers)
+    }, make: { NSView() })
 ]
