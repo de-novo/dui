@@ -3,7 +3,6 @@
 // each composable, where it lays out its texts, the window colors, and a button's style.
 // The fonts come from the directory named second: Roboto, the font Material 3 names, so the
 // texts are those an Android device draws with its system font.
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.Interaction
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -37,6 +37,9 @@ import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Surface
 import java.io.File
+
+/** The look table that describes what this host draws. */
+const val LOOK = "compose"
 
 /** Points of window around the composable in each picture. */
 const val MARGIN = 8
@@ -65,7 +68,7 @@ fun Label(text: String) {
 }
 
 fun caseId(spec: Spec, states: List<String>) =
-    (listOf(if (spec.variant == null) spec.kind else "${spec.kind}.${spec.variant}", "material3") + states).joinToString("-")
+    (listOf(if (spec.variant == null) spec.kind else "${spec.kind}.${spec.variant}", LOOK) + states).joinToString("-")
 
 /** The interactions that put a composable in the model's states, pressed at its center. */
 fun interactions(states: Set<String>, center: Offset): List<Interaction> = buildList {
@@ -96,8 +99,10 @@ fun Scene(spec: Spec, states: Set<String>, way: Way, theme: Theme, recorder: Rec
             recorder.style = style
             recorder.minimumInteractive = minimum
         }
-        Box(Modifier.onGloballyPositioned { recorder.window = it }.background(colors.surface).padding(MARGIN.dp)) {
-            Box(Modifier.onGloballyPositioned { recorder.control = it }) {
+        // A surface, as an app's screen is: it gives its content the onSurface content color
+        // that a state layer without a color of its own takes.
+        Surface(Modifier.onGloballyPositioned { recorder.window = it }, color = colors.surface) {
+            Box(Modifier.padding(MARGIN.dp).onGloballyPositioned { recorder.control = it }) {
                 val interactive = if (way.padded) LocalMinimumInteractiveComponentSize.current else Dp.Unspecified
                 CompositionLocalProvider(LocalRecorder provides recorder, LocalMinimumInteractiveComponentSize provides interactive) {
                     spec.build(states, source)
@@ -184,12 +189,13 @@ fun main(args: Array<String>) {
 fun caseFacts(spec: Spec, states: List<String>, drawn: Drawn, own: Drawn, scenes: Map<String, Any>): Map<String, Any> = buildMap {
     put("kind", spec.kind)
     spec.variant?.let { put("variant", it) }
-    put("look", "material3")
+    put("look", LOOK)
     put("source", spec.source)
     put("states", states)
     put("geometry", if (own.frame == drawn.frame) mapOf("frame" to drawn.frame) else mapOf("frame" to drawn.frame, "ownFrame" to own.frame))
     if (drawn.labels.isNotEmpty()) put("parts", mapOf("labels" to drawn.labels))
     if (spec.texts.isNotEmpty()) put("texts", spec.texts)
     if (spec.numbers.isNotEmpty()) put("numbers", spec.numbers)
+    spec.width?.let { put("given", mapOf("width" to it)) }
     put("scenes", scenes)
 }

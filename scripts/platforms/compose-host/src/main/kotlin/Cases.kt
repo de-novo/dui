@@ -1,7 +1,8 @@
 // The cases the Compose host draws: one Material 3 composable of a kind and variant in a set
-// of the model's states. A case's id is `<kind>[.<variant>]-material3[-<state>...]`, as the
-// Flutter host names its Material 3 cases, so the two hosts' cases line up.
+// of the model's states. A case's id is `<kind>[.<variant>]-compose[-<state>...]`, as the
+// other hosts name theirs.
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -10,6 +11,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +27,10 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 
@@ -36,6 +43,8 @@ class Spec(
     val states: List<List<String>>,
     val texts: Map<String, Any> = emptyMap(),
     val numbers: Map<String, Number> = emptyMap(),
+    /** The width the app gives the composable, as a container would, if it gives one. */
+    val width: Int? = null,
     /** What Compose answers about the composable's style in the states, if it says. */
     val style: (@Composable (Set<String>) -> Map<String, Any>)? = null,
     /** The composable in the states, driven by the interaction source the host fills. */
@@ -44,8 +53,14 @@ class Spec(
 
 fun noop() {}
 
+/** The Material Symbols "done" icon, a check on a 24 dp grid. */
+val done: ImageVector = ImageVector.Builder("done", 24.dp, 24.dp, 24f, 24f).apply {
+    addPath(PathParser().parsePathString("M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z").toNodes(), fill = SolidColor(Color.Black))
+}.build()
+
 /** A width for composables that take all the width they are given, as a container gives it. */
-val wide = Modifier.width(160.dp)
+const val WIDE = 160
+val wide = Modifier.width(WIDE.dp)
 
 val buttonStates = listOf(emptyList(), listOf("disabled"), listOf("pressed"), listOf("hovered"), listOf("focused"))
 
@@ -85,6 +100,7 @@ val specs: List<Spec> = listOf(
     Spec(
         kind = "checkbox",
         source = "Checkbox",
+        style = { checkboxStyle() },
         states = listOf(emptyList(), listOf("checked"), listOf("mixed"), listOf("disabled"), listOf("checked", "disabled"), listOf("pressed"), listOf("focused")),
         build = { states, source ->
             val enabled = "disabled" !in states
@@ -98,6 +114,7 @@ val specs: List<Spec> = listOf(
     Spec(
         kind = "radio-button",
         source = "RadioButton",
+        style = { radioStyle() },
         states = listOf(emptyList(), listOf("checked"), listOf("disabled"), listOf("checked", "disabled"), listOf("pressed"), listOf("focused")),
         build = { states, source ->
             RadioButton(selected = "checked" in states, onClick = ::noop, enabled = "disabled" !in states, interactionSource = source)
@@ -106,6 +123,7 @@ val specs: List<Spec> = listOf(
     Spec(
         kind = "switch",
         source = "Switch",
+        style = { switchStyle() },
         states = listOf(emptyList(), listOf("checked"), listOf("disabled"), listOf("checked", "disabled"), listOf("pressed"), listOf("focused")),
         build = { states, source ->
             Switch(checked = "checked" in states, onCheckedChange = {}, enabled = "disabled" !in states, interactionSource = source)
@@ -114,6 +132,8 @@ val specs: List<Spec> = listOf(
     Spec(
         kind = "slider",
         source = "Slider",
+        style = { sliderStyle() },
+        width = WIDE,
         states = listOf(emptyList(), listOf("disabled"), listOf("focused")),
         numbers = mapOf("value" to 0.25, "minimum" to 0, "maximum" to 1),
         build = { states, source ->
@@ -123,6 +143,8 @@ val specs: List<Spec> = listOf(
     Spec(
         kind = "progress-bar",
         source = "LinearProgressIndicator",
+        style = { linearProgressStyle() },
+        width = WIDE,
         states = listOf(emptyList()),
         numbers = mapOf("value" to 0.4, "minimum" to 0, "maximum" to 1),
         build = { _, _ -> LinearProgressIndicator(progress = { 0.4f }, modifier = wide) },
@@ -130,6 +152,7 @@ val specs: List<Spec> = listOf(
     Spec(
         kind = "progress-ring",
         source = "CircularProgressIndicator",
+        style = { circularProgressStyle() },
         states = listOf(emptyList()),
         numbers = mapOf("value" to 0.4, "minimum" to 0, "maximum" to 1),
         build = { _, _ -> CircularProgressIndicator(progress = { 0.4f }) },
@@ -139,6 +162,7 @@ val specs: List<Spec> = listOf(
     Spec(
         kind = "segmented-control",
         source = "SingleChoiceSegmentedButtonRow",
+        style = { segmentedStyle() },
         states = listOf(emptyList(), listOf("disabled")),
         texts = mapOf("segments" to listOf("One", "Two", "Three")),
         numbers = mapOf("index" to 0),
@@ -161,6 +185,7 @@ val specs: List<Spec> = listOf(
         kind = "chip",
         variant = "filter",
         source = "FilterChip",
+        style = { filterChipStyle(it) },
         states = listOf(emptyList(), listOf("selected"), listOf("disabled"), listOf("selected", "disabled"), listOf("pressed"), listOf("focused")),
         texts = mapOf("title" to "Chip"),
         build = { states, source ->
@@ -168,6 +193,13 @@ val specs: List<Spec> = listOf(
                 selected = "selected" in states,
                 onClick = ::noop,
                 label = { Label("Chip") },
+                // Compose leaves the check to the app; its documentation puts the Material "done"
+                // icon there when the chip is selected, at the chip's icon size.
+                leadingIcon = if ("selected" in states) {
+                    { Icon(done, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                } else {
+                    null
+                },
                 enabled = "disabled" !in states,
                 interactionSource = source,
             )
@@ -181,6 +213,8 @@ private fun textField(variant: String?, source: String) = Spec(
     source = source,
     states = listOf(emptyList(), listOf("disabled"), listOf("focused")),
     texts = mapOf("placeholder" to "Placeholder"),
+    style = { textFieldStyle(variant == "outlined") },
+    width = WIDE,
     build = { states, interactions ->
         val enabled = "disabled" !in states
         val placeholder: @Composable () -> Unit = { Label("Placeholder") }

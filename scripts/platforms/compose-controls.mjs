@@ -34,7 +34,7 @@ function gradle() {
 
 /// The folder of the Roboto files dui draws with: the damascene-fonts-roboto crate in Cargo's
 /// registry, unless DUI_COMPOSE_FONTS names another.
-function fonts() {
+export function fonts() {
   if (process.env.DUI_COMPOSE_FONTS) return process.env.DUI_COMPOSE_FONTS;
   const lock = readFileSync(path("adapters/render-gpui/Cargo.lock"), "utf8");
   const version = lock.match(/name = "damascene-fonts-roboto"\nversion = "([^"]+)"/)?.[1];

@@ -1,0 +1,45 @@
+// Writes rules/controls/compose.v1.json, the look of Jetpack Compose's Material 3, from what
+// the Compose reference host recorded in rules/controls/measured/compose.v1.json. The table
+// extends `material3`: a kind Compose draws otherwise takes the `material3` entry and adds the
+// colors and sizes Compose answers; every other kind comes from `material3`, and the expanded
+// control names it as not measured for Compose.
+//
+//   node scripts/platforms/compose-look.mjs            compare with the recorded table
+//   node scripts/platforms/compose-look.mjs --write    write the table
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { CONTROLS } from "./compose-look/controls.mjs";
+import { Tokens } from "./compose-look/tokens.mjs";
+
+const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
+const MEASURED = path("rules/controls/measured/compose.v1.json");
+const BASE = path("rules/controls/material3.v1.json");
+const OUTPUT = path("rules/controls/compose.v1.json");
+
+export function table(measured, base) {
+  const tokens = new Tokens(base.colors);
+  const controls = Object.fromEntries(
+    Object.entries(CONTROLS).map(([kind, build]) => [kind, build(base.controls[kind], measured, tokens)]),
+  );
+  return {
+    schemaVersion: 1,
+    look: "compose",
+    system: measured.source.match(/Compose Multiplatform [\d.]+/)[0],
+    extends: "material3",
+    sources: { measured: "rules/controls/measured/compose.v1.json (scripts/platforms/compose-host)" },
+    controls,
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const read = (file) => JSON.parse(readFileSync(file, "utf8"));
+  const text = `${JSON.stringify(table(read(MEASURED), read(BASE)), null, 2)}\n`;
+  if (process.argv.includes("--write")) {
+    writeFileSync(OUTPUT, text);
+    console.log("wrote rules/controls/compose.v1.json");
+  } else {
+    const same = readFileSync(OUTPUT, "utf8") === text;
+    console.log(same ? "compose look: same as generated" : "compose look: differs from the measured file");
+    process.exitCode = same ? 0 : 1;
+  }
+}

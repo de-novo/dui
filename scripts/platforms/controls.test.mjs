@@ -28,7 +28,7 @@ test("a widget with its arguments becomes a control", () => {
     id: "root",
     tag: "Switch",
     location,
-    control: { kind: "switch", look: "material3", state: ["disabled", "checked"] },
+    control: { kind: "switch", look: "compose", state: ["disabled", "checked"] },
   });
 });
 
@@ -38,7 +38,7 @@ test("the label and icon of a widget go to their slots, its content does not", (
   );
   assert.deepEqual(node.control, {
     kind: "tab-bar-item",
-    look: "material3",
+    look: "compose",
     state: ["selected"],
     slots: { icon: ["root.0"], label: ["root.1"] },
   });
