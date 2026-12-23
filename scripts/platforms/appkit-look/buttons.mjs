@@ -250,14 +250,16 @@ function disclosure(facts) {
 function pictured(facts) {
   const { imageRect, titleRect } = facts.cell("button-picture-regular");
   const gap = round(titleRect.x - imageRect.x - imageRect.width);
-  // Beside a title AppKit places the picture by itself, at the smallest size half a point below
-  // the middle, and draws it across the pixels there.
+  // Beside a title AppKit places the picture by itself: in whole points across, where the button
+  // is wider than what it holds, and down at the half points of the smallest size.
   const beside = "slot:label|content";
-  const below = (size) => {
-    const [{ imageRect: image }, { height }] = [facts.cell(`button-picture-${size}`), facts.frame(`button-picture-${size}`)];
-    return round(image.y - (height - image.height) / 2);
+  const shift = (size) => {
+    const name = `button-picture-${size}`;
+    const [{ imageRect: image, cellSize }, { width, height }] = [facts.cell(name), facts.frame(name)];
+    const { paddingTop, paddingBottom } = titleRoom(facts, name);
+    return { top: round(image.y - paddingTop - (height - paddingTop - paddingBottom - image.height) / 2), left: round((width - cellSize.width) / 2) };
   };
-  const shifted = SIZES.filter((size) => below(size) !== 0).map((size) => ({ if: [beside, only(size)], style: { top: below(size), pixelSnapping: "none" } }));
+  const shifted = SIZES.filter((size) => facts.cell(`button-picture-${size}`).imageRect.y % 1).map((size) => ({ if: [beside, only(size)], style: { ...shift(size), pixelSnapping: "none" } }));
   const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon"], style: { grow: 1, justifyContent: "center" } }] });
   return [
     { name: "icon", source: "measured", when: [{ if: [beside], style: { marginEnd: gap } }, ...shifted], slot: "icon" },

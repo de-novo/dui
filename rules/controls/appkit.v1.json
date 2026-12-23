@@ -4927,7 +4927,8 @@
                   "size:mini"
                 ],
                 "style": {
-                  "top": 0.5,
+                  "top": 0,
+                  "left": 0.25,
                   "pixelSnapping": "none"
                 }
               }
@@ -12723,9 +12724,9 @@
           "alignItems": "center",
           "gap": 4,
           "paddingStart": 4,
-          "paddingEnd": 12,
+          "paddingEnd": 11,
           "fontSize": 13,
-          "textWidthRounding": "none"
+          "textWidthRounding": "whole"
         },
         "when": [
           {
@@ -12750,7 +12751,7 @@
             ],
             "style": {
               "paddingStart": 6,
-              "paddingEnd": 10
+              "paddingEnd": 9
             }
           },
           {
