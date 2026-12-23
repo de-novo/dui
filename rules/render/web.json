@@ -40495,6 +40495,75 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.wheelCurvature=unresolved"
     },
     {
+      "cell": "style.wheelOffAxis=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelOffAxis=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelOffAxis=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelOffAxis=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wheel.json#style.wheelOffAxis=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wheelOffAxis=unresolved"
+    },
+    {
+      "cell": "style.wheelCompactness=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelCompactness=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelCompactness=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelCompactness=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wheel.json#style.wheelCompactness=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wheelCompactness=unresolved"
+    },
+    {
+      "cell": "style.wheelPerspective=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelPerspective=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelPerspective=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wheelPerspective=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wheel.json#style.wheelPerspective=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wheelPerspective=unresolved"
+    },
+    {
       "cell": "style.masonryTolerance=length:px",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"

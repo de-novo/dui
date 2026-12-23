@@ -938,6 +938,13 @@ pub enum StyleProperty {
     /// size of the viewport along the scroll axis (Flutter `diameterRatio`, 2 by default there).
     /// `none` is a flat list.
     WheelCurvature,
+    /// Where a bent wheel is seen from: how far before its center across the scroll axis, as
+    /// a part of its size there (Flutter `offAxisFraction`).
+    WheelOffAxis,
+    /// How closely the rows of a bent wheel follow each other (Flutter `squeeze`).
+    WheelCompactness,
+    /// The inverse of the distance in pixels a bent wheel is seen from (Flutter `perspective`).
+    WheelPerspective,
     /// CSS Grid 3 [`fit-tolerance`](https://drafts.csswg.org/css-grid-3/#propdef-fit-tolerance):
     /// how much shorter another masonry lane may be before an item moves to it instead of the next
     /// lane in order.
