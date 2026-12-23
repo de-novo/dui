@@ -67,9 +67,10 @@ const HOSTS = {
     // a 1x picture is that of a box three times as high.
     raised: 3,
     // The Roboto faces of the Flutter SDK that the host test loads.
-    fonts: () =>
-      process.env.DUI_FLUTTER &&
-      path.join(path.dirname(process.env.DUI_FLUTTER), "cache/artifacts/material_fonts"),
+    fonts: () => {
+      if (!process.env.DUI_FLUTTER) throw new Error("DUI_FLUTTER must name the flutter command of an installed SDK, whose fonts the host drew with");
+      return path.join(path.dirname(process.env.DUI_FLUTTER), "cache/artifacts/material_fonts");
+    },
   },
   // Desktop Compose draws Material 3 with Skia on the JVM; see scripts/platforms/compose-host.
   compose: {
@@ -79,9 +80,9 @@ const HOSTS = {
     windowColor: "surface",
     look: (one) => one.look,
     compared: () => true,
-    // The scene each picture is cut from (Host.kt). Its light stands above the middle of the
-    // scene's top edge, so our picture is drawn in the same window.
-    window: { width: 640, height: 320 },
+    // The screen each picture is cut from (Host.kt). Its light stands above the middle of the
+    // screen's top edge, so our picture is drawn in a window of the same size.
+    screen: (one) => one.screen ?? { width: 640, height: 320 },
     // Each composable sizes itself, and its frame holds the 48dp minimum interactive size.
     framesRoom: () => true,
     // The Roboto faces the host loaded.
@@ -398,7 +399,8 @@ if (host.raised) {
   }
 }
 const list = path.join(out, "dui.tsv");
-fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, host.window?.width ?? job.width, host.window?.height ?? job.height].join("\t")).join("\n"));
+const screenOf = (job) => host.screen?.(job.case) ?? job;
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;

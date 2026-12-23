@@ -40,7 +40,7 @@ function beside(facts) {
   return { name: "beside", only: [FLOATING], style: { square: room("-expanded") }, when: [over("floating", "marginStart"), over("floating-vertical", "marginTop")], slot: "action" };
 }
 
-export function toolbar(entry, facts, tokens, base) {
+export function toolbar(entry, facts, tokens) {
   return extend(entry, (one) => {
     const docked = one.root.parts;
     docked.forEach((part) => (part.only = [`!${FLOATING}`, ...(part.only ?? [])]));
