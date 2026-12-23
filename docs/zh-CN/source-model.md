@@ -1,4 +1,6 @@
 # dui 源码模型
+> 2026-12-24：英文版新增了按 SwiftUI 给出的曲线绘制 Apple 连续圆角（`continuous`）的说明。本译文尚未同步。
+> 2026-12-24：英文版新增了相近玻璃表面相连距离的角度规则及其测量范围。本译文尚未同步。
 > 2026-12-24：英文版的网格渐变 `smoothLevel` 新增了斜率不超过该点旁较小步长三倍的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了日文和韩文按短语换行的 `wordBreak: auto-phrase`，以及带 `opacity` 的盒子的阴影位于整个组后面的规则（`elevationUnderBox`），以及系统材质 `surfaceMaterial` 与 `materialActivity` 的测量值，还有玻璃材质（`glass`、`glass-clear`）及其色调与合并的测量值。本译文尚未同步。
 > 2026-12-24：英文版新增了背景图片层的 `resolution`、`filter` 和尺寸 `scaleDown`，网格渐变 `meshGradient`、`boxShape` 的盒子路径，以及可拉伸的字形 `stretch`。本译文尚未同步。

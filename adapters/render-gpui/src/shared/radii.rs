@@ -1,6 +1,10 @@
 //! Rounded corners: their radii and the contours they give a box.
 
-use super::{corner_shape, style_values::Rect};
+use super::{
+    continuous_corner,
+    corner_shape::{self, Curve},
+    style_values::Rect,
+};
 use gpui::{Bounds, Corners, Edges, Pixels, Point, point, px, size};
 use std::collections::BTreeMap;
 
@@ -8,8 +12,9 @@ use std::collections::BTreeMap;
 pub(super) struct EllipticalRadius {
     pub(super) horizontal: f32,
     pub(super) vertical: f32,
-    /// The superellipse exponent of the corner curve; `None` is the round curve.
-    pub(super) curve: Option<f32>,
+    /// The curve of the corner; `None` is the round one. The extents of a continuous corner are
+    /// longer than its radii ([`continuous_corner::plain`]).
+    pub(super) curve: Option<Curve>,
     /// How far a concave curve's anchor lies outside the box's corner, across the
     /// vertical and the horizontal side: the inner edge of a border keeps the outer anchor.
     pub(super) beyond: (f32, f32),
@@ -24,21 +29,35 @@ pub(crate) struct EllipticalRadii {
 }
 
 impl EllipticalRadii {
-    /// The horizontal radii from the top left corner on, clockwise.
-    pub(super) fn across(self) -> [f32; 4] {
+    /// The corners from the top left one on, clockwise.
+    pub(super) fn all(self) -> [EllipticalRadius; 4] {
         [
             self.top_left,
             self.top_right,
             self.bottom_right,
             self.bottom_left,
         ]
-        .map(|corner| corner.horizontal)
+    }
+
+    /// The horizontal radii from the top left corner on, clockwise.
+    pub(super) fn across(self) -> [f32; 4] {
+        self.all()
+            .map(|corner| continuous_corner::plain(corner).horizontal)
     }
 }
 
+/// The radii as they fit into a box of this size.
 pub(super) fn scale_radii(mut radii: EllipticalRadii, width: f32, height: f32) -> EllipticalRadii {
     if width <= 0.0 || height <= 0.0 {
         return EllipticalRadii::default();
+    }
+    for corner in [
+        &mut radii.top_left,
+        &mut radii.top_right,
+        &mut radii.bottom_right,
+        &mut radii.bottom_left,
+    ] {
+        *corner = continuous_corner::plain(*corner);
     }
     let mut scale = 1.0f32;
     for (sum, available) in [
@@ -69,7 +88,7 @@ pub(super) fn scale_radii(mut radii: EllipticalRadii, width: f32, height: f32) -
         corner.horizontal *= scale;
         corner.vertical *= scale;
     }
-    radii
+    continuous_corner::fit(radii, width, height)
 }
 
 fn radius_value(
@@ -113,7 +132,7 @@ pub(crate) fn elliptical_radii(
         let round = radius_value(values, name, across, down).unwrap_or(uniform);
         let vertical = radius_value(values, vertical, across, down).unwrap_or(round);
         EllipticalRadius {
-            curve: corner_shape::exponent(values, shape),
+            curve: corner_shape::curve(values, shape),
             vertical: vertical.vertical,
             ..round
         }
