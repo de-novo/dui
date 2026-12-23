@@ -38,12 +38,12 @@ final class MaterialWindows {
       if (action != null) bar.setAction(action, view -> {});
       return bar.getView();
     }).form(action == null ? null : "action").slot("text", "Message").given(344, null);
-    return action == null ? spec : spec.slot("action", button(action));
+    return action == null ? spec : spec.slot("action", action);
   }
 
   private static Map<String, Object> button(String text) {
     Map<String, Object> piece = Piece.control("button", "label", text);
-    piece.put("variant", "text");
+    piece.put("variant", "button-bar");
     return piece;
   }
 

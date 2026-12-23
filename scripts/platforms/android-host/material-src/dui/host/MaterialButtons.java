@@ -19,6 +19,9 @@ final class MaterialButtons {
   private static final String PLACE = "com.google.android.material.";
   private static final int ICON = 24;
 
+  /** A picture that the view gives its size. */
+  private static final Map<String, Object> PICTURE = Map.of("box", Map.of("color", "#3366cc"));
+
   private MaterialButtons() {}
 
   private static Spec button(String variant, String name) {
@@ -32,7 +35,7 @@ final class MaterialButtons {
       button.setIconTint(null);
       button.setIcon(Piece.icon(context, ICON));
       return button;
-    }).variant(variant).slot("icon", Piece.icon(ICON)).states(STATES);
+    }).variant(variant).slot("icon", PICTURE).states(STATES);
   }
 
   private static Spec floating(String size, String name) {
@@ -40,9 +43,9 @@ final class MaterialButtons {
     return new Spec(plain.kind, plain.source, (context, states) -> {
       FloatingActionButton button = (FloatingActionButton) plain.build.in(context, states);
       button.setImageTintList(null);
-      button.setImageDrawable(Piece.icon(context, "large".equals(size) ? 36 : ICON));
+      button.setImageDrawable(Piece.icon(context, ICON));
       return button;
-    }).size(size).slot("icon", Piece.icon("large".equals(size) ? 36 : ICON)).states("", "pressed", "focused", "hovered");
+    }).size(size).slot("icon", PICTURE).states("", "pressed", "focused", "hovered");
   }
 
   private static Spec extended() {

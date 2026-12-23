@@ -73,20 +73,25 @@ final class MaterialInputs {
     return spec.form((hint == null ? "" : "label") + (hint != null && text != null ? "-" : "") + (text == null ? "" : "text"));
   }
 
+  /** A field with an error, whose text stands below it. */
+  private static Spec failed(String variant, String name, String text) {
+    return field(variant, name, "Label", text).slot("supporting-text", "Error").states("error");
+  }
+
   static Stream<Spec> all() {
     return Stream.of(
-        choice("checkbox", "checkbox.MaterialCheckBox", null).states("", "checked", "mixed", "disabled", "checked,disabled", "pressed", "focused"),
+        choice("checkbox", "checkbox.MaterialCheckBox", null).states("", "checked", "mixed", "disabled", "checked,disabled", "pressed", "focused", "checked,pressed", "checked,focused"),
         choice("checkbox", "checkbox.MaterialCheckBox", "Check").states("", "checked"),
-        choice("radio-button", "radiobutton.MaterialRadioButton", null).states("", "checked", "disabled", "checked,disabled", "pressed", "focused"),
+        choice("radio-button", "radiobutton.MaterialRadioButton", null).states("", "checked", "disabled", "checked,disabled", "pressed", "focused", "checked,pressed", "checked,focused"),
         choice("radio-button", "radiobutton.MaterialRadioButton", "Radio").states("", "checked"),
-        choice("switch", "materialswitch.MaterialSwitch", null).states("", "checked", "disabled", "checked,disabled", "pressed", "focused"),
+        choice("switch", "materialswitch.MaterialSwitch", null).states("", "checked", "disabled", "checked,disabled", "pressed", "focused", "checked,pressed", "checked,focused"),
         choice("switch", "materialswitch.MaterialSwitch", "Switch").states("", "checked"),
         chip("assist", "Assist", "", "disabled", "pressed", "focused"),
         chip("filter", "Filter", "", "selected", "disabled", "selected,disabled"),
         chip("input", "Input", "", "disabled"), chip("suggestion", "Suggestion", "", "disabled"),
         slider("slider", "Slider", "android:value=\"40\"").number("value", 40).states("", "disabled", "focused"),
         range(),
-        field(null, "FilledBox", "Label", null).states("", "disabled", "focused", "error"), field(null, "FilledBox", "Label", "Text").states("", "disabled", "focused", "error"), field(null, "FilledBox", null, "Text"),
-        field("outlined", "OutlinedBox", "Label", null).states("", "disabled", "focused", "error"), field("outlined", "OutlinedBox", "Label", "Text").states("", "disabled", "focused", "error"), field("outlined", "OutlinedBox", null, "Text"));
+        field(null, "FilledBox", "Label", null).states("", "disabled", "focused"), field(null, "FilledBox", "Label", "Text").states("", "disabled", "focused"), field(null, "FilledBox", null, "Text"), failed(null, "FilledBox", null), failed(null, "FilledBox", "Text"),
+        field("outlined", "OutlinedBox", "Label", null).states("", "disabled", "focused"), field("outlined", "OutlinedBox", "Label", "Text").states("", "disabled", "focused"), field("outlined", "OutlinedBox", null, "Text"), failed("outlined", "OutlinedBox", null), failed("outlined", "OutlinedBox", "Text"));
   }
 }

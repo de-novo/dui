@@ -85,7 +85,7 @@ final class MaterialPanes {
       if (icon) bar.setNavigationIcon(Piece.icon(context, ICON));
       return bar;
     }).form(icon ? "leading" : subtitle == null ? null : "subtitle").slot("title", "Title").given(WIDTH, null);
-    if (icon) spec.slot("leading", Map.of("kind", "icon-button", "slots", Map.of("icon", List.of(Piece.icon(ICON)))));
+    if (icon) spec.slot("leading", Piece.icon(ICON));
     return subtitle == null ? spec : spec.slot("subtitle", subtitle);
   }
 
