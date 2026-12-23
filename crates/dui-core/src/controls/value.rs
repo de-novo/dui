@@ -1,5 +1,6 @@
 //! Turns the short value form of a look table into model values.
 
+use super::hsv::Hsv;
 use super::table::{Amount, Linear, Values};
 use crate::source_model::{
     LengthExpressionNode as Node, LengthUnit, RotateDegrees, RotateOperation, StyleProperty as P,
@@ -169,6 +170,15 @@ fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, Strin
                 .and_then(Value::as_str)
                 .ok_or("author names a property")?;
             match context.author(self::property(author)?) {
+                // `"as": "hue"`: the brightest color of the hue of the app's color.
+                Some(V::Color { value, .. })
+                    if object.get("as").is_some_and(|form| form == "hue") =>
+                {
+                    Ok(V::Color {
+                        value: Hsv::of(&color(&value, context)?).pure(),
+                        css: None,
+                    })
+                }
                 Some(value) if accepts_style_value(property, &value) => Ok(value),
                 Some(_) | None => convert(
                     property,
@@ -279,6 +289,7 @@ fn linear_value(property: P, linear: &Linear, context: &dyn Context) -> Result<V
         });
     }
     let value = rounded(amount(times, linear));
+    let value = if linear.floor { value.floor() } else { value };
     Ok(if is_factor(property) {
         V::Number { value }
     } else {
@@ -306,7 +317,7 @@ pub(super) fn rounded(value: f64) -> f64 {
 }
 
 /// The channels of `#rrggbb` or `#rrggbbaa`, which [`color`] has checked.
-fn channels(hex: &str) -> [f64; 4] {
+pub(super) fn channels(hex: &str) -> [f64; 4] {
     let digit = |at: usize| {
         hex.get(at..at + 2)
             .and_then(|pair| u8::from_str_radix(pair, 16).ok())

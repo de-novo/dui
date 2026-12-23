@@ -6,6 +6,8 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
+mod app_values;
+
 const LOOKS: [&str; 10] = [
     "material3",
     "android-views",
