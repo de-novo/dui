@@ -1,0 +1,357 @@
+//! Gives each card the named states that concern its slots.
+
+use super::{
+    Archive,
+    controls::DeclaredState,
+    source_inputs::{OmittedVariant, SourceInputTruncation, SourceInputs},
+};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+impl Archive {
+    pub fn attach_source_inputs(&mut self, inputs: &SourceInputs) {
+        self.source_inputs_truncation = inputs.truncation.clone();
+        let default_name = inputs
+            .default_state
+            .as_deref()
+            .unwrap_or("default")
+            .to_owned();
+        for card in &mut self.cards {
+            card.state_truncation = None;
+            if card.slot_ids.is_empty() {
+                continue;
+            }
+            if let Some(trunc) = &inputs.truncation {
+                let card_omitted: Vec<OmittedVariant> = trunc
+                    .omitted
+                    .iter()
+                    .filter(|entry| card.slot_ids.contains(&entry.slot))
+                    .cloned()
+                    .collect();
+                if !card_omitted.is_empty() {
+                    card.state_truncation = Some(SourceInputTruncation {
+                        message: trunc.message.clone(),
+                        kept_count: trunc.kept_count,
+                        omitted_count: card_omitted.len(),
+                        omitted_unlisted_count: trunc.omitted_unlisted_count,
+                        omitted: card_omitted,
+                    });
+                }
+            }
+            let mut declared = Vec::new();
+            let mut measured = Vec::new();
+            let mut mocks = Vec::new();
+            let mut has_non_default = false;
+            for (name, state) in &inputs.states {
+                let touches = state.slots.keys().any(|k| card.slot_ids.contains(k));
+                if !touches && name != &default_name && name != "default" {
+                    continue;
+                }
+                let resolved_slots = inputs.resolve_slots(name);
+                let scoped_slots: BTreeMap<String, Value> = resolved_slots
+                    .into_iter()
+                    .filter(|(k, _)| card.slot_ids.contains(k))
+                    .collect();
+                if scoped_slots.is_empty() && name != &default_name && name != "default" {
+                    continue;
+                }
+                let provenance: Vec<String> = state
+                    .slot_provenance
+                    .iter()
+                    .filter(|(k, _)| card.slot_ids.contains(*k))
+                    .map(|(_, v)| v.clone())
+                    .collect();
+                let is_mock = name.starts_with("mock:");
+                let is_measured = is_mock
+                    && !name.starts_with("mock:combined-")
+                    && !provenance.is_empty()
+                    && provenance.iter().all(|p| p.starts_with("measured: "));
+                let entry = DeclaredState {
+                    id: name.clone(),
+                    label: name.strip_prefix("mock:").unwrap_or(name).replace('-', " "),
+                    is_measured,
+                    is_mock,
+                    slots: scoped_slots,
+                    provenance,
+                };
+                if name == &default_name {
+                    declared.insert(0, entry);
+                } else if is_measured {
+                    has_non_default = true;
+                    measured.push(entry);
+                } else if is_mock {
+                    has_non_default = true;
+                    mocks.push(entry);
+                } else if name != "default" {
+                    has_non_default = true;
+                    declared.push(entry);
+                }
+            }
+            if !has_non_default && declared.len() <= 1 {
+                continue;
+            }
+            if declared.is_empty() {
+                declared.push(DeclaredState {
+                    id: default_name.clone(),
+                    label: default_name.clone(),
+                    is_measured: false,
+                    is_mock: false,
+                    slots: BTreeMap::new(),
+                    provenance: vec![],
+                });
+            }
+            declared.extend(measured);
+            declared.extend(mocks);
+            card.states = declared;
+            card.select_state(0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::RenderEnv;
+    use serde_json::json;
+
+    #[test]
+    fn declared_states_and_branches_switch_and_never_invent_states() {
+        let loc = json!({"file":"App.tsx","line":1,"column":1,"start":0,"end":1});
+        let model = json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "test", "version": "0.1.0"},
+            "files": [{"path": "App.tsx", "language": "typescript", "sha256": "0".repeat(64)}],
+            "screens": [
+                {"id": "screen:about", "name": "About", "route": "/about", "component": "comp:about", "origin": "syntax", "location": loc},
+                {"id": "screen:modal", "name": "Filter modal", "route": "/orders#overlay:filter", "component": "comp:modal", "origin": "syntax", "location": loc},
+                {"id": "screen:orders", "name": "Orders", "route": "/orders", "component": "comp:orders", "origin": "syntax", "location": loc}
+            ],
+            "components": [
+                {
+                    "id": "comp:about",
+                    "name": "About",
+                    "location": loc,
+                    "root": {"kind": "element", "id": "node:about", "tag": "div", "role": "container", "location": loc}
+                },
+                {
+                    "id": "comp:modal",
+                    "name": "Filter modal",
+                    "location": loc,
+                    "root": {"kind": "element", "id": "node:modal", "tag": "dialog", "role": "container", "location": loc}
+                },
+                {
+                    "id": "comp:orders",
+                    "name": "Orders",
+                    "location": loc,
+                    "slots": [
+                        {
+                            "id": "slot:status",
+                            "name": "status",
+                            "kind": "local",
+                            "type": {"kind": "unknown", "text": "\"ready\" | \"empty\""},
+                            "initial": {"kind": "literal", "value": "ready"},
+                            "origin": "syntax",
+                            "location": loc
+                        }
+                    ],
+                    "root": {
+                        "kind": "element",
+                        "id": "node:root",
+                        "tag": "div",
+                        "role": "container",
+                        "location": loc,
+                        "children": [
+                            {
+                                "kind": "branch",
+                                "id": "node:branch",
+                                "on": {"kind": "slot", "slot": "slot:status"},
+                                "location": loc,
+                                "arms": [
+                                    {"when": {"equals": "ready"}, "children": [{"kind": "text", "id": "t:ready", "parts": [{"kind": "literal", "value": "Ready list"}], "location": loc}]},
+                                    {"when": {"equals": "empty"}, "children": [{"kind": "text", "id": "t:empty", "parts": [{"kind": "literal", "value": "Empty list"}], "location": loc}]}
+                                ]
+                            }
+                        ]
+                    }
+                }
+            ],
+            "edges": [
+                {"id": "edge:present", "from": "node:root", "kind": "present", "to": {"kind": "screen", "screen": "screen:modal"}, "origin": "syntax", "location": loc}
+            ]
+        });
+        let mut archive = Archive::read(&model.to_string()).expect("archive");
+        let inputs = SourceInputs::parse(
+            r#"{
+              "defaultState": "default",
+              "states": {
+                "default": {"slots": {"slot:status": "ready"}},
+                "empty": {"slots": {"slot:status": "empty"}}
+              }
+            }"#,
+        )
+        .expect("inputs");
+        archive.attach_source_inputs(&inputs);
+        let env = RenderEnv::default();
+
+        // About (index 0) has no declared states, slots, or overlays — none invented!
+        assert!(!archive.cards[0].has_controls());
+        assert!(archive.cards[0].states.is_empty());
+        assert!(archive.cards[0].overlays.is_empty());
+
+        // Orders (index 2) has declared states, slot choices, and declared overlay.
+        assert_eq!(archive.cards[2].states.len(), 2);
+        assert_eq!(archive.cards[2].choices.len(), 1);
+        assert_eq!(archive.cards[2].overlays.len(), 1);
+        assert_eq!(archive.cards[2].overlays[0].name, "Filter modal");
+
+        // Switching declared state rewrites the branch arm deterministically.
+        let before = archive.cards[2].model(&env);
+        assert_eq!(
+            before.pointer("/components/0/root/children/0/children/0/parts/0/value"),
+            Some(&json!("Ready list"))
+        );
+        archive.cards[2].cycle_state();
+        assert_eq!(archive.cards[2].active_state_label(), Some("empty"));
+        let after = archive.cards[2].model(&env);
+        assert_eq!(
+            after.pointer("/components/0/root/children/0/children/0/parts/0/value"),
+            Some(&json!("Empty list"))
+        );
+
+        // Activating declared overlay composites the declared modal over the screen.
+        archive.cards[2].cycle_overlay();
+        assert_eq!(archive.cards[2].active_overlay_name(), Some("Filter modal"));
+        let overlaid = archive.cards[2].model(&env);
+        assert_eq!(
+            overlaid.pointer("/components/0/root/id"),
+            Some(&json!("dui:overlay-host"))
+        );
+        assert_eq!(
+            overlaid.pointer("/components/0/root/children/1/children/0/id"),
+            Some(&json!("node:modal"))
+        );
+    }
+
+    #[test]
+    fn source_inputs_orders_declared_measured_mocks_and_surfaces_truncation() {
+        let loc = json!({"file":"App.tsx","line":1,"column":1,"start":0,"end":1});
+        let model = json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "test", "version": "0.1.0"},
+            "files": [{"path": "App.tsx", "language": "typescript", "sha256": "0".repeat(64)}],
+            "screens": [
+                {"id": "screen:list", "name": "List", "route": "/list", "component": "comp:list", "origin": "syntax", "location": loc}
+            ],
+            "components": [
+                {
+                    "id": "comp:list",
+                    "name": "List",
+                    "location": loc,
+                    "slots": [
+                        {
+                            "id": "slot:alpha",
+                            "name": "alpha",
+                            "kind": "external",
+                            "type": {"kind": "boolean"},
+                            "origin": "syntax",
+                            "location": loc
+                        },
+                        {
+                            "id": "slot:zetaWidth",
+                            "name": "zetaWidth",
+                            "kind": "external",
+                            "type": {"kind": "enum", "values": ["wide", "mobile"]},
+                            "origin": "syntax",
+                            "location": loc
+                        },
+                        {
+                            "id": "slot:status",
+                            "name": "status",
+                            "kind": "local",
+                            "type": {"kind": "string"},
+                            "origin": "syntax",
+                            "location": loc
+                        }
+                    ],
+                    "root": {"kind": "element", "id": "node:root", "tag": "div", "role": "container", "location": loc}
+                }
+            ]
+        });
+        let mut archive = Archive::read(&model.to_string()).expect("archive");
+        let inputs = SourceInputs::parse(
+            r#"{
+              "defaultState": "review",
+              "states": {
+                "default": {"slots": {"slot:status": "init"}},
+                "review": {"slots": {"slot:status": "reviewed"}},
+                "empty": {"slots": {"slot:status": "empty"}},
+                "mock:List.alpha-true": {
+                  "slots": {"slot:alpha": true},
+                  "provenance": {"slots": {"slot:alpha": "mock: type boolean at App.tsx:1"}}
+                },
+                "mock:List.zetaWidth-mobile": {
+                  "slots": {"slot:zetaWidth": "mobile"},
+                  "provenance": {"slots": {"slot:zetaWidth": "measured: type PanelWidth at App.tsx:1"}}
+                }
+              },
+              "diagnostics": {
+                "truncated": true,
+                "code": "generated-state-budget-exceeded",
+                "message": "2 generated state variants omitted due to bounded state budget (2/4 kept)",
+                "counts": {
+                  "generatedKept": 2,
+                  "generatedOmitted": 2
+                },
+                "omitted": [
+                  {
+                    "state": "mock:List.alpha-false",
+                    "slot": "slot:alpha",
+                    "component": "comp:list",
+                    "category": "mock-legacy",
+                    "reason": "mock-budget-exceeded"
+                  },
+                  {
+                    "state": "mock:Other.hidden-value",
+                    "slot": "slot:other",
+                    "component": "comp:other",
+                    "category": "mock-legacy",
+                    "reason": "mock-budget-exceeded"
+                  }
+                ],
+                "omittedUnlistedCount": 0
+              }
+            }"#,
+        )
+        .expect("inputs");
+        archive.attach_source_inputs(&inputs);
+
+        let card = &archive.cards[0];
+        let ids: Vec<&str> = card.states.iter().map(|s| s.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec![
+                "review",
+                "empty",
+                "mock:List.zetaWidth-mobile",
+                "mock:List.alpha-true"
+            ],
+            "state picker must order declared -> measured controls -> ordinary mocks"
+        );
+        assert!(card.states[2].is_measured);
+        assert!(!card.states[3].is_measured);
+        assert!(card.states[3].is_mock);
+
+        let card_trunc = card
+            .state_truncation
+            .as_ref()
+            .expect("card-scoped truncation notice");
+        assert_eq!(card_trunc.omitted_count, 1);
+        assert_eq!(card_trunc.omitted[0].state, "mock:List.alpha-false");
+
+        let archive_trunc = archive
+            .source_inputs_truncation
+            .as_ref()
+            .expect("archive truncation notice");
+        assert_eq!(archive_trunc.omitted_count, 2);
+    }
+}
