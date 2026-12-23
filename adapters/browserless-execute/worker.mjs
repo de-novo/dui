@@ -132,7 +132,7 @@ import {
   dimensionWriteEvidence, dimensionWrites, dimensionWritesTruncated, writesByStyle,
 } from './layout/dimension-writes.mjs';
 import {
-  controlStateRevision, installControlStateTracking, installCssomWriteTracking, scrollStyleRevision,
+  installControlStateTracking, installCssomWriteTracking, scrollStyleRevision,
 } from './style/cssom-writes.mjs';
 import { captureInitialStyles, collectStylesheets } from './style/stylesheets.mjs';
 import { installPopovers, popoverSupport } from './dom/popover-host.mjs';
@@ -140,6 +140,17 @@ import {
   installScriptAnimations, scriptAnimationCount, scriptEffectNames, scriptEffects,
 } from './time/script-animations.mjs';
 import { resetShadowNodeBudget, serializationTimeState, shadowBoundary } from './document/shadow-trees.mjs';
+import {
+  currentScrollEvidence, elementScrollOffset, hasElementScroll, localScrollBounds,
+  noteElementScroll, queuedElementScrolls, rememberScroll, scrollEvidence, scrolledElements,
+  snapshotScroll, unsupportedScrollContext, viewportScroll,
+} from './layout/scroll-state.mjs';
+import {
+  checkingSweep, clearSiblingLayout, clearSweepLayout, equivalentLayout, isElementInvalidated,
+  liveIntersections, movedIntersections, reuseEquivalentIntersectionBox, saveEquivalentLayout,
+  saveSiblingLayout, saveSweepLayout, setCheckingSweep, siblingBatch, sweepBatch,
+  validateEquivalentLayout,
+} from './layout/reused-layouts.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -302,7 +313,6 @@ installRequestGlobals();
 installViewportGlobals();
 installScriptAnimations();
 
-const viewportScroll = { x: 0, y: 0 };
 let deliverySnapshot;
 const measuredRectPaths = new Set();
 let repeatedRects = new WeakMap();
@@ -471,7 +481,6 @@ let recoveredRectangle = false;
 // Reading a real box can make a virtualized list mount more children.
 // This set schedules work only. It never supplies coordinates.
 const measuredParents = new WeakSet();
-const movedIntersections = new Set(layoutMeasurements.movedIntersections ?? []);
 const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 // A previous path only schedules work. The box must belong to the live
 // document at this call, even if a new element now owns the path.
@@ -555,278 +564,7 @@ function liveDocumentSnapshot(doc) {
 function rectangleBytes(snapshot) {
   return JSON.stringify({ rectangle: true, targets: [], ...snapshot });
 }
-// A viewport notification checks many targets synchronously. The worker
-// can reuse a live document layout only until control returns to the app.
-// A nested scroll gets a separate batch and cannot revive the outer one.
-let sweepBatch;
-function clearSweepLayout() {
-  sweepBatch?.observer.disconnect();
-  sweepBatch = undefined;
-}
-const liveIntersections = { snapshots: 0, shared: 0, attemptLimit: 0, layoutLimit: 0 };
-function saveSweepLayout(doc, digest, limited) {
-  if (!checkingSweep) return;
-  const observer = new window.MutationObserver(clearSweepLayout);
-  observer.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
-  sweepBatch = { observer, digest, limited, revision: scrollStyleRevision,
-    url: window.location.href, x: viewportScroll.x, y: viewportScroll.y };
-}
-// Reuse a proven live IntersectionObserver layout across later checks when every
-// intervening DOM mutation is proven layout-equivalent for unaffected targets:
-// - non-empty-to-non-empty text mutations strictly inside a proven fixed
-//   `contain: content` subtree (no layout effect outside that subtree);
-// - non-presentational attribute or `class` mutations excluded from layout-affecting
-//   rules by a complete compiled CSS cascade (subtree-visual transforms/animations
-//   invalidate only the mutated element's own subtree).
-// Any structural DOM change, CSSOM/control/URL change, unproven scroll, or
-// potentially layout-affecting attribute/class invalidates the saved layout.
-let equivalentLayout;
-function clearEquivalentLayout() {
-  equivalentLayout?.observer.disconnect();
-  equivalentLayout = undefined;
-}
-function isSafeNonPresentationalAttribute(name) {
-  if (!name) return false;
-  if (name.startsWith('data-') || name.startsWith('aria-')) return true;
-  return name === 'no-intersect' || name === 'role' || name === 'title';
-}
-function indexDocumentElements(root, containedPaths) {
-  const elements = new WeakMap();
-  const containedRoots = new Set();
-  if (!root || root.nodeType !== 1) return { elements, containedRoots };
-  const visit = (el, path) => {
-    elements.set(el, path);
-    if (containedPaths.has(path)) containedRoots.add(el);
-    const counts = Object.create(null);
-    for (let child = el.firstElementChild; child; child = child.nextElementSibling) {
-      const tag = child.localName;
-      const index = (counts[tag] ?? 0) + 1;
-      counts[tag] = index;
-      visit(child, `${path}/${tag}[${index}]`);
-    }
-  };
-  visit(root, `/${root.localName}[1]`);
-  return { elements, containedRoots };
-}
-function containedAncestor(node, containedRoots) {
-  if (!containedRoots.size) return null;
-  let cur = node?.nodeType === 1 ? node : node?.parentElement;
-  while (cur) {
-    if (containedRoots.has(cur)) return cur;
-    cur = cur.parentElement;
-  }
-  return null;
-}
-function isNonEmptyText(text) {
-  return typeof text === 'string' && text.trim().length > 0;
-}
-function classTokens(value) {
-  if (!value) return new Set();
-  return new Set(String(value).split(/[\t\n\f\r ]+/).filter(Boolean));
-}
-function processEquivalentRecords(state, records) {
-  if (state.revision !== scrollStyleRevision ||
-      state.controlRevision !== controlStateRevision ||
-      state.url !== window.location.href) {
-    return false;
-  }
-  if (!records.length) return true;
-  const {
-    containedRoots, mutatedContainedRoots, invalidatedSubtrees,
-    attributesComplete, layoutAttributes, subtreeVisualAttributes,
-    layoutClasses, subtreeVisualClasses,
-  } = state;
-  const addedTimings = new Set();
-  for (const record of records) {
-    if (record.type === 'characterData') {
-      const ownerTag = record.target?.parentElement?.localName;
-      if (ownerTag === 'style' || ownerTag === 'script' || ownerTag === 'textarea' || ownerTag === 'title') {
-        return false;
-      }
-      const container = containedAncestor(record.target, containedRoots);
-      if (!container) return false;
-      if (!isNonEmptyText(record.oldValue) || !isNonEmptyText(record.target?.data)) return false;
-      mutatedContainedRoots.add(container);
-      continue;
-    }
-    if (record.type === 'childList') {
-      const ownerTag = record.target?.localName;
-      if (ownerTag === 'style' || ownerTag === 'script' || ownerTag === 'textarea' || ownerTag === 'title') {
-        return false;
-      }
-      const container = containedAncestor(record.target, containedRoots);
-      if (!container || record.target === container) return false;
-      const added = [...record.addedNodes];
-      const removed = [...record.removedNodes];
-      if (!added.length || !removed.length) return false;
-      if (!added.every(n => n.nodeType === 3) || !removed.every(n => n.nodeType === 3)) return false;
-      const oldText = removed.map(n => n.data ?? '').join('');
-      const newText = added.map(n => n.data ?? '').join('');
-      if (!isNonEmptyText(oldText) || !isNonEmptyText(newText)) return false;
-      mutatedContainedRoots.add(container);
-      continue;
-    }
-    if (record.type === 'attributes') {
-      if (!attributesComplete) return false;
-      const target = record.target;
-      if (!(target instanceof window.HTMLElement)) return false;
-      const attr = String(record.attributeName ?? '').toLowerCase();
-      if (record.attributeNamespace) return false;
-      // Scroll handlers may rewrite the same class on every tick. Check
-      // each old value against the exact string, including whitespace and
-      // order, before invalidating for selectors such as [class].
-      if (attr === 'class' && record.oldValue === target.getAttribute('class')) continue;
-      if (layoutAttributes.has(attr)) return false;
-      if (subtreeVisualAttributes.has(attr)) invalidatedSubtrees.add(target);
-      if (attr === 'class') {
-        const oldTokens = classTokens(record.oldValue);
-        const newTokens = classTokens(target.getAttribute('class'));
-        let subtreeVisual = false;
-        for (const token of oldTokens) {
-          if (!newTokens.has(token)) {
-            if (layoutClasses.has(token)) return false;
-            if (subtreeVisualClasses.has(token)) subtreeVisual = true;
-          }
-        }
-        for (const token of newTokens) {
-          if (!oldTokens.has(token)) {
-            if (layoutClasses.has(token)) return false;
-            if (subtreeVisualClasses.has(token)) subtreeVisual = true;
-          }
-        }
-        if (subtreeVisual) invalidatedSubtrees.add(target);
-        continue;
-      }
-      if (attr === 'style' && state.animationPreservesLayout) {
-        // A newly added inline declaration list cannot have removed layout
-        // properties. Inspect the final CSSOM once for the whole synchronous
-        // batch. A delay changes when a transition starts, not its target.
-        if (addedTimings.has(target)) continue;
-        if (record.oldValue !== null) return false;
-        const style = target.style;
-        if (!style.length || style.cssText !== target.getAttribute('style')) return false;
-        for (let i = 0; i < style.length; i++) {
-          const property = style.item(i);
-          // CSSOM may expand animation-delay into start and end longhands.
-          if (property !== 'animation-delay' && property !== 'animation-delay-start' &&
-              property !== 'animation-delay-end' && property !== 'transition-delay') return false;
-        }
-        addedTimings.add(target);
-        invalidatedSubtrees.add(target);
-        continue;
-      }
-      if (!isSafeNonPresentationalAttribute(attr)) return false;
-      continue;
-    }
-    return false;
-  }
-  return true;
-}
-function validateEquivalentLayout() {
-  const state = equivalentLayout;
-  if (!state) return null;
-  if (!processEquivalentRecords(state, state.observer.takeRecords())) {
-    clearEquivalentLayout();
-    return null;
-  }
-  return state;
-}
-function isElementInvalidated(state, element) {
-  for (const bad of state.invalidatedSubtrees) {
-    if (bad === element || bad.contains(element)) return true;
-  }
-  for (const root of state.mutatedContainedRoots) {
-    if (element !== root && root.contains(element)) return true;
-  }
-  return false;
-}
-function saveEquivalentLayout(doc, digest, reply) {
-  const inv = reply?._invariance;
-  clearEquivalentLayout();
-  if (!inv || typeof inv !== 'object') return;
-  const containedPaths = new Set(Array.isArray(inv.containedSubtrees) ? inv.containedSubtrees : []);
-  const { elements, containedRoots } = indexDocumentElements(doc.documentElement, containedPaths);
-  const state = {
-    digest,
-    boxes: reply,
-    elements,
-    containedRoots,
-    mutatedContainedRoots: new Set(),
-    invalidatedSubtrees: new Set(),
-    attributesComplete: inv.attributesComplete === true,
-    animationPreservesLayout: inv.animationPreservesLayout === true,
-    layoutAttributes: new Set(Array.isArray(inv.layoutAttributes) ? inv.layoutAttributes : []),
-    subtreeVisualAttributes: new Set(Array.isArray(inv.subtreeVisualAttributes) ? inv.subtreeVisualAttributes : []),
-    layoutClasses: new Set(Array.isArray(inv.layoutClasses) ? inv.layoutClasses : []),
-    subtreeVisualClasses: new Set(Array.isArray(inv.subtreeVisualClasses) ? inv.subtreeVisualClasses : []),
-    revision: scrollStyleRevision,
-    controlRevision: controlStateRevision,
-    url: window.location.href,
-    observer: null,
-  };
-  state.observer = new window.MutationObserver((records) => {
-    if (equivalentLayout !== state) return;
-    if (!processEquivalentRecords(state, records)) clearEquivalentLayout();
-  });
-  state.observer.observe(doc, {
-    attributes: true,
-    attributeOldValue: true,
-    childList: true,
-    subtree: true,
-    characterData: true,
-    characterDataOldValue: true,
-  });
-  equivalentLayout = state;
-}
-function reuseEquivalentIntersectionBox(element, key) {
-  const state = validateEquivalentLayout();
-  if (!state) return undefined;
-  if (state.elements.get(element) !== key) return undefined;
-  if (isElementInvalidated(state, element)) return undefined;
-  if (hasElementScroll) {
-    for (let p = element.parentElement; p; p = p.parentElement) {
-      if (scrolledElements.has(p) && (p.scrollLeft || p.scrollTop) && !currentScrollEvidence(p)) {
-        return undefined;
-      }
-    }
-  }
-  if (!Object.prototype.hasOwnProperty.call(state.boxes, key)) {
-    // Scheduled intersection targets are always retained by rectangle_reply when proven.
-    // An absent key in an invariant snapshot means the target is still unproven — return
-    // null instead of spending another snapshot on the same unproven target.
-    return movedIntersections.has(key) ? null : undefined;
-  }
-  const box = state.boxes[key];
-  return finiteMeasurement(box) && !box.sizeOnly ? box : null;
-}
-// Synchronous sibling reads can share one live layout until the first
-// mutation, stylesheet change, navigation, scroll or microtask boundary.
-// A byte-identical replacement is still a different element.
-let siblingBatch;
-function clearSiblingLayout() {
-  siblingBatch?.observer.disconnect();
-  siblingBatch = undefined;
-}
-function saveSiblingLayout(doc, parent, boxes) {
-  clearSiblingLayout();
-  if (!boxes || parent.children.length > 256) return;
-  const clear = () => {
-    batch.observer.disconnect();
-    if (siblingBatch === batch) siblingBatch = undefined;
-  };
-  const batch = {
-    parent, elements: new WeakSet(parent.children), boxes, revision: scrollStyleRevision,
-    url: window.location.href, x: viewportScroll.x, y: viewportScroll.y,
-    observer: new window.MutationObserver(clear),
-  };
-  batch.observer.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
-  siblingBatch = batch;
-  queueMicrotask(clear);
-}
-let checkingSweep = false;
-function setCheckingSweep(checking) {
-  checkingSweep = checking;
-}
+
 // Once the requested occurrence (including its companion) has passed
 // without capturing a sample, the reservation cannot serve that request.
 // Release capacity only, never an answer from another occurrence.
@@ -3406,102 +3144,7 @@ function scrollDestination(start, size, current, extent, alignment) {
   const alignStart = before ? size <= extent : size > extent;
   return alignStart ? start : end - extent;
 }
-function unsupportedScrollContext(target) {
-  for (let el = target; el; el = el.parentElement) {
-    const css = window.getComputedStyle(el);
-    if (css.position === 'fixed' || css.position === 'sticky' ||
-        (css.writingMode && css.writingMode !== 'horizontal-tb') || css.direction === 'rtl' || el.dir === 'rtl' ||
-        css.scrollBehavior === 'smooth' || (css.scrollSnapType && css.scrollSnapType !== 'none') ||
-        (css.transform && css.transform !== 'none')) return true;
-    if (el !== target && [css.overflow, css.overflowX, css.overflowY]
-      .some(value => value && value !== 'visible')) return true;
-    for (const side of ['Top', 'Left', 'Bottom', 'Right']) {
-      const inset = el === target ? css['scrollMargin' + side] : css['scrollPadding' + side];
-      if (inset && inset !== 'auto' && inset !== '0px') return true;
-    }
-  }
-  return false;
-}
-// CSSOM View §6. Element movement is local to the measured scroll container.
-// Its descendants' layout boxes are still in unscrolled document coordinates.
-const scrolledElements = new WeakSet();
-const queuedElementScrolls = new WeakSet();
-let hasElementScroll = false;
-function noteElementScroll(element) {
-  hasElementScroll = true;
-  scrolledElements.add(element);
-}
-// A rectangle from the previous round is not a live measurement. Once a
-// scroll succeeds, conservatively discard its evidence on any DOM or rule
-// change. Even a sibling can affect layout through selectors or grid tracks.
-let scrollEvidence = new WeakMap();
-let scrollObserver;
-function invalidateScrollEvidence() {
-  scrollEvidence = new WeakMap();
-}
-function rememberScroll(element, found, left, top, bounds) {
-  if (left === 0 && top === 0) {
-    scrollEvidence.delete(element);
-    return;
-  }
-  if (!scrollObserver) {
-    scrollObserver = new window.MutationObserver(invalidateScrollEvidence);
-    scrollObserver.observe(window.document, {
-      subtree: true, attributes: true, childList: true, characterData: true,
-    });
-  } else if (scrollObserver.takeRecords().length) {
-    invalidateScrollEvidence();
-  }
-  // A live check proves movement at this instant. Only the snapshot
-  // writer also requires the final bounds to match those at the call.
-  // A live flow reply measures this element in the current document. A
-  // settled reply additionally needs an aligned replay occurrence.
-  if (!found.flowRead && (layoutMeasurements.boxes[found.key] !== found.box ||
-      (layoutMeasurements.lookups.length && !boxLookupsAligned))) {
-    scrollEvidence.delete(element);
-    return;
-  }
-  scrollEvidence.set(element, {
-    path: found.key, styleRevision: scrollStyleRevision,
-    offset: { left, top, maxLeft: bounds.left, maxTop: bounds.top },
-  });
-}
-function currentScrollEvidence(element) {
-  const evidence = scrollEvidence.get(element);
-  if (!evidence) return undefined;
-  if (scrollObserver.takeRecords().length) {
-    invalidateScrollEvidence();
-    return undefined;
-  }
-  const { path, styleRevision, offset } = evidence;
-  if (styleRevision !== scrollStyleRevision || xpath(element) !== path ||
-      element.scrollLeft !== offset.left || element.scrollTop !== offset.top) return undefined;
-  return evidence;
-}
-function snapshotScroll(element) {
-  const evidence = currentScrollEvidence(element);
-  if (!evidence) return undefined;
-  const { path, offset } = evidence;
-  const bounds = localScrollBounds(element, layoutMeasurements.boxes[path]);
-  if (bounds?.left !== offset.maxLeft || bounds?.top !== offset.maxTop) return undefined;
-  return offset;
-}
-function elementScrollOffset(element) {
-  let x = 0, y = 0;
-  if (hasElementScroll) {
-    for (let node = element.parentElement; node; node = node.parentElement) {
-      if (!scrolledElements.has(node)) continue;
-      // Out-of-flow and sticky descendants need containing-block or inset evidence.
-      for (let child = element; child && child !== node; child = child.parentElement) {
-        const position = window.getComputedStyle(child).position;
-        if (position && position !== 'static' && position !== 'relative') return null;
-      }
-      x += node.scrollLeft;
-      y += node.scrollTop;
-    }
-  }
-  return { x, y };
-}
+
 function queueElementScroll(element) {
   if (queuedElementScrolls.has(element)) return;
   queuedElementScrolls.add(element);
@@ -3510,24 +3153,7 @@ function queueElementScroll(element) {
     element.dispatchEvent(new window.Event('scroll'));
   }, 0, [], false);
 }
-function localScrollBounds(element, box) {
-  if (!box || element === window.document.documentElement || element === window.document.body ||
-      !element.isConnected || element.ownerDocument !== window.document ||
-      unsupportedScrollContext(element)) return null;
-  const css = window.getComputedStyle(element);
-  const [x, y = x] = css.overflow.split(/\s+/);
-  const scrollable = value => ['hidden', 'auto', 'scroll'].includes(value);
-  const ox = css.overflowX || x;
-  const oy = css.overflowY || y;
-  // A visible axis computes to auto when the other axis scrolls.
-  const available = value => !value || value === 'visible' || scrollable(value);
-  if ((!scrollable(ox) && !scrollable(oy)) || !available(ox) || !available(oy) ||
-      css.flexDirection?.endsWith('reverse')) return null;
-  const { scrollWidth, scrollHeight, clientWidth, clientHeight } = box;
-  if (![scrollWidth, scrollHeight, clientWidth, clientHeight].every(n => Number.isFinite(n) && n >= 0) ||
-      scrollWidth < clientWidth || scrollHeight < clientHeight) return null;
-  return { left: scrollWidth - clientWidth, top: scrollHeight - clientHeight };
-}
+
 function installElementScrolling() {
   for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
     if (api in window.Element.prototype) continue;
