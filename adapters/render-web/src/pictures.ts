@@ -1,12 +1,16 @@
 // Writes the models of `fixtures/pictures`: one model per value of the style properties that
 // have no generated cell. The comparison with Chrome reads them next to the cells; they are
 // kept apart because `generate.ts` owns `fixtures/cells` and the render support table.
+// The models of one property family share one set file, named as its cell set would be
+// (`style.border.json` holds every `style.border*` picture), keyed by the picture's name;
+// the images and fonts they load stay files of their own.
 //   node dist/pictures.js [--check]
 // --check fails when a file is missing or out of date and changes nothing.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { adapterRoot } from "./cells.js";
+import { cellSetName, compactJson } from "./fixture-store.js";
 import { drawnPictures } from "./drawn-pictures.js";
 import { boxPathPictures } from "./box-path-pictures.js";
 import { painterPictures } from "./painter-pictures.js";
@@ -109,10 +113,12 @@ for (const [property, name, style] of trackSumPictures) {
 
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");
+const pictureCount = [...files.keys()].filter((name) => name.endsWith(".json")).length;
+const stored = storedFiles();
 mkdirSync(dir, { recursive: true });
-const stale: string[] = readdirSync(dir).filter((name) => !files.has(name));
+const stale: string[] = readdirSync(dir).filter((name) => !stored.has(name));
 if (!check) for (const name of stale) rmSync(resolve(dir, name));
-for (const [name, content] of files) {
+for (const [name, content] of stored) {
   const path = resolve(dir, name);
   let old: Buffer | undefined;
   try {
@@ -128,4 +134,27 @@ if (check && stale.length) {
   console.error(`fixtures/pictures is out of date (npm run pictures): ${stale.join(", ")}`);
   process.exit(1);
 }
-console.log(`${files.size} files in fixtures/pictures`);
+console.log(`${pictureCount} pictures in ${stored.size} files in fixtures/pictures`);
+
+/** The files of the folder: the set files of the models, then the assets they load. */
+function storedFiles(): Map<string, string | Buffer> {
+  const sets = new Map<string, Record<string, unknown>>();
+  const assets = new Map<string, string | Buffer>();
+  for (const [name, content] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    if (!name.endsWith(".json")) {
+      assets.set(name, content);
+      continue;
+    }
+    const key = name.slice(0, -".json".length);
+    const set = sets.get(cellSetName(key)) ?? {};
+    set[key] = JSON.parse(content.toString());
+    sets.set(cellSetName(key), set);
+  }
+  const out = new Map<string, string | Buffer>();
+  for (const [file, models] of sets) {
+    if (assets.has(file)) throw new Error(`${file}: a set file and an asset share the name`);
+    out.set(file, `${compactJson({ schemaVersion: 1, models })}\n`);
+  }
+  for (const [name, content] of assets) out.set(name, content);
+  return out;
+}
