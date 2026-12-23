@@ -12,7 +12,7 @@
 
 > 2026-12-24：英文版的图片填充新增了只用图片一部分作为图块的 `part`。本译文尚未同步。
 > 2026-12-24：英文版的粒子（`particles`）新增了图片、叠加的光、深度、绘制顺序以及粒子放出的粒子。本译文尚未同步。
-> 2026-12-24：英文版新增了外观的数值 `start-rest` 和 `whole-名称`，以及弧线的方形端点 `square`。本译文尚未同步。
+> 2026-12-24：英文版新增了外观的数值 `start-rest`、`whole-名称` 和相除的 `名称/名称`，以及弧线的方形端点 `square`。本译文尚未同步。
 
 > 2026-12-24：英文版的 `executedDocument.determinism` 新增 `unseeded`：列出种子无法覆盖、结果仍为随机的操作（页面与服务器渲染）。存在该字段时会附加 `random-values-unseeded` 诊断，界面保持未验证。本译文尚未同步。
 > 2026-12-24：英文版新增了表示公式层级的 `mathDepth`，以及 `fontSize` 的 `math`、`textTransform` 的 `math-auto`、`display` 的 `math` 和 `block math`，并修改了“不布局公式”的说明。本翻译尚未同步。
@@ -65,6 +65,7 @@
 > 2026-12-23：英文版的绘图（Drawings）一节新增了渐变在两端之外的延续方式（`spread`：`pad`、`repeat`、`reflect`）及其转换规则。本译文尚未同步。
 > 2026-12-23：英文版新增了在一条边上切出圆形缺口的 `edgeCutoutEdge`、`edgeCutoutCenter`、`edgeCutoutRadius`、`edgeCutoutMargin`、`edgeCutoutFilletRadius`、`edgeCutoutOffset` 及布局结果 `edgeCutout` 的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了 `scrollEdgeEffect: soft`（Android 渐隐边缘）及布局结果 `edgeFade` 的说明。本译文尚未同步。
+> 2026-12-24：英文版的外观表新增了条件中的 `or`、长度的 `most` 与 `least` 上下限、把当前状态不显示的插槽保留为隐藏部分的规则，以及数字 `density-horizontal` 与 `density-vertical`。
 > 2026-12-23：英文版新增了布局与绘制如何应用 `subtreeFit`、`opacityCompositing`、`contentMirroring` 的段落。本译文尚未同步。
 > 2026-12-23：英文版平台控件新增 `appkit` 外观和非活动窗口状态 `inactive`。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了图层滤镜（`blur`、`offset`、`colorMatrix`）及其转换规则，以及绘制的模糊遮罩滤镜的说明。本译文尚未同步。

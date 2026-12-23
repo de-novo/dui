@@ -172,7 +172,19 @@
     },
     "tick": {"viewBox": "0 0 24 24", "d": "M4.5 12.5L9.5 18L19.5 6", "source": "icons", "stroke": 2.6},
     "minus": {"viewBox": "0 0 24 24", "d": "M4 12H20", "source": "icons", "stroke": 2},
-    "plus": {"viewBox": "0 0 24 24", "d": "M4 12H20M12 4V20", "source": "icons", "stroke": 2}
+    "plus": {"viewBox": "0 0 24 24", "d": "M4 12H20M12 4V20", "source": "icons", "stroke": 2},
+    "radioTick": {
+      "viewBox": "0 0 18 18",
+      "d": "M4.5 9.36L8.28 13.5M8.28 13.5L15.3 5.22",
+      "source": "radio",
+      "stroke": 2
+    },
+    "radioTickStart": {
+      "viewBox": "0 0 18 18",
+      "d": "M4.5 9.36L8.28 13.5",
+      "source": "radio",
+      "stroke": 2
+    }
   },
   "controls": {
     "action-sheet": {
@@ -1564,7 +1576,24 @@
       "source": "picker",
       "root": {
         "name": "band",
-        "style": {"marginX": 9, "height": 32, "borderRadius": 8, "background": "$tertiarySystemFill"}
+        "style": {
+          "marginX": 9,
+          "height": 32,
+          "borderRadius": 8,
+          "background": "$tertiarySystemFill",
+          "alignSelf": "stretch",
+          "width": "auto"
+        },
+        "when": [
+          {
+            "if": ["is:open-start=1"],
+            "style": {"marginStart": 0, "borderTopLeftRadius": 0, "borderBottomLeftRadius": 0}
+          },
+          {
+            "if": ["is:open-end=1"],
+            "style": {"marginEnd": 0, "borderTopRightRadius": 0, "borderBottomRightRadius": 0}
+          }
+        ]
       }
     },
     "popover": {
@@ -1817,14 +1846,8 @@
                       }
                     }
                   },
-                  {
-                    "if": ["checked"],
-                    "style": {"background": "$checkFill"}
-                  },
-                  {
-                    "if": ["disabled", "!scheme:dark"],
-                    "style": {"background": "#ffffff80"}
-                  },
+                  {"if": ["checked"], "style": {"background": "$checkFill"}},
+                  {"if": ["disabled", "!scheme:dark"], "style": {"background": "#ffffff80"}},
                   {
                     "if": ["disabled", "scheme:dark"],
                     "style": {
@@ -1864,7 +1887,28 @@
                     "style": {"square": 5.95, "borderRadius": 3, "background": "$checkMark"},
                     "when": [{"if": ["disabled"], "style": {"background": "$checkDisabled"}}]
                   }
-                ]
+                ],
+                "only": ["!variant:checkmark"]
+              },
+              {
+                "name": "tick-start",
+                "only": ["variant:checkmark", "checked"],
+                "style": {"position": "absolute", "inset": 0, "color": "$tint"},
+                "when": [
+                  {"if": ["disabled"], "style": {"color": "#ffffff80"}},
+                  {"if": ["!disabled", "scheme:dark"], "style": {"color": "#3264d7"}}
+                ],
+                "glyph": "radioTickStart"
+              },
+              {
+                "name": "tick",
+                "only": ["variant:checkmark", "checked"],
+                "style": {"position": "absolute", "inset": 0, "color": "$tint"},
+                "when": [
+                  {"if": ["disabled"], "style": {"color": "#ffffff80"}},
+                  {"if": ["!disabled", "scheme:dark"], "style": {"color": "#3264d7"}}
+                ],
+                "glyph": "radioTick"
               }
             ]
           },
@@ -2350,7 +2394,33 @@
                       "background": "#ffffff",
                       "boxShadow": "0px 3px 8px 0px #00000026, 0px 3px 1px 0px #0000000f, 0px 0px 0px 0.5px #0000000a"
                     },
-                    "when": [{"if": ["checked"], "style": {"left": 21.5}}]
+                    "when": [{"if": ["checked"], "style": {"left": 21.5}}],
+                    "parts": [
+                      {
+                        "name": "picture",
+                        "only": ["checked", "slot:active-image"],
+                        "style": {
+                          "position": "absolute",
+                          "inset": 0,
+                          "borderRadius": 9999,
+                          "overflow": "hidden",
+                          "display": "grid"
+                        },
+                        "slot": "active-image"
+                      },
+                      {
+                        "name": "picture",
+                        "only": ["!checked", "slot:inactive-image"],
+                        "style": {
+                          "position": "absolute",
+                          "inset": 0,
+                          "borderRadius": 9999,
+                          "overflow": "hidden",
+                          "display": "grid"
+                        },
+                        "slot": "inactive-image"
+                      }
+                    ]
                   }
                 ]
               }

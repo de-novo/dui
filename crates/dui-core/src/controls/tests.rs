@@ -146,7 +146,8 @@ fn texts(node: &Node, found: &mut Vec<String>) {
 /// The names after `prefix` in the conditions of a part tree, and its slots.
 fn words(part: &Part, prefix: &str, found: &mut BTreeSet<String>, slots: &mut BTreeSet<String>) {
     let whens = part.when.iter().flat_map(|when| &when.conditions);
-    for condition in part.only.iter().chain(whens) {
+    let each = part.only.iter().chain(whens);
+    for condition in each.flat_map(|one| condition::alternatives(one)) {
         if let Some(names) = condition.trim_start_matches('!').strip_prefix(prefix) {
             found.extend(names.split('|').map(str::to_owned));
         }

@@ -924,6 +924,8 @@ A `CAEmitterLayer` becomes [`particles`](source-model.md#icons-and-particles). W
 
 `composes` names the control that a class builds into itself. `SwitchListTile` is a row with a `Switch` at its end, so `value` and `thumbIcon` move to that switch, and `controlAffinity` puts it at the start. `CupertinoTextFormFieldRow` is a form row that keeps `prefix` and gives its text field everything else.
 
+`themes` names the widgets and theme objects that give arguments to the controls below them: the nearest `ListTileTheme` above a tile, then `listTileTheme` of the nearest `Theme`, then `visualDensity` and `materialTapTargetSize` of that theme for every class. The control's own argument always wins. `merge` adds to the theme above it, `copyWith` keeps what it does not name, and `darkTheme` counts only when `themeMode` asks for it. A theme fact that no control reads is reported with its name, such as `theme.dense`.
+
 `entries` of a platform lists what its own names show, such as `UITabBarItem.SystemItem.search`. `node scripts/platforms/uikit-names.mjs` compares these lists with UIKit under Mac Catalyst; it needs macOS with Xcode. The labels "Share…" and "Rename" of `ShareLink` and `RenameButton` were read from pictures of the same SDK in English. GTK texts with markup are read by [`pango-markup.mjs`](../../adapters/native-map/pango-markup.mjs), which leaves a text with an unknown tag or attribute unresolved.
 
 The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.

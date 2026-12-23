@@ -58,7 +58,8 @@ pub(super) fn control(
                 each: None,
             };
             match scene.root(&element.id, &mut slots) {
-                Ok((style, children)) => {
+                Ok((style, mut children)) => {
+                    children.extend(scene.put_away(&element.id, &mut slots));
                     // The app's own declarations follow and win, and a side the app fixes
                     // drops the look's minimum of it.
                     let mut style = scene.declarations(style, &look.root);
@@ -178,6 +179,14 @@ impl Slots {
     fn copy(&mut self, slot: &str, place: &str) -> Vec<Node> {
         self.copied.insert(slot.to_owned());
         copies(self.nodes.get(slot).map_or(&[], Vec::as_slice), place)
+    }
+
+    /// The slots with nodes left that a part of the look would draw in another state.
+    fn named_by(&self, root: &Part) -> Vec<String> {
+        let left = self.nodes.iter().filter(|(slot, nodes)| {
+            !nodes.is_empty() && !self.copied.contains(*slot) && root.holds_slot(slot)
+        });
+        left.map(|(slot, _)| slot.clone()).collect()
     }
 
     fn rest(self) -> impl Iterator<Item = (String, Vec<Node>)> {
@@ -378,7 +387,10 @@ impl Scene<'_> {
         let mut nodes = Vec::new();
         match repeat {
             Repeat::Named(name) if name.starts_with("slot:") => {
-                let items = slots.take(name.trim_start_matches("slot:"));
+                let slot = name.trim_start_matches("slot:");
+                let items = slots.take(slot);
+                // What this part leaves out stays for another part of the look.
+                let mut left = Vec::new();
                 let count = items.len();
                 let known = items.iter().map(Item::of).collect();
                 let outer = std::mem::replace(&mut self.items, known);
@@ -386,12 +398,14 @@ impl Scene<'_> {
                     self.item = Some(Repetition { index, count });
                     let before = slots.nodes.insert("item".to_owned(), vec![item]);
                     nodes.extend(self.one(part, &format!("{id}.{index}"), slots)?);
+                    left.extend(slots.take("item"));
                     slots.nodes.remove("item");
                     slots
                         .nodes
                         .extend(before.map(|nodes| ("item".to_owned(), nodes)));
                 }
                 self.items = outer;
+                slots.nodes.insert(slot.to_owned(), left);
             }
             Repeat::Named(name) if name.starts_with("each:") => {
                 let family = name.trim_start_matches("each:");
@@ -458,6 +472,23 @@ impl Scene<'_> {
             }
         }
         Ok(Some(self.element(id, "div", style, children)))
+    }
+
+    /// The content of slots that the look shows in other states only, such as the hint of a field
+    /// whose label stands in its place. It stays in the model without a picture.
+    fn put_away(&self, id: &str, slots: &mut Slots) -> Vec<Node> {
+        let hidden = slots.named_by(&self.look.root);
+        hidden
+            .into_iter()
+            .map(|slot| {
+                let none = V::Keyword {
+                    value: "none".to_owned(),
+                };
+                let style = self.declarations([(P::Display, none)].into(), &self.look.root);
+                let nodes = slots.take(&slot);
+                self.element(&format!("{id}/hidden-{slot}"), "div", style, nodes)
+            })
+            .collect()
     }
 
     /// Another control of the look, drawn as a part of this one.
