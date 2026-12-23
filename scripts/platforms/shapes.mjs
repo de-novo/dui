@@ -56,6 +56,33 @@ export function chevron(mark, direction, source) {
   );
 }
 
+/// A chevron that points `left` or `right`; its tip is at the measured left or right middle.
+export function sideChevron(mark, direction, source) {
+  const tip = (direction === "right" ? mark.rightY : mark.leftY) - mark.y;
+  return polyline(
+    mark,
+    (stroke) => {
+      const [base, apex] = direction === "right" ? [stroke / 2, mark.width - stroke / 2] : [mark.width - stroke / 2, stroke / 2];
+      return [
+        [base, stroke / 2],
+        [apex, tip],
+        [base, mark.height - stroke / 2],
+      ];
+    },
+    source,
+  );
+}
+
+/// A cross: two strokes between the corners of the box, which share the square where they meet.
+export function cross(mark, source) {
+  const shape = (stroke) => ({
+    length: 2 * Math.hypot(mark.width - stroke, mark.height - stroke) + (Math.PI * stroke) / 4 - stroke,
+  });
+  const stroke = strokeFor(mark.area, shape);
+  const [near, right, bottom] = [stroke / 2, mark.width - stroke / 2, mark.height - stroke / 2].map(round);
+  return glyph(mark, `M${near} ${near}L${right} ${bottom}M${right} ${near}L${near} ${bottom}`, stroke, source);
+}
+
 /// A check: down from the left end to the lowest point, then up to the right end.
 export function check(mark, source) {
   return polyline(

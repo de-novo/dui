@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
-import { changeRules } from "./content-rules.mjs";
+import { changeRules, contentRules } from "./content-rules.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { namedArguments } from "./named-arguments.mjs";
@@ -160,13 +160,13 @@ export function controlTree(root, convert) {
     const node = { platform: parent.platform, apple: parent.apple, ...item, location };
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
-    const kind = node.control?.kind ?? bindingFor(node.platform, node.type)?.kind;
+    const kind = node.control?.kind ?? contentRules(node.platform, node.type).exact?.$control?.kind ?? bindingFor(node.platform, node.type)?.kind;
     const named = { ...node, kind, arguments: namedArguments({ ...node, kind, arguments: composedArguments(node) }) };
     const own = readContent(named, (_, exact) => exact);
     const drawn = own.symbol ?? own.image;
     const given = node.control ?? own.control;
     const read = given
-      ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: {}, unresolved: Object.keys(own.rest) }
+      ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: node.slots ?? {}, unresolved: Object.keys(own.rest) }
       : drawn
         ? undefined
         : readControl({ ...named, arguments: own.rest });

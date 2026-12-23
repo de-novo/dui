@@ -5,10 +5,11 @@ import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
 import { isAnchored, overlay } from "./overlays.mjs";
-import { stack, tabs } from "./page-bars.mjs";
+import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
-import { rows } from "./table-rows.mjs";
+import { tabs } from "./tab-pages.mjs";
+import { rows, table } from "./table-rows.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -48,8 +49,8 @@ function fontIcon({ fontFamily, fontPackage, fontFamilyFallback, matchTextDirect
 }
 
 // A part of a control that the platform makes itself, such as one segment. `controlTree`
-// gives it the look of the control around it.
-export const partOf = (item, kind, state = []) => ({ control: { kind, ...(state.length ? { state } : {}) }, content: [item] });
+// gives it the look of the control around it. `part` is its kind, or its kind and variant.
+export const partOf = (item, part, state = []) => ({ control: { ...(isText(part) ? { kind: part } : part), ...(state.length ? { state } : {}) }, content: [item] });
 
 /** What the application chose: a value, or with `among` the one value that all of its sources
  * have in the field of that name. */
@@ -73,6 +74,7 @@ function iconAt([lowest, highest = lowest, ...between], at) {
 export const ACTIONS = {
   tabs,
   stack,
+  table,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
@@ -200,7 +202,8 @@ export const ACTIONS = {
     found.slots[rule.in] = [{ control: { kind: rule.shows }, content: [] }];
   },
   // One name or a list of names, each of which is a state, the variant or a number of the
-  // control. Content of its own class, such as another track, goes by the name of the class.
+  // control, 1 for a part that is there. Content of its own class, such as another track,
+  // goes by the name of the class.
   marks(found, value, { rule }) {
     for (const given of [value].flat()) {
       const mark = own(rule.marks, lastName(isNode(given) ? given.type : given));
@@ -209,7 +212,7 @@ export const ACTIONS = {
       if (field === "state") found.states.push(fact);
       if (field === "variant") found.variant = fact;
       if (field !== "number") continue;
-      const [name, number] = fact.split("=");
+      const [name, number = 1] = fact.split("=");
       found.numbers[name] = Number(number);
     }
   },
@@ -272,9 +275,12 @@ export const ACTIONS = {
     rule.range.forEach((name, index) => (found.numbers[name] = value[index]));
   },
   // A number of the control, such as the buffered part of a slider. A part that is there or
-  // not, such as a close button, counts as one or none.
-  amount(found, value, { rule }) {
-    const number = typeof value === "boolean" ? Number(value) : value;
+  // not, such as a close button, counts as one or none. With `among` it is the place of the
+  // entry that carries the value.
+  amount(found, value, { rule, given }) {
+    const place = rule.among && [given[rule.among] ?? []].flat().findIndex((entry) => rule.by.some((name) => entry?.arguments?.[name] === value));
+    const number = place ?? (typeof value === "boolean" ? Number(value) : value);
+    if (place === -1) return false;
     if (!Number.isFinite(number)) return false;
     found.numbers[rule.amount] = number;
   },

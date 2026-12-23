@@ -225,11 +225,11 @@ pub(super) enum Amount {
 }
 
 /// `times × by + plus`, or for a length `times × percent` of the parent plus
-/// `times × dp + plus`.
+/// `times × dp + plus`. Without `times` the number is one.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Linear {
-    pub times: String,
+    pub times: Option<String>,
     pub by: Option<f64>,
     pub percent: Option<f64>,
     pub dp: Option<f64>,

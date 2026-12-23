@@ -4,20 +4,10 @@
 import { ACTIONS, partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
 import { isNaming } from "./named-arguments.mjs";
+import { holds } from "./rule-conditions.mjs";
 
-const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
-
-// A name with or without the type it belongs to: `Open` and `DrawerValue.Open`.
-const isSame = (value, wanted) => value === wanted || (isText(value) && isText(wanted) && value.endsWith("." + wanted));
-/** Whether the other arguments let this one show: `when` one has a value, `any` of several has, `unless` one is
- * there, and not while one has a value that makes it `hidden`. */
-function holds({ when = {}, any, hidden = {}, unless, default: defaults }, given) {
-  const valueOf = (key) => (Object.hasOwn(given, key) ? given[key] : own(defaults, key));
-  const has = ([key, value]) => isSame(valueOf(key), value);
-  return Object.entries(when).every(has) && (!any || Object.entries(any).some(has)) && !Object.entries(hidden).some(has) && (!unless || valueOf(unless) == null);
-}
 
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */
 export function readContent({ platform, type, arguments: given = {}, kind, apple }, taken = () => true) {

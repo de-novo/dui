@@ -811,15 +811,15 @@ Conditions, with `!` for not:
 | `slot:a\|b` | The app fills one of these slots |
 | `has:number` | The app states the number |
 | `is:number=7` | The number has this value |
-| `above:0.5` | `value` lies above this fraction of the range |
+| `above:0.5`, `above:number` | `value` lies above this fraction of the range, or above where another number of the control lies in it |
 | `scheme:dark` | The control is drawn in the dark scheme |
 | `first`, `last` | Inside `repeat`: the first or last part. Elsewhere: the control is the first or last of its row, by its own `index` and `count` |
-| `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |
+| `current`, `filled` | Inside `repeat`: a part that `index` names, or `index-2`, `index-3` and so on when the control names several, or a part below `value` |
 | `current:number`, `before:number`, `after:number` | Inside `repeat`: the part that this number of the control names, or one on either side of it, such as the days between `start` and `end` |
 | `below:number`, `at:number` | Inside `repeat`: the step this part stands for lies below the number, or on it. The ends of the range are not steps |
 | `weekday:0` | Inside `repeat` over the days of a month: the day falls in this column, by `firstWeekday` |
 
-Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
+Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value`, `start` and `neutral` count as a fraction of the range, and `rest` and `neutral-rest` are what is left of it after `value` and `neutral`. Without `times` the number is one, so `{"percent": 100, "plus": -16}` is the parent's width less 16. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
 
 A size, color or shape without a published source is not in a table. The control lists it in `open`. A kind without a table entry keeps its content and gets a placeholder with the reason. So does a control that lacks a number its look needs, such as the days of a month. The offline converter reads [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) to turn an SDK class and its arguments into `control`. See [Platform inventory](platform-inventory.md#controls).
 

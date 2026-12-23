@@ -358,6 +358,63 @@ fn a_loading_indicator_is_between_its_two_shapes() {
     assert_ne!(shape(0.5), shape(1.0));
 }
 
+/// A look of its own whose control repeats a part five times and names what each one is.
+fn repeated(numbers: Value) -> SourceModel {
+    let mark = |name: &str| json!({ "name": name, "only": [name] });
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "page-indicator": { "source": "own", "root": {
+            "name": "root",
+            "style": { "width": { "percent": 100, "plus": -16 } },
+            "parts": [{ "name": "part", "repeat": 5, "parts": [
+                mark("current"), mark("current:depth"), mark("before:depth"), mark("after:depth"),
+            ] }],
+        } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let control = json!({ "kind": "page-indicator", "look": "test", "numbers": numbers });
+    let mut model = model(control, &[], json!([]));
+    expand_with(&mut model, &looks, ColorScheme::Light).expect("the control is drawn");
+    model
+}
+
+#[test]
+fn a_repeated_part_knows_where_the_numbers_of_its_control_stand() {
+    let named = |numbers: Value, name: &str| -> Vec<usize> {
+        let model = repeated(numbers);
+        let holds = |part: &Node| {
+            let Node::Element(part) = part else {
+                return false;
+            };
+            part.children.iter().any(|child| child.id().ends_with(name))
+        };
+        let parts = root(&model).children.iter().enumerate();
+        parts
+            .filter(|(_, part)| holds(part))
+            .map(|(at, _)| at)
+            .collect()
+    };
+    let numbers = json!({ "depth": 3, "index": 1, "index-2": 4 });
+    assert_eq!(named(numbers.clone(), "current"), [1, 4]);
+    assert_eq!(named(numbers.clone(), "current:depth"), [3]);
+    assert_eq!(named(numbers.clone(), "before:depth"), [0, 1, 2]);
+    assert_eq!(named(numbers, "after:depth"), [4]);
+    // Without the number no part stands anywhere to it.
+    assert_eq!(named(json!({ "index": 0 }), "before:depth"), [0; 0]);
+}
+
+#[test]
+fn a_length_without_a_number_is_a_share_of_the_parent() {
+    let model = repeated(json!({}));
+    let text = serde_json::to_string(root(&model)).expect("json");
+    assert!(
+        text.contains(r#""value":100,"unit":"percent""#)
+            && text.contains(r#""value":-16,"unit":"dp""#),
+        "{text}"
+    );
+}
+
 #[test]
 fn drawing_twice_changes_nothing_and_keeps_the_content() {
     let control = json!({ "kind": "button", "look": "material3", "variant": "filled" });
@@ -395,6 +452,27 @@ fn the_own_declarations_of_the_app_win() {
     );
     expand(&mut switch, ColorScheme::Light).expect("the control is drawn");
     assert_eq!(paint(part(root(&switch), "track")), "#0000ff");
+}
+
+/// `UISlider.TrackConfiguration.neutralValue`: the track fills between this value and the thumb,
+/// on whichever side the thumb is (rules/controls/measured/uikit.v1.json).
+#[test]
+fn a_slider_fills_from_its_neutral_value() {
+    let fills = |value: f64| {
+        let mut slider = model(
+            json!({ "kind": "slider", "look": "uikit",
+                    "numbers": { "minimum": 0, "maximum": 10, "neutral": 6, "value": value } }),
+            &[],
+            json!([]),
+        );
+        expand(&mut slider, ColorScheme::Light).expect("the control is drawn");
+        let space = part(part(root(&slider), "rail"), "space");
+        let ids: Vec<&str> = space.children.iter().map(Node::id).collect();
+        ["fill", "fill-before", "fill-after"]
+            .map(|name| ids.iter().any(|id| id.ends_with(&format!("-{name}"))))
+    };
+    assert_eq!(fills(3.0), [false, true, false]);
+    assert_eq!(fills(8.0), [false, false, true]);
 }
 
 /// Compose draws `TextField(Modifier.width(160.dp))` 160 dp wide although its own minimum,

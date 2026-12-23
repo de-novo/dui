@@ -220,8 +220,9 @@ impl Context for Scene<'_> {
             })
         };
         let found = match name {
-            "value" | "start" => fraction(name),
+            "value" | "start" | "neutral" => fraction(name),
             "rest" => fraction("value").map(|value| 1.0 - value),
+            "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
             "span" => fraction("value")
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
@@ -276,6 +277,18 @@ impl Scene<'_> {
         self.item.zip(self.number(name).ok())
     }
 
+    /// Whether `index` names this repetition, or `index-2`, `index-3` and so on, which a
+    /// control has when several are chosen.
+    fn is_chosen(&self) -> bool {
+        let names = (1_usize..).map(|at| match at {
+            1 => "index".to_owned(),
+            _ => format!("index-{at}"),
+        });
+        names
+            .map_while(|name| self.number(&name).ok())
+            .any(|number| self.item.is_some_and(|item| item.place() == number))
+    }
+
     fn condition(&self, condition: &str, slots: &Slots) -> Result<bool, String> {
         let one_of = |value: &Option<String>, names: &str| {
             value
@@ -293,12 +306,11 @@ impl Scene<'_> {
             // The app states the number, so a default of the look does not count.
             Some(("has", name)) => self.control.numbers.contains_key(name),
             Some(("scheme", "dark")) => self.scheme == ColorScheme::Dark,
-            // The value lies above a fraction of the range.
-            Some(("above", fraction)) => {
-                let fraction: f64 = fraction
-                    .parse()
-                    .map_err(|_| format!("bad condition {condition}"))?;
-                self.number("value").is_ok_and(|value| value > fraction)
+            // The value lies above a fraction of the range, or above another number of it.
+            Some(("above", limit)) => {
+                let limit = limit.parse().or_else(|_| self.number(limit));
+                let value = self.number("value");
+                limit.is_ok_and(|limit| value.is_ok_and(|value| value > limit))
             }
             // `is:hour=7`: a number of the control has this value.
             Some(("is", test)) => {
@@ -324,10 +336,8 @@ impl Scene<'_> {
             }
             None if condition == "first" => self.place().is_some_and(Repetition::is_first),
             None if condition == "last" => self.place().is_some_and(Repetition::is_last),
-            // The repetition the control's `index` names, and those below its `value`.
-            None if condition == "current" => {
-                against("index", &|item, number| item.place() == number)
-            }
+            // A repetition the control's `index` names, and those below its `value`.
+            None if condition == "current" => self.is_chosen(),
             None if condition == "filled" => {
                 let value = self.control.numbers.get("value").copied().unwrap_or(0.0);
                 self.item.is_some_and(|item| item.place() < value)
@@ -568,7 +578,13 @@ impl Scene<'_> {
     fn amount(&self, value: &Amount) -> Result<f64, String> {
         Ok(match value {
             Amount::Fixed(value) => *value,
-            Amount::Linear(linear) => amount(self.number(&linear.times)?, linear),
+            Amount::Linear(linear) => amount(
+                linear
+                    .times
+                    .as_deref()
+                    .map_or(Ok(1.0), |name| self.number(name))?,
+                linear,
+            ),
         })
     }
 
