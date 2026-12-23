@@ -22,6 +22,8 @@ const PENDING: { group: string; properties: string[] }[] = [
       "wrapShape",
       "wrapShapeMargin",
       "wrapShapeImageThreshold",
+      // CSS writes it as the margins that grow a control's frame; the adapter does not yet.
+      "minInteractiveSize",
     ],
   },
   {
