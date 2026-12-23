@@ -8,7 +8,10 @@ const OWN_PLACE = ["number index", "number count"];
 // Conditions that compare a repetition with a number of the control.
 const COMPARED = ["below", "at", "current", "before", "after"];
 
-function ofCondition(condition, repeated = true) {
+// `focused or slot:text`: one of several conditions is enough.
+const ofCondition = (condition, repeated = true) => condition.split(" or ").flatMap((one) => ofOne(one, repeated));
+
+function ofOne(condition, repeated) {
   const [field, names] = condition.replace(/^!/, "").split(/:(.*)/);
   if (names === undefined && !repeated && (field === "first" || field === "last")) return OWN_PLACE;
   if (names === undefined) return STATES_OF_REPEATS[field] ?? [`state ${field}`];

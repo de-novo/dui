@@ -343,7 +343,9 @@ fn plus(linear: &Linear, context: &dyn Context) -> Result<f64, String> {
 /// `times × by + plus`, where `by` is one unless written.
 fn line(times: f64, linear: &Linear, context: &dyn Context) -> Result<f64, String> {
     let value = times * linear.by.or(linear.dp).unwrap_or(1.0) + plus(linear, context)?;
-    Ok(value.min(linear.most.unwrap_or(f64::INFINITY)))
+    Ok(value
+        .min(linear.most.unwrap_or(f64::INFINITY))
+        .max(linear.least.unwrap_or(f64::NEG_INFINITY)))
 }
 
 /// A number of a look, with those of the control in it.

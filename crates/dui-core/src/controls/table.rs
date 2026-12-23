@@ -1,7 +1,7 @@
 //! The data of `rules/controls/<look>.v1.json`. It says what a platform draws for a control.
 //! Nothing here depends on the platform: a look adds values, not code.
 
-use super::moves::Moves;
+use super::{condition::alternatives, moves::Moves};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -145,7 +145,8 @@ pub(super) struct Part {
 impl Part {
     fn names(&self, field: &str, name: &str) -> bool {
         let whens = self.when.iter().flat_map(|when| &when.conditions);
-        self.only.iter().chain(whens).any(|condition| {
+        let each = self.only.iter().chain(whens);
+        each.flat_map(|one| alternatives(one)).any(|condition| {
             condition
                 .trim_start_matches('!')
                 .split_once(':')
@@ -257,6 +258,8 @@ pub(super) struct Linear {
     pub plus: Option<Box<Amount>>,
     /// The result is no more than this. A percentage has no limit.
     pub most: Option<f64>,
+    /// The result is no less than this. A percentage has no limit.
+    pub least: Option<f64>,
     /// A length in whole points, rounded down, also when a percentage makes it known only to
     /// the layout.
     #[serde(default)]

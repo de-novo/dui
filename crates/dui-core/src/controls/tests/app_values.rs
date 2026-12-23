@@ -14,7 +14,8 @@ fn marked(numbers: Value, slots: &[&str]) -> SourceModel {
                 { "name": "none", "only": ["!has:mark-after-1|mark-before-1"] },
                 { "name": "mark", "repeat": "each:mark-after",
                   "style": { "left": { "times": "each", "by": 100, "floor": true },
-                             "top": { "times": "each", "by": 100, "most": 99 } },
+                             "top": { "times": "each", "by": 100, "most": 99 },
+                             "bottom": { "times": "each", "by": 100, "least": 10 } },
                   "parts": [{ "name": "words", "only": ["slot:each"], "slot": "each" }] },
             ],
         } } },
@@ -46,6 +47,7 @@ fn a_slider_draws_each_of_its_marks_with_the_text_of_that_mark() {
     };
     assert_eq!(places(P::Left), [0.0, 36.0, 100.0]);
     assert_eq!(places(P::Top), [0.0, 36.6667, 99.0]);
+    assert_eq!(places(P::Bottom), [10.0, 36.6667, 100.0]);
     let written: Vec<usize> = marks.iter().map(|mark| mark.children.len()).collect();
     assert_eq!(written, [0, 1, 0]);
     let mut found = Vec::new();
@@ -213,4 +215,32 @@ fn a_look_counts_a_part_of_the_range_and_draws_a_square_end() {
     assert_eq!((width(2.0, "before"), width(2.0, "after")), (400.0, 75.0));
     // None of the range never fits into it.
     assert_eq!((width(0.0, "before"), width(0.0, "after")), (0.0, 100.0));
+}
+
+#[test]
+fn one_of_several_conditions_is_enough() {
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "text-field": { "source": "own", "root": { "name": "root", "parts": [
+            { "name": "small", "only": ["focused or slot:text or is:raised=1", "!disabled"] },
+            { "name": "large", "only": ["!focused or disabled"] },
+        ] } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let parts = |state: Value, slots: &[&str], numbers: Value| {
+        let control =
+            json!({ "kind": "text-field", "look": "test", "state": state, "numbers": numbers });
+        let mut model = model(control, slots, json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the field is drawn");
+        ["small", "large"].map(|name| all(&model, name).len())
+    };
+    assert_eq!(parts(json!([]), &[], json!({})), [0, 1]);
+    assert_eq!(parts(json!(["focused"]), &[], json!({})), [1, 0]);
+    assert_eq!(parts(json!([]), &["text"], json!({})), [1, 1]);
+    assert_eq!(parts(json!([]), &[], json!({ "raised": 1 })), [1, 1]);
+    assert_eq!(
+        parts(json!(["disabled", "focused"]), &[], json!({})),
+        [0, 1]
+    );
 }
