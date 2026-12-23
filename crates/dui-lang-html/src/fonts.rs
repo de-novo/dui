@@ -10,6 +10,7 @@
 use super::{
     cascade::mask_except_range,
     dom::{Dom, DomNode},
+    external_styles::listed_external_url,
     media_assets::sha256,
     paths::{normalize_relative, project_relative, safe_project_path},
 };
@@ -43,8 +44,10 @@ pub(crate) struct FontIntake {
 
 impl FontIntake {
     fn external_stylesheet(&mut self, url: &str) {
-        if !self.external_stylesheets.iter().any(|known| known == url) {
-            self.external_stylesheets.push(url.to_owned());
+        if let Some(url) = listed_external_url(url)
+            && !self.external_stylesheets.contains(&url)
+        {
+            self.external_stylesheets.push(url);
         }
     }
 }

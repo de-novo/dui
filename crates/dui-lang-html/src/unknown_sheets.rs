@@ -2,7 +2,7 @@
 
 use super::{
     dom::{Dom, DomNode},
-    external_styles::{RemoteCssState, external_stylesheet_url},
+    external_styles::{RemoteCssState, external_stylesheet_url, unfetched_reason},
     paths::{normalize_relative, safe_project_path},
 };
 use dui_core::{
@@ -84,7 +84,7 @@ fn linked_sheet_gap(
     let Some(site_path) = normalize_relative(&dom.site_path, href) else {
         return match external_stylesheet_url(href).and_then(|url| remotes.get(&url)) {
             Some(remote) => remote.unknown_reason.clone(),
-            None => Some("external stylesheet rules are unavailable without fetching".into()),
+            None => Some(unfetched_reason(href).into()),
         };
     };
     match stylesheet_response_decision(&site_path, href, Some(dom.document_mode)) {

@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版的静态 HTML 说明新增：`dialog` 内的 `dialog` 也是独立画面；无法读取的样式表（`@import` 的文件不存在，或地址不是 HTTP、HTTPS）会连同原因列为未读，站点其余部分仍会映射。本译文尚未同步。
 > 2026-12-23：英文版外观表新增 `uikit` 外观、只允许一层的 `extends` 及将借用条目写入 `open` 的规则，以及 `system` 字段。本译文尚未同步。
 > 2026-12-23：英文版新增了在一条边上切出圆形缺口的 `edgeCutoutEdge`、`edgeCutoutCenter`、`edgeCutoutRadius`、`edgeCutoutMargin`、`edgeCutoutFilletRadius`、`edgeCutoutOffset` 及布局结果 `edgeCutout` 的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了 `scrollEdgeEffect: soft`（Android 渐隐边缘）及布局结果 `edgeFade` 的说明。本译文尚未同步。
