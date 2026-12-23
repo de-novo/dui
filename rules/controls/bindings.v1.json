@@ -550,6 +550,8 @@
         "TabRow": {"kind": "tab-strip"},
         "Text": {"kind": "text-label", "arguments": {"text": {"slot": "content"}}},
         "TextButton": {"kind": "button", "variant": "text"},
+        "TextContextMenuBuilderScope.item": {"kind": "menu-item", "variant": "text"},
+        "TextContextMenuBuilderScope.separator": {"kind": "menu-separator", "variant": "text"},
         "TextField": {
           "kind": "text-field",
           "arguments": {

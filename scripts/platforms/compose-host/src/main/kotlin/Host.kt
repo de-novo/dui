@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -98,7 +99,7 @@ fun interactions(states: Set<String>, center: Offset): List<Interaction> = build
 data class Way(val dark: Boolean, val scale: Float, val padded: Boolean = true)
 
 @Composable
-fun Scene(spec: Spec, states: Set<String>, way: Way, theme: Theme, recorder: Recorder) {
+fun Scene(spec: Spec, states: Set<String>, way: Way, recorder: Recorder) {
     val dark = way.dark
     val colors = if (dark) darkColorScheme() else lightColorScheme()
     val source = remember { MutableInteractionSource() }
@@ -108,7 +109,7 @@ fun Scene(spec: Spec, states: Set<String>, way: Way, theme: Theme, recorder: Rec
         val center = size?.let { Offset(it.width / 2f, it.height / 2f) } ?: Offset.Zero
         interactions(states, center).forEach { source.emit(it) }
     }
-    MaterialTheme(colorScheme = colors, typography = theme.typography) {
+    MaterialTheme(colorScheme = colors) {
         val style = spec.style?.invoke(states)
         val minimum = LocalMinimumInteractiveComponentSize.current.value
         SideEffect {
@@ -149,7 +150,7 @@ private fun press(scene: ImageComposeScene, control: LayoutCoordinates) {
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
-fun draw(spec: Spec, states: Set<String>, way: Way, theme: Theme): Drawn {
+fun draw(spec: Spec, states: Set<String>, way: Way, fonts: Fonts): Drawn {
     val recorder = Recorder()
     val scale = way.scale
     val scene = ImageComposeScene(
@@ -157,7 +158,12 @@ fun draw(spec: Spec, states: Set<String>, way: Way, theme: Theme): Drawn {
         height = (spec.screen.height * scale).toInt(),
         density = Density(scale),
         coroutineContext = Dispatchers.Unconfined,
-    ) { Scene(spec, states, way, theme, recorder) }
+    ) {
+        val machine = LocalFontFamilyResolver.current
+        CompositionLocalProvider(LocalFontFamilyResolver provides remember(machine) { fonts.over(machine) }) {
+            Scene(spec, states, way, recorder)
+        }
+    }
     try {
         repeat(spec.frames) {
             scene.render(it * FRAME_NANOS)
@@ -192,7 +198,7 @@ fun main(args: Array<String>) {
     // Material 3 writes its own texts and its dates in the language of the machine.
     Locale.setDefault(Locale.US)
     val out = File(args[0])
-    val theme = Theme(File(args[1]))
+    val fonts = Fonts(File(args[1]))
     val (share, shares) = args[2].split("/").map { it.toInt() }
     val kinds = args.getOrNull(3)?.split(",")
     File(out, "pictures").mkdirs()
@@ -200,7 +206,7 @@ fun main(args: Array<String>) {
     var minimumInteractive = 0f
     val wanted = specs.filter { kinds == null || it.kind in kinds }.flatMap { spec -> spec.states.map { spec to it } }
     for ((spec, states) in wanted.filterIndexed { index, _ -> index % shares == share }) {
-        cases[caseId(spec, states)] = case(spec, states, theme, File(out, "pictures")) { minimumInteractive = it }
+        cases[caseId(spec, states)] = case(spec, states, fonts, File(out, "pictures")) { minimumInteractive = it }
     }
     val facts = mapOf(
         "system" to mapOf(
@@ -220,13 +226,13 @@ fun main(args: Array<String>) {
 }
 
 /** Draws a case in each scheme and scale, writes its pictures and returns its facts. */
-fun case(spec: Spec, states: List<String>, theme: Theme, pictures: File, minimumInteractive: (Float) -> Unit): Map<String, Any> {
+fun case(spec: Spec, states: List<String>, fonts: Fonts, pictures: File, minimumInteractive: (Float) -> Unit): Map<String, Any> {
     val scenes = LinkedHashMap<String, Any>()
     var drawn: Drawn? = null
     for (dark in listOf(false, true)) {
         val scheme = if (dark) "dark" else "light"
         for (scale in scales) {
-            val one = draw(spec, states.toSet(), Way(dark, scale), theme)
+            val one = draw(spec, states.toSet(), Way(dark, scale), fonts)
             File(pictures, "${caseId(spec, states)}-$scheme@${scale.toInt()}x.png").writeBytes(one.png)
             if (scale == 1f) drawn = one
         }
@@ -235,7 +241,7 @@ fun case(spec: Spec, states: List<String>, theme: Theme, pictures: File, minimum
         scenes[scheme] = mapOf("measured" to (measured.style?.let { mapOf("style" to it) } ?: emptyMap())) +
             if (spec.opened == null) emptyMap() else mapOf("window" to corner(checkNotNull(drawn).png))
     }
-    val own = draw(spec, states.toSet(), Way(dark = false, scale = 1f, padded = false), theme)
+    val own = draw(spec, states.toSet(), Way(dark = false, scale = 1f, padded = false), fonts)
     return caseFacts(spec, states, checkNotNull(drawn), own, scenes)
 }
 
