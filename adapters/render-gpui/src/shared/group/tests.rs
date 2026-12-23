@@ -8,7 +8,9 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod glass;
 mod raised_shadow;
+mod turned;
 
 pub(in crate::shared) type Spec<'a> = (&'a str, Option<&'a str>, [f64; 5], Value);
 
@@ -169,6 +171,7 @@ fn draw_scene(
         shift: point(px(0.0), px(0.0)),
         page: canvas.map(|_| node.id.as_str()),
         cull: canvas.map(|_| area),
+        resampled: false,
     };
     let steps = crate::paint_order::order(&painter, &node);
     crate::shared::paint_tree::collect_raised(&steps, &mut painter.raised.borrow_mut());
@@ -338,6 +341,7 @@ fn timing_of_a_page_with_several_groups() {
                     shift: -offset,
                     page: None,
                     cull: None,
+                    resampled: false,
                 };
                 drawer
                     .group(&mut out, of, inner, true, &mut Blocks)
@@ -1348,7 +1352,6 @@ fn transform(k: f64, x: f64, y: f64, rotate: bool) -> Value {
 
 #[test]
 fn moved_and_equally_scaled_boxes_are_drawn_inside_a_group() {
-    // Step 4: a translation and an equal scale are drawn; a rotation is reported.
     let specs = [
         (
             "g",
@@ -1375,6 +1378,7 @@ fn moved_and_equally_scaled_boxes_are_drawn_inside_a_group() {
         shift: point(px(0.0), px(0.0)),
         page: None,
         cull: None,
+        resampled: false,
     };
     drawer
         .group(&mut out, of, inner, true, &mut Blocks)
@@ -1395,14 +1399,6 @@ fn moved_and_equally_scaled_boxes_are_drawn_inside_a_group() {
             size: size(px(20.0), px(20.0)),
         }
     );
-    node.children[0].transform =
-        Some(serde_json::from_value(transform(1.0, 0.0, 0.0, true)).expect("transform"));
-    let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
-    let steps = crate::paint_order::order(&painter, &node);
-    let [Step::Group(of, _, inner)] = &steps[..] else {
-        panic!("one group");
-    };
-    assert!(refusal(&painter, of, inner).is_some());
 }
 
 /// A comparison scene: name, boxes, size, and the same boxes as CSS.

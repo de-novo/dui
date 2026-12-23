@@ -227,7 +227,9 @@ impl Key {
             }
             let left = x.checked_add(rect.origin.x.0)?;
             let top = y.checked_add(rect.origin.y.0)?;
-            include(left, top, w, h)?;
+            // GPUI draws a glyph shifted inside a pixel on a bitmap one pixel wider.
+            let shifted = i32::from(params.subpixel_variant.x > 0);
+            include(left, top, w.checked_add(shifted)?, h)?;
             glyphs.push((params, rect, left, top));
         }
         for &(x, y, w, h) in &self.lines {

@@ -126,6 +126,7 @@ pub(super) fn spread_radii(
         if super::corner_shape::notch(r.curve) {
             return r;
         }
+        let r = super::continuous_corner::plain(r);
         let coverage = 2.0 * (r.horizontal / width.max(1e-3)).min(r.vertical / height.max(1e-3));
         EllipticalRadius {
             horizontal: spread_radius(r.horizontal, spread, coverage),
@@ -488,7 +489,7 @@ impl Masked {
             key.push(blurred.deviation.to_bits());
             for r in corners(blurred.radii) {
                 key.extend([r.horizontal, r.vertical].map(f32::to_bits));
-                key.push(r.curve.map_or(u32::MAX, f32::to_bits));
+                key.extend(r.curve.map_or([u32::MAX; 2], |curve| curve.key()));
                 key.extend([r.beyond.0, r.beyond.1].map(f32::to_bits));
             }
         }
@@ -797,6 +798,7 @@ pub(super) fn paint_inset(
 
 #[cfg(test)]
 mod tests {
+    use super::super::corner_shape::Curve;
     use super::*;
 
     #[test]
@@ -896,7 +898,7 @@ mod tests {
         // An inset shadow reaches every pixel the padding box touches.
         assert_eq!(row(Cut::Touched), Some(6.0));
     }
-    fn round(radius: (f32, f32), curve: Option<f32>) -> EllipticalRadii {
+    fn round(radius: (f32, f32), curve: Option<Curve>) -> EllipticalRadii {
         let corner = EllipticalRadius {
             horizontal: radius.0,
             vertical: radius.1,
@@ -937,7 +939,7 @@ mod tests {
     fn gpui_draws_only_the_shadows_it_has_the_shape_of() {
         assert!(circular(round((8.0, 8.0), None)).is_some());
         assert!(circular(round((100.0, 40.0), None)).is_none());
-        assert!(circular(round((8.0, 8.0), Some(1.0))).is_none());
+        assert!(circular(round((8.0, 8.0), Some(Curve::Power(1.0)))).is_none());
         // A square hole that grows stays square; GPUI would round it.
         let square = EllipticalRadii::default();
         assert!(circular_hole(square, square, -8.0).is_none());
@@ -1026,7 +1028,12 @@ mod tests {
             -6.0,
             &[(60.0, 249.0), (80.0, 234.0), (96.0, 227.0)],
         );
-        let bevel = black(area, round((40.0, 40.0), Some(1.0)), 10.0, 0.0);
+        let bevel = black(
+            area,
+            round((40.0, 40.0), Some(Curve::Power(1.0))),
+            10.0,
+            0.0,
+        );
         assert_row(&bevel, 4.0, &[(24.0, 244.0), (28.0, 220.0), (32.0, 174.0)]);
         assert_row(&bevel, -6.0, &[(36.0, 244.0), (44.0, 228.0), (96.0, 226.0)]);
     }
@@ -1084,7 +1091,12 @@ mod tests {
         // Regression: under a transform the shadow of a bevelled box was cut by a round
         // corner, so nothing was painted between the bevel and that curve.
         let area = Bounds::new(point(px(0.), px(0.)), gpui::size(px(200.), px(200.)));
-        let masked = black(area, round((40.0, 40.0), Some(1.0)), 0.0, 20.0);
+        let masked = black(
+            area,
+            round((40.0, 40.0), Some(Curve::Power(1.0))),
+            0.0,
+            20.0,
+        );
         let raster = masked.raster(masked.reach(), 1.0, true).expect("raster");
         let alpha = |x: f32, y: f32| {
             let (column, row) = (x as i32 - raster.left, y as i32 - raster.top);

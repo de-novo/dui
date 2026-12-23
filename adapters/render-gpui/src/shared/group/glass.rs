@@ -6,25 +6,28 @@
 //!
 //! - A point `d` inside the edge shows the point `amount * (1 - √(1 - (1 - d / height)²))`
 //!   farther in, as a quarter circle would bend it.
-//! - A channel `c` becomes `0.97 * mix(black + (white - black) * c, fill, opacity)`. The factor
-//!   goes to 1 from a point to half a point inside the edge.
+//! - The colors, and the wide blur of what is around large glass, follow [`glass_color`].
 //! - Within a point of the edge the light shares `√(1 - d)` times the cosine of the angle
 //!   between the edge and the diagonal from the top left to the bottom right corner.
 //! - The shadow is black, 8 points down and 16 soft.
 //! - A tint takes its lightness from the glass under it (see [`tint`]).
 //!
-//! In a window that is not active glass keeps only its blur and its color. Two faint layers are
-//! left out: near the edge of large glass macOS adds up to half of a wide blur of what is
-//! around it, and it measures the brightness behind a real window.
+//! In a window that is not active glass keeps only its blur and its color. One thing is left
+//! out: over a dark background macOS can turn glass of up to 64 points in a light window into
+//! dark glass, with the labels on it. When it does depends on what was there before.
+//!
+//! [`glass_color`]: super::glass_color
 
 use super::{
     Drawer, Raster, Rect, Values,
     blending::{over_into, sub_raster, work},
+    glass_color::{Bleed, Face, Levels, highlight, luminance, tint},
     glass_shapes::{Joined, outlines},
     plan::own,
 };
 use crate::{
     effect_group,
+    gradient::to_display_p3,
     raster::{Pixel, over, premultiply},
     shared::{
         painter::SharedPainter,
@@ -43,24 +46,11 @@ pub(super) struct Glass {
     tint: Option<[f32; 4]>,
 }
 
-/// The color glass makes of what is behind it.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Face {
-    saturation: f32,
-    /// What white and black become.
-    white: f32,
-    black: f32,
-    /// The grey over it, and its opacity.
-    fill: f32,
-    opacity: f32,
-    /// The brightness white is held at. The hold lets go within a point of the edge.
-    hold: f32,
-}
-
 /// How a surface with this shorter side looks, in points.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Look {
     face: Face,
+    bleed: Option<Bleed>,
     /// The standard deviation of the blur.
     blur: f32,
     /// How far in the edge shows, and how deep the bend goes.
@@ -74,8 +64,8 @@ struct Look {
 
 const SHADOW_DROP: f32 = 8.0;
 const SHADOW_SOFTNESS: f32 = 16.0;
-/// The most opaque shadow of dark glass was measured at a shorter side of 120.
-const LARGEST_DARK_SHADOW: f32 = 0.1335;
+/// The most pixels the deviation of a blur takes.
+const FINEST: f32 = 12.0;
 
 impl Glass {
     pub(super) fn of(values: &Values) -> Option<Self> {
@@ -93,9 +83,11 @@ impl Glass {
         })
     }
 
-    /// How far beside itself a surface sees, in points: the reach of its widest blur.
-    pub(super) fn sees(self) -> f32 {
-        3.0 * self.look(160.0, false).blur
+    /// How far beside itself a surface with this shorter side sees, in points.
+    pub(super) fn sees(self, short: f32) -> f32 {
+        let look = self.look(short, false);
+        look.bleed
+            .map_or(3.0 * look.blur, |bleed| bleed.amount + bleed.reach())
     }
 
     fn face(self, short: f32, dark: bool) -> Face {
@@ -115,9 +107,11 @@ impl Glass {
             (false, false, true, false) => (0.6, 0.2, 0.0, 0.35),
         };
         Face {
-            saturation: if self.clear && self.active { 1.06 } else { 1.0 },
-            white,
-            black,
+            levels: Levels {
+                white,
+                black,
+                saturation: if self.clear && self.active { 1.06 } else { 1.0 },
+            },
             fill,
             opacity,
             hold: if self.active { 0.97 } else { 1.0 },
@@ -134,13 +128,16 @@ impl Glass {
         };
         let shadow = match (self.active && !self.clear, dark, short <= 64.0) {
             (false, _, _) => 0.0,
-            (true, false, true) => 0.08,
-            (true, false, false) => 0.11,
-            (true, true, true) => 0.04,
-            (true, true, false) => (0.04 + (short - 64.0) * 0.0018).min(LARGEST_DARK_SHADOW),
+            (true, false, true) => 0.069,
+            (true, false, false) => 0.103,
+            (true, true, _) => {
+                let left = 1.0 - ((short - 64.0) / 96.0).clamp(0.0, 1.0);
+                0.034 + 0.121 * (1.0 - left * left)
+            }
         };
         Look {
             face: self.face(short, dark),
+            bleed: Bleed::of(short, dark).filter(|_| self.active && !self.clear),
             blur: match (self.clear, self.active) {
                 (true, true) => 1.0,
                 (true, false) => 5.0 + grown * 5.0 / 72.0,
@@ -158,81 +155,6 @@ impl Glass {
 /// Whether the box shows glass.
 pub(in crate::shared) fn is_drawn(values: &Values) -> bool {
     Glass::of(values).is_some()
-}
-
-fn luminance([red, green, blue]: [f32; 3]) -> f32 {
-    0.2126 * red + 0.7152 * green + 0.0722 * blue
-}
-
-impl Face {
-    /// What it makes of a color `depth` points inside the edge.
-    fn over(self, color: [f32; 3], depth: f32) -> [f32; 3] {
-        let hold = 1.0 + (self.hold - 1.0) * (2.0 * depth - 1.0).clamp(0.0, 1.0);
-        let grey = luminance(color);
-        color.map(|part| {
-            let vivid = grey + self.saturation * (part - grey);
-            let part = self.black + (self.white - self.black) * vivid;
-            let mixed = part + (self.fill - part) * self.opacity;
-            (mixed * hold).clamp(0.0, 1.0)
-        })
-    }
-}
-
-/// `color` with its lightness and saturation (HSL) times these, not held inside the range of
-/// the screen before the channels are.
-fn shaded(color: [f32; 3], lightness: f32, saturation: f32) -> [f32; 3] {
-    let most = color.into_iter().fold(f32::MIN, f32::max);
-    let least = color.into_iter().fold(f32::MAX, f32::min);
-    let middle = (most + least) / 2.0;
-    let room = |lightness: f32| 1.0 - (2.0 * lightness - 1.0).abs();
-    let share = if room(middle) > 0.0 {
-        saturation * room((middle * lightness).min(1.0)) / room(middle)
-    } else {
-        0.0
-    };
-    color.map(|part| (middle * lightness + (part - middle) * share).clamp(0.0, 1.0))
-}
-
-/// The color a tint has over glass with this luminance. The tint itself stands over light glass
-/// in a light window and over dark glass, of luminance 0.15, in a dark one; toward the other
-/// end it gets darker or lighter. A grey only gets a little lighter with the glass.
-fn tint(color: [f32; 3], glass: f32, dark: bool) -> [f32; 3] {
-    const DARK_GLASS: f32 = 0.15;
-    let [red, green, blue] = color;
-    if red == green && green == blue {
-        return color.map(|part| 0.95 * part + (0.1 - 0.05 * part) * glass);
-    }
-    let (from, to) = if dark {
-        (color, shaded(color, 1.1417, 0.932))
-    } else {
-        (shaded(color, 0.6, 1.2), color)
-    };
-    let share = (glass - DARK_GLASS) / (1.0 - DARK_GLASS);
-    [0, 1, 2].map(|at| (from[at] + (to[at] - from[at]) * share).clamp(0.0, 1.0))
-}
-
-/// What the light along the edge makes of the glass under it.
-fn highlight([red, green, blue]: [f32; 3], dark: bool) -> [f32; 3] {
-    let (rows, offset) = if dark {
-        (
-            [
-                [2.6492, -1.1803, -0.1189],
-                [-0.3507, 1.8199, -0.1192],
-                [-0.3509, -1.1799, 2.8809],
-            ],
-            0.15,
-        )
-    } else {
-        (
-            [
-                [1.2024, -1.0014, -0.1010],
-                [-0.2976, 0.4987, -0.1011],
-                [-0.2977, -1.0012, 1.3989],
-            ],
-            0.9,
-        )
-    };
-    rows.map(|[r, g, b]| (r * red + g * green + b * blue + offset).clamp(0.0, 1.0))
 }
 
 /// The color of `source` at a painted point, mixed from the four pixels around it.
@@ -262,6 +184,74 @@ fn sampled(source: &Raster, (x, y): (f32, f32)) -> [f32; 3] {
     [red, green, blue].map(|part| if alpha > 0.0 { part / alpha } else { 0.0 })
 }
 
+/// How far in a point `depth` inside the edge shows, or how far out for the bleed.
+fn bent(depth: f32, height: f32, amount: f32) -> f32 {
+    let near = (1.0 - depth / height).clamp(0.0, 1.0);
+    amount * (1.0 - (1.0 - near * near).sqrt())
+}
+
+/// `out` over `area` in Display P3, blurred by `deviation`. A wide blur is worked out on larger
+/// pixels.
+fn blurred(out: &Raster, area: Rect, deviation: f32) -> Option<Raster> {
+    let scale = out.scale.min(FINEST / deviation.max(f32::EPSILON));
+    let mut source = if scale < out.scale {
+        gathered(out, area, scale)?
+    } else {
+        let mut source = sub_raster(out, area)?;
+        over_into(&mut source, out, 1.0);
+        source
+    };
+    for pixel in &mut source.pixels {
+        let [red, green, blue, alpha] = *pixel;
+        if alpha > 0.0 {
+            let [red, green, blue] = to_display_p3([red, green, blue].map(|part| part / alpha));
+            *pixel = premultiply([red, green, blue, alpha]);
+        }
+    }
+    effect_group::blur(&mut source, [deviation * scale; 2]);
+    Some(source)
+}
+
+/// The mean of the pixels of `out` in each larger pixel; those beyond it repeat its edge.
+fn gathered(out: &Raster, area: Rect, scale: f32) -> Option<Raster> {
+    let mut source = Raster::new(area, scale)?;
+    let mut counts = vec![0.0_f32; source.pixels.len()];
+    for row in 0..out.height {
+        for column in 0..out.width {
+            let (x, y) = out.centre(column, row);
+            let Some(index) = source.pixel_at(x, y) else {
+                continue;
+            };
+            counts[index] += 1.0;
+            let pixel = out.pixels[(row * out.width + column) as usize];
+            for (sum, part) in source.pixels[index].iter_mut().zip(pixel) {
+                *sum += part;
+            }
+        }
+    }
+    for (pixel, count) in source.pixels.iter_mut().zip(&counts) {
+        *pixel = pixel.map(|part| part / count.max(1.0));
+    }
+    let bounds = out.bounds();
+    let inset = 0.5 / out.scale;
+    let within = |value: f32, from: Pixels, to: Pixels| {
+        let (from, to) = (f32::from(from) + inset, f32::from(to) - inset);
+        value.clamp(from, to.max(from))
+    };
+    for index in (0..counts.len()).filter(|index| counts[*index] == 0.0) {
+        let (row, column) = (index as i32 / source.width, index as i32 % source.width);
+        let (x, y) = source.centre(column, row);
+        let edge = (
+            within(x, bounds.left(), bounds.right()),
+            within(y, bounds.top(), bounds.bottom()),
+        );
+        if let Some(edge) = source.pixel_at(edge.0, edge.1) {
+            source.pixels[index] = source.pixels[edge];
+        }
+    }
+    Some(source)
+}
+
 /// A surface on a raster.
 pub(super) struct Surface<'a> {
     pub(super) glass: Glass,
@@ -271,6 +261,12 @@ pub(super) struct Surface<'a> {
     /// The painted pixels in a point.
     pub(super) unit: f32,
     pub(super) dark: bool,
+}
+
+/// What a surface shows: what is behind it, and the wide blur of what is around it.
+struct Sources {
+    behind: Raster,
+    around: Option<(Bleed, Raster)>,
 }
 
 /// The area a surface paints into.
@@ -319,15 +315,22 @@ impl Surface<'_> {
     fn color(
         &self,
         look: &Look,
-        source: &Raster,
+        sources: &Sources,
         at: (f32, f32),
         depth: f32,
         out: [f32; 2],
     ) -> [f32; 3] {
-        let near = (1.0 - depth / look.height).clamp(0.0, 1.0);
-        let moved = look.amount * (1.0 - (1.0 - near * near).sqrt()) * self.unit;
-        let color = sampled(source, (at.0 - out[0] * moved, at.1 - out[1] * moved));
-        let mut color = look.face.over(color, depth);
+        let beside = |by: f32| {
+            let by = by * self.unit;
+            (at.0 + out[0] * by, at.1 + out[1] * by)
+        };
+        let inward = bent(depth, look.height, look.amount);
+        let around = sources.around.as_ref().map(|(bleed, source)| {
+            let outward = bent(depth, bleed.amount, bleed.amount);
+            (*bleed, sampled(source, beside(outward)))
+        });
+        let behind = sampled(&sources.behind, beside(-inward));
+        let mut color = look.face.over(behind, around, depth);
         if let Some([red, green, blue, alpha]) = self.glass.tint.filter(|_| self.glass.active) {
             let tinted = tint([red, green, blue], luminance(color), self.dark);
             for (part, tinted) in color.iter_mut().zip(tinted) {
@@ -351,13 +354,16 @@ impl Surface<'_> {
         let short = f32::from(bounds.size.width.min(bounds.size.height)) / self.unit;
         let look = self.glass.look(short, self.dark);
         let blur = look.blur * self.unit;
-        let around = (bounds + self.shift).dilate(px(3.0 * blur));
-        let Some(mut source) = sub_raster(out, around) else {
+        let area = bounds + self.shift;
+        let Some(behind) = blurred(out, area.dilate(px(3.0 * blur)), blur) else {
             return;
         };
-        over_into(&mut source, out, 1.0);
-        let deviation = blur * source.scale;
-        effect_group::blur(&mut source, [deviation; 2]);
+        let around = look.bleed.and_then(|bleed| {
+            let wide = (bleed.amount + bleed.reach()) * self.unit;
+            let source = blurred(out, area.dilate(px(wide)), bleed.blur * self.unit)?;
+            Some((bleed, source))
+        });
+        let sources = Sources { behind, around };
         let shadow = (look.shadow > 0.0).then(|| self.shadow(layer)).flatten();
         for row in 0..layer.height {
             for column in 0..layer.width {
@@ -373,7 +379,7 @@ impl Surface<'_> {
                 }
                 if cover > 0.0 {
                     let [red, green, blue] =
-                        self.color(&look, &source, at, (-distance).max(0.0), outward);
+                        self.color(&look, &sources, at, (-distance).max(0.0), outward);
                     let glass = premultiply([red, green, blue, cover]);
                     for (sum, part) in pixel.iter_mut().zip(glass) {
                         *sum += part;
@@ -441,31 +447,31 @@ mod tests {
         assert!(near, "{:?} is not {wanted:?}", levels(got));
     }
 
-    /// The middle of glass over an even grey, in windows of macOS 26.5.
+    /// The middle of glass over one color, in windows of macOS 26.5.
     #[test]
     fn glass_has_the_colors_of_macos() {
-        let clear = Glass {
-            clear: true,
-            ..REGULAR
+        const HOST: &str = include_str!("../../../../../fixtures/native-glass/colors.json");
+        let host: serde_json::Value = serde_json::from_str(HOST).expect("fixture");
+        let parts = |value: &serde_json::Value| -> [i32; 3] {
+            std::array::from_fn(|at| value[at].as_i64().expect("a level") as i32)
         };
-        let resting = Glass {
-            active: false,
-            ..REGULAR
-        };
-        for (glass, short, dark, behind, shown) in [
-            (REGULAR, 40.0, false, 0, 220),
-            (REGULAR, 40.0, false, 255, 253),
-            (REGULAR, 80.0, false, 0, 174),
-            (REGULAR, 80.0, false, 162, 224),
-            (REGULAR, 40.0, true, 0, 19),
-            (REGULAR, 40.0, true, 232, 78),
-            (clear, 40.0, false, 0, 19),
-            (clear, 40.0, false, 162, 188),
-            (resting, 40.0, false, 0, 217),
-            (resting, 80.0, true, 255, 99),
-        ] {
-            let face = glass.look(short, dark).face;
-            close(face.over([behind as f32 / 255.0; 3], 20.0), [shown; 3], 1);
+        let rows = host["colors"].as_array().expect("colors");
+        assert!(rows.len() > 150);
+        for row in rows {
+            let glass = Glass {
+                clear: row["clear"] == true,
+                active: row["active"] == true,
+                tint: None,
+            };
+            let short = row["side"].as_f64().expect("a side") as f32;
+            let look = glass.look(short, row["dark"] == true);
+            let behind = to_display_p3(parts(&row["behind"]).map(|part| part as f32 / 255.0));
+            let around = look.bleed.map(|bleed| (bleed, behind));
+            close(
+                look.face.over(behind, around, 20.0),
+                parts(&row["shown"]),
+                3,
+            );
         }
     }
 
