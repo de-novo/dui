@@ -62,6 +62,23 @@ export function chevron(mark, direction, source) {
   );
 }
 
+/// A chevron that points `left` or `right`; its tip is at the measured left or right middle.
+export function sideChevron(mark, direction, source) {
+  const tip = (direction === "right" ? mark.rightY : mark.leftY) - mark.y;
+  return polyline(
+    mark,
+    (stroke) => {
+      const [base, apex] = direction === "right" ? [stroke / 2, mark.width - stroke / 2] : [mark.width - stroke / 2, stroke / 2];
+      return [
+        [base, stroke / 2],
+        [apex, tip],
+        [base, mark.height - stroke / 2],
+      ];
+    },
+    source,
+  );
+}
+
 /// A check: down from the left end to the lowest point, then up to the right end.
 export function check(mark, source) {
   return polyline(

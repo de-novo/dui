@@ -23,7 +23,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 457
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 263
+- Model properties with zero supported renderer cells anywhere: 158
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 2476/2663 |
+| `web` | 4448/7034 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -49,99 +49,99 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Model property | CSS input names | Effect class | Affects geometry | Inherited | android | gpui | gtk | ios | macos-appkit | macos-swiftui | web | GPUI viewer |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `display` | `all`, `display` | conservative | yes | no | 1/20 | 3/21 | 4/16 | 0/16 | 0/16 | 0/16 | 20/21 | layout 3/21 |
+| `display` | `all`, `display` | conservative | yes | no | 1/20 | 3/21 | 4/16 | 0/16 | 0/16 | 0/16 | 23/24 | layout 3/21 |
 | `float` | `all`, `float` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/8 |
 | `clear` | `all`, `clear` | conservative | yes | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 0/9 |
-| `gridColumnMinimum` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | layout 0/34 |
+| `gridColumnMinimum` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 0/34 |
 | `order` | `-webkit-order`, `all`, `order` | conservative | yes | no | 0/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
 | `overflowX` | `all`, `overflow`, `overflow-block`, `overflow-inline`, `overflow-x` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
 | `direction` | `-webkit-flex-direction`, `-webkit-flex-flow`, `all`, `flex-direction`, `flex-flow` | conservative | yes | no | 4/6 | 2/8 | 3/6 | 0/6 | 0/6 | 0/6 | 7/8 | layout 2/8 |
 | `alignItems` | `-webkit-align-items`, `align-items`, `all`, `place-items` | conservative | yes | no | 4/8 | 4/8 | 4/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 4/8 |
 | `justifyContent` | `-webkit-justify-content`, `all`, `justify-content`, `place-content` | conservative | yes | no | 7/9 | 6/10 | 6/9 | 0/9 | 0/9 | 0/9 | 9/10 | layout 6/10 |
-| `wrap` | `-webkit-flex-flow`, `-webkit-flex-wrap`, `all`, `flex-flow`, `flex-wrap` | conservative | yes | no | 3/5 | 5/8 | 1/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 5/8 |
+| `wrap` | `-webkit-flex-flow`, `-webkit-flex-wrap`, `all`, `flex-flow`, `flex-wrap` | conservative | yes | no | 3/5 | 5/8 | 1/5 | 0/5 | 0/5 | 0/5 | 7/8 | layout 5/8 |
 | `grow` | `-webkit-flex`, `-webkit-flex-grow`, `all`, `flex`, `flex-grow` | conservative | yes | no | 0/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 1/4 |
 | `shrink` | `-webkit-flex`, `-webkit-flex-shrink`, `all`, `flex`, `flex-shrink` | conservative | yes | no | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 1/4 |
-| `flexBasis` | `-webkit-flex`, `-webkit-flex-basis`, `all`, `flex`, `flex-basis` | conservative | yes | no | 0/26 | 0/38 | 23/26 | 0/26 | 0/26 | 0/26 | 37/38 | layout 0/38 |
-| `rowGap` | `all`, `gap`, `grid-gap`, `grid-row-gap`, `row-gap` | conservative | yes | no | 8/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 18/33 |
-| `columnGap` | `-webkit-column-gap`, `all`, `column-gap`, `gap`, `grid-column-gap`, `grid-gap` | conservative | yes | no | 14/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 18/33 |
+| `flexBasis` | `-webkit-flex`, `-webkit-flex-basis`, `all`, `flex`, `flex-basis` | conservative | yes | no | 0/26 | 0/38 | 23/26 | 0/26 | 0/26 | 0/26 | 41/42 | layout 0/38 |
+| `rowGap` | `all`, `gap`, `grid-gap`, `grid-row-gap`, `row-gap` | conservative | yes | no | 8/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
+| `columnGap` | `-webkit-column-gap`, `all`, `column-gap`, `gap`, `grid-column-gap`, `grid-gap` | conservative | yes | no | 14/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
 | `columnCount` | `-webkit-column-count`, `-webkit-columns`, `all`, `column-count`, `columns` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
-| `columnWidth` | `-webkit-column-width`, `-webkit-columns`, `all`, `column-width`, `columns` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | layout 0/33 |
-| `columnFill` | `all`, `column-fill` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 | layout 0/6 |
-| `columnSpan` | `-webkit-column-span`, `all`, `column-span` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | layout 0/5 |
-| `breakInside` | `-webkit-column-break-inside`, `all`, `break-inside`, `page-break-inside` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 4/8 | layout 0/8 |
-| `gap` | `all`, `gap`, `grid-gap` | conservative | yes | no | 8/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 18/33 |
-| `paddingTop` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right`, `padding-top` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 18/33 |
-| `paddingBottom` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-bottom`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 18/33 |
-| `paddingStart` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-bottom`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right`, `padding-top` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 18/33 |
-| `paddingEnd` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-bottom`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right`, `padding-top` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 18/33 |
-| `marginTop` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right`, `margin-top` | conservative | yes | no | 9/22 | 18/34 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | layout 18/34 |
-| `marginBottom` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right` | conservative | yes | no | 0/22 | 18/34 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | layout 18/34 |
-| `marginStart` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right`, `margin-top` | conservative | yes | no | 9/22 | 18/34 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | layout 18/34 |
-| `marginEnd` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right`, `margin-top` | conservative | yes | no | 0/22 | 18/34 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | layout 18/34 |
-| `width` | `-webkit-logical-height`, `-webkit-logical-width`, `all`, `block-size`, `inline-size`, `width` | conservative | yes | no | 23/24 | 18/38 | 18/24 | 1/24 | 18/24 | 18/24 | 37/38 | layout 18/38 |
-| `height` | `-webkit-logical-height`, `-webkit-logical-width`, `all`, `block-size`, `height`, `inline-size` | conservative | yes | no | 23/24 | 18/38 | 18/24 | 1/24 | 18/24 | 18/24 | 37/38 | layout 18/38 |
-| `minWidth` | `-webkit-min-logical-height`, `-webkit-min-logical-width`, `all`, `min-block-size`, `min-inline-size`, `min-width` | conservative | yes | no | 0/24 | 18/38 | 18/24 | 0/24 | 18/24 | 18/24 | 37/38 | layout 18/38 |
-| `maxWidth` | `-webkit-max-logical-height`, `-webkit-max-logical-width`, `all`, `max-block-size`, `max-inline-size`, `max-width` | conservative | yes | no | 0/24 | 18/39 | 18/24 | 0/24 | 18/24 | 18/24 | 38/39 | layout 18/39 |
-| `minHeight` | `-webkit-min-logical-height`, `-webkit-min-logical-width`, `all`, `min-block-size`, `min-height`, `min-inline-size` | conservative | yes | no | 0/24 | 18/38 | 18/24 | 0/24 | 18/24 | 18/24 | 37/38 | layout 18/38 |
-| `maxHeight` | `-webkit-max-logical-height`, `-webkit-max-logical-width`, `all`, `max-block-size`, `max-height`, `max-inline-size` | conservative | yes | no | 0/24 | 18/39 | 18/24 | 0/24 | 18/24 | 18/24 | 38/39 | layout 18/39 |
+| `columnWidth` | `-webkit-column-width`, `-webkit-columns`, `all`, `column-width`, `columns` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `columnFill` | `all`, `column-fill` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 0/6 |
+| `columnSpan` | `-webkit-column-span`, `all`, `column-span` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `breakInside` | `-webkit-column-break-inside`, `all`, `break-inside`, `page-break-inside` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 6/8 | layout 0/8 |
+| `gap` | `all`, `gap`, `grid-gap` | conservative | yes | no | 8/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
+| `paddingTop` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right`, `padding-top` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
+| `paddingBottom` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-bottom`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
+| `paddingStart` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-bottom`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right`, `padding-top` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
+| `paddingEnd` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-bottom`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right`, `padding-top` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
+| `marginTop` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right`, `margin-top` | conservative | yes | no | 9/22 | 18/34 | 18/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 18/34 |
+| `marginBottom` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right` | conservative | yes | no | 0/22 | 18/34 | 18/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 18/34 |
+| `marginStart` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right`, `margin-top` | conservative | yes | no | 9/22 | 18/34 | 18/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 18/34 |
+| `marginEnd` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right`, `margin-top` | conservative | yes | no | 0/22 | 18/34 | 18/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 18/34 |
+| `width` | `-webkit-logical-height`, `-webkit-logical-width`, `all`, `block-size`, `inline-size`, `width` | conservative | yes | no | 23/24 | 18/38 | 18/24 | 1/24 | 18/24 | 18/24 | 41/42 | layout 18/38 |
+| `height` | `-webkit-logical-height`, `-webkit-logical-width`, `all`, `block-size`, `height`, `inline-size` | conservative | yes | no | 23/24 | 18/38 | 18/24 | 1/24 | 18/24 | 18/24 | 41/42 | layout 18/38 |
+| `minWidth` | `-webkit-min-logical-height`, `-webkit-min-logical-width`, `all`, `min-block-size`, `min-inline-size`, `min-width` | conservative | yes | no | 0/24 | 18/38 | 18/24 | 0/24 | 18/24 | 18/24 | 41/42 | layout 18/38 |
+| `maxWidth` | `-webkit-max-logical-height`, `-webkit-max-logical-width`, `all`, `max-block-size`, `max-inline-size`, `max-width` | conservative | yes | no | 0/24 | 18/39 | 18/24 | 0/24 | 18/24 | 18/24 | 42/43 | layout 18/39 |
+| `minHeight` | `-webkit-min-logical-height`, `-webkit-min-logical-width`, `all`, `min-block-size`, `min-height`, `min-inline-size` | conservative | yes | no | 0/24 | 18/38 | 18/24 | 0/24 | 18/24 | 18/24 | 41/42 | layout 18/38 |
+| `maxHeight` | `-webkit-max-logical-height`, `-webkit-max-logical-width`, `all`, `max-block-size`, `max-height`, `max-inline-size` | conservative | yes | no | 0/24 | 18/39 | 18/24 | 0/24 | 18/24 | 18/24 | 42/43 | layout 18/39 |
 | `aspectRatio` | `all`, `aspect-ratio` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `color` | `all`, `color` | conservative, paint | no | yes | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `background` | `all`, `background`, `background-color` | conservative, paint | no | no | 3/4 | 1/4 | 1/4 | 1/4 | 1/4 | 1/4 | 3/4 | 1/4 |
 | `borderColor` | `-webkit-border-after`, `-webkit-border-after-color`, `-webkit-border-before`, `-webkit-border-before-color`, `-webkit-border-end`, `-webkit-border-end-color`, `-webkit-border-start`, `-webkit-border-start-color`, `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-block-start`, `border-block-start-color`, `border-bottom`, `border-bottom-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color`, `border-right`, `border-right-color`, `border-top`, `border-top-color` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
 | `opacity` | `-webkit-opacity`, `all`, `opacity` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
 | `fontFamily` | `all`, `font`, `font-family` | conservative | yes | yes | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
-| `fontSize` | `all`, `font`, `font-size` | conservative | yes | yes | 0/21 | 0/43 | 0/21 | 0/21 | 0/21 | 0/21 | 42/43 | layout 0/43 |
+| `fontSize` | `all`, `font`, `font-size` | conservative | yes | yes | 0/21 | 0/43 | 0/21 | 0/21 | 0/21 | 0/21 | 46/47 | layout 0/43 |
 | `fontWeight` | `all`, `font`, `font-weight` | conservative | yes | yes | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
 | `fontStyle` | `all`, `font`, `font-style` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
-| `lineHeight` | `all`, `font`, `line-height` | conservative | yes | yes | 0/23 | 7/35 | 0/22 | 0/22 | 0/22 | 0/22 | 34/35 | layout 7/35 |
-| `letterSpacing` | `all`, `letter-spacing` | conservative | yes | yes | 0/22 | 0/34 | 0/21 | 0/21 | 0/21 | 0/21 | 33/34 | layout 0/34 |
-| `wordSpacing` | `all`, `word-spacing` | conservative | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `textShadow` | `all`, `text-shadow` | conservative, paint | no | yes | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/4 |
+| `lineHeight` | `all`, `font`, `line-height` | conservative | yes | yes | 0/23 | 7/35 | 0/22 | 0/22 | 0/22 | 0/22 | 38/39 | layout 7/35 |
+| `letterSpacing` | `all`, `letter-spacing` | conservative | yes | yes | 0/22 | 0/34 | 0/21 | 0/21 | 0/21 | 0/21 | 37/38 | layout 0/34 |
+| `wordSpacing` | `all`, `word-spacing` | conservative | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 1/33 |
+| `textShadow` | `all`, `text-shadow` | conservative, paint | no | yes | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | 2/4 |
 | `textAlign` | `all`, `text-align` | conservative | yes | yes | 0/9 | 0/12 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/12 |
 | `textDecorationLine` | `all`, `text-decoration`, `text-decoration-line` | conservative, paint | no | no | 0/7 | 3/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | 3/7 |
 | `borderCollapse` | `all`, `border-collapse` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `captionSide` | `all`, `caption-side` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
-| `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | 0/11 | 0/41 | 0/11 | 0/11 | 0/11 | 0/11 | 40/41 | layout 0/41 |
+| `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | 0/11 | 0/41 | 0/11 | 0/11 | 0/11 | 0/11 | 45/46 | layout 0/41 |
 | `textTransform` | `all`, `text-transform` | conservative | yes | yes | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | layout 0/7 |
 | `whiteSpace` | `all`, `white-space` | conservative | yes | yes | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/9 |
-| `wordBreak` | `all`, `word-break` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
+| `wordBreak` | `all`, `word-break` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 0/6 |
 | `overflowWrap` | `all`, `overflow-wrap`, `word-wrap` | conservative, text-layout | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
-| `backdropBlur` | `all`, `backdrop-filter` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/33 |
+| `backdropBlur` | `all`, `backdrop-filter` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
 | `position` | `all`, `position` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
-| `top` | `all`, `inset`, `inset-block`, `inset-block-start`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right`, `top` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 18/22 | 18/22 | 33/34 | layout 0/34 |
-| `right` | `all`, `bottom`, `inset`, `inset-block`, `inset-block-end`, `inset-block-start`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right`, `top` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 17/22 | 17/22 | 33/34 | layout 0/34 |
-| `bottom` | `all`, `bottom`, `inset`, `inset-block`, `inset-block-end`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 17/22 | 17/22 | 33/34 | layout 0/34 |
-| `left` | `all`, `bottom`, `inset`, `inset-block`, `inset-block-end`, `inset-block-start`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right`, `top` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 18/22 | 18/22 | 33/34 | layout 0/34 |
+| `top` | `all`, `inset`, `inset-block`, `inset-block-start`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right`, `top` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 0/34 |
+| `right` | `all`, `bottom`, `inset`, `inset-block`, `inset-block-end`, `inset-block-start`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right`, `top` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 17/22 | 17/22 | 37/38 | layout 0/34 |
+| `bottom` | `all`, `bottom`, `inset`, `inset-block`, `inset-block-end`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 17/22 | 17/22 | 37/38 | layout 0/34 |
+| `left` | `all`, `bottom`, `inset`, `inset-block`, `inset-block-end`, `inset-block-start`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right`, `top` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 0/34 |
 | `zIndex` | `all`, `z-index` | conservative | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 0/5 |
-| `dotRadius` | `all`, `background`, `background-image` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/33 |
+| `dotRadius` | `all`, `background`, `background-image` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
 | `dotColor` | `all`, `background`, `background-image` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `tileWidth` | `-webkit-background-size`, `all`, `background`, `background-size` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/33 |
-| `tileHeight` | `-webkit-background-size`, `all`, `background`, `background-size` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/33 |
-| `shadowX` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/33 |
-| `shadowY` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/33 |
-| `shadowBlur` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/33 |
-| `shadowSpread` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/33 |
+| `tileWidth` | `-webkit-background-size`, `all`, `background`, `background-size` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
+| `tileHeight` | `-webkit-background-size`, `all`, `background`, `background-size` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
+| `shadowX` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
+| `shadowY` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
+| `shadowBlur` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
+| `shadowSpread` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | 0/33 |
 | `shadowColor` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `boxShadow` | `-webkit-box-shadow`, `all`, `box-shadow` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `borderTopLeftRadius` | `-webkit-border-radius`, `-webkit-border-top-left-radius`, `all`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-left` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 0/33 |
-| `borderTopRightRadius` | `-webkit-border-radius`, `-webkit-border-top-right-radius`, `all`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-right-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-right` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 0/33 |
-| `borderBottomRightRadius` | `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `all`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-right`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 12/21 | 12/21 | 32/33 | 0/33 |
-| `borderBottomLeftRadius` | `-webkit-border-bottom-left-radius`, `-webkit-border-radius`, `all`, `border-bottom-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-left`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 0/33 |
+| `borderTopLeftRadius` | `-webkit-border-radius`, `-webkit-border-top-left-radius`, `all`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-left` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 36/37 | 0/33 |
+| `borderTopRightRadius` | `-webkit-border-radius`, `-webkit-border-top-right-radius`, `all`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-right-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-right` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 36/37 | 0/33 |
+| `borderBottomRightRadius` | `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `all`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-right`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 12/21 | 12/21 | 36/37 | 0/33 |
+| `borderBottomLeftRadius` | `-webkit-border-bottom-left-radius`, `-webkit-border-radius`, `all`, `border-bottom-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-left`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 36/37 | 0/33 |
 | `borderStyle` | `all`, `border`, `border-bottom`, `border-bottom-style`, `border-left`, `border-left-style`, `border-right`, `border-right-style`, `border-style`, `border-top`, `border-top-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderTopWidth` | `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 0/33 | 7/21 | 0/21 | 17/21 | 17/21 | 32/33 | layout 0/33 |
+| `borderTopWidth` | `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 0/33 | 7/21 | 0/21 | 17/21 | 17/21 | 36/37 | layout 0/33 |
 | `borderTopColor` | `-webkit-border-before`, `-webkit-border-before-color`, `-webkit-border-end`, `-webkit-border-end-color`, `-webkit-border-start`, `-webkit-border-start-color`, `all`, `border`, `border-block`, `border-block-color`, `border-block-start`, `border-block-start-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color`, `border-top`, `border-top-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `borderTopStyle` | `-webkit-border-before`, `-webkit-border-before-style`, `-webkit-border-end`, `-webkit-border-end-style`, `-webkit-border-start`, `-webkit-border-start-style`, `all`, `border`, `border-block`, `border-block-start`, `border-block-start-style`, `border-block-style`, `border-inline`, `border-inline-end`, `border-inline-end-style`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-style`, `border-top`, `border-top-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderRightWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-right`, `border-right-width`, `border-width` | conservative | yes | no | 8/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 0/33 |
+| `borderRightWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-right`, `border-right-width`, `border-width` | conservative | yes | no | 8/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 0/33 |
 | `borderRightColor` | `-webkit-border-after`, `-webkit-border-after-color`, `-webkit-border-before`, `-webkit-border-before-color`, `-webkit-border-end`, `-webkit-border-end-color`, `-webkit-border-start`, `-webkit-border-start-color`, `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-block-start`, `border-block-start-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color`, `border-right`, `border-right-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `borderRightStyle` | `-webkit-border-after`, `-webkit-border-after-style`, `-webkit-border-before`, `-webkit-border-before-style`, `-webkit-border-end`, `-webkit-border-end-style`, `-webkit-border-start`, `-webkit-border-start-style`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-style`, `border-block-start`, `border-block-start-style`, `border-block-style`, `border-inline`, `border-inline-end`, `border-inline-end-style`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-right`, `border-right-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderBottomWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-width` | conservative | yes | no | 8/21 | 0/33 | 7/21 | 0/21 | 17/21 | 17/21 | 32/33 | layout 0/33 |
+| `borderBottomWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-width` | conservative | yes | no | 8/21 | 0/33 | 7/21 | 0/21 | 17/21 | 17/21 | 36/37 | layout 0/33 |
 | `borderBottomColor` | `-webkit-border-after`, `-webkit-border-after-color`, `-webkit-border-end`, `-webkit-border-end-color`, `-webkit-border-start`, `-webkit-border-start-color`, `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-bottom`, `border-bottom-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `borderBottomStyle` | `-webkit-border-after`, `-webkit-border-after-style`, `-webkit-border-end`, `-webkit-border-end-style`, `-webkit-border-start`, `-webkit-border-start-style`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-style`, `border-block-style`, `border-bottom`, `border-bottom-style`, `border-inline`, `border-inline-end`, `border-inline-end-style`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderLeftWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-width` | conservative | yes | no | 8/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 0/33 |
+| `borderLeftWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-width` | conservative | yes | no | 8/21 | 0/33 | 7/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 0/33 |
 | `borderLeftColor` | `-webkit-border-after`, `-webkit-border-after-color`, `-webkit-border-before`, `-webkit-border-before-color`, `-webkit-border-end`, `-webkit-border-end-color`, `-webkit-border-start`, `-webkit-border-start-color`, `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-block-start`, `border-block-start-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `borderLeftStyle` | `-webkit-border-after`, `-webkit-border-after-style`, `-webkit-border-before`, `-webkit-border-before-style`, `-webkit-border-end`, `-webkit-border-end-style`, `-webkit-border-start`, `-webkit-border-start-style`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-style`, `border-block-start`, `border-block-start-style`, `border-block-style`, `border-inline`, `border-inline-end`, `border-inline-end-style`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-left`, `border-left-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderRadius` | `-webkit-border-bottom-left-radius`, `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `-webkit-border-top-left-radius`, `-webkit-border-top-right-radius`, `all`, `border-bottom-left-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `border-top-right-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-right`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-right`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-left`, `corner-top-right` | conservative | no | no | 0/21 | 17/33 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 17/33 |
-| `borderWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-right`, `border-right-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 16/33 | 7/21 | 0/21 | 18/21 | 18/21 | 31/33 | layout 16/33 |
+| `borderRadius` | `-webkit-border-bottom-left-radius`, `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `-webkit-border-top-left-radius`, `-webkit-border-top-right-radius`, `all`, `border-bottom-left-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `border-top-right-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-right`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-right`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-left`, `corner-top-right` | conservative | no | no | 0/21 | 17/33 | 7/21 | 0/21 | 18/21 | 18/21 | 36/37 | 17/33 |
+| `borderWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-right`, `border-right-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 16/33 | 7/21 | 0/21 | 18/21 | 18/21 | 35/37 | layout 16/33 |
 | `overflowY` | `all`, `overflow`, `overflow-block`, `overflow-inline`, `overflow-y` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
 | `writingDirection` | `all`, `direction` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `boxSizing` | `-webkit-box-sizing`, `all`, `box-sizing` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
@@ -158,32 +158,32 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `gridRowEnd` | `all`, `grid-area`, `grid-row`, `grid-row-end` | conservative | yes | no | 0/5 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/5 |
 | `gridRowSpan` | `grid-row-end` | conservative | yes | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
 | `transform` | `-webkit-transform`, `all`, `rotate`, `scale`, `transform`, `translate` | conservative, transform | yes | no | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 5/7 | layout 0/7 |
-| `transformOriginX` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | layout 0/33 |
-| `transformOriginY` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | layout 0/33 |
+| `transformOriginX` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 0/33 |
+| `transformOriginY` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 0/33 |
 | `isolation` | `all`, `isolation` | conservative, paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 0/5 |
-| `fontOpticalSize` | — | — | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | layout 0/34 |
-| `lineSpacing` | — | — | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | layout 0/33 |
+| `fontOpticalSize` | — | — | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 0/34 |
+| `lineSpacing` | — | — | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 0/33 |
 | `colorScheme` | `all`, `color-scheme` | conservative | no | no | 0/6 | 0/6 | 0/6 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | 0/8 | 4/8 | 4/8 | 4/8 | 0/0 | 0/0 | 7/8 | layout 4/8 |
-| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 5/9 | 5/9 | 5/9 | 0/0 | 0/0 | 8/9 | layout 5/9 |
-| `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 0/9 | 5/9 | 5/9 | 0/0 | 0/0 | 8/9 | layout 0/9 |
+| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 5/9 | 5/9 | 5/9 | 0/0 | 0/0 | 9/10 | layout 5/9 |
+| `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 0/9 | 5/9 | 5/9 | 0/0 | 0/0 | 9/10 | layout 0/9 |
 | `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 0/11 | 7/11 | 7/11 | 0/0 | 0/0 | 10/11 | layout 0/11 |
 | `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 0/4 | 1/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | 1/4 |
 | `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 0/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/8 |
 | `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
-| `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | layout 0/33 |
+| `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
 | `listStylePosition` | `all`, `list-style`, `list-style-position` | conservative, list | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `blockEllipsis` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
-| `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | layout 0/33 |
+| `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `zoom` | `all`, `zoom` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
-| `clipShape` | `-webkit-clip-path`, `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | 0/11 |
+| `clipShape` | `-webkit-clip-path`, `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | 0/11 |
 | `scrollbarWidth` | `all`, `scrollbar-width` | conservative, scrollbar | yes | no | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | layout 0/6 |
 | `scrollbarColor` | `all`, `scrollbar-color` | conservative, paint | no | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 0/5 |
 | `scrollbarGutter` | `all`, `scrollbar-gutter` | conservative, scrollbar | yes | no | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | layout 0/6 |
@@ -191,8 +191,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fontVariationAxes` | `font`, `font-optical-sizing`, `font-stretch`, `font-variation-settings` | conservative, font-shaping | yes | yes | 0/0 | 0/3 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/3 |
 | `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
 | `textDecorationStyle` | `all`, `text-decoration`, `text-decoration-style` | conservative, paint | no | no | 0/8 | 5/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | 5/8 |
-| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | 0/33 | 2/33 | 0/33 | 0/33 | 0/33 | 0/33 | 32/35 | 2/33 |
-| `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 2/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | 2/34 |
+| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | 0/33 | 2/33 | 0/33 | 0/33 | 0/33 | 0/33 | 36/39 | 2/33 |
+| `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 2/34 | 0/34 | 0/34 | 0/34 | 0/34 | 37/38 | 2/34 |
 | `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 1/10 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | 1/10 |
 | `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | 0/6 |
 | `tableLayout` | `all`, `table-layout` | conservative, table | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
@@ -203,309 +203,309 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fillPaint` | `all`, `fill` | conservative, paint | no | yes | 0/0 | 2/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 2/6 |
 | `fillOpacity` | `all`, `fill-opacity` | conservative, paint | no | yes | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/4 |
 | `strokePaint` | `all`, `stroke` | conservative, paint | no | yes | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 1/6 |
-| `strokeWidth` | `all`, `stroke-width` | conservative, paint | no | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | 1/33 |
+| `strokeWidth` | `all`, `stroke-width` | conservative, paint | no | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 1/33 |
 | `strokeLineCap` | `all`, `stroke-linecap` | conservative, paint | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 3/6 |
 | `strokeLineJoin` | `all`, `stroke-linejoin` | conservative, paint | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 3/6 |
 | `strokeMiterlimit` | `all`, `stroke-miterlimit` | conservative, paint | no | yes | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/4 |
 | `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 2/5 |
-| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | 1/33 |
+| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 1/33 |
 | `strokeOpacity` | `all`, `stroke-opacity` | conservative, paint | no | yes | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/4 |
 | `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | 0/12 |
-| `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | 0/32 |
-| `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 32/33 | 0/32 |
-| `borderImage` | `-webkit-border-image`, `border`, `border-image`, `border-image-outset`, `border-image-repeat`, `border-image-slice`, `border-image-source`, `border-image-width` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `maskBorder` | `-webkit-mask-box-image`, `-webkit-mask-box-image-outset`, `-webkit-mask-box-image-repeat`, `-webkit-mask-box-image-slice`, `-webkit-mask-box-image-source`, `-webkit-mask-box-image-width` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `reflection` | `-webkit-box-reflect`, `all` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `fillRule` | `all`, `fill-rule` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/5 |
-| `clipFillRule` | `all`, `clip-rule` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/5 |
-| `gradientStopColor` | `all`, `stop-color` | conservative, paint | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/5 |
-| `gradientStopOpacity` | `all`, `stop-opacity` | conservative, paint | no | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/4 |
-| `textAnchor` | `all`, `text-anchor` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `paintOrder` | `all`, `paint-order` | conservative, paint | no | yes | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 6/9 |
-| `edgeRendering` | `all`, `shape-rendering` | conservative, paint | no | yes | 0/0 | 1/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/7 |
-| `strokeScaling` | `all`, `vector-effect` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `textFillColor` | `-webkit-text-fill-color`, `all` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/5 |
-| `glyphSmoothing` | `-webkit-font-smoothing`, `all` | conservative, paint | no | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
-| `dominantBaseline` | `all`, `dominant-baseline` | conservative | yes | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/12 |
-| `alignmentBaseline` | `alignment-baseline`, `all` | conservative | yes | no | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/12 |
-| `maskChannel` | `all`, `mask-type` | conservative, paint | no | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/5 |
-| `vectorColorInterpolation` | `all`, `color-interpolation` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `filterColorSpace` | `all`, `color-interpolation-filters` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `filterFloodColor` | `all`, `flood-color` | conservative, paint | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/5 |
-| `filterFloodOpacity` | `all`, `flood-opacity` | conservative, paint | no | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/4 |
-| `filterLightingColor` | `all`, `lighting-color` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `shapeX` | `all`, `x` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `shapeY` | `all`, `y` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `shapeCenterX` | `all`, `cx` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `shapeCenterY` | `all`, `cy` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `shapeRadius` | `all`, `r` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `shapeRadiusX` | `all`, `rx` | conservative | yes | no | 0/0 | 1/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/34 |
-| `shapeRadiusY` | `all`, `ry` | conservative | yes | no | 0/0 | 1/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/34 |
-| `transformReferenceBox` | `all`, `transform-box` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/8 |
-| `pathTrimStart` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
-| `pathTrimEnd` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
-| `pathTrimOffset` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
-| `pathMarkerStart` | `all`, `marker`, `marker-start` | conservative, paint | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `pathMarkerMid` | `all`, `marker`, `marker-mid` | conservative, paint | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `pathMarkerEnd` | `all`, `marker`, `marker-end` | conservative, paint | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `boxDecorationBreak` | `-webkit-box-decoration-break`, `all`, `box-decoration-break` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `cornerTopLeftShape` | `all`, `corner`, `corner-block-end`, `corner-block-end-shape`, `corner-block-start`, `corner-block-start-shape`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-left-shape`, `corner-bottom-right`, `corner-bottom-right-shape`, `corner-bottom-shape`, `corner-end-end`, `corner-end-end-shape`, `corner-end-start`, `corner-end-start-shape`, `corner-inline-end`, `corner-inline-end-shape`, `corner-inline-start`, `corner-inline-start-shape`, `corner-left`, `corner-left-shape`, `corner-right`, `corner-right-shape`, `corner-shape`, `corner-start-end`, `corner-start-end-shape`, `corner-start-start`, `corner-start-start-shape`, `corner-top`, `corner-top-left`, `corner-top-left-shape`, `corner-top-right`, `corner-top-right-shape`, `corner-top-shape` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
-| `cornerTopRightShape` | `all`, `corner`, `corner-block-end`, `corner-block-end-shape`, `corner-block-start`, `corner-block-start-shape`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-left-shape`, `corner-bottom-right`, `corner-bottom-right-shape`, `corner-bottom-shape`, `corner-end-end`, `corner-end-end-shape`, `corner-end-start`, `corner-end-start-shape`, `corner-inline-end`, `corner-inline-end-shape`, `corner-inline-start`, `corner-inline-start-shape`, `corner-left`, `corner-left-shape`, `corner-right`, `corner-right-shape`, `corner-shape`, `corner-start-end`, `corner-start-end-shape`, `corner-start-start`, `corner-start-start-shape`, `corner-top`, `corner-top-left`, `corner-top-left-shape`, `corner-top-right`, `corner-top-right-shape`, `corner-top-shape` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
-| `cornerBottomRightShape` | `all`, `corner`, `corner-block-end`, `corner-block-end-shape`, `corner-block-start`, `corner-block-start-shape`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-left-shape`, `corner-bottom-right`, `corner-bottom-right-shape`, `corner-bottom-shape`, `corner-end-end`, `corner-end-end-shape`, `corner-end-start`, `corner-end-start-shape`, `corner-inline-end`, `corner-inline-end-shape`, `corner-inline-start`, `corner-inline-start-shape`, `corner-left`, `corner-left-shape`, `corner-right`, `corner-right-shape`, `corner-shape`, `corner-start-end`, `corner-start-end-shape`, `corner-start-start`, `corner-start-start-shape`, `corner-top`, `corner-top-left`, `corner-top-left-shape`, `corner-top-right`, `corner-top-right-shape`, `corner-top-shape` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
-| `cornerBottomLeftShape` | `all`, `corner`, `corner-block-end`, `corner-block-end-shape`, `corner-block-start`, `corner-block-start-shape`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-left-shape`, `corner-bottom-right`, `corner-bottom-right-shape`, `corner-bottom-shape`, `corner-end-end`, `corner-end-end-shape`, `corner-end-start`, `corner-end-start-shape`, `corner-inline-end`, `corner-inline-end-shape`, `corner-inline-start`, `corner-inline-start-shape`, `corner-left`, `corner-left-shape`, `corner-right`, `corner-right-shape`, `corner-shape`, `corner-start-end`, `corner-start-end-shape`, `corner-start-start`, `corner-start-start-shape`, `corner-top`, `corner-top-left`, `corner-top-left-shape`, `corner-top-right`, `corner-top-right-shape`, `corner-top-shape` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
-| `columnDividerWidth` | `-webkit-column-rule`, `-webkit-column-rule-width`, `all`, `column-rule`, `column-rule-width`, `rule`, `rule-width` | conservative, paint | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/32 |
-| `rowDividerWidth` | `all`, `row-rule`, `row-rule-width`, `rule`, `rule-width` | conservative, paint | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/32 |
-| `columnDividerStyle` | `-webkit-column-rule`, `-webkit-column-rule-style`, `all`, `column-rule`, `column-rule-style`, `rule`, `rule-style` | conservative, paint | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/13 |
-| `rowDividerStyle` | `all`, `row-rule`, `row-rule-style`, `rule`, `rule-style` | conservative, paint | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/13 |
-| `columnDividerColor` | `-webkit-column-rule`, `-webkit-column-rule-color`, `all`, `column-rule`, `column-rule-color`, `rule`, `rule-color` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `rowDividerColor` | `all`, `row-rule`, `row-rule-color`, `rule`, `rule-color` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `columnDividerInsetCapStart` | `all`, `column-rule-inset`, `column-rule-inset-cap`, `column-rule-inset-cap-start`, `column-rule-inset-start`, `rule-inset`, `rule-inset-cap`, `rule-inset-start` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `columnDividerInsetCapEnd` | `all`, `column-rule-inset`, `column-rule-inset-cap`, `column-rule-inset-cap-end`, `column-rule-inset-end`, `rule-inset`, `rule-inset-cap`, `rule-inset-end` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `columnDividerInsetJunctionStart` | `all`, `column-rule-inset`, `column-rule-inset-junction`, `column-rule-inset-junction-start`, `column-rule-inset-start`, `rule-inset`, `rule-inset-junction`, `rule-inset-start` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `columnDividerInsetJunctionEnd` | `all`, `column-rule-inset`, `column-rule-inset-end`, `column-rule-inset-junction`, `column-rule-inset-junction-end`, `rule-inset`, `rule-inset-end`, `rule-inset-junction` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `rowDividerInsetCapStart` | `all`, `row-rule-inset`, `row-rule-inset-cap`, `row-rule-inset-cap-start`, `row-rule-inset-start`, `rule-inset`, `rule-inset-cap`, `rule-inset-start` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `rowDividerInsetCapEnd` | `all`, `row-rule-inset`, `row-rule-inset-cap`, `row-rule-inset-cap-end`, `row-rule-inset-end`, `rule-inset`, `rule-inset-cap`, `rule-inset-end` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `rowDividerInsetJunctionStart` | `all`, `row-rule-inset`, `row-rule-inset-junction`, `row-rule-inset-junction-start`, `row-rule-inset-start`, `rule-inset`, `rule-inset-junction`, `rule-inset-start` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `rowDividerInsetJunctionEnd` | `all`, `row-rule-inset`, `row-rule-inset-end`, `row-rule-inset-junction`, `row-rule-inset-junction-end`, `rule-inset`, `rule-inset-end`, `rule-inset-junction` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `columnDividerBreak` | `all`, `column-rule-break`, `rule-break` | conservative, paint | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `rowDividerBreak` | `all`, `row-rule-break`, `rule-break` | conservative, paint | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `columnDividerVisibility` | `all`, `column-rule-visibility-items`, `rule-visibility-items` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
-| `rowDividerVisibility` | `all`, `row-rule-visibility-items`, `rule-visibility-items` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
-| `dividerOverlap` | `all`, `rule-overlap` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `emptyCells` | `all`, `empty-cells` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `overflowClipBox` | — | — | yes | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 3/6 |
-| `overflowClipMargin` | — | — | yes | no | 0/0 | 1/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/32 |
-| `resizeHandle` | `all`, `resize` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/7 |
-| `perspectiveDistance` | `-webkit-perspective`, `all`, `perspective` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `perspectiveOriginX` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `perspectiveOriginY` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `transformDepthMode` | `-webkit-transform-style`, `all`, `transform-style` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `backFaceVisibility` | `-webkit-backface-visibility`, `all`, `backface-visibility` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `transformOriginZ` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `verticalGlyphOrientation` | `-webkit-text-orientation`, `all`, `text-orientation` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `combinedUprightText` | `-webkit-text-combine`, `all`, `text-combine-upright` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `bidiMode` | `all`, `unicode-bidi` | conservative | yes | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/9 |
-| `rubyPosition` | `-webkit-ruby-position`, `all`, `ruby-position` | conservative | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/9 |
-| `rubyAlign` | `all`, `ruby-align` | conservative | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/7 |
-| `rubyOverhang` | `all`, `ruby-overhang` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `breakBefore` | `-webkit-column-break-before`, `all`, `break-before`, `page-break-before` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/17 |
-| `breakAfter` | `-webkit-column-break-after`, `all`, `break-after`, `page-break-after` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/17 |
-| `columnHeight` | `all`, `column-height` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `columnWrap` | `all`, `column-wrap` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `balancedLineCount` | `all`, `flex-line-count` | conservative | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/4 |
-| `containment` | `all`, `contain` | conservative | yes | no | 0/0 | 3/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 3/10 |
-| `containedIntrinsicWidth` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `containedIntrinsicHeight` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/6 |
-| `embeddedContentSizing` | `all`, `frame-sizing` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/8 |
-| `marginTrim` | `all`, `margin-trim` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
-| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `imageCrop` | `all`, `object-view-box` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `imageSlice` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `foregroundLayers` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `boxShape` | `all`, `border-shape` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `placementVisibility` | `all`, `position-visibility` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/7 |
-| `willChange` | `all`, `will-change` | conservative, hint | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `initialScrollPosition` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollSnapType` | `all`, `scroll-snap-type` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollSnapAlign` | `all`, `scroll-snap-align` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollPaddingRight` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-right` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollPaddingBottom` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-bottom`, `scroll-padding-inline-end`, `scroll-padding-inline-start` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollPaddingLeft` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-left` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollMarginTop` | `all`, `scroll-margin`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-top` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollMarginRight` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-right` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollMarginBottom` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-bottom`, `scroll-margin-inline-end`, `scroll-margin-inline-start` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollMarginLeft` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-left` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollMarkerGroup` | `all`, `scroll-marker-group` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `anchorName` | `all`, `anchor-name` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `anchorScope` | `all`, `anchor-scope` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `placementAnchor` | `all`, `position-anchor` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `placementArea` | `all`, `position-area` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `placementFallbacks` | `all`, `position-try`, `position-try-fallbacks` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `placementFallbackOrder` | `all`, `position-try`, `position-try-order` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `topLayer` | `all`, `overlay` | conservative, transition | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `blendMode` | `all`, `mix-blend-mode` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `imageSampling` | `all`, `image-rendering` | conservative, paint | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 |
-| `imageOrientation` | `all`, `image-orientation` | conservative | yes | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/12 |
-| `imageResolution` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `dynamicRangeLimit` | `all`, `dynamic-range-limit` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `systemColorOverride` | `all`, `forced-color-adjust` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `accentColor` | `accent-color`, `all` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `textStrokeWidth` | `-webkit-text-stroke`, `-webkit-text-stroke-width`, `all` | conservative, paint | no | yes | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/32 |
-| `textStrokeColor` | `-webkit-text-stroke`, `-webkit-text-stroke-color`, `all` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `textMask` | `-webkit-text-security`, `all` | conservative | yes | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/8 |
-| `hyphenation` | `all`, `hyphens` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `hyphenationCharacter` | `-webkit-hyphenate-character`, `all`, `hyphenate-character` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `lineBreakStrictness` | `-webkit-line-break`, `all`, `line-break` | conservative, text-layout | yes | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/8 |
-| `contentLanguage` | `-webkit-locale`, `all` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `fontSynthesisWeight` | `all`, `font-synthesis`, `font-synthesis-weight` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `fontSynthesisStyle` | `all`, `font-synthesis`, `font-synthesis-style` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `fontSynthesisSmallCaps` | `all`, `font-synthesis`, `font-synthesis-small-caps` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `fontSynthesisPosition` | `all`, `font-synthesis`, `font-synthesis-position` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `fontPalette` | `all`, `font-palette` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `fontSizeAdjust` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `fontSizeAdjustMetric` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `textSizeAdjust` | `-webkit-text-size-adjust`, `all`, `text-size-adjust` | conservative, text-inflation | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `textAlignLast` | `all`, `text-align-last` | conservative | yes | yes | 0/0 | 6/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 6/10 |
-| `textJustify` | `all`, `text-justify` | conservative | yes | yes | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 3/9 |
-| `textFit` | — | — | yes | yes | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/10 |
-| `textFitMinimumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/34 |
-| `textFitMaximumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/34 |
-| `textBoxTrim` | `all`, `text-box`, `text-box-trim` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/7 |
-| `textBoxEdge` | `all`, `text-box`, `text-box-edge` | conservative | yes | yes | 0/0 | 0/24 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/24 |
-| `textEmphasisMark` | `-webkit-text-emphasis`, `-webkit-text-emphasis-style`, `all`, `text-emphasis`, `text-emphasis-style` | conservative | yes | yes | 0/0 | 0/15 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/15 |
-| `textEmphasisColor` | `-webkit-text-emphasis`, `-webkit-text-emphasis-color`, `all`, `text-emphasis`, `text-emphasis-color` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `textEmphasisPosition` | `-webkit-text-emphasis-position`, `all`, `text-emphasis-position` | conservative | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/7 |
-| `textDecorationInsetStart` | — | — | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `textDecorationInsetEnd` | — | — | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/34 |
-| `textAutospace` | `all`, `text-autospace` | conservative | yes | yes | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/11 |
-| `textSpacingTrim` | `all`, `text-spacing-trim` | conservative | yes | yes | 0/0 | 0/16 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/16 |
-| `initialLetterSize` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `initialLetterSink` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
-| `baselineSource` | `all`, `baseline-source` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `minimumLinesBeforeBreak` | `all`, `orphans` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
-| `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
-| `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `elevation` | — | — | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/32 |
-| `elevationAmbientColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
-| `elevationSpotColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
-| `contentTintColor` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `contentTintMode` | — | — | no | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 |
-| `surfaceMaterial` | — | — | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/13 |
-| `surfaceMaterialTint` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `contentVibrancy` | — | — | no | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 |
-| `leadingDistribution` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `minLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `maxLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
-| `lineHeightMultiple` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineStrutFontFamily` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineStrutFontSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineStrutFontWeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineStrutFontStyle` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineStrutLineHeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineStrutLeading` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineStrutLeadingDistribution` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineStrutMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `fontExtentPadding` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `truncationPosition` | — | — | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `textWidthBasis` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `paragraphSpacing` | — | — | yes | yes | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/32 |
-| `glyphScaleX` | — | — | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
-| `glyphSkewX` | — | — | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
-| `truncationTightening` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `subtreeFit` | — | — | yes | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/11 |
-| `opacityCompositing` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `scrollEdgeEffect` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `scrollEdgeEffectLength` | — | — | no | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/33 |
-| `symbolRenderingMode` | — | — | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 |
-| `symbolVariableValue` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `controlTrackColor` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `controlThumbColor` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `controlSize` | — | — | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/9 |
-| `firstBaselineOffset` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `lastBaselineOffset` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `concentricCornerMinimum` | — | — | no | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/33 |
-| `contentRedaction` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `backgroundExtension` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `contentMirroring` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `spacePriority` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
-| `lineThroughColor` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 |
-| `lineThroughStyle` | — | — | no | no | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 6/9 |
-| `minLines` | — | — | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/4 |
-| `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `offsetPath` | `offset-path` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `offsetDistance` | `all`, `offset`, `offset-distance` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `offsetRotateMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `offsetRotateAngle` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `offsetAnchorX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `offsetAnchorY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `offsetPositionX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `offsetPositionY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `shadowBlurStyle` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `grainTexture` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `materialUnion` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `surfaceLighting` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `shaderEffect` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `anchorPlacement` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `edgeConstraint` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `safeAreaInsets` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `slotPlacement` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `depthAlignment` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `fittingAlternative` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `maxItemsPerLine` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollMarkers` | `all`, `scroll-target-group` | conservative, interaction | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `scrollbarPlacement` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `scrollbarInsetTop` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `scrollbarInsetBottom` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `scrollbarInsetStart` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `scrollbarInsetEnd` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `opticalInsetTop` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `opticalInsetBottom` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `opticalInsetStart` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `opticalInsetEnd` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `pixelSnapping` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `popoverArrowEdge` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `wheelCurvature` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `masonryTolerance` | `all`, `fit-tolerance` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `repeatedCopies` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `lensMagnification` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `writingMode` | `-webkit-writing-mode`, `all`, `writing-mode` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `hangingPunctuation` | `all`, `hanging-punctuation` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `lineGridSnap` | `all`, `line-snap` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `avoidLineBreakInside` | `all`, `wrap-inside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `listMarkerGap` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `listMarkerSize` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `tabStops` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `invisibleCharacterMarks` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `symbolVariant` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `symbolSecondaryColor` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `symbolTertiaryColor` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `textLetterpress` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `hyphenationLimits` | `all`, `hyphenate-limit-chars` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `fixedGlyphAdvance` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `tallScriptGlyphVariant` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `textDecorationSkipSpaces` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `caretColor` | `all`, `caret-color` | conservative, interaction | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `caretShape` | `all`, `caret-shape` | conservative, interaction | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `caretWidth` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `caretHeight` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `caretCornerRadius` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `selectionHighlightHeight` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `selectionHighlightWidth` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `tickMarks` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `tickMarkSide` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `minInteractiveSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
-| `pathData` | `all`, `d` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `vectorViewBox` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `strokeAlignment` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `strokeWaveAmplitude` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `strokeWaveLength` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `edgeCutoutEdge` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `edgeCutoutCenter` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `edgeCutoutRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `edgeCutoutMargin` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `edgeCutoutFilletRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `edgeCutoutOffset` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyOffsetX` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyOffsetY` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyScale` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyTurn` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyRedStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyGreenStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyBlueStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyOpacityStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `borderTopLeftRadiusY` | `-webkit-border-radius`, `-webkit-border-top-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-left` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `borderTopRightRadiusY` | `-webkit-border-radius`, `-webkit-border-top-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-right-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-right` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `borderBottomRightRadiusY` | `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-right`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `borderBottomLeftRadiusY` | `-webkit-border-bottom-left-radius`, `-webkit-border-radius`, `border-bottom-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-left`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
-| `repeatedCopyColor` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 12/13 | 0/12 |
+| `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 35/36 | 0/32 |
+| `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 36/37 | 0/32 |
+| `borderImage` | `-webkit-border-image`, `border`, `border-image`, `border-image-outset`, `border-image-repeat`, `border-image-slice`, `border-image-source`, `border-image-width` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `maskBorder` | `-webkit-mask-box-image`, `-webkit-mask-box-image-outset`, `-webkit-mask-box-image-repeat`, `-webkit-mask-box-image-slice`, `-webkit-mask-box-image-source`, `-webkit-mask-box-image-width` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `reflection` | `-webkit-box-reflect`, `all` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `fillRule` | `all`, `fill-rule` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | 2/5 |
+| `clipFillRule` | `all`, `clip-rule` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | 2/5 |
+| `gradientStopColor` | `all`, `stop-color` | conservative, paint | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 1/5 |
+| `gradientStopOpacity` | `all`, `stop-opacity` | conservative, paint | no | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/4 |
+| `textAnchor` | `all`, `text-anchor` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
+| `paintOrder` | `all`, `paint-order` | conservative, paint | no | yes | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | 6/9 |
+| `edgeRendering` | `all`, `shape-rendering` | conservative, paint | no | yes | 0/0 | 1/7 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/7 |
+| `strokeScaling` | `all`, `vector-effect` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/5 |
+| `textFillColor` | `-webkit-text-fill-color`, `all` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 2/5 |
+| `glyphSmoothing` | `-webkit-font-smoothing`, `all` | conservative, paint | no | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/7 |
+| `dominantBaseline` | `all`, `dominant-baseline` | conservative | yes | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 0/12 |
+| `alignmentBaseline` | `alignment-baseline`, `all` | conservative | yes | no | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 0/12 |
+| `maskChannel` | `all`, `mask-type` | conservative, paint | no | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | 2/5 |
+| `vectorColorInterpolation` | `all`, `color-interpolation` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/6 |
+| `filterColorSpace` | `all`, `color-interpolation-filters` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/6 |
+| `filterFloodColor` | `all`, `flood-color` | conservative, paint | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 1/5 |
+| `filterFloodOpacity` | `all`, `flood-opacity` | conservative, paint | no | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/4 |
+| `filterLightingColor` | `all`, `lighting-color` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
+| `shapeX` | `all`, `x` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `shapeY` | `all`, `y` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `shapeCenterX` | `all`, `cx` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `shapeCenterY` | `all`, `cy` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `shapeRadius` | `all`, `r` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `shapeRadiusX` | `all`, `rx` | conservative | yes | no | 0/0 | 1/34 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 1/34 |
+| `shapeRadiusY` | `all`, `ry` | conservative | yes | no | 0/0 | 1/34 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 1/34 |
+| `transformReferenceBox` | `all`, `transform-box` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/8 |
+| `pathTrimStart` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
+| `pathTrimEnd` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
+| `pathTrimOffset` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
+| `pathMarkerStart` | `all`, `marker`, `marker-start` | conservative, paint | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `pathMarkerMid` | `all`, `marker`, `marker-mid` | conservative, paint | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `pathMarkerEnd` | `all`, `marker`, `marker-end` | conservative, paint | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `boxDecorationBreak` | `-webkit-box-decoration-break`, `all`, `box-decoration-break` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/5 |
+| `cornerTopLeftShape` | `all`, `corner`, `corner-block-end`, `corner-block-end-shape`, `corner-block-start`, `corner-block-start-shape`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-left-shape`, `corner-bottom-right`, `corner-bottom-right-shape`, `corner-bottom-shape`, `corner-end-end`, `corner-end-end-shape`, `corner-end-start`, `corner-end-start-shape`, `corner-inline-end`, `corner-inline-end-shape`, `corner-inline-start`, `corner-inline-start-shape`, `corner-left`, `corner-left-shape`, `corner-right`, `corner-right-shape`, `corner-shape`, `corner-start-end`, `corner-start-end-shape`, `corner-start-start`, `corner-start-start-shape`, `corner-top`, `corner-top-left`, `corner-top-left-shape`, `corner-top-right`, `corner-top-right-shape`, `corner-top-shape` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/7 |
+| `cornerTopRightShape` | `all`, `corner`, `corner-block-end`, `corner-block-end-shape`, `corner-block-start`, `corner-block-start-shape`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-left-shape`, `corner-bottom-right`, `corner-bottom-right-shape`, `corner-bottom-shape`, `corner-end-end`, `corner-end-end-shape`, `corner-end-start`, `corner-end-start-shape`, `corner-inline-end`, `corner-inline-end-shape`, `corner-inline-start`, `corner-inline-start-shape`, `corner-left`, `corner-left-shape`, `corner-right`, `corner-right-shape`, `corner-shape`, `corner-start-end`, `corner-start-end-shape`, `corner-start-start`, `corner-start-start-shape`, `corner-top`, `corner-top-left`, `corner-top-left-shape`, `corner-top-right`, `corner-top-right-shape`, `corner-top-shape` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/7 |
+| `cornerBottomRightShape` | `all`, `corner`, `corner-block-end`, `corner-block-end-shape`, `corner-block-start`, `corner-block-start-shape`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-left-shape`, `corner-bottom-right`, `corner-bottom-right-shape`, `corner-bottom-shape`, `corner-end-end`, `corner-end-end-shape`, `corner-end-start`, `corner-end-start-shape`, `corner-inline-end`, `corner-inline-end-shape`, `corner-inline-start`, `corner-inline-start-shape`, `corner-left`, `corner-left-shape`, `corner-right`, `corner-right-shape`, `corner-shape`, `corner-start-end`, `corner-start-end-shape`, `corner-start-start`, `corner-start-start-shape`, `corner-top`, `corner-top-left`, `corner-top-left-shape`, `corner-top-right`, `corner-top-right-shape`, `corner-top-shape` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/7 |
+| `cornerBottomLeftShape` | `all`, `corner`, `corner-block-end`, `corner-block-end-shape`, `corner-block-start`, `corner-block-start-shape`, `corner-bottom`, `corner-bottom-left`, `corner-bottom-left-shape`, `corner-bottom-right`, `corner-bottom-right-shape`, `corner-bottom-shape`, `corner-end-end`, `corner-end-end-shape`, `corner-end-start`, `corner-end-start-shape`, `corner-inline-end`, `corner-inline-end-shape`, `corner-inline-start`, `corner-inline-start-shape`, `corner-left`, `corner-left-shape`, `corner-right`, `corner-right-shape`, `corner-shape`, `corner-start-end`, `corner-start-end-shape`, `corner-start-start`, `corner-start-start-shape`, `corner-top`, `corner-top-left`, `corner-top-left-shape`, `corner-top-right`, `corner-top-right-shape`, `corner-top-shape` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/7 |
+| `columnDividerWidth` | `-webkit-column-rule`, `-webkit-column-rule-width`, `all`, `column-rule`, `column-rule-width`, `rule`, `rule-width` | conservative, paint | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | 0/32 |
+| `rowDividerWidth` | `all`, `row-rule`, `row-rule-width`, `rule`, `rule-width` | conservative, paint | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | 0/32 |
+| `columnDividerStyle` | `-webkit-column-rule`, `-webkit-column-rule-style`, `all`, `column-rule`, `column-rule-style`, `rule`, `rule-style` | conservative, paint | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 12/13 | 0/13 |
+| `rowDividerStyle` | `all`, `row-rule`, `row-rule-style`, `rule`, `rule-style` | conservative, paint | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 12/13 | 0/13 |
+| `columnDividerColor` | `-webkit-column-rule`, `-webkit-column-rule-color`, `all`, `column-rule`, `column-rule-color`, `rule`, `rule-color` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
+| `rowDividerColor` | `all`, `row-rule`, `row-rule-color`, `rule`, `rule-color` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
+| `columnDividerInsetCapStart` | `all`, `column-rule-inset`, `column-rule-inset-cap`, `column-rule-inset-cap-start`, `column-rule-inset-start`, `rule-inset`, `rule-inset-cap`, `rule-inset-start` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 35/37 | 0/34 |
+| `columnDividerInsetCapEnd` | `all`, `column-rule-inset`, `column-rule-inset-cap`, `column-rule-inset-cap-end`, `column-rule-inset-end`, `rule-inset`, `rule-inset-cap`, `rule-inset-end` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 35/37 | 0/34 |
+| `columnDividerInsetJunctionStart` | `all`, `column-rule-inset`, `column-rule-inset-junction`, `column-rule-inset-junction-start`, `column-rule-inset-start`, `rule-inset`, `rule-inset-junction`, `rule-inset-start` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 0/34 |
+| `columnDividerInsetJunctionEnd` | `all`, `column-rule-inset`, `column-rule-inset-end`, `column-rule-inset-junction`, `column-rule-inset-junction-end`, `rule-inset`, `rule-inset-end`, `rule-inset-junction` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 0/34 |
+| `rowDividerInsetCapStart` | `all`, `row-rule-inset`, `row-rule-inset-cap`, `row-rule-inset-cap-start`, `row-rule-inset-start`, `rule-inset`, `rule-inset-cap`, `rule-inset-start` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 35/37 | 0/34 |
+| `rowDividerInsetCapEnd` | `all`, `row-rule-inset`, `row-rule-inset-cap`, `row-rule-inset-cap-end`, `row-rule-inset-end`, `rule-inset`, `rule-inset-cap`, `rule-inset-end` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 35/37 | 0/34 |
+| `rowDividerInsetJunctionStart` | `all`, `row-rule-inset`, `row-rule-inset-junction`, `row-rule-inset-junction-start`, `row-rule-inset-start`, `rule-inset`, `rule-inset-junction`, `rule-inset-start` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 0/34 |
+| `rowDividerInsetJunctionEnd` | `all`, `row-rule-inset`, `row-rule-inset-end`, `row-rule-inset-junction`, `row-rule-inset-junction-end`, `rule-inset`, `rule-inset-end`, `rule-inset-junction` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 0/34 |
+| `columnDividerBreak` | `all`, `column-rule-break`, `rule-break` | conservative, paint | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/6 |
+| `rowDividerBreak` | `all`, `row-rule-break`, `rule-break` | conservative, paint | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/6 |
+| `columnDividerVisibility` | `all`, `column-rule-visibility-items`, `rule-visibility-items` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/7 |
+| `rowDividerVisibility` | `all`, `row-rule-visibility-items`, `rule-visibility-items` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/7 |
+| `dividerOverlap` | `all`, `rule-overlap` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | 0/5 |
+| `emptyCells` | `all`, `empty-cells` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/5 |
+| `overflowClipBox` | — | — | yes | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 3/6 |
+| `overflowClipMargin` | — | — | yes | no | 0/0 | 1/32 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 1/32 |
+| `resizeHandle` | `all`, `resize` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/7 |
+| `perspectiveDistance` | `-webkit-perspective`, `all`, `perspective` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `perspectiveOriginX` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `perspectiveOriginY` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `transformDepthMode` | `-webkit-transform-style`, `all`, `transform-style` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/5 |
+| `backFaceVisibility` | `-webkit-backface-visibility`, `all`, `backface-visibility` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `transformOriginZ` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout |
+| `verticalGlyphOrientation` | `-webkit-text-orientation`, `all`, `text-orientation` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/6 |
+| `combinedUprightText` | `-webkit-text-combine`, `all`, `text-combine-upright` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `bidiMode` | `all`, `unicode-bidi` | conservative | yes | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/9 |
+| `rubyPosition` | `-webkit-ruby-position`, `all`, `ruby-position` | conservative | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/9 |
+| `rubyAlign` | `all`, `ruby-align` | conservative | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/7 |
+| `rubyOverhang` | `all`, `ruby-overhang` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/6 |
+| `breakBefore` | `-webkit-column-break-before`, `all`, `break-before`, `page-break-before` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 9/12 | layout 0/17 |
+| `breakAfter` | `-webkit-column-break-after`, `all`, `break-after`, `page-break-after` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 9/12 | layout 0/17 |
+| `columnHeight` | `all`, `column-height` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `columnWrap` | `all`, `column-wrap` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
+| `balancedLineCount` | `all`, `flex-line-count` | conservative | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 1/4 |
+| `containment` | `all`, `contain` | conservative | yes | no | 0/0 | 3/10 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 3/10 |
+| `containedIntrinsicWidth` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `containedIntrinsicHeight` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
+| `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 1/6 |
+| `embeddedContentSizing` | `all`, `frame-sizing` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/8 |
+| `marginTrim` | `all`, `margin-trim` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/6 |
+| `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
+| `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout |
+| `imageCrop` | `all`, `object-view-box` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout |
+| `imageSlice` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `foregroundLayers` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | — |
+| `boxShape` | `all`, `border-shape` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | — |
+| `placementVisibility` | `all`, `position-visibility` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout 0/7 |
+| `willChange` | `all`, `will-change` | conservative, hint | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
+| `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `initialScrollPosition` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout |
+| `scrollSnapType` | `all`, `scroll-snap-type` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout |
+| `scrollSnapAlign` | `all`, `scroll-snap-align` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout |
+| `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
+| `scrollPaddingRight` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-right` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
+| `scrollPaddingBottom` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-bottom`, `scroll-padding-inline-end`, `scroll-padding-inline-start` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
+| `scrollPaddingLeft` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-left` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
+| `scrollMarginTop` | `all`, `scroll-margin`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-top` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `scrollMarginRight` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-right` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `scrollMarginBottom` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-bottom`, `scroll-margin-inline-end`, `scroll-margin-inline-start` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `scrollMarginLeft` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-left` | conservative, scroll | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `scrollMarkerGroup` | `all`, `scroll-marker-group` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `anchorName` | `all`, `anchor-name` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `anchorScope` | `all`, `anchor-scope` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `placementAnchor` | `all`, `position-anchor` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
+| `placementArea` | `all`, `position-area` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout |
+| `placementFallbacks` | `all`, `position-try`, `position-try-fallbacks` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout |
+| `placementFallbackOrder` | `all`, `position-try`, `position-try-order` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `topLayer` | `all`, `overlay` | conservative, transition | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `blendMode` | `all`, `mix-blend-mode` | conservative, paint | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/34 |
+| `imageSampling` | `all`, `image-rendering` | conservative, paint | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/8 |
+| `imageOrientation` | `all`, `image-orientation` | conservative | yes | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/12 |
+| `imageResolution` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `dynamicRangeLimit` | `all`, `dynamic-range-limit` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | 0/6 |
+| `systemColorOverride` | `all`, `forced-color-adjust` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/6 |
+| `accentColor` | `accent-color`, `all` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
+| `textStrokeWidth` | `-webkit-text-stroke`, `-webkit-text-stroke-width`, `all` | conservative, paint | no | yes | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | 0/32 |
+| `textStrokeColor` | `-webkit-text-stroke`, `-webkit-text-stroke-color`, `all` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
+| `textMask` | `-webkit-text-security`, `all` | conservative | yes | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/8 |
+| `hyphenation` | `all`, `hyphens` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/6 |
+| `hyphenationCharacter` | `-webkit-hyphenate-character`, `all`, `hyphenate-character` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/5 |
+| `lineBreakStrictness` | `-webkit-line-break`, `all`, `line-break` | conservative, text-layout | yes | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/8 |
+| `contentLanguage` | `-webkit-locale`, `all` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/5 |
+| `fontSynthesisWeight` | `all`, `font-synthesis`, `font-synthesis-weight` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `fontSynthesisStyle` | `all`, `font-synthesis`, `font-synthesis-style` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/6 |
+| `fontSynthesisSmallCaps` | `all`, `font-synthesis`, `font-synthesis-small-caps` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `fontSynthesisPosition` | `all`, `font-synthesis`, `font-synthesis-position` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `fontPalette` | `all`, `font-palette` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `fontSizeAdjust` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout |
+| `fontSizeAdjustMetric` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout |
+| `textSizeAdjust` | `-webkit-text-size-adjust`, `all`, `text-size-adjust` | conservative, text-inflation | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `textAlignLast` | `all`, `text-align-last` | conservative | yes | yes | 0/0 | 6/10 | 0/0 | 0/0 | 0/0 | 0/0 | 9/10 | layout 6/10 |
+| `textJustify` | `all`, `text-justify` | conservative | yes | yes | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 3/9 |
+| `textFit` | — | — | yes | yes | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/10 |
+| `textFitMinimumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 0/34 |
+| `textFitMaximumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 0/34 |
+| `textBoxTrim` | `all`, `text-box`, `text-box-trim` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 0/7 |
+| `textBoxEdge` | `all`, `text-box`, `text-box-edge` | conservative | yes | yes | 0/0 | 0/24 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/24 |
+| `textEmphasisMark` | `-webkit-text-emphasis`, `-webkit-text-emphasis-style`, `all`, `text-emphasis`, `text-emphasis-style` | conservative | yes | yes | 0/0 | 0/15 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/15 |
+| `textEmphasisColor` | `-webkit-text-emphasis`, `-webkit-text-emphasis-color`, `all`, `text-emphasis`, `text-emphasis-color` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
+| `textEmphasisPosition` | `-webkit-text-emphasis-position`, `all`, `text-emphasis-position` | conservative | yes | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout 0/7 |
+| `textDecorationInsetStart` | — | — | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | 0/34 |
+| `textDecorationInsetEnd` | — | — | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | 0/34 |
+| `textAutospace` | `all`, `text-autospace` | conservative | yes | yes | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | layout 0/11 |
+| `textSpacingTrim` | `all`, `text-spacing-trim` | conservative | yes | yes | 0/0 | 0/16 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/16 |
+| `initialLetterSize` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `initialLetterSink` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `baselineSource` | `all`, `baseline-source` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/6 |
+| `minimumLinesBeforeBreak` | `all`, `orphans` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
+| `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
+| `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
+| `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
+| `elevation` | — | — | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 4/36 | 0/32 |
+| `elevationAmbientColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
+| `elevationSpotColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
+| `contentTintColor` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `contentTintMode` | — | — | no | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | 0/9 |
+| `surfaceMaterial` | — | — | no | no | 0/0 | 0/13 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/13 |
+| `surfaceMaterialTint` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
+| `contentVibrancy` | — | — | no | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/12 |
+| `leadingDistribution` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
+| `minLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 1/33 |
+| `maxLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 1/33 |
+| `lineHeightMultiple` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `lineStrutFontFamily` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `lineStrutFontSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout |
+| `lineStrutFontWeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `lineStrutFontStyle` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
+| `lineStrutLineHeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
+| `lineStrutLeading` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `lineStrutLeadingDistribution` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `lineStrutMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout |
+| `fontExtentPadding` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
+| `truncationPosition` | — | — | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `textWidthBasis` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | layout 0/5 |
+| `paragraphSpacing` | — | — | yes | yes | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 0/32 |
+| `glyphScaleX` | — | — | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `glyphSkewX` | — | — | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
+| `truncationTightening` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/5 |
+| `subtreeFit` | — | — | yes | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 0/11 |
+| `opacityCompositing` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | 0/5 |
+| `scrollEdgeEffect` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/6 |
+| `scrollEdgeEffectLength` | — | — | no | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/33 |
+| `symbolRenderingMode` | — | — | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/3 | 0/8 |
+| `symbolVariableValue` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
+| `controlTrackColor` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
+| `controlThumbColor` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
+| `controlSize` | — | — | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/9 |
+| `firstBaselineOffset` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
+| `lastBaselineOffset` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/33 |
+| `concentricCornerMinimum` | — | — | no | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/33 |
+| `contentRedaction` | — | — | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/6 |
+| `backgroundExtension` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/5 |
+| `contentMirroring` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
+| `spacePriority` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `lineThroughColor` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
+| `lineThroughStyle` | — | — | no | no | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 6/9 |
+| `minLines` | — | — | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 1/4 |
+| `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/4 | — |
+| `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/3 | layout |
+| `offsetPath` | `offset-path` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout |
+| `offsetDistance` | `all`, `offset`, `offset-distance` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout |
+| `offsetRotateMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
+| `offsetRotateAngle` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout |
+| `offsetAnchorX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout |
+| `offsetAnchorY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout |
+| `offsetPositionX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/39 | layout |
+| `offsetPositionY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/39 | layout |
+| `shadowBlurStyle` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `grainTexture` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `materialUnion` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `surfaceLighting` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `shaderEffect` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `anchorPlacement` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout |
+| `edgeConstraint` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `safeAreaInsets` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout |
+| `slotPlacement` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout |
+| `depthAlignment` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `fittingAlternative` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `maxItemsPerLine` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `scrollMarkers` | `all`, `scroll-target-group` | conservative, interaction | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `scrollbarPlacement` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout |
+| `scrollbarInsetTop` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `scrollbarInsetBottom` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `scrollbarInsetStart` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `scrollbarInsetEnd` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `opticalInsetTop` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `opticalInsetBottom` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `opticalInsetStart` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `opticalInsetEnd` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `pixelSnapping` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
+| `popoverArrowEdge` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | — |
+| `wheelCurvature` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `masonryTolerance` | `all`, `fit-tolerance` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout |
+| `repeatedCopies` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `lensMagnification` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `writingMode` | `-webkit-writing-mode`, `all`, `writing-mode` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/3 | layout |
+| `hangingPunctuation` | `all`, `hanging-punctuation` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `lineGridSnap` | `all`, `line-snap` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
+| `avoidLineBreakInside` | `all`, `wrap-inside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `listMarkerGap` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout |
+| `listMarkerSize` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout |
+| `tabStops` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `invisibleCharacterMarks` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `symbolVariant` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | — |
+| `symbolSecondaryColor` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `symbolTertiaryColor` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `textLetterpress` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `hyphenationLimits` | `all`, `hyphenate-limit-chars` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `fixedGlyphAdvance` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout |
+| `tallScriptGlyphVariant` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
+| `textDecorationSkipSpaces` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | — |
+| `caretColor` | `all`, `caret-color` | conservative, interaction | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | — |
+| `caretShape` | `all`, `caret-shape` | conservative, interaction | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `caretWidth` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | — |
+| `caretHeight` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | — |
+| `caretCornerRadius` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `selectionHighlightHeight` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `selectionHighlightWidth` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `tickMarks` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `tickMarkSide` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `minInteractiveSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `pathData` | `all`, `d` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `vectorViewBox` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
+| `strokeAlignment` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `strokeWaveAmplitude` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `strokeWaveLength` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `edgeCutoutEdge` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | — |
+| `edgeCutoutCenter` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | — |
+| `edgeCutoutRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `edgeCutoutMargin` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `edgeCutoutFilletRadius` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `edgeCutoutOffset` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `repeatedCopyOffsetX` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `repeatedCopyOffsetY` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | — |
+| `repeatedCopyScale` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `repeatedCopyTurn` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `repeatedCopyRedStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `repeatedCopyGreenStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `repeatedCopyBlueStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `repeatedCopyOpacityStep` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `borderTopLeftRadiusY` | `-webkit-border-radius`, `-webkit-border-top-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-left` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | — |
+| `borderTopRightRadiusY` | `-webkit-border-radius`, `-webkit-border-top-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-right-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start`, `corner-top`, `corner-top-right` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | — |
+| `borderBottomRightRadiusY` | `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-right`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | — |
+| `borderBottomLeftRadiusY` | `-webkit-border-bottom-left-radius`, `-webkit-border-radius`, `border-bottom-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-left`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | — |
+| `repeatedCopyColor` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

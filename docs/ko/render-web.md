@@ -33,7 +33,7 @@ npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
 
-`generate`는 `schemas/source-model.v1.schema.json`과 `src/cells.ts`의 허용 값 mirror에서 전체 셀 목록을 도출하고 `adapters/render-web/fixtures` 아래에 픽스처를 쓰며 `rules/render/web.json`을 다시 생성한다. `check`는 모든 픽스처를 검증하고, 열 파일을 `rules/render/schema.json`에 대해 검증하고, 모든 셀이 정확히 한 번 있는지 확인하고, 지원 셀을 Chrome에 그려 픽셀 단정을 평가한다.
+`generate`는 `schemas/source-model.v1.schema.json`과 `src/cells.ts`의 허용 값 mirror에서 전체 셀 목록을 도출하고 `adapters/render-web/fixtures` 아래에 픽스처를 쓰며 `rules/render/web.json`을 다시 생성한다. `check`는 모든 픽스처를 검증하고, 열 파일을 `rules/render/schema.json`에 대해 검증하고, 모든 셀이 정확히 한 번 있는지 확인하고, 지원 셀을 Chrome에 그려 픽셀 단정을 평가한다. 이미 자기 파일이 있는 셀은 모델을 `fixtures/cells`에, 캡처 사양을 `fixtures/specs`에 그대로 둔다. 다른 모든 셀은 `fixtures/cell-sets`에 있는 속성 계열 셀 묶음의 항목이며(예: `style.border*` 셀은 `style.border.json`), 열 행은 그 셀을 `<묶음 파일>#<셀>`로 가리킨다. 한 셀이 두 형식에 모두 저장되어 있거나, 저장된 픽스처를 가리키는 열 행이 없으면 `check`는 실패한다. Chrome은 3D로 돌린 상자를 페이지 위치에 따라 조금 다르게 래스터화하므로, 사양에 `capture.stagesInTurn`이 있는 셀은 기준과 베이스라인을 차례로 대상 위치에서 캡처해 그 픽셀을 비교한다.
 
 검증기 크레이트는 의도적으로 루트 Cargo 워크스페이스 밖에 있고 자체 lock 파일을 가진다. TypeScript 패키지도 자체 lock 파일을 가진다. 의존성 버전은 정확히 고정되며 `dependency-catalog.json`에 표현된다.
 

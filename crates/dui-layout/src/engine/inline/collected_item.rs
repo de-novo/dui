@@ -149,8 +149,12 @@ impl InlineElement<'_> {
         measurer: &mut dyn TextMeasurer,
     ) -> Alignment {
         let Surroundings { inherited, env, .. } = around.nodes;
-        let (mut align, reason) =
-            inline_align::Align::of(&self.style, self.env, inherited, env, measurer);
+        let (mut align, reason) = inline_align::Align::of(
+            (&self.style, self.env),
+            (inherited, env),
+            self.atomic() && !holds_text(self.element),
+            measurer,
+        );
         let mut annotation = around.item.and_then(|item| item.annotation);
         if annotation.is_none()
             && self.style.ruby == Some(ruby::Role::Annotation)
@@ -377,4 +381,24 @@ impl InlineElement<'_> {
             bidi: bidi::Controls::of_style(style),
         }
     }
+}
+
+/// Whether text, or content that may be text, is in `element`, so an atomic box of it may
+/// have lines whose baseline it takes.
+fn holds_text(element: &sm::Element) -> bool {
+    use sm::Node;
+    element.children.iter().any(|child| match child {
+        Node::Text(_) => true,
+        Node::Element(child) => holds_text(child),
+        Node::Fragment(_)
+        | Node::Layer(_)
+        | Node::Instance(_)
+        | Node::Branch(_)
+        | Node::List(_)
+        | Node::Outlet(_)
+        | Node::RenderFunction(_)
+        | Node::Invoke(_)
+        | Node::CreateElement(_)
+        | Node::Placeholder(_) => true,
+    })
 }

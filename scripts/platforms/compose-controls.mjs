@@ -9,12 +9,14 @@
 //
 //   DUI_GRADLE=…/bin/gradle node scripts/platforms/compose-controls.mjs          compare
 //   DUI_GRADLE=…/bin/gradle node scripts/platforms/compose-controls.mjs --write  record
+//   … --only a,b    draw only these kinds, and compare and record nothing
 //   … --write-locks   also records the versions of every library in the host's lockfile
-import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { execFile, execFileSync } from "node:child_process";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { compact, record } from "./appkit-controls.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -24,6 +26,10 @@ const HOST = path("scripts/platforms/compose-host/");
 const TARGET = path("target/compose-host/");
 /// Gradle may use as many workers, and so cores.
 const WORKERS = 4;
+/// The processes that draw cases at the same time.
+const SHARES = 3;
+
+const run = promisify(execFile);
 
 function gradle() {
   const command = process.env.DUI_GRADLE;
@@ -46,10 +52,10 @@ export function fonts() {
   return found;
 }
 
-function measure(command) {
+/// Builds the host in target/compose-host/project and returns the class path that starts it.
+function build(command) {
   const project = join(TARGET, "project");
   rmSync(join(project, "src"), { recursive: true, force: true });
-  rmSync(join(TARGET, "pictures"), { recursive: true, force: true });
   mkdirSync(project, { recursive: true });
   cpSync(HOST, project, { recursive: true });
   const locks = process.argv.includes("--write-locks");
@@ -57,13 +63,31 @@ function measure(command) {
     command,
     [
       "--no-daemon", "--quiet", `-Dorg.gradle.workers.max=${WORKERS}`, "-Pkotlin.compiler.execution.strategy=in-process",
-      ...(locks ? ["--write-locks"] : []), "run", `--args=${TARGET} ${fonts()}`,
+      ...(locks ? ["--write-locks"] : []), "classpath",
     ],
     { cwd: project, stdio: ["ignore", "inherit", "inherit"] },
   );
   if (locks) copyFileSync(join(project, "gradle.lockfile"), join(HOST, "gradle.lockfile"));
-  const facts = JSON.parse(readFileSync(join(TARGET, "facts.json"), "utf8"));
-  return { ...facts, cases: Object.entries(facts.cases).map(([id, value]) => ({ id, ...value })) };
+  return readFileSync(join(project, "build/classpath.txt"), "utf8");
+}
+
+/// Draws the cases in SHARES processes, each every SHARES-th case, and puts their facts
+/// together in the order of the cases.
+async function measure(command, kinds) {
+  const classpath = build(command);
+  const java = join(process.env.JAVA_HOME, "bin/java");
+  // A run of some kinds leaves the pictures of the others as they are.
+  if (!kinds) rmSync(join(TARGET, "pictures"), { recursive: true, force: true });
+  const shares = await Promise.all(
+    Array.from({ length: SHARES }, async (_, share) => {
+      await run(java, ["-cp", classpath, "HostKt", TARGET, fonts(), `${share}/${SHARES}`, ...(kinds ? [kinds] : [])]);
+      return JSON.parse(readFileSync(join(TARGET, `facts-${share}.json`), "utf8"));
+    }),
+  );
+  const lists = shares.map((share) => Object.entries(share.cases).map(([id, value]) => ({ id, ...value })));
+  const count = lists.reduce((sum, list) => sum + list.length, 0);
+  console.log(`compose host: drew ${count} cases`);
+  return { ...shares[0], cases: Array.from({ length: count }, (_, at) => lists[at % SHARES][Math.floor(at / SHARES)]) };
 }
 
 /// The host's pinned versions, read from its build file, and the JDK's.
@@ -76,7 +100,13 @@ function source() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const facts = measure(gradle());
+  // A run of some kinds only draws their pictures and facts under target/compose-host.
+  const only = process.argv.indexOf("--only");
+  const facts = await measure(gradle(), only < 0 ? undefined : process.argv[only + 1]);
+  if (only >= 0) {
+    writeFileSync(join(TARGET, "facts.json"), JSON.stringify(facts));
+    process.exit(0);
+  }
   const document = {
     schemaVersion: 1,
     source: source(),

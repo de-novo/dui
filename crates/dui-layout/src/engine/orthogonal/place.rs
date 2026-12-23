@@ -25,7 +25,6 @@ const RTL_UPRIGHT: &str =
 const VERTICAL_FORM: &str =
     "writingMode: characters with a vertical form are drawn upright in their horizontal form";
 const MARKER: &str = "writingMode: a list marker in a vertical writing mode is not drawn";
-const CENTRAL: &str = "writingMode: a vertical line aligns its fonts on their central baseline; this line of several fonts or sizes is aligned on the alphabetic one";
 
 /// The subtree of `root`, in the physical frame of `root` with its border box at 0,0.
 pub(super) fn turn(
@@ -155,9 +154,6 @@ impl<'a> Lines<'a> {
         unresolved: &mut Vec<String>,
         measurer: &mut UprightAdvances<'_>,
     ) -> Vec<TextLineFragment> {
-        if self.mixes_fonts() {
-            push_once(unresolved, CENTRAL);
-        }
         let mut out = Vec::new();
         for fragment in &self.node.text_lines {
             let across = Across {
@@ -189,19 +185,6 @@ impl<'a> Lines<'a> {
             out.extend(across.split(fragment, &runs, measurer));
         }
         out
-    }
-
-    /// Whether a line holds text of more than one font family or size. With one font the
-    /// central and alphabetic baselines put the glyphs in the same place (§4.2).
-    fn mixes_fonts(&self) -> bool {
-        let fragments = &self.node.text_lines;
-        fragments.iter().any(|fragment| {
-            fragments.iter().any(|other| {
-                other.line == fragment.line
-                    && (other.style.font.family != fragment.style.font.family
-                        || other.style.font.size != fragment.style.font.size)
-            })
-        })
     }
 
     fn glyphs(&self, fragment: &TextLineFragment) -> Glyphs {

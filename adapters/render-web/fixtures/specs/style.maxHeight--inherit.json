@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; max-height: 70px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; max-height: auto; max-height: 70px; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; max-height: 70px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; max-height: auto; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; max-height: 70px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; max-height: none; max-height: 70px; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; max-height: 70px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; max-height: none; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -74,8 +74,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; max-height: 70px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; max-height: auto; max-height: 70px; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; max-height: 70px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; max-height: auto; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; max-height: 70px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; max-height: none; max-height: 70px; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; max-height: 70px\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; max-height: none; color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
       "actions": [],
       "assertions": [
         {

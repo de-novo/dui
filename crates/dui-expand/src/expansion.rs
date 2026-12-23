@@ -304,6 +304,11 @@ pub(crate) fn expand_model_inner(
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
     expander.report.unresolved_style_entries_by_reason = unresolved_style_entries;
+    crate::text_selection::apply(
+        &mut output,
+        options.values.environment.text_selection.as_ref(),
+        &id_map,
+    )?;
     published::record_inputs(&mut output, &mut expander, &options.values);
     sm::validate(&output).map_err(|errors| {
         let first: Vec<_> = errors.iter().take(6).map(ToString::to_string).collect();

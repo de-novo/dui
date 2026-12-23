@@ -6,8 +6,8 @@ import { plain } from "./shared.mjs";
 
 /// A stepper that does not wrap around dims the arrow that leads past its range.
 const LIMITS = {
-  upper: { reached: ["has:bounded", "!below:value=maximum"], case: "stepper-maximum-regular", edge: "top", corners: ["borderTopLeftRadius", "borderTopRightRadius"] },
-  lower: { reached: ["has:bounded", "!below:minimum=value"], case: "stepper-minimum-regular", edge: "bottom", corners: ["borderBottomLeftRadius", "borderBottomRightRadius"] },
+  upper: { reached: ["has:bounded", "!less:value=maximum"], case: "stepper-maximum-regular", edge: "top", corners: ["borderTopLeftRadius", "borderTopRightRadius"] },
+  lower: { reached: ["has:bounded", "!less:minimum=value"], case: "stepper-minimum-regular", edge: "bottom", corners: ["borderBottomLeftRadius", "borderBottomRightRadius"] },
 };
 
 const id = (size) => ["stepper", size].join("-");

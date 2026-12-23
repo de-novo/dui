@@ -97,13 +97,20 @@ fn normalized_state(state: &str, entry: &Section<'_>) -> Checked<Value> {
         "provenance",
         "environment",
         "execution",
+        "textSelection",
     ])?;
-    if !["slots", "expressions", "provenance", "environment"]
-        .iter()
-        .any(|field| entry.fields.contains_key(*field))
+    if ![
+        "slots",
+        "expressions",
+        "provenance",
+        "environment",
+        "textSelection",
+    ]
+    .iter()
+    .any(|field| entry.fields.contains_key(*field))
     {
         return Err(invalid(format!(
-            "state {state} must define slots, expressions, environment, or execution"
+            "state {state} must define slots, expressions, environment, textSelection, or execution"
         )));
     }
     for field in ["slots", "expressions"] {
@@ -127,6 +134,7 @@ fn normalized_state(state: &str, entry: &Section<'_>) -> Checked<Value> {
         "expressions",
         "environment",
         "execution",
+        "textSelection",
         "provenance",
     ];
     Ok(ordered
@@ -300,6 +308,14 @@ mod tests {
             normalized(&json!({"defaultState":"missing","states":{"populated":{"slots":{"a":1}}}}))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn normalization_keeps_a_selected_text_state() {
+        let selection = json!({"start":{"node":"t","offset":0},"end":{"node":"t","offset":2}});
+        let clean = normalized(&json!({"states":{"picked":{"textSelection":selection}}}))
+            .expect("a selection alone is a state");
+        assert_eq!(clean["states"]["picked"]["textSelection"], selection);
     }
 
     #[test]

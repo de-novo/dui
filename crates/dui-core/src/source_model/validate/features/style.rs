@@ -500,5 +500,11 @@ impl FeatureScan {
         if let Some(expr) = &condition.expr {
             self.expr(&format!("{pointer}/expr"), expr);
         }
+        if condition.highlight.is_some() {
+            self.mark(
+                ReaderFeature::TextSelection,
+                &format!("{pointer}/highlight"),
+            );
+        }
     }
 }

@@ -1,7 +1,7 @@
 // The segmented control: a capsule track of equal segments, with a capsule behind the selected
 // one. The labels' font is UIKit's answer; the track, the capsule and the disabled opacity come
 // from the host's pictures.
-import { opacity, seen, text, unmeasured } from "./shared.mjs";
+import { opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// The selected capsule from its extent on the row the host read it at: the run there is
 /// narrower than the capsule by what its corner leaves out.
@@ -45,9 +45,6 @@ export function segmentedControl(facts) {
     },
   };
 }
-
-/// The CSS weight of each system font weight the host tells apart.
-const WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 };
 
 /// One segment: its label centered, in the font UIKit answers for the segment labels. The
 /// selected title is drawn heavier than its label's font says; its weight is the one the host

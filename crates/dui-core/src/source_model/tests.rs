@@ -2478,3 +2478,96 @@ fn a_path_arc_round_trips_with_the_field_names_of_the_schema() {
     .expect("legacy arc");
     assert_eq!(legacy, arc);
 }
+
+#[test]
+fn a_text_selection_names_text_nodes_at_character_boundaries_in_order() {
+    let with = |start: Value, end: Value| {
+        let mut document = reference();
+        document["textSelection"] = json!({ "start": start, "end": end });
+        rust_errors(&document)
+    };
+    let point = |node: &str, offset: usize| json!({ "node": node, "offset": offset });
+    let open = "src/Orders.tsx#Orders@0.1.0.0.0";
+    let all = "src/Orders.tsx#Orders@0.1.0.1.0";
+    // "Show open" to "Show all", across two nodes.
+    assert!(with(point(open, 5), point(all, 4)).is_empty());
+    assert!(with(point(open, 9), point(open, 9)).is_empty());
+    let errors = with(point(all, 0), point(open, 0));
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.contains("start must not come after end")),
+        "{errors:?}"
+    );
+    let errors = with(point(open, 10), point(all, 0));
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.contains("not a character boundary")),
+        "{errors:?}"
+    );
+    let errors = with(point("missing", 0), point(all, 0));
+    assert!(
+        errors.iter().any(|e| e.contains("names no text node")),
+        "{errors:?}"
+    );
+    let other = "src/Settings.tsx#Settings@0.0.0";
+    let errors = with(point(open, 0), point(other, 0));
+    assert!(
+        errors.iter().any(|e| e.contains("same component")),
+        "{errors:?}"
+    );
+    // A node whose text is an item of a list has no literal text to count in.
+    let item = "src/Orders.tsx#Orders@0.2.1.0.0.0.0.0";
+    let errors = with(point(item, 0), point(item, 0));
+    assert!(
+        errors.iter().any(|e| e.contains("not literal")),
+        "{errors:?}"
+    );
+    // A multi-byte character: "é" is two bytes.
+    fn text_of<'a>(value: &'a mut Value, id: &str) -> Option<&'a mut Value> {
+        if value.get("kind") == Some(&json!("text")) && value.get("id") == Some(&json!(id)) {
+            return value.pointer_mut("/parts/0/value");
+        }
+        match value {
+            Value::Object(map) => map.values_mut().find_map(|child| text_of(child, id)),
+            Value::Array(items) => items.iter_mut().find_map(|child| text_of(child, id)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => None,
+        }
+    }
+    let mut document = reference();
+    document["textSelection"] = json!({ "start": point(open, 0), "end": point(open, 1) });
+    *text_of(&mut document, open).expect("text") = json!("é");
+    let errors = rust_errors(&document);
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.contains("not a character boundary")),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn a_highlight_condition_and_a_selection_need_an_aware_reader() {
+    let mut document = reference();
+    document["textSelection"] = json!({
+        "start": { "node": "src/Orders.tsx#Orders@0.0.0", "offset": 0 },
+        "end": { "node": "src/Orders.tsx#Orders@0.0.0", "offset": 3 }
+    });
+    let model = SourceModel::from_json(&document.to_string()).expect("valid");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::TextSelection)
+    );
+    assert!(
+        model
+            .validate_reader_capabilities(&ReaderCapabilities::base())
+            .is_err()
+    );
+    assert!(
+        model
+            .validate_reader_capabilities(&ReaderCapabilities::current())
+            .is_ok()
+    );
+}

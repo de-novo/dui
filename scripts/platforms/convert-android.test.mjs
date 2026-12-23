@@ -111,8 +111,13 @@ function sampleOf(input, more = {}) {
   }));
 }
 const pairs = (list) => list.map(({ property, value }) => ({ property, value }));
+// The `selection` part is the element's highlight style ([`foldSelection`]).
 const partOf = (result, on, state) =>
-  on || state ? result.parts?.find((part) => part.on === on && part.state === state) : result;
+  on === "selectedText"
+    ? { style: result.style.filter((item) => item.when?.highlight === "selection") }
+    : on || state
+      ? result.parts?.find((part) => part.on === on && part.state === state)
+      : result;
 
 test("every alias converts like the input that defines it", () => {
   const failures = [];
@@ -617,4 +622,13 @@ test("the minimum interactive size a Compose composition provides", () => {
       "minInteractiveSize");
   assert.deepEqual(size(48), len(48));
   assert.deepEqual(size(40), len(40));
+});
+
+test("the highlight colour of selected text styles the element's own selected text", () => {
+  // TextView `textColorHighlight`: the colour of the selection highlight.
+  const result = attributes([["textColorHighlight", [0, 128, 255, 102]]]);
+  assert.equal(result.parts, undefined);
+  const [highlight] = result.style.filter((item) => item.when?.highlight === "selection");
+  assert.equal(highlight.property, "background");
+  assert.equal(highlight.value.kind, "color");
 });

@@ -137,6 +137,9 @@
     },
     "executedDocument": {
       "$ref": "#/$defs/executedDocument"
+    },
+    "textSelection": {
+      "$ref": "#/$defs/textSelection"
     }
   },
   "$defs": {
@@ -296,6 +299,40 @@
         },
         "location": {
           "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "textSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/textPoint"
+        },
+        "end": {
+          "$ref": "#/$defs/textPoint"
+        }
+      }
+    },
+    "textPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node",
+        "offset"
+      ],
+      "properties": {
+        "node": {
+          "type": "string",
+          "minLength": 1
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -4763,7 +4800,12 @@
         "expr": {
           "$ref": "#/$defs/expr"
         },
-        "equals": true
+        "equals": true,
+        "highlight": {
+          "enum": [
+            "selection"
+          ]
+        }
       }
     },
     "styleSource": {

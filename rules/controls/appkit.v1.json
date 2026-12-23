@@ -6480,8 +6480,8 @@
                     "when": [
                       {
                         "if": [
-                          "below:warning=critical",
-                          "!below:value=warning"
+                          "less:warning=critical",
+                          "!less:value=warning"
                         ],
                         "style": {
                           "background": "$gaugeWarning"
@@ -6489,8 +6489,8 @@
                       },
                       {
                         "if": [
-                          "below:critical=warning",
-                          "!below:warning=value"
+                          "less:critical=warning",
+                          "!less:warning=value"
                         ],
                         "style": {
                           "background": "$gaugeWarning"
@@ -6498,8 +6498,8 @@
                       },
                       {
                         "if": [
-                          "below:warning=critical",
-                          "!below:value=critical"
+                          "less:warning=critical",
+                          "!less:value=critical"
                         ],
                         "style": {
                           "background": "$gaugeCritical"
@@ -6507,8 +6507,8 @@
                       },
                       {
                         "if": [
-                          "below:critical=warning",
-                          "!below:critical=value"
+                          "less:critical=warning",
+                          "!less:critical=value"
                         ],
                         "style": {
                           "background": "$gaugeCritical"
@@ -6546,7 +6546,7 @@
                       "flexBasis": 0,
                       "background": "$gaugeRest"
                     },
-                    "repeat": "steps",
+                    "repeat": "units",
                     "when": [
                       {
                         "if": [
@@ -6559,8 +6559,8 @@
                       {
                         "if": [
                           "reaches:level=1",
-                          "below:warning=critical",
-                          "!below:value=warning"
+                          "less:warning=critical",
+                          "!less:value=warning"
                         ],
                         "style": {
                           "background": "$gaugeWarning"
@@ -6569,8 +6569,8 @@
                       {
                         "if": [
                           "reaches:level=1",
-                          "below:critical=warning",
-                          "!below:warning=value"
+                          "less:critical=warning",
+                          "!less:warning=value"
                         ],
                         "style": {
                           "background": "$gaugeWarning"
@@ -6579,8 +6579,8 @@
                       {
                         "if": [
                           "reaches:level=1",
-                          "below:warning=critical",
-                          "!below:value=critical"
+                          "less:warning=critical",
+                          "!less:value=critical"
                         ],
                         "style": {
                           "background": "$gaugeCritical"
@@ -6589,8 +6589,8 @@
                       {
                         "if": [
                           "reaches:level=1",
-                          "below:critical=warning",
-                          "!below:critical=value"
+                          "less:critical=warning",
+                          "!less:critical=value"
                         ],
                         "style": {
                           "background": "$gaugeCritical"
@@ -10110,7 +10110,7 @@
         "parts": [
           {
             "name": "place",
-            "repeat": "steps",
+            "repeat": "units",
             "style": {
               "minWidth": 12,
               "minHeight": 12,
@@ -12599,7 +12599,7 @@
             "source": "measured",
             "only": [
               "has:bounded",
-              "!below:value=maximum",
+              "!less:value=maximum",
               "!disabled"
             ],
             "style": {
@@ -12664,7 +12664,7 @@
             "source": "measured",
             "only": [
               "has:bounded",
-              "!below:value=maximum",
+              "!less:value=maximum",
               "!disabled"
             ],
             "style": {
@@ -12722,7 +12722,7 @@
             "source": "measured",
             "only": [
               "has:bounded",
-              "!below:value=maximum",
+              "!less:value=maximum",
               "!disabled"
             ],
             "style": {
@@ -12780,7 +12780,7 @@
             "source": "measured",
             "only": [
               "has:bounded",
-              "!below:minimum=value",
+              "!less:minimum=value",
               "!disabled"
             ],
             "style": {
@@ -12845,7 +12845,7 @@
             "source": "measured",
             "only": [
               "has:bounded",
-              "!below:minimum=value",
+              "!less:minimum=value",
               "!disabled"
             ],
             "style": {
@@ -12903,7 +12903,7 @@
             "source": "measured",
             "only": [
               "has:bounded",
-              "!below:minimum=value",
+              "!less:minimum=value",
               "!disabled"
             ],
             "style": {
@@ -13000,7 +13000,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum"
+                  "!less:value=maximum"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13009,7 +13009,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum",
+                  "!less:value=maximum",
                   "inactive"
                 ],
                 "style": {
@@ -13062,7 +13062,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum"
+                  "!less:value=maximum"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13071,7 +13071,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum",
+                  "!less:value=maximum",
                   "inactive"
                 ],
                 "style": {
@@ -13124,7 +13124,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum"
+                  "!less:value=maximum"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13133,7 +13133,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum",
+                  "!less:value=maximum",
                   "inactive"
                 ],
                 "style": {
@@ -13186,7 +13186,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum"
+                  "!less:value=maximum"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13195,7 +13195,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum",
+                  "!less:value=maximum",
                   "inactive"
                 ],
                 "style": {
@@ -13248,7 +13248,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum"
+                  "!less:value=maximum"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13257,7 +13257,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:value=maximum",
+                  "!less:value=maximum",
                   "inactive"
                 ],
                 "style": {
@@ -13310,7 +13310,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value"
+                  "!less:minimum=value"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13319,7 +13319,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value",
+                  "!less:minimum=value",
                   "inactive"
                 ],
                 "style": {
@@ -13372,7 +13372,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value"
+                  "!less:minimum=value"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13381,7 +13381,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value",
+                  "!less:minimum=value",
                   "inactive"
                 ],
                 "style": {
@@ -13434,7 +13434,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value"
+                  "!less:minimum=value"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13443,7 +13443,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value",
+                  "!less:minimum=value",
                   "inactive"
                 ],
                 "style": {
@@ -13496,7 +13496,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value"
+                  "!less:minimum=value"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13505,7 +13505,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value",
+                  "!less:minimum=value",
                   "inactive"
                 ],
                 "style": {
@@ -13558,7 +13558,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value"
+                  "!less:minimum=value"
                 ],
                 "style": {
                   "color": "$stepperArrowDisabled"
@@ -13567,7 +13567,7 @@
               {
                 "if": [
                   "has:bounded",
-                  "!below:minimum=value",
+                  "!less:minimum=value",
                   "inactive"
                 ],
                 "style": {

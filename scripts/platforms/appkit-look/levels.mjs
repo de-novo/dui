@@ -6,8 +6,8 @@ import { DRAWN } from "./marks.mjs";
 /// The level is past a value: from it upwards when the critical value lies above the warning,
 /// from it downwards when it lies below. Equal values mean no levels.
 const past = (name, style) => [
-  { if: ["below:warning=critical", `!below:value=${name}`], style },
-  { if: ["below:critical=warning", `!below:${name}=value`], style },
+  { if: ["less:warning=critical", `!less:value=${name}`], style },
+  { if: ["less:critical=warning", `!less:${name}=value`], style },
 ];
 
 /// How much black AppKit lays over the edge of a bar: the alpha that turns the fill of the bar
@@ -43,7 +43,7 @@ function bar(facts) {
       part("filled", BARS, { ...place, width: { times: "value", percent: 100 }, background: fill }, { when: levels }),
       part("edge", BARS, { ...place, right: 0, ...edge }),
       part("cell", "variant:discrete", { height: shape.height, borderRadius: corner, ...edge, grow: 1, flexBasis: 0, background: rest }, {
-        repeat: "steps",
+        repeat: "units",
         when: [
           { if: ["reaches:level=1"], style: { background: fill } },
           ...levels.map((entry) => ({ ...entry, if: ["reaches:level=1", ...entry.if] })),
@@ -97,7 +97,7 @@ export function rating(facts) {
       parts: [
         {
           name: "place",
-          repeat: "steps",
+          repeat: "units",
           style: { minWidth: height, minHeight: height, alignItems: "center", justifyContent: "center" },
           parts: [
             {

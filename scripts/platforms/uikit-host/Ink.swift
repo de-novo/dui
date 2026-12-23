@@ -35,6 +35,19 @@ struct Pixels: Raster {
   func device(_ value: CGFloat) -> Int { Int(((value + margin) * scale).rounded(.down)) }
   func point(_ value: Int) -> Double { number(CGFloat(value) / scale - margin) }
   var background: [Int] { at(0, 0) }
+
+  /// The first and last columns of a row that differ from the background, if any do. It reads
+  /// the bytes themselves: this runs over every pixel of every picture.
+  func inked(row y: Int) -> (Int, Int)? {
+    let start = y * width * 4
+    let isInk = { (x: Int) in
+      (0..<4).contains { abs(Int(bytes[start + x * 4 + $0]) - Int(bytes[$0])) > 2 }
+    }
+    guard let first = (0..<width).first(where: isInk),
+      let last = (0..<width).last(where: isInk)
+    else { return nil }
+    return (first, last)
+  }
 }
 
 func differs(_ a: [Int], _ b: [Int], by tolerance: Int = 2) -> Bool {
@@ -49,9 +62,8 @@ func hex(_ bytes: [Int]) -> String {
 func inkBox(_ pixels: Pixels) -> Facts? {
   var (left, top, right, bottom) = (Int.max, Int.max, -1, -1)
   for y in 0..<pixels.height {
-    for x in 0..<pixels.width where differs(pixels.at(x, y), pixels.background) {
-      (left, top, right, bottom) = (min(left, x), min(top, y), max(right, x), max(bottom, y))
-    }
+    guard let (first, last) = pixels.inked(row: y) else { continue }
+    (left, top, right, bottom) = (min(left, first), min(top, y), max(right, last), y)
   }
   guard right >= 0 else { return nil }
   return ["x": pixels.point(left), "y": pixels.point(top),
@@ -76,10 +88,10 @@ func segments(_ pixels: Pixels, y: CGFloat) -> [[Double]] {
 }
 
 /// How far the color at a point reaches in each direction.
-func extent(_ pixels: Pixels, at point: CGPoint) -> Facts {
+func extent(_ pixels: Pixels, at point: CGPoint, by tolerance: Int = 8) -> Facts {
   let (x, y) = (pixels.device(point.x), pixels.device(point.y))
   let color = pixels.at(x, y)
-  let same = { (x: Int, y: Int) in !differs(pixels.at(x, y), color, by: 8) }
+  let same = { (x: Int, y: Int) in !differs(pixels.at(x, y), color, by: tolerance) }
   var (left, right, top, bottom) = (x, x, y, y)
   while left > 0 && same(left - 1, y) { left -= 1 }
   while right < pixels.width - 1 && same(right + 1, y) { right += 1 }
@@ -95,6 +107,8 @@ func extent(_ pixels: Pixels, at point: CGPoint) -> Facts {
 enum Probe {
   case color(CGPoint)
   case extent(CGPoint)
+  /// The same for a color that differs from the ones around it by only a few steps.
+  case faint(CGPoint)
   /// The ink runs along the row at this height.
   case segments(CGFloat)
   /// A mark drawn in one ink inside a rect, on the color at a point.
@@ -105,6 +119,8 @@ enum Probe {
   case markOnFill(CGRect)
   /// The system font weight of a text of this size drawn inside a rect.
   case weight(CGRect, text: String, size: CGFloat)
+  /// A text inside a rect that no label answers for: its ink, size, weight and color.
+  case text(CGRect, String)
 }
 
 func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
@@ -114,6 +130,7 @@ func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
     case .color(let point):
       facts[name] = hex(pixels.at(pixels.device(point.x), pixels.device(point.y)))
     case .extent(let point): facts[name] = extent(pixels, at: point)
+    case .faint(let point): facts[name] = extent(pixels, at: point, by: 2)
     case .segments(let y): facts[name] = segments(pixels, y: y)
     case .mark(let rect, let background):
       facts[name] = mark(pixels, in: rect, on: (background.x, background.y))
@@ -123,6 +140,7 @@ func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
       facts[name] = mark(pixels, in: rect, on: (rect.minX, rect.minY), onFill: true)
     case .weight(let rect, let text, let size):
       facts[name] = textWeight(pixels, in: rect, text: text, size: size)
+    case .text(let rect, let text): facts[name] = textInk(pixels, in: rect, text: text)
     }
   }
   return facts

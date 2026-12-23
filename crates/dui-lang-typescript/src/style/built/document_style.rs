@@ -107,6 +107,7 @@ fn depends_only_on_width(when: &m::Condition) -> bool {
         && when.color_scheme.is_none()
         && when.expr.is_none()
         && when.equals.is_none()
+        && when.highlight.is_none()
 }
 
 fn same_width_bounds(left: &m::StyleDeclaration, right: &m::StyleDeclaration) -> bool {

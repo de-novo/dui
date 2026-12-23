@@ -6,6 +6,7 @@ import { ACTIONS } from "../../adapters/native-map/content-actions.mjs";
 import { readContent } from "../../adapters/native-map/content-facts.mjs";
 import { contentRule } from "../../adapters/native-map/content-rules.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { isNaming } from "../../adapters/native-map/named-arguments.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { convertElement } from "./convert.mjs";
 
@@ -227,7 +228,7 @@ test("every rule has one known action", () => {
     for (const [type, rules] of [...Object.entries(types), ...Object.entries(kinds)])
       for (const [name, rule] of Object.entries(rules)) {
         if (rule === null || name.startsWith("$")) continue;
-        const named = rule.as || rule.wrap || rule.spread || rule.joins;
+        const named = isNaming(rule);
         assert.equal(actions.filter((action) => rule[action] !== undefined).length, named ? 0 : 1, `${platform} ${type} ${name}`);
       }
   assert.equal(contentRule("macos", "Image", "systemName").rule.symbol, "sf-symbols");

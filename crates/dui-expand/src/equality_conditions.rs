@@ -23,6 +23,7 @@ pub(crate) fn simplify_proven_equality_conditions(node: &mut sm::Node) {
                             && when.max_width.is_none()
                             && when.interaction.is_none()
                             && when.color_scheme.is_none()
+                            && when.highlight.is_none()
                         {
                             declaration.when = None;
                         }

@@ -305,6 +305,7 @@ fn scrollbar_chrome_probe_model(environment: sm::ScrollbarEnvironment) -> sm::So
             safe_area: None,
         }),
         executed_document: None,
+        text_selection: None,
     }
 }
 

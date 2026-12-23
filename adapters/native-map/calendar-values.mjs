@@ -3,6 +3,7 @@
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { readFileSync } from "node:fs";
 import { daysAround, daysOf, weekdayNames, weekStartOf } from "./calendar-weeks.mjs";
+import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
   readFileSync(new URL("../../rules/input/calendar-formats.v1.json", import.meta.url), "utf8"),
@@ -67,36 +68,66 @@ function skeletonFields(skeleton) {
   return Object.assign({}, ...runs.map((run) => FIELDS[run[0]](run.length)));
 }
 
+// The two ends of a range, each written by itself.
+const ENDS = ["start", "end"];
+
+/** Two dates as a platform joins them: the year stands with each when they have different ones,
+ * and with the second unless both are in the year of the date `current` names. */
+function joined({ format, dated, join, current }, { selected, end, ...values }, locale) {
+  if (!selected || !end) return;
+  const years = [selected, end, own(values, current)].map((date) => date?.getUTCFullYear());
+  const written = (date, short) => new Intl.DateTimeFormat(locale, { ...(short ? format : dated), timeZone: "UTC" }).format(date);
+  const same = years[0] === years[1];
+  return [written(selected, same), written(end, same && years[1] === years[2])].join(join);
+}
+
 // A clock of 24 hours writes the hour as the short time of the language does.
 function withHour(format, locale) {
   if (!format.hour) return format;
   const early = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: "UTC" }).formatToParts(new Date(0));
-  return { ...format, hour: early.find(({ type }) => type === "hour")?.value.length > 1 && !early.some(({ type }) => type === "dayPeriod") ? "2-digit" : format.hour };
+  const isPadded = early.find(({ type }) => type === "hour")?.value.length > 1 && !early.some(({ type }) => type === "dayPeriod");
+  return isPadded ? { ...format, hour: "2-digit" } : format;
 }
 
 const PADDED = ["month", "day", "hour"];
 
-function textOf({ of, format: usual, join, pad: space }, values, locale) {
-  const date = own(values, of);
-  const format = own(values, `${of}Format`) ?? usual;
-  if (!date) return;
-  const writer = new Intl.DateTimeFormat(locale, { ...withHour(format, locale), timeZone: "UTC" });
-  // A platform that writes the fields one after another, without what a sentence has.
-  if (join !== undefined) return writer.formatToParts(date).filter(({ type }) => type !== "literal").map(({ value }) => value).join(join);
-  // Each number stands in the room of two digits.
-  if (space !== undefined) return writer.formatToParts(date).map(({ type, value }) => (PADDED.includes(type) && /^\d$/.test(value) ? space + value : value)).join("").replaceAll("\u202f", " ");
-  // A range is written once, with what both ends share left out.
-  const text = of === "selected" && values.end ? writer.formatRange(date, values.end) : writer.format(date);
-  return text.replaceAll("\u202f", " ");
+/** A date with what the rule changes in the text of the language: only the fields, with `join`
+ * between them, or each number in the room of two digits, with `pad` before a single one. */
+function byFields(parts, { join, pad: space }) {
+  if (join !== undefined) return parts.filter(({ type }) => type !== "literal").map(({ value }) => value).join(join);
+  return parts.map(({ type, value }) => (PADDED.includes(type) && /^\d$/.test(value) ? space + value : value)).join("");
 }
 
-function clockOf({ digits, period }, { hour, minute, is24Hour }) {
+function textOf(rule, values, locale) {
+  if (rule.dated) return joined(rule, values, locale);
+  const { of, format: usual, join, pad: space, capital } = rule;
+  const date = own(values, of === "start" ? "selected" : of);
+  const format = own(values, `${ENDS.includes(of) ? "selected" : of}Format`) ?? usual;
+  if (!date) return;
+  const writer = new Intl.DateTimeFormat(locale, { ...withHour(format, locale), timeZone: "UTC" });
+  // A range is written once, with what both ends share left out.
+  const written = () => (of === "selected" && values.end ? writer.formatRange(date, values.end) : writer.format(date));
+  const text = join === undefined && space === undefined ? written() : byFields(writer.formatToParts(date), rule);
+  const spaced = text.replaceAll("\u202f", " ");
+  return capital ? spaced.charAt(0).toLocaleUpperCase(locale) + spaced.slice(1) : spaced;
+}
+
+// The values above and below the chosen ones, in columns without an end.
+function besides({ hour, minute, is24Hour }, written) {
+  const hourAt = (step) => written(is24Hour ? (hour + step + 24) % 24 : (hour + step + 12) % 12 || 12);
+  const minuteAt = (step) => pad((minute + step + 60) % 60, 2);
+  return { "hour-before": [hourAt(-1)], "hour-after": [hourAt(1)], "minute-before": [minuteAt(-1)], "minute-after": [minuteAt(1)] };
+}
+
+function clockOf({ digits, period, columns, dial = ["hour"] }, time) {
+  const { hour, minute, is24Hour } = time;
   const shown = is24Hour ? hour : hour % 12 || 12;
-  const slots = { hour: [pad(shown, is24Hour ? 2 : digits)], minute: [pad(minute, 2)] };
+  const written = (number) => pad(number, is24Hour ? 2 : digits);
+  const slots = { hour: [written(shown)], minute: [pad(minute, 2)], ...(columns && besides(time, written)) };
   const half = hour < 12 ? "AM" : "PM";
   if (!is24Hour && period === "slot") slots.period = [half];
   const variant = is24Hour ? "twenty-four" : hour >= 12 ? "pm" : undefined;
-  return { slots, numbers: { hour: shown }, ...(period === "variant" && variant ? { variant } : {}) };
+  return { slots, numbers: Object.fromEntries(dial.map((name) => [name, { hour: shown, minute }[name]])), ...(period === "variant" && variant ? { variant } : {}) };
 }
 
 function timerOf(names, seconds, columns = "hms") {
@@ -125,27 +156,33 @@ function ruleOf(control, mode) {
 const endOf = ({ end, choice, selected, interval }) =>
   end ?? (choice === "range" && selected && interval !== undefined ? new Date(selected.getTime() + interval * 1000) : undefined);
 
+/** The weekday the weeks begin on: that of the region the application names for them, or that
+ * of the language where the control follows it. */
+const weekStartFor = (rule, { weekLocale }, locale) => (weekLocale ? weekStartOf(weekLocale) : rule?.localWeeks ? weekStartOf(locale) : undefined);
+
 /** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
- * `undefined` when the control has no such format or a needed value is missing. */
-export function calendarFacts({ platform, look, kind, locale = LOCALE }, values) {
-  const control = own(own(controls, `${platform}/${look}`), kind);
-  const rule = ruleOf(control, values.mode);
+ * A mode can be another kind of control. `undefined` when the control has no such format or a needed value is missing. */
+export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }, given) {
+  const usual = own(own(controls, `${platform}/${look}`), kind);
+  const rule = ruleOf(own(usual?.variants, variant) ?? usual, given.mode);
+  const values = { ...given, end: endOf(given), weekStart: given.weekStart ?? weekStartFor(rule, given, locale) };
   if (!rule) return;
   const selected = values.selected;
   const shown = values.shown ?? selected ?? values.today ?? values.first;
-  const found = { slots: {}, numbers: {} };
+  const found = { slots: {}, numbers: {}, ...(rule.kind && { kind: rule.kind }) };
+  if (rule.variant) found.variant = [variant, rule.variant].filter(Boolean).join("-");
   for (const [slot, text] of Object.entries(rule.texts ?? {})) {
     const written = textOf(text, { ...values, shown }, locale);
     if (written !== undefined) found.slots[slot] = [written];
   }
-  const weekStart = values.weekStart ?? (rule.localWeeks ? weekStartOf(locale) : undefined);
-  if (rule.grid && shown) Object.assign(found.numbers, daysOf({ ...values, end: endOf(values), shown, weekStart, isFilled: rule.weeks }));
-  if (rule.grid && weekStart !== undefined) found.slots.weekdays = weekdayNames(weekStart, locale, rule.weekdays);
+  if (rule.grid && shown) Object.assign(found.numbers, daysOf({ ...values, shown, hasRows: rule.rows, isFilled: rule.weeks }));
+  const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
+  if (rule.grid && isNamed) found.slots.weekdays = weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
   if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule.weeks));
-  if (rule.variant) found.variant = rule.variant;
   const time = values.hour === undefined && selected ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() } : values;
   const parts = [];
+  if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});
   if (rule.clock && time.hour !== undefined) parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
   if (rule.timer && values.seconds !== undefined) parts.push(timerOf(rule.timer, values.seconds, values.columns));
   for (const { slots, numbers, variant } of parts) {
@@ -159,9 +196,14 @@ export function calendarFacts({ platform, look, kind, locale = LOCALE }, values)
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : undefined);
 const whole = (value) => (Number.isInteger(value) ? value : undefined);
 const dates = (value, zone) => (value === null ? null : dateOf(value, zone));
+const allDates = (values, zone) => {
+  const read = values.map((value) => dateOf(value, zone));
+  return read.includes(undefined) ? undefined : read;
+};
+const localeOf = (value) => (typeof value === "string" ? value.replaceAll("_", "-") : undefined);
 // How the arguments of a date control read. A value that reads as `undefined` is not known.
 const READ = {
-  selected: dates, end: dates, shown: dates, today: dates, first: dates, last: dates,
+  selected: dates, others: allDates, end: dates, shown: dates, today: dates, first: dates, last: dates,
   year: whole, month: whole, day: whole, hour: whole, minute: whole,
   // 1 is Sunday, as the calendars of Java and Foundation count.
   weekStart: (value) => (Number.isInteger(value) && value >= 1 && value <= 7 ? value - 1 : undefined),
@@ -173,7 +215,8 @@ const READ = {
   choice: lastName,
   interval: secondsOf,
   columns: (value) => lastName(value),
-  locale: (value) => (typeof value === "string" ? value.replaceAll("_", "-") : undefined),
+  locale: localeOf,
+  weekLocale: localeOf,
   zone: (value) => (typeof value === "string" ? value : undefined),
 };
 
@@ -183,6 +226,9 @@ export function calendarParts(name, value) {
     const [selected, end] = Array.isArray(value) ? value : [value?.arguments?.start, value?.arguments?.end];
     return { selected, end };
   }
+  // Several chosen days, such as the set a calendar with many choices holds.
+  if (name === "selected" && Array.isArray(value)) return { selected: value[0] ?? null, others: value.slice(1) };
+  if (name === "limits" && value?.arguments) return { first: value.arguments.start, last: value.arguments.end };
   if (name === "limits") return Array.isArray(value) ? { first: value[0], last: value[1] } : { first: null };
   if (name === "time") return { hour: value?.arguments?.hour, minute: value?.arguments?.minute ?? 0 };
   return { [name]: value };

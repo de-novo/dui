@@ -554,15 +554,9 @@
         "parts": [
           {
             "name": "overlay",
-            "style": {
-              "position": "absolute",
-              "left": 9,
-              "right": 9,
-              "top": 92,
-              "height": 32,
-              "borderRadius": 8,
-              "background": "$tertiarySystemFill"
-            }
+            "only": ["!slot:selection"],
+            "style": {"position": "absolute", "left": 0, "right": 0, "top": 92},
+            "use": {"kind": "picker-overlay"}
           },
           {
             "name": "month",
@@ -1247,8 +1241,21 @@
             ],
             "repeat": "slot:content",
             "parts": [{"name": "item", "slot": "item"}]
+          },
+          {
+            "name": "selection",
+            "style": {"position": "absolute", "left": 0, "right": 0, "top": 92, "height": 32},
+            "slot": "selection",
+            "stretch": true
           }
         ]
+      }
+    },
+    "picker-overlay": {
+      "source": "picker",
+      "root": {
+        "name": "band",
+        "style": {"marginX": 9, "height": 32, "borderRadius": 8, "background": "$tertiarySystemFill"}
       }
     },
     "popover": {
@@ -1302,7 +1309,7 @@
     },
     "progress-ring": {
       "source": "activity",
-      "open": [{"what": "The turning of the ticks is motion; its first frame is drawn"}],
+      "open": [{"if": ["!has:value"], "what": "The turning of the ticks is motion; its first frame is drawn"}],
       "root": {
         "name": "ring",
         "style": {"square": 20},
@@ -1320,7 +1327,11 @@
               "transformOriginX": "50%",
               "transformOriginY": 10,
               "transform": {"rotate": 0}
-            }
+            },
+            "when": [
+              {"if": ["has:value"], "style": {"background": "$tick/0.5765"}},
+              {"if": ["has:value", "!above:0"], "style": {"background": "#00000000"}}
+            ]
           },
           {
             "name": "tick",
@@ -1335,7 +1346,11 @@
               "transformOriginX": "50%",
               "transformOriginY": 10,
               "transform": {"rotate": 45}
-            }
+            },
+            "when": [
+              {"if": ["has:value"], "style": {"background": "$tick/0.5765"}},
+              {"if": ["has:value", "!above:0.125"], "style": {"background": "#00000000"}}
+            ]
           },
           {
             "name": "tick",
@@ -1350,7 +1365,11 @@
               "transformOriginX": "50%",
               "transformOriginY": 10,
               "transform": {"rotate": 90}
-            }
+            },
+            "when": [
+              {"if": ["has:value"], "style": {"background": "$tick/0.5765"}},
+              {"if": ["has:value", "!above:0.25"], "style": {"background": "#00000000"}}
+            ]
           },
           {
             "name": "tick",
@@ -1365,7 +1384,11 @@
               "transformOriginX": "50%",
               "transformOriginY": 10,
               "transform": {"rotate": 135}
-            }
+            },
+            "when": [
+              {"if": ["has:value"], "style": {"background": "$tick/0.5765"}},
+              {"if": ["has:value", "!above:0.375"], "style": {"background": "#00000000"}}
+            ]
           },
           {
             "name": "tick",
@@ -1380,7 +1403,11 @@
               "transformOriginX": "50%",
               "transformOriginY": 10,
               "transform": {"rotate": 180}
-            }
+            },
+            "when": [
+              {"if": ["has:value"], "style": {"background": "$tick/0.5765"}},
+              {"if": ["has:value", "!above:0.5"], "style": {"background": "#00000000"}}
+            ]
           },
           {
             "name": "tick",
@@ -1395,7 +1422,11 @@
               "transformOriginX": "50%",
               "transformOriginY": 10,
               "transform": {"rotate": 225}
-            }
+            },
+            "when": [
+              {"if": ["has:value"], "style": {"background": "$tick/0.5765"}},
+              {"if": ["has:value", "!above:0.625"], "style": {"background": "#00000000"}}
+            ]
           },
           {
             "name": "tick",
@@ -1410,7 +1441,11 @@
               "transformOriginX": "50%",
               "transformOriginY": 10,
               "transform": {"rotate": 270}
-            }
+            },
+            "when": [
+              {"if": ["has:value"], "style": {"background": "$tick/0.5765"}},
+              {"if": ["has:value", "!above:0.75"], "style": {"background": "#00000000"}}
+            ]
           },
           {
             "name": "tick",
@@ -1425,7 +1460,11 @@
               "transformOriginX": "50%",
               "transformOriginY": 10,
               "transform": {"rotate": 315}
-            }
+            },
+            "when": [
+              {"if": ["has:value"], "style": {"background": "$tick/0.5765"}},
+              {"if": ["has:value", "!above:0.875"], "style": {"background": "#00000000"}}
+            ]
           }
         ]
       }

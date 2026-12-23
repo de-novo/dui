@@ -4,8 +4,10 @@ use super::{
     Chain, Looks, app_size,
     copy::copies,
     hands::Item,
-    table::{Amount, Arc, Look, Part, Repeat, Table, Use},
-    value::{Context, Style, amount, apply, color, property, rounded},
+    repetition::Repetition,
+    shapes,
+    table::{Amount, Arc, Look, Morph, Part, Repeat, Table, Use},
+    value::{Context, Style, amount, apply, color, property},
 };
 use crate::source_model::{
     ColorScheme, Control, ControlState, Element, Expr, LengthUnit, Location, Node, Placeholder,
@@ -189,8 +191,8 @@ pub(super) struct Scene<'a> {
     location: &'a Location,
     open: &'a mut Vec<String>,
     depth: usize,
-    /// The repetition a part belongs to, with the number of repetitions.
-    pub(super) item: Option<(usize, usize)>,
+    /// The repetition a part belongs to.
+    pub(super) item: Option<Repetition>,
     /// The nodes of the repeated slot.
     pub(super) items: Vec<Item>,
 }
@@ -229,14 +231,15 @@ impl Context for Scene<'_> {
             })
         };
         let found = match name {
-            "value" | "start" => fraction(name),
+            "value" | "start" | "neutral" => fraction(name),
             "rest" => fraction("value").map(|value| 1.0 - value),
+            "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
             "span" => fraction("value")
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
-            "item" => self.item.map(|(index, _)| index as f64),
-            // The range in whole steps, and how far into it the value lies.
-            "steps" => Some((high - low).max(0.0).round()),
+            "item" => self.item.map(Repetition::place),
+            // The range in whole units, and how far into it the value lies.
+            "units" => Some((high - low).max(0.0).round()),
             "level" => self.raw("value").map(|value| value - low),
             _ => self.raw(name),
         };
@@ -341,20 +344,23 @@ impl Scene<'_> {
             }
         }
         let text = match self.item {
-            Some((index, _)) if !part.texts.is_empty() => part.texts.get(index),
+            Some(item) if !part.texts.is_empty() => part.texts.get(item.index),
             Some(_) | None => part.text.as_ref(),
         };
         if children.is_empty()
             && let Some(text) = text
         {
-            let number = self.item.map_or(0, |(index, _)| index + 1).to_string();
+            let number = self.item.map_or(0, |item| item.index + 1).to_string();
             children.push(self.text(&format!("{id}/text"), text.replace("{n}", &number)));
         }
         if let Some(name) = &part.glyph {
             children.push(self.glyph(name, &format!("{id}/glyph"))?);
         }
         if let Some(arc) = &part.arc {
-            children.push(self.arc(arc, &format!("{id}/arc"), part)?);
+            children.extend(self.arc(arc, &format!("{id}/arc"))?);
+        }
+        if let Some(morph) = &part.morph {
+            children.push(self.morph(morph, &format!("{id}/morph"))?);
         }
         for (position, child) in part.parts.iter().enumerate() {
             let name = child.name.as_deref().unwrap_or("part");
@@ -377,7 +383,7 @@ impl Scene<'_> {
                 let known = items.iter().map(Item::of).collect();
                 let outer = std::mem::replace(&mut self.items, known);
                 for (index, item) in items.into_iter().enumerate() {
-                    self.item = Some((index, count));
+                    self.item = Some(Repetition { index, count });
                     let before = slots.nodes.insert("item".to_owned(), vec![item]);
                     nodes.extend(self.one(part, &format!("{id}.{index}"), slots)?);
                     slots.nodes.remove("item");
@@ -395,7 +401,7 @@ impl Scene<'_> {
                     }
                 };
                 for index in 0..count.min(MAX_REPEAT) {
-                    self.item = Some((index, count));
+                    self.item = Some(Repetition { index, count });
                     nodes.extend(self.one(part, &format!("{id}.{index}"), slots)?);
                 }
             }
@@ -451,11 +457,15 @@ impl Scene<'_> {
                 );
             }
         }
-        let numbers: Result<BTreeMap<_, _>, String> = inner
+        let shared = inner.shared.iter().filter_map(|name| {
+            let number = self.number(name).ok()?;
+            Some(Ok((name.clone(), number)))
+        });
+        let given = inner
             .numbers
             .iter()
-            .map(|(name, amount)| Ok((name.clone(), self.amount(amount)?)))
-            .collect();
+            .map(|(name, amount)| Ok((name.clone(), self.amount(amount)?)));
+        let numbers: Result<BTreeMap<_, _>, String> = shared.chain(given).collect();
         let mut nodes: BTreeMap<String, Vec<Node>> = inner
             .slots
             .iter()
@@ -495,7 +505,13 @@ impl Scene<'_> {
     fn amount(&self, value: &Amount) -> Result<f64, String> {
         Ok(match value {
             Amount::Fixed(value) => *value,
-            Amount::Linear(linear) => amount(self.number(&linear.times)?, linear),
+            Amount::Linear(linear) => amount(
+                linear
+                    .times
+                    .as_deref()
+                    .map_or(Ok(1.0), |name| self.number(name))?,
+                linear,
+            ),
         })
     }
 
@@ -514,38 +530,36 @@ impl Scene<'_> {
         ))
     }
 
-    fn arc(&self, arc: &Arc, id: &str, part: &Part) -> Result<Node, String> {
+    /// Nothing is left of an arc whose end a value moved past its start.
+    fn arc(&self, arc: &Arc, id: &str) -> Result<Option<Node>, String> {
         let (from, to) = (self.amount(&arc.from)?, self.amount(&arc.to)?);
         if to < from {
-            return Err(format!("the arc of {:?} runs backwards", part.name));
+            return Ok(None);
         }
-        let (centre, radius) = (arc.size / 2.0, (arc.size - arc.stroke) / 2.0);
-        let point = |turn: f64| {
-            let angle = turn * std::f64::consts::TAU;
-            format!(
-                "{} {}",
-                rounded(centre + radius * angle.sin()),
-                rounded(centre - radius * angle.cos())
-            )
-        };
-        let radius = rounded(radius);
-        let segment = |from: f64, to: f64| {
-            let large = u8::from(to - from > 0.5);
-            format!("A{radius} {radius} 0 {large} 1 {}", point(to))
-        };
-        // One arc command cannot draw a whole circle.
-        let middle = (from + to) / 2.0;
-        let d = format!(
-            "M{}{}{}",
-            point(from),
-            segment(from, middle),
-            segment(middle, to.min(from + 1.0))
-        );
         let view_box = format!("0 0 {0} {0}", arc.size);
-        Ok(self.drawing(id, &view_box, d, Some(arc.stroke), arc.round, "100%"))
+        let d = shapes::arc(arc, from, to);
+        Ok(Some(self.drawing(
+            id,
+            &view_box,
+            d,
+            Some(arc.stroke),
+            arc.round,
+            "100%",
+        )))
     }
 
-    /// One shape in the color of the part, filled or stroked, as large as the part.
+    /// The shape at one moment of the change from a glyph into another.
+    fn morph(&self, morph: &Morph, id: &str) -> Result<Node, String> {
+        let find = |name: &str| {
+            self.chain
+                .glyph(name)
+                .ok_or_else(|| format!("unknown glyph {name}"))
+        };
+        let (from, to) = (find(&morph.from)?, find(&morph.to)?);
+        let d = shapes::between(&from.d, &to.d, self.amount(&morph.at)?)?;
+        Ok(self.drawing(id, &from.view_box, d, from.stroke, true, "100%"))
+    }
+
     fn drawing(
         &self,
         id: &str,

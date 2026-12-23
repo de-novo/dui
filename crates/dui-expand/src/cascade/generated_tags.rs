@@ -2,14 +2,15 @@
 
 use dui_core::source_model as sm;
 
-pub(super) const TAGS: [&str; 4] = [
+pub(super) const TAGS: [&str; 5] = [
     sm::GENERATED_BEFORE_TAG,
     sm::GENERATED_AFTER_TAG,
     sm::GENERATED_FIRST_LETTER_TAG,
     sm::GENERATED_FIRST_LINE_TAG,
+    super::selection_box::TAG,
 ];
 
-pub(super) const NAMES: [&str; 4] = ["before", "after", "first-letter", "first-line"];
+pub(super) const NAMES: [&str; 5] = ["before", "after", "first-letter", "first-line", "selection"];
 
 /// Whether the slot is a typographic box, which exists without `content`.
 pub(super) fn typographic(slot: usize) -> bool {

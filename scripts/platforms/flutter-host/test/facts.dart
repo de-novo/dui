@@ -109,6 +109,50 @@ Map<String, Object> measured(WidgetTester tester, GlobalKey control, Set<String>
   return facts;
 }
 
+/// The colors of Flutter's own Material theme, light and dark, by name.
+Map<String, Object> materialColors() {
+  Map<String, Color> named(Brightness brightness) {
+    final scheme = ThemeData(brightness: brightness).colorScheme;
+    return {
+      'primary': scheme.primary,
+      'onPrimary': scheme.onPrimary,
+      'primaryContainer': scheme.primaryContainer,
+      'onPrimaryContainer': scheme.onPrimaryContainer,
+      'secondary': scheme.secondary,
+      'onSecondary': scheme.onSecondary,
+      'secondaryContainer': scheme.secondaryContainer,
+      'onSecondaryContainer': scheme.onSecondaryContainer,
+      'tertiary': scheme.tertiary,
+      'onTertiary': scheme.onTertiary,
+      'tertiaryContainer': scheme.tertiaryContainer,
+      'onTertiaryContainer': scheme.onTertiaryContainer,
+      'error': scheme.error,
+      'onError': scheme.onError,
+      'errorContainer': scheme.errorContainer,
+      'onErrorContainer': scheme.onErrorContainer,
+      'surface': scheme.surface,
+      'onSurface': scheme.onSurface,
+      'onSurfaceVariant': scheme.onSurfaceVariant,
+      'surfaceDim': scheme.surfaceDim,
+      'surfaceBright': scheme.surfaceBright,
+      'surfaceContainerLowest': scheme.surfaceContainerLowest,
+      'surfaceContainerLow': scheme.surfaceContainerLow,
+      'surfaceContainer': scheme.surfaceContainer,
+      'surfaceContainerHigh': scheme.surfaceContainerHigh,
+      'surfaceContainerHighest': scheme.surfaceContainerHighest,
+      'outline': scheme.outline,
+      'outlineVariant': scheme.outlineVariant,
+      'inverseSurface': scheme.inverseSurface,
+      'onInverseSurface': scheme.onInverseSurface,
+      'inversePrimary': scheme.inversePrimary,
+    };
+  }
+  final dark = named(Brightness.dark);
+  return {
+    for (final MapEntry(:key, :value) in named(Brightness.light).entries) key: {'light': hex(value), 'dark': hex(dark[key]!)},
+  };
+}
+
 /// Flutter's iOS system colors, light and dark, by name.
 Map<String, Object> cupertinoColors() {
   const colors = <String, CupertinoDynamicColor>{

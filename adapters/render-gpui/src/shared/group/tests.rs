@@ -18,7 +18,7 @@ impl Glyphs for Blocks {
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         _: &str,
-        scale: f32,
+        (scale, _): (f32, f32),
     ) -> Option<(image::GrayImage, i32, i32, f32)> {
         let width = (fragment.width as f32 * scale).round() as u32;
         let height = (fragment.height as f32 * scale).round() as u32;

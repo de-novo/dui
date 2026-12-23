@@ -351,7 +351,7 @@ fn erf(x: f32) -> f32 {
 
 /// How much of a step at zero lies before `distance`, blurred by `deviation` or, without
 /// blur, averaged over a `pixel`.
-fn step(distance: f32, deviation: f32, pixel: f32) -> f32 {
+pub(super) fn step(distance: f32, deviation: f32, pixel: f32) -> f32 {
     if deviation > 0.0 {
         0.5 + 0.5 * erf(distance / (deviation * std::f32::consts::SQRT_2))
     } else {

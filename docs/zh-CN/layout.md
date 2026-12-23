@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-23：英文版竖排说明中，行内框按中央基线对齐的规则，以及竖排子树可包含已声明宽高的图像、`svg`、`canvas`、`video` 的规则已更改。本译文尚未同步。
 > 2026-12-23：英文版 §5 的 `edgeConstraint` 说明中，约束求解器改为 dui-layout 自带的 Cassowary 单纯形求解器，并新增了平局规则（Bland 规则，按模型顺序取第一个顶点）。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `wheelCurvature`、`lensMagnification`（滚轮圆柱投影与放大镜）、`depthAlignment`（深度对齐）和 `repeatedCopies`（重复副本及其步进）的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了 `initialLetterSize`、`initialLetterSink` 首字下沉的布局规则，以及相对定位的浮动按其原位置缩短旁边各行的规则。本译文尚未同步。

@@ -316,7 +316,7 @@
                         "property": "breakInside",
                         "value": {
                           "kind": "keyword",
-                          "value": "auto"
+                          "value": "avoid"
                         },
                         "from": {
                           "syntax": "inline",

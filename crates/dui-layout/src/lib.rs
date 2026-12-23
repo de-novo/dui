@@ -34,10 +34,11 @@ pub use engine::{
     CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, DateTimeIcon, EdgeFade, EdgeSizes,
     GlyphTurn, IndicatorRect, InlineBoxFragment, LayoutError, LayoutFacts, LayoutInput,
     LayoutMeasurer, LengthUnits, LengthUnitsById, ListMarkerSymbol, NodeLayoutFacts,
-    ScrollIndicator, ScrollIndicators, ScrollPosition, Size2, TextLineFragment, broken_image_id,
-    control_text_id, date_time_icon, default_display, fieldset_content_id, layout_model,
-    layout_model_with_facts, layout_model_with_inline_containment, layout_model_with_units,
-    list_line_height, mask_text, resolved_text_style, scrolled,
+    ScrollIndicator, ScrollIndicators, ScrollPosition, SelectionBox, Size2, TextLineFragment,
+    TextSelectionBoxes, broken_image_id, control_text_id, date_time_icon, default_display,
+    fieldset_content_id, layout_model, layout_model_with_facts,
+    layout_model_with_inline_containment, layout_model_with_units, list_line_height, mask_text,
+    resolved_text_style, scrolled, text_selection_boxes,
 };
 pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};

@@ -1,7 +1,9 @@
 // Buttons: UIButton.Configuration in its styles and sizes. The sizes, insets, font and corner
 // come from the configuration; the fill, the edge of a glass bezel and the title's color come
 // from the host's pictures.
-import { pair, text, unmeasured } from "./shared.mjs";
+import { round } from "../look-facts.mjs";
+import { chevron } from "../shapes.mjs";
+import { pair, placed, text, unmeasured } from "./shared.mjs";
 
 const SIZES = ["mini", "small", "medium", "large"];
 /// The configuration styles, the plain one first: a button that names no style is plain.
@@ -19,6 +21,7 @@ function geometry(facts, size) {
   const inset = one.parts.contentInsets;
   return {
     box: {
+      minHeight: one.geometry.frame.height,
       paddingTop: inset.top,
       paddingBottom: inset.bottom,
       paddingStart: inset.leading,
@@ -60,6 +63,32 @@ function paint(facts, style, state) {
   return out;
 }
 
+/// The second line, under the title.
+function subtitle(facts) {
+  const [title, second] = facts.case("button.filled.subtitle-medium").parts.labels;
+  const marginTop = round(second.frame.y - title.frame.y - title.frame.height);
+  return text("subtitle", "subtitle", { fontSize: second.font.pointSize, lineHeight: second.frame.height, marginTop });
+}
+
+/// The arrows of a button that opens a list, at the end of its title: the button is wider by
+/// their room, which starts where the title ends.
+function indicator(facts) {
+  const at = "button.filled.indicator-medium";
+  const plain = facts.frame(id("filled", "medium"));
+  const { box: insets } = geometry(facts, "medium");
+  const box = { x: plain.width - insets.paddingEnd, y: insets.paddingTop };
+  const arrow = (name, direction) => {
+    const mark = facts.probe(at, name);
+    return placed(facts, `button-${name}`, mark, chevron(mark, direction, "drawn"), box);
+  };
+  return {
+    name: "indicator",
+    only: ["has:indicator"],
+    style: { position: "relative", width: round(facts.frame(at).width - plain.width), height: plain.height - insets.paddingTop - insets.paddingBottom },
+    parts: [arrow("up", "up"), arrow("down", "down")],
+  };
+}
+
 /// A button. Its title starts at the configuration's content insets; the bezel is as tall as
 /// the insets and the title's line.
 export function button(facts) {
@@ -98,7 +127,7 @@ export function button(facts) {
     open: [
       { if: ["variant:glass|prominent-glass"], what: "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn" },
       { if: ["variant:prominent-glass"], what: "The title blends with the glass under it; its color over the measured fill is drawn" },
-      unmeasured("The space between an image and the title", "slot:icon"),
+      unmeasured("The second line and the arrows in the other sizes", "slot:subtitle", "!size:medium"),
       ...unseen,
     ],
     root: {
@@ -106,7 +135,11 @@ export function button(facts) {
       source: "measured",
       style: { alignItems: "center", justifyContent: "center", gap: 0, ...medium.box, ...plainColors },
       when,
-      parts: [{ name: "icon", slot: "icon" }, text("content", "content"), text("label", "label")],
+      parts: [
+        { name: "icon", slot: "icon" },
+        { name: "texts", style: { direction: "column" }, parts: [text("content", "content"), text("label", "label"), subtitle(facts)] },
+        indicator(facts),
+      ],
     },
   };
 }

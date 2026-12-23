@@ -5,32 +5,49 @@ export const DAY = 86_400_000;
 const monthStart = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 const nextMonth = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
 
-/** The numbers of the grid of days. A day outside the month on show has none, except the end
- * of a range that goes on after a month whose rows are filled up. */
-export function daysOf({ shown, selected, end, today, first, last, weekStart = 0, isFilled }) {
+/** The place of the ends of a range on the month on show. One that lies in another month is
+ * before the first day or after the last one. In a month whose rows are filled up, the days
+ * around it belong to no range, so one that goes on after the month ends on its last day. */
+function rangeOf(selected, end, [start, next], isFilled) {
+  if (!selected || !end || end < start || selected >= next) return {};
+  const days = (next - start) / DAY;
+  if (isFilled) return selected >= start && end >= next ? { "range-end": days - 1 } : {};
+  return { ...(selected < start && { index: -1 }), ...(end >= next && { "range-end": days }) };
+}
+
+/** The numbers of the grid of days. A day outside the month on show has none. `hasRows` counts
+ * the weeks of the month, and `isFilled` is a month with the days around it. */
+export function daysOf({ shown, selected, others = [], end, today, first, last, weekStart = 0, hasRows, isFilled }) {
   const [start, next] = [monthStart(shown), nextMonth(shown)];
   const place = (date) => (date && date >= start && date < next ? date.getUTCDate() - 1 : undefined);
   const days = (next - start) / DAY;
+  const firstWeekday = (start.getUTCDay() - weekStart + 7) % 7;
+  const chosen = [selected, ...others].map(place).filter((number) => number !== undefined);
   const numbers = {
     days,
-    firstWeekday: (start.getUTCDay() - weekStart + 7) % 7,
-    index: place(selected),
-    "range-end": isFilled && place(selected) !== undefined && end >= next ? days - 1 : place(end),
+    firstWeekday,
+    rows: hasRows ? Math.ceil((firstWeekday + days) / 7) : undefined,
+    // `index`, `index-2` and so on when several days are chosen.
+    ...Object.fromEntries(chosen.map((number, at) => [at ? `index-${at + 1}` : "index", number])),
+    "range-end": place(end),
     today: place(today),
     // The first and last day that can be chosen, when the month has others.
     "first-enabled": place(first) || undefined,
     "last-enabled": last && last < new Date(next - DAY) ? place(last) : undefined,
     "week-start": weekStart || undefined,
+    ...rangeOf(selected, end, [start, next], isFilled),
   };
   return Object.fromEntries(Object.entries(numbers).filter(([, number]) => number !== undefined));
 }
 
-/** The names above the days: one letter, or as many as `letters` says for the language. 1970
- * began on a Thursday, so its fourth day is a Sunday. */
-export function weekdayNames(start, locale, { letters = {} } = {}) {
+/** The names above the days: one letter, or as many as `letters` says for the language, or in
+ * the form `weekday`, in capitals when the platform writes them so (`upper`). 1970 began on a
+ * Thursday, so its fourth day is a Sunday. */
+export function weekdayNames(start, locale, { letters = {}, weekday = "narrow", upper } = {}) {
   const count = letters[new Intl.Locale(locale).language];
-  const writer = new Intl.DateTimeFormat(locale, { weekday: count ? "short" : "narrow", timeZone: "UTC" });
-  return Array.from({ length: 7 }, (_, day) => writer.format(new Date((3 + start + day) * DAY)).slice(0, count));
+  const writer = new Intl.DateTimeFormat(locale, { weekday: count ? "short" : weekday, timeZone: "UTC" });
+  const names = Array.from({ length: 7 }, (_, day) => writer.format(new Date((3 + start + day) * DAY)).slice(0, count));
+  return upper ? names.map((name) => name.toLocaleUpperCase(locale)) : names;
 }
 
 /** The weekday a language's region begins its weeks on; 0 is Sunday. */

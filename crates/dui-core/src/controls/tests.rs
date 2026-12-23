@@ -6,7 +6,7 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const LOOKS: [&str; 9] = [
+const LOOKS: [&str; 10] = [
     "material3",
     "android-views",
     "winui",
@@ -16,6 +16,7 @@ const LOOKS: [&str; 9] = [
     "appkit",
     "uikit",
     "flutter",
+    "compose",
 ];
 const STATES: [ControlState; 11] = [
     ControlState::Disabled,
@@ -261,6 +262,159 @@ fn numbers_place_the_parts() {
     );
 }
 
+/// The ids of the parts whose own name is `name`, in the order they are drawn.
+fn named<'a>(element: &'a Element, name: &str, found: &mut Vec<&'a Element>) {
+    for child in &element.children {
+        if let Node::Element(child) = child {
+            let last = child.id.rsplit('/').next().unwrap_or_default();
+            if last.split(['-', '.']).any(|part| part == name) {
+                found.push(child);
+            }
+            named(child, name, found);
+        }
+    }
+}
+
+#[test]
+fn a_range_of_days_is_a_bar_that_ends_in_the_middle_of_its_first_and_last_day() {
+    let picker = |numbers: Value| {
+        drawn(
+            json!({ "kind": "date-picker", "look": "compose", "variant": "range", "numbers": numbers }),
+            &["month"],
+        )
+    };
+    // January 2025 starts on a Wednesday. The range is from the 10th to the 16th.
+    let model =
+        picker(json!({ "days": 31.0, "firstWeekday": 3.0, "index": 9.0, "range-end": 15.0 }));
+    let mut days = Vec::new();
+    named(root(&model), "bar", &mut days);
+    assert_eq!(days.len(), 7);
+    let half = V::Length {
+        value: 50.0,
+        unit: LengthUnit::Percent,
+    };
+    let none = V::Length {
+        value: 0.0,
+        unit: LengthUnit::Dp,
+    };
+    let sides: Vec<(&V, &V)> = days
+        .iter()
+        .map(|day| (value(day, P::Left), value(day, P::Right)))
+        .collect();
+    assert_eq!(sides[0], (&half, &none), "the first day, a Friday");
+    assert_eq!(sides[3], (&none, &none), "a day inside the range");
+    assert_eq!(sides[6], (&none, &half), "the last day");
+    // A Saturday ends its week, so the bar goes on to the edge of the calendar.
+    assert_eq!(sides[1].0, &none);
+    assert!(matches!(sides[1].1, V::LengthExpression { .. }));
+    assert!(matches!(sides[2].0, V::LengthExpression { .. }));
+
+    let one = picker(json!({ "days": 31.0, "firstWeekday": 3.0, "index": 9.0 }));
+    let mut bars = Vec::new();
+    named(root(&one), "bar", &mut bars);
+    assert!(bars.is_empty(), "one day is no range");
+}
+
+#[test]
+fn a_control_that_is_one_of_several_takes_the_corners_of_its_place() {
+    let corner = |index: f64| {
+        let model = drawn(
+            json!({ "kind": "list-row", "look": "compose", "variant": "segmented",
+                    "numbers": { "index": index, "count": 3.0 } }),
+            &["title"],
+        );
+        let row = root(&model);
+        (
+            value(row, P::BorderTopLeftRadius).clone(),
+            value(row, P::BorderBottomLeftRadius).clone(),
+        )
+    };
+    let (first, middle, last) = (corner(0.0), corner(1.0), corner(2.0));
+    assert_eq!(first.1, middle.0);
+    assert_eq!(middle.0, middle.1);
+    assert_eq!(last.0, middle.0);
+    assert_eq!(first.0, last.1);
+    assert_ne!(first.0, middle.0);
+}
+
+#[test]
+fn a_loading_indicator_is_between_its_two_shapes() {
+    let shape = |number: f64| {
+        let model = drawn(
+            json!({ "kind": "progress-ring", "look": "compose", "variant": "morphing",
+                    "numbers": { "value": number } }),
+            &[],
+        );
+        let shape = part(root(&model), "shape");
+        let Some(Node::Element(svg)) = shape.children.first() else {
+            panic!("the shape has no drawing");
+        };
+        let Some(Node::Element(path)) = svg.children.first() else {
+            panic!("the drawing has no path");
+        };
+        path.props["d"].clone()
+    };
+    assert_ne!(shape(0.0), shape(0.5));
+    assert_ne!(shape(0.5), shape(1.0));
+}
+
+/// A look of its own whose control repeats a part five times and names what each one is.
+fn repeated(numbers: Value) -> SourceModel {
+    let mark = |name: &str| json!({ "name": name, "only": [name] });
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "page-indicator": { "source": "own", "root": {
+            "name": "root",
+            "style": { "width": { "percent": 100, "plus": -16 } },
+            "parts": [{ "name": "part", "repeat": 5, "parts": [
+                mark("current"), mark("current:depth"), mark("before:depth"), mark("after:depth"),
+            ] }],
+        } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let control = json!({ "kind": "page-indicator", "look": "test", "numbers": numbers });
+    let mut model = model(control, &[], json!([]));
+    expand_with(&mut model, &looks, ColorScheme::Light).expect("the control is drawn");
+    model
+}
+
+#[test]
+fn a_repeated_part_knows_where_the_numbers_of_its_control_stand() {
+    let named = |numbers: Value, name: &str| -> Vec<usize> {
+        let model = repeated(numbers);
+        let holds = |part: &Node| {
+            let Node::Element(part) = part else {
+                return false;
+            };
+            part.children.iter().any(|child| child.id().ends_with(name))
+        };
+        let parts = root(&model).children.iter().enumerate();
+        parts
+            .filter(|(_, part)| holds(part))
+            .map(|(at, _)| at)
+            .collect()
+    };
+    let numbers = json!({ "depth": 3, "index": 1, "index-2": 4 });
+    assert_eq!(named(numbers.clone(), "current"), [1, 4]);
+    assert_eq!(named(numbers.clone(), "current:depth"), [3]);
+    assert_eq!(named(numbers.clone(), "before:depth"), [0, 1, 2]);
+    assert_eq!(named(numbers, "after:depth"), [4]);
+    // Without the number no part stands anywhere to it.
+    assert_eq!(named(json!({ "index": 0 }), "before:depth"), [0; 0]);
+}
+
+#[test]
+fn a_length_without_a_number_is_a_share_of_the_parent() {
+    let model = repeated(json!({}));
+    let text = serde_json::to_string(root(&model)).expect("json");
+    assert!(
+        text.contains(r#""value":100,"unit":"percent""#)
+            && text.contains(r#""value":-16,"unit":"dp""#),
+        "{text}"
+    );
+}
+
 #[test]
 fn drawing_twice_changes_nothing_and_keeps_the_content() {
     let control = json!({ "kind": "button", "look": "material3", "variant": "filled" });
@@ -298,6 +452,27 @@ fn the_own_declarations_of_the_app_win() {
     );
     expand(&mut switch, ColorScheme::Light).expect("the control is drawn");
     assert_eq!(paint(part(root(&switch), "track")), "#0000ff");
+}
+
+/// `UISlider.TrackConfiguration.neutralValue`: the track fills between this value and the thumb,
+/// on whichever side the thumb is (rules/controls/measured/uikit.v1.json).
+#[test]
+fn a_slider_fills_from_its_neutral_value() {
+    let fills = |value: f64| {
+        let mut slider = model(
+            json!({ "kind": "slider", "look": "uikit",
+                    "numbers": { "minimum": 0, "maximum": 10, "neutral": 6, "value": value } }),
+            &[],
+            json!([]),
+        );
+        expand(&mut slider, ColorScheme::Light).expect("the control is drawn");
+        let space = part(part(root(&slider), "rail"), "space");
+        let ids: Vec<&str> = space.children.iter().map(Node::id).collect();
+        ["fill", "fill-before", "fill-after"]
+            .map(|name| ids.iter().any(|id| id.ends_with(&format!("-{name}"))))
+    };
+    assert_eq!(fills(3.0), [false, true, false]);
+    assert_eq!(fills(8.0), [false, false, true]);
 }
 
 /// Compose draws `TextField(Modifier.width(160.dp))` 160 dp wide although its own minimum,
@@ -464,6 +639,30 @@ fn a_look_extends_one_look_and_names_what_it_takes_from_it() {
     );
 }
 
+#[test]
+fn a_dialog_shares_the_numbers_it_knows_with_the_calendar_in_it() {
+    let days = |numbers: Value| {
+        let model = drawn(
+            json!({ "kind": "date-picker", "look": "flutter", "numbers": numbers }),
+            &["month"],
+        );
+        let root = root(&model);
+        [part(root, "day.0"), part(root, "day.4")].map(|day| {
+            let number = part(day, "number");
+            number
+                .style
+                .iter()
+                .rev()
+                .find(|d| d.property == P::Color)
+                .map(|d| d.value.clone())
+        })
+    };
+    let [first, fifth] = days(json!({ "days": 31, "first-enabled": 4 }));
+    assert!(first.is_some());
+    assert_eq!(fifth, None);
+    assert_eq!(days(json!({ "days": 31 })), [None, None]);
+}
+
 fn keyword(value: &str) -> V {
     V::Keyword {
         value: value.to_owned(),
@@ -550,6 +749,23 @@ fn segments_take_their_size_and_a_chosen_one_hides_the_lines_beside_it() {
     assert_eq!(sizes, vec![Some("mini".to_owned()); 4]);
 }
 
+#[test]
+fn a_slider_marks_the_steps_the_app_gives_it_and_no_others() {
+    let marks = |numbers: Value| {
+        let model = drawn(
+            json!({ "kind": "slider", "look": "compose", "numbers": numbers }),
+            &[],
+        );
+        let mut found = Vec::new();
+        named(root(&model), "step", &mut found);
+        found.len()
+    };
+    let range = json!({ "value": 5, "minimum": 0, "maximum": 10 });
+    assert_eq!(marks(range), 0);
+    let stepped = json!({ "value": 5, "minimum": 0, "maximum": 10, "steps": 4 });
+    assert_eq!(marks(stepped), 4);
+}
+
 /// A gauge drawn from a table of its own, with a picture for its places.
 fn drawn_level(root: Value, numbers: Value) -> Element {
     let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
@@ -568,11 +784,11 @@ fn drawn_level(root: Value, numbers: Value) -> Element {
 }
 
 #[test]
-fn a_level_counts_whole_steps_from_its_minimum() {
+fn a_level_counts_whole_units_from_its_minimum() {
     let level = drawn_level(
-        json!({ "parts": [{ "name": "place", "repeat": "steps", "when": [
+        json!({ "parts": [{ "name": "place", "repeat": "units", "when": [
             { "if": ["reaches:level=1"], "style": { "opacity": 0.5 } },
-            { "if": ["reaches:level=0.5", "below:value=maximum"], "style": { "width": 10 } }
+            { "if": ["reaches:level=0.5", "less:value=maximum"], "style": { "width": 10 } }
         ], "parts": [{ "name": "icon", "slot": "icon", "copies": true }] }] }),
         json!({ "value": 3.6, "minimum": 1, "maximum": 5 }),
     );

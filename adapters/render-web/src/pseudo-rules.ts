@@ -9,7 +9,7 @@
  */
 export function pseudoRule(
   element: HTMLElement,
-  pseudo: "first-letter" | "first-line",
+  pseudo: "first-letter" | "first-line" | "selection",
   from: CSSStyleDeclaration,
 ): void {
   let host = document.getElementById("dui-pseudo-rules") as HTMLStyleElement | null;

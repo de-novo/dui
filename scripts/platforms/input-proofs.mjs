@@ -40,7 +40,8 @@ function hasPlace([look, kind, place]) {
     placesByControl.set(key, found && placesOf(found.control));
   }
   const places = placesByControl.get(key);
-  return Boolean(places) && (place === "kind" || places.has(place));
+  // `index-2` is the second of several places that `index` names.
+  return Boolean(places) && (place === "kind" || places.has(place.replace(/^(number index)-\d+$/, "$1")));
 }
 const inWords = ([look, kind, place]) => (!look ? "child elements" : place === "kind" ? `control ${kind}` : `control ${kind}: ${place}`);
 
@@ -74,12 +75,11 @@ export function proofOf({ platform, widget, gives }, path) {
 
 // A label that changes no picture, or that says when or where the change happens.
 function isQuiet({ platform, widget }, path, label) {
-  const { type } = widget;
-  if (path === "") {
-    const { rule } = contentRule(platform, type, label, bindingFor(platform, type)?.kind);
+  const change = path === "" ? widget : path.split("/").reduce((inner, key) => inner?.[key], widget);
+  if (change.type) {
+    const { rule } = contentRule(platform, change.type, label, bindingFor(platform, change.type)?.kind);
     return rule === null || (SILENT.test(label) && !rule);
   }
-  const change = path.split("/").reduce((inner, key) => inner?.[key], widget);
   const { modifiers, calls } = changeRules(platform);
   const said = path.includes("modifiers/") ? modifiers?.[change.name] : calls?.[change.name];
   const when = [...(said?.shown ?? []), ...(said?.silent ?? []), said?.at, said?.named, ...Object.keys(said?.when ?? {})];

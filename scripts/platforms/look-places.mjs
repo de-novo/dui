@@ -3,24 +3,29 @@
 // the model but changes no picture, so it is not converted.
 
 const STATES_OF_REPEATS = { first: [], last: [], odd: [], current: ["number index"], filled: ["number value"] };
+// Outside a repetition the control itself is one of several, and its numbers say which one.
+const OWN_PLACE = ["number index", "number count"];
+// Conditions that compare a repetition with a number of the control.
+const COMPARED = ["below", "at", "current", "before", "after"];
 
-function ofCondition(condition) {
+function ofCondition(condition, repeated = true) {
   const [field, names] = condition.replace(/^!/, "").split(/:(.*)/);
+  if (names === undefined && !repeated && (field === "first" || field === "last")) return OWN_PLACE;
   if (names === undefined) return STATES_OF_REPEATS[field] ?? [`state ${field}`];
+  if (COMPARED.includes(field)) return [`number ${names}`];
   if (field === "has") return [`number ${names}`];
   if (field === "more") return [`slot ${names.split("=")[0]}`];
   if (field === "is") return [`number ${names.split("=")[0]}`];
   if (field === "odd") return [`slot ${names}`];
-  if (field === "above") return ["number value"];
-  if (field === "below") return names.split("=").map((name) => `number ${name}`);
+  if (field === "above") return ["number value", ...(Number.isNaN(Number(names)) ? [`number ${names}`] : [])];
+  if (field === "less") return names.split("=").map((name) => `number ${name}`);
   if (field === "reaches") return numberPlaces(names.split("=")[0]);
-  if (field === "before" || field === "after") return [`number ${names}`];
   if (field === "column") return [`number ${names.split("/")[0]}`];
   return names.split("|").map((name) => `${field} ${name}`);
 }
 
 // The numbers of the control that a computed number of a look comes from.
-const NUMBERS = { rest: ["value"], span: ["start"], level: ["value"], steps: ["minimum", "maximum"] };
+const NUMBERS = { rest: ["value"], span: ["start"], level: ["value"], units: ["minimum", "maximum"] };
 const numberPlaces = (name) => (NUMBERS[name] ?? [name]).map((one) => `number ${one}`);
 // A number of the control inside a length, wherever a style, an arc or a use has one.
 function* numbersIn(value) {
@@ -29,14 +34,16 @@ function* numbersIn(value) {
   for (const inner of Object.values(value)) yield* numbersIn(inner);
 }
 
-function* ofPart(part) {
-  for (const condition of [...(part.only ?? []), ...(part.when ?? []).flatMap((when) => when.if)]) yield* ofCondition(condition);
+function* ofPart(part, outer = false) {
+  const repeated = outer || part.repeat !== undefined;
+  for (const condition of [...(part.only ?? []), ...(part.when ?? []).flatMap((when) => when.if)]) yield* ofCondition(condition, repeated);
   if (part.slot) yield `slot ${part.slot}`;
   if (typeof part.repeat === "string") yield* part.repeat.startsWith("slot:") ? [`slot ${part.repeat.slice(5)}`] : numberPlaces(part.repeat);
   for (const slot of Object.values(part.use?.slots ?? {})) yield `slot ${slot}`;
   for (const state of part.use?.inherit ?? []) yield `state ${state}`;
-  yield* numbersIn([part.style, part.arc, part.use?.numbers, (part.when ?? []).map((when) => when.style)]);
-  for (const inner of part.parts ?? []) yield* ofPart(inner);
+  for (const number of part.use?.shared ?? []) yield `number ${number}`;
+  yield* numbersIn([part.style, part.arc, part.morph, part.use?.numbers, (part.when ?? []).map((when) => when.style)]);
+  for (const inner of part.parts ?? []) yield* ofPart(inner, repeated);
 }
 
 /** Every fact the description of one control in a look table gives a place. */
@@ -45,6 +52,6 @@ export function placesOf(control) {
   for (const name of control.plain ?? []) places.add(`variant ${name}`).add(`size ${name}`);
   // A range decides where its value lies.
   if (places.has("number value")) places.add("number minimum").add("number maximum");
-  for (const { if: conditions = [] } of control.open ?? []) conditions.flatMap(ofCondition).forEach((place) => places.add(place));
+  for (const { if: conditions = [] } of control.open ?? []) conditions.flatMap((one) => ofCondition(one)).forEach((place) => places.add(place));
   return places;
 }

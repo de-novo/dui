@@ -26,6 +26,8 @@ pub struct SharedLayout {
     pub fonts: crate::page_fonts::PageFonts,
     /// The text boxes of each element's drawing, broken into lines.
     drawing_text: Rc<DrawingTextLayouts>,
+    /// Where the selected text is highlighted.
+    pub(super) selection: Rc<dui_layout::TextSelectionBoxes>,
 }
 
 impl SharedLayout {
@@ -41,6 +43,7 @@ impl SharedLayout {
         )?;
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
+        super::text_selection::prepare(&mut context, &model, env, self.selection.clone());
         Some(context)
     }
 
@@ -113,7 +116,9 @@ pub fn layout_shared(
         .find(|entry| entry.id == tree.component)
         .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
         .unwrap_or_default();
+    let selection = dui_layout::text_selection_boxes(&source, &input, &tree, &mut measurer);
     Ok(SharedLayout {
+        selection: Rc::new(selection),
         tree,
         units: Rc::new(units),
         drawing_text: Rc::new(drawing_text),

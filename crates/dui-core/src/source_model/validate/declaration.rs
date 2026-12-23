@@ -276,6 +276,7 @@ impl<'a> Check<'a> {
             && condition.interaction.is_none()
             && condition.color_scheme.is_none()
             && condition.expr.is_none()
+            && condition.highlight.is_none()
         {
             self.error(pointer.to_owned(), "must set at least one condition");
         }

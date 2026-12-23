@@ -70,6 +70,7 @@ pub(crate) mod report;
 mod rule_lookup;
 mod rule_state;
 mod scroll_marker_groups;
+mod selection_box;
 mod selectors;
 mod settled_animation;
 mod shadow;

@@ -141,6 +141,7 @@ fn viewport_conditional_root_font_size_selects_the_matching_declaration() {
         color_scheme: None,
         expr: None,
         equals: None,
+        highlight: None,
     };
     let small = expand_root_font_model(
         390.0,
@@ -301,6 +302,7 @@ fn themed_or_unproven_document_color_scheme_stays_absent() {
         color_scheme: Some(sm::ColorScheme::Dark),
         expr: None,
         equals: None,
+        highlight: None,
     };
     let expanded = expand_root_font_model(
         390.0,

@@ -8,6 +8,7 @@ import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
+import { composedArguments } from "./composed-widgets.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 
 const { platforms } = JSON.parse(
@@ -132,10 +133,11 @@ function withCalendar(control, { platform, type }, filled, ...found) {
   const given = Object.assign({}, ...found.map(({ calendar }) => calendar));
   if (!Object.keys(given).length) return control;
   const usual = contentRules(platform, type).exact?.$calendar;
-  const shown = calendarOf({ platform, look: control.look, kind: control.kind }, { ...usual, ...given });
+  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...usual, ...given });
   if (!shown) return;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
-  return { ...withFacts(control, { states: [], numbers: shown.numbers }), ...(shown.variant ? { variant: shown.variant } : {}) };
+  const { kind = control.kind, variant = control.variant } = shown;
+  return { ...withFacts(control, { states: [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
 }
 
 /** The control of a widget with all its facts, and what goes into each of its slots. */
@@ -170,13 +172,13 @@ export function controlTree(root, convert) {
     const node = { platform: parent.platform, apple: parent.apple, ...item, location };
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
-    const kind = node.control?.kind ?? bindingFor(node.platform, node.type)?.kind;
-    const named = { ...node, kind, arguments: namedArguments({ ...node, kind }) };
+    const kind = node.control?.kind ?? contentRules(node.platform, node.type).exact?.$control?.kind ?? bindingFor(node.platform, node.type)?.kind;
+    const named = { ...node, kind, arguments: namedArguments({ ...node, kind, arguments: composedArguments(node) }) };
     const own = readContent(named, (_, exact) => exact);
     const drawn = own.symbol ?? own.image;
     const given = node.control ?? own.control;
     const read = given
-      ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: {}, unresolved: Object.keys(own.rest) }
+      ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: node.slots ?? {}, unresolved: Object.keys(own.rest) }
       : drawn
         ? undefined
         : readControl({ ...named, arguments: own.rest });

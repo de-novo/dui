@@ -232,5 +232,6 @@ fn media(f: &File, query: Ast<'_>) -> Option<m::Condition> {
         color_scheme: None,
         expr: None,
         equals: None,
+        highlight: None,
     })
 }

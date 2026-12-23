@@ -244,7 +244,7 @@ pub(in crate::engine) fn append_replaced(
     let text = text_style(style, env);
     let font_size = specified_font_size_of(style, env, env.root_font_size);
     let (align, align_reason) =
-        inline_align::Align::of(style, env, parent.style, parent.env, measurer);
+        inline_align::Align::of((style, env), (parent.style, parent.env), true, measurer);
     let boxed = ReplacedElement {
         element,
         style,

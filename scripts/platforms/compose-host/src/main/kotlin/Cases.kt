@@ -1,5 +1,5 @@
 // The cases the Compose host draws: one Material 3 composable of a kind and variant in a set
-// of the model's states. A case's id is `<kind>[.<variant>]-compose[-<state>...]`, as the
+// of the model's states. A case's id is `<kind>[.<variant>]-compose[-<size>][-<form>][-<state>...]`, as the
 // other hosts name theirs.
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
@@ -34,17 +34,36 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 
+/** The size of the screen, and the window around the composable: none when it covers it. */
+class Screen(val width: Int = 640, val height: Int = 320, val margin: Int = MARGIN)
+
 class Spec(
     val kind: String,
     val variant: String? = null,
+    val size: String? = null,
+    /** What tells the case from another one of the same kind, variant and size, in its id. */
+    val form: String? = null,
     /** The composable and the arguments that give the variant. */
     val source: String,
     /** The model's states that hold in each case of this spec, one list per case. */
     val states: List<List<String>>,
     val texts: Map<String, Any> = emptyMap(),
     val numbers: Map<String, Number> = emptyMap(),
-    /** The width the app gives the composable, as a container would, if it gives one. */
+    /** What the case puts into the composable in the states, beside the texts above. */
+    val content: (Set<String>) -> List<Piece> = { emptyList() },
+    /** The size the app gives the composable, as a container would, if it gives one. */
     val width: Int? = null,
+    val height: Int? = null,
+    /** The screen the app covers in points, for a composable whose place or size follows it. */
+    val screen: Screen = Screen(),
+    /** Frames of animation before the picture. */
+    val frames: Int = FRAMES,
+    /** The part the case is about, when the composable opens it over the screen, such as a dialog. */
+    val opened: String? = null,
+    /** Whether a pointer presses it: a composable may not listen to the interactions given to it. */
+    val pointer: Boolean = false,
+    /** Whether the facts list the texts and boxes the composable makes itself. */
+    val described: Boolean = false,
     /** What Compose answers about the composable's style in the states, if it says. */
     val style: (@Composable (Set<String>) -> Map<String, Any>)? = null,
     /** The composable in the states, driven by the interaction source the host fills. */
@@ -205,7 +224,9 @@ val specs: List<Spec> = listOf(
             )
         },
     ),
-)
+) + groupedButtonSpecs + floatingButtonSpecs + toolbarSpecs + searchSpecs +
+    listSpecs + navigationSpecs + sliderSpecs + progressSpecs +
+    timeSpecs + dateSpecs + iconButtonSpecs + menuSpecs + overlaySpecs + pageSpecs
 
 private fun textField(variant: String?, source: String) = Spec(
     kind = "text-field",

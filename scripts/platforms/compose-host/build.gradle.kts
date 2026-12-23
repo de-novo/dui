@@ -5,7 +5,6 @@ plugins {
     kotlin("jvm") version "2.5.0"
     kotlin("plugin.compose") version "2.5.0"
     id("org.jetbrains.compose") version "1.13.0"
-    application
 }
 
 dependencies {
@@ -21,6 +20,12 @@ kotlin {
     jvmToolchain(21)
 }
 
-application {
-    mainClass.set("HostKt")
+/** Compiles the host and writes the class path that starts it, so that a script can start it
+ *  more than once: `java -cp "$(cat build/classpath.txt)" HostKt`. */
+tasks.register("classpath") {
+    val files: FileCollection = sourceSets.main.get().runtimeClasspath
+    val output = layout.buildDirectory.file("classpath.txt")
+    inputs.files(files)
+    outputs.file(output)
+    doLast { output.get().asFile.writeText(files.asPath) }
 }
