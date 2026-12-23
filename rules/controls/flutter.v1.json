@@ -11,7 +11,8 @@
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
     "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be; Compose draws the 2024 slider",
-    "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp"
+    "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp",
+    "flutterTextField": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/InputDecoration-class.html: Flutter's default decoration is an underline without a fill, 12dp above and below a 24dp line and no inset at the sides, and the field is as wide as its parent; Compose's TextField is filled and 56dp tall"
   },
   "controls": {
     "switch": {
@@ -327,6 +328,341 @@
                 "times": "value"
               }
             }
+          }
+        ]
+      }
+    },
+    "text-field": {
+      "source": "flutterTextField",
+      "root": {
+        "name": "field",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "gap": 4
+        },
+        "parts": [
+          {
+            "name": "container",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 48,
+              "gap": 16,
+              "color": "$onSurface",
+              "borderBottomWidth": 1,
+              "borderBottomStyle": "solid",
+              "borderBottomColor": "$outline"
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:leading-icon"
+                ],
+                "style": {
+                  "paddingStart": 12
+                }
+              },
+              {
+                "if": [
+                  "slot:trailing-icon"
+                ],
+                "style": {
+                  "paddingEnd": 12
+                }
+              },
+              {
+                "if": [
+                  "focused"
+                ],
+                "style": {
+                  "borderBottomWidth": 2,
+                  "borderBottomColor": "$primary"
+                }
+              },
+              {
+                "if": [
+                  "error"
+                ],
+                "style": {
+                  "borderBottomColor": "$error"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "!variant:outlined"
+                ],
+                "style": {
+                  "borderBottomColor": "$onSurface/0.12"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined"
+                ],
+                "style": {
+                  "background": "#00000000",
+                  "border": 1,
+                  "borderColor": "$outline",
+                  "borderRadius": 4,
+                  "minHeight": 56,
+                  "paddingX": 16
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "focused"
+                ],
+                "style": {
+                  "border": 2,
+                  "borderColor": "$primary"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "error"
+                ],
+                "style": {
+                  "borderColor": "$error"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "disabled"
+                ],
+                "style": {
+                  "borderColor": "$onSurface/0.12"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "leading-icon",
+                "style": {
+                  "square": 24,
+                  "color": "$onSurfaceVariant"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$onSurface/0.38"
+                    }
+                  }
+                ],
+                "slot": "leading-icon"
+              },
+              {
+                "name": "texts",
+                "style": {
+                  "direction": "column",
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0
+                },
+                "parts": [
+                  {
+                    "name": "outline-label",
+                    "type": "bodySmall",
+                    "only": [
+                      "variant:outlined",
+                      "slot:text|placeholder"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "position": "absolute",
+                      "top": -16,
+                      "left": -4,
+                      "paddingX": 4,
+                      "background": "$surface",
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "color": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "label"
+                  },
+                  {
+                    "name": "small-label",
+                    "type": "bodySmall",
+                    "only": [
+                      "!variant:outlined",
+                      "slot:text|placeholder"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$primary"
+                        }
+                      },
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "color": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "label"
+                  },
+                  {
+                    "name": "label",
+                    "type": "bodyLarge",
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "color": "$onSurfaceVariant"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "error"
+                        ],
+                        "style": {
+                          "color": "$error"
+                        }
+                      },
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "label"
+                  },
+                  {
+                    "name": "text",
+                    "type": "bodyLarge",
+                    "when": [
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ],
+                    "slot": "text"
+                  },
+                  {
+                    "name": "placeholder",
+                    "type": "bodyLarge",
+                    "only": [
+                      "!slot:text"
+                    ],
+                    "style": {
+                      "color": "$onSurfaceVariant"
+                    },
+                    "slot": "placeholder"
+                  },
+                  {
+                    "name": "content",
+                    "type": "bodyLarge",
+                    "slot": "content"
+                  }
+                ]
+              },
+              {
+                "name": "trailing-icon",
+                "style": {
+                  "square": 24,
+                  "color": "$onSurfaceVariant"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "error"
+                    ],
+                    "style": {
+                      "color": "$error"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$onSurface/0.38"
+                    }
+                  }
+                ],
+                "slot": "trailing-icon"
+              }
+            ]
+          },
+          {
+            "name": "supporting-text",
+            "type": "bodySmall",
+            "style": {
+              "paddingX": 16,
+              "color": "$onSurfaceVariant"
+            },
+            "when": [
+              {
+                "if": [
+                  "error"
+                ],
+                "style": {
+                  "color": "$error"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$onSurface/0.38"
+                }
+              }
+            ],
+            "slot": "supporting-text"
           }
         ]
       }

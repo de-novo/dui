@@ -331,7 +331,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
@@ -1239,7 +1239,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
@@ -2315,7 +2315,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
@@ -3304,7 +3304,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
@@ -3446,7 +3446,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
