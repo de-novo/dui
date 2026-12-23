@@ -88,8 +88,12 @@ def parse(data, file):
     def begin(tag, attrs):
         index = parser.CurrentByteIndex
         cursor = re.compile(rb"<[^\s/>]+").match(data, index).end()
+        location = dict(file=file, line=parser.CurrentLineNumber,
+                        column=parser.CurrentColumnNumber + 1, start=index, end=cursor)
+        # What the class itself says comes from the name of the element.
+        opening = dict(syntax="inline", text=data[index:cursor].decode(), location=location)
         item = {"tag": tag, "parent": stack[-1] if stack else None, "facts": [], "attributes": {},
-                "literals": {}}
+                "literals": {}, "opening": opening}
         stack.append(len(elements))
         elements.append(item)
         # Expat expands namespaces and entities but reports only the tag offset.
