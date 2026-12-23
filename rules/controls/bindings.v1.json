@@ -1857,7 +1857,6 @@
         "UIKit.UIBarButtonItem": {"kind": "toolbar-button"},
         "UIKit.UIButton": {"kind": "button"},
         "UIKit.UICalendarView": {"kind": "calendar"},
-        "UIKit.UICloudSharingController": {"kind": "share-sheet"},
         "UIKit.UICollectionViewListCell": {"kind": "list-row"},
         "UIKit.UIColorPickerViewController": {"kind": "color-picker"},
         "UIKit.UIColorWell": {"kind": "color-button"},

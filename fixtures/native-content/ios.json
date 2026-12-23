@@ -1962,7 +1962,7 @@
       "gives": {"tag":"UIKit.UITextFormattingViewController","control":{"kind":"text-format-panel","look":"uikit","numbers":{"bold":1,"underline":1,"strikethrough":1,"alignment":1,"list":0}},"style":{"accentColor":"#ff0000"}}
     },
     {
-      "widget": {"type":"UIKit.UITextFormattingViewController","arguments":{"formattingDescriptor":{"type":"UIKit.UITextFormattingViewController.FormattingDescriptor","arguments":{"string":{"type":"Foundation.NSAttributedString","arguments":{"string":"Ada","attributes":{"font":{"size":{"value":17,"unit":"dp"},"weight":{"value":"semibold"}},"foregroundColor":"#ff0000","underlineStyle":"single","strikethroughStyle":"single","paragraphStyle":{"type":"UIKit.NSParagraphStyle","arguments":{"alignment":"center","textLists":[{"type":"UIKit.NSTextList","arguments":{"markerFormat":"disc"}}]}}}}},"range":[0,3]}}}},
+      "widget": {"type":"UIKit.UITextFormattingViewController","arguments":{"formattingDescriptor":{"type":"UIKit.UITextFormattingViewController.FormattingDescriptor","arguments":{"string":{"type":"Foundation.NSAttributedString","arguments":{"string":"Ada Lovelace","runs":[{"range":[0,3],"attributes":{"font":{"size":{"value":17,"unit":"dp"},"weight":{"value":"semibold"}},"foregroundColor":"#ff0000","underlineStyle":"single","strikethroughStyle":"single","paragraphStyle":{"type":"UIKit.NSParagraphStyle","arguments":{"alignment":"center","textLists":[{"type":"UIKit.NSTextList","arguments":{"markerFormat":"disc"}}]}}}},{"range":[3,9],"attributes":{"font":{"size":{"value":17,"unit":"dp"},"weight":{"value":"regular"}}}}]}},"range":[0,3]}}}},
       "proves": {"arguments/formattingDescriptor":["UIKit.UITextFormattingViewController.FormattingDescriptor.init(string:range:)"]},
       "gives": {"tag":"UIKit.UITextFormattingViewController","control":{"kind":"text-format-panel","look":"uikit","numbers":{"bold":1,"underline":1,"strikethrough":1,"alignment":1,"list":0}},"style":{"accentColor":"#ff0000"}}
     },
@@ -1973,7 +1973,7 @@
     },
     {
       "widget": {"type":"UIKit.UITextFormattingViewController","arguments":{"formattingDescriptor":{"type":"UIKit.UITextFormattingViewController.FormattingDescriptor","arguments":{"textAlignments":[{"type":"UIKit.UITextFormattingViewController.TextAlignment","arguments":{"nsTextAlignment":"right"}}],"textLists":["decimal"]}}}},
-      "proves": {"arguments/formattingDescriptor/arguments/textAlignments":["UIKit.UITextFormattingViewController.TextAlignment.init(nsTextAlignment:)"]},
+      "proves": {"arguments/formattingDescriptor/arguments/textAlignments/0":["UIKit.UITextFormattingViewController.TextAlignment.init(nsTextAlignment:)"]},
       "gives": {"tag":"UIKit.UITextFormattingViewController","control":{"kind":"text-format-panel","look":"uikit","numbers":{"alignment":2,"list":2}}}
     },
     {

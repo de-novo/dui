@@ -51,6 +51,15 @@ struct PanelCase {
   return descriptor
 }
 
+/// Something the application itself does with what is shared.
+private final class Stamp: UIActivity {
+  override class var activityCategory: UIActivity.Category { .action }
+  override var activityType: UIActivity.ActivityType? { UIActivity.ActivityType("dui.reference.stamp") }
+  override var activityTitle: String? { "Stamp" }
+  override var activityImage: UIImage? { MainActor.assumeIsolated { blockImage } }
+  override func canPerform(withActivityItems activityItems: [Any]) -> Bool { true }
+}
+
 /// A film of one plain color, one second long.
 @MainActor private func film() -> String {
   let url = FileManager.default.temporaryDirectory.appendingPathComponent("film.mov")
@@ -149,6 +158,10 @@ private final class Paper: UIDocument {}
   PanelCase(id: "share-sheet", source: "UIActivityViewController") { UIActivityViewController(activityItems: ["Hello"], applicationActivities: nil) },
   PanelCase(id: "share-sheet-link", source: "UIActivityViewController") {
     UIActivityViewController(activityItems: [URL(string: "https://example.com/")!], applicationActivities: nil)
+  },
+  PanelCase(id: "share-sheet-activity", source: "UIActivityViewController") { UIActivityViewController(activityItems: ["Hello"], applicationActivities: [Stamp()]) },
+  PanelCase(id: "share-sheet-configuration", source: "UIActivityViewController") {
+    UIActivityViewController(activityItemsConfiguration: UIActivityItemsConfiguration(objects: ["Hello" as NSString]))
   },
   PanelCase(id: "dictionary-panel", source: "UIReferenceLibraryViewController") { UIReferenceLibraryViewController(term: "apple") },
   PanelCase(id: "file-picker", source: "UIDocumentPickerViewController") { UIDocumentPickerViewController(forOpeningContentTypes: [.plainText]) },

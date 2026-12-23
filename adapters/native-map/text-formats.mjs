@@ -55,10 +55,19 @@ function ofAttributes({ font, foregroundColor, underlineStyle, strikethroughStyl
   };
 }
 
+/** The attributes of a text, or of a `range` of it (its start and its length). A text with several
+ * formats has `runs`, each with a range of its own; only one of them may lie in the range. */
+function attributesIn({ attributes, runs }, range) {
+  if (!Array.isArray(runs)) return attributes;
+  const [start, length] = range ?? [0, Infinity];
+  const inside = runs.filter(({ range: [from, long] }) => from < start + length && start < from + long);
+  return inside.length === 1 ? inside[0].attributes : undefined;
+}
+
 /** The format that a descriptor holds itself, or that of the attributes or the text it is made of. */
 function formatOf(descriptor) {
-  const { attributes, string, range: _, ...said } = descriptor.arguments ?? {};
-  const given = attributes ?? string?.arguments?.attributes;
+  const { attributes, string, range, ...said } = descriptor.arguments ?? {};
+  const given = attributes ?? attributesIn(string?.arguments ?? {}, range);
   if (given === undefined) return string === undefined ? said : undefined;
   const read = ofAttributes(isNode(given) ? (given.arguments ?? {}) : given);
   return read && { ...read, ...said };
