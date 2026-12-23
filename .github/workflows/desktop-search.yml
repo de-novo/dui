@@ -29,6 +29,10 @@ jobs:
           cache: npm
       - run: rustup update stable --no-self-update
       - run: npm ci
+      # The layout of every view at phone and desktop size.
+      - run: cargo test --locked --manifest-path apps/desktop/Cargo.toml
+        env:
+          RUSTUP_TOOLCHAIN: stable
       - run: npm run check:desktop-search
         env:
           RUSTUP_TOOLCHAIN: stable

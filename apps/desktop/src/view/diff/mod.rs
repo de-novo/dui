@@ -3,6 +3,8 @@
 mod bar;
 mod stage;
 
+pub(super) use bar::diff_modes;
+
 use crate::{i18n::Strings, tokens::Palette};
 use dui_core::diff::RenderChangeKind;
 use gpui_kit::Hsla;

@@ -91,11 +91,13 @@ impl DuiDesktopView {
         if lines.is_empty() {
             return None;
         }
+        let numbered = lines.into_iter().enumerate();
+        let numbered = numbered.map(|(idx, line)| line.id(("evidence-line", idx)));
         Some(
             topic("inspector-cell-diagnostics", &p)
                 .when(failed, |el| el.border_color(p.primary))
                 .gap_1()
-                .children(lines),
+                .children(numbered),
         )
     }
 }

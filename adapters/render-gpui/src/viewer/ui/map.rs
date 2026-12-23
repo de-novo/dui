@@ -254,7 +254,7 @@ impl Viewer {
             .when(!phone_focus, |s| {
                 s.left(px(self.rail_width(window) + 18.)).flex_col()
             })
-            .when(phone_focus, |s| s.left(px(INSET)).flex_row())
+            .when(phone_focus, |s| s.left(px(INSET)).flex_row().items_center())
             .child(
                 self.tool("in", "+", Action::Zoom(1.25), cx)
                     .text_size(px(19.)),

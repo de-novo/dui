@@ -2,8 +2,8 @@
 
 use crate::{options::LaunchOptions, tokens, view::DuiDesktopView};
 use gpui_kit::{
-    AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, Window, WindowBounds,
-    WindowOptions,
+    AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, PlatformHeadlessRenderer,
+    PlatformTextSystem, Window, WindowBounds, WindowOptions,
     assets::Assets,
     component::{Theme, TitleBar},
     px, size,
@@ -22,11 +22,25 @@ use std::{
 /// The desktop's app setup without a window on the screen.
 pub fn headless_app() -> HeadlessAppContext {
     let fonts = gpui_kit::platform::current_platform(true).text_system();
-    let mut cx = HeadlessAppContext::with_platform(
-        fonts.clone(),
-        Arc::new(Assets),
-        gpui_kit::platform::current_headless_renderer,
-    );
+    app_with(fonts, gpui_kit::platform::current_headless_renderer)
+}
+
+/// [`headless_app`] for frames that are laid out and measured, but not drawn. Unlike it, tests
+/// can open this one beside each other.
+#[cfg(test)]
+pub fn undrawn_app() -> HeadlessAppContext {
+    #[cfg(target_os = "macos")]
+    let fonts = Arc::new(gpui_platform_apple::AppleTextSystem::new());
+    #[cfg(not(target_os = "macos"))]
+    let fonts = gpui_kit::platform::current_platform(true).text_system();
+    app_with(fonts, || Ok(None))
+}
+
+fn app_with<R>(fonts: Arc<dyn PlatformTextSystem>, renderer: R) -> HeadlessAppContext
+where
+    R: Fn() -> gpui_kit::Result<Option<Box<dyn PlatformHeadlessRenderer>>> + 'static,
+{
+    let mut cx = HeadlessAppContext::with_platform(fonts.clone(), Arc::new(Assets), renderer);
     cx.update(|app| {
         dui_render_gpui::register_text_system(app, fonts);
         gpui_kit::init(app);
@@ -71,7 +85,7 @@ fn collect_elements(window: &Window) -> Vec<Value> {
         .collect()
 }
 
-fn open_offscreen(
+pub fn open_offscreen(
     cx: &mut HeadlessAppContext,
     opts: LaunchOptions,
 ) -> Result<(AnyWindowHandle, Entity<DuiDesktopView>), String> {

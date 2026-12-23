@@ -28,37 +28,85 @@ pub struct MapLayout {
     pub graph: ScreenGraph,
 }
 
+/// The measures of the drawn cards at one zoom, and how the map's places spread for them.
 pub struct PaintedCardMetrics {
     pub width: f32,
+    /// From the card's edge to its picture, over the frame line.
     pub padding: f32,
+    /// Nothing while the cards are too small to read a name on.
     pub caption_height: f32,
     zoom: f32,
+    /// Window pixels per layout pixel. Both are the zoom, unless cards that are held at a
+    /// readable size need more room than it leaves them.
+    pub across: f32,
+    pub down: f32,
 }
 
 impl PaintedCardMetrics {
-    pub fn new(metrics: NodeMetrics, zoom: f32) -> Self {
-        let width = (metrics.card_width * zoom).max(16.0);
-        Self {
-            width,
-            padding: (width * 0.04).clamp(4.0, 12.0),
-            caption_height: (metrics.caption_height * zoom).max(18.0),
-            zoom,
-        }
-    }
+    /// Narrower cards show their picture alone.
+    const NAMED_WIDTH: f32 = 48.0;
+    /// The widest frame line a card is drawn with.
+    const LINE: f32 = 2.0;
+    /// The least room between two cards.
+    const GAP: f32 = 6.0;
 
     pub fn heights(&self, node: &LayoutNode) -> (f32, f32) {
-        let frame = (node.frame_height * self.zoom).max(10.0);
+        let frame = (node.frame_height * self.zoom).max(1.0);
         (frame, frame + self.caption_height + self.padding * 2.0)
     }
 }
 
 impl MapLayout {
+    pub fn painted(&self, zoom: f32) -> PaintedCardMetrics {
+        let metrics = self.metrics;
+        let width = (metrics.card_width * zoom).max(4.0);
+        let named = width >= PaintedCardMetrics::NAMED_WIDTH;
+        let mut card = PaintedCardMetrics {
+            width,
+            padding: if named {
+                (width * 0.04).clamp(4.0, 12.0)
+            } else {
+                PaintedCardMetrics::LINE
+            },
+            caption_height: if named {
+                (metrics.caption_height * zoom).max(18.0)
+            } else {
+                0.0
+            },
+            zoom,
+            across: zoom.max((width + PaintedCardMetrics::GAP) / metrics.column_step()),
+            down: zoom,
+        };
+        // One factor for the whole map keeps the cards of a row in line.
+        for (above, below) in self.stacked() {
+            let needed = card.heights(above).1 + PaintedCardMetrics::GAP;
+            card.down = card.down.max(needed / (below.y - above.y).max(1.0));
+        }
+        card
+    }
+
+    /// Each card with the next one below it in its column.
+    fn stacked(&self) -> Vec<(&LayoutNode, &LayoutNode)> {
+        let step = self.metrics.column_step();
+        let mut columns: BTreeMap<i64, Vec<&LayoutNode>> = BTreeMap::new();
+        for node in &self.nodes {
+            let column = (node.x / step).round() as i64;
+            columns.entry(column).or_default().push(node);
+        }
+        let mut pairs = Vec::new();
+        for column in columns.values_mut() {
+            column.sort_by(|a, b| a.y.total_cmp(&b.y));
+            pairs.extend(column.windows(2).map(|pair| (pair[0], pair[1])));
+        }
+        pairs
+    }
+
     fn painted_size(&self, zoom: f32) -> (f32, f32) {
-        let card = PaintedCardMetrics::new(self.metrics, zoom);
+        let card = self.painted(zoom);
         self.nodes.iter().fold((0.0, 0.0), |(w, h), node| {
             (
-                w.max(node.x * zoom + card.width),
-                h.max(node.y * zoom + card.heights(node).1),
+                w.max(node.x * card.across + card.width),
+                h.max(node.y * card.down + card.heights(node).1),
             )
         })
     }
@@ -84,6 +132,13 @@ impl MapLayout {
         }
         let (w, h) = self.painted_size(zoom);
         (zoom, w, h)
+    }
+}
+
+impl NodeMetrics {
+    /// From one column of the map to the next.
+    pub fn column_step(&self) -> f32 {
+        self.card_width + self.col_gap
     }
 }
 
@@ -155,7 +210,7 @@ pub fn compute_layout(screens: &[ScreenItem], capture_width: u32) -> MapLayout {
     );
     let mut isolated = Vec::new();
 
-    let step_x = metrics.card_width + metrics.col_gap;
+    let step_x = metrics.column_step();
     let mut nodes: Vec<LayoutNode> = Vec::with_capacity(screens.len());
     let max_shelf_cols = 6usize;
     let mut shelf_col = 0usize;
@@ -291,13 +346,59 @@ mod tests {
         let layout = compute_layout(&screens, 1280);
         for height in [180.0, 480.0, 800.0] {
             let (zoom, width, painted_height) = layout.fit(5000.0, height);
-            let card = PaintedCardMetrics::new(layout.metrics, zoom);
+            let card = layout.painted(zoom);
             assert!(width <= 5000.0 && painted_height <= height);
             assert!((height - painted_height).abs() < 0.01);
             for node in &layout.nodes {
-                assert!(node.y * zoom + card.heights(node).1 <= height);
+                assert!(node.y * card.down + card.heights(node).1 <= height);
             }
         }
+    }
+
+    /// The painted cards of a map: left, top, right and bottom.
+    fn painted_boxes(layout: &MapLayout, zoom: f32) -> Vec<[f32; 4]> {
+        let card = layout.painted(zoom);
+        let place = |node: &LayoutNode| {
+            let (left, top) = (node.x * card.across, node.y * card.down);
+            [left, top, left + card.width, top + card.heights(node).1]
+        };
+        layout.nodes.iter().map(place).collect()
+    }
+
+    #[test]
+    fn painted_cards_never_overlap_at_any_zoom() {
+        for (count, width) in [(8, 1280), (8, 375), (30, 1280), (90, 768)] {
+            let screens: Vec<_> = (0..count)
+                .map(|i| {
+                    // Two chains, and the rest alone.
+                    let next = (i % 7 < 3 && i < 14).then(|| format!("/{}", i + 1));
+                    dummy_screen(&format!("/{i}"), next.as_deref())
+                })
+                .collect();
+            let layout = compute_layout(&screens, width);
+            for zoom in [0.002, 0.01, 0.03, 0.036, 0.04, 0.06, 0.1, 0.3, 1.0, 3.0] {
+                let boxes = painted_boxes(&layout, zoom);
+                for (i, a) in boxes.iter().enumerate() {
+                    for (j, b) in boxes.iter().enumerate().skip(i + 1) {
+                        let apart = a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1];
+                        assert!(
+                            apart,
+                            "{count} screens at {width}, zoom {zoom}: cards {i} and {j} overlap"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_large_map_fits_a_phone() {
+        let screens: Vec<_> = (0..200)
+            .map(|i| dummy_screen(&format!("/{i}"), None))
+            .collect();
+        let layout = compute_layout(&screens, 1280);
+        let (zoom, width, height) = layout.fit(306.0, 760.0);
+        assert!(zoom > 0.001 && width <= 306.0 && height <= 760.0);
     }
 
     #[test]

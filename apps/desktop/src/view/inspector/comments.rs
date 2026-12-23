@@ -4,7 +4,7 @@ use crate::{
     store::{CommentItem, RunItem, ScreenItem},
     view::{
         CommentTargetChoice, DuiDesktopView, route_short_name,
-        widgets::{Framed, act, choice, column, row, small},
+        widgets::{Framed, act, choice, column, row, short, small},
     },
 };
 use gpui_kit::{
@@ -69,7 +69,12 @@ impl DuiDesktopView {
             .on_click(cx.listener(|this, _, window, cx| this.post_comment(window, cx)));
         row()
             .gap_2()
-            .child(div().flex_1().child(Input::new(&self.comment_input)))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(Input::new(&self.comment_input)),
+            )
             .child(post)
     }
 
@@ -111,8 +116,9 @@ impl DuiDesktopView {
             .child(
                 row()
                     .justify_between()
-                    .child(small(state, p.muted_foreground))
-                    .child(toggle),
+                    .gap_2()
+                    .child(short(state, p.muted_foreground))
+                    .child(toggle.flex_shrink_0()),
             )
             .child(small(comment.body.clone(), p.foreground))
             .child(small(comment.author.clone(), p.muted_foreground))
