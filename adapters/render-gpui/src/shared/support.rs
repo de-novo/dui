@@ -80,6 +80,22 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         "transformDepthMode" => true,
         // Layout composes the fit of the one child into its box matrix, or reports the box.
         "subtreeFit" => true,
+        // The drawing trims its outlines, and says itself what it cannot trim.
+        "pathTrimStart" | "pathTrimEnd" | "pathTrimOffset" => true,
+        // The color stops at the edge of the box it names; clipping to the text has its own rules.
+        "backgroundClip" => matches!(
+            keyword(values, property),
+            Some("border-box" | "padding-box" | "content-box")
+        ),
+        // Buttons, menu lists and text fields have the look of Chrome on macOS.
+        "appearance" => matches!(
+            keyword(values, property),
+            Some("auto" | "none" | "button" | "menulist" | "textfield")
+        ),
+        // Hidden boxes take their room and paint nothing.
+        "visibility" => true,
+        // Cards are never drawn in the forced colors of a system theme.
+        "systemColorOverride" => true,
         // Both radii of a corner count from the side the keyword names.
         "cornerRadiusBasis" => true,
         // Percentages count from the border box (CSS Backgrounds 3 §4.1).
@@ -209,7 +225,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         ),
         "justifySelf" => matches!(
             keyword(values, "justifySelf"),
-            Some("auto" | "start" | "center" | "end" | "stretch")
+            Some("auto" | "start" | "center" | "end" | "stretch" | "anchorCenter")
         ),
         _ => {
             crate::decoration::paints(values, property) || crate::emphasis::paints(values, property)

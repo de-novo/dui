@@ -67,7 +67,7 @@ type KeywordRule = (
 );
 
 /// Display and flex keywords, in the order they are reported; `wrap` comes last.
-const KEYWORD_RULES: [KeywordRule; 7] = [
+const KEYWORD_RULES: [KeywordRule; 4] = [
     (
         "display",
         &[
@@ -94,39 +94,6 @@ const KEYWORD_RULES: [KeywordRule; 7] = [
         "unknown alignment keyword",
     ),
     (
-        "alignSelf",
-        &["auto", "start", "center", "end", "stretch", "baseline"],
-        "unknown self-alignment keyword",
-        "unknown self-alignment keyword",
-    ),
-    (
-        "alignContent",
-        &[
-            "start",
-            "center",
-            "end",
-            "stretch",
-            "spaceBetween",
-            "spaceAround",
-            "spaceEvenly",
-        ],
-        "unknown content-alignment keyword",
-        "unknown content-alignment keyword",
-    ),
-    (
-        "justifyContent",
-        &[
-            "start",
-            "center",
-            "end",
-            "spaceBetween",
-            "spaceAround",
-            "spaceEvenly",
-        ],
-        "unknown justification keyword",
-        "unknown justification keyword",
-    ),
-    (
         "wrap",
         &["wrap", "wrap-reverse", "nowrap"],
         "unknown flex wrap value",
@@ -136,18 +103,17 @@ const KEYWORD_RULES: [KeywordRule; 7] = [
 
 /// Display, flex and grid placement, overflow and positioning.
 fn layout(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
-    for (property, known, unknown, expected) in KEYWORD_RULES.into_iter().take(6) {
+    for (property, known, unknown, expected) in KEYWORD_RULES.into_iter().take(3) {
         if let Some(value) = values.get(property) {
             used.insert(property);
             keyword_rule(issues, (property, value), known, (unknown, expected));
         }
     }
-    inline_alignment(values, used, issues);
     flex_items(values, used, issues);
-    positioning(values, used, issues);
+    overflow(values, used, issues);
 }
 
-/// How flex items grow, shrink, wrap and are ordered.
+/// How flex items grow, shrink and wrap.
 fn flex_items(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
     for property in ["grow", "shrink"] {
         if let Some(RValue::Number(_)) = values.get(property) {
@@ -156,23 +122,13 @@ fn flex_items(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut V
     }
     if let Some(value) = values.get("wrap") {
         used.insert("wrap");
-        let (property, known, unknown, expected) = KEYWORD_RULES[6];
+        let (property, known, unknown, expected) = KEYWORD_RULES[3];
         keyword_rule(issues, (property, value), known, (unknown, expected));
-    }
-    if let Some(value) = values.get("flexBasis") {
-        used.insert("flexBasis");
-        if keyword(value) != Some("auto") && as_length(value).is_none() {
-            issues.push(unsupported("flexBasis", "expected a length or auto"));
-        }
-    }
-    if values.contains_key("order") {
-        used.insert("order");
-        issues.push(unsupported("order", "GPUI 0.2 Style has no order field"));
     }
 }
 
-/// Overflow, positioning, offsets and stacking order.
-fn positioning(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
+/// Overflow.
+fn overflow(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
     for property in ["overflowX", "overflowY"] {
         if let Some(value) = values.get(property) {
             used.insert(property);
@@ -182,68 +138,9 @@ fn positioning(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut 
             }
         }
     }
-    if let Some(value) = values.get("position") {
-        used.insert("position");
-        keyword_rule(
-            issues,
-            ("position", value),
-            &["relative", "absolute", "static"],
-            (
-                "fixed and sticky positioning have no native GPUI API",
-                "expected a keyword",
-            ),
-        );
-    }
-    for property in ["top", "right", "bottom", "left"] {
-        if let Some(value) = values.get(property) {
-            used.insert(property);
-            if as_length(value).is_none() {
-                issues.push(unsupported(property, "expected a length"));
-            }
-        }
-    }
-    if values.contains_key("zIndex") {
-        used.insert("zIndex");
-        issues.push(unsupported("zIndex", "GPUI 0.2 Style has no z-order field"));
-    }
 }
 
-/// Inline-axis alignment, which GPUI's style has no field for.
-fn inline_alignment(
-    values: &Values,
-    used: &mut BTreeSet<&'static str>,
-    issues: &mut Vec<RenderIssue>,
-) {
-    let rules: [(&'static str, &[&str], &str, &str); 2] = [
-        (
-            "justifyItems",
-            &["start", "center", "end", "stretch"],
-            "GPUI Style has no public justify_items field",
-            "unknown inline-alignment keyword",
-        ),
-        (
-            "justifySelf",
-            &["auto", "start", "center", "end", "stretch"],
-            "GPUI Style has no public justify_self field",
-            "unknown inline self-alignment keyword",
-        ),
-    ];
-    for (property, known, no_field, unknown) in rules {
-        if let Some(value) = values.get(property) {
-            used.insert(property);
-            let reason = match keyword(value) {
-                Some(keyword) if known.contains(&keyword) => no_field,
-                Some("baseline") => {
-                    "inline-axis baseline alignment is not supported by dui-layout or GPUI"
-                }
-                Some(_) | None => unknown,
-            };
-            issues.push(unsupported(property, reason));
-        }
-    }
-}
-
-/// Box sizing, sizes, gaps, padding and margins.
+/// Box sizing, gaps, padding and margins.
 fn sizes(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
     if let Some(value) = values.get("boxSizing") {
         used.insert("boxSizing");
@@ -259,33 +156,6 @@ fn sizes(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<Re
         used.insert("aspectRatio");
         if !matches!(value, RValue::Number(_)) && keyword(value) != Some("auto") {
             issues.push(unsupported("aspectRatio", "expected a number or auto"));
-        }
-    }
-    for property in [
-        "width",
-        "height",
-        "minWidth",
-        "maxWidth",
-        "minHeight",
-        "maxHeight",
-    ] {
-        if let Some(value) = values.get(property) {
-            used.insert(property);
-            match keyword(value) {
-                Some("auto" | "fill") => {}
-                Some("fit") => issues.push(unsupported(
-                    property,
-                    "GPUI Length has no fit-content value",
-                )),
-                Some(_) | None => {
-                    if as_length(value).is_none() {
-                        issues.push(unsupported(
-                            property,
-                            "expected a length or supported sizing keyword",
-                        ));
-                    }
-                }
-            }
         }
     }
     for property in [
@@ -508,7 +378,6 @@ fn rest(values: &Values, used: &BTreeSet<&'static str>, issues: &mut Vec<RenderI
         _ => None,
     };
     for property in [
-        "gridColumnMinimum",
         "letterSpacing",
         "wordSpacing",
         "textShadow",
@@ -517,17 +386,10 @@ fn rest(values: &Values, used: &BTreeSet<&'static str>, issues: &mut Vec<RenderI
         "textTransform",
         "backdropBlur",
         "writingDirection",
-        "gridTemplateColumns",
-        "gridTemplateRows",
-        "gridColumnStart",
-        "gridColumnSpan",
-        "gridRowStart",
-        "gridRowSpan",
         "transform",
         "transformOriginX",
         "transformOriginY",
         "isolation",
-        "fontOpticalSize",
         "lineSpacing",
         "zoom",
         "textDecorationColor",
@@ -543,7 +405,6 @@ fn rest(values: &Values, used: &BTreeSet<&'static str>, issues: &mut Vec<RenderI
                 continue;
             }
             let reason = match property {
-                "gridColumnMinimum" => "automatic responsive grid tracks have no native GPUI API",
                 "letterSpacing" => "GPUI text styles have no letter-spacing field",
                 "wordSpacing" => "word spacing requires the shared text painter",
                 "textShadow" => "glyph shadows require the shared text painter",
@@ -552,17 +413,10 @@ fn rest(values: &Values, used: &BTreeSet<&'static str>, issues: &mut Vec<RenderI
                 "backdropBlur" => "GPUI has no backdrop blur paint API",
                 "writingDirection" => "GPUI layout is left-to-right only",
                 "boxSizing" => "GPUI sizing is border-box and has no content-box mode",
-                "gridTemplateColumns" | "gridTemplateRows" => {
-                    "GPUI grid exposes counts, not arbitrary track lists"
-                }
-                "gridColumnStart" | "gridColumnSpan" | "gridRowStart" | "gridRowSpan" => {
-                    "arbitrary grid placement is not solid in the GPUI fixture path"
-                }
                 "transform" | "transformOriginX" | "transformOriginY" => {
                     "element paint transforms have no public GPUI style API"
                 }
                 "isolation" => "GPUI has no explicit stacking-context isolation style",
-                "fontOpticalSize" => "GPUI font features do not expose optical sizing",
                 "lineSpacing" => "GPUI exposes line height, not independent line spacing",
                 "zoom" => {
                     "shared-layout geometry is scaled, but zoom-aware paint lengths are not implemented"
