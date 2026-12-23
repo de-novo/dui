@@ -34,6 +34,7 @@ pub(super) mod text;
 mod value_type;
 
 pub(crate) use accepts::accepts;
+pub use accepts::style_keywords;
 pub use error::ModelError;
 pub use features::capabilities::{required_features, validate_reader_capabilities};
 

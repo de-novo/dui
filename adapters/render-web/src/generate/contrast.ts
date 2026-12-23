@@ -214,7 +214,9 @@ function shapeKeywordContrast(
     return positionCellValue(percentageContrast ? "keyword" : "percentage");
   }
   if (test.kind === "keyword") {
-    const other = accepted?.keywords.find((entry) => entry !== test.value && entry !== "inherit");
+    // A property of free text takes any word; the others have a list of their own.
+    const words = accepted?.freeText ? ["none", "auto"] : (accepted?.keywords ?? []);
+    const other = words.find((entry) => entry !== test.value && entry !== "inherit");
     if (other) return keyword(other);
     return property === "fontFamily" || property === "boxShadow"
       ? keyword("sans-serif")

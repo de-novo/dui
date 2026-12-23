@@ -292,79 +292,74 @@ pub(super) fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Opt
                     .iter()
                     .all(|key| entry[*key].is_number()))
     });
-    let attach_invariance = |boxes: &mut Value, invariance: Option<Value>| {
-        let Some(inv) = invariance else {
-            return;
-        };
-        if let Some(map) = boxes.as_object_mut() {
-            map.insert("_invariance".to_owned(), inv);
-        }
-        if serde_json::to_vec(boxes)
-            .ok()
-            .is_none_or(|bytes| bytes.len() > 262_144)
-            && let Some(map) = boxes.as_object_mut()
-        {
-            map.remove("_invariance");
-        }
-    };
-    if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
-        attach_invariance(&mut boxes, invariance);
-        return Some(boxes);
-    }
-    // A later read may address another element in this exact snapshot.
-    // Before dropping all optional rectangles, omit their separate metric
-    // and observer answers. Keep every visibility and transform constraint.
-    for (path, entry) in boxes.as_object_mut()? {
-        if paths.contains(path) || entry["scrollFlow"] == true {
-            continue;
-        }
-        let fields = entry.as_object_mut()?;
-        for key in [
-            "resize",
-            "clientWidth",
-            "clientHeight",
-            "clientLeft",
-            "clientTop",
-            "offsetWidth",
-            "offsetHeight",
-            "offsetLeft",
-            "offsetTop",
-            "scrollWidth",
-            "scrollHeight",
-        ] {
-            fields.remove(key);
-        }
-        // The worker falls back to the corresponding layout coordinate
-        // when a visual coordinate is absent. Never discard a difference.
-        for (visual, layout) in [
-            ("visualX", "x"),
-            ("visualY", "y"),
-            ("visualWidth", "width"),
-            ("visualHeight", "height"),
-        ] {
-            if fields.get(visual) == fields.get(layout) {
-                fields.remove(visual);
+    if !fits_reply(&boxes) {
+        for (path, entry) in boxes.as_object_mut()? {
+            if !paths.contains(path) && entry["scrollFlow"] != true {
+                keep_rectangle_only(entry.as_object_mut()?);
             }
         }
     }
-    if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
-        attach_invariance(&mut boxes, invariance);
-        return Some(boxes);
+    if !fits_reply(&boxes) {
+        boxes
+            .as_object_mut()?
+            .retain(|path, entry| paths.contains(path) || entry["scrollFlow"] == true);
     }
-    boxes
-        .as_object_mut()?
-        .retain(|path, entry| paths.contains(path) || entry["scrollFlow"] == true);
-    if serde_json::to_vec(&boxes).ok()?.len() > 262_144 {
+    if !fits_reply(&boxes) {
         // Additional scroll results cannot displace a scheduled rectangle.
         boxes
             .as_object_mut()?
             .retain(|path, _| paths.contains(path));
-        if serde_json::to_vec(&boxes).ok()?.len() > 262_144 {
+        if !fits_reply(&boxes) {
             return None;
         }
     }
-    attach_invariance(&mut boxes, invariance);
+    if let Some(invariance) = invariance {
+        boxes
+            .as_object_mut()?
+            .insert("_invariance".to_owned(), invariance);
+        if !fits_reply(&boxes) {
+            boxes.as_object_mut()?.remove("_invariance");
+        }
+    }
     Some(boxes)
+}
+
+/// Whether the reply is within the limit of the worker's pipe.
+fn fits_reply(boxes: &Value) -> bool {
+    serde_json::to_vec(boxes).is_ok_and(|bytes| bytes.len() <= 262_144)
+}
+
+// A later read may address another element in this exact snapshot.
+// Before dropping all optional rectangles, omit their separate metric
+// and observer answers. Keep every visibility and transform constraint.
+fn keep_rectangle_only(fields: &mut serde_json::Map<String, Value>) {
+    for key in [
+        "resize",
+        "clientWidth",
+        "clientHeight",
+        "clientLeft",
+        "clientTop",
+        "offsetWidth",
+        "offsetHeight",
+        "offsetLeft",
+        "offsetTop",
+        "scrollWidth",
+        "scrollHeight",
+    ] {
+        fields.remove(key);
+    }
+    // The worker falls back to the corresponding layout coordinate
+    // when a visual coordinate is absent. Never discard a difference.
+    for (visual, layout) in [
+        ("visualX", "x"),
+        ("visualY", "y"),
+        ("visualWidth", "width"),
+        ("visualHeight", "height"),
+    ] {
+        if fields.get(visual) == fields.get(layout) {
+            fields.remove(visual);
+        }
+    }
 }
 
 // Sibling geometry is optional. On large documents keep observed targets
