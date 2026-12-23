@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -60,6 +59,11 @@ val scales = listOf(1f, 2f)
 
 /** Frames of animation the host draws before it takes a picture, 16 ms apart: two seconds. */
 const val FRAMES = 125
+
+/** The frames for a field with a caret, which shows for 500 ms and hides for 500 ms. At this
+ *  time it shows both in a field that has the focus from the start and in a date field, which
+ *  takes it after 300 ms. */
+const val CARET_FRAMES = 150
 const val FRAME_NANOS = 16_000_000L
 
 /** What one scene lays out, read after its last frame. */
@@ -153,11 +157,12 @@ private fun press(scene: ImageComposeScene, control: LayoutCoordinates) {
 fun draw(spec: Spec, states: Set<String>, way: Way, fonts: Fonts): Drawn {
     val recorder = Recorder()
     val scale = way.scale
+    val time = FrameTime()
     val scene = ImageComposeScene(
         width = (spec.screen.width * scale).toInt(),
         height = (spec.screen.height * scale).toInt(),
         density = Density(scale),
-        coroutineContext = Dispatchers.Unconfined,
+        coroutineContext = time,
     ) {
         val machine = LocalFontFamilyResolver.current
         CompositionLocalProvider(LocalFontFamilyResolver provides remember(machine) { fonts.over(machine) }) {
@@ -166,9 +171,11 @@ fun draw(spec: Spec, states: Set<String>, way: Way, fonts: Fonts): Drawn {
     }
     try {
         repeat(spec.frames) {
+            time.moveTo(it * FRAME_NANOS)
             scene.render(it * FRAME_NANOS)
             if (it == 0 && spec.pointer && "pressed" in states) press(scene, checkNotNull(recorder.control))
         }
+        time.moveTo(spec.frames * FRAME_NANOS)
         val image = scene.render(spec.frames * FRAME_NANOS)
         val window = checkNotNull(recorder.window) { "the window was not laid out" }.size
         val control = checkNotNull(if (spec.opened == null) recorder.control else recorder.frames[spec.opened]) { "the composable was not laid out" }
