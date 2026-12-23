@@ -5,25 +5,13 @@ import { state } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint } from './host/memory.mjs';
 import { reportAbsentWindowApi, window } from './host/sandbox.mjs';
-import {
-  errors, installHostErrorHandlers, installWindowErrorHandlers, recordUncaughtError, serializeError,
-} from './host/errors.mjs';
+import { installHostErrorHandlers, installWindowErrorHandlers, recordUncaughtError } from './host/errors.mjs';
 import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './host/missing-apis.mjs';
 import { installPlatformGlobals, installRequestGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
-import {
-  advanceVirtualTime, installDeterministicGlobals, lastMutationTime, virtualNow,
-} from './time/clock.mjs';
-import {
-  SETTLE_QUIET_MS, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
-} from './time/time-states.mjs';
-import {
-  MAX_DISTANT_TIMER_DEPTH, beginVirtualTask, chooseVirtualTask, endVirtualTask, installTimers,
-  runningCallbackStateTime, virtualTimers,
-} from './time/virtual-tasks.mjs';
-import {
-  attributeTimeMutations, installTimeObserver, timeObserver, timeObserverOptions,
-} from './time/time-mutations.mjs';
+import { installDeterministicGlobals } from './time/clock.mjs';
+import { installTimers } from './time/virtual-tasks.mjs';
+import { installTimeObserver } from './time/time-mutations.mjs';
 import { installMessaging } from './time/messages.mjs';
 import { installScheduler } from './time/scheduler.mjs';
 import { installIdleCallbacks } from './time/idle-callbacks.mjs';
@@ -69,8 +57,8 @@ import { installInnerOuterText } from './dom/inner-text.mjs';
 import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
-import { captureRequestedTimeSnapshot } from './report/time-snapshot.mjs';
 import { executionResult, writeResult } from './report/result.mjs';
+import { drainVirtualTimers } from './time/drain.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -90,67 +78,6 @@ installIdleCallbacks();
 installScheduler();
 installPerformance();
 installTimeObserver();
-
-async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 8192) {
-  let fired = 0;
-  let recurringFired = 0;
-  // Recurring work (intervals, animation-frame loops, timers that reschedule their
-  // own callback) can keep the virtual event loop nonempty forever, so it has a
-  // tight bound. Finite one-shot work must be allowed to finish before the
-  // document can settle; only a much larger backstop bounds one-shot chains that
-  // never end. Reaching a bound only stops the pass: each step still runs the
-  // earliest due timer, so work is never reordered, and the timers left over are
-  // reported as `remaining`.
-  // The first virtual callback is a new task too: application work already queued
-  // by the preceding task finishes its microtask checkpoint before it is chosen.
-  await hostTaskBoundary();
-  while (virtualTimers.size && recurringFired < maxRecurringCallbacks && fired < maxCallbacks) {
-    const chosen = chooseVirtualTask();
-    if (!chosen) break;
-    // Leave the earliest unbounded continuation pending across passes.
-    // Skipping it would execute later tasks out of order.
-    if (chosen.timer.distantTimerDepth >= MAX_DISTANT_TIMER_DEPTH) {
-      markTimeStateBeyondHorizon();
-      break;
-    }
-    virtualTimers.delete(chosen.id);
-    if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
-      settleAfterQuiet();
-      await captureRequestedTimeSnapshot('settle', settleTime);
-    }
-    advanceVirtualTime(chosen.timer.time);
-    if (chosen.timer.repeat) {
-      // The active firing and any zero-delay continuations still own the
-      // current deadline. clearInterval inside the callback cancels this copy.
-      const time = virtualNow + chosen.timer.interval;
-      virtualTimers.set(chosen.id, { ...chosen.timer, time, stateTime: time });
-    }
-    fired += 1;
-    if (chosen.timer.recurring) recurringFired += 1;
-    beginVirtualTask(chosen.timer);
-    timeObserver.observe(window.document, timeObserverOptions);
-    try {
-      const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
-      chosen.timer.callback(...args);
-    } catch (error) {
-      errors.push(serializeError(error, { type: 'timer-error' }));
-    }
-    await hostTaskBoundary();
-    attributeTimeMutations(timeObserver.takeRecords());
-    timeObserver.disconnect();
-    if (!chosen.timer.scrollFrame && !chosen.timer.sweepInduced && settleTime !== null && runningCallbackStateTime > settleTime) {
-      notePostSettleTime(runningCallbackStateTime);
-      await captureRequestedTimeSnapshot('time', runningCallbackStateTime);
-    }
-    endVirtualTask();
-  }
-  if (virtualTimers.size === 0 && settleTime === null) {
-    settleAfterQuiet();
-    await captureRequestedTimeSnapshot('settle', settleTime);
-  }
-  return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
-}
-
 installReferenceRelTokens();
 installLinkResources();
 installPlatformGlobals();
