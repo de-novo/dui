@@ -44,7 +44,7 @@ pub fn activated_by(property: P) -> Option<P> {
         P::TextEmphasisColor | P::TextEmphasisPosition => P::TextEmphasisMark,
         P::InitialLetterSink => P::InitialLetterSize,
         P::FontSizeAdjustMetric => P::FontSizeAdjust,
-        P::ElevationAmbientColor | P::ElevationSpotColor => P::Elevation,
+        P::ElevationAmbientColor | P::ElevationSpotColor | P::ElevationLight => P::Elevation,
         P::ContentTintMode => P::ContentTintColor,
         P::SurfaceMaterialTint => P::SurfaceMaterial,
         P::ScrollEdgeEffectLength => P::ScrollEdgeEffect,

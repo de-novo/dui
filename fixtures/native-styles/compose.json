@@ -241,6 +241,13 @@
    ],
    "style": [
     {
+     "property": "elevationLight",
+     "value": {
+      "kind": "keyword",
+      "value": "window"
+     }
+    },
+    {
      "property": "elevation",
      "value": {
       "kind": "length",

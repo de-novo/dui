@@ -512,8 +512,8 @@ fn min_content_width(value: &str, styles: &[(P, sm::StyleValue)]) -> f64 {
 
 #[test]
 fn min_content_counts_the_text_the_lines_show() {
-    // "aaaa" and its hyphen, not the whole 41.6px word.
-    assert!((min_content_width("aaaa\u{ad}bbbb", &[]) - 30.8).abs() < 0.01);
+    // "aaaa" and its hyphen of 30.8px in units of 1/64 px, not the whole 41.6px word.
+    assert!((min_content_width("aaaa\u{ad}bbbb", &[]) - 30.8125).abs() < 0.01);
     // Five marks with no space between them, at 1em each.
     let masked = min_content_width("a b c", &[(P::TextMask, keyword("disc"))]);
     assert!((masked - 50.0).abs() < 0.01, "{masked}");
@@ -729,7 +729,7 @@ fn pretty_and_balanced_lines_keep_the_hyphen_of_a_soft_hyphen_break() {
 
 #[test]
 fn an_inline_block_breaks_after_a_hyphen_at_its_min_content_width() {
-    for (value, expected) in [("aaaa-bbbb", 26.0), ("aaaa\u{ad}bbbb", 30.8)] {
+    for (value, expected) in [("aaaa-bbbb", 26.0), ("aaaa\u{ad}bbbb", 30.8125)] {
         let mut chip = element("chip", "span", vec![text("t", value)]);
         chip.style
             .push(declaration(P::Display, keyword("inline-block")));

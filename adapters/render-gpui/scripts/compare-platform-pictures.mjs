@@ -59,6 +59,10 @@ const HOSTS = {
     // its size. Cupertino text draws in the test's placeholder font, whose widths no look
     // knows, so a Cupertino widget takes the frame the host measured.
     framesRoom: (one) => one.look === "material3",
+    // The engine behind `flutter test` has a view of 3 device pixels per dp, whatever ratio the
+    // test asks for, and `Canvas.drawShadow` takes the light in device pixels. So a shadow in
+    // a 1x picture is that of a box three times as high.
+    raised: 3,
     // The Roboto faces of the Flutter SDK that the host test loads.
     fonts: () =>
       process.env.DUI_FLUTTER &&
@@ -72,6 +76,9 @@ const HOSTS = {
     windowColor: "surface",
     look: (one) => one.look,
     compared: () => true,
+    // The scene each picture is cut from (Host.kt). Its light stands above the middle of the
+    // scene's top edge, so our picture is drawn in the same window.
+    window: { width: 640, height: 320 },
     // Each composable sizes itself, and its frame holds the 48dp minimum interactive size.
     framesRoom: () => true,
     // The Roboto faces the host loaded.
@@ -312,10 +319,28 @@ function textColorDiffers(job, dui, platform, rects, limit) {
   return rects.some((rect) => spread(ink(dui, rect, window), ink(platform, rect, window)) > limit);
 }
 
+/// The part of a picture the host's picture shows: its top left corner.
+function cropped(picture, { width, height }) {
+  if (picture.width === width && picture.height === height) return picture;
+  const row = width * picture.channels;
+  const pixels = Buffer.alloc(row * height);
+  for (let y = 0; y < height; y += 1) {
+    const start = y * picture.width * picture.channels;
+    Buffer.from(picture.pixels.buffer, picture.pixels.byteOffset + start, row).copy(pixels, y * row);
+  }
+  return { ...picture, width, height, pixels };
+}
+
+/// Multiplies every elevation of an expanded model by `factor`.
+function raise(node, factor) {
+  for (const one of node.style ?? []) if (one.property === "elevation") one.value.value *= factor;
+  for (const child of node.children ?? []) raise(child, factor);
+}
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
-  const dui = readPng(job.dui);
+  const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
   const mark = marks(dui, platform, limit);
   const rects = textRects(job.case);
@@ -350,8 +375,15 @@ for (const [id, one] of Object.entries(measured.cases)) {
 }
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
 await run(path.join(repoRoot, "target/debug/examples/expand_controls"), jobs.flatMap((job) => [job.model, job.expanded]));
+if (host.raised) {
+  for (const job of jobs) {
+    const expanded = JSON.parse(fs.readFileSync(job.expanded, "utf8"));
+    raise(expanded.components[0].root, host.raised);
+    fs.writeFileSync(job.expanded, JSON.stringify(expanded));
+  }
+}
 const list = path.join(out, "dui.tsv");
-fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, job.width, job.height].join("\t")).join("\n"));
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, host.window?.width ?? job.width, host.window?.height ?? job.height].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;

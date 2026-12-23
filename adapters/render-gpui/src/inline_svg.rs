@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use dui_core::source_model as sm;
 
+pub(crate) mod arc_markers;
 mod fixed_stroke;
 pub(crate) mod linear_light;
 pub(crate) mod object_box;
@@ -84,6 +85,10 @@ pub(crate) struct SvgScope {
     pub nested: bool,
     /// The text anchor the element inherits.
     pub anchor: text_anchor::Anchor,
+    /// Whether the text around the element has an alignment baseline of its own.
+    pub aligned: bool,
+    /// Whether the element inherits a marker in the middle of its outline.
+    pub marked: bool,
     /// Whether the element inherits gradient interpolation in linear light.
     pub linear_light: bool,
 }
@@ -129,6 +134,8 @@ impl SvgScope {
             viewport,
             nested: true,
             anchor: self.anchor,
+            aligned: false,
+            marked: self.marked,
             linear_light: self.linear_light,
         }
     }

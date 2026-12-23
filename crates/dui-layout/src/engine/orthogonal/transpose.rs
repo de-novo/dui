@@ -6,6 +6,10 @@
 use super::combine::{self, Combine};
 use super::turn::{Flow, Side};
 use super::upright::Glyphs;
+use super::{nested, replaced, scope};
+use crate::engine::{
+    atomic_inline::probe::inline_layout_declaration, element_style::default_display,
+};
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -141,6 +145,106 @@ pub(super) struct Facts {
     pub glyphs: BTreeMap<String, Glyphs>,
     pub combined: BTreeSet<String>,
     pub reports: BTreeMap<String, Vec<&'static str>>,
+    /// The writing mode around each box, which places it, and the one inside it.
+    flows: BTreeMap<String, (Flow, Flow)>,
+}
+
+impl Facts {
+    pub(super) fn flow_around(&self, id: &str) -> Option<Flow> {
+        self.flows.get(id).map(|flows| flows.0)
+    }
+
+    pub(super) fn flow_inside(&self, id: &str) -> Option<Flow> {
+        self.flows.get(id).map(|flows| flows.1)
+    }
+
+    fn report(&mut self, id: &str, reason: &'static str) {
+        self.reports.entry(id.to_owned()).or_default().push(reason);
+    }
+}
+
+/// What a box takes from the one around it.
+#[derive(Clone, Copy)]
+struct Inherited {
+    flow: Flow,
+    rtl: bool,
+    glyphs: Glyphs,
+    combine: Combine,
+    across: Across,
+}
+
+/// The physical width of the containing block, across its lines, which percentages of the
+/// same axis refer to. The logical layout has it as a height.
+#[derive(Clone, Copy)]
+enum Across {
+    /// Such percentages are `auto` (CSS 2.1 §10.5).
+    Auto,
+    Length(f64, sm::LengthUnit),
+    /// It is not a length of its own here; the layout decides.
+    Other,
+}
+
+impl Across {
+    /// That of the boxes in `element`, whose style is still the physical one.
+    fn inside(element: &sm::Element, around: Across) -> Across {
+        if keyword(element, P::Display).unwrap_or(default_display(&element.tag)) == "inline" {
+            return around;
+        }
+        let declared = |property| {
+            element
+                .style
+                .iter()
+                .rev()
+                .find(|declaration| declaration.property == property)
+        };
+        let edged = keyword(element, P::BoxSizing) == Some("border-box")
+            && EDGES_ACROSS
+                .into_iter()
+                .any(|edge| declared(edge).is_some());
+        match declared(P::Width) {
+            None => Across::Auto,
+            Some(width) if width.when.is_some() || edged => Across::Other,
+            Some(width) => match &width.value {
+                sm::StyleValue::Keyword { value } if value == "auto" => Across::Auto,
+                sm::StyleValue::Length {
+                    value,
+                    unit: unit @ (sm::LengthUnit::Px | sm::LengthUnit::Rem),
+                } => Across::Length(*value, *unit),
+                _ => Across::Other,
+            },
+        }
+    }
+}
+
+const EDGES_ACROSS: [P; 4] = [
+    P::PaddingStart,
+    P::PaddingEnd,
+    P::BorderLeftWidth,
+    P::BorderRightWidth,
+];
+
+/// Gives a replaced element the width its percentage is, for the logical layout, which does
+/// not resolve the height of one.
+fn resolve_width(element: &mut sm::Element, across: Across) {
+    for declaration in &mut element.style {
+        if declaration.property == P::Width
+            && let sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Percent,
+            } = declaration.value
+        {
+            declaration.value = match across {
+                Across::Auto => sm::StyleValue::Keyword {
+                    value: "auto".to_owned(),
+                },
+                Across::Length(length, unit) => sm::StyleValue::Length {
+                    value: length * value / 100.0,
+                    unit,
+                },
+                Across::Other => continue,
+            };
+        }
+    }
 }
 
 /// The vertical root `element` as the root of its logical horizontal layout. `rtl` and
@@ -153,48 +257,90 @@ pub(super) fn root(
 ) -> (sm::Element, Facts) {
     let mut facts = Facts::default();
     let mut out = element.clone();
-    transpose(&mut out, flow, rtl, inherited, &mut facts);
-    // The root's margins, position and float act in the page around it, which places the
-    // box that stands in for it.
-    out.style.retain(|declaration| {
-        !matches!(
-            declaration.property,
-            P::MarginTop
-                | P::MarginBottom
-                | P::MarginStart
-                | P::MarginEnd
-                | P::Position
-                | P::Top
-                | P::Right
-                | P::Bottom
-                | P::Left
-                | P::Float
-                | P::Clear
-        )
-    });
+    let (glyphs, combine) = inherited;
+    let around = Inherited {
+        flow,
+        rtl,
+        glyphs,
+        combine,
+        across: Across::Other,
+    };
+    transpose(&mut out, flow, around, &mut facts);
+    // The page around the root places the box that stands in for it.
+    out.style
+        .retain(|declaration| !nested::is_outer(declaration.property));
     (out, facts)
 }
 
-fn transpose(
-    element: &mut sm::Element,
-    flow: Flow,
-    inherited_rtl: bool,
-    (inherited, inherited_combine): (Glyphs, Combine),
-    facts: &mut Facts,
-) {
+/// Turns `element`, whose own writing mode is `flow`, into its logical frame.
+fn transpose(element: &mut sm::Element, flow: Flow, around: Inherited, facts: &mut Facts) {
     let rtl = match keyword(element, P::WritingDirection) {
         Some("rtl") => true,
         Some("ltr") => false,
-        _ => inherited_rtl,
+        _ => around.rtl,
     };
     let glyphs = if flow.sideways() {
         Glyphs::Sideways
     } else {
         keyword(element, P::VerticalGlyphOrientation)
             .and_then(Glyphs::from_keyword)
-            .unwrap_or(inherited)
+            .unwrap_or(around.glyphs)
     };
     facts.glyphs.insert(element.id.clone(), glyphs);
+    facts.flows.insert(element.id.clone(), (around.flow, flow));
+    let across = Across::inside(element, around.across);
+    if scope::is_replaced(element) {
+        resolve_width(element, around.across);
+        replaced::transpose(element);
+    }
+    transpose_style(element, (around.flow, flow), rtl);
+    let combine = Combine::of(element, around.combine);
+    combine_text(element, combine, facts);
+    let inside = Inherited {
+        flow,
+        rtl,
+        glyphs,
+        combine,
+        across,
+    };
+    for child in &mut element.children {
+        if let sm::Node::Element(child) = child {
+            transpose_child(child, inside, facts);
+        }
+    }
+}
+
+fn transpose_child(child: &mut sm::Element, around: Inherited, facts: &mut Facts) {
+    // The lines of a replaced element, if it has any, are not laid out here.
+    let own = if scope::is_replaced(child) {
+        Some(around.flow)
+    } else {
+        // `scope` proved the writing modes of the subtree.
+        scope::mode(child, Some(around.flow)).unwrap_or(Some(around.flow))
+    };
+    if own == Some(around.flow) {
+        return transpose(child, around.flow, around, facts);
+    }
+    if let Some(value) = scope::independent_display(child).map(str::to_owned) {
+        child.style.push(inline_layout_declaration(
+            P::Display,
+            sm::StyleValue::Keyword { value },
+            &child.location,
+        ));
+    }
+    if let Some(flow) = own {
+        return transpose(child, flow, around, facts);
+    }
+    let physical = child.clone();
+    child.children.clear();
+    transpose(child, around.flow, around, facts);
+    *child = nested::shell(child.clone(), physical);
+}
+
+/// Moves each physical size, side and axis declaration to the logical one it is. The writing
+/// mode around the box says which sides its margins and insets are, and its own those of its
+/// padding and borders.
+fn transpose_style(element: &mut sm::Element, (around, own): (Flow, Flow), rtl: bool) {
     for declaration in &mut element.style {
         if declaration.property == P::WritingMode {
             declaration.value = sm::StyleValue::Keyword {
@@ -208,17 +354,15 @@ fn transpose(
             {
                 *value = 1.0 / *value;
             }
-        } else if let Some((family, side)) = side_of(declaration.property, rtl)
-            && let Some(property) = property_of(family, flow.logical(side), rtl)
-        {
-            declaration.property = property;
-        }
-    }
-    let combine = Combine::of(element, inherited_combine);
-    combine_text(element, combine, facts);
-    for child in &mut element.children {
-        if let sm::Node::Element(child) = child {
-            transpose(child, flow, rtl, (glyphs, combine), facts);
+        } else if let Some((family, side)) = side_of(declaration.property, rtl) {
+            let flow = if nested::is_outer(declaration.property) {
+                around
+            } else {
+                own
+            };
+            if let Some(property) = property_of(family, flow.logical(side), rtl) {
+                declaration.property = property;
+            }
         }
     }
 }
@@ -240,11 +384,7 @@ fn combine_text(element: &mut sm::Element, combine: Combine, facts: &mut Facts) 
         Combine::Digits => Some(combine::DIGITS),
     };
     if let Some(report) = report.filter(|_| has_text) {
-        facts
-            .reports
-            .entry(element.id.clone())
-            .or_default()
-            .push(report);
+        facts.report(&element.id, report);
     }
 }
 

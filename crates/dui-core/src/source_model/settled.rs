@@ -4,16 +4,33 @@
 //! source calls it: a container is a block, text and links stand in a line, a text field shows
 //! its value and a scroll area scrolls. A style condition on the state of the component holds
 //! or not for the declared initial state, unless expansion chose another state before.
+//!
+//! A few styles decide the shape of a subtree or of a drawing before any style is computed, so
+//! their readers see declarations only ([`READ_AS_DECLARED`]). A token there becomes its value,
+//! and `inherit` becomes what the parent declares.
 
 use super::component::Component;
 use super::model::SourceModel;
 use super::property::StyleProperty;
 use super::role::ElementRole;
+use super::simple::SimpleInitial;
 use super::slot::Slot;
 use super::tree::{Condition, Element, Expr, Node, StyleDeclaration};
 use super::value::StyleValue;
 use serde_json::Value;
 use std::collections::BTreeMap;
+
+/// Styles that are read from the declarations of an element, not from its computed style.
+const READ_AS_DECLARED: [StyleProperty; 8] = [
+    StyleProperty::WritingMode,
+    StyleProperty::VerticalGlyphOrientation,
+    StyleProperty::CombinedUprightText,
+    StyleProperty::SubtreeFit,
+    StyleProperty::AlignmentBaseline,
+    StyleProperty::PathData,
+    StyleProperty::VectorViewBox,
+    StyleProperty::ContentLanguage,
+];
 
 /// Expressions deeper than this stay open.
 const DEPTH: usize = 32;
@@ -42,7 +59,7 @@ pub fn settled(model: &SourceModel) -> Option<SourceModel> {
     let mut shown = model.clone();
     for component in &mut shown.components {
         let states = States::of(component);
-        change(&mut component.root, &states);
+        change(&mut component.root, &states, &Declared::new());
     }
     Some(shown)
 }
@@ -187,14 +204,79 @@ fn add(element: &mut Element, property: StyleProperty, word: &str) {
     });
 }
 
+/// The values an element declares for [`READ_AS_DECLARED`], without a condition.
+type Declared = BTreeMap<StyleProperty, StyleValue>;
+
+/// The value behind the tokens, or `None` when a token has no value.
+fn behind(value: &StyleValue) -> Option<&StyleValue> {
+    let mut value = value;
+    while let StyleValue::Token { resolved, .. } = value {
+        value = resolved.as_deref()?;
+    }
+    Some(value)
+}
+
+fn is_inherit(value: &StyleValue) -> bool {
+    matches!(value, StyleValue::Keyword { value } if value == "inherit")
+}
+
+/// Whether the declaration only points at its value.
+fn points(own: &StyleDeclaration) -> bool {
+    READ_AS_DECLARED.contains(&own.property)
+        && (is_inherit(&own.value)
+            || matches!(own.value, StyleValue::Token { .. }) && behind(&own.value).is_some())
+}
+
+/// What `inherit` takes: the value the parent declares, or else the initial value. An
+/// inherited style keeps the keyword, because the value can come from further up.
+fn from_parent(property: StyleProperty, parent: &Declared) -> Option<StyleValue> {
+    let row = property.simple()?;
+    if let Some(value) = parent.get(&property) {
+        return Some(value.clone());
+    }
+    match row.initial {
+        SimpleInitial::Keyword(word) if !row.inherited => Some(StyleValue::Keyword {
+            value: word.to_owned(),
+        }),
+        SimpleInitial::Keyword(_)
+        | SimpleInitial::Color(_)
+        | SimpleInitial::Number(_)
+        | SimpleInitial::Px(_)
+        | SimpleInitial::Percent(_) => None,
+    }
+}
+
+/// Puts the values in the place of tokens and `inherit`, and returns what the element
+/// declares for its children.
+fn follow(style: &mut [StyleDeclaration], parent: &Declared) -> Declared {
+    let mut declared = Declared::new();
+    for own in style {
+        if points(own) {
+            if let Some(value) = behind(&own.value).cloned() {
+                own.value = value;
+            }
+            if is_inherit(&own.value)
+                && let Some(value) = from_parent(own.property, parent)
+            {
+                own.value = value;
+            }
+        }
+        if READ_AS_DECLARED.contains(&own.property) && own.when.is_none() {
+            declared.insert(own.property, own.value.clone());
+        }
+    }
+    declared
+}
+
 fn any(node: &Node, states: &States) -> bool {
     let own = matches!(node, Node::Element(element) if another_tag(element).is_some()
         || !silent_axes(element).is_empty()
-        || element.style.iter().any(|own| states.holds(own).is_some()));
+        || element.style.iter().any(|own| points(own) || states.holds(own).is_some()));
     own || node.children().into_iter().any(|child| any(child, states))
 }
 
-fn change(node: &mut Node, states: &States) {
+fn change(node: &mut Node, states: &States, parent: &Declared) {
+    let mut declared = None;
     if let Node::Element(element) = node {
         if let Some(tag) = another_tag(element) {
             // A link of the web has a color of its own. One that is a link only by its role
@@ -224,9 +306,11 @@ fn change(node: &mut Node, states: &States) {
         for property in silent_axes(element) {
             add(element, property, "auto");
         }
+        declared = Some(follow(&mut element.style, parent));
     }
+    let declared = declared.as_ref().unwrap_or(parent);
     for child in node.children_mut() {
-        change(child, states);
+        change(child, states, declared);
     }
 }
 
@@ -304,6 +388,46 @@ mod tests {
         let hidden = json!({"property":"overflowX","value":{"kind":"keyword","value":"hidden"}});
         let shown = json!({"property":"overflowY","value":{"kind":"keyword","value":"visible"}});
         assert_eq!(overflow(json!([hidden, shown])), 2);
+    }
+
+    #[test]
+    fn styles_read_as_declared_have_their_value() {
+        let word = |value: &str| json!({"kind":"keyword","value":value});
+        let token = json!({"kind":"token","token":"t#a","resolved":word("vertical-rl")});
+        let own = |property: &str, value: Value| json!([{"property":property,"value":value}]);
+        let of = |parent: Value, value: Value, property: &str| {
+            let model = model(json!([]), json!({"tag":"div","style":own(property, value)}));
+            let mut outer = model.clone();
+            let mut root = target(&outer).clone();
+            root.style = target(&self::tests::model(
+                json!([]),
+                json!({"tag":"div","style":parent}),
+            ))
+            .style
+            .clone();
+            root.children = vec![model.components[0].root.clone()];
+            outer.components[0].root = Node::Element(root);
+            let shown = settled(&outer).unwrap_or(outer);
+            let Node::Element(child) = &target(&shown).children[0] else {
+                panic!("an element");
+            };
+            child.style[0].value.clone()
+        };
+        let keyword = |value: &str| StyleValue::Keyword {
+            value: value.to_owned(),
+        };
+        assert_eq!(of(json!([]), token, "writingMode"), keyword("vertical-rl"));
+        let fit = own("subtreeFit", word("cover"));
+        assert_eq!(of(fit, word("inherit"), "subtreeFit"), keyword("cover"));
+        assert_eq!(
+            of(json!([]), word("inherit"), "subtreeFit"),
+            keyword("normal")
+        );
+        // The writing mode can come from further up than the parent.
+        assert_eq!(
+            of(json!([]), word("inherit"), "writingMode"),
+            keyword("inherit")
+        );
     }
 
     #[test]

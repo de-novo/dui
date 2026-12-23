@@ -274,6 +274,8 @@ impl ItemRects<'_> {
                 height: bottom - y,
                 cut_left: false,
                 cut_right: false,
+                cut_top: false,
+                cut_bottom: false,
             });
         }
         self.bounds[index] = Some(match (self.bounds[index], fixed_width) {

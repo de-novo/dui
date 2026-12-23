@@ -15,6 +15,7 @@ mod engine;
 mod gap_cells;
 mod gaps;
 mod length_sum;
+pub mod letter_case;
 mod measure;
 mod motion;
 mod pixel_snapping;
@@ -44,8 +45,8 @@ pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, FontSynthesis, GlyphShape, TextFont, TextMeasure,
-    TextMeasurer, TextStyle, inline_leading_metrics, is_word_separator, measure_with_advances,
-    measure_with_advances_and_normal_metrics, word_spacing_advance,
+    TextMeasurer, TextStyle, UprightForm, inline_leading_metrics, is_word_separator,
+    measure_with_advances, measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};
 pub use repeated_copies::CopyTint;

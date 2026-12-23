@@ -7,11 +7,16 @@
 
 use super::style_values::{Values, color_value, keyword, with_opacity};
 use crate::{
-    glyph_outline::{self, Form, Ink, Synthesis},
+    glyph_outline::{self, Form, Ink, Line, Synthesis},
+    glyph_paint::Edges,
     hsla,
 };
 use dui_layout::TextStyle;
 use gpui::{App, Font, FontId, Pixels, Point, ShapedLine, TextRun, Window};
+
+/// The largest text, in device pixels, that Chrome draws from cached glyphs with the tone of
+/// text. It fills the outlines of larger glyphs like any other shape.
+pub(super) const LARGEST_GLYPH: f32 = 256.0;
 
 pub(super) struct GlyphInk<'a> {
     pub line: &'a ShapedLine,
@@ -108,16 +113,21 @@ impl GlyphInk<'_> {
             return self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
                 || glyph_outline::paint_coverage(self.line, form, self.origin, ink, window, cx);
         }
-        let hard = match keyword(self.owner, "glyphSmoothing") {
-            Some("none") => true,
-            Some("grayscale") => false,
+        let edges = match keyword(self.owner, "glyphSmoothing") {
+            Some("none") => Edges::Hard,
+            Some("grayscale") => Edges::Plain,
+            Some(_) | None
+                if f32::from(self.line.font_size) * window.scale_factor() > LARGEST_GLYPH =>
+            {
+                Edges::Plain
+            }
             Some(_) | None => return false,
         };
         if crate::transform::active() {
             return false;
         }
-        (!hard && self.paint_outlines(outlines, Ink::Fill, ink, window, cx))
-            || crate::glyph_paint::paint_unsmoothed(self.line, hard, self.origin, ink, window, cx)
+        (edges == Edges::Plain && self.paint_outlines(outlines, Ink::Fill, ink, window, cx))
+            || crate::glyph_paint::paint_glyphs(self.line, edges, self.origin, ink, window, cx)
     }
 
     fn paint_stroke(&self, outlines: &Outlines, window: &mut Window, cx: &App) {
@@ -129,7 +139,13 @@ impl GlyphInk<'_> {
         };
         let color = color_value(self.owner, "textStrokeColor").unwrap_or(self.color);
         let color = self.packed(color);
-        if !self.paint_outlines(outlines, Ink::Stroke(width), color, window, cx) {
+        if !self.paint_outlines(
+            outlines,
+            Ink::Stroke(Line::mitered(width)),
+            color,
+            window,
+            cx,
+        ) {
             crate::glyph_paint::paint_stroke(self.line, self.origin, width, color, window, cx);
         }
     }

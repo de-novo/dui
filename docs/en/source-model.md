@@ -1120,6 +1120,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `elevation` | nonnegative length without `%` | The height above the surface that casts a platform shadow (Android `elevation`, WinUI `Translation.Z`). |
 | `elevationAmbientColor` | color | The ambient part of the elevation shadow (Android `outlineAmbientShadowColor`). |
 | `elevationSpotColor` | color | The directional part of the elevation shadow (Android `outlineSpotShadowColor`). |
+| `elevationLight` | keyword: `levels`, `window`, `overhead` | Inherited. The light that casts the elevation shadow, as [Elevation shadows](#elevation-shadows) defines it. `levels` is Material's published scale. `window` is a light above the window's top edge (Android and Compose). `overhead` is a light from above and in front of every box (Flutter). |
 | `contentTintColor` | color, or keyword `none` or `currentcolor` | The color that recolors an image or symbol (Android `tint`, UIKit `tintColor` on template images). |
 | `contentTintMode` | keyword: `source-in`, `source-atop`, `source-over`, `multiply`, `screen`, `plus` | How `contentTintColor` combines with the image (Android `tintMode`). |
 | `surfaceMaterial` | keyword: `none`, `ultra-thin`, `thin`, `regular`, `thick`, `ultra-thick`, `bar`, `chrome`, `glass`, `glass-clear` | The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`). |
@@ -1298,6 +1299,33 @@ Built-CSS `outline` is a shorthand for the three longhands `outline-color`, `out
 Built-CSS `transform-origin` is one authored declaration that feeds both model axes, so the cascade table keeps it atomic until the per-instance winner and custom-property substitution are known. Expansion then projects the one-, two- and three-value grammar in CSS Transforms 1 §6 into `transformOriginX` and `transformOriginY`; a valid non-percentage third length is the z component and is outside the two-dimensional model. Absent axes use the CSS initial center. An invalid or unproven origin remains `unresolved` and is never replaced by center. The web and macOS renderers consume resolved origins and omit the dependent transform when the origin is unresolved; GPUI documents paint transforms as unsupported because it has no public transform API.
 
 `Start` and `end` are the leading and trailing sides in the writing direction.
+
+### Elevation shadows
+
+`elevation`, `elevationSpotColor`, `elevationAmbientColor` and `elevationLight` describe one shadow: that of a box raised above the surface behind it. The shape is the outline of the box, with its corners, its `boxShape` or its edge cutout. Nothing is painted under the box itself.
+
+With `elevationLight: levels` the shadow is Material's published scale of six levels, and a height between two levels is reported. With `window` and `overhead` a light casts it. The light draws an ambient shadow and, over it, a spot shadow. Each one is an outline and a band along it:
+
+| Part | Outline | Band outside the outline | Band inside it | Opacity |
+|---|---|---|---|---|
+| ambient, both lights | the box | `z / 2` | `(z / 2) × (z / 128 dp)` | 0.039 |
+| spot, `window` | the box as the light throws it: enlarged by `h / (h − z)` about the point below the light | `r × z / (h − z)` | the same | 0.19 |
+| spot, `overhead` | the box moved down by `z` | `4/3 × z` | the same | 0.25 |
+
+`z` is the elevation in dp. The `window` light is a disc of radius `r` = 800 dp above the middle of the window's top edge, `h` = 330 dp + 0.364 × the window's shorter side above it. The opacity multiplies the alpha of `elevationAmbientColor` or `elevationSpotColor`.
+
+Across the band the share `u` runs from 0 at its outer edge to 1 at its inner edge, along straight lines. The strength of the shadow is `e^(−4 (1 − u)²) − e^(−4)`, and beyond the inner edge that of `u` = 1. At a corner whose radius is smaller than the inside of the band, the lines start from the point where the two inner edges meet. The inside of the band never reaches past the middle of the outline.
+
+Where the numbers come from:
+
+- Android publishes the light as theme data: `lightY` 0 dp, `lightZ` 500 dp, `lightRadius` 800 dp, `ambientShadowAlpha` 0.039 and `spotShadowAlpha` 0.19 ([`dimens.xml`](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens.xml), [`R.attr`](https://developer.android.com/reference/android/R.attr#lightRadius)). The [guide to `setLightSourceGeometry`](https://developer.android.com/reference/android/graphics/HardwareRenderer#setLightSourceGeometry(float,%20float,%20float,%20float)) puts it above the middle of the display's top edge. The projection and the width of the spot band follow from a disc light by similar triangles.
+- No documentation gives the ambient band, the strength across a band, or how the light's height depends on the window. These were measured on 2026-12-23 from what the toolkits draw, not read from a renderer's source.
+  - *Strength and ambient band*: the public `ShadowUtils.drawShadow` of Skiko 0.156.1 drew boxes with corner radii 0, 4, 20 and 40 and heights from 1 to 200 px into a 16-bit float surface, the two shadows apart. From 4 px up the bands of the straight edges fit the formulas above within 0.02. For the spot shadow of a rounded box from 6 to 24 px high the difference over the whole picture is 0.003 (root mean square).
+  - *Light height*: Compose Multiplatform 1.13.0 drew a 100 × 80 dp box in windows of 640 × 320 and 1000 × 600 px at 1x and 2x, at up to four places each. One fit over all 12 dp pictures gives a height of 330 dp + 0.364 × the shorter side, a radius of 802 dp and a light at 0.497 of the width, with a residual of 0.25 of 255 levels.
+  - *`overhead`*: the pictures of [`flutter-host`](platform-inventory.md) give a downward offset of 1.02 `z`, a spot band of 1.35 `z`, no sideways offset and opacities of 0.24 and 0.036 in 8-bit colors, wherever the box stands.
+- What the reference draws otherwise: it cuts round corners into few straight pieces, so within 1 to 2 px of a corner a shadow less than 4 dp high is up to 0.8 stronger or weaker than the formula. It drops the ambient band of a 1 or 2 px high box. Its ambient inside band grows with the height in device pixels; the model takes it at 1x. A spot band wider than the box itself has other steps there.
+
+`levels` stays the initial value for models without a known light, such as WinUI's `ThemeShadow`, whose light Microsoft does not publish.
 
 ### Length sums
 

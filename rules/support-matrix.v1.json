@@ -1554,7 +1554,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 3,
           "total": 6
         }
       },
@@ -1630,7 +1630,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 3,
           "total": 5
         }
       },
@@ -1717,7 +1717,7 @@
           "total": 0
         },
         "web": {
-          "supported": 6,
+          "supported": 4,
           "total": 8
         }
       },
@@ -23865,7 +23865,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -23907,7 +23907,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -23949,7 +23949,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -24025,7 +24025,7 @@
           "total": 0
         },
         "web": {
-          "supported": 2,
+          "supported": 0,
           "total": 3
         }
       },
@@ -24101,7 +24101,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -24205,7 +24205,7 @@
           "total": 0
         },
         "web": {
-          "supported": 35,
+          "supported": 0,
           "total": 36
         }
       },
@@ -24500,7 +24500,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -24567,7 +24567,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -24634,7 +24634,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -24719,7 +24719,7 @@
           "total": 0
         },
         "web": {
-          "supported": 9,
+          "supported": 0,
           "total": 12
         }
       },
@@ -24804,7 +24804,7 @@
           "total": 0
         },
         "web": {
-          "supported": 9,
+          "supported": 0,
           "total": 12
         }
       },
@@ -24871,7 +24871,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -24938,7 +24938,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 0,
           "total": 6
         }
       },
@@ -25072,7 +25072,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 0,
           "total": 6
         }
       },
@@ -25176,7 +25176,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -25280,7 +25280,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -25347,7 +25347,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 0,
           "total": 6
         }
       },
@@ -25557,7 +25557,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -25709,7 +25709,7 @@
           "total": 0
         },
         "web": {
-          "supported": 11,
+          "supported": 0,
           "total": 12
         }
       },
@@ -25994,7 +25994,7 @@
           "total": 0
         },
         "web": {
-          "supported": 2,
+          "supported": 0,
           "total": 3
         }
       },
@@ -26129,7 +26129,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -26239,7 +26239,7 @@
           "total": 0
         },
         "web": {
-          "supported": 6,
+          "supported": 0,
           "total": 7
         }
       },
@@ -26307,7 +26307,7 @@
           "total": 0
         },
         "web": {
-          "supported": 2,
+          "supported": 0,
           "total": 3
         }
       },
@@ -26411,7 +26411,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 0,
           "total": 38
         }
       },
@@ -26524,7 +26524,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 0,
           "total": 38
         }
       },
@@ -26628,7 +26628,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 0,
           "total": 38
         }
       },
@@ -26741,7 +26741,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 0,
           "total": 38
         }
       },
@@ -26845,7 +26845,7 @@
           "total": 0
         },
         "web": {
-          "supported": 35,
+          "supported": 0,
           "total": 36
         }
       },
@@ -26958,7 +26958,7 @@
           "total": 0
         },
         "web": {
-          "supported": 35,
+          "supported": 0,
           "total": 36
         }
       },
@@ -27062,7 +27062,7 @@
           "total": 0
         },
         "web": {
-          "supported": 35,
+          "supported": 0,
           "total": 36
         }
       },
@@ -27175,7 +27175,7 @@
           "total": 0
         },
         "web": {
-          "supported": 35,
+          "supported": 0,
           "total": 36
         }
       },
@@ -27309,7 +27309,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -27376,7 +27376,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -27443,7 +27443,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 0,
           "total": 6
         }
       },
@@ -27510,7 +27510,7 @@
           "total": 0
         },
         "web": {
-          "supported": 10,
+          "supported": 0,
           "total": 11
         }
       },
@@ -27586,7 +27586,7 @@
           "total": 0
         },
         "web": {
-          "supported": 10,
+          "supported": 0,
           "total": 11
         }
       },
@@ -27662,7 +27662,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -29393,7 +29393,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -29435,7 +29435,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 0,
           "total": 38
         }
       },
@@ -29477,7 +29477,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 0,
           "total": 38
         }
       },
@@ -30330,7 +30330,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -30397,7 +30397,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -30464,7 +30464,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -30659,6 +30659,48 @@
         "web": {
           "supported": 3,
           "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": true,
+      "property": "elevationLight",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 0
         }
       },
       "viewerCssProperty": null
@@ -30909,7 +30951,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -30951,7 +30993,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -30993,7 +31035,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -31497,7 +31539,7 @@
           "total": 0
         },
         "web": {
-          "supported": 2,
+          "supported": 0,
           "total": 3
         }
       },
@@ -31539,7 +31581,7 @@
           "total": 0
         },
         "web": {
-          "supported": 35,
+          "supported": 0,
           "total": 36
         }
       },
@@ -31581,7 +31623,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -31623,7 +31665,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -32085,7 +32127,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -32127,7 +32169,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -32379,7 +32421,7 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
+          "supported": 0,
           "total": 6
         }
       },
@@ -32421,7 +32463,7 @@
           "total": 0
         },
         "web": {
-          "supported": 8,
+          "supported": 0,
           "total": 9
         }
       },
@@ -32463,7 +32505,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -32814,7 +32856,7 @@
           "total": 0
         },
         "web": {
-          "supported": 11,
+          "supported": 0,
           "total": 12
         }
       },
@@ -32890,7 +32932,7 @@
           "total": 0
         },
         "web": {
-          "supported": 36,
+          "supported": 0,
           "total": 37
         }
       },
@@ -32932,7 +32974,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 0,
           "total": 5
         }
       },
@@ -32974,7 +33016,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 0,
           "total": 4
         }
       },
@@ -33016,7 +33058,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 0,
           "total": 38
         }
       },
@@ -33058,7 +33100,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 0,
           "total": 38
         }
       },
@@ -33100,7 +33142,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 0,
           "total": 39
         }
       },
@@ -33142,7 +33184,7 @@
           "total": 0
         },
         "web": {
-          "supported": 37,
+          "supported": 0,
           "total": 39
         }
       },
@@ -39207,8 +39249,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 457,
-    "modelPropertiesWithoutRendererSupport": 126,
+    "modelProperties": 458,
+    "modelPropertiesWithoutRendererSupport": 181,
     "renderers": {
       "android": {
         "supported": 211,
@@ -39235,7 +39277,7 @@
         "total": 1552
       },
       "web": {
-        "supported": 5017,
+        "supported": 3899,
         "total": 7034
       }
     },

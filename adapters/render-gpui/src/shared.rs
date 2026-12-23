@@ -34,6 +34,7 @@ mod draw_composite;
 mod draw_filter;
 mod draw_shadow;
 mod draw_sum;
+mod draw_text;
 pub(crate) mod drawing;
 mod edge_cutout;
 pub(crate) mod edge_fade;
@@ -59,6 +60,7 @@ mod images;
 mod invisible_marks;
 mod layout;
 mod layout_placed;
+mod light_shadow;
 mod lighting;
 mod line_pattern;
 mod line_rules;
@@ -95,15 +97,18 @@ mod text_paint;
 mod text_runs;
 mod text_selection;
 pub(crate) mod vector_values;
+mod vertical_forms;
 mod vertical_metrics;
 mod warped_fill;
 
 pub(crate) use background::background_area;
 pub(crate) use card::paint_card;
-pub(crate) use clips::{clip_row, with_clip};
+pub(crate) use clip_coverage::rounded_share;
+pub(crate) use clips::with_clip;
 pub use context::SharedPaintContext;
 pub(crate) use font_families::generic_family;
 pub use font_values::report_layout;
+pub(crate) use glyph_baseline::on_device_row;
 pub(crate) use images::Images;
 pub use layout::{
     LayoutEvidenceBox, SharedLayout, flatten_boxes, flatten_layout_evidence, layout_shared,
@@ -112,7 +117,7 @@ pub use node_styles::{shared_component_paint_context, shared_paint_context};
 pub use paint_tree::render_shared_tree;
 pub(crate) use placed::{enter_transform, leave_transform};
 pub(crate) use projection::project;
-pub(crate) use radii::{EllipticalRadii, elliptical_radii};
+pub(crate) use radii::{EllipticalRadii, corner_reach, elliptical_radii};
 pub(crate) use support::animated_progress;
 pub(crate) use support::{casts_shadow, paints_property, support};
 #[cfg(not(target_family = "wasm"))]

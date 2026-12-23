@@ -58,6 +58,8 @@ pub(super) struct Layout {
 
 impl Layout {
     pub(super) fn with_transforms(mut self, model: &sm::SourceModel) -> (BoxTree, LayoutFacts) {
+        let settled = sm::settled(model);
+        let model = settled.as_ref().unwrap_or(model);
         if self.transforms.values().any(|style| style.asks_for_depth())
             && let Some(component) = model
                 .components
@@ -233,7 +235,7 @@ fn layout_pass(
     apply_multicol_postprocess(&mut root_box, &multicol);
     apply_svg_geometry(&mut root_box, component_root);
     shift_scrolled_content(&builder, &mut root_box);
-    if !root_sizing.percentage_bases.atomic_probe {
+    if !root_sizing.line_marks {
         atomic_baseline::remove_line_marks(&mut root_box);
     }
     if pass.outermost()

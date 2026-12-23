@@ -20,7 +20,7 @@ use crate::{
         },
         bidi,
         box_style::BoxContainment,
-        inline_align,
+        inline_align, orthogonal,
         output::LayoutFacts,
         reasons::push_unresolved_once,
         ruby, scroll,
@@ -387,6 +387,10 @@ impl InlineElement<'_> {
 /// have lines whose baseline it takes.
 fn holds_text(element: &sm::Element) -> bool {
     use sm::Node;
+    // The lines of a horizontal box are not those of the vertical line it is in.
+    if orthogonal::stands_for_horizontal(element) {
+        return false;
+    }
     element.children.iter().any(|child| match child {
         Node::Text(_) => true,
         Node::Element(child) => holds_text(child),

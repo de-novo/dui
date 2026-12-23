@@ -48,12 +48,10 @@ pub(super) fn apply(raster: &mut Raster, fade: &EdgeFade, border_box: Rect, scal
     let top = f64::from(f32::from(border_box.origin.y)) + fade.area.y * k;
     let (right, bottom) = (left + fade.area.width * k, top + fade.area.height * k);
     let lengths = [fade.top * k, fade.right * k, fade.bottom * k, fade.left * k];
-    let per_device = f64::from(raster.scale);
     let width = raster.width.max(1);
-    for (index, pixel) in raster.pixels.iter_mut().enumerate() {
-        let (column, row) = (index as i32 % width, index as i32 / width);
-        let x = (f64::from(raster.left + column) + 0.5) / per_device;
-        let y = (f64::from(raster.top + row) + 0.5) / per_device;
+    for index in 0..raster.pixels.len() {
+        let (x, y) = raster.centre(index as i32 % width, index as i32 / width);
+        let (x, y) = (f64::from(x), f64::from(y));
         if x < left || x > right || y < top || y > bottom {
             continue;
         }
@@ -65,7 +63,7 @@ pub(super) fn apply(raster: &mut Raster, fade: &EdgeFade, border_box: Rect, scal
             .map(|(distance, length)| (distance / length).clamp(0.0, 1.0))
             .product();
         if coverage < 1.0 {
-            *pixel = pixel.map(|value| value * coverage as f32);
+            raster.pixels[index] = raster.pixels[index].map(|value| value * coverage as f32);
         }
     }
 }

@@ -179,6 +179,7 @@ pub(crate) fn serialize_svg_node(
     );
     outermost_attributes(depth, &declarations, (tag, color), walk, &mut attrs);
     let anchor = inline_svg::text_anchor::resolve(tag, &mut attrs, scope.anchor);
+    let aligned = inline_svg::text_anchor::align(tag, &mut attrs, scope.aligned);
     inline_svg::trim_attributes(&declarations, &mut attrs, dom_id.as_deref(), walk);
     let wrapper = if depth > 0 {
         inline_svg::instance_group(tag, &mut attrs, walk)
@@ -187,6 +188,8 @@ pub(crate) fn serialize_svg_node(
     };
     // After the wrapper took what it draws: the sibling shares the element's own attributes.
     let fixed_stroke = inline_svg::stroke_apart::split(tag, &mut attrs, dom_id.as_deref(), walk);
+    let marked = inline_svg::arc_markers::marked(&attrs, scope.marked);
+    let markers = inline_svg::arc_markers::split(tag, &mut attrs, marked, walk);
     let linear_light = inline_svg::linear_light::inherit(&attrs, scope.linear_light);
     inline_svg::linear_light::record(tag, &attrs, walk);
     if let Some(moved) = &wrapper {
@@ -195,16 +198,15 @@ pub(crate) fn serialize_svg_node(
         out.push('>');
     }
     write_start_tag(node, (tag, depth), attrs, walk, out)?;
-    let children = node["children"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+    let children = child_nodes(node);
     if children.is_empty() {
         out.push_str("/>");
     } else {
         out.push('>');
         let mut child_scope = scope.child(node, tag);
         child_scope.anchor = anchor;
+        child_scope.aligned = aligned;
+        child_scope.marked = marked;
         child_scope.linear_light = linear_light;
         let stops = inline_svg::linear_light::begin(tag, linear_light, walk, out);
         if depth == 0 && svg_viewbox(node).is_none() {
@@ -217,10 +219,18 @@ pub(crate) fn serialize_svg_node(
         out.push('>');
     }
     out.push_str(fixed_stroke.as_deref().unwrap_or_default());
+    out.push_str(markers.as_deref().unwrap_or_default());
     if wrapper.is_some() {
         out.push_str("</g>");
     }
     Ok(())
+}
+
+fn child_nodes(node: &Value) -> &[Value] {
+    node["children"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
 }
 
 /// A text node: its text inside a text element, nothing when it is only white space
@@ -575,6 +585,8 @@ pub(crate) fn serialize_svg_with(
         viewport: None,
         nested: false,
         anchor: Default::default(),
+        aligned: false,
+        marked: false,
         linear_light: false,
     };
     serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
@@ -681,10 +693,16 @@ fn held_family(fonts: &usvg::fontdb::Database, generic: &str) -> String {
     if held { wanted } else { "Roboto".to_owned() }
 }
 
+/// The media type of glyphs the painter draws into the markup of a drawing, as PNG.
+pub(crate) const LETTERS: &str = "image/x-dui-letters";
+
 pub(crate) fn svg_options(svg: &str) -> usvg::Options<'static> {
     let mut options = usvg::Options {
         image_href_resolver: usvg::ImageHrefResolver {
-            resolve_data: Box::new(|_, _, _| None),
+            // Pictures inside a drawing stay out, but for the letters the painter itself puts in.
+            resolve_data: Box::new(|kind, data, _| {
+                (kind == LETTERS).then_some(usvg::ImageKind::PNG(data))
+            }),
             resolve_string: Box::new(|_, _| None),
         },
         ..Default::default()

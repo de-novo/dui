@@ -110,7 +110,7 @@
             "style": {
               "background": "$surfaceContainerLow",
               "color": "$primary",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -151,7 +151,7 @@
               "!variant:elevated|outlined|text"
             ],
             "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -161,7 +161,7 @@
               "variant:elevated"
             ],
             "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "elevation": 3
             }
           },
           {
@@ -170,7 +170,7 @@
             ],
             "style": {
               "color": "$onSurface/0.38",
-              "boxShadow": "none"
+              "elevation": 0
             }
           },
           {

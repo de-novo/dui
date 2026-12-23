@@ -5,7 +5,8 @@
 //!   Whether it has content is a question to the model, as layout makes no box for an empty
 //!   inline element. Whether a row of such cells keeps its height is layout's decision; the
 //!   painter only leaves them blank.
-//! - `elevation` and its colors: drawn as the published Material scale (`elevation.rs`).
+//! - `elevation` and its colors: drawn as the published Material scale (`elevation.rs`)
+//!   or the shadow of a light source (`light_shadow.rs`).
 //! - `resizeHandle`: every box that scrolls or hides its overflow shows the handle
 //!   (CSS UI 4 §4.1). The specification leaves its look open; the painter draws the two
 //!   diagonal lines browsers draw.
@@ -25,7 +26,7 @@ use gpui::{Bounds, Corners, Hsla, Window, point, px, rgba};
 pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     Some(match property {
         "emptyCells" => Ok(()),
-        "elevation" | "elevationAmbientColor" | "elevationSpotColor" => {
+        "elevation" | "elevationAmbientColor" | "elevationSpotColor" | "elevationLight" => {
             super::elevation::support(values)
         }
         "resizeHandle" => Ok(()),
