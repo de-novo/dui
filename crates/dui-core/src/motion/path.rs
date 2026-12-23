@@ -1,4 +1,4 @@
-//! The way of a box that does not move along a straight line (source model §9).
+//! The way of a box that does not move along a straight line at one speed (source model §9).
 
 use crate::motion::interpolate::mix;
 use crate::motion::moment::LaidOutBox;
@@ -17,6 +17,9 @@ const fn minus(a: Point, b: Point) -> Point {
 
 /// The box `p` of the way, with the size it has between the two.
 pub fn frame(path: &GeometryPath, from: &LaidOutBox, to: &LaidOutBox, p: f64) -> LaidOutBox {
+    if path.curve == PathCurve::Stretch {
+        return stretched(from, to, p);
+    }
     // A corner or the centre, as shares of the box.
     let at = |of: &LaidOutBox, share: Point| {
         (
@@ -59,6 +62,31 @@ pub fn frame(path: &GeometryPath, from: &LaidOutBox, to: &LaidOutBox, p: f64) ->
     }
 }
 
+/// The box whose side in front hurries and whose side behind takes its time.
+fn stretched(from: &LaidOutBox, to: &LaidOutBox, p: f64) -> LaidOutBox {
+    let (sine, cosine) = (p * std::f64::consts::FRAC_PI_2).sin_cos();
+    let (ahead, behind) = (sine, 1.0 - cosine);
+    // The start and the length along one axis.
+    let along = |a: (f64, f64), b: (f64, f64)| {
+        let forwards = b.1.mul_add(0.5, b.0) >= a.1.mul_add(0.5, a.0);
+        let shares = if forwards {
+            (behind, ahead)
+        } else {
+            (ahead, behind)
+        };
+        let start = mix(a.0, b.0, shares.0);
+        (start, mix(a.0 + a.1, b.0 + b.1, shares.1) - start)
+    };
+    let (x, width) = along((from.x, from.width), (to.x, to.width));
+    let (y, height) = along((from.y, from.height), (to.y, to.height));
+    LaidOutBox {
+        x,
+        y,
+        width,
+        height,
+    }
+}
+
 /// The corner whose diagonal points most in the direction of `way`. Along an axis two are as
 /// good, and the main diagonal counts.
 fn facing(way: Point) -> Point {
@@ -73,6 +101,8 @@ fn facing(way: Point) -> Point {
 fn place(curve: &PathCurve, way: Point, p: f64) -> Point {
     match curve {
         PathCurve::CircleArc => circle(way, p),
+        // A point that is on no side: `stretched` moves the sides.
+        PathCurve::Stretch => (way.0 * p, way.1 * p),
         PathCurve::QuarterEllipse { bend } => {
             let across = match bend {
                 ArcBend::Above => way.1 >= 0.0,

@@ -61,6 +61,43 @@ Future<List<List<num>>> blinking(WidgetTester tester, bool fades) async {
   return changes;
 }
 
+/// A mark under the chosen tab that writes down where it is painted.
+class Watched extends Decoration {
+  const Watched(this.seen);
+  final List<Rect> seen;
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => WatchedPainter(seen);
+}
+
+class WatchedPainter extends BoxPainter {
+  WatchedPainter(this.seen);
+  final List<Rect> seen;
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) => seen.add(offset & configuration.size!);
+}
+
+/// Where the mark is, every hundredth of a second after another tab is chosen.
+Future<Map<String, Object>> marking(WidgetTester tester, int from, int to, TextDirection direction) async {
+  final seen = <Rect>[];
+  final controller = TabController(length: 3, initialIndex: from, vsync: tester);
+  await tester.pumpWidget(MaterialApp(
+    home: Directionality(
+      textDirection: direction,
+      child: Material(child: TabBar(controller: controller, indicator: Watched(seen), tabs: const [Text('A'), Text('Second'), Text('The third')])),
+    ),
+  ));
+  final samples = [edges(seen.last)];
+  controller.animateTo(to);
+  await tester.pump();
+  for (var step = 1; step <= 30; step++) {
+    await tester.pump(const Duration(milliseconds: 10));
+    samples.add(edges(seen.last));
+  }
+  await tester.pumpWidget(const SizedBox());
+  controller.dispose();
+  return {'from': samples.first, 'to': samples.last, 'samples': samples};
+}
+
 void main() {
   final facts = <String, Object>{};
   tearDownAll(() => File(Platform.environment['DUI_MOTION_OUT']!).writeAsStringSync(jsonEncode(facts)));
@@ -75,6 +112,15 @@ void main() {
 
   testWidgets('cursors', (tester) async {
     facts['blinking'] = {'jumps': await blinking(tester, false), 'fades': await blinking(tester, true)};
+  });
+
+  testWidgets('tab indicators', (tester) async {
+    facts['indicators'] = [
+      await marking(tester, 0, 1, TextDirection.ltr),
+      await marking(tester, 2, 0, TextDirection.ltr),
+      await marking(tester, 0, 2, TextDirection.rtl),
+      await marking(tester, 2, 1, TextDirection.rtl),
+    ];
   });
 
   test('motion', () {

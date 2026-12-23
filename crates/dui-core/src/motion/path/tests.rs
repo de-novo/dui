@@ -1,6 +1,8 @@
 //! The curves against the ways the frameworks gave (scripts/platforms/motion-samples.mjs).
 
 use super::*;
+use crate::motion::easing::{EasingInput, ease};
+use crate::source_model::animation::Easing;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -20,6 +22,15 @@ struct Compose {
 struct Flutter {
     points: Vec<Way>,
     boxes: Vec<FlutterBox>,
+    indicators: Vec<Indicator>,
+}
+
+/// The mark under the chosen tab, every hundredth of a second.
+#[derive(Deserialize)]
+struct Indicator {
+    from: Edges,
+    to: Edges,
+    samples: Vec<Edges>,
 }
 
 #[derive(Deserialize)]
@@ -127,7 +138,7 @@ fn an_ellipse_is_walked_as_compose_walks_it() {
 
 #[test]
 fn a_part_of_a_circle_is_walked_as_flutter_walks_it() {
-    let Flutter { points, boxes } = samples().flutter;
+    let Flutter { points, boxes, .. } = samples().flutter;
     for way in &points {
         // Flutter draws a line where one side is at most two pixels.
         if way.to.0.abs().min(way.to.1.abs()) <= 2.0 && way.to.1 != 0.0 {
@@ -162,6 +173,49 @@ fn a_part_of_a_circle_is_walked_as_flutter_walks_it() {
             &one.center,
             1e-3,
         );
+    }
+}
+
+#[test]
+fn a_box_stretches_as_the_mark_under_a_tab_of_flutter_does() {
+    let path = GeometryPath {
+        curve: PathCurve::Stretch,
+        points: PathPoints::Corners,
+    };
+    // Flutter's `Curves.ease`.
+    let curve = Easing::CubicBezier {
+        points: [0.25, 0.1, 0.25, 1.0],
+    };
+    let eased = |progress| {
+        let input = EasingInput {
+            progress,
+            duration_ms: 300.0,
+            before: false,
+        };
+        ease(&curve, input)
+    };
+    let Flutter { indicators, .. } = samples().flutter;
+    assert_eq!(indicators.len(), 4);
+    for one in &indicators {
+        let edges = |progress| {
+            let at = frame(
+                &path,
+                &laid_out(one.from),
+                &laid_out(one.to),
+                eased(progress),
+            );
+            [at.x, at.y, at.x + at.width, at.y + at.height]
+        };
+        for (progress, expected) in steps(&one.samples) {
+            // Flutter solves its curve for the time only this closely.
+            let (early, late) = (edges(progress - 0.001), edges(progress + 0.001));
+            for ((edge, early), late) in expected.iter().zip(early).zip(late) {
+                assert!(
+                    (early.min(late) - 1e-3..=early.max(late) + 1e-3).contains(edge),
+                    "the mark at {progress}: {edge} is not from {early} to {late}"
+                );
+            }
+        }
     }
 }
 

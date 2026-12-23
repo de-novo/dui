@@ -1476,7 +1476,7 @@ A `transform` track may name its `part` (`translate`, `rotate`, `scale` or `func
 
 An `easing` is `linear`, `cubicBezier`, `steps`, `points` (straight lines through points, as CSS `linear()`), `spring` (`mass`, `stiffness`, `damping`, `velocity`, and `stepMs` for an engine that moves in steps), `decay` (a `rate` per second), `power`, `halfCosine`, `circularArc` (a quarter circle), `elastic` (a fading swing around the end, whose `period` is the length of one swing as a share of the whole), `cycle` (sine waves), `bezierPath` (joined Bézier curves), `flipped` (turned by half a turn), `interval` (active between two inputs), `split` (two curves that meet at one point) or `sawtooth`. Platform forms convert into these: a response and damping fraction or a duration and bounce become a spring's three constants, and an ease-out is the flipped ease-in.
 
-Layout gives both ends of a box change, so a `path` names how the way follows from them, always at a constant speed along it. Its `curve` is one of:
+Layout gives both ends of a box change, so a `path` names how the way follows from them. Its `curve` is one of the following; all but the last are walked at a constant speed:
 
 | `kind` | Way |
 |---|---|
@@ -1484,6 +1484,7 @@ Layout gives both ends of a box change, so a `path` names how the way follows fr
 | `circleArc` | The part of the circle that leaves across when the way is wider than tall, and arrives upright when it is taller |
 | `limitedArc` | Below the straight line, with the angle of that circle part, but at least `minAcross` (a way wider than tall) or `minDown`, and at most `max` degrees. It is a Bézier curve whose handles reach half way to where the tangents at both ends meet |
 | `pattern` | `segments` of Bézier curves (`x1 y1 x2 y2 x y`) from (0, 0) to (1, 0), turned and scaled onto the way |
+| `stretch` | Straight, but the box grows along its way and shrinks again: `p` of the way, the side in front has gone `sin(p · π/2)` of its own way and the side behind `1 − cos(p · π/2)`. The movement of the centre says which side is in front. It takes no `points` |
 
 `points` says what takes the way: `corners` (the default: the top left and the bottom right corner, each on a curve of its own), `facingCorners` (the two opposite corners whose diagonal points most in the direction of the way) or `center`, where the size changes evenly. A change of the `size` alone has no path.
 

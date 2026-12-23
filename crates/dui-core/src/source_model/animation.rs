@@ -449,8 +449,8 @@ pub struct GeometryTransition {
     pub path: Option<GeometryPath>,
 }
 
-/// A curved way at a constant speed. Both ends come from the layout, so the curve is given by
-/// how it follows from them.
+/// A way other than straight lines at one speed. Both ends come from the layout, so the way is
+/// given by how it follows from them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GeometryPath {
@@ -497,6 +497,9 @@ pub enum PathCurve {
     },
     /// Joined Bézier curves from (0, 0) to (1, 0), turned and scaled onto the way.
     Pattern { segments: Vec<[f64; 6]> },
+    /// Straight, with the side in front ahead by a sine and the side behind late by a cosine:
+    /// the box grows along its way and shrinks again. It takes no `points`.
+    Stretch,
 }
 
 /// Which side of the straight line a curve goes along.

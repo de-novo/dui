@@ -4,7 +4,7 @@ use super::check::Check;
 use super::scope::Scope;
 use crate::source_model::animation::{
     Animation, AnimationIterations, AnimationTimeline, AnimationTiming, AnimationTrigger, Easing,
-    GeometryChange, GeometryTransition, PathCurve, StepPosition,
+    GeometryChange, GeometryTransition, PathCurve, PathPoints, StepPosition,
 };
 use crate::source_model::property::StyleProperty;
 use crate::source_model::reader::ReaderFeature;
@@ -82,6 +82,8 @@ impl<'a> Check<'a> {
         } else {
             match &path.curve {
                 PathCurve::QuarterEllipse { .. } | PathCurve::CircleArc => None,
+                PathCurve::Stretch => (path.points != PathPoints::Corners)
+                    .then_some("a box that stretches moves by its sides, not by points"),
                 PathCurve::LimitedArc {
                     min_across,
                     min_down,

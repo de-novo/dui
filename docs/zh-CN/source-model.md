@@ -1,5 +1,5 @@
 # dui 源码模型
-> 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern` 以及 `points`）。本译文尚未同步。
+> 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`）。本译文尚未同步。
 > 2026-12-23：英文版新增了字体来源 `unavailable`（归档中未附带的项目字体文件）。本译文尚未同步。
 
 > 2026-12-23：英文版外观表新增了形状之间的 `morph`、弧线的 `wave`，以及重复条件 `current:`、`before:`、`after:`、`below:`、`at:`、`weekday:`。本译文尚未同步。

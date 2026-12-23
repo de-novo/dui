@@ -2191,6 +2191,14 @@
           "same": "RawScrollbar",
           "defaults": {"fadeDuration": 250, "timeToFade": 1200}
         },
+        "TabBar": {
+          "resize": {"timing": {"type": "TabController", "arguments": {"animationDuration": "$animationDuration"}}, "changes": "both", "path": ["indicatorAnimation", "indicatorSize"]},
+          "defaults": {"animationDuration": 300, "indicatorSize": "TabBarIndicatorSize.label"}
+        },
+        "TabBar.secondary": {
+          "same": "TabBar",
+          "defaults": {"indicatorSize": "TabBarIndicatorSize.tab"}
+        },
         "EditableText": {
           "mark": "cursor",
           "color": "cursorColor",
@@ -2382,7 +2390,11 @@
           "points": "center",
           "ignore": ["begin", "end"]
         },
-        "MaterialPointArcTween": {"same": "MaterialRectCenterArcTween"}
+        "MaterialPointArcTween": {"same": "MaterialRectCenterArcTween"},
+        "TabIndicatorAnimation.linear": {"straight": true},
+        "TabIndicatorAnimation.elastic": {"curve": {"kind": "stretch"}},
+        "TabBarIndicatorSize.tab": {"same": "TabIndicatorAnimation.linear"},
+        "TabBarIndicatorSize.label": {"same": "TabIndicatorAnimation.elastic"}
       },
       "simulations": {
         "FrictionSimulation": {

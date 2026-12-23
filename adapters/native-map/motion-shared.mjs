@@ -12,6 +12,9 @@ export function bent(platform, geometry, { timing, path: along }, named, options
   return { timing, geometry: path ? { ...geometry, path } : geometry };
 }
 
+/** The way of the first argument that names one. */
+const wayOf = ({ path = [] }, values) => [path].flat().map((name) => values[name]).find((way) => way !== undefined && way !== null);
+
 /** The box change of a rule with a `timing`, `changes` and maybe an `anchor`. */
 export function boxChange(platform, rule, values, spec, { rtl, matched, backwards = false, ...options } = {}) {
   const named = String(values[rule.changes] ?? rule.changes).replace(/^.*\./, "");
@@ -23,7 +26,7 @@ export function boxChange(platform, rule, values, spec, { rtl, matched, backward
     geometry.anchor = { x, y };
   }
   if (rule.clip === true || values[rule.clip] === true) geometry.clip = true;
-  return { trigger: { kind: "change" }, ...bent(platform, geometry, changeTiming(platform, spec, backwards), rule.path && values[rule.path], options) };
+  return { trigger: { kind: "change" }, ...bent(platform, geometry, changeTiming(platform, spec, backwards), wayOf(rule, values), options) };
 }
 
 /** An element that comes from the box of `matched`, the node with its key on the screen

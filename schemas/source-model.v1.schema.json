@@ -6719,6 +6719,18 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "stretch"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
                 "kind",
                 "max"
               ],

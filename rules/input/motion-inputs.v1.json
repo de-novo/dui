@@ -343,7 +343,7 @@
       {"inputs": ["*.barrierCurve"], "verdict": "converted", "where": "`presence` animations of the barrier"},
       {"inputs": ["cupertino.CupertinoExpansionTile.*"], "verdict": "converted", "where": "`timing`", "note": "the box changes with it; the fading body is a copy over the screen"},
       {"inputs": ["material.Scaffold.floatingActionButtonAnimator"], "verdict": "needs-context", "note": "The button leaves its old place in the first half of the 200 ms and comes in the second; both places are states of the application"},
-      {"inputs": ["material.TabBar*.indicatorAnimation"], "verdict": "open", "note": "The two sides of the indicator move with curves of their own, and the model moves a box with one"},
+      {"inputs": ["material.TabBar*.indicatorAnimation"], "verdict": "converted", "where": "`geometry.path`"},
       {"inputs": ["*.animation", "*.transitionAnimation", "*.inOutAnimation", "*.fadeoutOpacityAnimation"], "verdict": "needs-context", "note": "build"},
       {"inputs": ["*.stretch", "*.stretchModes", "*.stretchStrength", "*.showLeading", "*.showTrailing"], "verdict": "open", "note": "overscroll"},
       {"inputs": ["rendering.FloatingHeaderSnap*", "*.snapConfiguration"], "verdict": "converted", "where": "`timing` of the change of the header's place"},

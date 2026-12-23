@@ -201,6 +201,17 @@ test("shared elements and moved items change their box", () => {
   assert.deepEqual([tile.geometry, tile.timing.durationMs], [{ changes: "size" }, 200]);
 });
 
+test("the mark under a tab stretches on its way, unless it is as wide as the tab", () => {
+  const mark = (type, given) => animations({ platform: "Flutter", motion: "widget", type, arguments: given })[0];
+  const stretched = { changes: "both", path: { curve: { kind: "stretch" } } };
+  const one = mark("TabBar", {});
+  assert.deepEqual([one.trigger, one.geometry, one.timing.durationMs, one.timing.easing], [{ kind: "change" }, stretched, 300, { kind: "cubicBezier", points: [0.25, 0.1, 0.25, 1] }]);
+  assert.deepEqual(mark("TabBar.secondary", {}).geometry, { changes: "both" });
+  assert.deepEqual(mark("TabBar", { indicatorSize: "TabBarIndicatorSize.tab" }).geometry, { changes: "both" });
+  assert.deepEqual(mark("TabBar.secondary", { indicatorAnimation: "TabIndicatorAnimation.elastic", animationDuration: 500 }).geometry, stretched);
+  assert.deepEqual(mark("TabBar", { indicatorAnimation: "TabIndicatorAnimation.linear" }).geometry, { changes: "both" });
+});
+
 test("a box takes the way its spec or its change names", () => {
   const path = (platform, more) => animations({ platform, motion: "change", box: "both", ...more })[0].geometry.path;
   const arc = (given) => call("ArcAnimationSpec", given);
