@@ -18,10 +18,19 @@ const OUTPUT = path("rules/controls/measured/flutter.v1.json");
 const HOST = path("scripts/platforms/flutter-host/");
 const TARGET = path("target/flutter-host/");
 
-function flutter() {
+export function flutter() {
   const command = process.env.DUI_FLUTTER;
   if (!command) throw new Error("DUI_FLUTTER must name the flutter command of an installed SDK");
   return command;
+}
+
+/// Copies the package into the target folder, gets what it needs and returns where it is.
+export function packaged(command) {
+  const pkg = join(TARGET, "package");
+  mkdirSync(pkg, { recursive: true });
+  cpSync(HOST, pkg, { recursive: true });
+  execFileSync(command, ["pub", "get"], { cwd: pkg, stdio: "ignore" });
+  return pkg;
 }
 
 function measure(command) {
@@ -44,14 +53,14 @@ function measure(command) {
   return { ...facts, cases: Object.entries(facts.cases).map(([id, value]) => ({ id, ...value })) };
 }
 
-function source(command) {
+export function source(command) {
   const version = JSON.parse(execFileSync(command, ["--version", "--machine"], { encoding: "utf8" }));
   return `Measured by scripts/platforms/flutter-host with flutter test, Flutter ${version.frameworkVersion}, Dart ${version.dartSdkVersion}`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const command = flutter();
-  execFileSync(command, ["pub", "get"], { cwd: (mkdirSync(join(TARGET, "package"), { recursive: true }), cpSync(HOST, join(TARGET, "package"), { recursive: true }), join(TARGET, "package")), stdio: "ignore" });
+  packaged(command);
   const facts = measure(command);
   const document = {
     schemaVersion: 1,
