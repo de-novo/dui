@@ -31,13 +31,15 @@ function wordOf(words, value) {
   return value === null ? null : undefined;
 }
 
-/** The numbers that an object or a constant gives a control, such as the two steps of a density:
- * `named` has those of each constant and `fields` the number that each field is. */
+/** The numbers that an object or a constant gives a control, such as the two steps of a density or
+ * the shape of a track: `named` has those of each constant or class, and `fields` the number that
+ * each argument of the object is. */
 function numbersOf({ named = {}, fields = {} }, value) {
-  if (!isNode(value)) return isText(value) || value === null ? (wordOf(named, value) === null ? {} : wordOf(named, value)) : undefined;
-  const given = Object.entries(value.arguments ?? {});
+  const given = isNode(value) ? Object.entries(value.arguments ?? {}) : [];
   if (!given.every(([name, one]) => own(fields, name) && Number.isFinite(one))) return;
-  return Object.fromEntries(given.filter(([, one]) => one !== 0).map(([name, one]) => [fields[name], one]));
+  const word = isText(value) || value === null || isNode(value) ? wordOf(named, isNode(value) ? value.type : value) : wordOf(named, String(value));
+  if (word === undefined && !given.length) return;
+  return { ...word, ...Object.fromEntries(given.map(([name, one]) => [fields[name], one])) };
 }
 
 /** The two ends of a range, from a list or from an object with a name for each. */
@@ -112,6 +114,11 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       const found = numbersOf(rule, value);
       if (!found) return false;
       Object.assign(numbers, found);
+    } else if (rule.usual) {
+      // The numbers of a whole style, which each of them alone can replace.
+      const found = numbersOf({ named: rule.usual }, value);
+      if (!found) return false;
+      for (const [name, number] of Object.entries(found)) numbers[name] ??= number;
     } else if (rule.variant) {
       const names = [value].flat().map((name) => wordOf(rule.variant, name));
       if (names.includes(undefined) && !rule.others) return Boolean(kind);

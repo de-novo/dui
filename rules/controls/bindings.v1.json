@@ -1223,7 +1223,11 @@
         "material.CircleAvatar": {"kind": "avatar"},
         "material.CircularProgressIndicator": {
           "kind": "progress-ring",
-          "arguments": {"value": {"by": "type", "number": {"number": "value"}, "null": {"present": "indeterminate"}}},
+          "arguments": {
+            "value": {"by": "type", "number": {"number": "value"}, "null": {"present": "indeterminate"}},
+            "year2023": {"named": {"false": {"year-2024": 1}, "true": null}},
+            "trackGap": {"number": "track-gap"}
+          },
           "absent": {"value": {"state": "indeterminate"}}
         },
         "material.CloseButton": {"kind": "icon-button"},
@@ -1267,7 +1271,11 @@
         },
         "material.LinearProgressIndicator": {
           "kind": "progress-bar",
-          "arguments": {"value": {"by": "type", "number": {"number": "value"}, "null": {"present": "indeterminate"}}},
+          "arguments": {
+            "value": {"by": "type", "number": {"number": "value"}, "null": {"present": "indeterminate"}},
+            "year2023": {"named": {"false": {"year-2024": 1}, "true": null}},
+            "trackGap": {"number": "track-gap"}
+          },
           "absent": {"value": {"state": "indeterminate"}}
         },
         "material.ListTile": {"kind": "list-row"},
@@ -1294,7 +1302,19 @@
         "material.PopupMenuItem": {"kind": "menu-item"},
         "material.Radio": {"kind": "radio-button", "arguments": {"checked": {"state": "checked"}}},
         "material.RadioListTile": {"kind": "list-row"},
-        "material.RangeSlider": {"kind": "range-slider"},
+        "material.RangeSlider": {
+          "kind": "range-slider",
+          "arguments": {
+            "year2023": {"usual": {"false": {"year-2024": 1, "track-height": 16, "track-inset": 8, "tick-radius": 2}, "true": null}},
+            "trackGap": {"number": "track-gap"},
+            "rangeTrackShape": {"named": {"RectangularRangeSliderTrackShape": {"track-rectangular": 1, "track-inset": 0}, "RoundedRectRangeSliderTrackShape": {"track-rounded": 1}, "GappedRangeSliderTrackShape": {"track-gapped": 1}}},
+            "rangeThumbShape": {"named": {"RoundRangeSliderThumbShape": {"thumb-round": 1}, "HandleRangeSliderThumbShape": {"thumb-handle": 1}, "noThumb": {"thumb-none": 1}}, "fields": {"enabledThumbRadius": "thumb-radius", "elevation": "thumb-elevation"}},
+            "rangeTickMarkShape": {"named": {"noTickMark": {"ticks-none": 1}}, "fields": {"tickMarkRadius": "tick-radius"}},
+            "overlayShape": {"named": {"RoundSliderOverlayShape": {}, "noOverlay": {"overlay-radius": 0}}, "fields": {"overlayRadius": "overlay-radius"}},
+            "rangeValueIndicatorShape": {"named": {"DropRangeSliderValueIndicatorShape": {"label-drop": 1}, "RoundedRectRangeSliderValueIndicatorShape": {"label-round": 1}, "RectangularRangeSliderValueIndicatorShape": {"label-box": 1}, "PaddleRangeSliderValueIndicatorShape": {"label-paddle": 1}}},
+            "showValueIndicator": {"named": {"always": {"label-always": 1}, "onDrag": {"label-always": 1}, "onlyForContinuous": {"label-continuous": 1}, "onlyForDiscrete": null, "alwaysVisible": {"label-visible": 1}, "never": {"label-never": 1}}}
+          }
+        },
         "material.RefreshIndicator": {"kind": "refresh-indicator"},
         "material.RefreshProgressIndicator": {"kind": "refresh-indicator", "state": ["indeterminate"]},
         "material.ReorderableListView": {"kind": "list"},
@@ -1306,7 +1326,19 @@
         "material.SelectableText": {"kind": "text-label"},
         "material.SimpleDialog": {"kind": "dialog"},
         "material.SimpleDialogOption": {"kind": "menu-item"},
-        "material.Slider": {"kind": "slider"},
+        "material.Slider": {
+          "kind": "slider",
+          "arguments": {
+            "year2023": {"usual": {"false": {"year-2024": 1, "track-height": 16, "track-inset": 8, "tick-radius": 2}, "true": null}},
+            "trackGap": {"number": "track-gap"},
+            "trackShape": {"named": {"RectangularSliderTrackShape": {"track-rectangular": 1, "track-inset": 0}, "RoundedRectSliderTrackShape": {"track-rounded": 1}, "GappedSliderTrackShape": {"track-gapped": 1}}},
+            "thumbShape": {"named": {"RoundSliderThumbShape": {"thumb-round": 1}, "HandleThumbShape": {"thumb-handle": 1}, "noThumb": {"thumb-none": 1}}, "fields": {"enabledThumbRadius": "thumb-radius", "elevation": "thumb-elevation"}},
+            "tickMarkShape": {"named": {"noTickMark": {"ticks-none": 1}}, "fields": {"tickMarkRadius": "tick-radius"}},
+            "overlayShape": {"named": {"RoundSliderOverlayShape": {}, "noOverlay": {"overlay-radius": 0}}, "fields": {"overlayRadius": "overlay-radius"}},
+            "valueIndicatorShape": {"named": {"DropSliderValueIndicatorShape": {"label-drop": 1}, "RoundedRectSliderValueIndicatorShape": {"label-round": 1}, "RectangularSliderValueIndicatorShape": {"label-box": 1}, "PaddleSliderValueIndicatorShape": {"label-paddle": 1}}},
+            "showValueIndicator": {"named": {"always": {"label-always": 1}, "onDrag": {"label-always": 1}, "onlyForContinuous": {"label-continuous": 1}, "onlyForDiscrete": null, "alwaysVisible": {"label-visible": 1}, "never": {"label-never": 1}}}
+          }
+        },
         "material.SnackBar": {"kind": "snack-bar"},
         "material.SnackBarAction": {"kind": "snack-bar"},
         "material.SpellCheckSuggestionsToolbar": {"kind": "text-selection-toolbar", "variant": "suggestions"},

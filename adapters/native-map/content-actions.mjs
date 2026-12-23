@@ -354,7 +354,7 @@ export const ACTIONS = {
     const number = place ?? (typeof value === "boolean" ? Number(value) : value);
     if (place === -1) return false;
     if (!Number.isFinite(number)) return false;
-    found.numbers[rule.amount] = number;
+    found.numbers[rule.amount] = number + (rule.plus ?? 0);
   },
   // A date or a time. What it shows depends on the other ones (calendar-values.mjs).
   calendar(found, value, { rule }) {

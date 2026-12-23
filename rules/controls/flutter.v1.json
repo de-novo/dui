@@ -12,8 +12,8 @@
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
-    "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be; Compose draws the 2024 slider",
-    "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp",
+    "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be. With https://api.flutter.dev/flutter/material/Slider/year2023.html false it draws the 2024 slider with a 16dp track, a 4dp handle and a gap of 6dp on each side of it. The shapes are those of https://api.flutter.dev/flutter/material/SliderThemeData-class.html",
+    "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp. With year2023 false the ring is 40dp in 4dp of padding, its stroke lies inside, and it and the bar of https://api.flutter.dev/flutter/material/LinearProgressIndicator-class.html leave a gap of 4dp before the track",
     "flutterTextField": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/InputDecoration-class.html: Flutter's default decoration is an underline without a fill, 8dp above and below a 24dp line, at least 48dp tall and with no inset at the sides, and the field is as wide as its parent; Compose's TextField is filled and 56dp tall. A dense field has 4dp around the line, or 12dp in an outline, and no minimum, a collapsed one no room at all, and one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html adds 4dp",
     "flutterColors": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ColorScheme-class.html: the text colors of Flutter's tinted containers are the lighter ones of the 2024 palette",
     "flutterCalendar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CalendarDatePicker-class.html, https://api.flutter.dev/flutter/material/YearPicker-class.html: seven columns of 48dp rows inside 12dp, the chosen day filled, today outlined, and three columns of years between two lines",
@@ -31,7 +31,8 @@
     "flutterToggle": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Checkbox-class.html, https://api.flutter.dev/flutter/material/Radio-class.html: the target of 48dp around the box or the ring; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
     "flutterMenuItem": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MenuItemButton-class.html: at least 48dp with 12dp at the sides; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
     "flutterListTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ListTile-class.html: 56, 72 or 88dp for one, two or three lines and 48, 64 or 76dp when dense, with the baselines of the two texts at fixed heights while they fit, and 8dp above and below the texts when they do not; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
-    "flutterExpansionTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ExpansionTile-class.html: a list tile with an arrow, and a line of 1dp above and below that has a color while it is open"
+    "flutterExpansionTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ExpansionTile-class.html: a list tile with an arrow, and a line of 1dp above and below that has a color while it is open",
+    "flutterRangeSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/RangeSlider-class.html: until year2023 is false a range slider has the colors of Material 2 with the shapes of the 2023 slider"
   },
   "colors": {
     "disabledColor": {
@@ -127,7 +128,9 @@
       "d": "M12 18.6V4M4.7 11.3L12 18.6L19.3 11.3",
       "stroke": 2,
       "source": "flutterIcons"
-    }
+    },
+    "sliderTip": {"viewBox": "0 0 20 10", "d": "M0 0H20L10 10Z", "source": "flutterSlider"},
+    "sliderSmallTip": {"viewBox": "0 0 16 8", "d": "M0 0H16L8 8Z", "source": "flutterRangeSlider"}
   },
   "controls": {
     "switch": {
@@ -221,134 +224,859 @@
     "slider": {
       "source": "flutterSlider",
       "defaults": {
-        "value": 0
+        "value": 0,
+        "overlay-radius": 24,
+        "thumb-radius": 10,
+        "thumb-elevation": 1,
+        "tick-radius": 1,
+        "track-gap": 6,
+        "track-height": 4,
+        "track-inset": 0
       },
+      "open": [
+        {
+          "if": ["is:label-paddle=1", "focused or pressed or is:label-visible=1"],
+          "what": "The paddle shape of the value label"
+        },
+        {
+          "if": ["has:steps", "!less:steps=24"],
+          "what": "Flutter leaves out tick marks that lie closer than three of their widths, which the width of the slider decides"
+        },
+        {
+          "if": ["is:year-2024=1", "is:thumb-round=1", "disabled"],
+          "what": "The shadow of the round handle under its own translucent color"
+        }
+      ],
       "root": {
         "name": "target",
-        "style": {
-          "height": 48,
-          "width": "fill"
-        },
+        "style": {"width": "fill", "height": {"times": "overlay-radius", "by": 2, "least": 20}},
+        "when": [
+          {
+            "if": ["is:thumb-handle=1 or is:year-2024=1", "!is:thumb-round=1", "!is:thumb-none=1"],
+            "style": {"height": {"times": "overlay-radius", "by": 2, "least": 44}}
+          }
+        ],
         "parts": [
           {
-            "name": "inactive",
+            "name": "rail",
             "style": {
               "position": "absolute",
-              "top": 22,
-              "left": 24,
-              "right": 24,
-              "height": 4,
-              "borderRadius": 9999,
-              "background": "$surfaceContainerHighest"
+              "top": 0,
+              "bottom": 0,
+              "left": {"times": "overlay-radius", "by": 1, "least": 10},
+              "right": {"times": "overlay-radius", "by": 1, "least": 10}
             },
             "when": [
               {
                 "if": [
-                  "disabled"
+                  "is:thumb-handle=1 or is:year-2024=1",
+                  "!is:thumb-round=1",
+                  "!is:thumb-none=1"
                 ],
                 "style": {
-                  "background": "$onSurface/0.12"
+                  "left": {"times": "overlay-radius", "by": 1, "least": 2},
+                  "right": {"times": "overlay-radius", "by": 1, "least": 2}
+                }
+              },
+              {
+                "if": ["is:thumb-none=1"],
+                "style": {
+                  "left": {"times": "overlay-radius", "by": 1, "least": 0},
+                  "right": {"times": "overlay-radius", "by": 1, "least": 0}
                 }
               }
             ],
             "parts": [
               {
-                "name": "secondary",
-                "only": [
-                  "has:secondary"
+                "name": "way",
+                "style": {"position": "absolute", "inset": 0},
+                "when": [
+                  {
+                    "if": ["has:steps", "!is:track-rectangular=1"],
+                    "style": {
+                      "left": {"times": "track-height", "by": 0.5},
+                      "right": {"times": "track-height", "by": 0.5}
+                    }
+                  }
                 ],
-                "style": {
-                  "position": "absolute",
-                  "top": 0,
-                  "left": 0,
-                  "height": 4,
-                  "width": {
-                    "times": "secondary",
-                    "percent": 100
-                  },
-                  "borderRadius": 9999,
-                  "background": "$primary/0.54"
-                },
-                "when": [
+                "parts": [
                   {
-                    "if": [
-                      "disabled"
+                    "name": "inactive",
+                    "only": [
+                      "is:track-rounded=1 or !is:year-2024=1",
+                      "!is:track-gapped=1",
+                      "!is:track-rectangular=1"
                     ],
                     "style": {
-                      "background": "$onSurface/0.12"
-                    }
-                  }
-                ]
-              },
-              {
-                "name": "active",
-                "style": {
-                  "position": "absolute",
-                  "top": -1,
-                  "left": 0,
-                  "height": 6,
-                  "width": {
-                    "times": "value",
-                    "percent": 100
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "track-height", "by": -0.5}
+                      },
+                      "right": 0,
+                      "borderRadius": 9999,
+                      "background": "$surfaceContainerHighest"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:steps", "!is:track-rectangular=1"],
+                        "style": {"right": {"times": "track-height", "by": -0.5}}
+                      },
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
                   },
-                  "borderRadius": 9999,
-                  "background": "$primary"
-                },
-                "when": [
                   {
-                    "if": [
-                      "disabled"
+                    "name": "active",
+                    "only": [
+                      "is:track-rounded=1 or !is:year-2024=1",
+                      "!is:track-gapped=1",
+                      "!is:track-rectangular=1",
+                      "above:0"
                     ],
                     "style": {
-                      "background": "$onSurface/0.38 over $surface"
-                    }
-                  }
-                ]
-              },
-              {
-                "name": "handle",
-                "style": {
-                  "position": "absolute",
-                  "top": -8,
-                  "left": {
-                    "times": "value",
-                    "percent": 100,
-                    "plus": -10
+                      "position": "absolute",
+                      "top": {
+                        "percent": 50,
+                        "plus": {"times": "track-height", "by": -0.5, "plus": -1}
+                      },
+                      "height": {"times": "track-height", "by": 1, "plus": 2},
+                      "left": 0,
+                      "width": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "track-height", "by": 0.5}
+                      },
+                      "borderRadius": 9999,
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:steps", "!is:track-rectangular=1"],
+                        "style": {
+                          "left": {"times": "track-height", "by": -0.5},
+                          "width": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": {"times": "track-height", "by": 1}
+                          }
+                        }
+                      },
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.38"}}
+                    ]
                   },
-                  "square": 20,
-                  "borderRadius": 9999,
-                  "background": "$primary",
-                  "elevation": 1
-                },
-                "when": [
                   {
-                    "if": [
-                      "disabled"
+                    "name": "secondary",
+                    "only": [
+                      "is:track-rounded=1 or !is:year-2024=1",
+                      "!is:track-gapped=1",
+                      "!is:track-rectangular=1",
+                      "less:value=secondary"
                     ],
                     "style": {
-                      "background": "$onSurface/0.38 over $surface"
-                    }
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {"times": "value", "percent": 100},
+                      "right": {"times": "secondary-rest", "percent": 100},
+                      "borderTopRightRadius": 9999,
+                      "borderBottomRightRadius": 9999,
+                      "background": "$primary/0.54"
+                    },
+                    "when": [
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}},
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "active",
+                    "only": ["is:track-rectangular=1"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": 0,
+                      "width": {"times": "value", "percent": 100},
+                      "background": "$primary"
+                    },
+                    "when": [{"if": ["disabled"], "style": {"background": "$onSurface/0.38"}}]
+                  },
+                  {
+                    "name": "inactive",
+                    "only": ["is:track-rectangular=1"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {"times": "value", "percent": 100},
+                      "right": 0,
+                      "background": "$surfaceContainerHighest"
+                    },
+                    "when": [
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
+                  },
+                  {
+                    "name": "secondary",
+                    "only": ["is:track-rectangular=1", "less:value=secondary"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {"times": "value", "percent": 100},
+                      "right": {"times": "secondary-rest", "percent": 100},
+                      "background": "$primary/0.54"
+                    },
+                    "when": [
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}},
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "active",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1",
+                      "above:0"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": 0,
+                      "width": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "track-gap", "by": -1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "borderTopLeftRadius": {"times": "track-height", "by": 0.5},
+                      "borderBottomLeftRadius": {"times": "track-height", "by": 0.5},
+                      "borderTopRightRadius": 2,
+                      "borderBottomRightRadius": 2,
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:steps", "!is:track-rectangular=1"],
+                        "style": {
+                          "left": {"times": "track-height", "by": -0.5},
+                          "width": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": {
+                              "times": "track-gap",
+                              "by": -1,
+                              "plus": {"times": "track-height", "by": 0.5}
+                            },
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {
+                        "if": ["pressed", "!is:track-gap=0"],
+                        "style": {
+                          "width": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": {"times": "track-gap", "by": -1, "plus": 1},
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "pressed",
+                          "!is:track-gap=0",
+                          "has:steps",
+                          "!is:track-rectangular=1"
+                        ],
+                        "style": {
+                          "width": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": {
+                              "times": "track-gap",
+                              "by": -1,
+                              "plus": {"times": "track-height", "by": 0.5, "plus": 1}
+                            },
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.38"}}
+                    ]
+                  },
+                  {
+                    "name": "inactive",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1",
+                      "!above:0.9999"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "track-gap", "by": 1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "right": 0,
+                      "borderTopLeftRadius": 2,
+                      "borderBottomLeftRadius": 2,
+                      "borderTopRightRadius": {"times": "track-height", "by": 0.5},
+                      "borderBottomRightRadius": {"times": "track-height", "by": 0.5},
+                      "background": "$surfaceContainerHighest"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:steps", "!is:track-rectangular=1"],
+                        "style": {"right": {"times": "track-height", "by": -0.5}}
+                      },
+                      {
+                        "if": ["pressed", "!is:track-gap=0"],
+                        "style": {
+                          "left": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": {"times": "track-gap", "by": 1, "plus": -1},
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
+                  },
+                  {
+                    "name": "secondary",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1",
+                      "less:value=secondary"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "track-gap", "by": 1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "right": {"times": "secondary-rest", "percent": 100},
+                      "borderTopLeftRadius": 2,
+                      "borderBottomLeftRadius": 2,
+                      "borderTopRightRadius": {"times": "track-height", "by": 0.5},
+                      "borderBottomRightRadius": {"times": "track-height", "by": 0.5},
+                      "background": "$primary/0.54"
+                    },
+                    "when": [
+                      {
+                        "if": ["pressed", "!is:track-gap=0"],
+                        "style": {
+                          "left": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": {"times": "track-gap", "by": 1, "plus": -1},
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}},
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "stop",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1",
+                      "!has:steps",
+                      "!above:0.9999"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": -2},
+                      "right": {"times": "track-height", "by": 0.5, "plus": -2},
+                      "square": 4,
+                      "borderRadius": 2,
+                      "background": "$primary"
+                    },
+                    "when": [{"if": ["disabled"], "style": {"background": "$onSurface/0.38"}}]
+                  },
+                  {
+                    "name": "state-layer",
+                    "only": ["focused or pressed or hovered", "!disabled", "!is:overlay-radius=0"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "overlay-radius", "by": -1}},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "overlay-radius", "by": -1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "square": {"times": "overlay-radius", "by": 2},
+                      "borderRadius": 9999,
+                      "background": "$primary/0.1"
+                    },
+                    "when": [
+                      {
+                        "if": ["hovered", "!focused", "!pressed"],
+                        "style": {"background": "$primary/0.08"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "ticks",
+                    "only": ["has:steps", "!is:ticks-none=1"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "tick-radius", "by": -1}},
+                      "left": {"times": "tick-radius", "by": -1},
+                      "right": {"times": "tick-radius", "by": -1},
+                      "direction": "row",
+                      "justifyContent": "spaceBetween"
+                    },
+                    "when": [
+                      {
+                        "if": ["is:track-rectangular=1"],
+                        "style": {
+                          "left": {
+                            "times": "tick-radius",
+                            "by": -1,
+                            "plus": {"times": "track-height", "by": 0.5}
+                          },
+                          "right": {
+                            "times": "tick-radius",
+                            "by": -1,
+                            "plus": {"times": "track-height", "by": 0.5}
+                          }
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "from",
+                        "style": {
+                          "square": {"times": "tick-radius", "by": 2},
+                          "borderRadius": 9999,
+                          "background": "$onPrimary/0.38"
+                        },
+                        "when": [
+                          {"if": ["is:year-2024=1"], "style": {"background": "$onPrimary"}},
+                          {"if": ["disabled"], "style": {"background": "$onSurface/0.38"}},
+                          {
+                            "if": ["disabled", "is:year-2024=1"],
+                            "style": {"background": "$inverseOnSurface"}
+                          }
+                        ]
+                      },
+                      {
+                        "name": "tick",
+                        "repeat": "steps",
+                        "style": {
+                          "square": {"times": "tick-radius", "by": 2},
+                          "borderRadius": 9999,
+                          "background": "$onSurfaceVariant/0.38"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {"background": "$onSecondaryContainer"}
+                          },
+                          {"if": ["disabled"], "style": {"background": "$onSurface/0.38"}},
+                          {
+                            "if": ["disabled", "is:year-2024=1"],
+                            "style": {"background": "$onSurface"}
+                          },
+                          {
+                            "if": ["below:value or at:value"],
+                            "style": {"background": "$onPrimary/0.38"}
+                          },
+                          {
+                            "if": ["below:value or at:value", "is:year-2024=1"],
+                            "style": {"background": "$onPrimary"}
+                          },
+                          {
+                            "if": ["below:value or at:value", "disabled"],
+                            "style": {"background": "$onSurface/0.38"}
+                          },
+                          {
+                            "if": ["below:value or at:value", "disabled", "is:year-2024=1"],
+                            "style": {"background": "$inverseOnSurface"}
+                          }
+                        ]
+                      },
+                      {
+                        "name": "to",
+                        "style": {
+                          "square": {"times": "tick-radius", "by": 2},
+                          "borderRadius": 9999,
+                          "background": "$onSurfaceVariant/0.38"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {"background": "$onSecondaryContainer"}
+                          },
+                          {"if": ["disabled"], "style": {"background": "$onSurface/0.38"}},
+                          {
+                            "if": ["disabled", "is:year-2024=1"],
+                            "style": {"background": "$onSurface"}
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "handle",
+                    "only": [
+                      "is:thumb-round=1 or !is:year-2024=1",
+                      "!is:thumb-handle=1",
+                      "!is:thumb-none=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "thumb-radius", "by": -1}},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "thumb-radius", "by": -1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "square": {"times": "thumb-radius", "by": 2},
+                      "borderRadius": 9999,
+                      "background": "$primary",
+                      "elevation": {"times": "thumb-elevation", "by": 1}
+                    },
+                    "when": [
+                      {
+                        "if": ["disabled"],
+                        "style": {"background": "$onSurface/0.38 over $surface"}
+                      },
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      },
+                      {"if": ["pressed or focused"], "style": {"elevation": 6}}
+                    ]
+                  },
+                  {
+                    "name": "handle",
+                    "only": [
+                      "is:thumb-handle=1 or is:year-2024=1",
+                      "!is:thumb-round=1",
+                      "!is:thumb-none=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": -22},
+                      "height": 44,
+                      "width": 4,
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": -2,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "borderRadius": 2,
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {
+                        "if": ["disabled"],
+                        "style": {"background": "$onSurface/0.38 over $surface"}
+                      },
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      },
+                      {
+                        "if": ["pressed", "!disabled"],
+                        "style": {
+                          "width": 2,
+                          "left": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": -1,
+                            "inside": {"times": "track-inset", "by": 1}
+                          },
+                          "borderRadius": 1
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-drop=1 or !is:year-2024=1",
+                      "!is:label-round=1",
+                      "!is:label-box=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 22},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "height": 28,
+                          "paddingX": 4,
+                          "minWidth": 28,
+                          "borderRadius": 14,
+                          "background": "$primary",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {
+                              "background": "$inverseSurface",
+                              "color": "$inverseOnSurface"
+                            }
+                          }
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "labelMedium",
+                            "slot": "label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tip",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-drop=1 or !is:year-2024=1",
+                      "!is:label-round=1",
+                      "!is:label-box=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 16},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": -10,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 20,
+                      "height": 10,
+                      "color": "$primary"
+                    },
+                    "when": [{"if": ["is:year-2024=1"], "style": {"color": "$inverseSurface"}}],
+                    "glyph": "sliderTip"
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-round=1 or is:year-2024=1",
+                      "!is:label-drop=1",
+                      "!is:label-box=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 26},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "height": 32,
+                          "paddingX": 10,
+                          "minWidth": 36,
+                          "borderRadius": 16,
+                          "background": "$primary",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {
+                              "background": "$inverseSurface",
+                              "color": "$inverseOnSurface"
+                            }
+                          }
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "labelMedium",
+                            "slot": "label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-box=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 22},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "paddingX": 16,
+                          "paddingY": 8,
+                          "minWidth": 48,
+                          "borderRadius": 4,
+                          "background": "$onSurface/0.6 over $surface/0.9",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {"if": ["is:year-2024=1"], "style": {"color": "$inverseOnSurface"}}
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "labelMedium",
+                            "slot": "label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tip",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-box=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 14},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": -8,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 16,
+                      "height": 8,
+                      "color": "$onSurface/0.6 over $surface/0.9"
+                    },
+                    "glyph": "sliderSmallTip"
                   }
                 ]
-              },
-              {
-                "name": "state-layer",
-                "only": [
-                  "pressed",
-                  "!disabled"
-                ],
-                "style": {
-                  "position": "absolute",
-                  "top": -18,
-                  "left": {
-                    "times": "value",
-                    "percent": 100,
-                    "plus": -20
-                  },
-                  "square": 40,
-                  "borderRadius": 9999,
-                  "background": "$primary/0.1"
-                }
               }
             ]
           }
@@ -357,47 +1085,50 @@
     },
     "progress-ring": {
       "source": "flutterProgress",
+      "defaults": {"track-gap": 4},
       "open": [
-        {
-          "if": [
-            "!has:value",
-            "!indeterminate"
-          ],
-          "what": "The progress value is not known"
-        },
-        {
-          "if": [
-            "indeterminate"
-          ],
-          "what": "The turning arc of an unknown progress is motion"
-        }
+        {"if": ["!has:value", "!indeterminate"], "what": "The progress value is not known"},
+        {"if": ["indeterminate"], "what": "The turning arc of an unknown progress is motion"}
       ],
       "root": {
         "name": "ring",
-        "style": {
-          "square": 36
-        },
+        "style": {"square": 36},
         "parts": [
           {
             "name": "indicator",
-            "only": [
-              "has:value",
-              "!indeterminate"
-            ],
-            "style": {
-              "inset": -2,
-              "color": "$primary"
-            },
+            "only": ["has:value", "!indeterminate", "!is:year-2024=1"],
+            "style": {"inset": -2, "color": "$primary"},
+            "arc": {"size": 40, "stroke": 4, "from": 0, "to": {"times": "value"}}
+          },
+          {
+            "name": "track",
+            "only": ["has:value", "!indeterminate", "is:year-2024=1", "above:0", "!is:track-gap=0"],
+            "style": {"inset": 4, "color": "$secondaryContainer"},
             "arc": {
               "size": 40,
               "stroke": 4,
-              "from": 0,
-              "to": {
-                "times": "value"
-              }
+              "from": {
+                "times": "value",
+                "plus": {"times": "track-gap", "by": 0.008842, "plus": 0.035368}
+              },
+              "to": {"times": "track-gap", "by": -0.008842, "plus": 0.964632},
+              "round": true
             }
+          },
+          {
+            "name": "track",
+            "only": ["has:value", "!indeterminate", "is:year-2024=1", "!above:0 or is:track-gap=0"],
+            "style": {"inset": 4, "color": "$secondaryContainer"},
+            "arc": {"size": 40, "stroke": 4, "from": 0, "to": 1, "round": true}
+          },
+          {
+            "name": "indicator",
+            "only": ["has:value", "!indeterminate", "is:year-2024=1", "above:0"],
+            "style": {"inset": 4, "color": "$primary"},
+            "arc": {"size": 40, "stroke": 4, "from": 0, "to": {"times": "value"}, "round": true}
           }
-        ]
+        ],
+        "when": [{"if": ["is:year-2024=1"], "style": {"square": 48}}]
       }
     },
     "text-field": {
@@ -4153,6 +4884,1315 @@
             "style": {"direction": "column", "alignItems": "center"},
             "when": [{"if": ["!expanded"], "style": {"display": "none"}}],
             "slot": "content"
+          }
+        ]
+      }
+    },
+    "range-slider": {
+      "source": "flutterRangeSlider",
+      "defaults": {
+        "start": 0,
+        "value": 1,
+        "overlay-radius": 24,
+        "thumb-radius": 10,
+        "thumb-elevation": 1,
+        "tick-radius": 1,
+        "track-gap": 6,
+        "track-height": 4,
+        "track-inset": 0
+      },
+      "open": [
+        {
+          "if": ["is:label-paddle=1", "focused or pressed or is:label-visible=1"],
+          "what": "The paddle shape of the value label"
+        },
+        {
+          "if": ["has:steps", "!less:steps=24"],
+          "what": "Flutter leaves out tick marks that lie closer than three of their widths, which the width of the slider decides"
+        },
+        {
+          "if": ["is:year-2024=1", "is:thumb-round=1", "disabled"],
+          "what": "The shadow of the round handle under its own translucent color"
+        }
+      ],
+      "root": {
+        "name": "target",
+        "style": {"width": "fill", "height": {"times": "overlay-radius", "by": 2, "least": 20}},
+        "when": [
+          {
+            "if": ["is:thumb-handle=1 or is:year-2024=1", "!is:thumb-round=1", "!is:thumb-none=1"],
+            "style": {"height": {"times": "overlay-radius", "by": 2, "least": 44}}
+          }
+        ],
+        "parts": [
+          {
+            "name": "rail",
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "left": {"times": "overlay-radius", "by": 1, "least": 10},
+              "right": {"times": "overlay-radius", "by": 1, "least": 10}
+            },
+            "when": [
+              {
+                "if": [
+                  "is:thumb-handle=1 or is:year-2024=1",
+                  "!is:thumb-round=1",
+                  "!is:thumb-none=1"
+                ],
+                "style": {
+                  "left": {"times": "overlay-radius", "by": 1, "least": 2},
+                  "right": {"times": "overlay-radius", "by": 1, "least": 2}
+                }
+              },
+              {
+                "if": ["is:thumb-none=1"],
+                "style": {
+                  "left": {"times": "overlay-radius", "by": 1, "least": 0},
+                  "right": {"times": "overlay-radius", "by": 1, "least": 0}
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "way",
+                "style": {"position": "absolute", "inset": 0},
+                "when": [
+                  {
+                    "if": ["has:steps", "!is:track-rectangular=1"],
+                    "style": {
+                      "left": {"times": "track-height", "by": 0.5},
+                      "right": {"times": "track-height", "by": 0.5}
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "before",
+                    "only": [
+                      "is:track-rounded=1 or !is:year-2024=1",
+                      "!is:track-gapped=1",
+                      "!is:track-rectangular=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": 0,
+                      "width": {"times": "start", "percent": 100},
+                      "borderTopLeftRadius": 9999,
+                      "borderBottomLeftRadius": 9999,
+                      "background": "$primary/0.24"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:steps", "!is:track-rectangular=1"],
+                        "style": {
+                          "left": {"times": "track-height", "by": -0.5},
+                          "width": {
+                            "times": "start",
+                            "percent": 100,
+                            "plus": {"times": "track-height", "by": 0.5}
+                          }
+                        }
+                      },
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
+                  },
+                  {
+                    "name": "after",
+                    "only": [
+                      "is:track-rounded=1 or !is:year-2024=1",
+                      "!is:track-gapped=1",
+                      "!is:track-rectangular=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {"times": "value", "percent": 100},
+                      "right": 0,
+                      "borderTopRightRadius": 9999,
+                      "borderBottomRightRadius": 9999,
+                      "background": "$primary/0.24"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:steps", "!is:track-rectangular=1"],
+                        "style": {"right": {"times": "track-height", "by": -0.5}}
+                      },
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
+                  },
+                  {
+                    "name": "active",
+                    "only": [
+                      "is:track-rounded=1 or !is:year-2024=1",
+                      "!is:track-gapped=1",
+                      "!is:track-rectangular=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {
+                        "percent": 50,
+                        "plus": {"times": "track-height", "by": -0.5, "plus": -1}
+                      },
+                      "height": {"times": "track-height", "by": 1, "plus": 2},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "plus": {"times": "track-height", "by": -0.5}
+                      },
+                      "right": {
+                        "times": "rest",
+                        "percent": 100,
+                        "plus": {"times": "track-height", "by": -0.5}
+                      },
+                      "borderRadius": {"times": "track-height", "by": 0.5},
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.32"}},
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "before",
+                    "only": ["is:track-rectangular=1"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": 0,
+                      "width": {"times": "start", "percent": 100},
+                      "background": "$primary/0.24"
+                    },
+                    "when": [
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
+                  },
+                  {
+                    "name": "active",
+                    "only": ["is:track-rectangular=1"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {"times": "start", "percent": 100},
+                      "right": {"times": "rest", "percent": 100},
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.32"}},
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "after",
+                    "only": ["is:track-rectangular=1"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {"times": "value", "percent": 100},
+                      "right": 0,
+                      "background": "$primary/0.24"
+                    },
+                    "when": [
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
+                  },
+                  {
+                    "name": "before",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1",
+                      "!is:start=0"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": 0,
+                      "width": {
+                        "times": "start",
+                        "percent": 100,
+                        "plus": {"times": "track-gap", "by": -1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "borderTopLeftRadius": {"times": "track-height", "by": 0.5},
+                      "borderBottomLeftRadius": {"times": "track-height", "by": 0.5},
+                      "borderTopRightRadius": 2,
+                      "borderBottomRightRadius": 2,
+                      "background": "$primary/0.24"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:steps", "!is:track-rectangular=1"],
+                        "style": {
+                          "left": {"times": "track-height", "by": -0.5},
+                          "width": {
+                            "times": "start",
+                            "percent": 100,
+                            "plus": {
+                              "times": "track-gap",
+                              "by": -1,
+                              "plus": {"times": "track-height", "by": 0.5}
+                            },
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {
+                        "if": ["pressed", "!is:track-gap=0"],
+                        "style": {
+                          "width": {
+                            "times": "start",
+                            "percent": 100,
+                            "plus": {"times": "track-gap", "by": -1, "plus": 1},
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "pressed",
+                          "!is:track-gap=0",
+                          "has:steps",
+                          "!is:track-rectangular=1"
+                        ],
+                        "style": {
+                          "width": {
+                            "times": "start",
+                            "percent": 100,
+                            "plus": {
+                              "times": "track-gap",
+                              "by": -1,
+                              "plus": {"times": "track-height", "by": 0.5, "plus": 1}
+                            },
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
+                  },
+                  {
+                    "name": "active",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "plus": {"times": "track-gap", "by": 1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "right": {
+                        "times": "rest",
+                        "percent": 100,
+                        "plus": {"times": "track-gap", "by": 1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "borderRadius": 2,
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {
+                        "if": ["pressed", "!is:track-gap=0"],
+                        "style": {
+                          "left": {
+                            "times": "start",
+                            "percent": 100,
+                            "plus": {"times": "track-gap", "by": 1, "plus": -1},
+                            "inside": {"times": "track-inset", "by": 1}
+                          },
+                          "right": {
+                            "times": "rest",
+                            "percent": 100,
+                            "plus": {"times": "track-gap", "by": 1, "plus": -1},
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.32"}},
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "after",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1",
+                      "!above:0.9999"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "track-height", "by": -0.5}},
+                      "height": {"times": "track-height", "by": 1},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "track-gap", "by": 1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "right": 0,
+                      "borderTopLeftRadius": 2,
+                      "borderBottomLeftRadius": 2,
+                      "borderTopRightRadius": {"times": "track-height", "by": 0.5},
+                      "borderBottomRightRadius": {"times": "track-height", "by": 0.5},
+                      "background": "$primary/0.24"
+                    },
+                    "when": [
+                      {
+                        "if": ["has:steps", "!is:track-rectangular=1"],
+                        "style": {"right": {"times": "track-height", "by": -0.5}}
+                      },
+                      {
+                        "if": ["pressed", "!is:track-gap=0"],
+                        "style": {
+                          "left": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": {"times": "track-gap", "by": 1, "plus": -1},
+                            "inside": {"times": "track-inset", "by": 1}
+                          }
+                        }
+                      },
+                      {"if": ["is:year-2024=1"], "style": {"background": "$secondaryContainer"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
+                    ]
+                  },
+                  {
+                    "name": "start",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1",
+                      "!has:steps",
+                      "!is:start=0"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": -2},
+                      "left": {"times": "track-height", "by": 0.5, "plus": -2},
+                      "square": 4,
+                      "borderRadius": 2,
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.32"}},
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "stop",
+                    "only": [
+                      "is:track-gapped=1 or is:year-2024=1",
+                      "!is:track-rounded=1",
+                      "!is:track-rectangular=1",
+                      "!has:steps",
+                      "!above:0.9999"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": -2},
+                      "right": {"times": "track-height", "by": 0.5, "plus": -2},
+                      "square": 4,
+                      "borderRadius": 2,
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.32"}},
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "state-layer",
+                    "only": ["focused or pressed or hovered", "!disabled", "!is:overlay-radius=0"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "overlay-radius", "by": -1}},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "plus": {"times": "overlay-radius", "by": -1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "square": {"times": "overlay-radius", "by": 2},
+                      "borderRadius": 9999,
+                      "background": "$primary/0.12"
+                    },
+                    "when": [{"if": ["pressed"], "style": {"background": "$primary/0.2256"}}]
+                  },
+                  {
+                    "name": "ticks",
+                    "only": ["has:steps", "!is:ticks-none=1"],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "tick-radius", "by": -1}},
+                      "left": {"times": "tick-radius", "by": -1},
+                      "right": {"times": "tick-radius", "by": -1},
+                      "direction": "row",
+                      "justifyContent": "spaceBetween"
+                    },
+                    "when": [
+                      {
+                        "if": ["is:track-rectangular=1"],
+                        "style": {
+                          "left": {
+                            "times": "tick-radius",
+                            "by": -1,
+                            "plus": {"times": "track-height", "by": 0.5}
+                          },
+                          "right": {
+                            "times": "tick-radius",
+                            "by": -1,
+                            "plus": {"times": "track-height", "by": 0.5}
+                          }
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "from",
+                        "style": {
+                          "square": {"times": "tick-radius", "by": 2},
+                          "borderRadius": 9999,
+                          "background": "$primary/0.54"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {"background": "$onSecondaryContainer"}
+                          },
+                          {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}},
+                          {
+                            "if": ["disabled", "is:year-2024=1"],
+                            "style": {"background": "$onSurface"}
+                          }
+                        ]
+                      },
+                      {
+                        "name": "tick",
+                        "repeat": "steps",
+                        "style": {
+                          "square": {"times": "tick-radius", "by": 2},
+                          "borderRadius": 9999,
+                          "background": "$primary/0.54"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {"background": "$onSecondaryContainer"}
+                          },
+                          {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}},
+                          {
+                            "if": ["disabled", "is:year-2024=1"],
+                            "style": {"background": "$onSurface"}
+                          },
+                          {
+                            "if": ["below:value or at:value", "!below:start"],
+                            "style": {"background": "$onPrimary/0.54"}
+                          },
+                          {
+                            "if": ["below:value or at:value", "!below:start", "is:year-2024=1"],
+                            "style": {"background": "$onPrimary"}
+                          },
+                          {
+                            "if": ["below:value or at:value", "!below:start", "disabled"],
+                            "style": {"background": "$onPrimary/0.12"}
+                          },
+                          {
+                            "if": [
+                              "below:value or at:value",
+                              "!below:start",
+                              "disabled",
+                              "is:year-2024=1"
+                            ],
+                            "style": {"background": "$inverseOnSurface"}
+                          }
+                        ]
+                      },
+                      {
+                        "name": "to",
+                        "style": {
+                          "square": {"times": "tick-radius", "by": 2},
+                          "borderRadius": 9999,
+                          "background": "$primary/0.54"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {"background": "$onSecondaryContainer"}
+                          },
+                          {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}},
+                          {
+                            "if": ["disabled", "is:year-2024=1"],
+                            "style": {"background": "$onSurface"}
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "start-handle",
+                    "only": [
+                      "is:thumb-round=1 or !is:year-2024=1",
+                      "!is:thumb-handle=1",
+                      "!is:thumb-none=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "thumb-radius", "by": -1}},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "plus": {"times": "thumb-radius", "by": -1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "square": {"times": "thumb-radius", "by": 2},
+                      "borderRadius": 9999,
+                      "background": "$primary",
+                      "elevation": {"times": "thumb-elevation", "by": 1}
+                    },
+                    "when": [
+                      {
+                        "if": ["disabled"],
+                        "style": {"background": "$onSurface/0.38 over $surface"}
+                      },
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      },
+                      {"if": ["pressed or focused"], "style": {"elevation": 6}}
+                    ]
+                  },
+                  {
+                    "name": "start-handle",
+                    "only": [
+                      "is:thumb-handle=1 or is:year-2024=1",
+                      "!is:thumb-round=1",
+                      "!is:thumb-none=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": -22},
+                      "height": 44,
+                      "width": 4,
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "plus": -2,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "borderRadius": 2,
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {
+                        "if": ["disabled"],
+                        "style": {"background": "$onSurface/0.38 over $surface"}
+                      },
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      },
+                      {
+                        "if": ["pressed", "!disabled"],
+                        "style": {
+                          "width": 2,
+                          "left": {
+                            "times": "start",
+                            "percent": 100,
+                            "plus": -1,
+                            "inside": {"times": "track-inset", "by": 1}
+                          },
+                          "borderRadius": 1
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "end-handle",
+                    "only": [
+                      "is:thumb-round=1 or !is:year-2024=1",
+                      "!is:thumb-handle=1",
+                      "!is:thumb-none=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": {"times": "thumb-radius", "by": -1}},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": {"times": "thumb-radius", "by": -1},
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "square": {"times": "thumb-radius", "by": 2},
+                      "borderRadius": 9999,
+                      "background": "$primary",
+                      "elevation": {"times": "thumb-elevation", "by": 1}
+                    },
+                    "when": [
+                      {
+                        "if": ["disabled"],
+                        "style": {"background": "$onSurface/0.38 over $surface"}
+                      },
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "end-handle",
+                    "only": [
+                      "is:thumb-handle=1 or is:year-2024=1",
+                      "!is:thumb-round=1",
+                      "!is:thumb-none=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": {"percent": 50, "plus": -22},
+                      "height": 44,
+                      "width": 4,
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": -2,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "borderRadius": 2,
+                      "background": "$primary"
+                    },
+                    "when": [
+                      {
+                        "if": ["disabled"],
+                        "style": {"background": "$onSurface/0.38 over $surface"}
+                      },
+                      {
+                        "if": ["disabled", "is:year-2024=1"],
+                        "style": {"background": "$onSurface/0.38"}
+                      },
+                      {
+                        "if": ["pressed", "!disabled"],
+                        "style": {
+                          "width": 2,
+                          "left": {
+                            "times": "value",
+                            "percent": 100,
+                            "plus": -1,
+                            "inside": {"times": "track-inset", "by": 1}
+                          },
+                          "borderRadius": 1
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:start-label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-drop=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 22},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "height": 28,
+                          "paddingX": 4,
+                          "minWidth": 28,
+                          "borderRadius": 14,
+                          "background": "$primary",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {
+                              "background": "$inverseSurface",
+                              "color": "$inverseOnSurface"
+                            }
+                          }
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "bodyLarge",
+                            "slot": "start-label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "start-label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tip",
+                    "only": [
+                      "slot:start-label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-drop=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 16},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "plus": -10,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 20,
+                      "height": 10,
+                      "color": "$primary"
+                    },
+                    "when": [{"if": ["is:year-2024=1"], "style": {"color": "$inverseSurface"}}],
+                    "glyph": "sliderTip"
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:start-label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-round=1 or is:year-2024=1",
+                      "!is:label-drop=1",
+                      "!is:label-box=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 26},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "height": 32,
+                          "paddingX": 10,
+                          "minWidth": 36,
+                          "borderRadius": 16,
+                          "background": "$primary",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {
+                              "background": "$inverseSurface",
+                              "color": "$inverseOnSurface"
+                            }
+                          }
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "bodyLarge",
+                            "slot": "start-label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "start-label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:start-label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-box=1 or !is:year-2024=1",
+                      "!is:label-drop=1",
+                      "!is:label-round=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 22},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "paddingX": 16,
+                          "paddingY": 8,
+                          "minWidth": 48,
+                          "borderRadius": 4,
+                          "background": "$onSurface/0.6 over $surface/0.9",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {"if": ["is:year-2024=1"], "style": {"color": "$inverseOnSurface"}}
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "bodyLarge",
+                            "slot": "start-label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "start-label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tip",
+                    "only": [
+                      "slot:start-label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-box=1 or !is:year-2024=1",
+                      "!is:label-drop=1",
+                      "!is:label-round=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 14},
+                      "left": {
+                        "times": "start",
+                        "percent": 100,
+                        "plus": -8,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 16,
+                      "height": 8,
+                      "color": "$onSurface/0.6 over $surface/0.9"
+                    },
+                    "glyph": "sliderSmallTip"
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-drop=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 22},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "height": 28,
+                          "paddingX": 4,
+                          "minWidth": 28,
+                          "borderRadius": 14,
+                          "background": "$primary",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {
+                              "background": "$inverseSurface",
+                              "color": "$inverseOnSurface"
+                            }
+                          }
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "bodyLarge",
+                            "slot": "label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tip",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-drop=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 16},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": -10,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 20,
+                      "height": 10,
+                      "color": "$primary"
+                    },
+                    "when": [{"if": ["is:year-2024=1"], "style": {"color": "$inverseSurface"}}],
+                    "glyph": "sliderTip"
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-round=1 or is:year-2024=1",
+                      "!is:label-drop=1",
+                      "!is:label-box=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 26},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "height": 32,
+                          "paddingX": 10,
+                          "minWidth": 36,
+                          "borderRadius": 16,
+                          "background": "$primary",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {
+                            "if": ["is:year-2024=1"],
+                            "style": {
+                              "background": "$inverseSurface",
+                              "color": "$inverseOnSurface"
+                            }
+                          }
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "bodyLarge",
+                            "slot": "label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-box=1 or !is:year-2024=1",
+                      "!is:label-drop=1",
+                      "!is:label-round=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 22},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 0,
+                      "direction": "row",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "box",
+                        "style": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "paddingX": 16,
+                          "paddingY": 8,
+                          "minWidth": 48,
+                          "borderRadius": 4,
+                          "background": "$onSurface/0.6 over $surface/0.9",
+                          "color": "$onPrimary"
+                        },
+                        "when": [
+                          {"if": ["is:year-2024=1"], "style": {"color": "$inverseOnSurface"}}
+                        ],
+                        "parts": [
+                          {
+                            "name": "words",
+                            "only": ["!is:year-2024=1"],
+                            "type": "bodyLarge",
+                            "slot": "label"
+                          },
+                          {
+                            "name": "words",
+                            "only": ["is:year-2024=1"],
+                            "type": "labelLarge",
+                            "slot": "label"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tip",
+                    "only": [
+                      "slot:label",
+                      "!disabled",
+                      "focused or pressed or is:label-visible=1",
+                      "!is:label-never=1",
+                      "has:steps or is:label-always=1 or is:label-visible=1 or is:label-continuous=1",
+                      "!has:steps or !is:label-continuous=1",
+                      "!is:label-paddle=1",
+                      "is:label-box=1 or !is:year-2024=1",
+                      "!is:label-drop=1",
+                      "!is:label-round=1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": {"percent": 50, "plus": 14},
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "plus": -8,
+                        "inside": {"times": "track-inset", "by": 1}
+                      },
+                      "width": 16,
+                      "height": 8,
+                      "color": "$onSurface/0.6 over $surface/0.9"
+                    },
+                    "glyph": "sliderSmallTip"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "progress-bar": {
+      "source": "flutterProgress",
+      "defaults": {"track-gap": 4},
+      "open": [
+        {"if": ["!has:value", "!indeterminate"], "what": "The progress value is not known"},
+        {"if": ["indeterminate"], "what": "The moving indicator of an unknown progress is motion"}
+      ],
+      "root": {
+        "name": "track",
+        "style": {"height": 4, "width": "fill"},
+        "parts": [
+          {
+            "name": "rail",
+            "only": ["!is:year-2024=1"],
+            "style": {"position": "absolute", "inset": 0, "background": "$secondaryContainer"}
+          },
+          {
+            "name": "indicator",
+            "only": ["has:value", "!indeterminate", "!is:year-2024=1"],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "left": 0,
+              "width": {"times": "value", "percent": 100},
+              "height": 4,
+              "background": "$primary"
+            }
+          },
+          {
+            "name": "rail",
+            "only": ["is:year-2024=1"],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "height": 4,
+              "left": 0,
+              "right": 0,
+              "borderRadius": 2,
+              "background": "$secondaryContainer"
+            },
+            "when": [
+              {
+                "if": ["has:value", "!indeterminate", "above:0", "!is:track-gap=0"],
+                "style": {
+                  "left": {"times": "value", "percent": 100, "plus": {"times": "track-gap"}}
+                }
+              }
+            ]
+          },
+          {
+            "name": "stop",
+            "only": ["has:value", "!indeterminate", "is:year-2024=1"],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "right": 0,
+              "square": 4,
+              "borderRadius": 2,
+              "background": "$primary"
+            }
+          },
+          {
+            "name": "indicator",
+            "only": ["has:value", "!indeterminate", "is:year-2024=1", "above:0"],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "height": 4,
+              "left": 0,
+              "width": {"times": "value", "percent": 100},
+              "borderRadius": 2,
+              "background": "$primary"
+            }
           }
         ]
       }

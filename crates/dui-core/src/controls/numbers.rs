@@ -21,6 +21,7 @@ impl Scene<'_> {
             "rest" => fraction("value").map(|value| 1.0 - value),
             "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
             "start-rest" => fraction("start").map(|start| 1.0 - start),
+            "secondary-rest" => fraction("secondary").map(|secondary| 1.0 - secondary),
             "span" => fraction("value")
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),

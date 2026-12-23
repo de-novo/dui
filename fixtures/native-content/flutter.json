@@ -515,6 +515,66 @@
       "widget": {"type":"material.InputDecorationTheme","arguments":{"data":{"type":"material.InputDecorationThemeData","arguments":{"isCollapsed":true}},"child":{"type":"material.TextField","arguments":{"decoration":{"type":"material.InputDecoration","arguments":{"labelText":"Name"}}}}}},
       "proves": {"arguments/data/arguments/isCollapsed":["material.InputDecorationThemeData.isCollapsed"]},
       "gives": {"tag":"material.InputDecorationTheme","content":[{"tag":"material.TextField","control":{"kind":"text-field","look":"flutter","size":"collapsed"},"slots":{"label":["Name"]}}]}
+    },
+    {
+      "widget": {"type":"material.Slider","arguments":{"value":0.5,"year2023":false}},
+      "proves": {"arguments/year2023":["material.Slider.year2023"]},
+      "gives": {"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"tick-radius":2,"track-height":16,"track-inset":8,"value":0.5,"year-2024":1}}}
+    },
+    {
+      "widget": {"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"year2023":false}},
+      "proves": {"arguments/year2023":["material.RangeSlider.year2023"]},
+      "gives": {"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"tick-radius":2,"track-height":16,"track-inset":8,"value":0.6,"year-2024":1}}}
+    },
+    {
+      "widget": {"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"divisions":4,"labels":{"type":"material.RangeLabels","arguments":{"start":"2","end":"6"}}}},
+      "proves": {"arguments/labels":["material.RangeSlider.labels"]},
+      "gives": {"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"value":0.6,"steps":3}},"slots":{"label":["6"],"start-label":["2"]}}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"year2023":false,"trackGap":4,"trackShape":{"type":"material.RectangularSliderTrackShape","arguments":{}},"thumbShape":{"type":"material.RoundSliderThumbShape","arguments":{"enabledThumbRadius":6}},"overlayShape":{"type":"material.RoundSliderOverlayShape","arguments":{"overlayRadius":14}},"tickMarkShape":{"type":"material.RoundSliderTickMarkShape","arguments":{"tickMarkRadius":1.5}},"valueIndicatorShape":{"type":"material.DropSliderValueIndicatorShape","arguments":{}}}},"child":{"type":"material.Slider","arguments":{"value":0.5,"divisions":4}}}},
+      "proves": {"arguments/data/arguments/year2023":["material.SliderThemeData.year2023"],"arguments/data/arguments/trackGap":["material.SliderThemeData.trackGap"],"arguments/data/arguments/trackShape":["material.SliderThemeData.trackShape"],"arguments/data/arguments/thumbShape":["material.SliderThemeData.thumbShape"],"arguments/data/arguments/overlayShape":["material.SliderThemeData.overlayShape"],"arguments/data/arguments/tickMarkShape":["material.SliderThemeData.tickMarkShape"],"arguments/data/arguments/valueIndicatorShape":["material.SliderThemeData.valueIndicatorShape"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"label-drop":1,"overlay-radius":14,"thumb-radius":6,"thumb-round":1,"tick-radius":1.5,"track-gap":4,"track-height":16,"track-inset":0,"track-rectangular":1,"value":0.5,"year-2024":1,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"trackShape":{"type":"material.RoundedRectSliderTrackShape","arguments":{}},"thumbShape":"SliderComponentShape.noThumb","overlayShape":"SliderComponentShape.noOverlay","tickMarkShape":"SliderTickMarkShape.noTickMark"}},"child":{"type":"material.Slider","arguments":{"value":0.5,"divisions":4}}}},
+      "proves": {"arguments/data/arguments/trackShape":["material.RoundedRectSliderTrackShape.isRounded"],"arguments/data/arguments/thumbShape":["material.SliderComponentShape.noThumb"],"arguments/data/arguments/overlayShape":["material.SliderComponentShape.noOverlay"],"arguments/data/arguments/tickMarkShape":["material.SliderTickMarkShape.noTickMark"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"overlay-radius":0,"thumb-none":1,"ticks-none":1,"track-rounded":1,"value":0.5,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"year2023":false,"trackShape":{"type":"material.GappedSliderTrackShape","arguments":{}}}},"child":{"type":"material.Slider","arguments":{"value":0.5,"divisions":4}}}},
+      "proves": {"arguments/data/arguments/year2023":["material.SliderThemeData.year2023"],"arguments/data/arguments/trackShape":["material.GappedSliderTrackShape.isRounded"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"tick-radius":2,"track-gapped":1,"track-height":16,"track-inset":8,"value":0.5,"year-2024":1,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"rangeTrackShape":{"type":"material.RectangularRangeSliderTrackShape","arguments":{}},"rangeThumbShape":{"type":"material.RoundRangeSliderThumbShape","arguments":{"enabledThumbRadius":6}},"rangeTickMarkShape":{"type":"material.RoundRangeSliderTickMarkShape","arguments":{"tickMarkRadius":1.5}},"rangeValueIndicatorShape":{"type":"material.RectangularRangeSliderValueIndicatorShape","arguments":{}}}},"child":{"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"divisions":4}}}},
+      "proves": {"arguments/data/arguments/rangeTrackShape":["material.SliderThemeData.rangeTrackShape"],"arguments/data/arguments/rangeThumbShape":["material.SliderThemeData.rangeThumbShape"],"arguments/data/arguments/rangeTickMarkShape":["material.SliderThemeData.rangeTickMarkShape"],"arguments/data/arguments/rangeValueIndicatorShape":["material.SliderThemeData.rangeValueIndicatorShape"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"label-box":1,"start":0.2,"thumb-radius":6,"thumb-round":1,"tick-radius":1.5,"track-inset":0,"track-rectangular":1,"value":0.6,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"rangeTrackShape":{"type":"material.RoundedRectRangeSliderTrackShape","arguments":{}}}},"child":{"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"divisions":4}}}},
+      "proves": {"arguments/data/arguments/rangeTrackShape":["material.RoundedRectRangeSliderTrackShape.isRounded"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"track-rounded":1,"value":0.6,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.SliderTheme","arguments":{"data":{"type":"material.SliderThemeData","arguments":{"year2023":false,"rangeTrackShape":{"type":"material.GappedRangeSliderTrackShape","arguments":{}}}},"child":{"type":"material.RangeSlider","arguments":{"values":{"type":"material.RangeValues","arguments":{"start":0.2,"end":0.6}},"divisions":4}}}},
+      "proves": {"arguments/data/arguments/year2023":["material.SliderThemeData.year2023"],"arguments/data/arguments/rangeTrackShape":["material.GappedRangeSliderTrackShape.isRounded"]},
+      "gives": {"tag":"material.SliderTheme","content":[{"tag":"material.RangeSlider","control":{"kind":"range-slider","look":"flutter","numbers":{"start":0.2,"tick-radius":2,"track-gapped":1,"track-height":16,"track-inset":8,"value":0.6,"year-2024":1,"steps":3}}}]}
+    },
+    {
+      "widget": {"type":"material.LinearProgressIndicator","arguments":{"value":0.4,"year2023":false,"trackGap":2}},
+      "proves": {"arguments/year2023":["material.LinearProgressIndicator.year2023"],"arguments/trackGap":["material.LinearProgressIndicator.trackGap"]},
+      "gives": {"tag":"material.LinearProgressIndicator","control":{"kind":"progress-bar","look":"flutter","numbers":{"track-gap":2,"value":0.4,"year-2024":1}}}
+    },
+    {
+      "widget": {"type":"material.CircularProgressIndicator","arguments":{"value":0.4,"year2023":false,"trackGap":2}},
+      "proves": {"arguments/year2023":["material.CircularProgressIndicator.year2023"],"arguments/trackGap":["material.CircularProgressIndicator.trackGap"]},
+      "gives": {"tag":"material.CircularProgressIndicator","control":{"kind":"progress-ring","look":"flutter","numbers":{"track-gap":2,"value":0.4,"year-2024":1}}}
+    },
+    {
+      "widget": {"type":"material.ProgressIndicatorTheme","arguments":{"data":{"type":"material.ProgressIndicatorThemeData","arguments":{"year2023":false,"trackGap":2}},"child":{"type":"material.LinearProgressIndicator","arguments":{"value":0.4}}}},
+      "proves": {"arguments/data/arguments/year2023":["material.ProgressIndicatorThemeData.year2023"],"arguments/data/arguments/trackGap":["material.ProgressIndicatorThemeData.trackGap"]},
+      "gives": {"tag":"material.ProgressIndicatorTheme","content":[{"tag":"material.LinearProgressIndicator","control":{"kind":"progress-bar","look":"flutter","numbers":{"track-gap":2,"value":0.4,"year-2024":1}}}]}
     }
   ]
 }

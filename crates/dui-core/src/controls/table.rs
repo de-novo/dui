@@ -271,6 +271,8 @@ pub(super) struct Linear {
     pub most: Option<f64>,
     /// The result is no less than this. A percentage has no limit.
     pub least: Option<f64>,
+    /// A percentage stays this far from both ends of the parent, before `plus` is added.
+    pub inside: Option<Box<Amount>>,
     /// A length in whole points, rounded down, also when a percentage makes it known only to
     /// the layout.
     #[serde(default)]

@@ -137,7 +137,9 @@
           "textButtonTheme": {"by":"material.TextButtonTheme","inside":"style","gives":["visualDensity"]},
           "iconButtonTheme": {"by":"material.IconButtonTheme","inside":"style","gives":["visualDensity"]},
           "menuButtonTheme": {"by":"material.MenuButtonTheme","inside":"style","gives":["visualDensity"]},
-          "inputDecorationTheme": {"by":"material.InputDecorationTheme","gives":["isDense","isCollapsed","floatingLabelBehavior","visualDensity"]}
+          "inputDecorationTheme": {"by":"material.InputDecorationTheme","gives":["isDense","isCollapsed","floatingLabelBehavior","visualDensity"]},
+          "sliderTheme": {"by":"material.SliderTheme","gives":["year2023","trackGap","trackShape","thumbShape","tickMarkShape","overlayShape","valueIndicatorShape","rangeTrackShape","rangeThumbShape","rangeTickMarkShape","rangeValueIndicatorShape","showValueIndicator"]},
+          "progressIndicatorTheme": {"by":"material.ProgressIndicatorTheme","gives":["year2023","trackGap"]}
         },
         "types": {
           "material.ListTile": {"part":"listTileTheme","behind":["dense","isThreeLine"],"app":["visualDensity"]},
@@ -147,6 +149,10 @@
           "material.RadioListTile": {"part":"listTileTheme","behind":["dense","isThreeLine"],"app":["visualDensity"]},
           "material.ExpansionTile": {"part":"listTileTheme","takes":["dense","visualDensity"],"behind":["dense"],"app":["visualDensity"]},
           "material.Checkbox": {"part":"checkboxTheme","app":["visualDensity","materialTapTargetSize"]},
+          "material.Slider": {"part":"sliderTheme","takes":["year2023","trackGap","trackShape","thumbShape","tickMarkShape","overlayShape","valueIndicatorShape","showValueIndicator"]},
+          "material.RangeSlider": {"part":"sliderTheme","takes":["year2023","trackGap","rangeTrackShape","rangeThumbShape","rangeTickMarkShape","overlayShape","rangeValueIndicatorShape","showValueIndicator"]},
+          "material.LinearProgressIndicator": {"part":"progressIndicatorTheme"},
+          "material.CircularProgressIndicator": {"part":"progressIndicatorTheme"},
           "material.Switch": {"part":"switchTheme","app":["materialTapTargetSize"]},
           "material.Radio": {"part":"radioTheme","app":["visualDensity","materialTapTargetSize"]},
           "material.ElevatedButton": {"part":"elevatedButtonTheme","holds":"style","app":["visualDensity"]},
@@ -199,7 +205,8 @@
         "date-picker": {"initialDate":{"calendar":"selected"},"selectedDate":{"calendar":"selected"},"initialDateRange":{"calendar":"range"},"firstDate":{"calendar":"first"},"lastDate":{"calendar":"last"},"currentDate":{"calendar":"today"},"initialCalendarMode":{"only":["DatePickerMode.day","day"]},"initialEntryMode":{"stands":{"calendar":{"calendar":{"mode":"calendar"}},"calendarOnly":{"calendar":{"mode":"calendar"},"numbers":{"mode-toggle":0}},"input":{"calendar":{"mode":"input"}},"inputOnly":{"calendar":{"mode":"input"},"numbers":{"mode-toggle":0}}}},"helpText":{"slot":"title"},"cancelText":{"slot":"cancel"},"confirmText":{"slot":"confirm"},"saveText":{"slot":"confirm"},"switchToInputEntryModeIcon":{"slot":"mode-icon","when":{"initialEntryMode":"calendar"},"default":{"initialEntryMode":"calendar"}},"switchToCalendarEntryModeIcon":{"slot":"mode-icon","when":{"initialEntryMode":"input"}},"fieldLabelText":{"slot":"label"},"fieldHintText":{"slot":"placeholder"},"fieldStartLabelText":{"slot":"label"},"fieldStartHintText":{"slot":"placeholder"},"fieldEndLabelText":{"slot":"label-end"},"fieldEndHintText":{"slot":"placeholder-end"},"initialDateTime":{"calendar":"selected"},"mode":{"calendar":"mode"},"use24hFormat":{"calendar":"is24Hour"},"minimumDate":{"calendar":"first"},"maximumDate":{"calendar":"last"},"minimumYear":{"calendar":"firstYear"},"maximumYear":{"calendar":"lastYear"},"minuteInterval":{"calendar":"minuteStep"}},
         "calendar": {"initialDate":{"calendar":"selected"},"selectedDate":{"calendar":"selected"},"initialDateRange":{"calendar":"range"},"firstDate":{"calendar":"first"},"lastDate":{"calendar":"last"},"currentDate":{"calendar":"today"},"initialCalendarMode":{"only":["DatePickerMode.day","day"]}},
         "time-picker": {"initialTime":{"calendar":"time"},"initialTimerDuration":{"calendar":"seconds"},"mode":{"calendar":"columns"},"minuteInterval":{"calendar":"minuteStep"},"secondInterval":{"calendar":"secondStep"},"helpText":{"slot":"title"},"cancelText":{"slot":"cancel"},"confirmText":{"slot":"confirm"},"hourLabelText":{"slot":"hour-label"},"minuteLabelText":{"slot":"minute-label"},"switchToInputEntryModeIcon":{"slot":"mode-icon","when":{"initialEntryMode":"dial"},"default":{"initialEntryMode":"dial"}},"switchToTimerEntryModeIcon":{"slot":"mode-icon","when":{"initialEntryMode":"input"}},"initialEntryMode":{"stands":{"dial":{"calendar":{"mode":"dial"}},"dialOnly":{"calendar":{"mode":"dial"},"numbers":{"mode-toggle":0}},"input":{"calendar":{"mode":"input"}},"inputOnly":{"calendar":{"mode":"input"},"numbers":{"mode-toggle":0}}}}},
-        "slider": {"secondaryTrackValue":{"amount":"secondary"}},
+        "slider": {"secondaryTrackValue":{"amount":"secondary"},"divisions":{"amount":"steps","plus":-1}},
+        "range-slider": {"divisions":{"amount":"steps","plus":-1},"labels":{"spread":true},"start":{"slot":"start-label"},"end":{"slot":"label"}},
         "progress-ring": {"animating":{"only":[true]},"progress":{"amount":"value"}}
       }
     },
@@ -844,7 +851,6 @@
       {"verdict":"needs-context","where":"control navigation-bar: slot leading and title","note":"the routes of the app decide if there is a page to go back to","inputs":["material.AppBar.automaticallyImply*","cupertino.*.automaticallyImply*","*.fullscreenDialog"]},
       {"verdict":"needs-context","where":"state selected of the tab","note":"the tabs read it from the controller above them","inputs":["material.DefaultTabController.initialIndex","cupertino.CupertinoTabController.index"]},
       {"verdict":"needs-context","where":"scroll offset","note":"the position of a scroll container is part of the state (milestone 6)","inputs":["material.CarouselController.*"]},
-      {"verdict":"needs-context","where":"control tooltip","note":"shown only while the thumb is dragged","inputs":["material.RangeSlider.labels"]},
       {"verdict":"needs-context","where":"slot supporting-text of the field","note":"shown after the entered date fails the check","inputs":["material.*Date*.error*","material.TimePickerDialog.errorInvalidText","material.TimePickerDialog.emptyInitialInput"]},
       {"verdict":"needs-context","where":"state of the text","note":"the selection is part of the state","inputs":["services.TextEditingValue.selection","widgets.TextEditingController.selection"]},
       {"verdict":"not-visual","note":"limits what can be entered","inputs":["material.InputDatePickerFormField.firstDate","material.InputDatePickerFormField.lastDate"]},
