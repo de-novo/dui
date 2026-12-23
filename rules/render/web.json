@@ -34685,56 +34685,49 @@
     },
     {
       "cell": "style.imageOrientation=rotate-90",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=rotate-90",
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=rotate-90"
     },
     {
       "cell": "style.imageOrientation=rotate-180",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=rotate-180",
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=rotate-180"
     },
     {
       "cell": "style.imageOrientation=rotate-270",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=rotate-270",
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=rotate-270"
     },
     {
       "cell": "style.imageOrientation=flip",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=flip",
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=flip"
     },
     {
       "cell": "style.imageOrientation=flip-rotate-90",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=flip-rotate-90",
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=flip-rotate-90"
     },
     {
       "cell": "style.imageOrientation=flip-rotate-180",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=flip-rotate-180",
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=flip-rotate-180"
     },
     {
       "cell": "style.imageOrientation=flip-rotate-270",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=flip-rotate-270",
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=flip-rotate-270"

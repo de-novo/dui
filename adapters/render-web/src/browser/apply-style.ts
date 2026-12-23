@@ -39,6 +39,7 @@ import { applyBoxShape, applyClipShape, applyImageCrop, applyWrapShape } from ".
 import { elementLengthPx, ownLengthPx } from "./element-lengths.js";
 import { markDecorationArea } from "./decoration-area-spec.js";
 import { multicolLengthCss, numericStyleNumber } from "./multicol.js";
+import { IMAGE_TURNS } from "./image-turn.js";
 import { applyListMarker } from "./list-markers.js";
 
 // A childless package boundary is only a presence-unproven placeholder: the package may render no
@@ -752,6 +753,11 @@ export function applyResolvedStyle(
         reason: `this browser has no such ${css} value`,
       });
   }
+  // Read by the turn after the images load (src/browser/image-turn.ts).
+  const turn = keywordCss(values.imageOrientation);
+  if (element instanceof HTMLImageElement && turn && IMAGE_TURNS[turn])
+    element.dataset.duiTurn = turn;
+  else delete element.dataset.duiTurn;
   nativeText(element, values, (value) => scalarCss(value, input), unresolved);
   lineStrut(element, values, (value) => ownLengthPx(value, input, element), unresolved);
   nativeBox(element, values, unresolved);

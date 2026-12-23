@@ -10,7 +10,7 @@ export const FINDINGS: Finding[] = [
     cells: /^style\.elevation=(length:(?!px$|dp$|sp$|pt$|rem$|em$|percent$)|clamp$)/,
   },
   {
-    why: "Chrome draws an outer end inset of 30% and 60% alike: the percentage is of the crossing gap, which an outer end does not have",
+    why: "a percentage of an outer end inset is of the crossing gap there (CSS Gap Decorations 1), and an outer end has none: Chrome paints 30% and 60% exactly as 0px with every break and crossing gap tried (none, intersection, spanning-item; row gaps of 14px and 40px), so the value alone shows nothing",
     cells: /^style\.(column|row)DividerInsetCap(Start|End)=length:percent$/,
   },
   {
@@ -18,13 +18,9 @@ export const FINDINGS: Finding[] = [
     cells: /^style\.lineStrutLineHeight=normal$/,
   },
   {
-    why: "CSS mix-blend-mode has no Porter-Duff compositing and Chrome parses no plus-darker, so the adapter reports these blend modes",
+    why: "Chrome draws Porter-Duff compositing of two pictures (SVG feComposite, with arithmetic for clear, modulate, plus and plus-darker), but mix-blend-mode has none and CSS cannot composite an element with what lies under it, so the adapter reports these blend modes",
     cells:
       /^style\.blendMode=(plus-darker|plus|modulate|clear|source|destination|(source|destination)-(in|out|atop|over)|xor)$/,
-  },
-  {
-    why: "Chrome parses image-orientation only as from-image or none, so the adapter reports a quarter turn or a flip",
-    cells: /^style\.imageOrientation=(flip-)?(rotate-(90|180|270)|flip)$/,
   },
   {
     why: "CSS has no shadow of a light source, whose band fades by a falloff of its own rather than a blur, so the reference cannot draw a window or overhead light",
