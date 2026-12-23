@@ -1022,6 +1022,12 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "none", "top", "bottom", "left", "right", "start", "end"]);
     WheelCurvature, "wheelCurvature", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &["none"] };
+    WheelOffAxis, "wheelOffAxis", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    WheelCompactness, "wheelCompactness", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
+    WheelPerspective, "wheelPerspective", false, false, SimpleInitial::Number(0.003),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
     MasonryTolerance, "masonryTolerance", false, true, SimpleInitial::Keyword("normal"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["normal", "infinite"] };
     RepeatedCopies, "repeatedCopies", false, false, SimpleInitial::Number(1.0),

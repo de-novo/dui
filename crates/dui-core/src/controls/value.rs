@@ -33,6 +33,10 @@ fn is_factor(property: P) -> bool {
     matches!(
         property,
         P::Opacity
+            | P::WheelCurvature
+            | P::WheelOffAxis
+            | P::WheelCompactness
+            | P::LensMagnification
             | P::Grow
             | P::Shrink
             | P::Order

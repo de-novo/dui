@@ -2,6 +2,21 @@
   "schemaVersion":1,"platform":"compose","inventory":"Compose",
   "cases": [
     {
+      "widget": {"type":"TextContextMenuBuilderScope.item","arguments":{"key":"copy","label":"Copy","leadingIcon":{"type":"painterResource","arguments":{"id":"R.drawable.ic_copy"}},"onClick":null}},
+      "proves": {"":["androidx.compose.foundation.text.contextmenu.builder.TextContextMenuBuilderScope_androidKt.item"],"arguments/leadingIcon":["androidx.compose.foundation.text.contextmenu.data.TextContextMenuItem.leadingIcon"]},
+      "gives": {"tag":"TextContextMenuBuilderScope.item","control":{"kind":"menu-item","look":"compose","variant":"text"},"slots":{"icon":[{"tag":"painterResource","image":"R.drawable.ic_copy"}],"label":["Copy"]}}
+    },
+    {
+      "widget": {"type":"TextContextMenuBuilderScope.separator","arguments":{}},
+      "proves": {"":["androidx.compose.foundation.text.contextmenu.builder.TextContextMenuBuilderScope.separator"]},
+      "gives": {"tag":"TextContextMenuBuilderScope.separator","control":{"kind":"menu-separator","look":"compose","variant":"text"}}
+    },
+    {
+      "widget": {"type":"FloatingNavigationBarItem","arguments":{"selected":true,"iconPosition":"NavigationItemIconPosition.Start","icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}},
+      "proves": {"":["androidx.compose.material3.FloatingNavigationBarKt.FloatingNavigationBarItem"],"arguments/iconPosition":[]},
+      "gives": {"tag":"FloatingNavigationBarItem","control":{"kind":"tab-bar-item","look":"compose","variant":"floating-start","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}}
+    },
+    {
       "widget": {"type":"DatePicker","arguments":{"state":{"type":"DatePickerState","arguments":{"selectedDateMillis":1692230400000,"displayedMonthMillis":1688169600000,"locale":"de-DE"}}}},
       "proves": {"arguments/state":["androidx.compose.material3.DatePickerKt.DatePickerState","androidx.compose.material3.DatePicker_jvmKt.DatePickerState"],"arguments/state/arguments/selectedDateMillis":["androidx.compose.material3.DatePickerState.selectedDateMillis"],"arguments/state/arguments/displayedMonthMillis":["androidx.compose.material3.DatePickerState.displayedMonthMillis"],"arguments/state/arguments/locale":["androidx.compose.material3.DatePickerState.locale"]},
       "gives": {"tag":"DatePicker","control":{"kind":"date-picker","look":"compose","numbers":{"days":31,"firstWeekday":6}},"slots":{"headline":["17. Aug. 2023"],"month":["Juli 2023"]}}
