@@ -69,6 +69,7 @@ mod rendered_state;
 mod report;
 mod rule_lookup;
 mod rule_state;
+mod selection_box;
 mod selectors;
 mod settled_animation;
 mod shadow;
