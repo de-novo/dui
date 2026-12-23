@@ -266,6 +266,8 @@ export function selectImageSource(element, state) {
   if (state.src !== '' && !hasDensityOne && !hasWidthDescriptor) candidates.push({ url: state.src, width: null, density: null });
   let sourceSize = null;
   if (hasWidthDescriptor) {
+    // The width of a frame is that of its element, which no layout has settled yet.
+    if (state.view !== window) return { status: 'unknown' };
     const parsedSize = parseSizesForImageSource(state.sizes, element);
     if (parsedSize.status !== 'known') return { status: 'unknown' };
     sourceSize = parsedSize.value;
