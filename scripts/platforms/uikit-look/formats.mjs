@@ -1,26 +1,20 @@
 // The sheet of text formats (UITextFormattingViewController). It stands 8 points inside a screen
 // of 402 points, and iOS draws it smaller by that share.
-import { MIDDLE, percent } from "../appkit-look/colors.mjs";
+import { FULL, layers, MIDDLE, percent } from "../appkit-look/colors.mjs";
 import { TURNS } from "../ios-panels-places.mjs";
 import { round } from "../look-facts.mjs";
 import { cross } from "../shapes.mjs";
 import { COMPONENTS, GAP, HEAD, HIGH, ID, SIDE, SHRUNK, SPACING, small } from "./format-cells.mjs";
 import { pair, placed } from "./shared.mjs";
+import { sheetCorners } from "./sheets.mjs";
 
 const UNITS = { mini: 1, small: 2, regular: 3, large: 4, "extra-large": 5 };
 const HOLDER = { shrink: 1, flexBasis: 0, minWidth: 0, height: HIGH };
 /// The rows of a sheet that an application does not put together itself.
 const OWN = [[["font-attributes", "extra-large"], ["text-color", "mini"]], [["font-picker", "regular"], ["font-point-size", "small"], ["highlight", "mini"]], [["text-alignment", "regular"], ["list-styles", "regular"]]];
-const FULL = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
 
 /// The corners of a sheet that floats over the bottom of the screen, below as round as the screen.
-/// iOS bends them slowly; superellipses of these sizes stay within half a point of the pictures.
-const TOP = 48.5;
-const BOTTOM = 68.5;
-const sheetCorners = {
-  borderTopLeftRadius: TOP, borderTopRightRadius: TOP, borderBottomLeftRadius: BOTTOM, borderBottomRightRadius: BOTTOM,
-  ...Object.fromEntries(["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((at) => [`corner${at}Shape`, 1.52])),
-};
+const CORNERS = sheetCorners({ radius: 48.5, bend: 1.52 }, { radius: 68.5, bend: 1.52 });
 /// The light inside the edge of a sheet of glass, which fades out within a point.
 const rim = (facts, token, id) => [0, 1, 2].map((at) => `inset 0px 0px 0px ${round((at + 1) / 3)}px ${facts.color(`${token}${at}`, id, `rim.${at}`)}`).join(", ");
 const END = round(HIGH / 2);
@@ -68,7 +62,7 @@ function well(facts) {
     name: "well",
     style: { position: "relative", width: 40.33, height: 40.33, shrink: 0 },
     parts: [
-      { name: "hues", style: { ...FULL, borderRadius: 20.17, fillLayers: { kind: "fillLayers", layers: [{ paint: { kind: "conicGradient", fromAngle: 0, center: MIDDLE, stops } }] } } },
+      { name: "hues", style: { ...FULL, borderRadius: 20.17, fillLayers: layers({ kind: "conicGradient", fromAngle: 0, center: MIDDLE, stops }) } },
       { name: "pale", style: { ...circle(31.69), background: pale(facts) } },
       { name: "color", style: { ...circle(25.93), background: { author: "accentColor", else: "$formatInk" } } },
     ],
@@ -154,7 +148,7 @@ export function formatPanel(facts) {
       name: "sheet",
       source: "measured",
       style: {
-        width: "fill", direction: "column", ...sheetCorners, color: "$formatInk", paddingBottom: round(48 - GAP),
+        width: "fill", direction: "column", ...CORNERS, color: "$formatInk", paddingBottom: round(48 - GAP),
         background: facts.color("formatSheet", ID, "sheet"), boxShadow: rim(facts, "formatRim", ID),
       },
       parts: [header(facts), { name: "rows", style: { direction: "column", paddingX: round(SIDE - GAP / 2) }, parts: [...OWN.map(row), { name: "given", only: ["slot:content"], style: { direction: "column" }, slot: "content" }] }],

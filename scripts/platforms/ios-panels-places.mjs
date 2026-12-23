@@ -23,7 +23,29 @@ const WELL = [346.632, 87.242];
 /// The rows of a sheet that an application puts together, each of components in their sizes.
 const rows = (...all) => all.map((row) => ({ kind: "text-format-row", slots: { content: row.map(([variant, size]) => ({ kind: "text-format-item", variant, size })) } }));
 
+/// The sheet of a panel that takes the whole screen but its top.
+const SHEET = { x: 0, y: 72, width: 402, height: 802 };
+const COLORS = { kind: "color-picker", frame: SHEET, window: [200, -4], words: { title: [170, 16, 70, 24] } };
+/// The colors in the grid of the color panel.
+export const CELLS = { columns: 12, rows: 10 };
+const cells = Object.fromEntries(Array.from({ length: CELLS.columns * CELLS.rows }, (_, at) => {
+  const [row, column] = [Math.floor(at / CELLS.columns), at % CELLS.columns];
+  return [`cell.${row}.${column}`, [16 + 31 * (column + 0.5), 102 + 30.83 * (row + 0.5)]];
+}));
+
 export const PANELS = {
+  "color-picker": {
+    ...COLORS,
+    texts: { fixed: ["Colors", "Grid", "Spectrum", "Sliders", "OPACITY", "100%"] },
+    points: {
+      sheet: [201, 40], ways: [140, 60], way: [20, 71], ...cells, cellRing: [357, 117], square: [20, 457.5], field: [316, 467], line: [201, 507.17],
+      ...Object.fromEntries([0, 1, 2, 3, 4].map((at) => [`offered.${at}`, [128 + 48 * at, 544]])), add: [358, 537],
+    },
+    marks: { cross: [362, 14, 26, 26], plus: [359.5, 536, 17, 17], pipette: [14, 12, 32, 32] },
+    words: { ...COLORS.words, heading: [15, 426, 65, 18], share: [320, 450, 58, 34], grid: [60, 60, 34, 22], spectrum: [165, 60, 72, 22], sliders: [298, 60, 52, 22] },
+  },
+  "color-picker-chosen": { ...COLORS, given: { accentColor: "#ff401380" }, texts: { fixed: ["50%"] }, words: { share: [320, 450, 58, 34] } },
+  "color-picker-opaque": { ...COLORS, given: { accentColor: "#008080" }, numbers: { opaque: 1 }, texts: { fixed: ["Colors"] } },
   "text-format-panel": {
     ...FORMAT,
     texts: { fixed: ["Format", "Default Font"] },

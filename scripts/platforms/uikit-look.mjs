@@ -57,6 +57,7 @@ export const SOURCES = {
   navigation: `${DOCS}uikit/uinavigationbar`,
   tabs: `${DOCS}uikit/uitabbar`,
   table: `${DOCS}swiftui/table`,
+  colorSheet: `${DOCS}uikit/uicolorpickerviewcontroller`,
   formats: `${DOCS}uikit/uitextformattingviewcontroller`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
 };
