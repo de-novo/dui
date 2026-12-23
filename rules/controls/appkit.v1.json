@@ -216,19 +216,24 @@
       "dark": "#000000",
       "source": "measured"
     },
+    "bullets": {
+      "light": "#262626",
+      "dark": "#dedede",
+      "source": "measured"
+    },
     "buttonDisabled": {
       "light": "#f5f5f5",
       "dark": "#262626",
       "source": "measured"
     },
     "buttonFill": {
-      "light": "#ebebeb",
-      "dark": "#303030",
+      "light": "#ececec",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "buttonPressed": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "calendarArrow": {
@@ -327,7 +332,7 @@
       "source": "measured"
     },
     "checkTickDisabled": {
-      "light": "#c7e1fd",
+      "light": "#c7e0fd",
       "dark": "#8aa4c0",
       "source": "measured"
     },
@@ -347,13 +352,13 @@
       "source": "measured"
     },
     "circularFill": {
-      "light": "#ebebeb",
-      "dark": "#303030",
+      "light": "#ececec",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "circularPressed": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "closeButton": {
@@ -382,17 +387,17 @@
       "source": "measured"
     },
     "comboArrowDisabled": {
-      "light": "#9c9c9c",
+      "light": "#b6b6b6",
       "dark": "#5c5c5c",
       "source": "measured"
     },
     "comboButton": {
-      "light": "#ebebeb",
-      "dark": "#303030",
+      "light": "#ececec",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "comboButtonDisabled": {
-      "light": "#f0f0f0",
+      "light": "#f5f5f5",
       "dark": "#262626",
       "source": "measured"
     },
@@ -402,23 +407,23 @@
       "source": "colors"
     },
     "dateArrow": {
-      "light": "#242424",
-      "dark": "#dfdfdf",
+      "light": "#252525",
+      "dark": "#dedede",
       "source": "measured"
     },
     "dateArrowDisabled": {
-      "light": "#b6b6b6",
-      "dark": "#5c5c5c",
+      "light": "#b7b7b7",
+      "dark": "#5b5b5b",
       "source": "measured"
     },
     "dateArrowDisabledInactive": {
-      "light": "#7b7b7b",
+      "light": "#7c7c7c",
       "dark": "#9d9d9d",
       "source": "measured"
     },
     "dateArrowInactive": {
-      "light": "#767676",
-      "dark": "#a2a2a2",
+      "light": "#777777",
+      "dark": "#a1a1a1",
       "source": "measured"
     },
     "dateField": {
@@ -437,22 +442,22 @@
       "source": "measured"
     },
     "dateStepper": {
-      "light": "#ebebeb",
-      "dark": "#303030",
+      "light": "#ececec",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "dateStepperDisabled": {
-      "light": "#f5f5f5",
+      "light": "#f6f6f6",
       "dark": "#262626",
       "source": "measured"
     },
     "dateStepperLine": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "dateStepperLineDisabled": {
-      "light": "#dddddd",
+      "light": "#dedede",
       "dark": "#3b3b3b",
       "source": "measured"
     },
@@ -462,8 +467,8 @@
       "source": "measured"
     },
     "defaultFillInactive": {
-      "light": "#ebebeb",
-      "dark": "#303030",
+      "light": "#ececec",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "defaultPressed": {
@@ -472,8 +477,8 @@
       "source": "measured"
     },
     "defaultPressedInactive": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "destructiveFill": {
@@ -512,8 +517,8 @@
       "source": "measured"
     },
     "fieldBorder": {
-      "light": "#e8e8e8",
-      "dark": "#272727",
+      "light": "#f3f3f3",
+      "dark": "#282828",
       "source": "measured"
     },
     "findField": {
@@ -596,6 +601,121 @@
       "dark": "#ffd600",
       "source": "measured"
     },
+    "glassButtonFill": {
+      "light": "#fdfdfd",
+      "dark": "#1a1a1a",
+      "source": "measured"
+    },
+    "glassButtonFillDisabled": {
+      "light": "#fdfdfd",
+      "dark": "#1a1a1a",
+      "source": "measured"
+    },
+    "glassButtonFillDisabledInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "measured"
+    },
+    "glassButtonFillInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "measured"
+    },
+    "glassButtonFillPressed": {
+      "light": "#e9e9e9",
+      "dark": "#2c2c2c",
+      "source": "measured"
+    },
+    "glassButtonFillPressedInactive": {
+      "light": "#e5e5e5",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "glassButtonRim": {
+      "light": "#ffffff",
+      "dark": "#373737",
+      "source": "measured"
+    },
+    "glassButtonRimDisabled": {
+      "light": "#ffffff",
+      "dark": "#373737",
+      "source": "measured"
+    },
+    "glassButtonRimDisabledInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "measured"
+    },
+    "glassButtonRimInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "measured"
+    },
+    "glassButtonRimInner": {
+      "light": "#ffffff",
+      "dark": "#2b2b2b",
+      "source": "measured"
+    },
+    "glassButtonRimInnerDisabled": {
+      "light": "#ffffff",
+      "dark": "#2b2b2b",
+      "source": "measured"
+    },
+    "glassButtonRimInnerDisabledInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "measured"
+    },
+    "glassButtonRimInnerInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "measured"
+    },
+    "glassButtonRimInnerPressed": {
+      "light": "#f1f1f1",
+      "dark": "#3f3f3f",
+      "source": "measured"
+    },
+    "glassButtonRimInnerPressedInactive": {
+      "light": "#e5e5e5",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "glassButtonRimPressed": {
+      "light": "#f6f5f5",
+      "dark": "#4d4d4d",
+      "source": "measured"
+    },
+    "glassButtonRimPressedInactive": {
+      "light": "#e5e5e5",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "glassButtonText": {
+      "light": "#000000",
+      "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "glassButtonTextDisabled": {
+      "light": "#b1b1b1",
+      "dark": "#5a5a5a",
+      "source": "measured"
+    },
+    "glassButtonTextDisabledInactive": {
+      "light": "#adadad",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "glassButtonTextInactive": {
+      "light": "#adadad",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "glassButtonTextPressed": {
+      "light": "#000000",
+      "dark": "#f5f5f5",
+      "source": "measured"
+    },
     "glassFill": {
       "light": "#ffffff",
       "dark": "#262626",
@@ -637,8 +757,8 @@
       "source": "measured"
     },
     "helpFill": {
-      "light": "#ebebeb",
-      "dark": "#303030",
+      "light": "#ececec",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "helpMark": {
@@ -652,8 +772,8 @@
       "source": "measured"
     },
     "helpPressed": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "inspectorFill": {
@@ -694,6 +814,16 @@
     "inspectorRimInnerInactive": {
       "light": "#f4f4f4",
       "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "knobShadowFar": {
+      "light": "#0000001a",
+      "dark": "#00000000",
+      "source": "measured"
+    },
+    "knobShadowNear": {
+      "light": "#0000001a",
+      "dark": "#00000000",
       "source": "measured"
     },
     "label": {
@@ -772,8 +902,13 @@
       "source": "measured"
     },
     "magnifier": {
-      "light": "#7f7f7f",
+      "light": "#808080",
       "dark": "#9a9a9a",
+      "source": "measured"
+    },
+    "magnifierDisabled": {
+      "light": "#bfbfbf",
+      "dark": "#565656",
       "source": "measured"
     },
     "minimizeButton": {
@@ -807,23 +942,23 @@
       "source": "measured"
     },
     "pathArrows": {
-      "light": "#464646",
-      "dark": "#c1c1c1",
+      "light": "#474647",
+      "dark": "#c1c0c1",
       "source": "measured"
     },
     "pathChosen": {
       "light": "#262626",
-      "dark": "#dddddd",
+      "dark": "#dedede",
       "source": "measured"
     },
     "pathMark": {
-      "light": "#7f7f7f",
+      "light": "#7f7f80",
       "dark": "#9a9a9a",
       "source": "measured"
     },
     "pathPlaceholder": {
-      "light": "#a6c1e9",
-      "dark": "#a6c1e9",
+      "light": "#a6c0e9",
+      "dark": "#a6c0e9",
       "source": "measured"
     },
     "pathPlaceholderInactive": {
@@ -892,8 +1027,8 @@
       "source": "measured"
     },
     "pushDisclosureFill": {
-      "light": "#ebebeb",
-      "dark": "#303030",
+      "light": "#ececec",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "quaternaryLabel": {
@@ -917,7 +1052,7 @@
       "source": "measured"
     },
     "radioMarkDisabled": {
-      "light": "#c7e1fd",
+      "light": "#c7e0fd",
       "dark": "#8aa4c0",
       "source": "measured"
     },
@@ -982,8 +1117,8 @@
       "source": "measured"
     },
     "searchBorder": {
-      "light": "#e8e8e8",
-      "dark": "#313131",
+      "light": "#f3f3f3",
+      "dark": "#282828",
       "source": "measured"
     },
     "searchToken": {
@@ -1017,18 +1152,18 @@
       "source": "measured"
     },
     "segmentFillDisabled": {
-      "light": "#83b7ef",
-      "dark": "#1f528c",
+      "light": "#84b7ef",
+      "dark": "#1f538b",
       "source": "measured"
     },
     "segmentFillDisabledInactive": {
-      "light": "#dcdcdc",
-      "dark": "#3e3e3e",
+      "light": "#dddddd",
+      "dark": "#3c3c3c",
       "source": "measured"
     },
     "segmentFillInactive": {
-      "light": "#cdcdcd",
-      "dark": "#4a4a4a",
+      "light": "#cfcfcf",
+      "dark": "#494949",
       "source": "measured"
     },
     "segmentInk": {
@@ -1042,8 +1177,8 @@
       "source": "measured"
     },
     "segmentLine": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "segmentOnFill": {
@@ -1053,16 +1188,16 @@
     },
     "segmentOnFillDisabled": {
       "light": "#c1dbf7",
-      "dark": "#8fa8c5",
+      "dark": "#8fa9c5",
       "source": "measured"
     },
     "segmentOnFillDisabledInactive": {
-      "light": "#a3a3a3",
-      "dark": "#6e6e6e",
+      "light": "#a4a4a4",
+      "dark": "#6c6c6c",
       "source": "measured"
     },
     "segmentOnFillInactive": {
-      "light": "#1f1f1f",
+      "light": "#202020",
       "dark": "#e3e3e3",
       "source": "measured"
     },
@@ -1072,13 +1207,13 @@
       "source": "measured"
     },
     "segmentTextDisabled": {
-      "light": "#aeaeae",
-      "dark": "#636363",
+      "light": "#afafaf",
+      "dark": "#626262",
       "source": "measured"
     },
     "segmentTrack": {
-      "light": "#ebebeb",
-      "dark": "#303030",
+      "light": "#ececec",
+      "dark": "#2f2f2f",
       "source": "measured"
     },
     "selectedContent": {
@@ -1266,6 +1401,16 @@
       "dark": "#067dff",
       "source": "measured"
     },
+    "sliderFilledDisabled": {
+      "light": "#e1e1e1",
+      "dark": "#393939",
+      "source": "measured"
+    },
+    "sliderFilledDisabledInactive": {
+      "light": "#d5d5d5",
+      "dark": "#434343",
+      "source": "measured"
+    },
     "sliderFilledInactive": {
       "light": "#c5c5c5",
       "dark": "#515151",
@@ -1273,7 +1418,7 @@
     },
     "sliderKnob": {
       "light": "#ffffff",
-      "dark": "#dddddd",
+      "dark": "#dedede",
       "source": "measured"
     },
     "sliderRest": {
@@ -1282,7 +1427,7 @@
       "source": "measured"
     },
     "sliderTick": {
-      "light": "#bdbdbd",
+      "light": "#bcbcbc",
       "dark": "#565656",
       "source": "measured"
     },
@@ -1302,13 +1447,13 @@
       "source": "measured"
     },
     "smallSquareFill": {
-      "light": "#f8f8f8",
+      "light": "#f7f7f7",
       "dark": "#3c3c3c",
       "source": "measured"
     },
     "smallSquarePressedFill": {
       "light": "#bababa",
-      "dark": "#515151",
+      "dark": "#505050",
       "source": "measured"
     },
     "sortArrow": {
@@ -1353,7 +1498,7 @@
     },
     "star": {
       "light": "#808080",
-      "dark": "#9a9a9a",
+      "dark": "#9a999a",
       "source": "measured"
     },
     "starEmpty": {
@@ -1378,12 +1523,12 @@
     },
     "stepperArrowInactive": {
       "light": "#767676",
-      "dark": "#a2a2a2",
+      "dark": "#a1a1a1",
       "source": "measured"
     },
     "stepperDivider": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "stepperDividerDisabled": {
@@ -1392,8 +1537,8 @@
       "source": "measured"
     },
     "stepperMaximumLower": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "stepperMaximumUpper": {
@@ -1407,8 +1552,8 @@
       "source": "measured"
     },
     "stepperMinimumUpper": {
-      "light": "#d4d4d4",
-      "dark": "#444444",
+      "light": "#d5d5d5",
+      "dark": "#434343",
       "source": "measured"
     },
     "switchKnob": {
@@ -1427,7 +1572,7 @@
       "source": "measured"
     },
     "switchOff": {
-      "light": "#e6e6e6",
+      "light": "#e5e5e5",
       "dark": "#343434",
       "source": "measured"
     },
@@ -1438,12 +1583,12 @@
     },
     "switchOn": {
       "light": "#0077f9",
-      "dark": "#067dff",
+      "dark": "#067dfe",
       "source": "measured"
     },
     "switchOnDisabled": {
       "light": "#8fc2fb",
-      "dark": "#154981",
+      "dark": "#154980",
       "source": "measured"
     },
     "switchOnDisabledInactive": {
@@ -1577,7 +1722,7 @@
       "source": "measured"
     },
     "tabSidebarLineInactive": {
-      "light": "#e3e3e3",
+      "light": "#e2e2e2",
       "dark": "#3a3a3a",
       "source": "measured"
     },
@@ -1616,6 +1761,16 @@
       "dark": "#3a3a3a",
       "source": "measured"
     },
+    "toggleOnTextDisabled": {
+      "light": "#9dcafc",
+      "dark": "#326091",
+      "source": "measured"
+    },
+    "toggleOnTextDisabledInactive": {
+      "light": "#b0b0b0",
+      "dark": "#606060",
+      "source": "measured"
+    },
     "toolbarEdge": {
       "light": "#f2f2f2",
       "dark": "#292929",
@@ -1624,6 +1779,16 @@
     "toolbarPressedFill": {
       "light": "#e5e5e5",
       "dark": "#353535",
+      "source": "measured"
+    },
+    "toolbarText": {
+      "light": "#737373",
+      "dark": "#8f8f8f",
+      "source": "measured"
+    },
+    "toolbarTextPressed": {
+      "light": "#222222",
+      "dark": "#ebebeb",
       "source": "measured"
     },
     "unemphasizedSelectedContent": {
@@ -1720,123 +1885,123 @@
   "glyphs": {
     "arrow-mini": {
       "viewBox": "0 0 6.5 4",
-      "d": "M0.64 0.64L3.22 3.36L5.86 0.64",
+      "d": "M0.63 0.63L3.22 3.37L5.87 0.63",
       "source": "drawn",
-      "stroke": 1.28
+      "stroke": 1.26
     },
     "arrow-small": {
       "viewBox": "0 0 7.5 4.5",
-      "d": "M0.73 0.73L3.68 3.77L6.77 0.73",
+      "d": "M0.72 0.72L3.68 3.78L6.78 0.72",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.45
     },
     "arrow-regular": {
       "viewBox": "0 0 7.5 4.5",
-      "d": "M0.73 0.73L3.68 3.77L6.77 0.73",
+      "d": "M0.72 0.72L3.68 3.78L6.78 0.72",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.45
     },
     "arrow-large": {
-      "viewBox": "0 0 9 5.5",
-      "d": "M0.74 0.74L4.47 4.76L8.26 0.74",
+      "viewBox": "0 0 9 5",
+      "d": "M0.79 0.79L4.47 4.21L8.21 0.79",
       "source": "drawn",
-      "stroke": 1.49
+      "stroke": 1.58
     },
     "arrow-extra-large": {
-      "viewBox": "0 0 9 5.5",
-      "d": "M0.74 0.74L4.47 4.76L8.26 0.74",
+      "viewBox": "0 0 9 5",
+      "d": "M0.79 0.79L4.47 4.21L8.21 0.79",
       "source": "drawn",
-      "stroke": 1.49
+      "stroke": 1.58
     },
     "disclosure-down-mini": {
       "viewBox": "0 0 9.5 5.5",
-      "d": "M0.62 0.62L4.76 4.88L8.88 0.62",
+      "d": "M0.61 0.61L4.76 4.89L8.89 0.61",
       "source": "drawn",
-      "stroke": 1.23
+      "stroke": 1.22
     },
     "disclosure-down-small": {
       "viewBox": "0 0 11 6.5",
-      "d": "M0.74 0.74L5.63 5.76L10.26 0.74",
+      "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.46
     },
     "disclosure-down-regular": {
       "viewBox": "0 0 11 6.5",
-      "d": "M0.74 0.74L5.63 5.76L10.26 0.74",
+      "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.46
     },
     "disclosure-down-large": {
       "viewBox": "0 0 11 6.5",
-      "d": "M0.74 0.74L5.63 5.76L10.26 0.74",
+      "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.46
     },
     "disclosure-down-extra-large": {
       "viewBox": "0 0 11 6.5",
-      "d": "M0.74 0.74L5.63 5.76L10.26 0.74",
+      "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.46
     },
     "disclosure-up-mini": {
       "viewBox": "0 0 9.5 5.5",
       "d": "M0.61 4.89L4.76 0.61L8.89 4.89",
       "source": "drawn",
-      "stroke": 1.23
+      "stroke": 1.21
     },
     "disclosure-up-small": {
       "viewBox": "0 0 11 6.5",
-      "d": "M0.74 5.76L5.63 0.74L10.26 5.76",
+      "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.46
     },
     "disclosure-up-regular": {
       "viewBox": "0 0 11 6.5",
-      "d": "M0.74 5.76L5.63 0.74L10.26 5.76",
+      "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.46
     },
     "disclosure-up-large": {
       "viewBox": "0 0 11 6.5",
-      "d": "M0.74 5.76L5.63 0.74L10.26 5.76",
+      "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.46
     },
     "disclosure-up-extra-large": {
       "viewBox": "0 0 11 6.5",
-      "d": "M0.74 5.76L5.63 0.74L10.26 5.76",
+      "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
-      "stroke": 1.47
+      "stroke": 1.46
     },
     "help-mark-mini": {
       "viewBox": "0 0 6 10",
-      "d": "M0.72 1.87A2.32 1.15 0 0 1 5.36 1.87L2.76 4.72L2.76 5.78M2.76 9.22L2.76 9.28",
+      "d": "M0.72 1.83A2.28 1.11 0 0 1 5.28 1.83L2.76 4.72L2.76 5.78M2.76 9.22L2.76 9.28",
       "source": "drawn",
       "stroke": 1.44
     },
     "help-mark-small": {
       "viewBox": "0 0 7 12",
-      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
       "source": "drawn",
-      "stroke": 1.57
+      "stroke": 1.6
     },
     "help-mark-regular": {
       "viewBox": "0 0 7 12",
-      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
       "source": "drawn",
-      "stroke": 1.57
+      "stroke": 1.6
     },
     "help-mark-large": {
       "viewBox": "0 0 7 12",
-      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
       "source": "drawn",
-      "stroke": 1.57
+      "stroke": 1.6
     },
     "help-mark-extra-large": {
       "viewBox": "0 0 7 12",
-      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
       "source": "drawn",
-      "stroke": 1.57
+      "stroke": 1.6
     },
     "group-up": {
       "viewBox": "0 0 7 4",
@@ -1851,8 +2016,8 @@
       "stroke": 1.5
     },
     "month-previous": {
-      "viewBox": "0 0 5.5 7",
-      "d": "M0 3.5L5.5 0L5.5 7Z",
+      "viewBox": "0 0 5.5 6.5",
+      "d": "M0 3.25L5.5 0L5.5 6.5Z",
       "source": "drawn"
     },
     "month-today": {
@@ -1867,37 +2032,37 @@
     },
     "check-mini": {
       "viewBox": "0 0 7.5 7",
-      "d": "M0.78 3.77L2.95 6.22L6.72 0.74",
+      "d": "M0.77 3.78L2.93 6.23L6.73 0.74",
       "source": "drawn",
-      "stroke": 1.55
+      "stroke": 1.54
     },
     "check-small": {
       "viewBox": "0 0 9 8.5",
-      "d": "M0.91 4.66L3.5 7.59L8.09 1.03",
+      "d": "M0.9 4.67L3.48 7.6L8.1 1.03",
       "source": "drawn",
-      "stroke": 1.83
+      "stroke": 1.81
     },
     "check-regular": {
       "viewBox": "0 0 10 9.5",
-      "d": "M1.01 5.25L3.87 8.49L8.99 1.23",
+      "d": "M1 5.25L3.84 8.5L9 1.24",
       "source": "drawn",
-      "stroke": 2.02
+      "stroke": 2
     },
     "check-large": {
-      "viewBox": "0 0 11.5 11.5",
-      "d": "M1.04 6.33L4.56 10.46L10.46 1.35",
+      "viewBox": "0 0 11.5 11",
+      "d": "M1.03 5.82L4.56 9.97L10.47 0.92",
       "source": "drawn",
-      "stroke": 2.08
+      "stroke": 2.07
     },
     "check-extra-large": {
-      "viewBox": "0 0 11.5 11.5",
-      "d": "M1.04 6.33L4.56 10.46L10.46 1.35",
+      "viewBox": "0 0 11.5 11",
+      "d": "M1.03 5.82L4.56 9.97L10.47 0.92",
       "source": "drawn",
-      "stroke": 2.08
+      "stroke": 2.07
     },
     "date-upArrow-mini": {
       "viewBox": "0 0 7 4",
-      "d": "M0.65 3.35L3.58 0.65L6.35 3.35",
+      "d": "M0.64 3.36L3.58 0.64L6.36 3.36",
       "source": "drawn",
       "stroke": 1.29
     },
@@ -1905,29 +2070,29 @@
       "viewBox": "0 0 7.5 4.5",
       "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
       "source": "drawn",
-      "stroke": 1.32
+      "stroke": 1.31
     },
     "date-upArrow-regular": {
       "viewBox": "0 0 7.5 4.5",
       "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
       "source": "drawn",
-      "stroke": 1.32
+      "stroke": 1.31
     },
     "date-upArrow-large": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
+      "d": "M0.85 5.65L5.7 0.85L10.65 5.65",
       "source": "drawn",
-      "stroke": 1.71
+      "stroke": 1.7
     },
     "date-upArrow-extra-large": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
+      "d": "M0.85 5.65L5.7 0.85L10.65 5.65",
       "source": "drawn",
-      "stroke": 1.71
+      "stroke": 1.7
     },
     "date-downArrow-mini": {
       "viewBox": "0 0 7 4",
-      "d": "M0.65 0.65L3.58 3.35L6.35 0.65",
+      "d": "M0.64 0.64L3.58 3.36L6.36 0.64",
       "source": "drawn",
       "stroke": 1.29
     },
@@ -1935,43 +2100,43 @@
       "viewBox": "0 0 7.5 4.5",
       "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
       "source": "drawn",
-      "stroke": 1.32
+      "stroke": 1.31
     },
     "date-downArrow-regular": {
       "viewBox": "0 0 7.5 4.5",
       "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
       "source": "drawn",
-      "stroke": 1.32
+      "stroke": 1.31
     },
     "date-downArrow-large": {
       "viewBox": "0 0 11.5 6.5",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
-      "stroke": 1.71
+      "stroke": 1.7
     },
     "date-downArrow-extra-large": {
       "viewBox": "0 0 11.5 6.5",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
-      "stroke": 1.71
+      "stroke": 1.7
     },
     "drop-down-list-upArrow-mini": {
-      "viewBox": "0 0 6 3.5",
-      "d": "M0.63 2.87L3.09 0.63L5.37 2.87",
+      "viewBox": "0 0 6 3",
+      "d": "M0.69 2.31L3.09 0.69L5.31 2.31",
       "source": "drawn",
-      "stroke": 1.25
+      "stroke": 1.38
     },
     "drop-down-list-upArrow-small": {
-      "viewBox": "0 0 6 3.5",
-      "d": "M0.63 2.87L3.09 0.63L5.37 2.87",
+      "viewBox": "0 0 6 3",
+      "d": "M0.69 2.31L3.09 0.69L5.31 2.31",
       "source": "drawn",
-      "stroke": 1.25
+      "stroke": 1.38
     },
     "drop-down-list-upArrow-regular": {
-      "viewBox": "0 0 7 4.5",
-      "d": "M0.69 3.81L3.66 0.69L6.31 3.81",
+      "viewBox": "0 0 7 4",
+      "d": "M0.75 3.25L3.66 0.75L6.25 3.25",
       "source": "drawn",
-      "stroke": 1.39
+      "stroke": 1.51
     },
     "drop-down-list-upArrow-large": {
       "viewBox": "0 0 9 5",
@@ -1987,33 +2152,33 @@
     },
     "drop-down-list-downArrow-mini": {
       "viewBox": "0 0 6 3.5",
-      "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
+      "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
-      "stroke": 1.25
+      "stroke": 1.22
     },
     "drop-down-list-downArrow-small": {
       "viewBox": "0 0 6 3.5",
-      "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
+      "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
-      "stroke": 1.25
+      "stroke": 1.22
     },
     "drop-down-list-downArrow-regular": {
       "viewBox": "0 0 7 4",
-      "d": "M0.77 0.77L3.66 3.23L6.23 0.77",
+      "d": "M0.75 0.75L3.66 3.25L6.25 0.75",
       "source": "drawn",
-      "stroke": 1.53
+      "stroke": 1.51
     },
     "drop-down-list-downArrow-large": {
-      "viewBox": "0 0 9 5.5",
-      "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
+      "viewBox": "0 0 9 5",
+      "d": "M0.87 0.87L4.63 4.13L8.13 0.87",
       "source": "drawn",
-      "stroke": 1.64
+      "stroke": 1.74
     },
     "drop-down-list-downArrow-extra-large": {
-      "viewBox": "0 0 9 5.5",
-      "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
+      "viewBox": "0 0 9 5",
+      "d": "M0.87 0.87L4.63 4.13L8.13 0.87",
       "source": "drawn",
-      "stroke": 1.64
+      "stroke": 1.74
     },
     "browser-step": {
       "viewBox": "0 0 5 9",
@@ -2058,33 +2223,33 @@
     },
     "menu-button-arrow-mini": {
       "viewBox": "0 0 6 3.5",
-      "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
+      "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
-      "stroke": 1.25
+      "stroke": 1.22
     },
     "menu-button-arrow-small": {
       "viewBox": "0 0 6 3.5",
-      "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
+      "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
-      "stroke": 1.25
+      "stroke": 1.22
     },
     "menu-button-arrow-regular": {
       "viewBox": "0 0 7 4",
-      "d": "M0.77 0.77L3.66 3.23L6.23 0.77",
+      "d": "M0.75 0.75L3.66 3.25L6.25 0.75",
       "source": "drawn",
-      "stroke": 1.53
+      "stroke": 1.51
     },
     "menu-button-arrow-large": {
-      "viewBox": "0 0 9 5.5",
-      "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
+      "viewBox": "0 0 9 5",
+      "d": "M0.87 0.87L4.63 4.13L8.13 0.87",
       "source": "drawn",
-      "stroke": 1.64
+      "stroke": 1.74
     },
     "menu-button-arrow-extra-large": {
-      "viewBox": "0 0 9 5.5",
-      "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
+      "viewBox": "0 0 9 5",
+      "d": "M0.87 0.87L4.63 4.13L8.13 0.87",
       "source": "drawn",
-      "stroke": 1.64
+      "stroke": 1.74
     },
     "window-button": {
       "viewBox": "0 0 14 14",
@@ -2098,75 +2263,75 @@
       "stroke": 1.5
     },
     "path-up-mini": {
-      "viewBox": "0 0 3.5 2.5",
-      "d": "M0.39 2.11L1.59 0.39L3.11 2.11",
+      "viewBox": "-0.4 -0.2 4 3",
+      "d": "M0.48 1.62L1.69 0.48L2.88 1.62",
       "source": "drawn",
-      "stroke": 0.79
+      "stroke": 0.97
     },
     "path-down-mini": {
-      "viewBox": "0 0 3.5 2.5",
-      "d": "M0.38 0.38L1.6 2.12L3.12 0.38",
+      "viewBox": "-0.4 -0.73 4 3",
+      "d": "M0.47 0.47L1.7 1.63L2.9 0.47",
       "source": "drawn",
-      "stroke": 0.77
+      "stroke": 0.94
     },
     "path-up-small": {
-      "viewBox": "0 0 5 2.5",
-      "d": "M0.61 1.89L2.5 0.61L4.39 1.89",
+      "viewBox": "-0.22 -0.28 5 4",
+      "d": "M0.6 2.25L2.28 0.6L3.97 2.25",
       "source": "drawn",
-      "stroke": 1.23
+      "stroke": 1.2
     },
     "path-down-small": {
-      "viewBox": "0 0 5 2.5",
-      "d": "M0.65 0.65L2.5 1.85L4.35 0.65",
+      "viewBox": "-0.22 -0.84 5 4",
+      "d": "M0.64 0.64L2.28 2.21L3.93 0.64",
       "source": "drawn",
-      "stroke": 1.3
+      "stroke": 1.28
     },
     "path-up-regular": {
-      "viewBox": "0 0 7 4.5",
-      "d": "M0.77 3.73L3.57 0.77L6.23 3.73",
+      "viewBox": "-0.5 -0.03 8 5",
+      "d": "M0.79 3.56L3.57 0.79L6.31 3.56",
       "source": "drawn",
-      "stroke": 1.54
+      "stroke": 1.57
     },
     "path-down-regular": {
-      "viewBox": "0 0 7 4.5",
-      "d": "M0.76 0.76L3.57 3.74L6.24 0.76",
+      "viewBox": "-0.53 -0.7 8 5",
+      "d": "M0.79 0.79L3.54 3.51L6.28 0.79",
       "source": "drawn",
-      "stroke": 1.53
+      "stroke": 1.58
     },
     "star": {
       "viewBox": "0 0 12 12",
-      "d": "M6 0.66L7.41 4.99L11.96 4.99L8.28 7.67L9.69 12L6 9.32L2.31 12L3.72 7.67L0.04 4.99L4.59 4.99Z",
+      "d": "M6 0.7L7.4 5.02L11.94 5.02L8.27 7.69L9.67 12L6 9.33L2.33 12L3.73 7.69L0.06 5.02L4.6 5.02Z",
       "source": "drawn"
     },
     "magnifier-mini": {
       "viewBox": "0 0 8 8.5",
-      "d": "M3.51 0.18A3.17 3.17 0 1 1 3.51 6.52A3.17 3.17 0 1 1 3.51 0.18ZM5.58 5.75L7.66 8.16",
+      "d": "M3.51 0.19A3.15 3.15 0 1 1 3.51 6.49A3.15 3.15 0 1 1 3.51 0.19ZM5.56 5.73L7.64 8.14",
       "source": "drawn",
-      "stroke": 0.69
+      "stroke": 0.73
     },
     "magnifier-small": {
       "viewBox": "0 0 9.5 10",
-      "d": "M4.3 0.33A3.87 3.87 0 1 1 4.3 8.07A3.87 3.87 0 1 1 4.3 0.33ZM6.87 7.09L9.07 9.57",
+      "d": "M4.29 0.36A3.84 3.84 0 1 1 4.29 8.04A3.84 3.84 0 1 1 4.29 0.36ZM6.84 7.07L9.05 9.55",
       "source": "drawn",
-      "stroke": 0.87
+      "stroke": 0.9
     },
     "magnifier-regular": {
       "viewBox": "0 0 12.5 12.5",
-      "d": "M5.07 0.54A4.5 4.5 0 1 1 5.07 9.54A4.5 4.5 0 1 1 5.07 0.54ZM8.24 8.23L11.93 11.93",
+      "d": "M5.07 0.55A4.5 4.5 0 1 1 5.07 9.55A4.5 4.5 0 1 1 5.07 0.55ZM8.25 8.24L11.93 11.93",
       "source": "drawn",
-      "stroke": 1.14
+      "stroke": 1.13
     },
     "magnifier-large": {
       "viewBox": "0 0 12.5 12.5",
-      "d": "M5.07 0.55A4.49 4.49 0 1 1 5.07 9.53A4.49 4.49 0 1 1 5.07 0.55ZM8.24 8.22L11.92 11.92",
+      "d": "M5.07 0.55A4.5 4.5 0 1 1 5.07 9.55A4.5 4.5 0 1 1 5.07 0.55ZM8.25 8.24L11.93 11.93",
       "source": "drawn",
-      "stroke": 1.17
+      "stroke": 1.14
     },
     "magnifier-extra-large": {
       "viewBox": "0 0 12.5 12.5",
-      "d": "M5.07 0.58A4.46 4.46 0 1 1 5.07 9.5A4.46 4.46 0 1 1 5.07 0.58ZM8.22 8.2L11.89 11.89",
+      "d": "M5.07 0.56A4.49 4.49 0 1 1 5.07 9.54A4.49 4.49 0 1 1 5.07 0.56ZM8.24 8.23L11.92 11.92",
       "source": "drawn",
-      "stroke": 1.21
+      "stroke": 1.17
     },
     "magnifier-toolbar": {
       "viewBox": "0 0 12.5 12.5",
@@ -2182,91 +2347,91 @@
     },
     "combo-arrow-mini": {
       "viewBox": "0 0 7.5 4",
-      "d": "M0.46 0.46L3.75 3.54L7.04 0.46",
+      "d": "M0.45 0.45L3.75 3.55L7.05 0.45",
       "source": "drawn",
       "stroke": 0.91
     },
     "combo-arrow-small": {
       "viewBox": "0 0 7.5 4",
-      "d": "M0.46 0.46L3.75 3.54L7.04 0.46",
+      "d": "M0.45 0.45L3.75 3.55L7.05 0.45",
       "source": "drawn",
       "stroke": 0.91
     },
     "combo-arrow-regular": {
       "viewBox": "0 0 9 5",
-      "d": "M0.52 0.52L4.43 4.48L8.48 0.52",
+      "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
-      "stroke": 1.03
+      "stroke": 1.02
     },
     "combo-arrow-large": {
       "viewBox": "0 0 9 5",
-      "d": "M0.52 0.52L4.43 4.48L8.48 0.52",
+      "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
-      "stroke": 1.03
+      "stroke": 1.02
     },
     "combo-arrow-extra-large": {
       "viewBox": "0 0 9 5",
-      "d": "M0.52 0.52L4.43 4.48L8.48 0.52",
+      "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
-      "stroke": 1.03
+      "stroke": 1.02
     },
     "stepper-upArrow-mini": {
       "viewBox": "0 0 7.5 4.5",
-      "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
+      "d": "M0.65 3.85L3.8 0.65L6.85 3.85",
       "source": "drawn",
-      "stroke": 1.32
+      "stroke": 1.3
     },
     "stepper-upArrow-small": {
-      "viewBox": "0 0 9 5.5",
-      "d": "M0.74 4.76L4.48 0.74L8.26 4.76",
+      "viewBox": "0 0 9 5",
+      "d": "M0.79 4.21L4.47 0.79L8.21 4.21",
       "source": "drawn",
-      "stroke": 1.48
+      "stroke": 1.58
     },
     "stepper-upArrow-regular": {
       "viewBox": "0 0 11.5 6.5",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
-      "stroke": 1.71
+      "stroke": 1.7
     },
     "stepper-upArrow-large": {
       "viewBox": "0 0 11.5 6.5",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
-      "stroke": 1.71
+      "stroke": 1.7
     },
     "stepper-upArrow-extra-large": {
       "viewBox": "0 0 11.5 6.5",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
-      "stroke": 1.71
+      "stroke": 1.7
     },
     "stepper-downArrow-mini": {
       "viewBox": "0 0 7.5 4.5",
-      "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
+      "d": "M0.65 0.65L3.8 3.85L6.85 0.65",
       "source": "drawn",
-      "stroke": 1.32
+      "stroke": 1.3
     },
     "stepper-downArrow-small": {
-      "viewBox": "0 0 9 5.5",
-      "d": "M0.74 0.74L4.47 4.76L8.26 0.74",
+      "viewBox": "0 0 9 5",
+      "d": "M0.79 0.79L4.47 4.21L8.21 0.79",
       "source": "drawn",
-      "stroke": 1.49
+      "stroke": 1.58
     },
     "stepper-downArrow-regular": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.86 0.86L5.71 5.64L10.64 0.86",
+      "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
     },
     "stepper-downArrow-large": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.86 0.86L5.71 5.64L10.64 0.86",
+      "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
     },
     "stepper-downArrow-extra-large": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.86 0.86L5.71 5.64L10.64 0.86",
+      "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
     },
@@ -2698,7 +2863,7 @@
               "top": 3.5,
               "width": 15.5,
               "height": 9,
-              "borderRadius": 2.6,
+              "borderRadius": 2.58,
               "background": "$comboButton"
             },
             "when": [
@@ -2724,7 +2889,7 @@
               "top": 3,
               "width": 19.5,
               "height": 13.5,
-              "borderRadius": 3.58,
+              "borderRadius": 3.62,
               "background": "$comboButton"
             },
             "when": [
@@ -2750,7 +2915,7 @@
               "top": 3,
               "width": 23.5,
               "height": 17.5,
-              "borderRadius": 4.65,
+              "borderRadius": 4.67,
               "background": "$comboButton"
             },
             "when": [
@@ -2776,7 +2941,7 @@
               "top": 4,
               "width": 23,
               "height": 19.5,
-              "borderRadius": 5.67,
+              "borderRadius": 5.7,
               "background": "$comboButton"
             },
             "when": [
@@ -2802,7 +2967,7 @@
               "top": 5.5,
               "width": 29,
               "height": 25.5,
-              "borderRadius": 6.64,
+              "borderRadius": 6.72,
               "background": "$comboButton"
             },
             "when": [
@@ -2904,9 +3069,9 @@
             "style": {
               "position": "absolute",
               "left": 140,
-              "top": 11,
+              "top": 11.5,
               "width": 9,
-              "height": 5.5,
+              "height": 5,
               "color": "$comboArrow"
             },
             "when": [
@@ -2930,9 +3095,9 @@
             "style": {
               "position": "absolute",
               "left": 136,
-              "top": 15.5,
+              "top": 16,
               "width": 9,
-              "height": 5.5,
+              "height": 5,
               "color": "$comboArrow"
             },
             "when": [
@@ -2999,6 +3164,14 @@
         },
         {
           "what": "The push-disclosure chevron is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
+            "variant:glass",
+            "pressed",
+            "scheme:dark"
+          ],
+          "what": "The light along the edge fades at two corners; an outline whose color changes along its length is not modeled"
         }
       ],
       "root": {
@@ -3012,10 +3185,20 @@
           "background": "$buttonFill",
           "height": 24,
           "paddingX": 12,
-          "borderRadius": 6.14,
+          "paddingTop": 0,
+          "paddingBottom": 0,
+          "borderRadius": 6.22,
           "fontSize": 13
         },
         "when": [
+          {
+            "if": [
+              "variant:flexible-push|accessory-bar|accessory-bar-action"
+            ],
+            "style": {
+              "background": "$buttonFill"
+            }
+          },
           {
             "if": [
               "size:mini"
@@ -3023,7 +3206,8 @@
             "style": {
               "height": 16,
               "paddingX": 8,
-              "borderRadius": 4.13,
+              "paddingTop": 1,
+              "borderRadius": 4.11,
               "fontSize": 9
             }
           },
@@ -3034,7 +3218,7 @@
             "style": {
               "height": 20,
               "paddingX": 10,
-              "borderRadius": 5.17,
+              "borderRadius": 5.19,
               "fontSize": 11
             }
           },
@@ -3045,7 +3229,7 @@
             "style": {
               "height": 28,
               "paddingX": 14,
-              "borderRadius": 14.24
+              "borderRadius": 14.14
             }
           },
           {
@@ -3055,7 +3239,7 @@
             "style": {
               "height": 36,
               "paddingX": 18,
-              "borderRadius": 18.31
+              "borderRadius": 18.2
             }
           },
           {
@@ -3082,7 +3266,7 @@
             "style": {
               "background": "$defaultFill",
               "color": "$onAccent",
-              "borderRadius": 5.87
+              "borderRadius": 5.84
             }
           },
           {
@@ -3118,7 +3302,7 @@
               "size:mini"
             ],
             "style": {
-              "borderRadius": 3.86
+              "borderRadius": 3.79
             }
           },
           {
@@ -3127,7 +3311,7 @@
               "size:small"
             ],
             "style": {
-              "borderRadius": 4.86
+              "borderRadius": 4.82
             }
           },
           {
@@ -3136,7 +3320,7 @@
               "size:large"
             ],
             "style": {
-              "borderRadius": 13.98
+              "borderRadius": 13.83
             }
           },
           {
@@ -3145,7 +3329,7 @@
               "size:extra-large"
             ],
             "style": {
-              "borderRadius": 18.05
+              "borderRadius": 17.9
             }
           },
           {
@@ -3154,7 +3338,7 @@
               "inactive"
             ],
             "style": {
-              "borderRadius": 6.14,
+              "borderRadius": 6.22,
               "color": "$controlText"
             }
           },
@@ -3165,7 +3349,7 @@
               "size:mini"
             ],
             "style": {
-              "borderRadius": 4.13
+              "borderRadius": 4.11
             }
           },
           {
@@ -3175,7 +3359,7 @@
               "size:small"
             ],
             "style": {
-              "borderRadius": 5.17
+              "borderRadius": 5.19
             }
           },
           {
@@ -3185,7 +3369,7 @@
               "size:large"
             ],
             "style": {
-              "borderRadius": 14.24
+              "borderRadius": 14.14
             }
           },
           {
@@ -3195,7 +3379,7 @@
               "size:extra-large"
             ],
             "style": {
-              "borderRadius": 18.31
+              "borderRadius": 18.2
             }
           },
           {
@@ -3235,7 +3419,7 @@
               "height": 18,
               "width": 18,
               "paddingX": 0,
-              "borderRadius": 9.03,
+              "borderRadius": 8.97,
               "background": "$circularFill"
             }
           },
@@ -3247,7 +3431,7 @@
             "style": {
               "height": 12,
               "width": 12,
-              "borderRadius": 6.02
+              "borderRadius": 5.98
             }
           },
           {
@@ -3258,7 +3442,7 @@
             "style": {
               "height": 16,
               "width": 16,
-              "borderRadius": 8.02
+              "borderRadius": 7.97
             }
           },
           {
@@ -3269,7 +3453,7 @@
             "style": {
               "height": 22,
               "width": 22,
-              "borderRadius": 11.02
+              "borderRadius": 10.98
             }
           },
           {
@@ -3280,7 +3464,7 @@
             "style": {
               "height": 30,
               "width": 30,
-              "borderRadius": 15.04
+              "borderRadius": 14.98
             }
           },
           {
@@ -3309,7 +3493,7 @@
               "height": 24,
               "width": 24,
               "paddingX": 0,
-              "borderRadius": 12.02,
+              "borderRadius": 11.99,
               "background": "$helpFill"
             }
           },
@@ -3321,7 +3505,7 @@
             "style": {
               "height": 16,
               "width": 16,
-              "borderRadius": 8.02
+              "borderRadius": 7.97
             }
           },
           {
@@ -3332,7 +3516,7 @@
             "style": {
               "height": 20,
               "width": 20,
-              "borderRadius": 10.02
+              "borderRadius": 9.96
             }
           },
           {
@@ -3343,7 +3527,7 @@
             "style": {
               "height": 28,
               "width": 28,
-              "borderRadius": 14.05
+              "borderRadius": 13.99
             }
           },
           {
@@ -3354,7 +3538,7 @@
             "style": {
               "height": 36,
               "width": 36,
-              "borderRadius": 18.04
+              "borderRadius": 17.98
             }
           },
           {
@@ -3383,7 +3567,7 @@
               "height": 24,
               "width": 24,
               "paddingX": 0,
-              "borderRadius": 6.14,
+              "borderRadius": 6.22,
               "background": "$pushDisclosureFill"
             }
           },
@@ -3395,7 +3579,7 @@
             "style": {
               "height": 16,
               "width": 16,
-              "borderRadius": 4.13
+              "borderRadius": 4.11
             }
           },
           {
@@ -3406,7 +3590,7 @@
             "style": {
               "height": 20,
               "width": 20,
-              "borderRadius": 5.17
+              "borderRadius": 5.19
             }
           },
           {
@@ -3417,7 +3601,7 @@
             "style": {
               "height": 28,
               "width": 28,
-              "borderRadius": 14.25
+              "borderRadius": 13.99
             }
           },
           {
@@ -3428,7 +3612,7 @@
             "style": {
               "height": 36,
               "width": 36,
-              "borderRadius": 18.31
+              "borderRadius": 17.98
             }
           },
           {
@@ -3448,8 +3632,9 @@
               "height": 18,
               "paddingX": 4,
               "fontSize": 13,
-              "borderRadius": 9.22,
-              "background": "$badgeFill"
+              "borderRadius": 9.18,
+              "background": "$badgeFill",
+              "color": "$secondaryLabel"
             }
           },
           {
@@ -3485,7 +3670,8 @@
               "pressed"
             ],
             "style": {
-              "background": "$badgePressed"
+              "background": "$badgePressed",
+              "color": "$secondaryLabel"
             }
           },
           {
@@ -3504,7 +3690,8 @@
               "disabled"
             ],
             "style": {
-              "background": "$badgeDisabled"
+              "background": "$badgeDisabled",
+              "color": "$tertiaryLabel"
             }
           },
           {
@@ -3519,10 +3706,62 @@
           },
           {
             "if": [
+              "variant:badge",
+              "inactive"
+            ],
+            "style": {
+              "color": "$tertiaryLabel"
+            }
+          },
+          {
+            "if": [
               "variant:toolbar"
             ],
             "style": {
-              "background": "#00000000"
+              "height": 23,
+              "paddingX": 6,
+              "paddingTop": 0,
+              "paddingBottom": 3,
+              "background": "#00000000",
+              "color": "$toolbarText"
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "size:mini"
+            ],
+            "style": {
+              "height": 16,
+              "paddingX": 4
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "size:small"
+            ],
+            "style": {
+              "height": 19,
+              "paddingX": 5
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "pressed"
+            ],
+            "style": {
+              "color": "$toolbarTextPressed"
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
             }
           },
           {
@@ -3530,7 +3769,220 @@
               "variant:small-square"
             ],
             "style": {
-              "background": "#00000000"
+              "height": 22,
+              "paddingX": 1,
+              "paddingTop": 0,
+              "paddingBottom": 0,
+              "background": "#00000000",
+              "color": "$controlText"
+            }
+          },
+          {
+            "if": [
+              "variant:small-square",
+              "size:mini"
+            ],
+            "style": {
+              "height": 17
+            }
+          },
+          {
+            "if": [
+              "variant:small-square",
+              "size:small"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "variant:small-square",
+              "pressed"
+            ],
+            "style": {
+              "color": "$controlText"
+            }
+          },
+          {
+            "if": [
+              "variant:small-square",
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless"
+            ],
+            "style": {
+              "height": 16,
+              "paddingX": 0,
+              "paddingTop": 0,
+              "paddingBottom": 0,
+              "borderRadius": 0,
+              "background": "#00000000",
+              "color": "$secondaryLabel"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "size:mini"
+            ],
+            "style": {
+              "height": 11
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "size:small"
+            ],
+            "style": {
+              "height": 14
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "pressed"
+            ],
+            "style": {
+              "color": "$controlText"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
+            }
+          },
+          {
+            "if": [
+              "variant:glass"
+            ],
+            "style": {
+              "height": 24,
+              "paddingX": 12,
+              "borderRadius": 6.21,
+              "background": "$glassButtonFill",
+              "color": "$glassButtonText",
+              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRim, inset 0px 0px 0px 1px $glassButtonRimInner, 0px 8px 30px 0px #00000013"
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "inactive"
+            ],
+            "style": {
+              "background": "$glassButtonFillInactive",
+              "color": "$glassButtonTextInactive",
+              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimInactive, inset 0px 0px 0px 1px $glassButtonRimInnerInactive, 0px 8px 30px 0px #00000013"
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "size:mini"
+            ],
+            "style": {
+              "height": 13,
+              "paddingX": 8,
+              "borderRadius": 4.15
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "size:small"
+            ],
+            "style": {
+              "height": 20,
+              "paddingX": 10,
+              "borderRadius": 5.17
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "size:large"
+            ],
+            "style": {
+              "height": 28,
+              "paddingX": 14,
+              "borderRadius": 14.13
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 36,
+              "paddingX": 18,
+              "borderRadius": 18.2
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "pressed"
+            ],
+            "style": {
+              "background": "$glassButtonFillPressed",
+              "color": "$glassButtonTextPressed",
+              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimPressed, inset 0px 0px 0px 1px $glassButtonRimInnerPressed, 0px 8px 30px 0px #00000013"
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "pressed",
+              "inactive"
+            ],
+            "style": {
+              "background": "$glassButtonFillPressedInactive",
+              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimPressedInactive, inset 0px 0px 0px 1px $glassButtonRimInnerPressedInactive, 0px 8px 30px 0px #00000013"
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "disabled"
+            ],
+            "style": {
+              "background": "$glassButtonFillDisabled",
+              "color": "$glassButtonTextDisabled",
+              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimDisabled, inset 0px 0px 0px 1px $glassButtonRimInnerDisabled, 0px 8px 30px 0px #00000013"
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "background": "$glassButtonFillDisabledInactive",
+              "color": "$glassButtonTextDisabledInactive",
+              "boxShadow": "inset 0px 0px 0px 0.5px $glassButtonRimDisabledInactive, inset 0px 0px 0px 1px $glassButtonRimInnerDisabledInactive, 0px 8px 30px 0px #00000013"
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "inactive"
+            ],
+            "style": {
+              "boxShadow": "none"
             }
           }
         ],
@@ -3628,6 +4080,16 @@
                 ],
                 "style": {
                   "marginEnd": 2.5
+                }
+              },
+              {
+                "if": [
+                  "slot:label|content",
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 0.5,
+                  "pixelSnapping": "none"
                 }
               }
             ],
@@ -4483,7 +4945,7 @@
               "left": 98,
               "top": 7,
               "width": 5.5,
-              "height": 7,
+              "height": 6.5,
               "color": "$calendarArrow"
             },
             "when": [
@@ -4879,7 +5341,7 @@
               "justifyContent": "center",
               "background": "$checkFill",
               "square": 16,
-              "borderRadius": 5.66,
+              "borderRadius": 5.41,
               "marginTop": 0
             },
             "when": [
@@ -4889,7 +5351,7 @@
                 ],
                 "style": {
                   "square": 12,
-                  "borderRadius": 3.61,
+                  "borderRadius": 3.66,
                   "marginTop": 0.5
                 }
               },
@@ -4899,7 +5361,7 @@
                 ],
                 "style": {
                   "square": 14,
-                  "borderRadius": 4.65
+                  "borderRadius": 4.76
                 }
               },
               {
@@ -4908,7 +5370,7 @@
                 ],
                 "style": {
                   "square": 18,
-                  "borderRadius": 6.68
+                  "borderRadius": 6.69
                 }
               },
               {
@@ -4917,7 +5379,7 @@
                 ],
                 "style": {
                   "square": 18,
-                  "borderRadius": 6.68
+                  "borderRadius": 6.69
                 }
               },
               {
@@ -5138,9 +5600,9 @@
                 "style": {
                   "position": "absolute",
                   "left": 3,
-                  "top": 3.5,
+                  "top": 4,
                   "width": 11.5,
-                  "height": 11.5,
+                  "height": 11,
                   "color": "$checkTick"
                 },
                 "when": [
@@ -5183,9 +5645,9 @@
                 "style": {
                   "position": "absolute",
                   "left": 3,
-                  "top": 3.5,
+                  "top": 4,
                   "width": 11.5,
-                  "height": 11.5,
+                  "height": 11,
                   "color": "$checkTick"
                 },
                 "when": [
@@ -5223,7 +5685,7 @@
                   "mixed"
                 ],
                 "style": {
-                  "width": 6.38,
+                  "width": 6.45,
                   "height": 2,
                   "background": "$checkMark"
                 },
@@ -5588,7 +6050,7 @@
               "marginEnd": 3.5,
               "width": 13,
               "height": 20,
-              "borderRadius": 5.13
+              "borderRadius": 5.3
             },
             "when": [
               {
@@ -5599,7 +6061,7 @@
                   "marginTop": 3.5,
                   "marginEnd": 0,
                   "height": 13,
-                  "borderRadius": 3.34
+                  "borderRadius": 3.55
                 }
               },
               {
@@ -5610,7 +6072,7 @@
                   "marginTop": 4,
                   "marginEnd": 2,
                   "height": 16,
-                  "borderRadius": 4.13
+                  "borderRadius": 4.35
                 }
               },
               {
@@ -5622,7 +6084,7 @@
                   "marginEnd": 0,
                   "width": 23,
                   "height": 30,
-                  "borderRadius": 7.18
+                  "borderRadius": 7.41
                 }
               },
               {
@@ -5634,7 +6096,7 @@
                   "marginEnd": 0,
                   "width": 30,
                   "height": 38,
-                  "borderRadius": 9.24
+                  "borderRadius": 9.44
                 }
               },
               {
@@ -5701,9 +6163,9 @@
                 "style": {
                   "position": "absolute",
                   "background": "$dateStepperLine",
-                  "left": 1.11,
+                  "left": 1.13,
                   "top": 9.5,
-                  "width": 10.78,
+                  "width": 10.74,
                   "height": 1
                 },
                 "when": [
@@ -5712,9 +6174,9 @@
                       "size:mini"
                     ],
                     "style": {
-                      "left": 3.11,
+                      "left": 3.13,
                       "top": 6,
-                      "width": 6.78
+                      "width": 6.74
                     }
                   },
                   {
@@ -5722,9 +6184,9 @@
                       "size:small"
                     ],
                     "style": {
-                      "left": 2.11,
+                      "left": 2.13,
                       "top": 7.5,
-                      "width": 8.78
+                      "width": 8.74
                     }
                   },
                   {
@@ -5732,9 +6194,9 @@
                       "size:large"
                     ],
                     "style": {
-                      "left": 4.11,
+                      "left": 4.13,
                       "top": 14.5,
-                      "width": 14.78
+                      "width": 14.74
                     }
                   },
                   {
@@ -5742,9 +6204,9 @@
                       "size:extra-large"
                     ],
                     "style": {
-                      "left": 5.11,
+                      "left": 5.13,
                       "top": 18.5,
-                      "width": 19.78
+                      "width": 19.74
                     }
                   },
                   {
@@ -6235,7 +6697,9 @@
           "color": "$controlText",
           "background": "$buttonFill",
           "height": 24,
-          "borderRadius": 6.14,
+          "paddingTop": 0,
+          "paddingBottom": 0,
+          "borderRadius": 6.22,
           "fontSize": 13,
           "paddingStart": 12,
           "paddingEnd": 35.5
@@ -6247,7 +6711,7 @@
             ],
             "style": {
               "height": 16,
-              "borderRadius": 4.13,
+              "borderRadius": 4.11,
               "fontSize": 9
             }
           },
@@ -6257,7 +6721,7 @@
             ],
             "style": {
               "height": 20,
-              "borderRadius": 5.17,
+              "borderRadius": 5.19,
               "fontSize": 11
             }
           },
@@ -6267,7 +6731,7 @@
             ],
             "style": {
               "height": 28,
-              "borderRadius": 14.2
+              "borderRadius": 14.11
             }
           },
           {
@@ -6276,7 +6740,7 @@
             ],
             "style": {
               "height": 36,
-              "borderRadius": 18.28
+              "borderRadius": 18.17
             }
           },
           {
@@ -6358,9 +6822,9 @@
             "style": {
               "position": "absolute",
               "left": 49.5,
-              "top": 3.5,
+              "top": 4,
               "width": 6,
-              "height": 3.5,
+              "height": 3,
               "color": "$arrow"
             },
             "when": [
@@ -6384,9 +6848,9 @@
             "style": {
               "position": "absolute",
               "left": 60.5,
-              "top": 5.5,
+              "top": 6,
               "width": 6,
-              "height": 3.5,
+              "height": 3,
               "color": "$arrow"
             },
             "when": [
@@ -6412,7 +6876,7 @@
               "left": 71.5,
               "top": 7,
               "width": 7,
-              "height": 4.5,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -6566,9 +7030,9 @@
             "style": {
               "position": "absolute",
               "left": 77,
-              "top": 15.5,
+              "top": 16,
               "width": 9,
-              "height": 5.5,
+              "height": 5,
               "color": "$arrow"
             },
             "when": [
@@ -6592,9 +7056,9 @@
             "style": {
               "position": "absolute",
               "left": 88,
-              "top": 19.5,
+              "top": 20,
               "width": 9,
-              "height": 5.5,
+              "height": 5,
               "color": "$arrow"
             },
             "when": [
@@ -7520,7 +7984,7 @@
             "style": {
               "whiteSpace": "nowrap",
               "fontSize": 11,
-              "paddingStart": 11.03,
+              "paddingStart": 11,
               "paddingEnd": 7,
               "height": 12
             },
@@ -7533,7 +7997,7 @@
               "direction": "column",
               "grow": 1,
               "background": "$boxFill",
-              "borderRadius": 12.26,
+              "borderRadius": 12.39,
               "padding": 5,
               "minHeight": 68
             },
@@ -8073,7 +8537,7 @@
               "left": 10,
               "right": 10,
               "background": "$selectedContent",
-              "borderRadius": 5.16
+              "borderRadius": 5.23
             },
             "when": [
               {
@@ -8838,7 +9302,9 @@
           "color": "$controlText",
           "background": "$buttonFill",
           "height": 24,
-          "borderRadius": 6.14,
+          "paddingTop": 0,
+          "paddingBottom": 0,
+          "borderRadius": 6.22,
           "fontSize": 13,
           "paddingStart": 12,
           "paddingEnd": 35.5
@@ -8850,7 +9316,7 @@
             ],
             "style": {
               "height": 16,
-              "borderRadius": 4.13,
+              "borderRadius": 4.11,
               "fontSize": 9
             }
           },
@@ -8860,7 +9326,7 @@
             ],
             "style": {
               "height": 20,
-              "borderRadius": 5.17,
+              "borderRadius": 5.19,
               "fontSize": 11
             }
           },
@@ -8870,7 +9336,7 @@
             ],
             "style": {
               "height": 28,
-              "borderRadius": 14.2
+              "borderRadius": 14.11
             }
           },
           {
@@ -8879,7 +9345,7 @@
             ],
             "style": {
               "height": 36,
-              "borderRadius": 18.28
+              "borderRadius": 18.17
             }
           },
           {
@@ -9039,9 +9505,9 @@
             "style": {
               "position": "absolute",
               "left": 70,
-              "top": 11.5,
+              "top": 12,
               "width": 9,
-              "height": 5.5,
+              "height": 5,
               "color": "$arrow"
             },
             "when": [
@@ -9065,9 +9531,9 @@
             "style": {
               "position": "absolute",
               "left": 81,
-              "top": 15.5,
+              "top": 16,
               "width": 9,
-              "height": 5.5,
+              "height": 5,
               "color": "$arrow"
             },
             "when": [
@@ -9961,7 +10427,7 @@
         "style": {
           "alignItems": "center",
           "width": "fill",
-          "color": "$text",
+          "color": "$bullets",
           "background": "$textBackground",
           "borderRadius": 4.87,
           "boxShadow": "0px 0px 0px 1px $fieldBorder",
@@ -9988,23 +10454,47 @@
               "height": 22,
               "fontSize": 11
             }
-          },
-          {
-            "if": [
-              "disabled"
-            ],
-            "style": {
-              "color": "$disabledControlText"
-            }
           }
         ],
         "parts": [
           {
             "name": "text",
             "style": {
-              "whiteSpace": "nowrap"
+              "whiteSpace": "nowrap",
+              "position": "relative",
+              "textMask": "disc",
+              "lineHeight": 24,
+              "fontSize": 28.15,
+              "letterSpacing": -4.34,
+              "marginStart": 0.05,
+              "top": -2.25
             },
-            "slot": "text"
+            "slot": "text",
+            "source": "measured",
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "fontSize": 18.75,
+                  "letterSpacing": -2.55,
+                  "marginStart": 0.46,
+                  "top": -1.53
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "fontSize": 23.39,
+                  "letterSpacing": -3.33,
+                  "marginStart": 0.33,
+                  "top": -2.1
+                }
+              }
+            ]
           },
           {
             "name": "placeholder",
@@ -10236,8 +10726,8 @@
               "position": "absolute",
               "right": 6,
               "top": 5,
-              "width": 3.5,
-              "height": 2.5,
+              "width": 4,
+              "height": 3,
               "color": "$pathArrows"
             }
           },
@@ -10252,9 +10742,9 @@
             "style": {
               "position": "absolute",
               "right": 6,
-              "top": 8.5,
-              "width": 3.5,
-              "height": 2.5,
+              "top": 8,
+              "width": 4,
+              "height": 3,
               "color": "$pathArrows"
             }
           },
@@ -10269,9 +10759,9 @@
             "style": {
               "position": "absolute",
               "right": 6,
-              "top": 7.5,
+              "top": 7,
               "width": 5,
-              "height": 2.5,
+              "height": 4,
               "color": "$pathArrows"
             }
           },
@@ -10286,9 +10776,9 @@
             "style": {
               "position": "absolute",
               "right": 6,
-              "top": 12,
+              "top": 11,
               "width": 5,
-              "height": 2.5,
+              "height": 4,
               "color": "$pathArrows"
             }
           },
@@ -10302,10 +10792,10 @@
             "glyph": "path-up-regular",
             "style": {
               "position": "absolute",
-              "right": 6.5,
+              "right": 6,
               "top": 7,
-              "width": 7,
-              "height": 4.5,
+              "width": 8,
+              "height": 5,
               "color": "$pathArrows"
             }
           },
@@ -10319,10 +10809,10 @@
             "glyph": "path-down-regular",
             "style": {
               "position": "absolute",
-              "right": 6.5,
-              "top": 13.5,
-              "width": 7,
-              "height": 4.5,
+              "right": 6,
+              "top": 13,
+              "width": 8,
+              "height": 5,
               "color": "$pathArrows"
             }
           }
@@ -10474,7 +10964,7 @@
               "background": "$progressRest",
               "top": 6,
               "height": 8,
-              "borderRadius": 4.02
+              "borderRadius": 3.97
             },
             "when": [
               {
@@ -10484,7 +10974,7 @@
                 "style": {
                   "top": 3,
                   "height": 6,
-                  "borderRadius": 3.02
+                  "borderRadius": 2.99
                 }
               },
               {
@@ -10494,7 +10984,7 @@
                 "style": {
                   "top": 3,
                   "height": 6,
-                  "borderRadius": 3.02
+                  "borderRadius": 2.99
                 }
               }
             ]
@@ -10512,7 +11002,7 @@
               "background": "$progressFilled",
               "top": 6,
               "height": 8,
-              "borderRadius": 4.02
+              "borderRadius": 3.97
             },
             "when": [
               {
@@ -10530,7 +11020,7 @@
                 "style": {
                   "top": 3,
                   "height": 6,
-                  "borderRadius": 3.02
+                  "borderRadius": 2.99
                 }
               },
               {
@@ -10540,7 +11030,7 @@
                 "style": {
                   "top": 3,
                   "height": 6,
-                  "borderRadius": 3.02
+                  "borderRadius": 2.99
                 }
               }
             ]
@@ -10828,7 +11318,7 @@
               "justifyContent": "center",
               "background": "$radioFill",
               "square": 16,
-              "borderRadius": 8.13,
+              "borderRadius": 8,
               "marginTop": 0
             },
             "when": [
@@ -10838,7 +11328,7 @@
                 ],
                 "style": {
                   "square": 12,
-                  "borderRadius": 6.11,
+                  "borderRadius": 6,
                   "marginTop": 0.5
                 }
               },
@@ -10848,7 +11338,7 @@
                 ],
                 "style": {
                   "square": 14,
-                  "borderRadius": 7.13
+                  "borderRadius": 7
                 }
               },
               {
@@ -10857,7 +11347,7 @@
                 ],
                 "style": {
                   "square": 18,
-                  "borderRadius": 9.15
+                  "borderRadius": 9.01
                 }
               },
               {
@@ -10866,7 +11356,7 @@
                 ],
                 "style": {
                   "square": 18,
-                  "borderRadius": 9.15
+                  "borderRadius": 9.01
                 }
               },
               {
@@ -10930,8 +11420,8 @@
                   "checked"
                 ],
                 "style": {
-                  "square": 4.95,
-                  "borderRadius": 2.48,
+                  "square": 4.89,
+                  "borderRadius": 2.44,
                   "background": "$radioMark"
                 },
                 "when": [
@@ -11272,7 +11762,16 @@
               "height": 8.5,
               "color": "$magnifier"
             },
-            "when": []
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$magnifierDisabled"
+                }
+              }
+            ]
           },
           {
             "name": "magnifier",
@@ -11290,7 +11789,16 @@
               "height": 10,
               "color": "$magnifier"
             },
-            "when": []
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$magnifierDisabled"
+                }
+              }
+            ]
           },
           {
             "name": "magnifier",
@@ -11308,7 +11816,16 @@
               "height": 12.5,
               "color": "$magnifier"
             },
-            "when": []
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$magnifierDisabled"
+                }
+              }
+            ]
           },
           {
             "name": "magnifier",
@@ -11326,7 +11843,16 @@
               "height": 12.5,
               "color": "$magnifier"
             },
-            "when": []
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$magnifierDisabled"
+                }
+              }
+            ]
           },
           {
             "name": "magnifier",
@@ -11344,7 +11870,16 @@
               "height": 12.5,
               "color": "$magnifier"
             },
-            "when": []
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$magnifierDisabled"
+                }
+              }
+            ]
           },
           {
             "name": "rim",
@@ -11523,7 +12058,7 @@
           "grow": 1,
           "gap": 8,
           "minWidth": 24,
-          "borderRadius": 6.14,
+          "borderRadius": 6.22,
           "fontSize": 13,
           "color": "$segmentText"
         },
@@ -11534,7 +12069,7 @@
             ],
             "style": {
               "minWidth": 16,
-              "borderRadius": 4.13,
+              "borderRadius": 4.11,
               "fontSize": 9
             }
           },
@@ -11544,7 +12079,7 @@
             ],
             "style": {
               "minWidth": 20,
-              "borderRadius": 5.17,
+              "borderRadius": 5.19,
               "fontSize": 11
             }
           },
@@ -11745,7 +12280,7 @@
         "source": "measured",
         "style": {
           "height": 24,
-          "borderRadius": 6.14,
+          "borderRadius": 6.22,
           "alignItems": "stretch",
           "background": "$segmentTrack"
         },
@@ -11756,7 +12291,7 @@
             ],
             "style": {
               "height": 16,
-              "borderRadius": 4.13
+              "borderRadius": 4.11
             }
           },
           {
@@ -11765,7 +12300,7 @@
             ],
             "style": {
               "height": 20,
-              "borderRadius": 5.17
+              "borderRadius": 5.19
             }
           },
           {
@@ -11884,9 +12419,6 @@
         "regular"
       ],
       "open": [
-        {
-          "what": "The shadow of the knob"
-        },
         {
           "if": [
             "variant:ticks",
@@ -12303,6 +12835,23 @@
                     "plus": 12
                   }
                 }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$sliderFilledDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$sliderFilledDisabledInactive"
+                }
               }
             ]
           },
@@ -12369,9 +12918,19 @@
                 "style": {
                   "width": 2,
                   "height": 2,
-                  "borderRadius": 1.05,
+                  "borderRadius": 0.9,
                   "background": "$sliderTick"
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$quaternaryLabel"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -12381,6 +12940,7 @@
             "style": {
               "position": "absolute",
               "background": "$sliderKnob",
+              "boxShadow": "0px 3px 24px $knobShadowFar, 0px 1px 4px $knobShadowNear",
               "left": {
                 "times": "value",
                 "percent": 100,
@@ -12564,7 +13124,7 @@
         "source": "measured",
         "style": {
           "height": 24,
-          "borderRadius": 6.14,
+          "borderRadius": 6.22,
           "fontSize": 13,
           "position": "relative",
           "alignItems": "center",
@@ -12578,7 +13138,7 @@
             ],
             "style": {
               "height": 16,
-              "borderRadius": 4.13,
+              "borderRadius": 4.11,
               "fontSize": 9
             }
           },
@@ -12588,7 +13148,7 @@
             ],
             "style": {
               "height": 20,
-              "borderRadius": 5.17,
+              "borderRadius": 5.19,
               "fontSize": 11
             }
           },
@@ -13387,7 +13947,7 @@
           "background": "$buttonFill",
           "width": 20,
           "height": 26,
-          "borderRadius": 6.14
+          "borderRadius": 6.2
         },
         "when": [
           {
@@ -13397,7 +13957,7 @@
             "style": {
               "width": 13,
               "height": 20,
-              "borderRadius": 4.13
+              "borderRadius": 4.15
             }
           },
           {
@@ -13407,7 +13967,7 @@
             "style": {
               "width": 17,
               "height": 22,
-              "borderRadius": 5.17
+              "borderRadius": 5.18
             }
           },
           {
@@ -13417,7 +13977,7 @@
             "style": {
               "width": 23,
               "height": 30,
-              "borderRadius": 7.18
+              "borderRadius": 7.25
             }
           },
           {
@@ -13427,7 +13987,7 @@
             "style": {
               "width": 30,
               "height": 38,
-              "borderRadius": 9.24
+              "borderRadius": 9.3
             }
           },
           {
@@ -13516,8 +14076,8 @@
               "background": "$buttonDisabled",
               "width": 20,
               "height": 13,
-              "borderTopLeftRadius": 6.14,
-              "borderTopRightRadius": 6.14
+              "borderTopLeftRadius": 6.2,
+              "borderTopRightRadius": 6.2
             },
             "when": [
               {
@@ -13527,8 +14087,8 @@
                 "style": {
                   "width": 13,
                   "height": 10,
-                  "borderTopLeftRadius": 4.13,
-                  "borderTopRightRadius": 4.13
+                  "borderTopLeftRadius": 4.15,
+                  "borderTopRightRadius": 4.15
                 }
               },
               {
@@ -13538,8 +14098,8 @@
                 "style": {
                   "width": 17,
                   "height": 11,
-                  "borderTopLeftRadius": 5.17,
-                  "borderTopRightRadius": 5.17
+                  "borderTopLeftRadius": 5.18,
+                  "borderTopRightRadius": 5.18
                 }
               },
               {
@@ -13549,8 +14109,8 @@
                 "style": {
                   "width": 23,
                   "height": 15,
-                  "borderTopLeftRadius": 7.18,
-                  "borderTopRightRadius": 7.18
+                  "borderTopLeftRadius": 7.25,
+                  "borderTopRightRadius": 7.25
                 }
               },
               {
@@ -13560,8 +14120,8 @@
                 "style": {
                   "width": 30,
                   "height": 19,
-                  "borderTopLeftRadius": 9.24,
-                  "borderTopRightRadius": 9.24
+                  "borderTopLeftRadius": 9.3,
+                  "borderTopRightRadius": 9.3
                 }
               }
             ]
@@ -13697,8 +14257,8 @@
               "background": "$buttonDisabled",
               "width": 20,
               "height": 13,
-              "borderBottomLeftRadius": 6.14,
-              "borderBottomRightRadius": 6.14
+              "borderBottomLeftRadius": 6.2,
+              "borderBottomRightRadius": 6.2
             },
             "when": [
               {
@@ -13708,8 +14268,8 @@
                 "style": {
                   "width": 13,
                   "height": 10,
-                  "borderBottomLeftRadius": 4.13,
-                  "borderBottomRightRadius": 4.13
+                  "borderBottomLeftRadius": 4.15,
+                  "borderBottomRightRadius": 4.15
                 }
               },
               {
@@ -13719,8 +14279,8 @@
                 "style": {
                   "width": 17,
                   "height": 11,
-                  "borderBottomLeftRadius": 5.17,
-                  "borderBottomRightRadius": 5.17
+                  "borderBottomLeftRadius": 5.18,
+                  "borderBottomRightRadius": 5.18
                 }
               },
               {
@@ -13730,8 +14290,8 @@
                 "style": {
                   "width": 23,
                   "height": 15,
-                  "borderBottomLeftRadius": 7.18,
-                  "borderBottomRightRadius": 7.18
+                  "borderBottomLeftRadius": 7.25,
+                  "borderBottomRightRadius": 7.25
                 }
               },
               {
@@ -13741,8 +14301,8 @@
                 "style": {
                   "width": 30,
                   "height": 19,
-                  "borderBottomLeftRadius": 9.24,
-                  "borderBottomRightRadius": 9.24
+                  "borderBottomLeftRadius": 9.3,
+                  "borderBottomRightRadius": 9.3
                 }
               }
             ]
@@ -13935,9 +14495,9 @@
             "style": {
               "position": "absolute",
               "left": 4,
-              "top": 3,
+              "top": 3.5,
               "width": 9,
-              "height": 5.5,
+              "height": 5,
               "color": "$stepperArrow"
             },
             "when": [
@@ -14245,9 +14805,9 @@
             "style": {
               "position": "absolute",
               "left": 4,
-              "top": 14,
+              "top": 14.5,
               "width": 9,
-              "height": 5.5,
+              "height": 5,
               "color": "$stepperArrow"
             },
             "when": [
@@ -14491,11 +15051,6 @@
       "plain": [
         "regular"
       ],
-      "open": [
-        {
-          "what": "The shadow and rim of the knob"
-        }
-      ],
       "root": {
         "name": "track",
         "source": "measured",
@@ -14599,11 +15154,12 @@
             "style": {
               "position": "absolute",
               "background": "$switchKnob",
-              "top": 2.08,
+              "boxShadow": "0px 3px 24px $knobShadowFar, 0px 1px 4px $knobShadowNear",
+              "top": 2.14,
               "left": 2,
               "width": 32,
-              "height": 19.83,
-              "borderRadius": 9.91
+              "height": 19.72,
+              "borderRadius": 9.86
             },
             "when": [
               {
@@ -14611,11 +15167,11 @@
                   "size:mini"
                 ],
                 "style": {
-                  "top": 1.5,
+                  "top": 1.59,
                   "left": 1.5,
                   "width": 21,
-                  "height": 12.95,
-                  "borderRadius": 6.48
+                  "height": 12.83,
+                  "borderRadius": 6.42
                 }
               },
               {
@@ -14623,10 +15179,10 @@
                   "size:small"
                 ],
                 "style": {
-                  "top": 2.07,
+                  "top": 2.11,
                   "width": 26,
-                  "height": 15.87,
-                  "borderRadius": 7.94
+                  "height": 15.78,
+                  "borderRadius": 7.89
                 }
               },
               {
@@ -14634,10 +15190,10 @@
                   "size:large"
                 ],
                 "style": {
-                  "top": 2.12,
+                  "top": 2.17,
                   "width": 38,
-                  "height": 23.77,
-                  "borderRadius": 11.89
+                  "height": 23.67,
+                  "borderRadius": 11.84
                 }
               },
               {
@@ -14645,11 +15201,11 @@
                   "size:extra-large"
                 ],
                 "style": {
-                  "top": 3.13,
+                  "top": 3.2,
                   "left": 3,
                   "width": 47,
-                  "height": 29.73,
-                  "borderRadius": 14.87
+                  "height": 29.59,
+                  "borderRadius": 14.8
                 }
               },
               {
@@ -14728,7 +15284,7 @@
         "source": "measured",
         "style": {
           "height": 24,
-          "borderRadius": 6.14,
+          "borderRadius": 6.22,
           "alignItems": "stretch",
           "background": "$segmentTrack"
         },
@@ -14739,7 +15295,7 @@
             ],
             "style": {
               "height": 16,
-              "borderRadius": 4.13
+              "borderRadius": 4.11
             }
           },
           {
@@ -14748,7 +15304,7 @@
             ],
             "style": {
               "height": 20,
-              "borderRadius": 5.17
+              "borderRadius": 5.19
             }
           },
           {
@@ -14983,7 +15539,7 @@
           "grow": 1,
           "gap": 8,
           "minWidth": 24,
-          "borderRadius": 6.14,
+          "borderRadius": 6.22,
           "fontSize": 13,
           "color": "$segmentText"
         },
@@ -14994,7 +15550,7 @@
             ],
             "style": {
               "minWidth": 16,
-              "borderRadius": 4.13,
+              "borderRadius": 4.11,
               "fontSize": 9
             }
           },
@@ -15004,7 +15560,7 @@
             ],
             "style": {
               "minWidth": 20,
-              "borderRadius": 5.17,
+              "borderRadius": 5.19,
               "fontSize": 11
             }
           },
@@ -16979,14 +17535,6 @@
             "style": {
               "fontSize": 11
             }
-          },
-          {
-            "if": [
-              "disabled"
-            ],
-            "style": {
-              "color": "$disabledControlText"
-            }
           }
         ],
         "parts": [
@@ -17012,15 +17560,6 @@
       "plain": [
         "regular"
       ],
-      "open": [
-        {
-          "if": [
-            "checked",
-            "disabled"
-          ],
-          "what": "The color of the title, which AppKit dims on the accent"
-        }
-      ],
       "root": {
         "name": "bezel",
         "source": "measured",
@@ -17031,7 +17570,9 @@
           "background": "$buttonFill",
           "height": 24,
           "paddingX": 12,
-          "borderRadius": 6.14,
+          "paddingTop": 0,
+          "paddingBottom": 0,
+          "borderRadius": 6.22,
           "fontSize": 13
         },
         "when": [
@@ -17042,7 +17583,8 @@
             "style": {
               "height": 16,
               "paddingX": 8,
-              "borderRadius": 4.13,
+              "paddingTop": 1,
+              "borderRadius": 4.11,
               "fontSize": 9
             }
           },
@@ -17053,7 +17595,7 @@
             "style": {
               "height": 20,
               "paddingX": 10,
-              "borderRadius": 5.17,
+              "borderRadius": 5.19,
               "fontSize": 11
             }
           },
@@ -17064,7 +17606,7 @@
             "style": {
               "height": 28,
               "paddingX": 14,
-              "borderRadius": 14.24
+              "borderRadius": 14.14
             }
           },
           {
@@ -17074,7 +17616,7 @@
             "style": {
               "height": 36,
               "paddingX": 18,
-              "borderRadius": 18.31
+              "borderRadius": 18.2
             }
           },
           {
@@ -17119,7 +17661,8 @@
               "disabled"
             ],
             "style": {
-              "background": "$toggleOnDisabled"
+              "background": "$toggleOnDisabled",
+              "color": "$toggleOnTextDisabled"
             }
           },
           {
@@ -17129,7 +17672,8 @@
               "inactive"
             ],
             "style": {
-              "background": "$toggleOnDisabledInactive"
+              "background": "$toggleOnDisabledInactive",
+              "color": "$toggleOnTextDisabledInactive"
             }
           }
         ],

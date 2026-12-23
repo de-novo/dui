@@ -6,7 +6,7 @@ import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox } from "./containers.mjs";
 import { calendar, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
-import { combo, label, search, textField } from "./fields.mjs";
+import { combo, label, passwordField, search, textField } from "./fields.mjs";
 import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
@@ -43,7 +43,7 @@ export const CONTROLS = {
   "menu-button": pullDown,
   "navigation-bar": navigationBar,
   page,
-  "password-field": (facts) => textField(facts, "password-field"),
+  "password-field": passwordField,
   "path-control": pathControl,
   "path-item": pathItem,
   "progress-bar": progress,

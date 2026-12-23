@@ -99,7 +99,7 @@ const written = (node) => [
 
 /** Compares the texts of one case: `missing` are those the model has no place for and those
  * that show in one picture only, `recolored` those in another color, and `unchecked` counts
- * the texts whose place the host did not record. */
+ * the texts whose place the host did not record, but for those it says are not shown. */
 export function compareTexts(one, node, [ours, theirs], { margin, faintest = 12 }) {
   const model = written(node);
   const [frames, described, given] = [textFrames(one, margin), describedTexts(one), textsOf(one)];
@@ -110,5 +110,5 @@ export function compareTexts(one, node, [ours, theirs], { margin, faintest = 12 
     const why = lacks(ours, theirs, frame, faintest);
     if (why) (why === "another color" ? recolored : missing).push({ ...(text ? { text } : {}), frame, why });
   }
-  return { missing, recolored, unchecked: Math.max(0, given.length - places.length) };
+  return { missing, recolored, unchecked: Math.max(0, given.length - (one.unshown ?? 0) - places.length) };
 }

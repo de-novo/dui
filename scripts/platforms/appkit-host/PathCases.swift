@@ -48,8 +48,8 @@ func pathParts(_ view: NSView) -> [String: Probe] {
     "chevron": .mark(NSRect(x: end - 7, y: 2, width: 7, height: height - 4), background: nil),
     "ink": .mark(NSRect(x: 4, y: 2, width: 60, height: height - 4), background: nil),
     "arrows": .mark(NSRect(x: width - 24, y: 2, width: 22, height: height - 4), background: nil),
-    "upArrow": .mark(NSRect(x: width - 24, y: 2, width: 22, height: height / 2 - 2), background: nil),
-    "downArrow": .mark(NSRect(x: width - 24, y: height / 2, width: 22, height: height / 2 - 2), background: nil),
+    "upArrow": .fineMark(NSRect(x: width - 24, y: 2, width: 22, height: height / 2 - 2)),
+    "downArrow": .fineMark(NSRect(x: width - 24, y: height / 2, width: 22, height: height / 2 - 2)),
   ]
 }
 
@@ -80,5 +80,6 @@ let pathSpecs: [Spec] = pathCases.map { one in
         return NSRect(x: rect.minX + before, y: 0, width: rect.width - before, height: height)
       }
     },
+    unshown: one.style == .popUp ? max(0, one.steps.count - 1) : 0,
     make: { path(one) })
 }

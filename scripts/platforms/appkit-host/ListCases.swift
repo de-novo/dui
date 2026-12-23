@@ -143,10 +143,14 @@ let listSpecs: [Spec] = listCases.map { one in
   Spec(
     kind: "list", variant: one.style == .inset ? nil : one.style.rawValue, source: "SwiftUI.List",
     states: [one.focused ? ["focused"] : []], part: one.name, probes: listProbes(one), given: given(one),
-    words: { view in rowRects(view).enumerated().map { at, area in
+    words: { view in rowRects(view).enumerated().flatMap { at, area in
       // The header that floats at the top leaves its place in the list.
       let y = one.sections && at == 0 && one.style != .sidebar ? (one.style == .bordered ? 1 : 0) : area.minY
-      return NSRect(x: 6, y: y + 4, width: 60, height: area.height - 6)
+      let word = NSRect(x: 6, y: y + 4, width: 60, height: area.height - 6)
+      // The first row has a second text at its end.
+      return one.ends && at == 0 ? [word, word.offsetBy(dx: view.frame.width - 72, dy: 0)] : [word]
     } },
+    // A sidebar leaves the footer of a section out.
+    unshown: one.sections && one.style == .sidebar ? 1 : 0,
     stage: { stage(one, $0) }, make: { NSView() })
 }

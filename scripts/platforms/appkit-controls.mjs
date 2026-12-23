@@ -17,8 +17,8 @@ const HOST = path("scripts/platforms/appkit-host/");
 export const TARGET = path("target/appkit-host/");
 const run = (command, args) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28 });
 const start = promisify(execFile);
-// Processes that draw at once; each takes its share of the cases.
-const PARTS = 4;
+// Processes that draw at once; each takes its share of the cases, and mostly waits for AppKit.
+const PARTS = 6;
 const SHARED = path("scripts/platforms/host-shared/");
 
 /// The Swift files of a host and the code the hosts share.
