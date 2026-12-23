@@ -17,6 +17,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { record } from "./appkit-controls.mjs";
+import { more } from "./gtk-default-look/probes.mjs";
 import { colorsOf, measure } from "./gtk-look/pictures.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
@@ -45,12 +46,12 @@ export function hostFacts(dir) {
 }
 
 /// The nodes of a control without what a reader finds elsewhere.
-function compactCase(dir, { id, ...one }) {
+function compactCase(dir, { id, ...one }, theme) {
   const { scenes, ...rest } = one;
   const light = JSON.stringify(scenes.light?.colors);
   const kept = {};
   for (const [name, scene] of Object.entries(scenes)) {
-    const measured = measure(join(dir, "pictures", `${id}-${name}`), one, name);
+    const measured = measure(join(dir, "pictures", `${id}-${name}`), one, name, theme === "gtk" ? more : undefined);
     kept[name] = { ...(name === "light" || JSON.stringify(scene.colors) !== light ? { colors: scene.colors } : {}), measured };
   }
   return { ...rest, scenes: kept };
@@ -66,7 +67,7 @@ function document(dir) {
     source: `Measured by scripts/platforms/gtk-host on ${system.os}, ${toolkit}`,
     system: { ...system, packages: Object.fromEntries(packages.trim().split("\n").map((line) => line.split(/\s+/))) },
     colors: colorsOf(join(dir, "pictures")),
-    cases: Object.fromEntries(ids.map((id) => [id, compactCase(dir, cases[id])])),
+    cases: Object.fromEntries(ids.map((id) => [id, compactCase(dir, cases[id], system.theme)])),
   };
 }
 
