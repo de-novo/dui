@@ -37,6 +37,10 @@ export const FINDINGS: Finding[] = [
     why: "Chrome raises a superscript by the font's OpenType MATH table, and no font the fixtures can rely on has one, so math-shift compact draws as normal",
     cells: /^style\.mathShift=(?!unresolved$)/,
   },
+  {
+    why: "a normal strut line height with a leading in font sizes has no CSS line height, which takes normal only with the font's own leading, so the adapter reports it",
+    cells: /^style\.lineStrutLineHeight=normal$/,
+  },
 ];
 
 /** Why a cell is a finding, or `undefined` when it is not one. */

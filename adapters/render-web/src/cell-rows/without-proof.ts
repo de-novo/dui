@@ -8,6 +8,11 @@ type Group = { reason: string; properties: string[] };
 export const WITHOUT_PROOF: Group[] = [
   {
     reason:
+      "a strut draws nothing: it only sizes lines by its font's metrics, and a weight or slant of one family keeps the same line metrics, so no line box changes",
+    properties: ["lineStrutFontWeight", "lineStrutFontStyle"],
+  },
+  {
+    reason:
       "scroll markers draw nothing of their own: the model has no ::scroll-marker boxes and no :target-current styles, so a marker group is an empty box and a marker link looks the same current or not",
     properties: ["scrollMarkerGroup", "scrollMarkers"],
   },
