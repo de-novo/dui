@@ -86,9 +86,8 @@ impl Drawer<'_, '_> {
         layer.pixels.fill(ink(shadow.color, alpha));
         self.keep(&mut layer, &cast, None);
         if deviation > 0.0 {
-            let scale = layer.scale;
-            let blur = [crate::color_filter::Step::Blur(deviation)];
-            crate::effect_group::apply(&mut layer, &blur, scale, 0);
+            let blurred = deviation * layer.scale;
+            crate::effect_group::blur(&mut layer, [blurred; 2]);
         }
         clip_coverage::cut(&mut layer, &shapes.outer, -self.shift);
         over_into(out, &layer, 1.0);

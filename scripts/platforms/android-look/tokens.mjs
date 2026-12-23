@@ -28,6 +28,15 @@ const ATTRIBUTES = {
 const both = (read) => Object.fromEntries(SCHEMES.map((scheme) => [scheme, read(scheme)]));
 const share = (color, opacity) => `${color.slice(0, 7)}${Math.round(opacity * 255).toString(16).padStart(2, "0")}`;
 
+/// The paint that shows as one color where it lies over a gray ground, from its opacity and its light.
+const above = (seen, ground) => {
+  const read = (paint) => [Number.parseInt(paint.slice(1, 3), 16), Number.parseInt(paint.slice(7) || "ff", 16) / 255];
+  const [[light, alpha], [below, under]] = [read(seen), read(ground)];
+  const opacity = (alpha - under) / (1 - under);
+  const gray = Math.round((light * alpha - below * under * (1 - opacity)) / opacity).toString(16).padStart(2, "0");
+  return share(`#${gray.repeat(3)}`, opacity);
+};
+
 /// A color at the opacity the theme gives what is disabled, or what has yet to be filled.
 const faint = (theme, attribute, times = 1) => both((scheme) => share(theme[scheme][attribute], theme[scheme].disabledAlpha ** times));
 
@@ -49,6 +58,12 @@ export function colorsOf({ theme, cases }) {
     header: seen("date-picker", "header"),
     dial: seen("time-picker", "dial"),
     tooltip: seen("tooltip", "fill"),
+    scrollThumb: seen("scrollbar", "thumb"),
+    badgeEdge: seen("avatar-empty", "edge"),
+    badgeCorner: seen("avatar-empty", "inner"),
+    mediaPanel: seen("media-controls", "panel"),
+    mediaEdge: both((scheme) => above(cases["media-controls"].scenes[scheme].measured.edge, cases["media-controls"].scenes[scheme].measured.panel)),
+    mediaText: both((scheme) => cases["media-controls"].scenes[scheme].colors[0]),
     onHeader: both((scheme) => cases["date-picker"].scenes[scheme].colors[1]),
     onHeaderFaint: both((scheme) => cases["date-picker"].scenes[scheme].colors[0]),
     onTooltip: both((scheme) => cases.tooltip.scenes[scheme].colors[0]),

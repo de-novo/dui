@@ -1,0 +1,161 @@
+//! One confined worker process: its limits, its pipes and the reason it failed.
+
+use crate::{budget, snapshot::snapshot_exchange};
+use serde_json::Value;
+use std::{
+    error::Error,
+    fmt, fs,
+    io::{ErrorKind, Read as _},
+    path::{Path, PathBuf},
+    process::{Child, Output},
+    sync::Arc,
+    thread,
+    time::Duration,
+};
+
+#[derive(Debug)]
+struct ExecutionError(String);
+
+impl fmt::Display for ExecutionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.description())
+    }
+}
+
+impl ExecutionError {
+    fn description(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Error for ExecutionError {}
+
+pub(crate) fn execution_error(reason: impl Into<String>) -> Box<dyn Error> {
+    Box::new(ExecutionError(reason.into()))
+}
+
+pub(crate) fn resolve_program(program: &Path) -> PathBuf {
+    if program.is_absolute() || program.components().count() > 1 {
+        return program.to_path_buf();
+    }
+    let Some(paths) = std::env::var_os("PATH") else {
+        return program.to_path_buf();
+    };
+    for directory in std::env::split_paths(&paths) {
+        let candidate = directory.join(program);
+        if candidate.is_file() {
+            return candidate;
+        }
+    }
+    program.to_path_buf()
+}
+
+pub(crate) fn old_space_mebibytes(memory_cap_bytes: u64) -> u64 {
+    let mib = memory_cap_bytes / (1024 * 1024);
+    (mib.saturating_mul(3) / 4).clamp(64, 384)
+}
+
+/// RSS remains a host-protection backstop rather than the deterministic contract. It must
+/// leave room for Node, native pages, allocator retention, and the garbage that can exist
+/// between two fixed worker checkpoints; small explicit heap caps still need the absolute
+/// floor because an empty confined Node plus jsdom process is already tens of MiB.
+pub(crate) fn rss_safety_cap_bytes(heap_cap_bytes: u64) -> u64 {
+    heap_cap_bytes.saturating_mul(2).max(512 * 1024 * 1024)
+}
+
+/// Wait for `child` inside its CPU work budget and RSS safety cap, draining its pipes while
+/// it runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU
+/// time the process tree used.
+pub(crate) fn run_bounded_process(
+    mut child: Child,
+    timeout: Duration,
+    rss_cap_bytes: u64,
+    cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
+    measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
+) -> Result<(Output, Duration), Box<dyn Error>> {
+    let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
+        thread::spawn(move || {
+            let mut bytes = Vec::new();
+            if let Some(mut pipe) = pipe {
+                let _ = pipe.read_to_end(&mut bytes);
+            }
+            bytes
+        })
+    };
+    let mut stdout = child.stdout.take();
+    let stdin = child.stdin.take();
+    let stderr = drain(
+        child
+            .stderr
+            .take()
+            .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
+    );
+    let budget = budget::ProcessBudget::cpu(timeout).with_memory_cap(rss_cap_bytes);
+    // The watchdog stays active even when the child is awaiting a response.
+    // Layout runs on the caller's stack, just like ordinary feedback.
+    let (waited, stdout) =
+        if let (Some(measure), Some(input), Some(output)) = (measure, stdin, stdout.as_mut()) {
+            thread::scope(|scope| {
+                let watch = scope.spawn(|| budget::wait_within(&mut child, budget, cancellation));
+                let bytes = snapshot_exchange(output, input, measure).unwrap_or_default();
+                (watch.join().expect("worker watchdog"), bytes)
+            })
+        } else {
+            let reader = drain(stdout.map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>));
+            let waited = budget::wait_within(&mut child, budget, cancellation);
+            (waited, reader.join().unwrap_or_default())
+        };
+    let waited = waited?;
+    let status = child.wait()?;
+    let output = Output {
+        status,
+        stdout,
+        stderr: stderr.join().unwrap_or_default(),
+    };
+    match waited {
+        Ok(usage) => Ok((output, usage.cpu)),
+        Err(hit) => Err(execution_error(hit.to_string())),
+    }
+}
+
+pub(crate) fn permission_path(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| {
+        let Some(parent) = path.parent().and_then(|parent| parent.canonicalize().ok()) else {
+            return path.to_path_buf();
+        };
+        path.file_name()
+            .map(|name| parent.join(name))
+            .unwrap_or(parent)
+    })
+}
+
+/// The JSON a worker wrote and its stderr, once it exited cleanly and stayed inside its size cap.
+/// `worker` and `artifact` name the process and its output in a failure reason.
+pub(crate) fn worker_output(
+    process: &Output,
+    path: &Path,
+    size_cap_bytes: u64,
+    (worker, artifact): (&str, &str),
+) -> Result<(Value, String), Box<dyn Error>> {
+    let stderr = String::from_utf8_lossy(&process.stderr).into_owned();
+    if !process.status.success() {
+        return Err(execution_error(format!(
+            "execution-crashed: {worker} exited with {}: {}",
+            process.status,
+            stderr.trim()
+        )));
+    }
+    let metadata = fs::metadata(path).map_err(|error| {
+        std::io::Error::new(
+            ErrorKind::NotFound,
+            format!("execution-crashed: no {artifact}: {error}"),
+        )
+    })?;
+    if metadata.len() > size_cap_bytes {
+        return Err(execution_error(format!(
+            "output-size-cap-exceeded: {} bytes exceeds {size_cap_bytes} bytes",
+            metadata.len()
+        )));
+    }
+    Ok((serde_json::from_slice(&fs::read(path)?)?, stderr))
+}

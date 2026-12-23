@@ -13,14 +13,14 @@ use crate::{
 
 impl Drawer<'_, '_> {
     /// `layer` with the group's filter applied. The filtered raster covers what the filter
-    /// spreads the layer to, inside `needed`.
+    /// spreads the layer to, inside `needed`. `border_box` is the box on it.
     pub(super) fn filtered(
         &self,
         out: &Raster,
         layer: Raster,
         raw: &Values,
         values: &Values,
-        needed: Rect,
+        (border_box, needed): (Rect, Rect),
     ) -> Option<Raster> {
         let painter = self.painter;
         let env = painter.env;
@@ -28,13 +28,13 @@ impl Drawer<'_, '_> {
         if filter.is_empty() {
             return Some(layer);
         }
-        let wide = effects::filter_reach(layer.bounds(), raw, env, painter.scale);
+        let wide = effects::filter_reach(layer.bounds(), border_box, raw, env, painter.scale);
         let mut filtered = work(out, wide.intersect(&needed))?;
         over_into(&mut filtered, &layer, 1.0);
         // Filter lengths are model pixels; the raster has `scale` per layout pixel.
         let scale = painter.scale * filtered.scale;
         let current = color_value(values, "color").unwrap_or(0x000000ff);
-        crate::effect_group::apply(&mut filtered, &filter, scale, current);
+        crate::effect_group::apply(&mut filtered, &filter, scale, current, border_box);
         Some(filtered)
     }
 }
@@ -84,12 +84,7 @@ pub(super) fn backdrop(
             })
         })
         .collect();
-    crate::effect_group::apply(
-        &mut padded,
-        &[crate::color_filter::Step::Blur(deviation)],
-        out.scale,
-        0x000000ff,
-    );
+    crate::effect_group::blur(&mut padded, [deviation * out.scale; 2]);
     clip_into(
         layer,
         &padded,

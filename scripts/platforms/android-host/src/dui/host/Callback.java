@@ -6,6 +6,7 @@ import com.android.ide.common.rendering.api.ILayoutPullParser;
 import com.android.ide.common.rendering.api.LayoutlibCallback;
 import com.android.ide.common.rendering.api.ResourceReference;
 import com.android.ide.common.rendering.api.ResourceValue;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.HashMap;
@@ -14,11 +15,17 @@ import org.kxml2.io.KXmlParser;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
-/** What layoutlib asks of the application: the host's has no resources or classes of its own. */
+/** What layoutlib asks of the application: its classes are the host's, its resources those of a library. */
 final class Callback extends LayoutlibCallback {
-  private static final int FIRST = 0x7f000001;
+  /** Beyond the types that a library's own resources have. */
+  private static final int FIRST = 0x7f700001;
   private final Map<ResourceReference, Integer> ids = new HashMap<>();
   private final Map<Integer, ResourceReference> references = new HashMap<>();
+
+  Callback(Map<ResourceReference, Integer> numbers) {
+    ids.putAll(numbers);
+    numbers.forEach((name, number) -> references.put(number, name));
+  }
 
   @Override
   public Object loadView(String name, Class[] signature, Object[] arguments) throws Exception {
@@ -65,8 +72,10 @@ final class Callback extends LayoutlibCallback {
     return createXmlParserForFile(file);
   }
 
+  /** Null for a value that is no file: a library asks for the file of a color to find out whether it is one. */
   @Override
   public XmlPullParser createXmlParserForFile(String file) {
+    if (!new File(file).isFile()) return null;
     try {
       XmlPullParser parser = createXmlParser();
       parser.setInput(new FileInputStream(file), "UTF-8");

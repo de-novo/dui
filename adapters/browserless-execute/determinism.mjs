@@ -9,14 +9,6 @@ export const defaultLocale = 'en-US';
 export const defaultTimezone = 'UTC';
 export const determinismSchemaVersion = 1;
 
-export const defaultDeterminism = Object.freeze({
-  schemaVersion: determinismSchemaVersion,
-  fixedNow: defaultNow,
-  seed: defaultSeed,
-  locale: defaultLocale,
-  timezone: defaultTimezone,
-});
-
 const HEX_BYTES = Array.from({ length: 256 }, (_, index) => index.toString(16).padStart(2, '0'));
 
 export const INTEGER_TYPED_ARRAY_TAGS = new Set([

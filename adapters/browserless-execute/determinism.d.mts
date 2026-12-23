@@ -4,14 +4,6 @@ export declare const defaultLocale: string;
 export declare const defaultTimezone: string;
 export declare const determinismSchemaVersion: number;
 
-export declare const defaultDeterminism: Readonly<{
-  schemaVersion: number;
-  fixedNow: number;
-  seed: number;
-  locale: string;
-  timezone: string;
-}>;
-
 export declare const INTEGER_TYPED_ARRAY_TAGS: Set<string>;
 
 export declare function fixedDate(

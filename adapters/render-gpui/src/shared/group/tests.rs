@@ -402,6 +402,27 @@ fn a_group_filter_blurs_the_whole_subtree() {
 }
 
 #[test]
+fn an_edge_stretch_draws_the_subtree_out_to_the_whole_box() {
+    // By the rule the end of the child, at 50 of 200, shows at 87.8.
+    let specs = [
+        (
+            "g",
+            None,
+            [10.0, 10.0, 40.0, 200.0, 0.0],
+            json!({"filter":{"kind":"filters",
+            "operations":[{"kind":"edgeStretch","x":0,"y":0.5}]}}),
+        ),
+        ("a", Some("g"), [10.0, 10.0, 40.0, 50.0, 0.0], red()),
+    ];
+    for device in [1.0, 2.0] {
+        let out = draw(&specs, area(60.0, 220.0), device);
+        let shown = |row: f32| at(&out, (30.0 * device) as i32, (row * device) as i32)[3];
+        assert_eq!([shown(9.0), shown(10.0), shown(96.0)], [0.0, 1.0, 1.0]);
+        assert_eq!([shown(99.0), shown(205.0)], [0.0, 0.0]);
+    }
+}
+
+#[test]
 fn a_group_mask_fades_the_whole_subtree() {
     let specs = [
         (

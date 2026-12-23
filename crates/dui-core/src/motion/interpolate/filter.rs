@@ -33,6 +33,7 @@ fn identity_of(op: &F) -> F {
             blur: zero(),
             color: color.as_ref().map(|_| "#00000000".into()),
         },
+        F::EdgeStretch { .. } => F::EdgeStretch { x: 0.0, y: 0.0 },
     }
 }
 
@@ -71,6 +72,10 @@ fn pair(a: &F, b: &F, p: f64, how: Option<ColorBlend>) -> Blend<F> {
         (F::Blur { radius: a }, F::Blur { radius: b }) => F::Blur {
             radius: sum_from_zero(a, b, p),
         },
+        (F::EdgeStretch { x, y }, F::EdgeStretch { x: to_x, y: to_y }) => {
+            let [x, y] = [(x, to_x), (y, to_y)].map(|(a, b)| mix(*a, *b, p).clamp(-1.0, 1.0));
+            F::EdgeStretch { x, y }
+        }
         (
             F::DropShadow { x, y, blur, color },
             F::DropShadow {
@@ -142,6 +147,11 @@ mod tests {
             panic!("a list");
         };
         assert_eq!(half, [blur(6.0), F::Brightness { amount: 2.0 }]);
+        let stretch = |y: f64| [F::EdgeStretch { x: 0.0, y }];
+        let Blend::Value(half) = blend(&stretch(-0.5), &[], 0.5, None) else {
+            panic!("a list");
+        };
+        assert_eq!(half, stretch(-0.25));
         assert!(matches!(
             blend(&from, &[F::Sepia { amount: 1.0 }], 0.5, None),
             Blend::Discrete

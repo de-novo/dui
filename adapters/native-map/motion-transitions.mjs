@@ -1,11 +1,14 @@
 // Transitions of content that appears or goes away: where each one starts or ends.
 // The result is a list of effects `{ phase, tracks?, geometry?, timing }`; one of a node that the
 // platform adds has that node as `part`.
+import { flipEffects } from "./motion-flips.mjs";
 import { throughContainer, toContainerEdge } from "./motion-container.mjs";
 import { pointOf } from "./motion-places.mjs";
 import { partTrack, transform } from "./motion-tracks.mjs";
+import { partway } from "./motion-partway.mjs";
 import { veilEffect } from "./motion-veils.mjs";
-import { argumentsOf, gap, isNode, isRecord, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { zoomEffects } from "./motion-zooms.mjs";
+import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const CENTER = [0.5, 0.5];
 const OPPOSITE = { leading: "trailing", trailing: "leading", left: "right", right: "left", top: "bottom", bottom: "top" };
@@ -73,24 +76,40 @@ function endOf(rule, values, phase) {
 function effectOf(rule, values, phase, context) {
   const { platform, rtl } = context;
   if (rule.veil) return veilEffect(rule, values, phase);
+  if (rule.still === phase) return { tracks: [{ property: "opacity", keyframes: fading(phase, rule.fades) }] };
   const moves = rule.through ? throughContainer(rule.through, values, phase, context) : rule.toEdge && toContainerEdge(rule.toEdge, values, context);
   if (moves) return { tracks: [partTrack(platform, rule, both(phase, moves))] };
   const end = endOf(rule, values, phase);
-  if (rule.holds) return { tracks: [constant("opacity", 1)] };
+  if (rule.holds !== undefined) return { tracks: [constant("opacity", rule.holds)] };
   if (rule.size) return sizeEffect(rule, values, phase, end, context);
   if (rule.property) return { tracks: [{ property: rule.property, keyframes: both(phase, { kind: "number", value: numberOf(platform, end, "end") }) }] };
+  if (rule.blur) return { tracks: [{ property: "filter", keyframes: blurring(phase, rule.blur, motionTable(platform).unit) }] };
   if (rule.part === "scale") return { tracks: scaleTracks(platform, both(phase, end), pointOf(values[rule.pivot] ?? CENTER, rtl), context.origin) };
   if (rule.mirrors && rtl) return effectOf({ ...rule, mirrors: false, end: undefined, [phase]: [-end[0], end[1]] }, values, phase, context);
   const isSide = isRecord(end) ? "edge" in end : typeof end === "string";
   if (!isSide) return { tracks: [partTrack(platform, rule, both(phase, end), context.unit)] };
-  const side = sideOf(end);
-  if (rule.flipped && /top|bottom/.test(side)) gap("flippedSide");
+  const named = sideOf(end);
+  if (rule.flipped === true && /top|bottom/.test(named)) gap("flippedSide");
+  const side = own(rule.sides, named) ?? named;
   const turned = (rule.oppositeExit && phase === "exit") || rule.opposite;
   const tracks = [partTrack(platform, rule, both(phase, outside(turned ? OPPOSITE[side] : side, rtl)))];
-  if (rule.fades) tracks.push({ property: "opacity", keyframes: both(phase, { kind: "number", value: 0 }) });
+  if (rule.fades) tracks.push({ property: "opacity", keyframes: fading(phase, rule.fades) });
   // What moves over the other content lies above it, whatever their order.
   if (rule.raised) tracks.push(constant("zIndex", 1));
   return { tracks };
+}
+
+/** The content is there `share` of the way after it came, and as long before it goes. */
+function fading(phase, share) {
+  const shown = (offset, value) => ({ offset, value: { kind: "number", value } });
+  if (share === true) return both(phase, { kind: "number", value: 0 });
+  return phase === "enter" ? [shown(0, 0), shown(share, 1), shown(1, 1)] : [shown(0, 1), shown(1 - share, 1), shown(1, 0)];
+}
+
+/** The content is blurred by `radius` while it is away. */
+function blurring(phase, radius, unit) {
+  const blurred = (offset, value) => ({ offset, value: { kind: "filters", operations: [{ kind: "blur", radius: { value, unit } }] } });
+  return phase === "enter" ? [blurred(0, radius), blurred(1, 0)] : [blurred(0, 0), blurred(1, radius)];
 }
 
 /** A track that keeps one value while the animation lasts. */
@@ -115,6 +134,15 @@ function namedTransitions(rule, values) {
   return [entry].flat();
 }
 
+/** The transition that one of the options of a call names, with the length and curve of the call.
+ * Without such an option the new content is there at once. */
+function optional(platform, rule, values, inner) {
+  const options = [values[rule.optional]].flat().map((option) => String(option).replace(/^.*\./, ""));
+  const chosen = options.map((option) => rule.prefix + option).find((name) => ruleOf(platform, "transitions", name));
+  if (!chosen) return [];
+  return inner(chosen, { timing: { type: rule.spec, arguments: { withDuration: values[rule.duration], options: options.map((option) => rule.prefix + option) } } });
+}
+
 const PHASES = { enter: ["enter"], exit: ["exit"], both: ["enter", "exit"] };
 
 /** Every effect of a transition, with the timing its call or `context.timing` names. */
@@ -123,13 +151,18 @@ export function transitionEffects(platform, value, context) {
   if (typeof name !== "string") gap("The transition is not known");
   const rule = ruleOf(platform, "transitions", name.replace(/^\./, ""));
   if (!rule) gap("The transition is not known", name);
-  if (rule.open) gap(rule.open, name);
+  if (typeof rule.open === "string") gap(rule.open, name);
   const values = argumentsOf(rule, value.arguments);
   const inner = (transition, changes) => transitionEffects(platform, transition, { ...context, ...changes });
   if (rule.all) return (Array.isArray(rule.all) ? rule.all : values[rule.all]).flatMap((transition) => inner(transition));
-  if (rule.named) return namedTransitions(rule, values).flatMap(({ timing, ...chosen }) => inner(chosen, { timing: values[timing] }));
+  if (rule.named) return namedTransitions(rule, values).flatMap(({ timing, ...chosen }) => inner(chosen, timing ? { timing: values[timing] } : {}));
   if (rule.timed) return inner(values[rule.of], { timing: values[rule.timed] });
+  if (rule.optional) return optional(platform, rule, values, inner);
   if (!rule.phase) return ["enter", "exit"].flatMap((phase) => inner(values[rule[phase]]).filter((effect) => effect.phase === phase));
   const timing = (rule.timing && values[rule.timing]) ?? context.timing;
-  return PHASES[rule.phase].map((phase) => ({ phase, timing, ...effectOf(rule, values, phase, { ...context, platform }) }));
+  if (rule.flip) return PHASES[rule.phase].flatMap((phase) => flipEffects(rule, phase, context.size).map((effect) => ({ phase, timing, ...effect })));
+  if (rule.zooms) return PHASES[rule.phase].flatMap((phase) => zoomEffects(rule, values, phase, context));
+  const effects = PHASES[rule.phase].map((phase) => ({ phase, timing, ...effectOf(rule, values, phase, { ...context, platform }) }));
+  const [start, end] = (rule.progress ?? []).map((name) => values[name]);
+  return start || (end ?? 1) !== 1 ? effects.map((effect) => partway(effect, start, end)) : effects;
 }

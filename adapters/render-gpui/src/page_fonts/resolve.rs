@@ -18,6 +18,7 @@
 //! - neither changes an advance.
 
 use super::aliases;
+use super::hidden;
 use super::matching::{Wanted, matched};
 use super::palettes;
 use super::registry::{self, FaceFile, PageFace};
@@ -104,7 +105,12 @@ pub(crate) fn is_alias(name: &str) -> bool {
     aliases::parse(name).is_some()
 }
 
-/// How `character` of text in the page family `alias` is drawn.
+/// Whether `name` is an installed family that only its file gives.
+pub(crate) fn is_hidden(name: &str) -> bool {
+    hidden::page(name).is_some()
+}
+
+/// How `character` of text in the page family `alias`, or in a hidden one, is drawn.
 pub(crate) fn choose(
     system: &TextSystem,
     alias: &str,
@@ -121,8 +127,9 @@ pub(crate) fn choose(
 }
 
 fn fresh_choice(system: &TextSystem, alias: &str, request: &Request, character: char) -> Choice {
-    let Some((page, family)) =
-        aliases::parse(alias).and_then(|(key, index)| Some((registry::find(key)?, index)))
+    let Some((page, family)) = aliases::parse(alias)
+        .and_then(|(key, index)| Some((registry::find(key)?, index)))
+        .or_else(|| Some((hidden::page(alias)?, 0)))
     else {
         return Choice::Absent;
     };

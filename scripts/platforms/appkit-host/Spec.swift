@@ -74,6 +74,8 @@ enum Probe {
   case edge(Side, along: CGFloat)
   /// The runs of ink down the column at `x`, from `top` to `bottom`.
   case runs(x: CGFloat, top: CGFloat, bottom: CGFloat)
+  /// The ticks that hang from a horizontal line whose lower edge is at `top`.
+  case ticks(top: CGFloat, bottom: CGFloat)
 }
 
 let allSizes: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]
