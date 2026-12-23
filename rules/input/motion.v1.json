@@ -47,12 +47,12 @@
     "snap": "Under Mac Catalyst UIKit does not move an item that snaps, so its movement was not measured",
     "noise": "The field pushes by a noise whose formula neither the reference nor a measurement gives",
     "endlessMovement": "The item never comes to rest, and the fact does not say how long to show it",
-    "turnedContact": "An item that turns meets another item or a boundary, whose contact points are not converted",
+    "turnedContact": "An item that has turned, or that touches with a corner, meets another item or a boundary; its contact points are not converted",
     "offCenterContact": "The item meets the other one or the boundary beside its middle, which turns it; that contact is not converted",
-    "stackedContact": "Items press on each other in a stack, which UIKit settles in several rounds that were not measured",
+    "stackedContact": "More than one pair of moving items press on each other among three or more contacts; the order in which UIKit settles them was not measured",
     "stoppedSlide": "A rough item stops its slide in a bounce; the part of the slide that UIKit leaves was not measured",
     "overlapAtStart": "The item starts across a boundary or another item, and how UIKit pushes it out was not measured",
-    "dynamicShape": "The item has a round or free shape; the contacts were measured for boxes"
+    "dynamicShape": "A group with an item that is not a box touches another item or a boundary, which was not measured"
   },
   "platforms": {
     "compose": {

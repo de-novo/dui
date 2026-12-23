@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了 UIKit 物理中圆形、自由形状和成组项目的转换，以及求解接触的测量规则。本译文尚未同步。
 > 2026-12-24：英文版新增 SwiftUI `List` 分区（`list-section`）的测量方法与对比数值，以及把分区之外的行归入分区的 `loose` 规则。本译文尚未同步。
 
 > 2026-12-24：英文版新增了把 SwiftUI `ImagePaint` 转换为图片层的测量规则。本译文尚未同步。

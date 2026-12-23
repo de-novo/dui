@@ -26,7 +26,7 @@ private func function(_ value: Any?) throws -> CAMediaTimingFunction? {
 
 private func number(_ value: Any) -> Any { point(value).map(boxed) ?? value }
 
-private func path(_ segments: [Facts]) throws -> CGPath {
+func outline(_ segments: [Facts]) throws -> CGPath {
   let path = CGMutablePath()
   for segment in segments {
     let at = { (x: String, y: String) in CGPoint(x: segment[x] as! Double, y: segment[y] as! Double) }
@@ -45,7 +45,7 @@ private func path(_ segments: [Facts]) throws -> CGPath {
 private func keyframes(_ given: Facts, _ key: String?) throws -> CAKeyframeAnimation {
   let made = CAKeyframeAnimation(keyPath: key)
   made.values = (given["values"] as? [Any])?.map(number)
-  made.path = try (given["path"] as? [Facts]).map(path)
+  made.path = try (given["path"] as? [Facts]).map(outline)
   made.keyTimes = given["keyTimes"] as? [NSNumber]
   made.tensionValues = given["tensionValues"] as? [NSNumber]
   made.continuityValues = given["continuityValues"] as? [NSNumber]
