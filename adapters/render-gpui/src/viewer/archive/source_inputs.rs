@@ -53,37 +53,10 @@ impl SourceInputs {
             .ok_or("Invalid source-inputs: missing states object")?;
         let mut states = BTreeMap::new();
         for (name, entry) in raw_states {
-            let Some(obj) = entry.as_object() else {
+            if !entry.is_object() {
                 return Err(format!("Invalid source-inputs state '{name}'"));
-            };
-            let mut state = SourceInputState::default();
-            if let Some(slots) = obj.get("slots").and_then(Value::as_object) {
-                for (k, v) in slots {
-                    state.slots.insert(k.clone(), v.clone());
-                }
             }
-            if let Some(exprs) = obj.get("expressions").and_then(Value::as_object) {
-                for (k, v) in exprs {
-                    state.expressions.insert(k.clone(), v.clone());
-                }
-            }
-            if let Some(prov) = obj.get("provenance").and_then(Value::as_object) {
-                if let Some(slots) = prov.get("slots").and_then(Value::as_object) {
-                    for (k, v) in slots {
-                        if let Some(s) = v.as_str() {
-                            state.slot_provenance.insert(k.clone(), s.to_owned());
-                        }
-                    }
-                }
-                if let Some(exprs) = prov.get("expressions").and_then(Value::as_object) {
-                    for (k, v) in exprs {
-                        if let Some(s) = v.as_str() {
-                            state.expression_provenance.insert(k.clone(), s.to_owned());
-                        }
-                    }
-                }
-            }
-            states.insert(name.clone(), state);
+            states.insert(name.clone(), SourceInputState::from_value(entry));
         }
         let default_state = raw
             .get("defaultState")
@@ -94,82 +67,12 @@ impl SourceInputs {
         {
             return Err(format!("Invalid defaultState '{default}'"));
         }
-        let truncation = raw
-            .get("diagnostics")
-            .and_then(Value::as_object)
-            .filter(|diag| diag.get("truncated").and_then(Value::as_bool) == Some(true))
-            .and_then(|diag| {
-                let omitted = diag
-                    .get("omitted")
-                    .and_then(Value::as_array)
-                    .map(|entries| {
-                        entries
-                            .iter()
-                            .filter_map(|entry| {
-                                let obj = entry.as_object()?;
-                                Some(OmittedVariant {
-                                    state: obj.get("state")?.as_str()?.to_owned(),
-                                    slot: obj
-                                        .get("slot")
-                                        .and_then(Value::as_str)
-                                        .unwrap_or_default()
-                                        .to_owned(),
-                                    component: obj
-                                        .get("component")
-                                        .and_then(Value::as_str)
-                                        .unwrap_or_default()
-                                        .to_owned(),
-                                    category: obj
-                                        .get("category")
-                                        .and_then(Value::as_str)
-                                        .unwrap_or_default()
-                                        .to_owned(),
-                                    reason: obj
-                                        .get("reason")
-                                        .and_then(Value::as_str)
-                                        .unwrap_or_default()
-                                        .to_owned(),
-                                })
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
-                let counts = diag.get("counts").and_then(Value::as_object);
-                let omitted_count = counts
-                    .and_then(|c| c.get("generatedOmitted"))
-                    .and_then(Value::as_u64)
-                    .and_then(|n| usize::try_from(n).ok())
-                    .unwrap_or(omitted.len());
-                let kept_count = counts
-                    .and_then(|c| c.get("generatedKept"))
-                    .and_then(Value::as_u64)
-                    .and_then(|n| usize::try_from(n).ok())
-                    .unwrap_or(0);
-                let omitted_unlisted_count = diag
-                    .get("omittedUnlistedCount")
-                    .and_then(Value::as_u64)
-                    .and_then(|n| usize::try_from(n).ok())
-                    .unwrap_or(0);
-                if omitted_count == 0 && omitted.is_empty() {
-                    return None;
-                }
-                let message = diag
-                    .get("message")
-                    .and_then(Value::as_str)
-                    .unwrap_or("Generated state budget truncated")
-                    .to_owned();
-                Some(SourceInputTruncation {
-                    message,
-                    kept_count,
-                    omitted_count,
-                    omitted_unlisted_count,
-                    omitted,
-                })
-            });
         Ok(Self {
             default_state,
             states,
-            truncation,
+            truncation: raw
+                .get("diagnostics")
+                .and_then(SourceInputTruncation::from_diagnostics),
         })
     }
 
@@ -199,5 +102,75 @@ impl SourceInputs {
             out.insert(k.clone(), v.clone());
         }
         out
+    }
+}
+
+impl SourceInputState {
+    fn from_value(entry: &Value) -> Self {
+        let values = |key: &str| -> BTreeMap<String, Value> {
+            entry[key]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        };
+        let provenance = |key: &str| -> BTreeMap<String, String> {
+            entry["provenance"][key]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+                .collect()
+        };
+        Self {
+            slots: values("slots"),
+            expressions: values("expressions"),
+            slot_provenance: provenance("slots"),
+            expression_provenance: provenance("expressions"),
+        }
+    }
+}
+
+impl SourceInputTruncation {
+    fn from_diagnostics(diagnostics: &Value) -> Option<Self> {
+        if diagnostics["truncated"] != true {
+            return None;
+        }
+        let count = |value: &Value| value.as_u64().and_then(|n| usize::try_from(n).ok());
+        let omitted: Vec<OmittedVariant> = diagnostics["omitted"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(OmittedVariant::from_value)
+            .collect();
+        let counts = &diagnostics["counts"];
+        let omitted_count = count(&counts["generatedOmitted"]).unwrap_or(omitted.len());
+        if omitted_count == 0 && omitted.is_empty() {
+            return None;
+        }
+        Some(Self {
+            message: diagnostics["message"]
+                .as_str()
+                .unwrap_or("Generated state budget truncated")
+                .to_owned(),
+            kept_count: count(&counts["generatedKept"]).unwrap_or(0),
+            omitted_count,
+            omitted_unlisted_count: count(&diagnostics["omittedUnlistedCount"]).unwrap_or(0),
+            omitted,
+        })
+    }
+}
+
+impl OmittedVariant {
+    fn from_value(entry: &Value) -> Option<Self> {
+        let text = |key: &str| entry[key].as_str().unwrap_or_default().to_owned();
+        Some(Self {
+            state: entry["state"].as_str()?.to_owned(),
+            slot: text("slot"),
+            component: text("component"),
+            category: text("category"),
+            reason: text("reason"),
+        })
     }
 }

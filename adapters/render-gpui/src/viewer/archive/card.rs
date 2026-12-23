@@ -66,6 +66,37 @@ type ProjectionValues = (
 );
 
 impl Card {
+    /// A card without a model, which shows `reason` instead of a frame.
+    pub(super) fn undrawn(
+        id: String,
+        name: String,
+        route: String,
+        source: String,
+        reason: String,
+    ) -> Self {
+        Self {
+            id,
+            metadata: Rc::default(),
+            images: Images::default(),
+            item_schemas: Rc::default(),
+            name,
+            route,
+            source,
+            states: Vec::new(),
+            active_state: 0,
+            state_truncation: None,
+            overlays: Vec::new(),
+            active_overlay: None,
+            choices: Vec::new(),
+            lists: Vec::new(),
+            frame: Err(reason),
+            variants: BTreeMap::new(),
+            component: Rc::new(Value::Null),
+            slot_ids: BTreeSet::new(),
+            slot_names: BTreeMap::new(),
+        }
+    }
+
     pub fn has_controls(&self) -> bool {
         !self.states.is_empty()
             || !self.overlays.is_empty()

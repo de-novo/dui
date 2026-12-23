@@ -1,13 +1,9 @@
 //! Reads the source model of an archive into one card per screen.
 
-use super::{Archive, card::Card, controls::Choice, node_facts::collect_node_facts};
-use crate::viewer::evidence::CommentList;
-use dui_core::source_model::{EdgeKind, EdgeTarget, ItemSchema, SourceModel};
-use serde_json::json;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    rc::Rc,
-};
+use super::{Archive, card::Card, controls::Choice, node_facts::NodeFacts};
+use dui_core::source_model::{Component, EdgeKind, EdgeTarget, ItemSchema, Screen, SourceModel};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, rc::Rc};
 
 impl Archive {
     pub(in crate::viewer) fn read_member(text: &str, path: &str) -> Result<Self, String> {
@@ -27,28 +23,8 @@ impl Archive {
                 .map(|e| format!("{} {}", e.pointer, e.message))
                 .unwrap_or_else(|| "Invalid archive".into())
         })?;
-        let mut edges = Vec::new();
-        let mut present_edges = Vec::new();
-        for entry in model.screen_edges() {
-            let Some(edge) = model.edges.iter().find(|e| e.id == entry.edge) else {
-                continue;
-            };
-            let Some(from) = model.screens.iter().position(|s| s.id == entry.from) else {
-                continue;
-            };
-            let EdgeTarget::Screen { screen } = &edge.to else {
-                continue;
-            };
-            let Some(to) = model.screens.iter().position(|s| s.id == *screen) else {
-                continue;
-            };
-            edges.push((from, to));
-            match edge.kind {
-                EdgeKind::Present => present_edges.push((from, to)),
-                EdgeKind::Link | EdgeKind::Navigate => {}
-            }
-        }
-        let item_schemas: Rc<BTreeMap<String, ItemSchema>> = Rc::new(
+        let (edges, present_edges) = screen_links(&model);
+        let item_schemas = Rc::new(
             model
                 .item_schemas
                 .iter()
@@ -59,96 +35,123 @@ impl Archive {
         // Share document facts and project only the current screen into that position.
         let screens = std::mem::take(&mut model.screens);
         let components = std::mem::take(&mut model.components);
-        model.edges.clear();
-        let mut metadata = serde_json::to_value(&model).map_err(|e| e.to_string())?;
-        for key in ["components", "screens", "edges"] {
-            metadata[key] = json!([]);
-        }
-        let metadata = Rc::new(metadata);
-        drop(model);
-        // Release each typed tree after its last screen has been converted.
-        let mut remaining = BTreeMap::new();
-        for screen in &screens {
-            *remaining.entry(&screen.component).or_insert(0usize) += 1;
-        }
-        let mut components_by_id: BTreeMap<String, dui_core::source_model::Component> =
-            components.into_iter().map(|c| (c.id.clone(), c)).collect();
-        let mut cards = Vec::with_capacity(screens.len());
-        for screen in &screens {
-            let component = components_by_id
-                .get(&screen.component)
-                .ok_or("Missing screen component")?;
-            let loc = &screen.location;
-            let mut branch_vals = BTreeMap::new();
-            let mut outlet_slots = BTreeSet::new();
-            let mut lists = Vec::new();
-            collect_node_facts(
-                &component.root,
-                &component.slots,
-                &item_schemas,
-                &mut branch_vals,
-                &mut outlet_slots,
-                &mut lists,
-            );
-            let slot_ids = component.slots.iter().map(|s| s.id.clone()).collect();
-            let slot_names = component
-                .slots
-                .iter()
-                .map(|s| (s.id.clone(), s.name.clone()))
-                .collect();
-            let choices = component
-                .slots
-                .iter()
-                .filter_map(|slot| {
-                    let vals = branch_vals.get(&slot.id).map_or(&[][..], Vec::as_slice);
-                    Choice::new(slot, vals, &outlet_slots)
-                })
-                .collect();
-            cards.push(Card {
-                id: screen.id.clone(),
-                metadata: metadata.clone(),
-                images: Default::default(),
-                item_schemas: item_schemas.clone(),
-                name: screen.name.clone(),
-                route: screen
-                    .route
-                    .clone()
-                    .or_else(|| screen.route_template.clone())
-                    .unwrap_or_else(|| screen.name.clone()),
-                source: format!("{}:{}:{}", loc.file, loc.line, loc.column),
-                states: vec![],
-                active_state: 0,
-                variants: BTreeMap::new(),
-                state_truncation: None,
-                overlays: vec![],
-                active_overlay: None,
-                choices,
-                lists,
-                component: Rc::new(serde_json::to_value(component).map_err(|e| e.to_string())?),
-                frame: Err("Awaiting layout".into()),
-                slot_ids,
-                slot_names,
-            });
-            if let Some(count) = remaining.get_mut(&screen.component) {
-                *count -= 1;
-                if *count == 0 {
-                    components_by_id.remove(&screen.component);
-                }
-            }
-        }
+        let document = Document {
+            metadata: Rc::new(shared_metadata(model)?),
+            item_schemas,
+        };
         let mut archive = Self {
-            cards,
+            cards: document.cards(&screens, components)?,
             edges,
             present_edges,
-            diff: None,
-            comments: CommentList::default(),
-            source_inputs_truncation: None,
-            active_viewport: None,
-            other_viewports: BTreeMap::new(),
-            deferred: BTreeSet::new(),
+            ..Self::default()
         };
         archive.link_declared_overlays();
         Ok(archive)
+    }
+}
+
+/// Links between screens, as pairs of card positions.
+type Links = Vec<(usize, usize)>;
+
+/// All links between the screens of a model, and those that present a screen.
+fn screen_links(model: &SourceModel) -> (Links, Links) {
+    let position = |id: &str| model.screens.iter().position(|screen| screen.id == id);
+    let mut links = Vec::new();
+    let mut presented = Vec::new();
+    for entry in model.screen_edges() {
+        let Some(edge) = model.edges.iter().find(|e| e.id == entry.edge) else {
+            continue;
+        };
+        let EdgeTarget::Screen { screen } = &edge.to else {
+            continue;
+        };
+        let (Some(from), Some(to)) = (position(&entry.from), position(screen)) else {
+            continue;
+        };
+        links.push((from, to));
+        match edge.kind {
+            EdgeKind::Present => presented.push((from, to)),
+            EdgeKind::Link | EdgeKind::Navigate => {}
+        }
+    }
+    (links, presented)
+}
+
+/// A model without its screens, which every card of the model shares.
+fn shared_metadata(mut model: SourceModel) -> Result<Value, String> {
+    model.edges.clear();
+    let mut metadata = serde_json::to_value(&model).map_err(|e| e.to_string())?;
+    for key in ["components", "screens", "edges"] {
+        metadata[key] = json!([]);
+    }
+    Ok(metadata)
+}
+
+/// What every card of one model shares.
+struct Document {
+    metadata: Rc<Value>,
+    item_schemas: Rc<BTreeMap<String, ItemSchema>>,
+}
+
+impl Document {
+    fn cards(&self, screens: &[Screen], components: Vec<Component>) -> Result<Vec<Card>, String> {
+        // Release each typed tree after its last screen has been converted.
+        let mut remaining = BTreeMap::new();
+        for screen in screens {
+            *remaining.entry(&screen.component).or_insert(0usize) += 1;
+        }
+        let mut components: BTreeMap<String, Component> =
+            components.into_iter().map(|c| (c.id.clone(), c)).collect();
+        let mut cards = Vec::with_capacity(screens.len());
+        for screen in screens {
+            let component = components
+                .get(&screen.component)
+                .ok_or("Missing screen component")?;
+            cards.push(self.card(screen, component)?);
+            if let Some(count) = remaining.get_mut(&screen.component) {
+                *count -= 1;
+                if *count == 0 {
+                    components.remove(&screen.component);
+                }
+            }
+        }
+        Ok(cards)
+    }
+
+    fn card(&self, screen: &Screen, component: &Component) -> Result<Card, String> {
+        let facts = NodeFacts::of(component, &self.item_schemas);
+        let slots = &component.slots;
+        let choices = slots
+            .iter()
+            .filter_map(|slot| {
+                let values = facts
+                    .branch_values
+                    .get(&slot.id)
+                    .map_or(&[][..], Vec::as_slice);
+                Choice::new(slot, values, &facts.outlet_slots)
+            })
+            .collect();
+        let route = screen.route.as_ref().or(screen.route_template.as_ref());
+        let at = &screen.location;
+        Ok(Card {
+            metadata: self.metadata.clone(),
+            item_schemas: self.item_schemas.clone(),
+            choices,
+            lists: facts.lists,
+            component: Rc::new(serde_json::to_value(component).map_err(|e| e.to_string())?),
+            slot_ids: slots.iter().map(|s| s.id.clone()).collect(),
+            slot_names: slots
+                .iter()
+                .map(|s| (s.id.clone(), s.name.clone()))
+                .collect(),
+            ..Card::undrawn(
+                screen.id.clone(),
+                screen.name.clone(),
+                route.unwrap_or(&screen.name).clone(),
+                format!("{}:{}:{}", at.file, at.line, at.column),
+                "Awaiting layout".into(),
+            )
+        })
     }
 }
 

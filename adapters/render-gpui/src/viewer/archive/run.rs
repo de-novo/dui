@@ -10,10 +10,7 @@ use crate::viewer::{
     load::model_paths,
 };
 use serde_json::Value;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    rc::Rc,
-};
+use std::collections::BTreeMap;
 
 impl Archive {
     fn match_screen(&self, screen: &Value, id: &str, route: &str) -> Option<&Card> {
@@ -38,111 +35,35 @@ impl Archive {
         .then_some(only)
     }
 
-    /// Graph and Pages overview projections both preserve screen order and IDs.
-    /// Only validated source models supply paint data, even for verified captures.
     pub fn from_run(
         index: &Value,
         models: &BTreeMap<String, Result<Self, String>>,
     ) -> Result<Self, String> {
-        let graph = index.get("nodes").is_some();
-        let screens = index[if graph { "nodes" } else { "screens" }]
-            .as_array()
-            .ok_or("Missing run screens")?;
-        let links = index[if graph { "edges" } else { "links" }]
-            .as_array()
-            .ok_or("Missing run links")?;
-        let mut ids = BTreeMap::new();
+        let run = RunIndex::new(index);
+        let screens = run.screens()?;
+        let links = run.links()?;
+        let mut positions = BTreeMap::new();
         let mut cards = Vec::new();
-        for screen in screens.iter().filter(|s| !graph || s["kind"] == "screen") {
+        for screen in screens {
             let id = screen["id"].as_str().ok_or("Missing screen id")?;
-            if ids.insert(id, cards.len()).is_some() {
+            if positions.insert(id, cards.len()).is_some() {
                 return Err(format!("Duplicate screen {id}"));
             }
-            let route = screen[if graph { "label" } else { "path" }]
-                .as_str()
-                .ok_or("Missing screen path")?;
-            let paths = model_paths(index, screen);
-            let mut available = paths.iter().filter_map(|path| models.get(path));
-            let model = available
-                .clone()
-                .find(|m| m.is_ok())
-                .or_else(|| available.next_back());
-            let matched = model
-                .and_then(|r| r.as_ref().ok())
-                .and_then(|archive| archive.match_screen(screen, id, route));
-            if let Some(card) = matched {
-                let mut card = card.clone();
-                card.route = route.to_owned();
-                if let Some(name) = screen["name"].as_str() {
-                    card.name = name.to_owned();
-                }
-                cards.push(card);
-                continue;
-            }
-            let cell = if graph {
-                ["overview", "cells"]
-                    .into_iter()
-                    .filter_map(|key| index[key].as_array())
-                    .flatten()
-                    .find(|cell| cell["path"] == route)
-            } else {
-                screen["entries"]
-                    .as_array()
-                    .and_then(|v| v.first())
-                    .or_else(|| screen["cells"].as_array()?.first())
-            };
-            let reason = match model {
-                Some(Err(error)) => format!("Source model unavailable · {error}"),
-                _ => "No matching source model · unverified · not-rendered".to_owned(),
-            };
-            let mut message = format!("Unrenderable · {reason}");
-            if let Some(cell) = cell
-                && matches!(cell["status"].as_str(), Some("unverified" | "unrenderable"))
-            {
-                message.push_str(&format!(
-                    " · {} · {}",
-                    cell["status"].as_str().unwrap_or_default(),
-                    cell["reason"].as_str().unwrap_or("No reason recorded")
-                ));
-            }
-            cards.push(Card {
-                id: id.into(),
-                name: screen["name"].as_str().unwrap_or(route).into(),
-                route: route.into(),
-                source: location(&screen[if graph { "location" } else { "sourceLocation" }])
-                    .unwrap_or_default(),
-                states: vec![],
-                active_state: 0,
-                variants: BTreeMap::new(),
-                state_truncation: None,
-                overlays: vec![],
-                active_overlay: None,
-                frame: Err(message),
-                component: Rc::new(Value::Null),
-                metadata: Rc::default(),
-                images: Default::default(),
-                item_schemas: Rc::default(),
-                choices: vec![],
-                lists: vec![],
-                slot_ids: BTreeSet::new(),
-                slot_names: BTreeMap::new(),
-            });
+            cards.push(run.card(screen, id, models)?);
         }
         let mut edges = Vec::new();
         let mut present_edges = Vec::new();
-        for link in links.iter().filter(|e| !graph || e["kind"] == "linksTo") {
+        for link in links {
             let endpoint = |key: &str| {
                 link[key]
                     .as_str()
-                    .and_then(|id| ids.get(id))
+                    .and_then(|id| positions.get(id))
                     .copied()
                     .ok_or("Invalid run link")
             };
             let pair = (endpoint("source")?, endpoint("target")?);
             edges.push(pair);
-            if link["navigationKind"].as_str() == Some("present")
-                || link["origin"].as_str() == Some("overlay")
-            {
+            if link["navigationKind"] == "present" || link["origin"] == "overlay" {
                 present_edges.push(pair);
             }
         }
@@ -159,10 +80,7 @@ impl Archive {
                 .filter(|v| v.is_object() || v.is_array())
                 .and_then(|v| CommentList::from_value(v).ok())
                 .unwrap_or_default(),
-            source_inputs_truncation: None,
-            active_viewport: None,
-            other_viewports: BTreeMap::new(),
-            deferred: BTreeSet::new(),
+            ..Self::default()
         };
         archive.link_declared_overlays();
         if let Some(inline_inputs) = index.get("sourceInputs").filter(|v| v.is_object())
@@ -171,6 +89,114 @@ impl Archive {
             archive.attach_source_inputs(&inputs);
         }
         Ok(archive)
+    }
+}
+
+/// The graph of a local run or the overview of a published one. Both keep screen order and IDs.
+struct RunIndex<'a> {
+    index: &'a Value,
+    is_graph: bool,
+}
+
+impl<'a> RunIndex<'a> {
+    fn new(index: &'a Value) -> Self {
+        Self {
+            index,
+            is_graph: index.get("nodes").is_some(),
+        }
+    }
+
+    fn screens(&self) -> Result<impl Iterator<Item = &'a Value> + use<'a>, String> {
+        let is_graph = self.is_graph;
+        let screens = self.index[if is_graph { "nodes" } else { "screens" }]
+            .as_array()
+            .ok_or("Missing run screens")?;
+        Ok(screens
+            .iter()
+            .filter(move |screen| !is_graph || screen["kind"] == "screen"))
+    }
+
+    fn links(&self) -> Result<impl Iterator<Item = &'a Value> + use<'a>, String> {
+        let is_graph = self.is_graph;
+        let links = self.index[if is_graph { "edges" } else { "links" }]
+            .as_array()
+            .ok_or("Missing run links")?;
+        Ok(links
+            .iter()
+            .filter(move |link| !is_graph || link["kind"] == "linksTo"))
+    }
+
+    /// The card of the screen's source model, or one that says why there is none. Only validated
+    /// source models supply paint data, even for verified captures.
+    fn card(
+        &self,
+        screen: &Value,
+        id: &str,
+        models: &BTreeMap<String, Result<Archive, String>>,
+    ) -> Result<Card, String> {
+        let route = screen[if self.is_graph { "label" } else { "path" }]
+            .as_str()
+            .ok_or("Missing screen path")?;
+        let paths = model_paths(self.index, screen);
+        let mut available = paths.iter().filter_map(|path| models.get(path));
+        let model = available
+            .clone()
+            .find(|m| m.is_ok())
+            .or_else(|| available.next_back());
+        let matched = model
+            .and_then(|r| r.as_ref().ok())
+            .and_then(|archive| archive.match_screen(screen, id, route));
+        let name = screen["name"].as_str();
+        if let Some(card) = matched {
+            let mut card = card.clone();
+            card.route = route.to_owned();
+            if let Some(name) = name {
+                card.name = name.to_owned();
+            }
+            return Ok(card);
+        }
+        let source = &screen[if self.is_graph {
+            "location"
+        } else {
+            "sourceLocation"
+        }];
+        let error = model.and_then(|r| r.as_ref().err());
+        Ok(Card::undrawn(
+            id.into(),
+            name.unwrap_or(route).into(),
+            route.into(),
+            location(source).unwrap_or_default(),
+            self.unrenderable_reason(screen, route, error),
+        ))
+    }
+
+    fn unrenderable_reason(&self, screen: &Value, route: &str, error: Option<&String>) -> String {
+        let reason = match error {
+            Some(error) => format!("Source model unavailable · {error}"),
+            None => "No matching source model · unverified · not-rendered".to_owned(),
+        };
+        let mut message = format!("Unrenderable · {reason}");
+        if let Some(cell) = self.first_cell(screen, route)
+            && let Some(status @ ("unverified" | "unrenderable")) = cell["status"].as_str()
+        {
+            let reason = cell["reason"].as_str().unwrap_or("No reason recorded");
+            message.push_str(&format!(" · {status} · {reason}"));
+        }
+        message
+    }
+
+    fn first_cell<'s>(&'s self, screen: &'s Value, route: &str) -> Option<&'s Value> {
+        if self.is_graph {
+            return ["overview", "cells"]
+                .into_iter()
+                .filter_map(|key| self.index[key].as_array())
+                .flatten()
+                .find(|cell| cell["path"] == route);
+        }
+        screen["entries"]
+            .as_array()
+            .and_then(|entries| entries.first())
+            .or_else(|| screen["cells"].as_array()?.first())
     }
 }
 

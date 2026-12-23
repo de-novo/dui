@@ -2,7 +2,9 @@
 
 use super::controls::{ListControl, is_scalar};
 use crate::viewer::value_sets::ListCount;
-use dui_core::source_model::{Expr, ItemSchema, Match, Node, Slot, TypeRef};
+use dui_core::source_model::{
+    Branch, Component, Expr, ItemSchema, List, Match, Node, Slot, TypeRef,
+};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,118 +21,108 @@ fn is_type_known(ty: &TypeRef, schemas: &BTreeMap<String, ItemSchema>, depth: us
     }
 }
 
-pub(super) fn collect_node_facts(
-    node: &Node,
-    slots: &[Slot],
-    schemas: &BTreeMap<String, ItemSchema>,
-    branch_vals: &mut BTreeMap<String, Vec<Value>>,
-    outlet_slots: &mut BTreeSet<String>,
-    lists: &mut Vec<ListControl>,
-) {
-    match node {
-        Node::Branch(branch) => {
-            if let Expr::Slot { slot, path } = &branch.on
-                && path.is_empty()
-            {
-                let entry = branch_vals.entry(slot.clone()).or_default();
-                for arm in &branch.arms {
-                    match &arm.when {
-                        Match::Equals(v) => {
-                            if is_scalar(v) && !entry.contains(v) {
-                                entry.push(v.clone());
-                            }
-                        }
-                        Match::Truthy(_) | Match::Otherwise => {}
+/// What the nodes of one component say about its slots and lists.
+#[derive(Default)]
+pub(super) struct NodeFacts {
+    /// The values that branches compare each slot with.
+    pub(super) branch_values: BTreeMap<String, Vec<Value>>,
+    pub(super) outlet_slots: BTreeSet<String>,
+    pub(super) lists: Vec<ListControl>,
+}
+
+impl NodeFacts {
+    pub(super) fn of(component: &Component, schemas: &BTreeMap<String, ItemSchema>) -> Self {
+        let mut facts = Self::default();
+        facts.collect(&component.root, &component.slots, schemas);
+        facts
+    }
+
+    fn collect(&mut self, node: &Node, slots: &[Slot], schemas: &BTreeMap<String, ItemSchema>) {
+        match node {
+            Node::Branch(branch) => self.collect_branch(branch),
+            Node::Outlet(outlet) => {
+                self.outlet_slots.insert(outlet.slot.clone());
+            }
+            Node::List(list) => {
+                if !self.lists.iter().any(|existing| existing.id == list.id) {
+                    self.lists.push(list_control(list, slots, schemas));
+                }
+            }
+            Node::Element(_)
+            | Node::Fragment(_)
+            | Node::Layer(_)
+            | Node::Instance(_)
+            | Node::CreateElement(_)
+            | Node::RenderFunction(_)
+            | Node::Text(_)
+            | Node::Invoke(_)
+            | Node::Placeholder(_) => {}
+        }
+        for child in node.children() {
+            self.collect(child, slots, schemas);
+        }
+    }
+
+    fn collect_branch(&mut self, branch: &Branch) {
+        let Expr::Slot { slot, path } = &branch.on else {
+            return;
+        };
+        if !path.is_empty() {
+            return;
+        }
+        let values = self.branch_values.entry(slot.clone()).or_default();
+        for arm in &branch.arms {
+            match &arm.when {
+                Match::Equals(value) => {
+                    if is_scalar(value) && !values.contains(value) {
+                        values.push(value.clone());
                     }
                 }
-            }
-            for arm in &branch.arms {
-                for child in &arm.children {
-                    collect_node_facts(child, slots, schemas, branch_vals, outlet_slots, lists);
-                }
+                Match::Truthy(_) | Match::Otherwise => {}
             }
         }
-        Node::Outlet(outlet) => {
-            outlet_slots.insert(outlet.slot.clone());
-        }
-        Node::List(list) => {
-            if !lists.iter().any(|existing| existing.id == list.id) {
-                let source_slot = match &list.source {
-                    Expr::Slot { slot, path } if path.is_empty() => Some(slot.clone()),
-                    _ => None,
-                };
-                let slot_decl = source_slot
-                    .as_deref()
-                    .and_then(|id| slots.iter().find(|s| s.id == id));
-                let name = slot_decl
-                    .map(|s| s.name.clone())
-                    .unwrap_or_else(|| list.item.clone());
-                let item_type = if !matches!(list.item_type, TypeRef::Unknown { .. }) {
-                    list.item_type.clone()
-                } else if let Some(TypeRef::Array { item }) = slot_decl.map(|s| &s.ty) {
-                    (**item).clone()
-                } else {
-                    list.item_type.clone()
-                };
-                let initial_items = match &list.source {
-                    Expr::Literal {
-                        value: Value::Array(items),
-                    } => Some(items.clone()),
-                    _ => match slot_decl.and_then(|s| s.initial.as_ref()) {
-                        Some(Expr::Literal {
-                            value: Value::Array(items),
-                        }) => Some(items.clone()),
-                        _ => None,
-                    },
-                };
-                let initial_count = ListCount::from_len(initial_items.as_ref().map_or(1, Vec::len));
-                let schema_known = is_type_known(&item_type, schemas, 0);
-                lists.push(ListControl {
-                    id: list.id.clone(),
-                    name,
-                    source_slot,
-                    item_name: list.item.clone(),
-                    item_type,
-                    schema_known,
-                    count: initial_count,
-                    initial_items,
-                    user_override: false,
-                });
-            }
-            for child in &list.children {
-                collect_node_facts(child, slots, schemas, branch_vals, outlet_slots, lists);
-            }
-        }
-        Node::Element(el) => {
-            for child in &el.children {
-                collect_node_facts(child, slots, schemas, branch_vals, outlet_slots, lists);
-            }
-        }
-        Node::Fragment(frag) => {
-            for child in &frag.children {
-                collect_node_facts(child, slots, schemas, branch_vals, outlet_slots, lists);
-            }
-        }
-        Node::Layer(layer) => {
-            for child in &layer.children {
-                collect_node_facts(child, slots, schemas, branch_vals, outlet_slots, lists);
-            }
-        }
-        Node::Instance(inst) => {
-            for child in &inst.children {
-                collect_node_facts(child, slots, schemas, branch_vals, outlet_slots, lists);
-            }
-        }
-        Node::CreateElement(create) => {
-            for child in &create.children {
-                collect_node_facts(child, slots, schemas, branch_vals, outlet_slots, lists);
-            }
-        }
-        Node::RenderFunction(rf) => {
-            for child in &rf.children {
-                collect_node_facts(child, slots, schemas, branch_vals, outlet_slots, lists);
-            }
-        }
-        Node::Text(_) | Node::Invoke(_) | Node::Placeholder(_) => {}
+    }
+}
+
+fn list_control(
+    list: &List,
+    slots: &[Slot],
+    schemas: &BTreeMap<String, ItemSchema>,
+) -> ListControl {
+    let source_slot = match &list.source {
+        Expr::Slot { slot, path } if path.is_empty() => Some(slot.clone()),
+        _ => None,
+    };
+    let declared = source_slot
+        .as_deref()
+        .and_then(|id| slots.iter().find(|slot| slot.id == id));
+    let item_type = match (&list.item_type, declared.map(|slot| &slot.ty)) {
+        (TypeRef::Unknown { .. }, Some(TypeRef::Array { item })) => (**item).clone(),
+        _ => list.item_type.clone(),
+    };
+    let initial_items = literal_items(&list.source).or_else(|| {
+        declared
+            .and_then(|slot| slot.initial.as_ref())
+            .and_then(literal_items)
+    });
+    ListControl {
+        id: list.id.clone(),
+        name: declared.map_or_else(|| list.item.clone(), |slot| slot.name.clone()),
+        source_slot,
+        item_name: list.item.clone(),
+        schema_known: is_type_known(&item_type, schemas, 0),
+        item_type,
+        count: ListCount::from_len(initial_items.as_ref().map_or(1, Vec::len)),
+        initial_items,
+        user_override: false,
+    }
+}
+
+fn literal_items(expr: &Expr) -> Option<Vec<Value>> {
+    match expr {
+        Expr::Literal {
+            value: Value::Array(items),
+        } => Some(items.clone()),
+        _ => None,
     }
 }

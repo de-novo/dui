@@ -3,109 +3,123 @@
 use super::{
     Archive,
     controls::DeclaredState,
-    source_inputs::{OmittedVariant, SourceInputTruncation, SourceInputs},
+    source_inputs::{OmittedVariant, SourceInputState, SourceInputTruncation, SourceInputs},
 };
-use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 impl Archive {
     pub fn attach_source_inputs(&mut self, inputs: &SourceInputs) {
         self.source_inputs_truncation = inputs.truncation.clone();
-        let default_name = inputs
-            .default_state
-            .as_deref()
-            .unwrap_or("default")
-            .to_owned();
         for card in &mut self.cards {
             card.state_truncation = None;
             if card.slot_ids.is_empty() {
                 continue;
             }
-            if let Some(trunc) = &inputs.truncation {
-                let card_omitted: Vec<OmittedVariant> = trunc
-                    .omitted
-                    .iter()
-                    .filter(|entry| card.slot_ids.contains(&entry.slot))
-                    .cloned()
-                    .collect();
-                if !card_omitted.is_empty() {
-                    card.state_truncation = Some(SourceInputTruncation {
-                        message: trunc.message.clone(),
-                        kept_count: trunc.kept_count,
-                        omitted_count: card_omitted.len(),
-                        omitted_unlisted_count: trunc.omitted_unlisted_count,
-                        omitted: card_omitted,
-                    });
-                }
+            card.state_truncation = inputs
+                .truncation
+                .as_ref()
+                .and_then(|truncation| card_truncation(truncation, &card.slot_ids));
+            if let Some(states) = card_states(inputs, &card.slot_ids) {
+                card.states = states;
+                card.select_state(0);
             }
-            let mut declared = Vec::new();
-            let mut measured = Vec::new();
-            let mut mocks = Vec::new();
-            let mut has_non_default = false;
-            for (name, state) in &inputs.states {
-                let touches = state.slots.keys().any(|k| card.slot_ids.contains(k));
-                if !touches && name != &default_name && name != "default" {
-                    continue;
-                }
-                let resolved_slots = inputs.resolve_slots(name);
-                let scoped_slots: BTreeMap<String, Value> = resolved_slots
-                    .into_iter()
-                    .filter(|(k, _)| card.slot_ids.contains(k))
-                    .collect();
-                if scoped_slots.is_empty() && name != &default_name && name != "default" {
-                    continue;
-                }
-                let provenance: Vec<String> = state
-                    .slot_provenance
-                    .iter()
-                    .filter(|(k, _)| card.slot_ids.contains(*k))
-                    .map(|(_, v)| v.clone())
-                    .collect();
-                let is_mock = name.starts_with("mock:");
-                let is_measured = is_mock
-                    && !name.starts_with("mock:combined-")
-                    && !provenance.is_empty()
-                    && provenance.iter().all(|p| p.starts_with("measured: "));
-                let entry = DeclaredState {
-                    id: name.clone(),
-                    label: name.strip_prefix("mock:").unwrap_or(name).replace('-', " "),
-                    is_measured,
-                    is_mock,
-                    slots: scoped_slots,
-                    provenance,
-                };
-                if name == &default_name {
-                    declared.insert(0, entry);
-                } else if is_measured {
-                    has_non_default = true;
-                    measured.push(entry);
-                } else if is_mock {
-                    has_non_default = true;
-                    mocks.push(entry);
-                } else if name != "default" {
-                    has_non_default = true;
-                    declared.push(entry);
-                }
-            }
-            if !has_non_default && declared.len() <= 1 {
-                continue;
-            }
-            if declared.is_empty() {
-                declared.push(DeclaredState {
-                    id: default_name.clone(),
-                    label: default_name.clone(),
-                    is_measured: false,
-                    is_mock: false,
-                    slots: BTreeMap::new(),
-                    provenance: vec![],
-                });
-            }
-            declared.extend(measured);
-            declared.extend(mocks);
-            card.states = declared;
-            card.select_state(0);
         }
     }
+}
+
+/// The part of a truncation that concerns the slots of one card.
+fn card_truncation(
+    truncation: &SourceInputTruncation,
+    slot_ids: &BTreeSet<String>,
+) -> Option<SourceInputTruncation> {
+    let omitted: Vec<OmittedVariant> = truncation
+        .omitted
+        .iter()
+        .filter(|entry| slot_ids.contains(&entry.slot))
+        .cloned()
+        .collect();
+    (!omitted.is_empty()).then(|| SourceInputTruncation {
+        message: truncation.message.clone(),
+        kept_count: truncation.kept_count,
+        omitted_count: omitted.len(),
+        omitted_unlisted_count: truncation.omitted_unlisted_count,
+        omitted,
+    })
+}
+
+/// The states that touch one card's slots: the default one first, then the declared, measured and
+/// mock ones. `None` when there is nothing to switch to.
+fn card_states(inputs: &SourceInputs, slot_ids: &BTreeSet<String>) -> Option<Vec<DeclaredState>> {
+    let default_name = inputs.default_state.as_deref().unwrap_or("default");
+    let mut default = None;
+    let mut declared = Vec::new();
+    let mut measured = Vec::new();
+    let mut mocks = Vec::new();
+    for (name, state) in &inputs.states {
+        let Some(entry) = card_state(inputs, name, state, slot_ids) else {
+            continue;
+        };
+        if name == default_name {
+            default = Some(entry);
+        } else if entry.is_measured {
+            measured.push(entry);
+        } else if entry.is_mock {
+            mocks.push(entry);
+        } else if name != "default" {
+            declared.push(entry);
+        }
+    }
+    if declared.is_empty() && measured.is_empty() && mocks.is_empty() {
+        return None;
+    }
+    if default.is_none() && declared.is_empty() {
+        default = Some(DeclaredState {
+            id: default_name.to_owned(),
+            label: default_name.to_owned(),
+            is_measured: false,
+            is_mock: false,
+            slots: BTreeMap::new(),
+            provenance: Vec::new(),
+        });
+    }
+    let states = default.into_iter().chain(declared).chain(measured);
+    Some(states.chain(mocks).collect())
+}
+
+/// One state with only the card's slots. A state that touches none of them does not concern the
+/// card, unless it is the default.
+fn card_state(
+    inputs: &SourceInputs,
+    name: &str,
+    state: &SourceInputState,
+    slot_ids: &BTreeSet<String>,
+) -> Option<DeclaredState> {
+    let is_default = name == "default" || Some(name) == inputs.default_state.as_deref();
+    let touches = state.slots.keys().any(|slot| slot_ids.contains(slot));
+    if !touches && !is_default {
+        return None;
+    }
+    let mut slots = inputs.resolve_slots(name);
+    slots.retain(|slot, _| slot_ids.contains(slot));
+    let provenance: Vec<String> = state
+        .slot_provenance
+        .iter()
+        .filter(|(slot, _)| slot_ids.contains(*slot))
+        .map(|(_, source)| source.clone())
+        .collect();
+    let is_mock = name.starts_with("mock:");
+    let is_measured = is_mock
+        && !name.starts_with("mock:combined-")
+        && !provenance.is_empty()
+        && provenance.iter().all(|p| p.starts_with("measured: "));
+    Some(DeclaredState {
+        id: name.to_owned(),
+        label: name.strip_prefix("mock:").unwrap_or(name).replace('-', " "),
+        is_measured,
+        is_mock,
+        slots,
+        provenance,
+    })
 }
 
 #[cfg(test)]
