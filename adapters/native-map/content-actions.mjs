@@ -5,6 +5,7 @@ import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { iconSymbol } from "./icon-names.mjs";
 import { isAnchored, overlay } from "./overlays.mjs";
 import { stack, tabs } from "./page-bars.mjs";
+import { table } from "./table-rows.mjs";
 import { particles } from "./particle-facts.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -59,6 +60,7 @@ function wantedOf(rule, given) {
 export const ACTIONS = {
   tabs,
   stack,
+  table,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
