@@ -84,3 +84,19 @@ test("a bar in the safe area takes room from the view, with the space of the pla
   assert.deepEqual([gap(given), given.unresolvedStyle], [3, undefined]);
   assert.match(held(text, image).unresolvedStyle[0].reason, /safeAreaInset without spacing/);
 });
+
+test("a row that holds others is followed by them while it is open", () => {
+  const text = (words) => ({ type: "SwiftUICore.Text", arguments: { _: words } });
+  const group = (given) => ({ type: "SwiftUI.DisclosureGroup", arguments: given });
+  const inner = group({ label: text("Pear"), isExpanded: true, content: [text("Seed")] });
+  const list = { type: "SwiftUI.List", arguments: { content: [group({ _: "Fruit", isExpanded: true, content: [text("Apple"), inner] }), group({ _: "Nuts", content: [text("Hidden")] })] } };
+  const [section] = tree(list).children;
+  const open = ["expanded"];
+  assert.deepEqual(section.children.map(({ control: { numbers, state } }) => [numbers, state]), [
+    [{ children: 1 }, open],
+    [{ depth: 1 }, undefined],
+    [{ depth: 1, children: 1 }, open],
+    [{ depth: 2 }, undefined],
+    [{ children: 1 }, undefined],
+  ]);
+});

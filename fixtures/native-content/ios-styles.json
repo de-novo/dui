@@ -280,6 +280,11 @@
       "widget": {"type":"SwiftUI.Table","arguments":{"_":[{"id":1,"name":"Alpha","size":"1 KB"},{"id":2,"name":"Beta","size":"2 KB"}],"columns":[{"type":"SwiftUI.TableColumn","arguments":{"_":"Name","value":"name"}},{"type":"SwiftUI.TableColumn","arguments":{"_":"Size","value":"size"},"modifiers":[{"name":"defaultVisibility","arguments":{"_":".hidden"}}]}]}},
       "proves": {"arguments/columns/1/modifiers/0/arguments/_":["SwiftUI.TableColumnContent.defaultVisibility(_:)"]},
       "gives": {"tag":"SwiftUI.Table","control":{"kind":"table","look":"uikit"},"content":[{"tag":"table-row","control":{"look":"uikit","kind":"table-row","variant":"header"},"content":["Name"]},{"tag":"table-row","control":{"look":"uikit","kind":"table-row"},"content":["Alpha"]},{"tag":"table-row","control":{"look":"uikit","kind":"table-row"},"content":["Beta"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUI.DisclosureGroup","arguments":{"_":"Fruit","isExpanded":true,"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Apple"}}]}},{"type":"SwiftUICore.Text","arguments":{"_":"Last"}}]}},
+      "proves": {"":["SwiftUI.DisclosureGroup"]},
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"uikit","variant":"inset-grouped","numbers":{"sections":1}},"content":[{"tag":"SwiftUI.Section","control":{"look":"uikit","kind":"list-section","variant":"inset-grouped"},"content":[{"tag":"list-row","control":{"look":"uikit","kind":"list-row","numbers":{"children":1},"state":["expanded"]},"content":["Fruit"]},{"tag":"list-row","control":{"look":"uikit","kind":"list-row","numbers":{"depth":1}},"content":[{"tag":"SwiftUICore.Text","content":["Apple"]}]},{"tag":"list-row","control":{"look":"uikit","kind":"list-row"},"content":[{"tag":"SwiftUICore.Text","content":["Last"]}]}]}]}
     }
   ]
 }

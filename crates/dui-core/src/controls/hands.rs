@@ -2,6 +2,7 @@
 //! segmented control, for example, are those of each of its segments.
 use super::{Chain, Looks};
 use crate::source_model::{Control, ControlState, Element, Node};
+use std::collections::BTreeMap;
 
 pub(super) fn hand_down(element: &mut Element, looks: &Looks) -> Result<(), String> {
     let Some(control) = element.control.as_deref() else {
@@ -115,7 +116,7 @@ impl Handed {
 pub(super) struct Item {
     kind: Option<String>,
     selected: bool,
-    numbers: Vec<String>,
+    numbers: BTreeMap<String, f64>,
 }
 
 impl Item {
@@ -129,18 +130,23 @@ impl Item {
             .map_or_else(Self::default, |one| Self {
                 kind: Some(one.kind.clone()),
                 selected: one.state.contains(&ControlState::Selected),
-                numbers: one.numbers.keys().cloned().collect(),
+                numbers: one.numbers.clone(),
             })
     }
 
     /// `selected`, a number it has (`has:lines`), or the kind of the control.
     pub(super) fn is(&self, name: &str) -> bool {
         if let Some(number) = name.strip_prefix("has:") {
-            return self.numbers.iter().any(|one| one == number);
+            return self.numbers.contains_key(number);
         }
         match name {
             "selected" => self.selected,
             kind => self.kind.as_deref() == Some(kind),
         }
+    }
+
+    /// A number of the control, or none of it where the app states no such number.
+    pub(super) fn number(&self, name: &str) -> f64 {
+        self.numbers.get(name).copied().unwrap_or_default()
     }
 }

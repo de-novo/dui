@@ -14,6 +14,7 @@ import { controlGroup, iconLabel, labeledValue, menuPicker } from "./layout.mjs"
 import { groupBox } from "./group.mjs";
 import { listRow } from "./list.mjs";
 import { colorButton, gauge } from "./meters.mjs";
+import { expander } from "./outline.mjs";
 import { pageIndicator } from "./page-dots.mjs";
 import { page } from "./page.mjs";
 import { progressRing } from "./ring.mjs";
@@ -43,6 +44,7 @@ export const CONTROLS = {
   "dialog-action": alertAction,
   "drop-down-list": menuPicker,
   "empty-state": emptyState,
+  expander,
   "find-bar": findBar,
   gauge,
   "group-box": groupBox,

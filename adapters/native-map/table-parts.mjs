@@ -5,6 +5,7 @@
 // are any views makes the rows itself (`$rows`).
 import { partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
+import { outlineOf, placedRow } from "./outline-rows.mjs";
 import { rowLabel } from "./row-labels.mjs";
 import { holds } from "./rule-conditions.mjs";
 
@@ -129,10 +130,12 @@ function rowed(list, rule, kindOf) {
     const facts = { ...numbers, ...(hasIcon ? { labelled: 1 } : {}) };
     return { ...row, control: { ...row.control, ...(Object.keys(facts).length ? { numbers: facts } : {}) }, ...(badge ? { slots: { badge: [badge] } } : {}) };
   };
-  const rowsOf = (usual) => (one) => {
-    if (rule.groups.includes(one.type) && isBare(one)) return childrenOf(one)[1].flatMap(rowsOf(usual));
+  const rowsOf = (usual, depth = 0) => (one) => {
+    if (rule.groups.includes(one.type) && isBare(one)) return childrenOf(one)[1].flatMap(rowsOf(usual, depth));
+    const holder = outlineOf(one, rule);
+    if (holder) return [placedRow(rowOf(holder.label, usual), { depth, open: holder.open }), ...holder.inner.flatMap(rowsOf(usual, depth + 1))];
     if (rule.sections.includes(one.type)) return [sectionOf(one, usual)];
-    return [rowOf(one, usual)];
+    return [placedRow(rowOf(one, usual), { depth })];
   };
   function withRows(node, usual) {
     const [[own = usual], rest] = takenOut(node, rule.badges ? [PROMINENCE] : []);

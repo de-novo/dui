@@ -40,9 +40,14 @@ impl Scene<'_> {
             }
             "level" => self.raw("value").map(|value| value - low),
             // How often the part that another number tells fits into the range.
-            _ => match name.strip_prefix("whole-") {
-                Some(part) => self.computed(part)?.map(turned),
-                None => self.stated(name)?,
+            // `item:depth`: a number of the control in this repetition of a slot.
+            _ => match (name.strip_prefix("whole-"), name.strip_prefix("item:")) {
+                (Some(part), _) => self.computed(part)?.map(turned),
+                (None, Some(number)) => self
+                    .item
+                    .and_then(|item| self.items.get(item.index))
+                    .map(|inner| inner.number(number)),
+                (None, None) => self.stated(name)?,
             },
         })
     }

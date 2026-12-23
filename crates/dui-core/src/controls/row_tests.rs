@@ -130,8 +130,10 @@ fn each_repetition_takes_the_slot_of_its_own_number() {
 #[test]
 fn a_place_knows_the_numbers_of_the_control_in_it() {
     let mut labelled = row("one", json!([]));
-    labelled["control"]["numbers"] = json!({ "labelled": 1 });
-    let root = json!({ "parts": [{ "name": "row", "repeat": "slot:content", "when": [
+    labelled["control"]["numbers"] = json!({ "labelled": 1, "depth": 2 });
+    let left = json!({ "times": "item:depth", "dp": 20, "plus": 16 });
+    let root = json!({ "parts": [{ "name": "row", "repeat": "slot:content",
+        "style": { "left": left }, "when": [
         { "if": ["item:has:labelled"], "style": { "width": 10 } }
     ], "parts": [{ "name": "item", "slot": "item" }] }] });
     let (mut element, looks) = table(&[labelled, row("two", json!([]))], root, json!([]));
@@ -143,6 +145,9 @@ fn a_place_knows_the_numbers_of_the_control_in_it() {
         .map(|place| has(place, P::Width))
         .collect();
     assert_eq!(found, [true, false]);
+    let left = |node: &Node| serde_json::to_string(node).expect("a place");
+    assert!(left(&element.children[0]).contains("\"value\":56"));
+    assert!(left(&element.children[1]).contains("\"value\":16"));
 }
 
 #[test]
