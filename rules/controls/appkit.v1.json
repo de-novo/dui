@@ -34,6 +34,7 @@
     "table": "https://developer.apple.com/documentation/appkit/nstableview/style-swift.enum",
     "list": "https://developer.apple.com/documentation/swiftui/list",
     "section": "https://developer.apple.com/documentation/swiftui/section",
+    "splitView": "https://developer.apple.com/documentation/appkit/nssplitview",
     "window": "https://developer.apple.com/documentation/appkit/nswindow",
     "bar": "https://developer.apple.com/documentation/appkit/nswindow/toolbarstyle-swift.property",
     "toolbar": "https://developer.apple.com/documentation/appkit/nstoolbaritem",
@@ -460,6 +461,11 @@
       "dark": "#f01e14",
       "source": "measured"
     },
+    "dimple": {
+      "light": "#e4e4e4",
+      "dark": "#353535",
+      "source": "measured"
+    },
     "disabledControlText": {
       "light": "#0000003f",
       "dark": "#ffffff3f",
@@ -595,6 +601,46 @@
       "dark": "#444444",
       "source": "measured"
     },
+    "inspectorFill": {
+      "light": "#fafafa",
+      "dark": "#1d1d1d",
+      "source": "measured"
+    },
+    "inspectorFillInactive": {
+      "light": "#f4f4f4",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "inspectorLine": {
+      "light": "#e6e6e6",
+      "dark": "#1a1a1a",
+      "source": "measured"
+    },
+    "inspectorLineInactive": {
+      "light": "#ffffff",
+      "dark": "#1f1f1f",
+      "source": "measured"
+    },
+    "inspectorRim": {
+      "light": "#ffffff",
+      "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "inspectorRimInactive": {
+      "light": "#f4f4f4",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "inspectorRimInner": {
+      "light": "#fefefe",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "inspectorRimInnerInactive": {
+      "light": "#f4f4f4",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
     "label": {
       "light": "#000000d8",
       "dark": "#ffffffd8",
@@ -640,6 +686,36 @@
       "dark": "#414141",
       "source": "measured"
     },
+    "lyingSplitterAfterStart": {
+      "light": "#f0f0f0",
+      "dark": "#161616",
+      "source": "measured"
+    },
+    "lyingSplitterBeforeEnd": {
+      "light": "#f5f5f5",
+      "dark": "#191919",
+      "source": "measured"
+    },
+    "lyingSplitterEnd": {
+      "light": "#d7d7d7",
+      "dark": "#191919",
+      "source": "measured"
+    },
+    "lyingSplitterInnerEnd": {
+      "light": "#ffffff",
+      "dark": "#222222",
+      "source": "measured"
+    },
+    "lyingSplitterInnerStart": {
+      "light": "#fbfbfb",
+      "dark": "#1e1e1e",
+      "source": "measured"
+    },
+    "lyingSplitterStart": {
+      "light": "#d3d3d3",
+      "dark": "#161616",
+      "source": "measured"
+    },
     "magnifier": {
       "light": "#7f7f7f",
       "dark": "#9a9a9a",
@@ -669,6 +745,11 @@
       "light": "#ffffff",
       "dark": "#ffffff",
       "source": "colors"
+    },
+    "paneDivider": {
+      "light": "#e6e6e6",
+      "dark": "#000000",
+      "source": "measured"
     },
     "pathArrows": {
       "light": "#464646",
@@ -1000,6 +1081,36 @@
       "dark": "#1f99ff",
       "source": "measured"
     },
+    "sidebarGlassFill": {
+      "light": "#f9faf9",
+      "dark": "#1b1b1c",
+      "source": "measured"
+    },
+    "sidebarGlassFillInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "sidebarGlassRim": {
+      "light": "#ffffff",
+      "dark": "#383838",
+      "source": "measured"
+    },
+    "sidebarGlassRimInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "sidebarGlassRimInner": {
+      "light": "#fefefd",
+      "dark": "#2c2c2c",
+      "source": "measured"
+    },
+    "sidebarGlassRimInnerInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "measured"
+    },
     "sidebarGrid": {
       "light": "#d2d2d2",
       "dark": "#444444",
@@ -1143,6 +1254,41 @@
     "sortArrow": {
       "light": "#9f9f9f",
       "dark": "#7a7a7a",
+      "source": "measured"
+    },
+    "splitterAfterStart": {
+      "light": "#f0f0f0",
+      "dark": "#191919",
+      "source": "measured"
+    },
+    "splitterBeforeEnd": {
+      "light": "#f5f5f5",
+      "dark": "#161616",
+      "source": "measured"
+    },
+    "splitterDimple": {
+      "light": "#e3e3e3",
+      "dark": "#373737",
+      "source": "measured"
+    },
+    "splitterEnd": {
+      "light": "#d7d7d7",
+      "dark": "#161616",
+      "source": "measured"
+    },
+    "splitterInnerEnd": {
+      "light": "#fefefe",
+      "dark": "#1e1e1e",
+      "source": "measured"
+    },
+    "splitterInnerStart": {
+      "light": "#fafafa",
+      "dark": "#222222",
+      "source": "measured"
+    },
+    "splitterStart": {
+      "light": "#d3d3d3",
+      "dark": "#191919",
       "source": "measured"
     },
     "star": {
@@ -11349,6 +11495,444 @@
                   "height": 5
                 },
                 "when": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "split-view": {
+      "source": "splitView",
+      "plain": [
+        "thin"
+      ],
+      "open": [
+        {
+          "if": [
+            "slot:pane|inspector"
+          ],
+          "what": "The glass of the sidebar and the inspector: the content behind it that shows through, and the light that grows along its rim"
+        }
+      ],
+      "root": {
+        "name": "view",
+        "style": {
+          "width": "fill",
+          "height": "fill",
+          "color": "$label"
+        },
+        "parts": [
+          {
+            "name": "sidebar",
+            "source": "measured",
+            "only": [
+              "slot:pane"
+            ],
+            "style": {
+              "alignSelf": "stretch",
+              "shrink": 0,
+              "paddingTop": 8,
+              "paddingBottom": 8,
+              "paddingStart": 8,
+              "position": "relative",
+              "zIndex": 1
+            },
+            "parts": [
+              {
+                "name": "glass",
+                "source": "measured",
+                "style": {
+                  "direction": "column",
+                  "overflow": "hidden",
+                  "background": "$sidebarGlassFill",
+                  "borderRadius": 8.32,
+                  "boxShadow": "inset 0px 0px 0px 0.5px $sidebarGlassRim, inset 0px 0px 0px 1px $sidebarGlassRimInner, 0px 8px 35px 0px #00000017"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$sidebarGlassFillInactive",
+                      "boxShadow": "inset 0px 0px 0px 0.5px $sidebarGlassRimInactive, inset 0px 0px 0px 1px $sidebarGlassRimInnerInactive, 0px 8px 35px 0px #00000017"
+                    }
+                  },
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "boxShadow": "none"
+                    }
+                  }
+                ],
+                "slot": "pane"
+              }
+            ]
+          },
+          {
+            "name": "panes",
+            "style": {
+              "grow": 1,
+              "flexBasis": 0,
+              "minWidth": 0,
+              "alignSelf": "stretch"
+            },
+            "when": [
+              {
+                "if": [
+                  "has:stacked"
+                ],
+                "style": {
+                  "direction": "column"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "place",
+                "repeat": "slot:content",
+                "style": {
+                  "alignSelf": "stretch",
+                  "shrink": 1
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:stacked"
+                    ],
+                    "style": {
+                      "direction": "column"
+                    }
+                  },
+                  {
+                    "if": [
+                      "last"
+                    ],
+                    "style": {
+                      "grow": 1
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "divider",
+                    "source": "measured",
+                    "only": [
+                      "!first"
+                    ],
+                    "style": {
+                      "alignSelf": "stretch",
+                      "shrink": 0,
+                      "width": 1,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "background": "$paneDivider"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:stacked"
+                        ],
+                        "style": {
+                          "width": "auto",
+                          "height": 1
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:thick"
+                        ],
+                        "style": {
+                          "width": 9,
+                          "background": "#00000000"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:thick",
+                          "has:stacked"
+                        ],
+                        "style": {
+                          "width": "auto",
+                          "height": 9
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:pane-splitter"
+                        ],
+                        "style": {
+                          "width": 10,
+                          "background": "#00000000",
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "linearGradient",
+                                  "angle": 90,
+                                  "stops": [
+                                    {
+                                      "color": "$splitterStart",
+                                      "start": {
+                                        "value": 0,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterStart",
+                                      "start": {
+                                        "value": 5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterAfterStart",
+                                      "start": {
+                                        "value": 5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterAfterStart",
+                                      "start": {
+                                        "value": 10,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterInnerStart",
+                                      "start": {
+                                        "value": 10,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterInnerEnd",
+                                      "start": {
+                                        "value": 90,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterBeforeEnd",
+                                      "start": {
+                                        "value": 90,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterBeforeEnd",
+                                      "start": {
+                                        "value": 95,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterEnd",
+                                      "start": {
+                                        "value": 95,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$splitterEnd",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:pane-splitter",
+                          "has:stacked"
+                        ],
+                        "style": {
+                          "width": "auto",
+                          "height": 10,
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "linearGradient",
+                                  "angle": 180,
+                                  "stops": [
+                                    {
+                                      "color": "$lyingSplitterStart",
+                                      "start": {
+                                        "value": 0,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterStart",
+                                      "start": {
+                                        "value": 5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterAfterStart",
+                                      "start": {
+                                        "value": 5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterAfterStart",
+                                      "start": {
+                                        "value": 10,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterInnerStart",
+                                      "start": {
+                                        "value": 10,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterInnerEnd",
+                                      "start": {
+                                        "value": 90,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterBeforeEnd",
+                                      "start": {
+                                        "value": 90,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterBeforeEnd",
+                                      "start": {
+                                        "value": 95,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterEnd",
+                                      "start": {
+                                        "value": 95,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$lyingSplitterEnd",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "dimple",
+                        "source": "measured",
+                        "only": [
+                          "variant:thick|pane-splitter"
+                        ],
+                        "style": {
+                          "square": 6,
+                          "borderRadius": 3,
+                          "background": "$dimple"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "variant:pane-splitter"
+                            ],
+                            "style": {
+                              "background": "$splitterDimple"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "pane",
+                    "style": {
+                      "direction": "column",
+                      "grow": 1
+                    },
+                    "slot": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "inspector",
+            "source": "measured",
+            "only": [
+              "slot:inspector"
+            ],
+            "style": {
+              "alignSelf": "stretch",
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "line",
+                "source": "measured",
+                "style": {
+                  "width": 1,
+                  "background": "$inspectorLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$inspectorLineInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "pane",
+                "source": "measured",
+                "style": {
+                  "direction": "column",
+                  "overflow": "hidden",
+                  "borderTopRightRadius": 16.46,
+                  "background": "$inspectorFill",
+                  "boxShadow": "inset 0px 0px 0px 0.5px $inspectorRim, inset 0px 0px 0px 1px $inspectorRimInner"
+                },
+                "slot": "inspector",
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$inspectorFillInactive",
+                      "boxShadow": "inset 0px 0px 0px 0.5px $inspectorRimInactive, inset 0px 0px 0px 1px $inspectorRimInnerInactive"
+                    }
+                  }
+                ]
               }
             ]
           }

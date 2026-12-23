@@ -218,10 +218,11 @@ function givenNode(value, id, { control: outer, state }) {
     const style = [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })];
     return { kind: "element", id, tag: "div", location, style };
   }
-  // A text in a place that the app made this wide, such as the cell of a column.
-  if (value.text) {
-    const text = { kind: "text", id: `${id}/text`, location, parts: [{ kind: "literal", value: value.text }] };
-    return { kind: "element", id, tag: "div", location, style: [declare("width", px(value.width))], children: [text] };
+  // A place that the app made this wide, such as the cell of a column or a pane, and what it holds.
+  const holds = value.holds ?? (value.text ? [value.text] : undefined);
+  if (holds) {
+    const children = holds.map((one, at) => givenNode(one, `${id}/${at}`, { control: outer, state }));
+    return { kind: "element", id, tag: "div", location, style: [declare("width", px(value.width))], children };
   }
   const control = { kind: value.kind, look: outer.look, scheme: outer.scheme };
   if (value.numbers) control.numbers = value.numbers;

@@ -11,6 +11,7 @@ import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
+import { splitView } from "./splits.mjs";
 import { stepper } from "./steppers.mjs";
 import { table, tableColumn, tableRow } from "./tables.mjs";
 import { progress, ring, slider } from "./values.mjs";
@@ -44,6 +45,7 @@ export const CONTROLS = {
   "segmented-control": segmentedControl,
   slider,
   "split-button": splitButton,
+  "split-view": splitView,
   stepper,
   switch: toggle,
   table,

@@ -43,6 +43,7 @@ export const SOURCES = {
   table: `${DOCS}nstableview/style-swift.enum`,
   list: "https://developer.apple.com/documentation/swiftui/list",
   section: "https://developer.apple.com/documentation/swiftui/section",
+  splitView: `${DOCS}nssplitview`,
   window: `${DOCS}nswindow`,
   bar: `${DOCS}nswindow/toolbarstyle-swift.property`,
   toolbar: `${DOCS}nstoolbaritem`,
