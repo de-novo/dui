@@ -248,8 +248,8 @@ export const ACTIONS = {
       found.replaced.add(rule.slot);
       found.slots[rule.slot] = [];
     }
-    // Content of a class that has a place of its own in the control.
-    const placeOf = (item) => own(rule.typed, isNode(item) ? lastName(item.type) : undefined) ?? rule.slot;
+    // Content of a class, or a text of one character, that has a place of its own in the control.
+    const placeOf = (item) => (isText(item) && [...item].length === 1 ? rule.letter : own(rule.typed, isNode(item) ? lastName(item.type) : undefined)) ?? rule.slot;
     // An entry that is an object, not a widget, shows one of its arguments.
     const shown = rule.entry ? items.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
     for (const item of shown) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);

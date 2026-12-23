@@ -28,6 +28,7 @@
           "arguments": {"summary": {"slot": "supporting-text"}}
         },
         "android.widget.ActionMenuView": {"kind": "toolbar"},
+        "android.inputmethodservice.KeyboardView": {"kind": "keyboard"},
         "android.widget.AnalogClock": {"kind": "clock"},
         "android.widget.AutoCompleteTextView": {"kind": "autocomplete-field"},
         "android.widget.Button": {"kind": "button", "arguments": {"text": {"slot": "content"}}},
@@ -70,7 +71,7 @@
         "android.widget.ToggleButton": {"kind": "toggle-button", "arguments": {"text": {"slot": "content"}}},
         "android.widget.Toolbar": {"kind": "navigation-bar", "variant": "toolbar"},
         "android.widget.TwoLineListItem": {"kind": "list-row"},
-        "android.widget.ZoomButton": {"kind": "zoom-controls"},
+        "android.widget.ZoomButton": {"kind": "zoom-button"},
         "android.widget.ZoomButtonsController": {"kind": "zoom-controls"},
         "android.widget.ZoomControls": {"kind": "zoom-controls"}
       },

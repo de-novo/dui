@@ -77,9 +77,14 @@
       "gives": {"tag":"android.widget.AnalogClock","control":{"kind":"clock","look":"android-views"}}
     },
     {
-      "widget": {"type":"android.widget.ZoomButton","arguments":{}},
+      "widget": {"type":"android.widget.ZoomButton","arguments":{"src":"@drawable/plus"}},
       "proves": {"":["android.widget.ZoomButton"]},
-      "gives": {"tag":"android.widget.ZoomButton","control":{"kind":"zoom-controls","look":"android-views"}}
+      "gives": {"tag":"android.widget.ZoomButton","control":{"kind":"zoom-button","look":"android-views"},"content":[{"tag":"ImageView","image":"@drawable/plus"}]}
+    },
+    {
+      "widget": {"type":"android.inputmethodservice.KeyboardView","arguments":{},"children":[{"type":"Keyboard","arguments":{},"children":[{"type":"Row","arguments":{},"children":[{"type":"Key","arguments":{"keyLabel":"q","pressed":true}},{"type":"Key","arguments":{"keyLabel":"Done"}},{"type":"Key","arguments":{"keyIcon":"@drawable/delete"}}]}]}]},
+      "proves": {"children/0/children/0/children/1/arguments/keyLabel":["R.attr.keyLabel"],"children/0/children/0/children/2/arguments/keyIcon":["R.attr.keyIcon"]},
+      "gives": {"tag":"android.inputmethodservice.KeyboardView","control":{"kind":"keyboard","look":"android-views"},"content":[{"tag":"Keyboard","control":{"look":"android-views","kind":"keyboard","variant":"keys"},"content":[{"tag":"Row","control":{"look":"android-views","kind":"keyboard-row"},"content":[{"tag":"Key","control":{"look":"android-views","kind":"keyboard-key","state":["pressed"]},"slots":{"letter":["q"]}},{"tag":"Key","control":{"look":"android-views","kind":"keyboard-key"},"slots":{"label":["Done"]}},{"tag":"Key","control":{"look":"android-views","kind":"keyboard-key"},"slots":{"icon":[{"tag":"ImageView","image":"@drawable/delete"}]}}]}]}]}
     },
     {
       "widget": {"type":"android.widget.ZoomControls","arguments":{}},
