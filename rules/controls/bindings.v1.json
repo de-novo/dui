@@ -1841,7 +1841,6 @@
         "SwiftUI.NavigationStack": {"kind": "navigation-bar", "variant": "large"},
         "SwiftUI.NavigationView": {"kind": "navigation-bar", "variant": "large"},
         "SwiftUI.NewDocumentButton": {"like": "SwiftUI.Button"},
-        "SwiftUI.OutlineGroup": {"kind": "tree"},
         "SwiftUI.PasteButton": {"kind": "paste-button"},
         "SwiftUI.Picker": {
           "kind": "drop-down-list",
@@ -2430,6 +2429,7 @@
         "string": {"slot": "text"},
         "stringValue": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
         "placeholderString": {"slot": "placeholder"},
+        "placeholder": {"slot": "placeholder"},
         "prompt": {"slot": "placeholder"},
         "text": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
         "content": {"slot": "content"},

@@ -1,0 +1,90 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUI.TextField","arguments":{"_":"Name","text":"Kim"},"modifiers":[{"name":"focused","arguments":{"_":true}}]},
+      "proves": {"modifiers/0":["SwiftUI.View.focused(_:)"]},
+      "gives": {"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"placeholder":["Name"],"text":["Kim"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextField","arguments":{"_":"Name","text":"Kim"},"modifiers":[{"name":"focused","arguments":{"_":"name","equals":"name"}}]},
+      "proves": {"modifiers/0":["SwiftUI.View.focused(_:equals:)"]},
+      "gives": {"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless","state":["focused"]},"slots":{"placeholder":["Name"],"text":["Kim"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isSelected":true}}}},
+      "proves": {"arguments/configurationState/arguments/isSelected":["UIKit.UICellConfigurationState.isSelected","UIKit.UIViewConfigurationState.isSelected"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["selected"]},"slots":{"title":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isDisabled":true}}}},
+      "proves": {"arguments/configurationState/arguments/isDisabled":["UIKit.UICellConfigurationState.isDisabled","UIKit.UIViewConfigurationState.isDisabled"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["disabled"]},"slots":{"title":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isHighlighted":true}}}},
+      "proves": {"arguments/configurationState/arguments/isHighlighted":["UIKit.UICellConfigurationState.isHighlighted","UIKit.UIViewConfigurationState.isHighlighted"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["pressed"]},"slots":{"title":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isFocused":true}}}},
+      "proves": {"arguments/configurationState/arguments/isFocused":["UIKit.UICellConfigurationState.isFocused","UIKit.UIViewConfigurationState.isFocused"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit"},"slots":{"title":["Ada"]},"open":["The argument isFocused of UIKit.UITableViewCell is not a known part of the control"]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isExpanded":true}}}},
+      "proves": {"arguments/configurationState/arguments/isExpanded":["UIKit.UICellConfigurationState.isExpanded"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["expanded"]},"slots":{"title":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isEditing":true}}}},
+      "proves": {"arguments/configurationState/arguments/isEditing":["UIKit.UICellConfigurationState.isEditing"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","numbers":{"editing":1}},"slots":{"title":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isSwiped":true}}}},
+      "proves": {"arguments/configurationState/arguments/isSwiped":["UIKit.UICellConfigurationState.isSwiped"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit"},"slots":{"title":["Ada"]},"open":["The argument isSwiped of UIKit.UITableViewCell is not a known part of the control"]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isPinned":true}}}},
+      "proves": {"arguments/configurationState/arguments/isPinned":["UIKit.UICellConfigurationState.isPinned","UIKit.UIViewConfigurationState.isPinned"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit"},"slots":{"title":["Ada"]},"open":["The argument isPinned of UIKit.UITableViewCell is not a known part of the control"]}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isReordering":true}}}},
+      "proves": {"arguments/configurationState/arguments/isReordering":["UIKit.UICellConfigurationState.isReordering"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit"},"slots":{"title":["Ada"]},"open":["The argument isReordering of UIKit.UITableViewCell is not a known part of the control"]}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","isEnabled":false}},
+      "proves": {"arguments/isEnabled":["UIKit.UIControl.isEnabled"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["disabled"]},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","isHighlighted":true}},
+      "proves": {"arguments/isHighlighted":["UIKit.UIControl.isHighlighted"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["pressed"]},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","state":"highlighted"}},
+      "proves": {"arguments/state":["UIKit.UIControl.State.highlighted","UIKit.UIControl.state"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["pressed"]},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","isSelected":true}},
+      "proves": {"arguments/isSelected":["UIKit.UIControl.isSelected"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["selected"]},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","state":"selected"}},
+      "proves": {"arguments/state":["UIKit.UIControl.State.selected"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["selected"]},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","state":"focused"}},
+      "proves": {"arguments/state":["UIKit.UIControl.State.focused"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["focused"]},"slots":{"label":["Save"]}}
+    }
+  ]
+}

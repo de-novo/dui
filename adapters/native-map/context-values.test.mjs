@@ -59,3 +59,40 @@ test("a widget that is no control shows its content and names the places it cann
   const title = tree("compose", "DatePickerDefaults.DatePickerTitle", { displayMode: "DisplayMode.Input" });
   assert.deepEqual(words(title), ["Select date"]);
 });
+
+test("a field has the keyboard when the focused value is its own", () => {
+  const field = (value) => ({ platform: "ios", type: "SwiftUI.TextField", arguments: { text: "" }, modifiers: [{ name: "focused", arguments: { _: value, equals: "email" } }], location });
+  const states = (value) => controlTree(field(value), () => ({ style: [], unresolvedStyle: [] })).control.state ?? [];
+  assert.ok(states("email").includes("focused"));
+  assert.ok(!states("name").includes("focused"));
+});
+
+test("a view over the keyboard shows only while the field has the keyboard", () => {
+  const field = (isFirstResponder) => tree("ios", "UIKit.UITextField", { inputAccessoryView: { type: "UIKit.UILabel", arguments: { text: "Done" } }, isFirstResponder });
+  assert.ok(words(field(true)).includes("Done"));
+  assert.ok(!words(field(false)).includes("Done"));
+});
+
+test("a menu shows the entries that its provider gave later, and names the ones it did not give", () => {
+  const menu = (args) => tree("ios", "UIKit.UIMenu", { title: "", children: [{ type: "UIKit.UIDeferredMenuElement", arguments: args }] });
+  const later = { uncachedProvider: [{ type: "UIKit.UIAction", arguments: { title: "Recent" } }] };
+  assert.deepEqual(words(menu(later)), ["Recent"]);
+  assert.notDeepEqual(menu({}).children ?? [], []);
+});
+
+test("a chosen row of a table is marked by its number", () => {
+  const cell = (stringValue) => ({ type: "AppKit.NSTextField", arguments: { stringValue } });
+  const table = tree("macos", "AppKit.NSTableView", {
+    tableColumns: [{ type: "AppKit.NSTableColumn", arguments: { title: "Name", width: 100 } }],
+    rowViews: ["One", "Two"].map((name) => ({ type: "AppKit.NSTableRowView", arguments: { subviews: [cell(name)] } })),
+    selectedRow: 1,
+  });
+  const rows = (node) => [...(node.control?.kind === "table-row" ? [node.control.state ?? []] : []), ...(node.children ?? []).flatMap(rows)];
+  assert.deepEqual(rows(table), [[], ["selected"]]);
+});
+
+test("a layout is only the reason of the places; without the placed views it stays open", () => {
+  const grid = (more) => tree("ios", "UIKit.UICollectionView", { collectionViewLayout: { type: "UIKit.UICollectionViewFlowLayout", arguments: {} }, ...more });
+  assert.match(open(grid({}))[0], /collectionViewLayout/);
+  assert.ok(!open(grid({ subviews: [{ type: "UIKit.UILabel", arguments: { text: "One" } }] })).some((reason) => /collectionViewLayout/.test(reason)));
+});

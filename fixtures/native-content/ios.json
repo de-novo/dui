@@ -1084,7 +1084,7 @@
     {
       "widget": {"type":"SwiftUI.OutlineGroup","arguments":{}},
       "proves": {"":["SwiftUI.OutlineGroup"]},
-      "gives": {"tag":"SwiftUI.OutlineGroup","control":{"kind":"tree","look":"uikit"}}
+      "gives": {"tag":"SwiftUI.OutlineGroup"}
     },
     {
       "widget": {"type":"SwiftUI.PasteButton","arguments":{}},

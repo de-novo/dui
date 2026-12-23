@@ -68,7 +68,8 @@ export function columns(found, value, { platform, rule: { columns: rule }, given
   const marked = own(given, rule.marked);
   const headers = shown.map(({ column }) => (marked !== undefined && isDeepStrictEqual(column, marked) ? { ...column, arguments: { ...column.arguments, isSelected: true } } : column));
   const size = own(given, rule.size);
-  const rows = [own(given, rule.rows) ?? []].flat();
+  const chosen = (rule.chosen ?? []).flatMap((name) => own(given, name) ?? []);
+  const rows = [own(given, rule.rows) ?? []].flat().map((row, index) => (chosen.includes(index) ? { ...row, arguments: { isSelected: true, ...row.arguments } } : row));
   if (!rows.every(isNode)) return false;
   if (own(given, rule.header) !== null) put(found, "header", headers);
   for (const row of rows) {

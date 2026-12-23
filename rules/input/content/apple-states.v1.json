@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "description": "The state a control is drawn in. SwiftUI says with `focused` which field has the keyboard, by a truth value or by the value of the field; a cell of UIKit has its states in one object, and a control of UIKit also as a set of names.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UITableViewCell": {"configurationState":{"spread":{"isDisabled":"disabled"}}},
+        "UIKit.UICollectionViewListCell": {"configurationState":{"spread":{"isDisabled":"disabled"}},"isDisabled":{"as":"disabled"}},
+        "UIKit.UIButton": {"state":{"marks":{"normal":null,"disabled":"state disabled","highlighted":"state pressed","selected":"state selected","focused":"state focused"}}},
+        "UIKit.UIAction": {"for":null}
+      },
+      "kinds": {
+        "text-field": {"focusState":{"state":"focused"},"focusedValue":{"equals":"ownFocusValue","is":"focused"},"ownFocusValue":null},
+        "password-field": {"focusState":{"state":"focused"},"focusedValue":{"equals":"ownFocusValue","is":"focused"},"ownFocusValue":null},
+        "search-field": {"focusState":{"state":"focused"},"focusedValue":{"equals":"ownFocusValue","is":"focused"},"ownFocusValue":null}
+      },
+      "modifiers": {
+        "focused": {"gives":{"_":"focusState"}},
+        "focused(_:equals:)": {"gives":{"_":"focusedValue","equals":"ownFocusValue"}}
+      }
+    },
+    "macos": {
+      "types": {
+        "AppKit.NSScrubberTextItemView": {"isHighlighted":null}
+      }
+    }
+  },
+  "inputs": {
+    "iOS": [
+      {"verdict":"not-visual","note":"it runs code when the control is used","inputs":["UIKit.UIControl.addAction(*"]}
+    ],
+    "macOS": [
+      {"verdict":"not-visual","note":"AppKit draws nothing for it; the view of the item shows it by its own content","inputs":["AppKit.NSCollectionViewItem.selected","AppKit.NSCollectionViewItem.highlightState","AppKit.NSCollectionView.selectionIndex*"]}
+    ]
+  }
+}

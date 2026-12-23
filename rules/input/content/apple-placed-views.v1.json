@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "description": "Views that a layout or a data source placed, and the parts of a path that the file system named. The layout and the address show nothing of their own; the producer gives the views and the parts.",
+  "platforms": {
+    "ios": {
+      "types": {
+        "UIKit.UICollectionView": {"collectionViewLayout":{"through":"subviews"},"dataSource":{"through":"subviews"}}
+      }
+    },
+    "macos": {
+      "types": {
+        "AppKit.NSCollectionView": {"collectionViewLayout":{"through":"subviews"},"dataSource":{"through":"subviews"},"content":{"through":"subviews"}},
+        "AppKit.NSPathControl": {"url":{"through":["pathItems","pathComponentCells"]},"URL":{"through":["pathItems","pathComponentCells"]}},
+        "AppKit.NSPathCell": {"url":{"through":["pathItems","pathComponentCells"]},"URL":{"through":["pathItems","pathComponentCells"]}},
+        "AppKit.NSTableView": {"hiddenRowIndexes":{"through":"rowViews"},"selectedRow":null,"selectedRowIndexes":null}
+      }
+    }
+  }
+}

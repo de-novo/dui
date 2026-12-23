@@ -12,6 +12,7 @@ import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
+import { ungrouped } from "./entry-groups.mjs";
 import { evenTicks } from "./slider-ticks.mjs";
 import { panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
@@ -318,7 +319,7 @@ export const ACTIONS = {
   },
   // Content in a named place of the control.
   slot(found, value, { rule, given }) {
-    const items = value === null ? [] : list(value);
+    const items = value === null ? [] : list(ungrouped(value, rule.groups));
     if (!items || (rule.needed && !items.length)) return false;
     // A number that the control writes as well.
     if (rule.counts && Number.isFinite(value)) found.numbers[rule.counts] = value;
