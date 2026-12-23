@@ -88,22 +88,28 @@ export function check(mark, source) {
 }
 
 /// A magnifier: a ring whose middle is at the measured top middle and left middle, and a
-/// handle from the ring towards the bottom right corner of the box.
-export function magnifier(mark, source) {
+/// handle from the ring towards the bottom right corner of the box. A handle `thicker` than the
+/// ring, by its share of the ring's line, is two lines side by side.
+export function magnifier(mark, source, thicker = 0) {
   const [cx, cy] = [mark.topX - mark.x, mark.leftY - mark.y];
   const shape = (stroke) => {
     const radius = cx - stroke / 2;
-    const end = [mark.width - stroke / 2, mark.height - stroke / 2];
+    const inset = ((1 + thicker) * stroke) / 2;
+    const end = [mark.width - inset, mark.height - inset];
     const angle = Math.atan2(end[1] - cy, end[0] - cx);
     const start = [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
-    return { radius, start, end, length: 2 * Math.PI * radius + distance(start, end) };
+    return { radius, start, end, length: 2 * Math.PI * radius + (1 + thicker) * distance(start, end) };
   };
   const stroke = strokeFor(mark.area, shape);
   const { radius, start, end } = shape(stroke);
   const r = round(radius);
   const top = `${round(cx)} ${round(cy - radius)}`;
   const bottom = `${round(cx)} ${round(cy + radius)}`;
-  const d = `M${top}A${r} ${r} 0 1 1 ${bottom}A${r} ${r} 0 1 1 ${top}ZM${round(start[0])} ${round(start[1])}L${round(end[0])} ${round(end[1])}`;
+  const along = distance(start, end);
+  const beside = (side) => [start, end].map(([x, y]) => `${round(x - (side * (end[1] - start[1])) / along)} ${round(y + (side * (end[0] - start[0])) / along)}`).join("L");
+  const apart = (thicker * stroke) / 2;
+  const handle = (apart ? [-apart, apart] : [0]).map((side) => `M${beside(side)}`).join("");
+  const d = `M${top}A${r} ${r} 0 1 1 ${bottom}A${r} ${r} 0 1 1 ${top}Z${handle}`;
   return glyph(mark, d, stroke, source);
 }
 
