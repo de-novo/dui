@@ -557,8 +557,18 @@ mod tests {
     fn half_the_leading_is_counted_in_sixty_fourths_of_a_pixel() {
         // The top of 16px Arial over its line box in Chrome 161, with its ascent of 14 and
         // descent of 3.
-        for (height, above) in [(4.5, -7.0), (4.96, -7.0), (4.98, -6.0), (5.0, -6.0), (7.0, -5.0)] {
-            assert_eq!(inline_leading_metrics(14.0, 3.0, height).0, 14.0 + above, "{height}");
+        for (height, above) in [
+            (4.5, -7.0),
+            (4.96, -7.0),
+            (4.98, -6.0),
+            (5.0, -6.0),
+            (7.0, -5.0),
+        ] {
+            assert_eq!(
+                inline_leading_metrics(14.0, 3.0, height).0,
+                14.0 + above,
+                "{height}"
+            );
         }
     }
 

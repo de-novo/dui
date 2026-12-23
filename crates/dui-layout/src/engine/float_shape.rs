@@ -583,10 +583,7 @@ impl FloatShape {
         };
         // CSS Shapes 1 §3.1: the float area is clipped to the margin box. Chrome 161 rounds
         // both of its ends down to 1/64 px, on a left and on a right float.
-        let (low, high) = (
-            layout_unit(low.max(0.0)),
-            layout_unit(high.min(self.width)),
-        );
+        let (low, high) = (layout_unit(low.max(0.0)), layout_unit(high.min(self.width)));
         (low <= high).then_some((low, high))
     }
 }

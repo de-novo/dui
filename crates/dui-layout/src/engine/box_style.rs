@@ -137,6 +137,8 @@ impl Values<'_> {
                 Some("none" | "contents" | "table-column" | "table-column-group") => Display::None,
                 Some("flex" | "inline-flex") => Display::Flex,
                 Some("grid" | "inline-grid" | "table-row") => Display::Grid,
+                // The margins of its children stay inside it (CSS Display 3 §2.2).
+                Some("flow-root") => Display::FlowRoot,
                 Some(_) => Display::Block,
             };
             if out.display == Display::Flex {
@@ -147,6 +149,7 @@ impl Values<'_> {
                 "none" | "contents" | "table-column" | "table-column-group" => Display::None,
                 "flex" | "inline-flex" => Display::Flex,
                 "grid" | "inline-grid" | "table-row" => Display::Grid,
+                "flow-root" => Display::FlowRoot,
                 _ => Display::Block,
             };
         }
