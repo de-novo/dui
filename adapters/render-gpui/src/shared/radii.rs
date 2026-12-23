@@ -94,10 +94,17 @@ pub(crate) fn elliptical_radii(
 ) -> EllipticalRadii {
     let width = f32::from(rect.size.width);
     let height = f32::from(rect.size.height);
-    let uniform = radius_value(values, "borderRadius", width, height).unwrap_or_default();
+    // What a percentage is of.
+    let (across, down) = match values.get("cornerRadiusBasis") {
+        Some(crate::RValue::Keyword(basis)) if basis == "short-side" => {
+            (width.min(height), width.min(height))
+        }
+        _ => (width, height),
+    };
+    let uniform = radius_value(values, "borderRadius", across, down).unwrap_or_default();
     let corner = |name: &str, vertical: &str, shape: &str| {
-        let round = radius_value(values, name, width, height).unwrap_or(uniform);
-        let vertical = radius_value(values, vertical, width, height).unwrap_or(round);
+        let round = radius_value(values, name, across, down).unwrap_or(uniform);
+        let vertical = radius_value(values, vertical, across, down).unwrap_or(round);
         EllipticalRadius {
             curve: corner_shape::exponent(values, shape),
             vertical: vertical.vertical,

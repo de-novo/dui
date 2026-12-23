@@ -11,8 +11,8 @@
 //!   steps once per copy, each part kept between 0 and 1 (`instanceRedOffset`,
 //!   `instanceGreenOffset`, `instanceBlueOffset`, `instanceAlphaOffset`); the first copy,
 //!   the content in place, takes that color too;
-//! - every child of the box is copied; copies are drawn after the content, in order. Text
-//!   outside any child is reported, as nothing copies it.
+//! - every child of the box is copied; copies are drawn after the content, in order. The lines
+//!   of the box itself, which hold text outside any child, are copied in a box of their own.
 //!
 //! The copies are new boxes after the box's children, with the same ids and layout. The
 //! first box of each copy holds the step in [`BoxNode::placed_transform`], and every box of a
@@ -30,9 +30,6 @@ use crate::transform::{IDENTITY, Matrix4, around, multiply, scaling, translation
 /// The most copies drawn of one box.
 pub(crate) const MAX_COPIES: usize = 256;
 pub(crate) const TOO_MANY: &str = "repeatedCopies: only the first 256 copies are drawn";
-/// Text of the box itself is in its own lines and no child that a copy could be made of.
-pub(crate) const BARE_TEXT: &str =
-    "repeatedCopies: only elements in the box are copied, not its bare text";
 
 /// The factors the colors and the opacity of a copy are multiplied by.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -160,6 +157,18 @@ fn tint_all(node: &mut BoxNode, tint: CopyTint) {
     }
 }
 
+/// The lines of the box as an anonymous block at its place, without its background and borders.
+fn own_lines(node: &BoxNode) -> Option<BoxNode> {
+    (!node.text_lines.is_empty()).then(|| BoxNode {
+        id: format!("{}::copied-lines", node.id),
+        kind: "anonymous-block".to_owned(),
+        text_lines: node.text_lines.clone(),
+        block_ellipsis: node.block_ellipsis.clone(),
+        inline_ellipses: node.inline_ellipses.clone(),
+        ..BoxNode::at((node.x, node.y), (node.width, node.height))
+    })
+}
+
 /// Add the copies of every replicating box in the tree.
 pub(crate) fn apply(node: &mut BoxNode, replicators: &BTreeMap<String, Replicator>) {
     if replicators.is_empty() {
@@ -175,11 +184,9 @@ pub(crate) fn apply(node: &mut BoxNode, replicators: &BTreeMap<String, Replicato
     if replicator.count > MAX_COPIES {
         node.unresolved.push(TOO_MANY.to_owned());
     }
-    if count > 1 && !node.text_lines.is_empty() {
-        node.unresolved.push(BARE_TEXT.to_owned());
-    }
     let step = replicator.step(node);
-    let originals = node.children.clone();
+    let mut originals = node.children.clone();
+    originals.extend(own_lines(node));
     if replicator.base != WHITE {
         for original in &mut node.children {
             tint_all(original, replicator.tint(0));

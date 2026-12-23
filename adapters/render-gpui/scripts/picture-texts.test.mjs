@@ -69,3 +69,9 @@ test("the described texts of a host are checked at their frames", () => {
   const facts = { texts: { label: "Save" }, parts: { described: [{ text: "Save", frame: label }, { text: "", frame: label }] }, scenes: {} };
   assert.deepEqual(compared(picture(WHITE), picture(WHITE, word(BLACK)), facts).missing.map(({ text }) => text), ["Save"]);
 });
+
+test("the place of a text follows the pixels a picture has for a point", () => {
+  const halved = { ...one, parts: { labels: [{ frame: Object.fromEntries(Object.entries(label).map(([name, value]) => [name, value / 2])) }] } };
+  const at = (scale, margin) => compareTexts(halved, model("Save"), [picture(WHITE), picture(WHITE, word(BLACK))], { margin, scale });
+  assert.deepEqual(reasons(at(2, 2)), ["not drawn"]);
+});

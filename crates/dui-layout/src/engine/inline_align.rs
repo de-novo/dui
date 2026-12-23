@@ -18,10 +18,12 @@ use crate::{
 use dui_core::source_model as sm;
 use std::sync::Arc;
 
-/// The edge of the line box a box with `vertical-align: top` or `bottom` sits on.
+/// Where in the line box a box with `vertical-align: top` or `bottom` sits, or one in the
+/// middle of the line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum LineEdge {
     Top,
+    Middle,
     Bottom,
 }
 
@@ -96,9 +98,15 @@ impl Align {
             }
             // The middle of the box on the baseline itself.
             "baseline-middle" => Self::Middle(0.0),
+            // The middle of the box at the middle of the parent's ascent and descent.
+            "text-middle" => {
+                let (ascent, descent) = content_area(&font, measurer);
+                Self::Middle((ascent - descent) / 2.0)
+            }
             "text-top" => Self::TextTop(content_area(&font, measurer).0),
             "text-bottom" => Self::TextBottom(content_area(&font, measurer).1),
             "top" => Self::Line(LineEdge::Top),
+            "line-middle" => Self::Line(LineEdge::Middle),
             "bottom" => Self::Line(LineEdge::Bottom),
             _ => Self::default().on_central(&font, own.as_ref(), measurer),
         };
@@ -594,6 +602,11 @@ pub(super) fn line_box(
         let height = ascent + descent;
         match edge {
             LineEdge::Top => line.descent = line.descent.max(height - line.ascent),
+            LineEdge::Middle => {
+                let more = (height - line.ascent - line.descent).max(0.0) / 2.0;
+                line.ascent += more;
+                line.descent += more;
+            }
             LineEdge::Bottom => line.ascent = line.ascent.max(height - line.descent),
         }
     }
@@ -605,6 +618,7 @@ pub(super) fn line_box(
                 *item,
                 match edge {
                     LineEdge::Top => *ascent,
+                    LineEdge::Middle => (height - descent + ascent) / 2.0,
                     LineEdge::Bottom => height - descent,
                 },
             )

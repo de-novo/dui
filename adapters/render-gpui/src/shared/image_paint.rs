@@ -35,6 +35,8 @@ pub(super) fn fitted_rect(
         "fill" => (aw, ah),
         "contain" => scaled(contain),
         "cover" => scaled((aw / w).max(ah / h)),
+        "fit-width" => scaled(aw / w),
+        "fit-height" => scaled(ah / h),
         "none" => scaled(scale),
         "scale-down" => scaled(contain.min(scale)),
         _ => return None,
@@ -262,6 +264,8 @@ mod tests {
             ("scale-down", (80., 40.), 80., 40.),
             ("scale-down", (400., 200.), 100., 50.),
             ("cover", (20., 50.), 100., 250.),
+            ("fit-width", (80., 40.), 100., 50.),
+            ("fit-height", (80., 40.), 200., 100.),
         ] {
             let values = Values::from([("replacedContentFit".into(), Keyword(fit.into()))]);
             let draw = fitted_rect(area, intrinsic, &values, &RenderEnv::default(), 1.)

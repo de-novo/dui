@@ -649,6 +649,22 @@ fn added_keywords_require_a_new_reader_only_on_their_own_property() {
             .required_features();
         assert_eq!(features.contains(&ReaderFeature::TableLayoutGrow), required);
     }
+    for (property, value, required) in [
+        ("replacedContentFit", "cover", false),
+        ("replacedContentFit", "fit-width", true),
+        ("verticalAlign", "text-middle", true),
+        ("wordBreak", "auto-phrase", true),
+        ("gridAutoFlow", "row-lanes", true),
+    ] {
+        let style = &mut doc["components"][0]["root"]["style"][0];
+        style["property"] = json!(property);
+        style["value"] = json!({"kind":"keyword", "value":value});
+        let features = SourceModel::from_json(&doc.to_string())
+            .expect("current reader")
+            .required_features();
+        let feature = ReaderFeature::NativeStyleKeyword;
+        assert_eq!(features.contains(&feature), required);
+    }
     for (value, required) in [("wrap", false), ("wrap-reverse", true)] {
         let style = &mut doc["components"][0]["root"]["style"][0];
         style["property"] = json!("wrap");

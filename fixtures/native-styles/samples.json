@@ -14,6 +14,20 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.ambientShadowAlpha",
+  "value": 0.03,
+  "style": [
+   [
+    "elevationAmbientColor",
+    {
+     "kind": "color",
+     "value": "#000000c4"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.antialias",
   "value": true,
   "style": [
@@ -64,6 +78,49 @@
   "style": [
    [
     "textFitMinimumSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.autoSizePresetSizes",
+  "value": [
+   {
+    "value": 12,
+    "unit": "dp"
+   },
+   {
+    "value": 16,
+    "unit": "dp"
+   },
+   {
+    "value": 24,
+    "unit": "dp"
+   }
+  ],
+  "style": [
+   [
+    "textFitSizes",
+    {
+     "kind": "keyword",
+     "value": "\"12 16 24\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.autoSizeStepGranularity",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textFitStep",
     {
      "kind": "length",
      "value": 2,
@@ -296,6 +353,37 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.baseline",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "firstBaselineOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.baselineAlignBottom",
+  "value": true,
+  "style": [
+   [
+    "lastBaselineOffset",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.baselineAligned",
   "with": [
    [
@@ -325,6 +413,20 @@
     {
      "kind": "keyword",
      "value": "baseline"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.baselineAlignedChildIndex",
+  "value": 1,
+  "style": [
+   [
+    "baselineChild",
+    {
+     "kind": "number",
+     "value": 1
     }
    ]
   ],
@@ -722,6 +824,38 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.dashGap",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "borderDashGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.dashWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "borderDashLength",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.divider",
   "with": [
    [
@@ -1001,6 +1135,88 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.dropDownHorizontalOffset",
+  "on": "popup",
+  "value": 8,
+  "unit": "dp",
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 8,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": -8,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.dropDownVerticalOffset",
+  "on": "popup",
+  "value": 4,
+  "unit": "dp",
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": -4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.elegantTextHeight",
   "value": true,
   "style": [
@@ -1098,6 +1314,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.fallbackLineSpacing",
+  "value": true,
+  "style": [
+   [
+    "fallbackFontSpacing",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -1301,6 +1531,132 @@
        "paint": {
         "kind": "solid",
         "color": "#00000080"
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.foregroundGravity",
+  "with": [
+   [
+    "Android/R.attr.foreground",
+    {
+     "drawable": "image",
+     "path": "res/drawable/a.png"
+    }
+   ]
+  ],
+  "value": "center",
+  "style": [
+   [
+    "foregroundLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "res/drawable/a.png"
+        }
+       },
+       "size": {
+        "kind": "auto"
+       },
+       "repeat": {
+        "x": "noRepeat",
+        "y": "noRepeat"
+       },
+       "position": {
+        "x": {
+         "alignment": 0.5
+        },
+        "y": {
+         "alignment": 0.5
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.foregroundTint",
+  "with": [
+   [
+    "Android/R.attr.foreground",
+    [
+     0,
+     0,
+     0,
+     128
+    ]
+   ]
+  ],
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "foregroundLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "solid",
+        "color": "#0001fe80"
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.foregroundTintMode",
+  "with": [
+   [
+    "Android/R.attr.foreground",
+    [
+     0,
+     0,
+     0,
+     128
+    ]
+   ],
+   [
+    "Android/R.attr.foregroundTint",
+    [
+     255,
+     0,
+     0,
+     128
+    ]
+   ]
+  ],
+  "value": "src_over",
+  "style": [
+   [
+    "foregroundLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "solid",
+        "color": "#aa0000c0"
        }
       }
      ]
@@ -1724,6 +2080,30 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.keyPreviewOffset",
+  "on": "keyPreview",
+  "value": -12,
+  "unit": "dp",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 12,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.lastBaselineToBottomHeight",
   "value": 2,
   "unit": "dp",
@@ -1748,6 +2128,126 @@
     {
      "kind": "keyword",
      "value": "ltr"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_above",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"bottom = #title.top, start = parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_alignBaseline",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = parent.start, baseline = #title.baseline\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_alignBottom",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"bottom = #title.bottom, start = parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_alignEnd",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"end = #title.end, top = parent.top\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_alignLeft",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"left = #title.left, top = parent.top\""
     }
    ]
   ],
@@ -1832,6 +2332,102 @@
     {
      "kind": "keyword",
      "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_alignRight",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"right = #title.right, top = parent.top\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_alignStart",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = #title.start, top = parent.top\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_alignTop",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = #title.top, start = parent.start\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_below",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"top = #title.bottom, start = parent.start\""
     }
    ]
   ],
@@ -2190,6 +2786,102 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.layout_toEndOf",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"start = #title.end, top = parent.top\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_toLeftOf",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"right = #title.left, top = parent.top\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_toRightOf",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"left = #title.right, top = parent.top\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_toStartOf",
+  "value": {
+   "id": "title",
+   "margins": {
+    "left": 0,
+    "right": 0,
+    "start": 0,
+    "end": 0,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "style": [
+   [
+    "edgeConstraint",
+    {
+     "kind": "keyword",
+     "value": "\"end = #title.start, top = parent.top\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.layout_weight",
   "value": 0,
   "style": [
@@ -2346,6 +3038,20 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.lineSpacingMultiplier",
+  "value": 1.5,
+  "style": [
+   [
+    "lineHeightMultiple",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.lines",
   "value": 2,
   "style": [
@@ -2427,6 +3133,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.maxItemsPerRow",
+  "value": 2,
+  "style": [
+   [
+    "maxItemsPerLine",
+    {
+     "kind": "number",
+     "value": 2
     }
    ]
   ],
@@ -2686,6 +3406,70 @@
        "unit": "dp"
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.opticalInsetBottom",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "opticalInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.opticalInsetLeft",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.opticalInsetRight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.opticalInsetTop",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "opticalInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -2964,6 +3748,50 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.pathData",
+  "value": {
+   "data": "M0 0H12L6 8Z",
+   "fillType": "nonzero"
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 0,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 12,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 6,
+           "y": 8
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.pivotX",
   "value": 12,
   "style": [
@@ -3141,6 +3969,39 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.scrollIndicators",
+  "value": [
+   "top",
+   "bottom"
+  ],
+  "style": [
+   [
+    "scrollEdgeLine",
+    {
+     "kind": "keyword",
+     "value": "top bottom"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.scrollbarSize",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "scrollbarThickness",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.scrollbarStyle",
   "value": "outsideOverlay",
   "style": [
@@ -3177,6 +4038,33 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.shiftDrawingOffsetForStartOverhang",
+  "with": [
+   [
+    "Android/R.attr.useBoundsForWidth",
+    true
+   ]
+  ],
+  "value": true,
+  "style": [
+   [
+    "textWidthMeasure",
+    {
+     "kind": "keyword",
+     "value": "ink"
+    }
+   ],
+   [
+    "textWidthMeasure",
+    {
+     "kind": "keyword",
+     "value": "ink-shifted"
     }
    ]
   ],
@@ -3322,6 +4210,34 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.splitTrack",
+  "value": true,
+  "style": [
+   [
+    "trackGap",
+    {
+     "kind": "keyword",
+     "value": "thumb"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.spotShadowAlpha",
+  "value": 0.03,
+  "style": [
+   [
+    "elevationSpotColor",
+    {
+     "kind": "color",
+     "value": "#00000028"
     }
    ]
   ],
@@ -3861,6 +4777,20 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.useBoundsForWidth",
+  "value": true,
+  "style": [
+   [
+    "textWidthMeasure",
+    {
+     "kind": "keyword",
+     "value": "ink"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.verticalDivider",
   "value": {
    "drawable": "shape",
@@ -3940,6 +4870,92 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.viewportHeight",
+  "with": [
+   [
+    "Android/R.attr.viewportWidth",
+    24
+   ]
+  ],
+  "value": 24,
+  "style": [
+   [
+    "vectorViewBox",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "xywh": {
+         "x": {
+          "value": 0,
+          "unit": "px"
+         },
+         "y": {
+          "value": 0,
+          "unit": "px"
+         },
+         "width": {
+          "value": 24,
+          "unit": "px"
+         },
+         "height": {
+          "value": 24,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.viewportWidth",
+  "with": [
+   [
+    "Android/R.attr.viewportHeight",
+    24
+   ]
+  ],
+  "value": 24,
+  "style": [
+   [
+    "vectorViewBox",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "xywh": {
+         "x": {
+          "value": 0,
+          "unit": "px"
+         },
+         "y": {
+          "value": 0,
+          "unit": "px"
+         },
+         "width": {
+          "value": 24,
+          "unit": "px"
+         },
+         "height": {
+          "value": 24,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -5192,6 +6208,20 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.foundation.layout.FlexBoxConfigScope.maxItemsInEachLine",
+  "value": 2,
+  "style": [
+   [
+    "maxItemsPerLine",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.foundation.layout.FlexBoxConfigScope.rowGap",
   "value": 2,
   "unit": "dp",
@@ -5629,6 +6659,45 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.foundation.layout.FlowLayoutKt.FlowColumn",
+  "value": {
+   "maxItemsInEachColumn": {
+    "value": 2
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "flex"
+    }
+   ],
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "column"
+    }
+   ],
+   [
+    "wrap",
+    {
+     "kind": "keyword",
+     "value": "wrap"
+    }
+   ],
+   [
+    "maxItemsPerLine",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.foundation.layout.FlowLayoutKt.FlowRow",
   "value": {
    "horizontalArrangement": {
@@ -5946,6 +7015,45 @@
     {
      "kind": "keyword",
      "value": "clip"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.FlowLayoutKt.FlowRow",
+  "value": {
+   "maxItemsInEachRow": {
+    "value": 2
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "flex"
+    }
+   ],
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "row"
+    }
+   ],
+   [
+    "wrap",
+    {
+     "kind": "keyword",
+     "value": "wrap"
+    }
+   ],
+   [
+    "maxItemsPerLine",
+    {
+     "kind": "number",
+     "value": 2
     }
    ]
   ],
@@ -9863,6 +10971,976 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "rows": {
+    "value": {
+     "cells": "Fixed",
+     "count": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "gridTemplateRows",
+    {
+     "kind": "tracks",
+     "tracks": [
+      {
+       "min": {
+        "value": 0,
+        "unit": "px"
+       },
+       "max": {
+        "fr": 1
+       }
+      },
+      {
+       "min": {
+        "value": 0,
+        "unit": "px"
+       },
+       "max": {
+        "fr": 1
+       }
+      }
+     ]
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "horizontalItemSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "verticalArrangement": {
+    "value": "SpaceBetween"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "alignContent",
+    {
+     "kind": "keyword",
+     "value": "spaceBetween"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "verticalArrangement.space": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "verticalArrangement.alignment": {
+    "value": "SpaceBetween"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "alignContent",
+    {
+     "kind": "keyword",
+     "value": "spaceBetween"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "contentPadding.start": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "contentPadding.top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "contentPadding.end": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "contentPadding.bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "columns": {
+    "value": {
+     "cells": "Fixed",
+     "count": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "gridTemplateColumns",
+    {
+     "kind": "tracks",
+     "tracks": [
+      {
+       "min": {
+        "value": 0,
+        "unit": "px"
+       },
+       "max": {
+        "fr": 1
+       }
+      },
+      {
+       "min": {
+        "value": 0,
+        "unit": "px"
+       },
+       "max": {
+        "fr": 1
+       }
+      }
+     ]
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "verticalItemSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "horizontalArrangement": {
+    "value": "SpaceBetween"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "justifyContent",
+    {
+     "kind": "keyword",
+     "value": "spaceBetween"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "horizontalArrangement.space": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "horizontalArrangement.alignment": {
+    "value": "SpaceBetween"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "justifyContent",
+    {
+     "kind": "keyword",
+     "value": "spaceBetween"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "contentPadding.start": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "contentPadding.top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "contentPadding.end": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "contentPadding.bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.FullLine",
+  "parent": "column",
+  "value": true,
+  "style": [
+   [
+    "gridColumnStart",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "gridColumnEnd",
+    {
+     "kind": "number",
+     "value": -1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.FullLine",
+  "parent": "row",
+  "value": true,
+  "style": [
+   [
+    "gridRowStart",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "gridRowEnd",
+    {
+     "kind": "number",
+     "value": -1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.SingleLane",
+  "parent": "column",
+  "value": true,
+  "style": [
+   [
+    "gridColumnSpan",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.SingleLane",
+  "parent": "row",
+  "value": true,
+  "style": [
+   [
+    "gridRowSpan",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.foundation.pager.PagerKt.HorizontalPager",
   "value": {
    "pageSpacing": {
@@ -10451,6 +12529,29 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.bottomEnd",
+  "value": 25,
+  "unit": "percent",
+  "style": [
+   [
+    "borderBottomRightRadius",
+    {
+     "kind": "length",
+     "value": 25,
+     "unit": "percent"
+    }
+   ],
+   [
+    "cornerRadiusBasis",
+    {
+     "kind": "keyword",
+     "value": "short-side"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.bottomStart",
   "value": 8,
   "unit": "dp",
@@ -10461,6 +12562,29 @@
      "kind": "length",
      "value": 8,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.bottomStart",
+  "value": 25,
+  "unit": "percent",
+  "style": [
+   [
+    "borderBottomLeftRadius",
+    {
+     "kind": "length",
+     "value": 25,
+     "unit": "percent"
+    }
+   ],
+   [
+    "cornerRadiusBasis",
+    {
+     "kind": "keyword",
+     "value": "short-side"
     }
    ]
   ],
@@ -10483,6 +12607,29 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.topEnd",
+  "value": 25,
+  "unit": "percent",
+  "style": [
+   [
+    "borderTopRightRadius",
+    {
+     "kind": "length",
+     "value": 25,
+     "unit": "percent"
+    }
+   ],
+   [
+    "cornerRadiusBasis",
+    {
+     "kind": "keyword",
+     "value": "short-side"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.topStart",
   "value": 8,
   "unit": "dp",
@@ -10493,6 +12640,29 @@
      "kind": "length",
      "value": 8,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.topStart",
+  "value": 25,
+  "unit": "percent",
+  "style": [
+   [
+    "borderTopLeftRadius",
+    {
+     "kind": "length",
+     "value": 25,
+     "unit": "percent"
+    }
+   ],
+   [
+    "cornerRadiusBasis",
+    {
+     "kind": "keyword",
+     "value": "short-side"
     }
    ]
   ],
@@ -10603,6 +12773,32 @@
     {
      "kind": "keyword",
      "value": "0px 2px 10.2376px 1px #00000040, 0px 0px 5.6188px 0px #0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.style.AppearanceScope.foreground",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "foregroundLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "solid",
+        "color": "#0001feff"
+       }
+      }
+     ]
     }
    ]
   ],
@@ -10978,6 +13174,45 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.material3.DefaultTooltipCaretShape.caretSize",
+  "value": {
+   "width": {
+    "value": 16,
+    "unit": "dp"
+   },
+   "height": {
+    "value": 8,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "popoverArrowEdge",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "popoverArrowWidth",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "dp"
+    }
+   ],
+   [
+    "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 8,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.material3.DividerColor",
   "value": [
    0,
@@ -10991,6 +13226,64 @@
     {
      "kind": "color",
      "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize",
+  "value": {
+   "matchAnchorWidth": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "anchor",
+      "size": true,
+      "side": "width"
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.FloatingToolbarKt.HorizontalFloatingToolbar",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "Start"
+   }
+  },
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "row-reverse"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.FloatingToolbarKt.VerticalFloatingToolbar",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "Top"
+   }
+  },
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "column-reverse"
     }
    ]
   ],
@@ -11839,6 +14132,115 @@
      "kind": "length",
      "value": 4,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.ScaffoldKt.Scaffold",
+  "on": "floating",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "Start"
+   }
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "px"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.ScaffoldKt.Scaffold",
+  "on": "floating",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "Center"
+   }
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "length",
+     "value": 50,
+     "unit": "percent"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": -50,
+         "unit": "percent"
+        },
+        "y": {
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.ScaffoldKt.Scaffold",
+  "on": "floating",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "EndOverlay"
+   }
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "px"
+    }
+   ],
+   [
+    "bottom",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "px"
     }
    ]
   ],
@@ -13281,6 +15683,81 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.material3.WavyIndicatorStroke",
+  "on": "indicator",
+  "value": {
+   "width": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "cap": "Round"
+  },
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "round"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.WavyIndicatorWavelength",
+  "on": "indicator",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeWaveLength",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.WavyTrackStroke",
+  "on": "track",
+  "value": {
+   "width": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "cap": "Round"
+  },
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "round"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.ZIndexModifierKt.zIndex",
   "value": {
    "zIndex": {
@@ -13371,6 +15848,35 @@
      "kind": "length",
      "value": 5.1188,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.BackdropBlurKt.backdropBlur",
+  "value": {
+   "blurRadiusSpec": {
+    "value": {
+     "type": "linear",
+     "line": "vertical",
+     "startRadius": {
+      "value": 0,
+      "unit": "dp"
+     },
+     "endRadius": {
+      "value": 12,
+      "unit": "dp"
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "blurRamp",
+    {
+     "kind": "keyword",
+     "value": "\"backdrop linear 0 0 0 1, 0 0, 1 6\""
     }
    ]
   ],
@@ -13498,6 +16004,45 @@
        }
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.BlurScope.blurRadiusSpec",
+  "value": {
+   "type": "linear",
+   "line": "vertical",
+   "startRadius": {
+    "value": 0,
+    "unit": "dp"
+   },
+   "endRadius": {
+    "value": 12,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "blurRamp",
+    {
+     "kind": "keyword",
+     "value": "\"linear 0 0 0 1, 0 0, 1 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.BlurScope.grainIntensity",
+  "value": 0.5,
+  "style": [
+   [
+    "grainTexture",
+    {
+     "kind": "number",
+     "value": 0.5
     }
    ]
   ],
@@ -14967,6 +17512,63 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.renderEffect",
+  "value": {
+   "offset": {
+    "x": 4,
+    "y": 8
+   }
+  },
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 4,
+         "unit": "px"
+        },
+        "y": {
+         "value": 8,
+         "unit": "px"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.renderEffect",
+  "value": {
+   "type": "linear",
+   "line": "vertical",
+   "startRadius": {
+    "value": 0,
+    "unit": "dp"
+   },
+   "endRadius": {
+    "value": 12,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "blurRamp",
+    {
+     "kind": "keyword",
+     "value": "\"linear 0 0 0 1, 0 0, 1 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
   "value": 2,
   "unit": "px",
@@ -15454,6 +18056,92 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.graphics.vector.ImageVector.viewportHeight",
+  "with": [
+   [
+    "Compose/androidx.compose.ui.graphics.vector.ImageVector.viewportWidth",
+    24
+   ]
+  ],
+  "value": 24,
+  "style": [
+   [
+    "vectorViewBox",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "xywh": {
+         "x": {
+          "value": 0,
+          "unit": "px"
+         },
+         "y": {
+          "value": 0,
+          "unit": "px"
+         },
+         "width": {
+          "value": 24,
+          "unit": "px"
+         },
+         "height": {
+          "value": 24,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.ImageVector.viewportWidth",
+  "with": [
+   [
+    "Compose/androidx.compose.ui.graphics.vector.ImageVector.viewportHeight",
+    24
+   ]
+  ],
+  "value": 24,
+  "style": [
+   [
+    "vectorViewBox",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "xywh": {
+         "x": {
+          "value": 0,
+          "unit": "px"
+         },
+         "y": {
+          "value": 0,
+          "unit": "px"
+         },
+         "width": {
+          "value": 24,
+          "unit": "px"
+         },
+         "height": {
+          "value": 24,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.graphics.vector.VectorGroup.pivotX",
   "value": 12,
   "style": [
@@ -15511,6 +18199,50 @@
     {
      "kind": "number",
      "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.pathData",
+  "value": {
+   "data": "M0 0H12L6 8Z",
+   "fillType": "nonzero"
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 0,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 12,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 6,
+           "y": 8
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -15663,6 +18395,174 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.lighting.IlluminationModifierKt.illuminate",
+  "value": {
+   "lights": {
+    "value": [
+     {
+      "type": "distant",
+      "color": [
+       0,
+       1,
+       254,
+       255
+      ],
+      "intensity": 0.5,
+      "directionX": 0,
+      "directionY": -1,
+      "directionZ": 1
+     }
+    ]
+   },
+   "surfaceMaterial": {
+    "value": {
+     "specular": {
+      "color": [
+       0,
+       1,
+       254,
+       255
+      ],
+      "shininess": 20
+     }
+    }
+   },
+   "surfaceGeometrySpec.shape": {
+    "value": "RectangleShape"
+   },
+   "surfaceGeometrySpec.relief": {
+    "value": "convex"
+   },
+   "surfaceGeometrySpec.thickness": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "surfaceGeometrySpec.bevelWidth": {
+    "value": 6,
+    "unit": "dp"
+   },
+   "blendMode": {
+    "value": "Plus"
+   }
+  },
+  "style": [
+   [
+    "surfaceLighting",
+    {
+     "kind": "keyword",
+     "value": "\"distant 0 -1 1 color #0001feff intensity 0.5\""
+    }
+   ],
+   [
+    "surfaceReflection",
+    {
+     "kind": "keyword",
+     "value": "\"specular #0001feff 20\""
+    }
+   ],
+   [
+    "surfaceLightingBlend",
+    {
+     "kind": "keyword",
+     "value": "plus"
+    }
+   ],
+   [
+    "surfaceRelief",
+    {
+     "kind": "keyword",
+     "value": "\"convex 4 6\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.lighting.IlluminationScope.lights",
+  "value": [
+   {
+    "type": "distant",
+    "color": [
+     0,
+     1,
+     254,
+     255
+    ],
+    "intensity": 0.5,
+    "directionX": 0,
+    "directionY": -1,
+    "directionZ": 1
+   }
+  ],
+  "style": [
+   [
+    "surfaceLighting",
+    {
+     "kind": "keyword",
+     "value": "\"distant 0 -1 1 color #0001feff intensity 0.5\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.lighting.IlluminationScope.surfaceGeometrySpec",
+  "value": {
+   "relief": {
+    "value": "flat"
+   },
+   "shape": {
+    "value": "RectangleShape"
+   },
+   "thickness": {
+    "value": 4,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "surfaceRelief",
+    {
+     "kind": "keyword",
+     "value": "\"flat 4 0\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.lighting.IlluminationScope.surfaceMaterial",
+  "value": {
+   "diffuse": {
+    "color": [
+     0,
+     1,
+     254,
+     255
+    ]
+   },
+   "specular": {
+    "color": [
+     0,
+     1,
+     254,
+     255
+    ],
+    "shininess": 20
+   }
+  },
+  "style": [
+   [
+    "surfaceReflection",
+    {
+     "kind": "keyword",
+     "value": "\"diffuse #0001feff, specular #0001feff 20\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.platform.CompositionLocalsKt.LocalLayoutDirection",
   "value": "Ltr",
   "style": [
@@ -15671,6 +18571,238 @@
     {
      "kind": "keyword",
      "value": "ltr"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.AnnotatedString.Builder.addBullet",
+  "value": {
+   "bullet.shape": {
+    "value": {
+     "shape": "RoundedCornerShape",
+     "corners": 50
+    }
+   },
+   "bullet.width": {
+    "value": 0.25,
+    "unit": "em"
+   },
+   "bullet.height": {
+    "value": 0.25,
+    "unit": "em"
+   },
+   "bullet.padding": {
+    "value": 0.25,
+    "unit": "em"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "list-item"
+    }
+   ],
+   [
+    "listStyleType",
+    {
+     "kind": "keyword",
+     "value": "disc"
+    }
+   ],
+   [
+    "listMarkerSize",
+    {
+     "kind": "length",
+     "value": 0.25,
+     "unit": "em"
+    }
+   ],
+   [
+    "listMarkerGap",
+    {
+     "kind": "length",
+     "value": 0.25,
+     "unit": "em"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.AnnotatedString.Builder.pushBullet",
+  "value": {
+   "bullet.shape": {
+    "value": {
+     "shape": "RoundedCornerShape",
+     "corners": 50
+    }
+   },
+   "bullet.width": {
+    "value": 0.25,
+    "unit": "em"
+   },
+   "bullet.height": {
+    "value": 0.25,
+    "unit": "em"
+   },
+   "bullet.padding": {
+    "value": 0.25,
+    "unit": "em"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "list-item"
+    }
+   ],
+   [
+    "listStyleType",
+    {
+     "kind": "keyword",
+     "value": "disc"
+    }
+   ],
+   [
+    "listMarkerSize",
+    {
+     "kind": "length",
+     "value": 0.25,
+     "unit": "em"
+    }
+   ],
+   [
+    "listMarkerGap",
+    {
+     "kind": "length",
+     "value": 0.25,
+     "unit": "em"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.AnnotatedString.Builder.withBulletList",
+  "value": {
+   "bullet.shape": {
+    "value": {
+     "shape": "RoundedCornerShape",
+     "corners": 50
+    }
+   },
+   "bullet.width": {
+    "value": 0.25,
+    "unit": "em"
+   },
+   "bullet.height": {
+    "value": 0.25,
+    "unit": "em"
+   },
+   "bullet.padding": {
+    "value": 0.25,
+    "unit": "em"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 1,
+     "unit": "em"
+    }
+   ],
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "list-item"
+    }
+   ],
+   [
+    "listStyleType",
+    {
+     "kind": "keyword",
+     "value": "disc"
+    }
+   ],
+   [
+    "listMarkerSize",
+    {
+     "kind": "length",
+     "value": 0.25,
+     "unit": "em"
+    }
+   ],
+   [
+    "listMarkerGap",
+    {
+     "kind": "length",
+     "value": 0.25,
+     "unit": "em"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.AnnotatedString.Builder.withBulletListItem",
+  "value": {
+   "bullet.shape": {
+    "value": {
+     "shape": "RoundedCornerShape",
+     "corners": 50
+    }
+   },
+   "bullet.width": {
+    "value": 0.25,
+    "unit": "em"
+   },
+   "bullet.height": {
+    "value": 0.25,
+    "unit": "em"
+   },
+   "bullet.padding": {
+    "value": 0.25,
+    "unit": "em"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "list-item"
+    }
+   ],
+   [
+    "listStyleType",
+    {
+     "kind": "keyword",
+     "value": "disc"
+    }
+   ],
+   [
+    "listMarkerSize",
+    {
+     "kind": "length",
+     "value": 0.25,
+     "unit": "em"
+    }
+   ],
+   [
+    "listMarkerGap",
+    {
+     "kind": "length",
+     "value": 0.25,
+     "unit": "em"
     }
    ]
   ],
@@ -15725,6 +18857,132 @@
     {
      "kind": "keyword",
      "value": "clone"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.mergeLines",
+  "value": true,
+  "style": [
+   [
+    "textBackgroundJoin",
+    {
+     "kind": "keyword",
+     "value": "merged"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.spread",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "top": {
+    "value": 1,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "bottom": {
+    "value": 1,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textBackgroundSpreadTop",
+    {
+     "kind": "length",
+     "value": 1,
+     "unit": "dp"
+    }
+   ],
+   [
+    "textBackgroundSpreadBottom",
+    {
+     "kind": "length",
+     "value": 1,
+     "unit": "dp"
+    }
+   ],
+   [
+    "textBackgroundSpreadStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "textBackgroundSpreadEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.Bullet.alpha",
+  "on": "marker",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.Bullet.brush",
+  "on": "marker",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.ParagraphStyle.textMotion",
+  "value": "Static",
+  "style": [
+   [
+    "glyphHinting",
+    {
+     "kind": "keyword",
+     "value": "full"
+    }
+   ],
+   [
+    "glyphPlacement",
+    {
+     "kind": "keyword",
+     "value": "pixel"
     }
    ]
   ],
@@ -16412,6 +19670,51 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+  "value": {
+   "mode": {
+    "value": "PerLine"
+   },
+   "alignment": {
+    "value": "Center"
+   },
+   "trim": {
+    "value": "None"
+   }
+  },
+  "style": [
+   [
+    "leadingDistribution",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ],
+   [
+    "textBoxTrim",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "textBoxEdge",
+    {
+     "kind": "keyword",
+     "value": "text text"
+    }
+   ],
+   [
+    "lineHeightMode",
+    {
+     "kind": "keyword",
+     "value": "per-line"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.text.TextStyle.localeList",
   "value": "ko-KR",
   "style": [
@@ -16631,6 +19934,27 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.textMotion",
+  "value": "Static",
+  "style": [
+   [
+    "glyphHinting",
+    {
+     "kind": "keyword",
+     "value": "full"
+    }
+   ],
+   [
+    "glyphPlacement",
+    {
+     "kind": "keyword",
+     "value": "pixel"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.text.font.FontVariation.Settings.settings",
   "value": [
    {
@@ -16841,6 +20165,23 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/cupertino.CupertinoDatePicker.itemExtent",
+  "on": "item",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/cupertino.CupertinoDialogAction.isDefaultAction",
   "value": true,
   "style": [
@@ -16925,6 +20266,32 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/cupertino.CupertinoMagnifier.additionalFocalPointOffset",
+  "value": {
+   "dx": 3,
+   "dy": -4
+  },
+  "style": [
+   [
+    "lensFocusOffsetX",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lensFocusOffsetY",
+    {
+     "kind": "length",
+     "value": 45.75,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/cupertino.CupertinoMagnifier.magnificationScale",
   "value": 1.5,
   "style": [
@@ -16933,6 +20300,21 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/cupertino.CupertinoMenuAnchor.constrainCrossAxis",
+  "on": "menu",
+  "value": false,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "max-content"
     }
    ]
   ],
@@ -16962,6 +20344,23 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/cupertino.CupertinoPicker.itemExtent",
+  "on": "item",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -17128,6 +20527,23 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/cupertino.CupertinoTimerPicker.itemExtent",
+  "on": "item",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/dart:ui.Paint.blendMode",
   "value": "srcOver",
   "style": [
@@ -17279,6 +20695,85 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.Badge.alignment",
+  "value": {
+   "start": 1,
+   "y": -1
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -12,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 0,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": 4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 0,
+         "unit": "px"
+        },
+        "y": {
+         "value": -50,
+         "unit": "percent"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.Badge.isLabelVisible",
   "value": false,
   "style": [
@@ -17303,6 +20798,85 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Badge.offset",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 0,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": 12,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 0,
+         "unit": "px"
+        },
+        "y": {
+         "value": -50,
+         "unit": "percent"
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -17650,6 +21224,20 @@
      "kind": "length",
      "value": 4,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.CircularProgressIndicator.strokeAlign",
+  "value": -1,
+  "style": [
+   [
+    "strokeAlignment",
+    {
+     "kind": "number",
+     "value": -1
     }
    ]
   ],
@@ -18238,6 +21826,32 @@
     {
      "kind": "keyword",
      "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Magnifier.additionalFocalPointOffset",
+  "value": {
+   "dx": 3,
+   "dy": -4
+  },
+  "style": [
+   [
+    "lensFocusOffsetX",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lensFocusOffsetY",
+    {
+     "kind": "length",
+     "value": 36.95,
+     "unit": "dp"
     }
    ]
   ],
@@ -19061,6 +22675,181 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.MenuAnchor.alignmentOffset",
+  "on": "menu",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%"
+       },
+       {
+        "kind": "dimension",
+        "value": 8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "100%"
+       },
+       {
+        "kind": "dimension",
+        "value": 4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "flip-block"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.MenuAnchor.crossAxisUnconstrained",
+  "on": "menu",
+  "value": true,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "max-content"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.MenuAnchor.reservedPadding",
+  "on": "menu",
+  "value": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 8
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -16,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "maxHeight",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -16,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.MenuStyle.alignment",
+  "value": {
+   "start": 1,
+   "y": -1
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "100%"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "flip-block"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.ModalBottomSheetRoute.isScrollControlled",
   "value": false,
   "style": [
@@ -19119,6 +22908,49 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.PopupMenuButton.offset",
+  "on": "menu",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": -4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 8,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": -8,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.PopupMenuButton.position",
   "value": "over",
   "style": [
@@ -19147,6 +22979,20 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.ProgressIndicatorThemeData.strokeAlign",
+  "value": -1,
+  "style": [
+   [
+    "strokeAlignment",
+    {
+     "kind": "number",
+     "value": -1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.RangeSlider.divisions",
   "value": 2,
   "style": [
@@ -19155,6 +23001,72 @@
     {
      "kind": "number",
      "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Scaffold.floatingActionButtonLocation",
+  "on": "floating",
+  "value": "startFloat",
+  "style": [
+   [
+    "left",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "px"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Scaffold.floatingActionButtonLocation",
+  "on": "floating",
+  "value": "centerFloat",
+  "style": [
+   [
+    "left",
+    {
+     "kind": "length",
+     "value": 50,
+     "unit": "percent"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": -50,
+         "unit": "percent"
+        },
+        "y": {
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -19211,6 +23123,64 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.SubmenuButton.alignmentOffset",
+  "on": "menu",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "100%"
+       },
+       {
+        "kind": "dimension",
+        "value": 8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%"
+       },
+       {
+        "kind": "dimension",
+        "value": -4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "flip-block"
     }
    ]
   ],
@@ -19625,6 +23595,73 @@
     {
      "kind": "keyword",
      "value": "bottom"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Tooltip.verticalOffset",
+  "value": 24,
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 24,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": -0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "height"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 24,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": -0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "height"
+         }
+        ]
+       }
+      ]
+     }
     }
    ]
   ],
@@ -21113,6 +25150,144 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/rendering.FollowerLayer.linkedOffset",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": -8,
+         "unit": "px"
+        }
+       },
+       {
+        "kind": "dimension",
+        "value": 8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": -4,
+         "unit": "px"
+        }
+       },
+       {
+        "kind": "dimension",
+        "value": 4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.FollowerLayer.unlinkedOffset",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 8,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 4,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/rendering.OpacityLayer.alpha",
   "value": 0.5,
   "style": [
@@ -21121,6 +25296,110 @@
     {
      "kind": "number",
      "value": 0.00196078431372549
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderConstrainedOverflowBox.maxHeight",
+  "on": "child",
+  "value": "infinity",
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderConstrainedOverflowBox.maxWidth",
+  "on": "child",
+  "value": "infinity",
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderConstrainedOverflowBox.minHeight",
+  "on": "child",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderConstrainedOverflowBox.minWidth",
+  "on": "child",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderEditable.cursorOffset",
+  "value": {
+   "dx": 3,
+   "dy": -4
+  },
+  "style": [
+   [
+    "caretOffsetX",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "caretOffsetY",
+    {
+     "kind": "length",
+     "value": -4,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderEditable.paintCursorAboveText",
+  "value": true,
+  "style": [
+   [
+    "caretLayer",
+    {
+     "kind": "keyword",
+     "value": "above-text"
     }
    ]
   ],
@@ -21141,6 +25420,289 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/rendering.RenderFollowerLayer.followerAnchor",
+  "value": {
+   "x": 0,
+   "y": 1
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": -50,
+         "unit": "percent"
+        },
+        "y": {
+         "value": -100,
+         "unit": "percent"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderFollowerLayer.leaderAnchor",
+  "value": {
+   "x": 0,
+   "y": 1
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "50%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "100%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderFollowerLayer.offset",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": -8,
+         "unit": "px"
+        }
+       },
+       {
+        "kind": "dimension",
+        "value": 8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": -4,
+         "unit": "px"
+        }
+       },
+       {
+        "kind": "dimension",
+        "value": 4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderFollowerLayer.showWhenUnlinked",
+  "value": false,
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "anchor-valid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/rendering.RenderImage.scale",
   "value": 1.5,
   "style": [
@@ -21155,6 +25717,38 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/rendering.RenderIntrinsicWidth.stepHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "heightStep",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderIntrinsicWidth.stepWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "widthStep",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/rendering.RenderListWheelViewport.diameterRatio",
   "value": 1.5,
   "style": [
@@ -21163,6 +25757,23 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.itemExtent",
+  "on": "item",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -21219,6 +25830,27 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/rendering.RenderListWheelViewport.renderChildrenOutsideViewport",
+  "value": true,
+  "style": [
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/rendering.RenderListWheelViewport.squeeze",
   "value": 1.5,
   "style": [
@@ -21241,6 +25873,20 @@
     {
      "kind": "number",
      "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderRotatedBox.quarterTurns",
+  "value": 3,
+  "style": [
+   [
+    "layoutQuarterTurns",
+    {
+     "kind": "number",
+     "value": 3
     }
    ]
   ],
@@ -22375,6 +27021,36 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.Container.foregroundDecoration",
+  "value": {
+   "color": {
+    "value": [
+     0,
+     0,
+     0,
+     64
+    ]
+   }
+  },
+  "style": [
+   [
+    "foregroundLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "solid",
+        "color": "#00000040"
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.Container.margin",
   "value": {
    "top": {
@@ -22992,6 +27668,46 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.EditableText.cursorOffset",
+  "value": {
+   "dx": 3,
+   "dy": -4
+  },
+  "style": [
+   [
+    "caretOffsetX",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "caretOffsetY",
+    {
+     "kind": "length",
+     "value": -4,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.EditableText.paintCursorAboveText",
+  "value": true,
+  "style": [
+   [
+    "caretLayer",
+    {
+     "kind": "keyword",
+     "value": "above-text"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.EditableText.showCursor",
   "value": false,
   "style": [
@@ -23484,6 +28200,38 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.IntrinsicWidth.stepHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "heightStep",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.IntrinsicWidth.stepWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "widthStep",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.ListView.itemExtent",
   "on": "item",
   "with": [
@@ -23544,6 +28292,23 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.ListWheelScrollView.itemExtent",
+  "on": "item",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.ListWheelScrollView.magnification",
   "value": 1.5,
   "style": [
@@ -23594,6 +28359,27 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.ListWheelScrollView.renderChildrenOutsideViewport",
+  "value": true,
+  "style": [
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.ListWheelScrollView.squeeze",
   "value": 1.5,
   "style": [
@@ -23630,6 +28416,23 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.itemExtent",
+  "on": "item",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -23680,6 +28483,27 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.renderChildrenOutsideViewport",
+  "value": true,
+  "style": [
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "visible"
     }
    ]
   ],
@@ -23820,6 +28644,70 @@
   "style": [
    [
     "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.OverflowBox.maxHeight",
+  "on": "child",
+  "value": "infinity",
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.OverflowBox.maxWidth",
+  "on": "child",
+  "value": "infinity",
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.OverflowBox.minHeight",
+  "on": "child",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.OverflowBox.minWidth",
+  "on": "child",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minWidth",
     {
      "kind": "length",
      "value": 2,
@@ -24260,6 +29148,32 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/widgets.RawMagnifier.focalPointOffset",
+  "value": {
+   "dx": 3,
+   "dy": -4
+  },
+  "style": [
+   [
+    "lensFocusOffsetX",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lensFocusOffsetY",
+    {
+     "kind": "length",
+     "value": -4,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.RawMagnifier.magnificationScale",
   "value": 1.5,
   "style": [
@@ -24268,6 +29182,96 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.RawScrollbar.crossAxisMargin",
+  "with": [
+   [
+    "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+    "right"
+   ]
+  ],
+  "value": 3,
+  "unit": "dp",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.RawScrollbar.mainAxisMargin",
+  "with": [
+   [
+    "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+    "right"
+   ]
+  ],
+  "value": 3,
+  "unit": "dp",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
     }
    ]
   ],
@@ -24356,6 +29360,53 @@
   "style": [
    [
     "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.RawScrollbar.padding",
+  "with": [
+   [
+    "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+    "right"
+   ]
+  ],
+  "value": {
+   "top": 1,
+   "bottom": 2
+  },
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 1,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetBottom",
     {
      "kind": "length",
      "value": 2,
@@ -24515,6 +29566,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.RotatedBox.quarterTurns",
+  "value": 3,
+  "style": [
+   [
+    "layoutQuarterTurns",
+    {
+     "kind": "number",
+     "value": 3
     }
    ]
   ],
@@ -24783,6 +29848,143 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ScrollbarPainter.crossAxisMargin",
+  "with": [
+   [
+    "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+    "right"
+   ]
+  ],
+  "value": 3,
+  "unit": "dp",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ScrollbarPainter.mainAxisMargin",
+  "with": [
+   [
+    "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+    "right"
+   ]
+  ],
+  "value": 3,
+  "unit": "dp",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 3,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ScrollbarPainter.padding",
+  "with": [
+   [
+    "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+    "right"
+   ]
+  ],
+  "value": {
+   "top": 1,
+   "bottom": 2
+  },
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "right"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 1,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -27712,6 +32914,22 @@
   "unresolved": 0
  },
  {
+  "input": "GPUI/Style.scrollbar_width",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "scrollbarThickness",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GPUI/Style.size",
   "value": {
    "width": {
@@ -28015,6 +33233,34 @@
   "unresolved": 0
  },
  {
+  "input": "GTK/Box.baseline-child",
+  "value": -1,
+  "style": [
+   [
+    "baselineChild",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Box.baseline-position",
+  "value": "top",
+  "style": [
+   [
+    "baselineGroupPosition",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GTK/Box.homogeneous",
   "with": [
    [
@@ -28115,6 +33361,34 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/BoxLayout.baseline-child",
+  "value": -1,
+  "style": [
+   [
+    "baselineChild",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/BoxLayout.baseline-position",
+  "value": "top",
+  "style": [
+   [
+    "baselineGroupPosition",
+    {
+     "kind": "keyword",
+     "value": "top"
     }
    ]
   ],
@@ -28237,6 +33511,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/CenterBox.baseline-position",
+  "value": "top",
+  "style": [
+   [
+    "baselineGroupPosition",
+    {
+     "kind": "keyword",
+     "value": "top"
     }
    ]
   ],
@@ -28495,6 +33783,20 @@
   "unresolved": 0
  },
  {
+  "input": "GTK/Grid.baseline-row",
+  "value": 1,
+  "style": [
+   [
+    "baselineChild",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GTK/Grid.column-homogeneous",
   "value": true,
   "style": [
@@ -28557,6 +33859,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/GridLayout.baseline-row",
+  "value": 1,
+  "style": [
+   [
+    "baselineChild",
+    {
+     "kind": "number",
+     "value": 1
     }
    ]
   ],
@@ -30565,6 +35881,20 @@
   "unresolved": 0
  },
  {
+  "input": "GTK/ScrolledWindow.window-placement",
+  "value": "top-left",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "right bottom"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GTK/Settings.gtk-accent-color",
   "value": [
    0,
@@ -30598,6 +35928,62 @@
   "unresolved": 0
  },
  {
+  "input": "GTK/Settings.gtk-cursor-aspect-ratio",
+  "value": 1.5,
+  "style": [
+   [
+    "caretAspectRatio",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Settings.gtk-font-rendering",
+  "value": "automatic",
+  "style": [
+   [
+    "glyphHinting",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "glyphPlacement",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "glyphSmoothing",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Settings.gtk-hint-font-metrics",
+  "value": true,
+  "style": [
+   [
+    "glyphPlacement",
+    {
+     "kind": "keyword",
+     "value": "pixel"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GTK/Settings.gtk-interface-color-scheme",
   "value": "dark",
   "style": [
@@ -30617,6 +36003,34 @@
   "style": [
    [
     "glyphSmoothing",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Settings.gtk-xft-hinting",
+  "value": 0,
+  "style": [
+   [
+    "glyphHinting",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Settings.gtk-xft-hintstyle",
+  "value": "hintnone",
+  "style": [
+   [
+    "glyphHinting",
     {
      "kind": "keyword",
      "value": "none"
@@ -30708,6 +36122,20 @@
   "unresolved": 0
  },
  {
+  "input": "GTK/TextTag.background-full-height",
+  "value": true,
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GTK/TextTag.direction",
   "on": "paragraph",
   "value": "ltr",
@@ -30717,6 +36145,34 @@
     {
      "kind": "keyword",
      "value": "ltr"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/TextTag.fallback",
+  "value": true,
+  "style": [
+   [
+    "fontFallback",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/TextTag.insert-hyphens",
+  "value": true,
+  "style": [
+   [
+    "hyphenationCharacter",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -30824,6 +36280,20 @@
      "kind": "length",
      "value": 0.05,
      "unit": "em"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/TextTag.show-spaces",
+  "value": "none",
+  "style": [
+   [
+    "invisibleCharacterMarks",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -30984,6 +36454,28 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/TextView.tabs",
+  "value": {
+   "positionsInPixels": true,
+   "tabs": [
+    {
+     "alignment": "decimal",
+     "location": 64
+    }
+   ]
+  },
+  "style": [
+   [
+    "tabStops",
+    {
+     "kind": "keyword",
+     "value": "decimal 64px"
     }
    ]
   ],
@@ -31353,6 +36845,20 @@
     {
      "kind": "keyword",
      "value": "border-box"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/Item.anchors.alignWhenCentered",
+  "value": true,
+  "style": [
+   [
+    "pixelSnapping",
+    {
+     "kind": "keyword",
+     "value": "round"
     }
    ]
   ],
@@ -31832,6 +37338,22 @@
   "unresolved": 0
  },
  {
+  "input": "Qt/Item.baselineOffset",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "firstBaselineOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Qt/Item.clip",
   "value": true,
   "style": [
@@ -31917,6 +37439,20 @@
   "unresolved": 0
  },
  {
+  "input": "Qt/Item.layer.effect",
+  "value": "Component",
+  "style": [
+   [
+    "shaderEffect",
+    {
+     "kind": "keyword",
+     "value": "layer"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Qt/Item.layer.enabled",
   "value": true,
   "style": [
@@ -31952,6 +37488,33 @@
     {
      "kind": "keyword",
      "value": "high-quality"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/Item.layer.samples",
+  "with": [
+   [
+    "Qt/Item.layer.enabled",
+    true
+   ]
+  ],
+  "value": 2,
+  "style": [
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "group"
+    }
+   ],
+   [
+    "edgeRendering",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -32235,6 +37798,25 @@
   "unresolved": 0
  },
  {
+  "input": "ReactNative/ImageStyle.overlayColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "cornerFillColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "ReactNative/ImageStyle.resizeMode",
   "value": "cover",
   "style": [
@@ -32432,6 +38014,20 @@
   "style": [
    [
     "textAlign",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/TextStyle.textAlignVertical",
+  "value": "auto",
+  "style": [
+   [
+    "alignContent",
     {
      "kind": "keyword",
      "value": "start"
@@ -35331,6 +40927,20 @@
   "unresolved": 0
  },
  {
+  "input": "WinUI/UIElement.UseLayoutRounding",
+  "value": true,
+  "style": [
+   [
+    "pixelSnapping",
+    {
+     "kind": "keyword",
+     "value": "round"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "WinUI/UIElement.Visibility",
   "value": "Collapsed",
   "style": [
@@ -35345,6 +40955,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CALayer.allowsEdgeAntialiasing",
+  "value": true,
+  "style": [
+   [
+    "edgeAntialiasing",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CALayer.allowsGroupOpacity",
   "value": true,
   "style": [
@@ -35353,6 +40977,22 @@
     {
      "kind": "keyword",
      "value": "group"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.anchorPointZ",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "transformOriginZ",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -35501,6 +41141,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CALayer.contentsHeadroom",
+  "value": 0,
+  "style": [
+   [
+    "dynamicRangeHeadroom",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CALayer.contentsRect",
   "value": {
    "x": 0.25,
@@ -35602,6 +41256,23 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.edgeAntialiasingMask",
+  "value": [
+   "layerLeftEdge",
+   "layerBottomEdge"
+  ],
+  "style": [
+   [
+    "edgeAntialiasing",
+    {
+     "kind": "keyword",
+     "value": "top left"
     }
    ]
   ],
@@ -35721,6 +41392,34 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CALayer.minificationFilter",
+  "value": "linear",
+  "style": [
+   [
+    "imageMinification",
+    {
+     "kind": "keyword",
+     "value": "smooth"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.minificationFilterBias",
+  "value": 0.5,
+  "style": [
+   [
+    "imageMinificationBias",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CALayer.opacity",
   "value": 0.5,
   "style": [
@@ -35743,6 +41442,96 @@
     {
      "kind": "keyword",
      "value": "standard"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.shadowPath",
+  "value": {
+   "data": "M0 0H12L6 8Z",
+   "fillType": "nonzero"
+  },
+  "style": [
+   [
+    "shadowOutline",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 0,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 12,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 6,
+           "y": 8
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.sublayerTransform",
+  "value": [
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   -0.002,
+   0,
+   0,
+   0,
+   1
+  ],
+  "style": [
+   [
+    "perspectiveDistance",
+    {
+     "kind": "length",
+     "value": 500,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.toneMapMode",
+  "value": "automatic",
+  "style": [
+   [
+    "toneMapping",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -35781,6 +41570,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CALayer.wantsExtendedDynamicRangeContent",
+  "value": true,
+  "style": [
+   [
+    "dynamicRangeLimit",
+    {
+     "kind": "keyword",
+     "value": "no-limit"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CALayer.zPosition",
   "value": 3,
   "style": [
@@ -35789,6 +41592,20 @@
     {
      "kind": "number",
      "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAMetalLayer.wantsExtendedDynamicRangeContent",
+  "value": true,
+  "style": [
+   [
+    "dynamicRangeLimit",
+    {
+     "kind": "keyword",
+     "value": "no-limit"
     }
    ]
   ],
@@ -35938,6 +41755,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.preservesDepth",
+  "value": true,
+  "style": [
+   [
+    "transformDepthMode",
+    {
+     "kind": "keyword",
+     "value": "shared"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CAShapeLayer.fillColor",
   "value": [
    0,
@@ -36072,6 +41903,50 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CAShapeLayer.path",
+  "value": {
+   "data": "M0 0H12L6 8Z",
+   "fillType": "nonzero"
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 0,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 12,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 6,
+           "y": 8
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CAShapeLayer.strokeColor",
   "value": [
    0,
@@ -36141,6 +42016,20 @@
     {
      "kind": "keyword",
      "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CATextLayer.allowsFontSubpixelQuantization",
+  "value": true,
+  "style": [
+   [
+    "glyphPlacement",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -36906,6 +42795,33 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)",
+  "value": {
+   "ticks": {
+    "value": [
+     20,
+     50
+    ]
+   },
+   "in.lowerBound": {
+    "value": 0
+   },
+   "in.upperBound": {
+    "value": 100
+   }
+  },
+  "style": [
+   [
+    "tickMarkPositions",
+    {
+     "kind": "keyword",
+     "value": "\"0.2 0.5\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUI.TableColumnContent.alignment(_:)",
   "value": "leading",
   "style": [
@@ -36961,6 +42877,36 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUI.UIHostingController.safeAreaRegions",
+  "value": [
+   "container"
+  ],
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "keyboard"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUI.View.alternatingRowBackgrounds(_:)",
+  "value": "enabled",
+  "style": [
+   [
+    "rowStripeColor",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -37672,6 +43618,155 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.GlassEffectContainer.init(spacing:content:)",
+  "value": {
+   "spacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "materialUnionDistance",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.GraphicsContext.Filter.colorMatrix(_:)",
+  "value": {
+   "r1": 0.5,
+   "g2": 0.5,
+   "b5": 0.25
+  },
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.25,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.GraphicsContext.Filter.colorMultiply(_:)",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.003922,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.996078,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.GraphicsContext.Filter.luminanceToAlpha",
+  "value": true,
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.2126,
+        0.7152,
+        0.0722,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
   "value": {
    "alignment": {
@@ -38248,6 +44343,68 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.PinnedScrollableViews.sectionFooters",
+  "on": "sectionFooter",
+  "value": true,
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "sticky"
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "bottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.PinnedScrollableViews.sectionHeaders",
+  "on": "sectionHeader",
+  "value": true,
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "sticky"
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "bottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.Shape.fill(_:style:)",
   "value": {
    "content.color": {
@@ -38544,6 +44701,49 @@
     {
      "kind": "number",
      "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.ShapeStyle.shadow(_:)",
+  "value": {
+   "type": {
+    "value": "drop"
+   },
+   "radius": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "y": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "dropShadow",
+       "x": {
+        "value": 0,
+        "unit": "dp"
+       },
+       "y": {
+        "value": 2,
+        "unit": "dp"
+       },
+       "blur": {
+        "value": 8,
+        "unit": "dp"
+       },
+       "color": "#00000054"
+      }
+     ]
     }
    ]
   ],
@@ -40024,6 +46224,24 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.colorEffect(_:isEnabled:)",
+  "value": {
+   "isEnabled": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "shaderEffect",
+    {
+     "kind": "keyword",
+     "value": "color"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.colorInvert()",
   "value": true,
   "style": [
@@ -40035,6 +46253,51 @@
       {
        "kind": "invert",
        "amount": 1
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.colorMultiply(_:)",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.003922,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.996078,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
       }
      ]
     }
@@ -40174,6 +46437,81 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.distortionEffect(_:maxSampleOffset:isEnabled:)",
+  "value": {
+   "isEnabled": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "shaderEffect",
+    {
+     "kind": "keyword",
+     "value": "distortion"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.fixedSize()",
+  "value": {},
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "max-content"
+    }
+   ],
+   [
+    "height",
+    {
+     "kind": "keyword",
+     "value": "max-content"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.fixedSize(horizontal:vertical:)",
+  "value": {
+   "horizontal": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "max-content"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.fixedSize(horizontal:vertical:)",
+  "value": {
+   "vertical": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "keyword",
+     "value": "max-content"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.font(_:)",
   "value": {
    "size": {
@@ -40296,6 +46634,24 @@
        "value": 2
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.font(_:)",
+  "value": {
+   "leading": {
+    "value": "standard"
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "standard"
     }
    ]
   ],
@@ -41215,6 +47571,27 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.glassEffectUnion(id:namespace:)",
+  "value": {
+   "id": {
+    "value": "play"
+   },
+   "namespace": {
+    "value": "bar"
+   }
+  },
+  "style": [
+   [
+    "materialUnion",
+    {
+     "kind": "keyword",
+     "value": "\"bar play\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.grayscale(_:)",
   "value": 0.5,
   "style": [
@@ -41278,6 +47655,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.imageScale(_:)",
+  "value": "small",
+  "style": [
+   [
+    "symbolScale",
+    {
+     "kind": "keyword",
+     "value": "small"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.italic(_:)",
   "value": {
    "isActive": {
@@ -41306,6 +47697,24 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.layerEffect(_:maxSampleOffset:isEnabled:)",
+  "value": {
+   "isEnabled": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "shaderEffect",
+    {
+     "kind": "keyword",
+     "value": "layer"
     }
    ]
   ],
@@ -41431,6 +47840,60 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.luminanceToAlpha()",
+  "value": true,
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.2126,
+        0.7152,
+        0.0722,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.materialActiveAppearance(_:)",
+  "value": "automatic",
+  "style": [
+   [
+    "materialActivity",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -42301,6 +48764,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.symbolColorRenderingMode(_:)",
+  "value": null,
+  "style": [
+   [
+    "symbolColorRenderingMode",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.symbolRenderingMode(_:)",
   "value": "monochrome",
   "style": [
@@ -42309,6 +48786,20 @@
     {
      "kind": "keyword",
      "value": "monochrome"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.symbolVariableValueMode(_:)",
+  "value": null,
+  "style": [
+   [
+    "symbolVariableValueMode",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -42339,6 +48830,27 @@
     {
      "kind": "keyword",
      "value": "uppercase"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.textScale(_:isEnabled:)",
+  "value": {
+   "scale": {
+    "value": "default"
+   },
+   "isEnabled": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "textScale",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -42962,6 +49474,50 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.NSAttributedString.Key.verticalGlyphForm",
+  "value": 0,
+  "style": [
+   [
+    "writingMode",
+    {
+     "kind": "keyword",
+     "value": "horizontal-tb"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSCollectionLayoutBoundarySupplementaryItem.pinToVisibleBounds",
+  "value": true,
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "sticky"
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "bottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.NSCollectionLayoutEdgeSpacing.bottom",
   "value": {
    "fixed": {
@@ -43350,6 +49906,75 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.NSLayoutManager.showsControlCharacters",
+  "value": true,
+  "style": [
+   [
+    "invisibleCharacterMarks",
+    {
+     "kind": "keyword",
+     "value": "controls"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutManager.showsInvisibleCharacters",
+  "value": true,
+  "style": [
+   [
+    "invisibleCharacterMarks",
+    {
+     "kind": "keyword",
+     "value": "spaces tabs line-breaks"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSLayoutManager.usesFontLeading",
+  "value": true,
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSParagraphStyle.addTabStop(_:)",
+  "value": {
+   "api": "UIKit.NSTextTab.init(textAlignment:location:options:)",
+   "args": {
+    "textAlignment": {
+     "value": {
+      "api": "UIKit.NSTextAlignment.center"
+     }
+    },
+    "location": {
+     "value": 40,
+     "unit": "dp"
+    }
+   }
+  },
+  "style": [
+   [
+    "tabStops",
+    {
+     "kind": "keyword",
+     "value": "start 28px, center 40px, start 56px, start 84px, start 112px, start 140px, start 168px, start 196px, start 224px, start 252px, start 280px, start 308px, start 336px"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.NSParagraphStyle.baseWritingDirection",
   "value": "leftToRight",
   "style": [
@@ -43482,6 +50107,111 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.NSParagraphStyle.paragraphSpacingBefore",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paragraphSpacingBefore",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSParagraphStyle.removeTabStop(_:)",
+  "value": {
+   "api": "UIKit.NSTextTab.init(textAlignment:location:options:)",
+   "args": {
+    "textAlignment": {
+     "value": {
+      "api": "UIKit.NSTextAlignment.natural"
+     }
+    },
+    "location": {
+     "value": 336,
+     "unit": "dp"
+    }
+   }
+  },
+  "style": [
+   [
+    "tabStops",
+    {
+     "kind": "keyword",
+     "value": "start 28px, start 56px, start 84px, start 112px, start 140px, start 168px, start 196px, start 224px, start 252px, start 280px, start 308px"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSParagraphStyle.tabStops",
+  "value": [
+   {
+    "api": "UIKit.NSTextTab.init(textAlignment:location:options:)",
+    "args": {
+     "textAlignment": {
+      "value": {
+       "api": "UIKit.NSTextAlignment.natural"
+      }
+     },
+     "location": {
+      "value": 28,
+      "unit": "dp"
+     }
+    }
+   },
+   {
+    "api": "UIKit.NSTextTab.init(textAlignment:location:options:)",
+    "args": {
+     "textAlignment": {
+      "value": {
+       "api": "UIKit.NSTextAlignment.center"
+      }
+     },
+     "location": {
+      "value": 120,
+      "unit": "dp"
+     }
+    }
+   }
+  ],
+  "style": [
+   [
+    "tabStops",
+    {
+     "kind": "keyword",
+     "value": "start 28px, center 120px"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSParagraphStyle.textLists",
+  "value": [
+   {
+    "markerFormat": "{decimal}.",
+    "listOptions": []
+   }
+  ],
+  "style": [
+   [
+    "listMarkerFormat",
+    {
+     "kind": "keyword",
+     "value": "\"{decimal}.\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.NSParagraphStyle.usesDefaultHyphenation",
   "value": true,
   "style": [
@@ -43490,6 +50220,80 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSStringDrawingOptions.truncatesLastVisibleLine",
+  "value": true,
+  "style": [
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSStringDrawingOptions.usesFontLeading",
+  "value": true,
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextContainer.exclusionPaths",
+  "value": [
+   {
+    "fillType": "nonZero",
+    "data": "M0 0H12L6 8Z"
+   }
+  ],
+  "style": [
+   [
+    "textExclusion",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 0,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 12,
+           "y": 0
+          },
+          {
+           "kind": "line",
+           "x": 6,
+           "y": 8
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -43520,6 +50324,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.NSTextLayoutOrientationProvider.layoutOrientation",
+  "value": "horizontal",
+  "style": [
+   [
+    "writingMode",
+    {
+     "kind": "keyword",
+     "value": "horizontal-tb"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.NSTextList.markerFormat",
   "value": "disc",
   "style": [
@@ -43528,6 +50346,144 @@
     {
      "kind": "keyword",
      "value": "disc"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextListElement.init(childElements:textList:nestingLevel:)",
+  "value": {
+   "textList": {
+    "value": [
+     {
+      "markerFormat": "{decimal}.",
+      "listOptions": []
+     }
+    ]
+   }
+  },
+  "style": [
+   [
+    "listMarkerFormat",
+    {
+     "kind": "keyword",
+     "value": "\"{decimal}.\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextListElement.init(children:textList:nestingLevel:)",
+  "value": {
+   "textList": {
+    "value": [
+     {
+      "markerFormat": "{decimal}.",
+      "listOptions": []
+     }
+    ]
+   }
+  },
+  "style": [
+   [
+    "listMarkerFormat",
+    {
+     "kind": "keyword",
+     "value": "\"{decimal}.\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextListElement.init(contents:markerAttributes:textList:childElements:)",
+  "value": {
+   "textList": {
+    "value": [
+     {
+      "markerFormat": "{decimal}.",
+      "listOptions": []
+     }
+    ]
+   }
+  },
+  "style": [
+   [
+    "listMarkerFormat",
+    {
+     "kind": "keyword",
+     "value": "\"{decimal}.\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextListElement.init(contents:markerAttributes:textList:children:)",
+  "value": {
+   "textList": {
+    "value": [
+     {
+      "markerFormat": "{decimal}.",
+      "listOptions": []
+     }
+    ]
+   }
+  },
+  "style": [
+   [
+    "listMarkerFormat",
+    {
+     "kind": "keyword",
+     "value": "\"{decimal}.\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextListElement.init(parent:textList:contents:markerAttributes:children:)",
+  "value": {
+   "textList": {
+    "value": [
+     {
+      "markerFormat": "{decimal}.",
+      "listOptions": []
+     }
+    ]
+   }
+  },
+  "style": [
+   [
+    "listMarkerFormat",
+    {
+     "kind": "keyword",
+     "value": "\"{decimal}.\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSTextListElement.init(parentElement:textList:contents:markerAttributes:childElements:)",
+  "value": {
+   "textList": {
+    "value": [
+     {
+      "markerFormat": "{decimal}.",
+      "listOptions": []
+     }
+    ]
+   }
+  },
+  "style": [
+   [
+    "listMarkerFormat",
+    {
+     "kind": "keyword",
+     "value": "\"{decimal}.\""
     }
    ]
   ],
@@ -44017,6 +50973,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UICollectionViewCompositionalLayoutConfiguration.contentInsetsReference",
+  "value": "automatic",
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UICollectionViewCompositionalLayoutConfiguration.interSectionSpacing",
   "value": 2,
   "unit": "dp",
@@ -44189,6 +51159,82 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UICollectionViewFlowLayout.sectionFootersPinToVisibleBounds",
+  "on": "sectionFooter",
+  "value": true,
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "sticky"
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "bottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UICollectionViewFlowLayout.sectionHeadersPinToVisibleBounds",
+  "on": "sectionHeader",
+  "value": true,
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "sticky"
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "bottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UICollectionViewFlowLayout.sectionInsetReference",
+  "value": "fromContentInset",
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UICollectionViewLayoutAttributes.zIndex",
   "value": 3,
   "style": [
@@ -44284,6 +51330,78 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIFontDescriptor.SymbolicTraits.traitLooseLeading",
+  "value": true,
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "loose"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIFontDescriptor.SymbolicTraits.traitTightLeading",
+  "value": true,
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "tight"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIGlassContainerEffect.spacing",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "materialUnionDistance",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.SymbolConfiguration.init(colorRenderingMode:)",
+  "value": null,
+  "style": [
+   [
+    "symbolColorRenderingMode",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.SymbolConfiguration.init(variableValueMode:)",
+  "value": null,
+  "style": [
+   [
+    "symbolVariableValueMode",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
@@ -44408,6 +51526,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.imageWithoutBaseline()",
+  "value": {},
+  "style": [
+   [
+    "lastBaselineOffset",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.init(CGImage:scale:orientation:)",
   "value": {
    "scale": {
@@ -44520,6 +51652,126 @@
     {
      "kind": "number",
      "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.withAlignmentRectInsets(_:)",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.withAlignmentRectInsets(_:)",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.withAlignmentRectInsets(_:)",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.withAlignmentRectInsets(_:)",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.withBaselineOffset(fromBottom:)",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "lastBaselineOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -45086,6 +52338,46 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIListSeparatorConfiguration.bottomSeparatorInsets",
+  "value": {
+   "leading": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "rowDividerInsetCapStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIListSeparatorConfiguration.bottomSeparatorInsets",
+  "value": {
+   "trailing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "rowDividerInsetCapEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UINavigationBar.setTitleVerticalPositionAdjustment(_:for:)",
   "on": "title",
   "value": {
@@ -45131,6 +52423,158 @@
     {
      "kind": "keyword",
      "value": "row"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundView.arrowOffset",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "popoverArrowOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowBase()",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "popoverArrowWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "popoverArrowHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -45184,6 +52628,86 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIPopoverController.layoutMargins",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "placementMarginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverController.layoutMargins",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "placementMarginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverController.layoutMargins",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "placementMarginLeft",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverController.layoutMargins",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "placementMarginRight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
   "value": "up",
   "style": [
@@ -45199,6 +52723,86 @@
     {
      "kind": "keyword",
      "value": "top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverPresentationController.popoverLayoutMargins",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "placementMarginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverPresentationController.popoverLayoutMargins",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "placementMarginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverPresentationController.popoverLayoutMargins",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "placementMarginLeft",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIPopoverPresentationController.popoverLayoutMargins",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "placementMarginRight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -45441,6 +53045,68 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIScrollView.contentInsetAdjustmentBehavior",
+  "value": "automatic",
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets",
+  "value": {
+   "top": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 6,
+    "unit": "dp"
+   },
+   "bottom": {
+    "value": 8,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 6,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 6,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 8,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 6,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
   "value": {
    "top": {
@@ -45545,6 +53211,54 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets",
+  "value": {
+   "top": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 6,
+    "unit": "dp"
+   },
+   "bottom": {
+    "value": 8,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 6,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 8,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 6,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UISearchBar.showsBookmarkButton",
   "on": "bookmarkButton",
   "value": false,
@@ -45587,6 +53301,44 @@
     {
      "kind": "number",
      "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:ticks:)",
+  "value": {
+   "ticks": {
+    "value": [
+     0.25,
+     0.5
+    ]
+   }
+  },
+  "style": [
+   [
+    "tickMarkPositions",
+    {
+     "kind": "keyword",
+     "value": "\"0.25 0.5\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UISlider.TrackConfiguration.ticks",
+  "value": [
+   0.25,
+   0.5
+  ],
+  "style": [
+   [
+    "tickMarkPositions",
+    {
+     "kind": "keyword",
+     "value": "\"0.25 0.5\""
     }
    ]
   ],
@@ -46054,6 +53806,70 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UITableView.separatorInset",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "rowDividerInsetCapStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "rowDividerInsetCapEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UITableView.separatorInset",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "rowDividerInsetCapStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "rowDividerInsetCapEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UITableView.separatorStyle",
   "value": "none",
   "style": [
@@ -46078,6 +53894,20 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UITextInputTraits.isSecureTextEntry",
+  "value": true,
+  "style": [
+   [
+    "textMask",
+    {
+     "kind": "keyword",
+     "value": "disc"
     }
    ]
   ],
@@ -46468,6 +54298,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIView.insetsLayoutMarginsFromSafeArea",
+  "value": true,
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIView.isHidden",
   "parent": "row",
   "value": true,
@@ -46631,6 +54475,48 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIView.setContentCompressionResistancePriority(_:for:)",
+  "value": {
+   "priority": {
+    "value": 749
+   },
+   "axis": {
+    "value": "vertical"
+   }
+  },
+  "style": [
+   [
+    "contentResistanceY",
+    {
+     "kind": "number",
+     "value": 749
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.setContentHuggingPriority(_:for:)",
+  "value": {
+   "priority": {
+    "value": 251
+   },
+   "axis": {
+    "value": "horizontal"
+   }
+  },
+  "style": [
+   [
+    "contentHuggingX",
+    {
+     "kind": "number",
+     "value": 251
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIView.tintColor",
   "value": [
    0,
@@ -46676,6 +54562,127 @@
        }
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIViewController.additionalSafeAreaInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIViewController.additionalSafeAreaInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIViewController.additionalSafeAreaInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIViewController.additionalSafeAreaInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIViewController.edgesForExtendedLayout",
+  "value": [
+   "top",
+   "bottom"
+  ],
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "container top bottom"
     }
    ]
   ],
@@ -46961,6 +54968,27 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSCollectionView.backgroundColors",
+  "value": [
+   [
+    0,
+    1,
+    254,
+    255
+   ]
+  ],
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSCollectionViewFlowLayout.itemSize",
   "on": "item",
   "value": {
@@ -47097,6 +55125,27 @@
     {
      "kind": "keyword",
      "value": "row"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSCollectionViewGridLayout.backgroundColors",
+  "value": [
+   [
+    0,
+    1,
+    254,
+    255
+   ]
+  ],
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
     }
    ]
   ],
@@ -47617,6 +55666,49 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSLevelIndicator.numberOfMajorTickMarks",
+  "value": 1,
+  "style": [
+   [
+    "majorTickMarks",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSParagraphStyle.tighteningFactorForTruncation",
+  "value": 0.5,
+  "style": [
+   [
+    "truncationTighteningLimit",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSPopUpButton.preferredEdge",
+  "on": "menu",
+  "value": "minX",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSScrollView.scrollerInsets",
   "value": {
    "top": {
@@ -47952,6 +56044,37 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSTableView.floatsGroupRows",
+  "on": "groupRow",
+  "value": true,
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "sticky"
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "bottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSTableView.gridColor",
   "value": [
    0,
@@ -48040,6 +56163,63 @@
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSTableView.usesAlternatingRowBackgroundColors",
+  "value": true,
+  "style": [
+   [
+    "rowStripeColor",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSTextBlock.contentWidth",
+  "with": [
+   [
+    "macOS/AppKit.NSTextBlock.contentWidthValueType",
+    "absoluteValueType"
+   ]
+  ],
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 1
+ },
+ {
+  "input": "macOS/AppKit.NSTextBlock.contentWidth",
+  "with": [
+   [
+    "macOS/AppKit.NSTextBlock.contentWidthValueType",
+    "percentageValueType"
+   ]
+  ],
+  "value": 60,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 60,
+     "unit": "percent"
+    }
+   ]
+  ],
+  "unresolved": 1
  },
  {
   "input": "macOS/AppKit.NSTextBlock.verticalAlignment",
@@ -48165,6 +56345,62 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSTextTableBlock.columnSpan",
+  "value": 2,
+  "style": [
+   [
+    "gridColumnSpan",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSTextTableBlock.rowSpan",
+  "value": 2,
+  "style": [
+   [
+    "gridRowSpan",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSTextTableBlock.startingColumn",
+  "value": 2,
+  "style": [
+   [
+    "gridColumnStart",
+    {
+     "kind": "number",
+     "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSTextTableBlock.startingRow",
+  "value": 2,
+  "style": [
+   [
+    "gridRowStart",
+    {
+     "kind": "number",
+     "value": 3
     }
    ]
   ],
@@ -48467,6 +56703,34 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSView.wantsExtendedDynamicRangeOpenGLSurface",
+  "value": true,
+  "style": [
+   [
+    "dynamicRangeLimit",
+    {
+     "kind": "keyword",
+     "value": "no-limit"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSVisualEffectView.emphasized",
+  "value": true,
+  "style": [
+   [
+    "materialEmphasis",
+    {
+     "kind": "keyword",
+     "value": "emphasized"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/QuartzCore.CALayer.backgroundColor",
   "value": [
    0,
@@ -48480,6 +56744,26 @@
     {
      "kind": "color",
      "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CALayer.backgroundFilters",
+  "value": [
+   {
+    "name": "CIGaussianBlur",
+    "inputRadius": 8
+   }
+  ],
+  "style": [
+   [
+    "backdropBlur",
+    {
+     "kind": "length",
+     "value": 8,
+     "unit": "px"
     }
    ]
   ],
@@ -48963,6 +57247,166 @@
     {
      "kind": "number",
      "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",
+  "value": {
+   "leading": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",
+  "value": {
+   "trailing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI._ScrollViewConfig.indicatorInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI._ScrollViewConfig.indicatorInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI._ScrollViewConfig.indicatorInsets",
+  "value": {
+   "leading": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI._ScrollViewConfig.indicatorInsets",
+  "value": {
+   "trailing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -49749,6 +58193,24 @@
        "value": 2
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.font(_:)",
+  "value": {
+   "leading": {
+    "value": "standard"
+   }
+  },
+  "style": [
+   [
+    "fontLeading",
+    {
+     "kind": "keyword",
+     "value": "standard"
     }
    ]
   ],
@@ -50995,6 +59457,211 @@
     {
      "kind": "number",
      "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._AlphaThresholdEffect.amount",
+  "with": [
+   [
+    "macOS/SwiftUICore._AlphaThresholdEffect.color",
+    [
+     0,
+     1,
+     254,
+     255
+    ]
+   ]
+  ],
+  "value": 0.5,
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "alphaThreshold",
+       "min": 0.5,
+       "max": 1,
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._AlphaThresholdEffect.color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "alphaThreshold",
+       "min": 0.5,
+       "max": 1,
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._ColorMonochromeEffect.amount",
+  "with": [
+   [
+    "macOS/SwiftUICore._ColorMonochromeEffect.color",
+    [
+     0,
+     1,
+     254,
+     255
+    ]
+   ]
+  ],
+  "value": 0.5,
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0.000417,
+        0.501402,
+        0.000142,
+        0,
+        0,
+        0.105883,
+        0.356198,
+        0.535958,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._ColorMonochromeEffect.bias",
+  "with": [
+   [
+    "macOS/SwiftUICore._ColorMonochromeEffect.color",
+    [
+     0,
+     1,
+     254,
+     255
+    ]
+   ]
+  ],
+  "value": 0.2,
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.000834,
+        0.002805,
+        0.000283,
+        0,
+        0.000784,
+        0.211766,
+        0.712395,
+        0.071917,
+        0,
+        0.199216,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore._ColorMonochromeEffect.color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "kind": "colorMatrix",
+       "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.000834,
+        0.002805,
+        0.000283,
+        0,
+        0,
+        0.211766,
+        0.712395,
+        0.071917,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+       ]
+      }
+     ]
     }
    ]
   ],

@@ -24,6 +24,8 @@ use crate::{RValue, raster::Raster};
 use gpui::{Bounds, ContentMask, Corners, Hsla, Pixels, RenderImage, Window, point, px};
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
+mod corners;
+
 /// Whether every layer of the box's shadow list is one the painter draws.
 pub(super) fn paints(values: &Values) -> bool {
     keyword(values, "boxShadow")
@@ -493,14 +495,18 @@ impl Masked {
         key
     }
 
-    /// The straight-alpha image of the shadow and where it goes. `cut_inside` leaves the
-    /// part the shadow is not painted in empty.
-    fn raster(&self, scale: f32, cut_inside: bool) -> Option<Raster> {
-        let area = if self.inset {
+    /// Everything the shadow reaches.
+    fn reach(&self) -> Rect {
+        if self.inset {
             self.cut.area
         } else {
             self.shape.area.dilate(px(3.0 * self.shape.deviation))
-        };
+        }
+    }
+
+    /// The straight-alpha image of the shadow in `area`. `cut_inside` leaves the part the
+    /// shadow is not painted in empty.
+    fn raster(&self, area: Rect, scale: f32, cut_inside: bool) -> Option<Raster> {
         let pixels = f32::from(area.size.width) * f32::from(area.size.height) * scale * scale;
         let side = f32::from(area.size.width.max(area.size.height)) * scale;
         let shrink = (MASK_PIXELS / pixels).sqrt().min(4000.0 / side).min(1.0);
@@ -551,7 +557,7 @@ impl Masked {
         let sprite = SPRITES.with(|sprites| sprites.borrow().get(&key).cloned());
         let sprite = sprite.unwrap_or_else(|| {
             let sprite = self
-                .raster(scale, warped)
+                .raster(self.reach(), scale, warped)
                 .and_then(|raster| Some((raster.image()?, raster.bounds())));
             SPRITES.with(|sprites| {
                 let mut sprites = sprites.borrow_mut();
@@ -589,13 +595,36 @@ fn paint_square(window: &mut Window, mut shadow: Masked, source: &gpui::BoxShado
     }
 }
 
-/// Paint the outer shadows of a border box, below its background.
-pub(super) fn paint_outer(
-    window: &mut Window,
-    (border_box, radii): (Rect, EllipticalRadii),
-    shadows: &[gpui::BoxShadow],
+/// The border box that casts outer shadows.
+pub(super) struct Caster {
+    rect: Rect,
+    radii: EllipticalRadii,
     style: BlurStyle,
-) {
+    /// Whether its background color hides what is below it.
+    opaque: bool,
+}
+
+impl Caster {
+    pub(super) fn of(values: &Values, (rect, radii): (Rect, EllipticalRadii)) -> Self {
+        let color =
+            color_value(values, "backgroundColor").or_else(|| color_value(values, "background"));
+        Self {
+            rect,
+            radii,
+            style: BlurStyle::of(values),
+            opaque: color.is_some_and(|color| color & 0xff == 0xff),
+        }
+    }
+}
+
+/// Paint the outer shadows of a border box, below its background.
+pub(super) fn paint_outer(window: &mut Window, caster: &Caster, shadows: &[gpui::BoxShadow]) {
+    let &Caster {
+        rect: border_box,
+        radii,
+        style,
+        opaque,
+    } = caster;
     for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
         let shape = (border_box + shadow.offset).dilate(shadow.spread_radius);
         if shape.is_empty() {
@@ -634,7 +663,13 @@ pub(super) fn paint_outer(
         {
             continue;
         }
-        outside(window, (border_box, radii, Cut::Covered), |window| {
+        // A shadow under the edge pixels would show through a box that hides nothing.
+        let edge = !opaque && corners::apply(caster, window.scale_factor());
+        if edge {
+            corners::paint(window, &masked());
+        }
+        let cut = if edge { Cut::Touched } else { Cut::Covered };
+        outside(window, (border_box, radii, cut), |window| {
             if !normal {
                 masked().paint(window);
             } else if shadow.blur_radius <= px(0.0) {
@@ -874,7 +909,7 @@ mod tests {
     }
 
     fn assert_row_within(masked: &Masked, y: f32, expected: &[(f32, f32)], within: f32) {
-        let raster = masked.raster(1.0, false).expect("raster");
+        let raster = masked.raster(masked.reach(), 1.0, false).expect("raster");
         for &(x, gray) in expected {
             let column = (x - raster.left as f32 / raster.scale) * raster.scale;
             let row = (y - raster.top as f32 / raster.scale) * raster.scale;
@@ -914,7 +949,7 @@ mod tests {
                 style,
                 ..black(area, EllipticalRadii::default(), 8.0, 0.0)
             };
-            let raster = masked.raster(1.0, false).expect("a raster");
+            let raster = masked.raster(masked.reach(), 1.0, false).expect("a raster");
             let column = (x - raster.left as f32) as usize;
             let row = (y - raster.top as f32) as usize;
             raster.pixels[row * raster.width as usize + column][3]
@@ -1008,7 +1043,7 @@ mod tests {
         // corner, so nothing was painted between the bevel and that curve.
         let area = Bounds::new(point(px(0.), px(0.)), gpui::size(px(200.), px(200.)));
         let masked = black(area, round((40.0, 40.0), Some(1.0)), 0.0, 20.0);
-        let raster = masked.raster(1.0, true).expect("raster");
+        let raster = masked.raster(masked.reach(), 1.0, true).expect("raster");
         let alpha = |x: f32, y: f32| {
             let (column, row) = (x as i32 - raster.left, y as i32 - raster.top);
             raster.pixels[(row * raster.width + column) as usize][3]

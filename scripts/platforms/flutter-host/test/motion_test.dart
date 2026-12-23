@@ -262,6 +262,98 @@ Future<List<List<double>>> magnifying(WidgetTester tester) async {
   return samples;
 }
 
+/// Transitions that an application builds from those of the framework: where the content named
+/// `A` or `B` is, how opaque it is and how high the box around it is, every 25 ms.
+class Building {
+  Building(this.tester);
+  final WidgetTester tester;
+  static const frame = ValueKey('frame');
+
+  static Widget content(String name) => SizedBox(key: ValueKey(name), width: 100, height: 40);
+  static Widget framed(Widget child) => MaterialApp(home: Center(child: SizedBox(key: frame, width: 100, height: 40, child: child)));
+
+  Map<String, Object>? seen(String name) {
+    final found = find.byKey(ValueKey(name));
+    if (found.evaluate().isEmpty) return null;
+    Iterable<T> around<T extends Widget>() => tester.widgetList<T>(find.ancestor(of: found, matching: find.byType(T)));
+    final box = tester.renderObject<RenderBox>(found);
+    // A page of its own fills the screen, so its content is where it is without a frame.
+    final framing = find.byKey(frame);
+    final inFrame = framing.evaluate().isNotEmpty && find.descendant(of: framing, matching: found).evaluate().isNotEmpty;
+    final at = box.getTransformTo(inFrame ? tester.renderObject(framing) : null).storage;
+    final middle = MatrixUtils.transformPoint(Matrix4.fromFloat64List(at), const Offset(50, 20)) - (inFrame ? const Offset(50, 20) : const Offset(400, 300));
+    final folded = around<SizeTransition>();
+    return {
+      'matrix': [at[0], at[1], at[4], at[5], middle.dx, middle.dy],
+      'opacity': around<FadeTransition>().fold<double>(1, (product, fade) => product * fade.opacity.value),
+      if (folded.isNotEmpty) 'height': tester.getSize(find.byWidget(folded.first)).height,
+    };
+  }
+
+  Future<List<Object?>> watch(String name) async {
+    final samples = <Object?>[seen(name)];
+    for (var step = 1; step <= 12; step++) {
+      await tester.pump(const Duration(milliseconds: 25));
+      samples.add(seen(name));
+    }
+    await tester.pumpAndSettle();
+    return samples;
+  }
+
+  Future<Map<String, Object>> switching(AnimatedSwitcherTransitionBuilder builder, {Curve switchInCurve = Curves.linear, Curve switchOutCurve = Curves.linear}) async {
+    Widget showing(String name) => framed(AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          reverseDuration: const Duration(milliseconds: 200),
+          switchInCurve: switchInCurve,
+          switchOutCurve: switchOutCurve,
+          transitionBuilder: builder,
+          child: content(name),
+        ));
+    final samples = <String, Object>{};
+    for (final (way, name) in const [('enter', 'B'), ('exit', 'A')]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(showing('A'));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(showing('B'));
+      samples[way] = await watch(name);
+    }
+    return samples;
+  }
+
+  Future<Map<String, Object>> asking() async {
+    await tester.pumpWidget(const CupertinoApp(home: SizedBox()));
+    final context = tester.element(find.byType(SizedBox).first);
+    final navigator = Navigator.of(context);
+    navigator.push(CupertinoDialogRoute<void>(
+      context: context,
+      builder: (_) => Center(child: content('A')),
+      transitionBuilder: (_, animation, _, child) => ScaleTransition(scale: animation, child: child),
+    ));
+    await tester.pump();
+    final enter = await watch('A');
+    navigator.pop();
+    await tester.pump();
+    return {'enter': enter, 'exit': await watch('A')};
+  }
+
+  Future<Map<String, Object>> halves() async {
+    final controller = AnimationController(vsync: tester, duration: const Duration(milliseconds: 300), reverseDuration: const Duration(milliseconds: 200));
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(framed(DualTransitionBuilder(
+      animation: controller,
+      forwardBuilder: (_, animation, child) => ScaleTransition(scale: animation, child: child),
+      reverseBuilder: (_, animation, child) => FadeTransition(opacity: Tween<double>(begin: 1, end: 0).animate(CurvedAnimation(parent: animation, curve: Curves.easeIn)), child: child),
+      child: content('A'),
+    )));
+    controller.forward();
+    await tester.pump();
+    final enter = await watch('A');
+    controller.reverse();
+    await tester.pump();
+    return {'enter': enter, 'exit': await watch('A')};
+  }
+}
+
 void main() {
   final facts = <String, Object>{};
   tearDownAll(() => File(Platform.environment['DUI_MOTION_OUT']!).writeAsStringSync(jsonEncode(facts)));
@@ -302,6 +394,27 @@ void main() {
   testWidgets('menus and lenses', (tester) async {
     facts['unfolding'] = await unfolding(tester);
     facts['magnifying'] = await magnifying(tester);
+  });
+
+  testWidgets('built transitions', (tester) async {
+    final building = Building(tester);
+    facts['built'] = {
+      'zooms': await building.switching(
+        (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(alignment: Alignment.topLeft, scale: CurvedAnimation(parent: animation, curve: Curves.easeIn, reverseCurve: Curves.fastOutSlowIn), child: child),
+        ),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeInOut,
+      ),
+      'turns': await building.switching((child, animation) => SlideTransition(
+            position: Tween(begin: const Offset(0.5, -1), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+            child: RotationTransition(turns: Tween<double>(begin: 0.75, end: 1).animate(animation), child: child),
+          )),
+      'unfolds': await building.switching((child, animation) => SizeTransition(sizeFactor: CurvedAnimation(parent: animation, curve: Curves.easeIn), child: child)),
+      'asks': await building.asking(),
+      'halves': await building.halves(),
+    };
   });
 
   testWidgets('tab indicators', (tester) async {

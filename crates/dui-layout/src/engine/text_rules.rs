@@ -959,6 +959,23 @@ pub(super) const BASELINE_OFFSET_PADDING: &str =
     "firstBaselineOffset: a baseline distance over a percentage padding is not laid out";
 pub(super) const BASELINE_OFFSET_BLOCK_CHILDREN: &str =
     "firstBaselineOffset: the first and last lines inside block children are not moved";
+pub(super) const BASELINE_OFFSET_NO_TEXT: &str =
+    "firstBaselineOffset: the baseline that a box without text gives its parent is not laid out";
+
+/// Whether a style sets the distance of the first or last baseline from its edge.
+pub(super) fn has_baseline_offset(style: &ComputedStyle) -> bool {
+    [
+        sm::StyleProperty::FirstBaselineOffset,
+        sm::StyleProperty::LastBaselineOffset,
+    ]
+    .into_iter()
+    .any(|property| {
+        matches!(
+            style.values.get(&property),
+            Some(sm::StyleValue::Length { .. })
+        )
+    })
+}
 
 impl BoxTrim {
     /// The trim of a block from its first available font. `text` is that font's ascent and

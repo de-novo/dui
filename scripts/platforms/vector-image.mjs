@@ -11,7 +11,7 @@
 //   path  { path, fill: paint, fillAlpha, stroke: paint, strokeAlpha, strokeWidth, cap,
 //           join, miter, trimStart, trimEnd, trimOffset }
 
-import { contourCount, trimSegments } from "./path-geometry.mjs";
+import { contourCount, trimSegments } from "../../adapters/native-map/path-geometry.mjs";
 
 const MAX_DEPTH = 64;
 

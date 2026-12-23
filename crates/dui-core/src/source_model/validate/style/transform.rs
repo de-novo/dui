@@ -79,6 +79,13 @@ impl<'a> Check<'a> {
                     self.error(format!("{pointer}/matrix3d"), "must list 16 finite numbers");
                 }
             }
+            TransformOperation::TranslateInContainer(translate) => {
+                let by = &translate.translate_in_container;
+                self.finite_numbers(
+                    &format!("{pointer}/translateInContainer"),
+                    &[("x", by.x), ("y", by.y)],
+                );
+            }
             TransformOperation::Offset(_) => {}
         }
         if let TransformOperation::Translate(translate) = operation

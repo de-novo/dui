@@ -6,7 +6,7 @@ use super::{
     tree_build::{builder::Builder, record::Record},
 };
 
-/// The element that establishes the containing block of a box with an offset path
+/// The element that establishes the containing block of a box whose transform depends on it
 /// (CSS 2 §10.1). A static or relative box uses its parent; an absolute box its positioned
 /// or transformed ancestor; a fixed box its transformed ancestor, or the viewport.
 /// `nested` is a layout of only a part of the document: a containing block that is not in
@@ -45,7 +45,7 @@ pub(super) fn transform_styles(builder: &Builder<'_>, nested: bool) -> Transform
     let mut out = builder.orthogonal.transforms.clone();
     for (index, record) in builder.records.iter().enumerate() {
         if let Some(mut style) = record.paint_transform.clone() {
-            if style.has_motion() {
+            if style.needs_container() {
                 style.container = Some(motion_container(&builder.records, index, nested));
             }
             out.insert(record.model_id.clone(), style);
@@ -61,7 +61,7 @@ pub(super) fn transform_styles(builder: &Builder<'_>, nested: bool) -> Transform
                 out.extend(positioned.transforms.clone());
             }
             if let Some(mut style) = item.paint_transform.clone() {
-                if style.has_motion() {
+                if style.needs_container() {
                     // The box that holds the line, even an anonymous one. An atomic box
                     // without a layout of its own has no box around its contents.
                     style.container = Some(match item.container {
