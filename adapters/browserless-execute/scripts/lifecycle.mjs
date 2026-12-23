@@ -135,112 +135,120 @@ export function documentLifecyclePlan() {
   }
   return { entries, initialUrls, responses, overrideEntry: null, skipDocumentModules: false };
 }
-export async function executeDocumentLifecycle(plan) {
-  const doc = window.document;
+function unchangedEntry(entry) {
+  if (!documentScriptsMode || !entry.script) return true;
+  const script = entry.script;
+  if (!script.isConnected || script.ownerDocument !== window.document ||
+      lifecycleScriptSignature(script) !== entry.signature) {
+    documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-changed' });
+    return false;
+  }
+  return true;
+}
+async function executeClassicEntry(plan, entry) {
+  if (!unchangedEntry(entry)) return false;
+  const script = entry.script;
+  if (entry.external) {
+    if (!documentScriptsMode && !shellClassicScriptsMode) return true;
+    const failuresBefore = documentScriptFailures.length;
+    executeExternalClassicScript(script, entry.initialUrl, plan.responses?.get(script),
+      entry.scheduling === 'deferred');
+    if (documentScriptsMode && documentScriptFailures.length) return false;
+    await hostTaskBoundary();
+    // A script whose input failed fires error in a browser, never load.
+    if (documentScriptFailures.length === failuresBefore) {
+      script.dispatchEvent(new window.Event('load'));
+      await hostTaskBoundary();
+    }
+  } else {
+    executeInlineScript(script, entry.inlineSource);
+    if (documentScriptsMode && documentScriptFailures.length) return false;
+  }
+  await hostTaskBoundary();
+  return true;
+}
+async function executeModuleEntry(entry) {
+  if (!unchangedEntry(entry)) return false;
+  // Mount evidence belongs to the module graph, not the classic prelude.
+  observeMount();
+  let mod;
+  if (entry.inlineSource !== null) {
+    mod = instantiateInlineDocumentModule(entry.inlineSource, entry.moduleIndex);
+    await linkInlineModule(mod, path.resolve(htmlPath));
+  } else {
+    mod = instantiateModule(entry.moduleSrc, null, 'entry');
+    await linkModule(mod);
+  }
+  await memoryCheckpoint('module-linked');
+  evaluateDocumentModule(mod);
+  await memoryCheckpoint('module-evaluated');
+  await hostTaskBoundary();
+  if (entry.script?.hasAttribute('src')) {
+    entry.script.dispatchEvent(new window.Event('load'));
+    await hostTaskBoundary();
+  }
+  return true;
+}
+// Runs the entries of one queue in document order. False means the document stopped.
+async function executeQueue(plan, scheduling) {
+  for (const entry of plan.entries) {
+    if (entry.scheduling !== scheduling) continue;
+    if (entry.kind === 'module') {
+      if (plan.skipDocumentModules) continue;
+      if (!await executeModuleEntry(entry)) return false;
+    } else if (!await executeClassicEntry(plan, entry)) return false;
+  }
+  return true;
+}
+// Answers `readyState` with the phase of this lifecycle until `restore` is called.
+function controlReadiness(doc) {
   const ready = Object.getOwnPropertyDescriptor(doc, 'readyState');
   let phase = 'loading';
   Object.defineProperty(doc, 'readyState', { configurable: true, get: () => phase });
   lifecycleEvidence.phases.push('loading');
-  const setPhase = (next) => {
-    phase = next;
-    lifecycleEvidence.phases.push(next);
+  return {
+    setPhase(next) {
+      phase = next;
+      lifecycleEvidence.phases.push(next);
+    },
+    dispatch(target, targetName, type, event, extra = {}) {
+      lifecycleEvidence.events.push({ type, target: targetName, readyState: phase, ...extra });
+      target.dispatchEvent(event);
+    },
+    restore() {
+      if (ready) Object.defineProperty(doc, 'readyState', ready);
+      else delete doc.readyState;
+    },
   };
-  const dispatch = (target, targetName, type, event, extra = {}) => {
-    lifecycleEvidence.events.push({ type, target: targetName, readyState: phase, ...extra });
-    target.dispatchEvent(event);
-  };
-  const unchanged = (entry) => {
-    if (!documentScriptsMode || !entry.script) return true;
-    const script = entry.script;
-    if (!script.isConnected || script.ownerDocument !== doc ||
-        lifecycleScriptSignature(script) !== entry.signature) {
-      documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-changed' });
-      return false;
-    }
-    return true;
-  };
-  const executeClassicEntry = async (entry) => {
-    if (!unchanged(entry)) return false;
-    const script = entry.script;
-    if (entry.external) {
-      if (!documentScriptsMode && !shellClassicScriptsMode) return true;
-      const failuresBefore = documentScriptFailures.length;
-      executeExternalClassicScript(script, entry.initialUrl, plan.responses?.get(script),
-        entry.scheduling === 'deferred');
-      if (documentScriptsMode && documentScriptFailures.length) return false;
-      await hostTaskBoundary();
-      // A script whose input failed fires error in a browser, never load.
-      if (documentScriptFailures.length === failuresBefore) {
-        script.dispatchEvent(new window.Event('load'));
-        await hostTaskBoundary();
-      }
-    } else {
-      executeInlineScript(script, entry.inlineSource);
-      if (documentScriptsMode && documentScriptFailures.length) return false;
-    }
-    await hostTaskBoundary();
-    return true;
-  };
-  const executeModuleEntry = async (entry) => {
-    if (!unchanged(entry)) return false;
-    // Mount evidence belongs to the module graph, not the classic prelude.
-    observeMount();
-    let mod;
-    if (entry.inlineSource !== null) {
-      mod = instantiateInlineDocumentModule(entry.inlineSource, entry.moduleIndex);
-      await linkInlineModule(mod, path.resolve(htmlPath));
-    } else {
-      mod = instantiateModule(entry.moduleSrc, null, 'entry');
-      await linkModule(mod);
-    }
-    await memoryCheckpoint('module-linked');
-    evaluateDocumentModule(mod);
-    await memoryCheckpoint('module-evaluated');
-    await hostTaskBoundary();
-    if (entry.script?.hasAttribute('src')) {
-      entry.script.dispatchEvent(new window.Event('load'));
-      await hostTaskBoundary();
-    }
-    return true;
-  };
+}
+export async function executeDocumentLifecycle(plan) {
+  const doc = window.document;
+  const readiness = controlReadiness(doc);
   try {
     for (const entry of plan.entries) {
       if (entry.kind === 'classic' && entry.scheduling === 'parser') {
-        if (!await executeClassicEntry(entry)) return;
+        if (!await executeClassicEntry(plan, entry)) return;
       }
     }
-    setPhase('interactive');
-    dispatch(doc, 'document', 'readystatechange', new window.Event('readystatechange'));
+    readiness.setPhase('interactive');
+    readiness.dispatch(doc, 'document', 'readystatechange', new window.Event('readystatechange'));
     await hostTaskBoundary();
-    for (const entry of plan.entries) {
-      if (entry.scheduling !== 'deferred') continue;
-      if (entry.kind === 'module') {
-        if (plan.skipDocumentModules) continue;
-        if (!await executeModuleEntry(entry)) return;
-      } else if (!await executeClassicEntry(entry)) return;
-    }
+    if (!await executeQueue(plan, 'deferred')) return;
     if (plan.overrideEntry && !await executeModuleEntry(plan.overrideEntry)) return;
     // Without a module graph the mount boundary still precedes the events.
     observeMount();
-    dispatch(doc, 'document', 'DOMContentLoaded', new window.Event('DOMContentLoaded', { bubbles: true }));
+    readiness.dispatch(doc, 'document', 'DOMContentLoaded', new window.Event('DOMContentLoaded', { bubbles: true }));
     await hostTaskBoundary();
-    for (const entry of plan.entries) {
-      if (entry.scheduling !== 'async') continue;
-      if (entry.kind === 'module') {
-        if (plan.skipDocumentModules) continue;
-        if (!await executeModuleEntry(entry)) return;
-      } else if (!await executeClassicEntry(entry)) return;
-    }
-    setPhase('complete');
-    dispatch(doc, 'document', 'readystatechange', new window.Event('readystatechange'));
+    if (!await executeQueue(plan, 'async')) return;
+    readiness.setPhase('complete');
+    readiness.dispatch(doc, 'document', 'readystatechange', new window.Event('readystatechange'));
     await hostTaskBoundary();
-    dispatch(window, 'window', 'load', new window.Event('load'));
+    readiness.dispatch(window, 'window', 'load', new window.Event('load'));
     await hostTaskBoundary();
-    dispatch(window, 'window', 'pageshow', new window.PageTransitionEvent('pageshow', { persisted: false }),
+    readiness.dispatch(window, 'window', 'pageshow', new window.PageTransitionEvent('pageshow', { persisted: false }),
       { persisted: false });
     await hostTaskBoundary();
   } finally {
-    if (ready) Object.defineProperty(doc, 'readyState', ready);
-    else delete doc.readyState;
+    readiness.restore();
   }
 }
