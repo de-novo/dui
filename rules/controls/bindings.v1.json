@@ -588,7 +588,7 @@
         "ContainedLoadingIndicator": {
           "kind": "progress-ring",
           "variant": "morphing-contained",
-          "arguments": {"progress": {"number": "value"}},
+          "arguments": {"progress": {"number": "value"}, "polygons": {"named": {"DeterminateIndicatorPolygons": null, "IndeterminateIndicatorPolygons": null}}},
           "absent": {"progress": {"state": "indeterminate"}}
         },
         "DatePicker": {"kind": "date-picker"},
@@ -757,7 +757,7 @@
         "LoadingIndicator": {
           "kind": "progress-ring",
           "variant": "morphing",
-          "arguments": {"progress": {"number": "value"}},
+          "arguments": {"progress": {"number": "value"}, "polygons": {"named": {"DeterminateIndicatorPolygons": null, "IndeterminateIndicatorPolygons": null}}},
           "absent": {"progress": {"state": "indeterminate"}}
         },
         "MediumExtendedFloatingActionButton": {

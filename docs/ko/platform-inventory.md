@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-24: 영어판에 Compose의 이름 있는 도형(`MaterialShapes`)과 다각형을 상자 경로로 바꾸는 규칙, 사실의 `size` 항목이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 이어지는 두 번의 `rotation3DEffect` 사이를 납작하게 하는 규칙과, 배경에 쓰인 스타일의 `blendMode`가 미해결로 남는 이유가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 Android 고리·여백 도형, `layout_anchor`로 다른 뷰에 붙는 뷰, Flutter 배경 그림과 로고, 격자 그라데이션, 늘어나는 물결 막대가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 SwiftUI `List`의 섹션(`list-section`)을 재는 방법과 비교 수치, 섹션 밖의 행을 섹션으로 묶는 `loose` 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

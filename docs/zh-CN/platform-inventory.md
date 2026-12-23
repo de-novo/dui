@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了把 Compose 的命名形状（`MaterialShapes`）和多边形转换为盒子路径的规则，以及事实的 `size` 字段。本译文尚未同步。
 > 2026-12-24：英文版新增了连续两次 `rotation3DEffect` 之间压平画面的规则，以及用作背景的样式的 `blendMode` 保持未解决的原因。本译文尚未同步。
 > 2026-12-24：英文版新增了 Android 的环形和内缩图形、用 `layout_anchor` 附着在其他视图上的视图，Flutter 的背景图片和徽标、网格渐变，以及可拉伸的波浪进度条。本译文尚未同步。
 > 2026-12-24：英文版新增 SwiftUI `List` 分区（`list-section`）的测量方法与对比数值，以及把分区之外的行归入分区的 `loose` 规则。本译文尚未同步。

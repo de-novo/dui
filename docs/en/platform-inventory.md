@@ -188,7 +188,9 @@ These fields describe Android and Compose inputs:
 | `generic` | On an entry or a list: the reference documents the name, but the SDK data does not list it, such as a parameter of a composable. |
 | `style` | On a bundle: the value is a style resource. An attribute that the element sets itself wins over the same one in the style. |
 
-A fact also carries what its meaning depends on. `owner` is the element tag. `container` holds the `tag` and `orientation` of the element around it, which decide what `layout_gravity` means. `parent` is the layout axis, `row` or `column`. The XML reader fills in the first two, reads `layoutDirection` from the element or its ancestors, and turns `?attr/name` into a theme value.
+A fact also carries what its meaning depends on. `owner` is the element tag. `container` holds the `tag` and `orientation` of the element around it, which decide what `layout_gravity` means. `parent` is the layout axis, `row` or `column`. `size`, a `width` and a `height` in dp, is the laid-out box, which Compose polygons in the smaller side need. The XML reader fills in the first two, reads `layoutDirection` from the element or its ancestors, and turns `?attr/name` into a theme value.
+
+A Compose shape that is no rectangle becomes a `boxPath` in shares of the box: a `clipShape` for a clip, a `boxShape` for a background, a border or a shadow. [`material-shapes.v1.json`](../../rules/input/material-shapes.v1.json) holds the outlines of `MaterialShapes` as the library answers them, and `toShape(startAngle)` turns them. `regularPolygon`, `star`, `pillStar` and the steps of `PolygonShape.transform` are calculated from the fact's `size`; without it the fact stays unresolved and says so. The tests compare the calculation with outlines of the library ([`compose-polygons.json`](../../fixtures/compose-polygons.json)). Record both files again with `node scripts/platforms/compose-shapes.mjs --write`. A corner with `smoothing` and the outline between two polygons (`MorphPolygonShape`) stay unresolved.
 
 A chain of Compose modifiers converts when one element can express it:
 
