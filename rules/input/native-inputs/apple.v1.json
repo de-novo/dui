@@ -1883,7 +1883,8 @@
     {
      "as": "SwiftUICore.View.blendMode(_:)",
      "inputs": [
-      "SwiftUICore.GraphicsContext.blendMode"
+      "SwiftUICore.GraphicsContext.blendMode",
+      "SwiftUICore.ShapeStyle.blendMode(_:)"
      ]
     },
     {
@@ -3911,13 +3912,19 @@
       "QuartzCore.CAEmitterCell.blueRange",
       "QuartzCore.CAEmitterCell.blueSpeed",
       "QuartzCore.CAEmitterCell.color",
+      "QuartzCore.CAEmitterCell.contentsRect",
       "QuartzCore.CAEmitterCell.contentsScale",
+      "QuartzCore.CAEmitterCell.emissionLatitude",
       "QuartzCore.CAEmitterCell.emissionLongitude",
       "QuartzCore.CAEmitterCell.emissionRange",
+      "QuartzCore.CAEmitterCell.emitterCells",
       "QuartzCore.CAEmitterCell.greenRange",
       "QuartzCore.CAEmitterCell.greenSpeed",
       "QuartzCore.CAEmitterCell.lifetime",
       "QuartzCore.CAEmitterCell.lifetimeRange",
+      "QuartzCore.CAEmitterCell.magnificationFilter",
+      "QuartzCore.CAEmitterCell.minificationFilter",
+      "QuartzCore.CAEmitterCell.minificationFilterBias",
       "QuartzCore.CAEmitterCell.redRange",
       "QuartzCore.CAEmitterCell.redSpeed",
       "QuartzCore.CAEmitterCell.scale",
@@ -3929,102 +3936,63 @@
       "QuartzCore.CAEmitterCell.velocityRange",
       "QuartzCore.CAEmitterCell.xAcceleration",
       "QuartzCore.CAEmitterCell.yAcceleration",
+      "QuartzCore.CAEmitterCell.zAcceleration",
       "QuartzCore.CAEmitterLayer.birthRate",
       "QuartzCore.CAEmitterLayer.emitterCells",
+      "QuartzCore.CAEmitterLayer.emitterDepth",
       "QuartzCore.CAEmitterLayer.emitterMode",
       "QuartzCore.CAEmitterLayer.emitterPosition",
       "QuartzCore.CAEmitterLayer.emitterShape",
       "QuartzCore.CAEmitterLayer.emitterSize",
+      "QuartzCore.CAEmitterLayer.emitterZPosition",
       "QuartzCore.CAEmitterLayer.lifetime",
+      "QuartzCore.CAEmitterLayer.preservesDepth",
       "QuartzCore.CAEmitterLayer.renderMode",
       "QuartzCore.CAEmitterLayer.scale",
       "QuartzCore.CAEmitterLayer.seed",
       "QuartzCore.CAEmitterLayer.spin",
       "QuartzCore.CAEmitterLayer.velocity",
       "QuartzCore.CAEmitterLayerEmitterMode.outline",
+      "QuartzCore.CAEmitterLayerEmitterMode.points",
       "QuartzCore.CAEmitterLayerEmitterMode.surface",
       "QuartzCore.CAEmitterLayerEmitterShape.circle",
+      "QuartzCore.CAEmitterLayerEmitterShape.cuboid",
       "QuartzCore.CAEmitterLayerEmitterShape.line",
       "QuartzCore.CAEmitterLayerEmitterShape.point",
       "QuartzCore.CAEmitterLayerEmitterShape.rectangle",
+      "QuartzCore.CAEmitterLayerEmitterShape.sphere",
+      "QuartzCore.CAEmitterLayerRenderMode.additive",
+      "QuartzCore.CAEmitterLayerRenderMode.backToFront",
       "QuartzCore.CAEmitterLayerRenderMode.oldestFirst",
+      "QuartzCore.CAEmitterLayerRenderMode.oldestLast",
       "QuartzCore.CAEmitterLayerRenderMode.unordered"
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "anchorPlacement: a floating element placed from its source element",
+     "reason": "component",
+     "needs": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
      "inputs": [
       "UIKit.UIPopoverArrowDirection.left",
-      "UIKit.UIPopoverArrowDirection.right",
-      "UIKit.UIPopoverBackgroundView.wantsDefaultContentAppearance",
+      "UIKit.UIPopoverArrowDirection.right"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "nothing: UIPopoverBackgroundView.h says it is no longer supported since iOS 13",
+     "inputs": [
+      "UIKit.UIPopoverBackgroundView.wantsDefaultContentAppearance"
+     ]
+    },
+    {
+     "reason": "no-model-property",
+     "needs": "where a popover goes that finds no room beside its source: the header allows it over the source and names no place",
+     "inputs": [
       "UIKit.UIPopoverPresentationController.canOverlapSourceViewRect"
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "fillLayerBlend: a blend mode of one fill",
-     "inputs": [
-      "SwiftUICore.ShapeStyle.blendMode(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "imageCrop: the part of an image that is drawn",
-     "inputs": [
-      "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "meshGradient: colors spread over a grid of points",
-     "inputs": [
-      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:resolvedColors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "minificationSampling: how an image is drawn smaller than its pixels",
-     "inputs": [
-      "QuartzCore.CAEmitterCell.minificationFilter",
-      "QuartzCore.CAEmitterCell.minificationFilterBias"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "particle detail that `particles` does not hold: its picture, light or depth",
-     "inputs": [
-      "QuartzCore.CAEmitterCell.contentsRect",
-      "QuartzCore.CAEmitterCell.emissionLatitude",
-      "QuartzCore.CAEmitterCell.emitterCells",
-      "QuartzCore.CAEmitterCell.magnificationFilter",
-      "QuartzCore.CAEmitterCell.zAcceleration",
-      "QuartzCore.CAEmitterLayer.emitterDepth",
-      "QuartzCore.CAEmitterLayer.emitterZPosition",
-      "QuartzCore.CAEmitterLayer.preservesDepth",
-      "QuartzCore.CAEmitterLayerEmitterMode.points",
-      "QuartzCore.CAEmitterLayerEmitterShape.cuboid",
-      "QuartzCore.CAEmitterLayerEmitterShape.sphere",
-      "QuartzCore.CAEmitterLayerRenderMode.additive",
-      "QuartzCore.CAEmitterLayerRenderMode.backToFront",
-      "QuartzCore.CAEmitterLayerRenderMode.oldestLast"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "rotation in depth about an axis with a perspective relative to the element's size",
-     "inputs": [
-      "SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
-      "SwiftUICore.VisualEffect.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "safeAreaInsets: space the system reserves at the edges",
+     "reason": "element",
+     "needs": "the bar beside the view, which takes room from it (`modifiers.safeAreaInset`)",
      "inputs": [
       "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:content:)"
      ]
@@ -6340,7 +6308,16 @@
      "as": "SwiftUICore.View.blendMode(_:)",
      "from": "iOS",
      "inputs": [
+      "SwiftUICore.ShapeStyle.blendMode(_:)",
       "SwiftUICore._BlendModeEffect.blendMode"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.View.rotation3DEffect(_:axis:y:z:)",
+      "SwiftUICore.VisualEffect.rotation3DEffect(_:axis:y:z:)"
      ]
     },
     {
@@ -7664,13 +7641,19 @@
       "QuartzCore.CAEmitterCell.blueRange",
       "QuartzCore.CAEmitterCell.blueSpeed",
       "QuartzCore.CAEmitterCell.color",
+      "QuartzCore.CAEmitterCell.contentsRect",
       "QuartzCore.CAEmitterCell.contentsScale",
+      "QuartzCore.CAEmitterCell.emissionLatitude",
       "QuartzCore.CAEmitterCell.emissionLongitude",
       "QuartzCore.CAEmitterCell.emissionRange",
+      "QuartzCore.CAEmitterCell.emitterCells",
       "QuartzCore.CAEmitterCell.greenRange",
       "QuartzCore.CAEmitterCell.greenSpeed",
       "QuartzCore.CAEmitterCell.lifetime",
       "QuartzCore.CAEmitterCell.lifetimeRange",
+      "QuartzCore.CAEmitterCell.magnificationFilter",
+      "QuartzCore.CAEmitterCell.minificationFilter",
+      "QuartzCore.CAEmitterCell.minificationFilterBias",
       "QuartzCore.CAEmitterCell.redRange",
       "QuartzCore.CAEmitterCell.redSpeed",
       "QuartzCore.CAEmitterCell.scale",
@@ -7682,13 +7665,17 @@
       "QuartzCore.CAEmitterCell.velocityRange",
       "QuartzCore.CAEmitterCell.xAcceleration",
       "QuartzCore.CAEmitterCell.yAcceleration",
+      "QuartzCore.CAEmitterCell.zAcceleration",
       "QuartzCore.CAEmitterLayer.birthRate",
       "QuartzCore.CAEmitterLayer.emitterCells",
+      "QuartzCore.CAEmitterLayer.emitterDepth",
       "QuartzCore.CAEmitterLayer.emitterMode",
       "QuartzCore.CAEmitterLayer.emitterPosition",
       "QuartzCore.CAEmitterLayer.emitterShape",
       "QuartzCore.CAEmitterLayer.emitterSize",
+      "QuartzCore.CAEmitterLayer.emitterZPosition",
       "QuartzCore.CAEmitterLayer.lifetime",
+      "QuartzCore.CAEmitterLayer.preservesDepth",
       "QuartzCore.CAEmitterLayer.renderMode",
       "QuartzCore.CAEmitterLayer.scale",
       "QuartzCore.CAEmitterLayer.seed",
@@ -7698,52 +7685,15 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "colorMatrix: a filter that maps each pixel's channels",
+     "needs": "underscored, not public API: a filter that takes descendants apart: those marked by `_ForegroundLayerViewModifier` take the `foreground` matrix and all other paint takes `background`",
      "inputs": [
       "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
       "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "fillLayerBlend: a blend mode of one fill",
-     "inputs": [
-      "SwiftUICore.ShapeStyle.blendMode(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "minificationSampling: how an image is drawn smaller than its pixels",
-     "inputs": [
-      "QuartzCore.CAEmitterCell.minificationFilter",
-      "QuartzCore.CAEmitterCell.minificationFilterBias"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "particle detail that `particles` does not hold: its picture, light or depth",
-     "inputs": [
-      "QuartzCore.CAEmitterCell.contentsRect",
-      "QuartzCore.CAEmitterCell.emissionLatitude",
-      "QuartzCore.CAEmitterCell.emitterCells",
-      "QuartzCore.CAEmitterCell.magnificationFilter",
-      "QuartzCore.CAEmitterCell.zAcceleration",
-      "QuartzCore.CAEmitterLayer.emitterDepth",
-      "QuartzCore.CAEmitterLayer.emitterZPosition",
-      "QuartzCore.CAEmitterLayer.preservesDepth"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "rotation in depth about an axis with a perspective relative to the element's size",
-     "inputs": [
-      "SwiftUICore.View.rotation3DEffect(_:axis:y:z:)",
-      "SwiftUICore.VisualEffect.rotation3DEffect(_:axis:y:z:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "safeAreaInsets: space the system reserves at the edges",
+     "reason": "element",
+     "needs": "the bar beside the view, which takes room from it (`modifiers.safeAreaInset`)",
      "inputs": [
       "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:)"
      ]

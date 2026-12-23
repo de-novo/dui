@@ -196,21 +196,13 @@ impl<'a> Expander<'a> {
             }
             sm::Expr::Binary { left, right, .. } => {
                 let mut budget = 1_024;
-                let left_value = self.eval_expr(left, scope, None, &mut budget);
-                if !left_value.known {
-                    return format!(
-                        "its left operand is unproven ({})",
-                        self.unproven_detail(left, scope, depth + 1)
-                    );
-                }
-                let right_value = self.eval_expr(right, scope, None, &mut budget);
-                if !right_value.known {
-                    return format!(
-                        "its right operand is unproven ({})",
-                        self.unproven_detail(right, scope, depth + 1)
-                    );
-                }
-                "the operator cannot prove a value from these operands".to_owned()
+                self.unproven_part("its left operand", left, scope, depth, &mut budget)
+                    .or_else(|| {
+                        self.unproven_part("its right operand", right, scope, depth, &mut budget)
+                    })
+                    .unwrap_or_else(|| {
+                        "the operator cannot prove a value from these operands".to_owned()
+                    })
             }
             sm::Expr::Unary { value, .. } => format!(
                 "its operand is unproven ({})",
@@ -218,65 +210,35 @@ impl<'a> Expander<'a> {
             ),
             sm::Expr::Index { object, key } | sm::Expr::OptionalIndex { object, key } => {
                 let mut budget = 1_024;
-                if !self.eval_expr(object, scope, None, &mut budget).known {
-                    return format!(
-                        "its object is unproven ({})",
-                        self.unproven_detail(object, scope, depth + 1)
-                    );
-                }
-                if !self.eval_expr(key, scope, None, &mut budget).known {
-                    return format!(
-                        "its key is unproven ({})",
-                        self.unproven_detail(key, scope, depth + 1)
-                    );
-                }
-                "the indexed key is absent from the proven value".to_owned()
+                self.unproven_part("its object", object, scope, depth, &mut budget)
+                    .or_else(|| self.unproven_part("its key", key, scope, depth, &mut budget))
+                    .unwrap_or_else(|| "the indexed key is absent from the proven value".to_owned())
             }
-            sm::Expr::Array { items } => {
-                for item in items {
-                    let mut budget = 1_024;
-                    if !self.eval_expr(item, scope, None, &mut budget).known {
-                        return format!(
-                            "an array item is unproven ({})",
-                            self.unproven_detail(item, scope, depth + 1)
-                        );
-                    }
-                }
-                "the array cannot be proven".to_owned()
-            }
-            sm::Expr::Object { properties } => {
-                for (key, value) in properties {
-                    let mut budget = 1_024;
-                    if !self.eval_expr(value, scope, None, &mut budget).known {
-                        return format!(
-                            "object property {key} is unproven ({})",
-                            self.unproven_detail(value, scope, depth + 1)
-                        );
-                    }
-                }
-                "the object cannot be proven".to_owned()
-            }
-            sm::Expr::Record { base, fields } => {
-                if let Some(base) = base {
-                    let mut budget = 1_024;
-                    if !self.eval_expr(base, scope, None, &mut budget).known {
-                        return format!(
-                            "its base record is unproven ({})",
-                            self.unproven_detail(base, scope, depth + 1)
-                        );
-                    }
-                }
-                for (key, value) in fields {
-                    let mut budget = 1_024;
-                    if !self.eval_expr(value, scope, None, &mut budget).known {
-                        return format!(
-                            "record field {key} is unproven ({})",
-                            self.unproven_detail(value, scope, depth + 1)
-                        );
-                    }
-                }
-                "the record cannot be proven".to_owned()
-            }
+            sm::Expr::Array { items } => items
+                .iter()
+                .find_map(|item| {
+                    self.unproven_part("an array item", item, scope, depth, &mut 1_024)
+                })
+                .unwrap_or_else(|| "the array cannot be proven".to_owned()),
+            sm::Expr::Object { properties } => properties
+                .iter()
+                .find_map(|(key, value)| {
+                    let what = format!("object property {key}");
+                    self.unproven_part(&what, value, scope, depth, &mut 1_024)
+                })
+                .unwrap_or_else(|| "the object cannot be proven".to_owned()),
+            sm::Expr::Record { base, fields } => base
+                .as_deref()
+                .and_then(|base| {
+                    self.unproven_part("its base record", base, scope, depth, &mut 1_024)
+                })
+                .or_else(|| {
+                    fields.iter().find_map(|(key, value)| {
+                        let what = format!("record field {key}");
+                        self.unproven_part(&what, value, scope, depth, &mut 1_024)
+                    })
+                })
+                .unwrap_or_else(|| "the record cannot be proven".to_owned()),
             sm::Expr::SelectRows { source, .. }
             | sm::Expr::Project { source, .. }
             | sm::Expr::Entries { source }
@@ -292,6 +254,22 @@ impl<'a> Expander<'a> {
             }
             _ => "the expression cannot be proven from the extracted facts".to_owned(),
         }
+    }
+
+    /// Why a part of an expression is unproven, or `None` when it has a value.
+    fn unproven_part(
+        &mut self,
+        what: &str,
+        part: &sm::Expr,
+        scope: &Scope,
+        depth: usize,
+        budget: &mut usize,
+    ) -> Option<String> {
+        if self.eval_expr(part, scope, None, budget).known {
+            return None;
+        }
+        let detail = self.unproven_detail(part, scope, depth + 1);
+        Some(format!("{what} is unproven ({detail})"))
     }
 
     pub(crate) fn unproven_expr_reason(&mut self, expr: &sm::Expr, scope: &Scope) -> String {

@@ -78,7 +78,7 @@ thread_local! {
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static COMPLEX_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize, usize), Tri>> =
         const { RefCell::new(BTreeMap::new()) };
-    pub(super) static INFERRED_CANDIDATES_CACHE: RefCell<BTreeMap<(usize, String), BTreeSet<String>>> =
+    pub(super) static COMPLETION_PROPERTIES_CACHE: RefCell<BTreeMap<usize, Rc<BTreeSet<sm::StyleProperty>>>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static INFERRED_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
         const { RefCell::new(BTreeMap::new()) };
@@ -119,4 +119,17 @@ thread_local! {
     pub(super) static CSS_PROPERTY_IDS: RefCell<BTreeMap<String, usize>> =
         const { RefCell::new(BTreeMap::new()) };
     pub(super) static CSS_PROPERTY_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+}
+
+/// Drop the rule lists of every table but this one. A list depends on the rules of its table
+/// alone, never on the elements, so the next screen with the same sheets can read it.
+pub(super) fn forget_rule_lists_of_other_tables(table_id: usize) {
+    RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
+    ANIMATION_CANDIDATE_IDS_CACHE
+        .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
+    COMPLETION_PROPERTIES_CACHE
+        .with(|cache| cache.borrow_mut().retain(|table, _| *table == table_id));
+    INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
+    CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
+    CANDIDATE_RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().retain(|key, _| key.0 == table_id));
 }

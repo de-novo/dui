@@ -24758,59 +24758,6 @@
   "unresolved": 0
  },
  {
-  "input": "Flutter/painting.BoxDecoration.gradient",
-  "value": {
-   "colors": [
-    [
-     255,
-     0,
-     0,
-     255
-    ],
-    [
-     0,
-     0,
-     255,
-     255
-    ]
-   ],
-   "stops": null,
-   "begin": {
-    "x": 0,
-    "y": -1
-   },
-   "end": {
-    "x": 0,
-    "y": 1
-   }
-  },
-  "style": [
-   [
-    "fillLayers",
-    {
-     "kind": "fillLayers",
-     "layers": [
-      {
-       "paint": {
-        "kind": "linearGradient",
-        "angle": 180,
-        "stops": [
-         {
-          "color": "#ff0000ff"
-         },
-         {
-          "color": "#0000ffff"
-         }
-        ]
-       }
-      }
-     ]
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
   "input": "Flutter/painting.BoxDecoration.shape",
   "value": "circle",
   "style": [
@@ -44031,17 +43978,15 @@
   "input": "iOS/SwiftUICore.GlassEffectContainer.init(spacing:content:)",
   "value": {
    "spacing": {
-    "value": 2,
-    "unit": "dp"
+    "value": null
    }
   },
   "style": [
    [
     "materialUnionDistance",
     {
-     "kind": "length",
-     "value": 2,
-     "unit": "dp"
+     "kind": "keyword",
+     "value": "8dp"
     }
    ]
   ],
@@ -45734,6 +45679,114 @@
  {
   "input": "iOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
   "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
+     "args": {
+      "width": {
+       "value": 2
+      },
+      "height": {
+       "value": 2
+      },
+      "points": {
+       "value": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         0
+        ],
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ]
+      },
+      "colors": {
+       "value": [
+        [
+         0,
+         1,
+         254,
+         255
+        ],
+        [
+         0,
+         0,
+         255,
+         255
+        ],
+        [
+         0,
+         0,
+         255,
+         255
+        ],
+        [
+         0,
+         1,
+         254,
+         255
+        ]
+       ]
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "meshGradient",
+        "columns": 1,
+        "rows": 1,
+        "points": [
+         {
+          "x": 0,
+          "y": 0,
+          "color": "#0001feff"
+         },
+         {
+          "x": 1,
+          "y": 0,
+          "color": "#0000ffff"
+         },
+         {
+          "x": 0,
+          "y": 1,
+          "color": "#0000ffff"
+         },
+         {
+          "x": 1,
+          "y": 1,
+          "color": "#0001feff"
+         }
+        ],
+        "curve": "smoothLevel",
+        "patch": "sides"
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+  "value": {
    "style.material": {
     "value": "ultraThin"
    }
@@ -45744,6 +45797,91 @@
     {
      "kind": "keyword",
      "value": "ultra-thin"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+  "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+     "args": {
+      "image": {
+       "value": {
+        "path": "images/tile.png",
+        "width": 24,
+        "height": 16,
+        "scale": 2
+       }
+      },
+      "sourceRect": {
+       "value": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 1
+       }
+      },
+      "scale": {
+       "value": 1
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "images/tile.png"
+        },
+        "part": [
+         0.25,
+         0,
+         0.5,
+         1
+        ]
+       },
+       "size": {
+        "kind": "explicit",
+        "width": {
+         "value": 6,
+         "unit": "dp"
+        },
+        "height": {
+         "value": 8,
+         "unit": "dp"
+        }
+       },
+       "position": {
+        "x": {
+         "alignment": 0,
+         "offset": {
+          "value": 2.875,
+          "unit": "dp"
+         }
+        },
+        "y": {
+         "alignment": 0
+        }
+       },
+       "repeat": {
+        "x": "repeat",
+        "y": "repeat"
+       },
+       "origin": "borderBox"
+      }
+     ]
     }
    ]
   ],
@@ -46094,6 +46232,114 @@
  {
   "input": "iOS/SwiftUICore.View.background(_:in:fillStyle:)",
   "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
+     "args": {
+      "width": {
+       "value": 2
+      },
+      "height": {
+       "value": 2
+      },
+      "points": {
+       "value": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         0
+        ],
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ]
+      },
+      "colors": {
+       "value": [
+        [
+         0,
+         1,
+         254,
+         255
+        ],
+        [
+         0,
+         0,
+         255,
+         255
+        ],
+        [
+         0,
+         0,
+         255,
+         255
+        ],
+        [
+         0,
+         1,
+         254,
+         255
+        ]
+       ]
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "meshGradient",
+        "columns": 1,
+        "rows": 1,
+        "points": [
+         {
+          "x": 0,
+          "y": 0,
+          "color": "#0001feff"
+         },
+         {
+          "x": 1,
+          "y": 0,
+          "color": "#0000ffff"
+         },
+         {
+          "x": 0,
+          "y": 1,
+          "color": "#0000ffff"
+         },
+         {
+          "x": 1,
+          "y": 1,
+          "color": "#0001feff"
+         }
+        ],
+        "curve": "smoothLevel",
+        "patch": "sides"
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.background(_:in:fillStyle:)",
+  "value": {
    "style.material": {
     "value": "ultraThin"
    }
@@ -46217,6 +46463,91 @@
      "kind": "length",
      "value": 4,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.background(_:in:fillStyle:)",
+  "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+     "args": {
+      "image": {
+       "value": {
+        "path": "images/tile.png",
+        "width": 24,
+        "height": 16,
+        "scale": 2
+       }
+      },
+      "sourceRect": {
+       "value": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 1
+       }
+      },
+      "scale": {
+       "value": 1
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "images/tile.png"
+        },
+        "part": [
+         0.25,
+         0,
+         0.5,
+         1
+        ]
+       },
+       "size": {
+        "kind": "explicit",
+        "width": {
+         "value": 6,
+         "unit": "dp"
+        },
+        "height": {
+         "value": 8,
+         "unit": "dp"
+        }
+       },
+       "position": {
+        "x": {
+         "alignment": 0,
+         "offset": {
+          "value": 2.875,
+          "unit": "dp"
+         }
+        },
+        "y": {
+         "alignment": 0
+        }
+       },
+       "repeat": {
+        "x": "repeat",
+        "y": "repeat"
+       },
+       "origin": "borderBox"
+      }
+     ]
     }
    ]
   ],
@@ -48715,6 +49046,113 @@
     {
      "kind": "keyword",
      "value": "placeholder"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+  "value": {
+   "angle.degrees": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "axis.x": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "axis.y": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "axis.z": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "anchorZ": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "perspective": {
+    "value": 4,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 0,
+         "unit": "px"
+        },
+        "y": {
+         "value": 0,
+         "unit": "px"
+        },
+        "z": {
+         "value": -4,
+         "unit": "dp"
+        }
+       }
+      },
+      {
+       "rotate3d": {
+        "x": 4,
+        "y": 4,
+        "z": 4,
+        "degrees": 4
+       }
+      },
+      {
+       "perspective": {
+        "longerSides": 0.25
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+  "value": {
+   "anchor.x": {
+    "value": 0.25
+   }
+  },
+  "style": [
+   [
+    "transformOriginX",
+    {
+     "kind": "length",
+     "value": 25,
+     "unit": "percent"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+  "value": {
+   "anchor.y": {
+    "value": 0.25
+   }
+  },
+  "style": [
+   [
+    "transformOriginY",
+    {
+     "kind": "length",
+     "value": 25,
+     "unit": "percent"
     }
    ]
   ],
@@ -58310,6 +58748,114 @@
  {
   "input": "macOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
   "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
+     "args": {
+      "width": {
+       "value": 2
+      },
+      "height": {
+       "value": 2
+      },
+      "points": {
+       "value": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         0
+        ],
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         1
+        ]
+       ]
+      },
+      "colors": {
+       "value": [
+        [
+         0,
+         1,
+         254,
+         255
+        ],
+        [
+         0,
+         0,
+         255,
+         255
+        ],
+        [
+         0,
+         0,
+         255,
+         255
+        ],
+        [
+         0,
+         1,
+         254,
+         255
+        ]
+       ]
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "meshGradient",
+        "columns": 1,
+        "rows": 1,
+        "points": [
+         {
+          "x": 0,
+          "y": 0,
+          "color": "#0001feff"
+         },
+         {
+          "x": 1,
+          "y": 0,
+          "color": "#0000ffff"
+         },
+         {
+          "x": 0,
+          "y": 1,
+          "color": "#0000ffff"
+         },
+         {
+          "x": 1,
+          "y": 1,
+          "color": "#0001feff"
+         }
+        ],
+        "curve": "smoothLevel",
+        "patch": "sides"
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+  "value": {
    "style.material": {
     "value": "ultraThin"
    }
@@ -58320,6 +58866,91 @@
     {
      "kind": "keyword",
      "value": "ultra-thin"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+  "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+     "args": {
+      "image": {
+       "value": {
+        "path": "images/tile.png",
+        "width": 24,
+        "height": 16,
+        "scale": 2
+       }
+      },
+      "sourceRect": {
+       "value": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 1
+       }
+      },
+      "scale": {
+       "value": 1
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "images/tile.png"
+        },
+        "part": [
+         0.25,
+         0,
+         0.5,
+         1
+        ]
+       },
+       "size": {
+        "kind": "explicit",
+        "width": {
+         "value": 6,
+         "unit": "dp"
+        },
+        "height": {
+         "value": 8,
+         "unit": "dp"
+        }
+       },
+       "position": {
+        "x": {
+         "alignment": 0,
+         "offset": {
+          "value": 2.875,
+          "unit": "dp"
+         }
+        },
+        "y": {
+         "alignment": 0
+        }
+       },
+       "repeat": {
+        "x": "repeat",
+        "y": "repeat"
+       },
+       "origin": "borderBox"
+      }
+     ]
     }
    ]
   ],

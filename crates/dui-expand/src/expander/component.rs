@@ -276,127 +276,38 @@ impl<'a> Expander<'a> {
     ) -> Vec<sm::Node> {
         self.report.expanded_instances += 1;
         let target = self.components.get(instance.component.as_str()).copied();
-        let mut props: BTreeMap<String, RuntimeValue> = BTreeMap::new();
-        let mut prop_unproven: BTreeMap<String, String> = BTreeMap::new();
-        let mut class_values: BTreeMap<String, crate::runtime::value::ClassText> = BTreeMap::new();
+        let mut props = ComponentProps {
+            values: BTreeMap::new(),
+            unproven: BTreeMap::new(),
+            class_values: BTreeMap::new(),
+        };
         let mut open_props = false;
         for source in &instance.prop_sources {
-            let mut budget = 262_144;
-            let record = self.eval_expr(source, scope, None, &mut budget);
-            if record.known
-                && let RuntimeValue::Object(object) = &record.value
-            {
-                let entries = Self::object_entries(&record.value).unwrap_or_default();
-                self.note_ordered_class_source(source, scope, instance, &mut class_values);
-                Self::note_runtime_class_entries(&entries, instance, &mut class_values);
-                Self::note_open_object_class_keys(object, &mut class_values);
-                for (key, field) in entries {
-                    props.insert(key, field);
-                }
-                continue;
-            }
-            if let Some(fields) = self.unresolved_spread_fields(source, scope, &mut budget) {
-                self.note_ordered_class_source(source, scope, instance, &mut class_values);
-                for (key, field) in fields {
-                    props.insert(
-                        key,
-                        if field.known {
-                            field.value
-                        } else {
-                            RuntimeValue::Unknown
-                        },
-                    );
-                }
-            } else {
-                open_props = true;
-                for key in props.keys().cloned().collect::<Vec<_>>() {
-                    props.insert(key, RuntimeValue::Unknown);
-                }
-                for class_value in class_values.values_mut() {
-                    class_value.required.clear();
-                    class_value.open = true;
-                }
-                if let Some(target) = target {
-                    for slot in &target.slots {
-                        if slot.kind == sm::SlotKind::Prop && !slot.name.starts_with("...") {
-                            props.insert(slot.name.clone(), RuntimeValue::Unknown);
-                        }
-                    }
-                }
-            }
+            open_props |= self.spread_into_props(source, instance, target, scope, &mut props);
         }
         for (key, expr) in &instance.props {
-            let mut budget = 262_144;
-            let value = self.eval_expr(expr, scope, None, &mut budget);
-            if !value.known {
-                prop_unproven.insert(key.clone(), self.unproven_detail(expr, scope, 0));
-            }
-            if class_expr::is_class_prop(key) {
-                let mut class_budget = 1_024;
-                let mut class_value = self.eval_class_text(expr, scope, true, &mut class_budget);
-                class_value.add_source(sm::CallerClassSource {
-                    instance: instance.id.clone(),
-                    prop: key.clone(),
-                    location: instance.location.clone(),
-                });
-                class_values.insert(key.clone(), class_value);
-            }
-            props.insert(
-                key.clone(),
-                if value.known {
-                    value.value
-                } else {
-                    RuntimeValue::Unknown
-                },
-            );
+            self.set_instance_prop(key, expr, instance, scope, &mut props);
         }
-        if let Some(target) = target
-            && !instance.children.is_empty()
-        {
-            let function_child = if instance.children.len() == 1 {
-                match &instance.children[0] {
-                    sm::Node::RenderFunction(function) => Some(function),
-                    _ => None,
-                }
-            } else {
-                None
-            };
-            let content = if let Some(function) = function_child {
-                RuntimeValue::FunctionContent(Rc::new(FunctionContent {
-                    parameters: function.parameters.clone(),
-                    nodes: function.children.clone(),
-                    scope: scope.clone(),
-                }))
-            } else {
-                RuntimeValue::NodeContent(Rc::new(NodeContent {
-                    nodes: instance.children.clone(),
-                    scope: scope.clone(),
-                    declaration_stack: stack.to_vec(),
-                    route_outlet: None,
-                }))
-            };
-            let accepts_children = target
-                .slots
-                .iter()
-                .any(|slot| slot.name == "children" || slot.name.starts_with("..."));
-            if accepts_children {
-                props.insert("children".to_owned(), content);
-            }
-        }
-        if target.is_none() {
+        let Some(target) = target else {
             return vec![self.placeholder_with_subject(
                 "Unresolved component",
                 "component",
                 &instance.location,
             )];
+        };
+        let accepts_children = target
+            .slots
+            .iter()
+            .any(|slot| slot.name == "children" || slot.name.starts_with("..."));
+        if accepts_children && !instance.children.is_empty() {
+            props.values.insert(
+                "children".to_owned(),
+                Self::instance_children(instance, scope, stack),
+            );
         }
         self.expand_component(
             &instance.component,
-            ComponentProps {
-                values: props,
-                unproven: prop_unproven,
-                class_values,
-            },
+            props,
             stack,
             ComponentExpansionContext {
                 contexts: scope.contexts.clone(),
@@ -405,5 +316,110 @@ impl<'a> Expander<'a> {
                 route_outlet: scope.route_outlet.clone(),
             },
         )
+    }
+
+    /// Add the fields of a spread source. Says whether the source may hold further properties,
+    /// which leaves every property before it unknown.
+    fn spread_into_props(
+        &mut self,
+        source: &sm::Expr,
+        instance: &sm::Instance,
+        target: Option<&sm::Component>,
+        scope: &Scope,
+        props: &mut ComponentProps,
+    ) -> bool {
+        let mut budget = 262_144;
+        let record = self.eval_expr(source, scope, None, &mut budget);
+        if record.known
+            && let RuntimeValue::Object(object) = &record.value
+        {
+            let entries = Self::object_entries(&record.value).unwrap_or_default();
+            self.note_ordered_class_source(source, scope, instance, &mut props.class_values);
+            Self::note_runtime_class_entries(&entries, instance, &mut props.class_values);
+            Self::note_open_object_class_keys(object, &mut props.class_values);
+            for (key, field) in entries {
+                props.values.insert(key, field);
+            }
+            return false;
+        }
+        if let Some(fields) = self.unresolved_spread_fields(source, scope, &mut budget) {
+            self.note_ordered_class_source(source, scope, instance, &mut props.class_values);
+            for (key, field) in fields {
+                let value = if field.known {
+                    field.value
+                } else {
+                    RuntimeValue::Unknown
+                };
+                props.values.insert(key, value);
+            }
+            return false;
+        }
+        for value in props.values.values_mut() {
+            *value = RuntimeValue::Unknown;
+        }
+        for class_value in props.class_values.values_mut() {
+            class_value.required.clear();
+            class_value.open = true;
+        }
+        for slot in target.iter().flat_map(|target| &target.slots) {
+            if slot.kind == sm::SlotKind::Prop && !slot.name.starts_with("...") {
+                props
+                    .values
+                    .insert(slot.name.clone(), RuntimeValue::Unknown);
+            }
+        }
+        true
+    }
+
+    fn set_instance_prop(
+        &mut self,
+        key: &str,
+        expr: &sm::Expr,
+        instance: &sm::Instance,
+        scope: &Scope,
+        props: &mut ComponentProps,
+    ) {
+        let mut budget = 262_144;
+        let value = self.eval_expr(expr, scope, None, &mut budget);
+        if !value.known {
+            props
+                .unproven
+                .insert(key.to_owned(), self.unproven_detail(expr, scope, 0));
+        }
+        if class_expr::is_class_prop(key) {
+            let mut class_budget = 1_024;
+            let mut class_value = self.eval_class_text(expr, scope, true, &mut class_budget);
+            class_value.add_source(sm::CallerClassSource {
+                instance: instance.id.clone(),
+                prop: key.to_owned(),
+                location: instance.location.clone(),
+            });
+            props.class_values.insert(key.to_owned(), class_value);
+        }
+        props.values.insert(
+            key.to_owned(),
+            if value.known {
+                value.value
+            } else {
+                RuntimeValue::Unknown
+            },
+        );
+    }
+
+    /// What `children` is inside the component: a function when that is its only child.
+    fn instance_children(instance: &sm::Instance, scope: &Scope, stack: &[String]) -> RuntimeValue {
+        if let [sm::Node::RenderFunction(function)] = instance.children.as_slice() {
+            return RuntimeValue::FunctionContent(Rc::new(FunctionContent {
+                parameters: function.parameters.clone(),
+                nodes: function.children.clone(),
+                scope: scope.clone(),
+            }));
+        }
+        RuntimeValue::NodeContent(Rc::new(NodeContent {
+            nodes: instance.children.clone(),
+            scope: scope.clone(),
+            declaration_stack: stack.to_vec(),
+            route_outlet: None,
+        }))
     }
 }

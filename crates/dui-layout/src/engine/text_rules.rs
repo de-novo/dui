@@ -10,7 +10,7 @@ use super::{
         line_box::InlineLine,
         white_space::wrapping_space,
     },
-    ruby,
+    phrases, ruby,
     style_values::keyword,
     text_style::specified_font_size_of,
     words,
@@ -41,6 +41,9 @@ pub(super) struct TextRules {
     pub relative_line_height: bool,
     /// CSS Text 3 §5.2 `word-break: keep-all`: no break between letters.
     pub keep_all: bool,
+    /// CSS Text 4 §5.2 `word-break: auto-phrase` in a language with known phrases. Chrome has
+    /// them in Japanese and Korean.
+    pub phrases: bool,
     /// Extra space between the line boxes of a block (`lineSpacing`).
     pub line_spacing: f64,
     /// Extra space between the paragraphs of a block (`paragraphSpacing` after one and
@@ -67,6 +70,7 @@ impl Default for TextRules {
             leading_share: Some(0.5),
             relative_line_height: false,
             keep_all: false,
+            phrases: false,
             line_spacing: 0.0,
             paragraph_spacing: 0.0,
             emphasis: None,
@@ -133,6 +137,8 @@ impl TextRules {
             leading_share,
             relative_line_height: super::inline_align::relative_line_height(style),
             keep_all: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("keep-all"),
+            phrases: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("auto-phrase")
+                && matches!(language.as_str(), "ja" | "ko"),
             line_spacing: spacing(sm::StyleProperty::LineSpacing)
                 + super::font_leading::between_lines(style, env.zoom),
             // The room after a paragraph and the room before the next add up (TextKit).
@@ -389,6 +395,16 @@ pub(super) fn table_char(ch: char, rules: TextRules) -> char {
     match ch.len_utf8() {
         4 => '\u{20000}',
         _ => '\u{4e00}',
+    }
+}
+
+/// The character the table sees for `ch` where phrases are kept whole: a letter of the same
+/// UTF-8 length for each letter that phrases are made of.
+fn phrase_table_char(ch: char) -> char {
+    match ch.len_utf8() {
+        _ if !phrases::keeps_together(ch) => ch,
+        4 => '\u{10400}',
+        _ => '\u{1e00}',
     }
 }
 
@@ -693,6 +709,8 @@ fn ascii_break(two_before: Option<char>, before: char, after: char) -> bool {
 pub(super) struct Breaks {
     /// Whether a line may end before each character, apart from the breaks at spaces.
     before: Vec<bool>,
+    /// The same while the phrases of the text are kept whole.
+    phrases: Vec<bool>,
     block_wraps: bool,
 }
 
@@ -778,6 +796,8 @@ struct TextBreaks<'a> {
     text: BreakText,
     /// The offsets where the UAX #14 table and the word lists break.
     table: BTreeSet<usize>,
+    /// The same for text whose phrases are kept whole.
+    phrases: BTreeSet<usize>,
     /// The offsets of typographic character units, for `line-break: anywhere`.
     graphemes: BTreeSet<usize>,
 }
@@ -793,6 +813,16 @@ impl<'a> TextBreaks<'a> {
                 .chain(words::starts(&text.table, complex))
                 .collect()
         };
+        let phrases = if chars.iter().any(|part| part.rules.phrases) {
+            let table: String = text.text.chars().map(phrase_table_char).collect();
+            unicode_linebreak::linebreaks(&table)
+                .map(|(offset, _)| offset)
+                .chain(words::starts(&table, complex))
+                .chain(phrases::starts(&text.text))
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
         let graphemes = if chars.iter().any(breaks_anywhere) {
             let units = text.text.grapheme_indices(true);
             units.map(|(offset, _)| offset).collect()
@@ -803,8 +833,26 @@ impl<'a> TextBreaks<'a> {
             chars,
             text,
             table,
+            phrases,
             graphemes,
         }
+    }
+
+    /// Whether a line may end between the characters of the units `at` and `at + 1` with the
+    /// phrases kept whole.
+    fn between_phrases(&self, at: usize) -> bool {
+        let units = &self.text.units;
+        let right = &units[at + 1];
+        let (before, after) = (&self.chars[units[at].index], &self.chars[right.index]);
+        if !after.rules.phrases
+            || breaks_anywhere(after)
+            || before.ch.is_ascii() && after.ch.is_ascii()
+        {
+            return self.between(at);
+        }
+        let [left, next] = [before.ch, after.ch].map(phrase_table_char);
+        !phrases::holds(before.ch, after.ch)
+            && (self.phrases.contains(&right.offset) || tailored_break(left, next, after.rules))
     }
 
     /// Whether a line may end between the characters of the units `at` and `at + 1`.
@@ -847,6 +895,7 @@ impl Breaks {
     pub fn of(chars: &[InlineChar], items: &[InlineItem], block_wraps: bool) -> Self {
         let mut breaks = Self {
             before: vec![false; chars.len()],
+            phrases: vec![false; chars.len()],
             block_wraps,
         };
         let text = BreakText::of(chars, items);
@@ -860,23 +909,26 @@ impl Breaks {
             let separator =
                 |unit: &Unit, part: &InlineChar| unit.atomic.is_none() && wrapping_space(part.ch);
             let paired = before.glyph.pair != 0 && before.glyph.pair == after.glyph.pair;
-            let allowed = if right.forced {
-                true
+            let [usual, phrases] = if right.forced {
+                [true; 2]
             } else if paired
                 || separator(left, before)
                 || separator(right, after)
                 || !breaks.wraps_between(items, before.item, after.item)
             {
-                false
-            } else {
+                [false; 2]
+            } else if left.atomic.is_some() || right.atomic.is_some() {
                 // Chrome breaks around every atomic inline, whatever is beside it.
-                left.atomic.is_some() || right.atomic.is_some() || text.between(at)
+                [true; 2]
+            } else {
+                [text.between(at), text.between_phrases(at)]
             };
             // A soft hyphen before the next character is a break too. Text that does not
-            // wrap has none.
-            let allowed =
-                allowed || !paired && before.hyphen_after.is_some() && left.atomic.is_none();
-            if allowed {
+            // wrap has none, and neither has a phrase.
+            let hyphen = !paired && before.hyphen_after.is_some() && left.atomic.is_none();
+            let usual = usual || hyphen;
+            let phrases = phrases || hyphen && !before.rules.phrases;
+            if usual || phrases {
                 // The start edges of boxes stay with the content that follows them.
                 let mut index = right.index;
                 let ruby = after.glyph.pair;
@@ -887,7 +939,8 @@ impl Breaks {
                 {
                     index -= 1;
                 }
-                breaks.before[index] = true;
+                breaks.before[index] = usual;
+                breaks.phrases[index] = phrases;
             }
         }
         breaks
@@ -895,7 +948,7 @@ impl Breaks {
 
     /// Whether a word ends before this character.
     pub fn before(&self, index: usize) -> bool {
-        self.before[index]
+        self.before[index] || self.phrases[index]
     }
 
     /// CSS Text 3 §5.1: the nearest box around both sides of a break decides whether text
@@ -926,9 +979,9 @@ impl Breaks {
         let mut last: Option<&InlineChar> = None;
         for (token, (start, end)) in tokens.iter_mut().zip(spans) {
             let content = &chars[*start..*end];
-            token.joined = !token.stays()
-                && last.is_some_and(|last| {
-                    if self.before[*start] || matches!(last.ch, '\n' | '\r') {
+            let joined = |before: &[bool]| {
+                last.is_some_and(|last| {
+                    if before[*start] || matches!(last.ch, '\n' | '\r') {
                         false
                     } else if token.space {
                         !wraps(&content[0].style.white_space)
@@ -937,7 +990,12 @@ impl Breaks {
                     } else {
                         true
                     }
-                });
+                })
+            };
+            if !token.stays() {
+                token.joined = joined(&self.phrases);
+                token.joined_in_parts = joined(&self.before);
+            }
             last = content
                 .iter()
                 .rev()

@@ -98,6 +98,18 @@ export function nativeBox(
       });
   }
 
+  // The shadow of a CSS box fades with the box.
+  if (
+    keyword("opacityCompositing") === "shadow-apart" &&
+    opacity < 1 &&
+    Number(values.elevation?.value ?? 0) > 0
+  )
+    unresolved.push({
+      property: "opacityCompositing",
+      text: "opacityCompositing: shadow-apart",
+      reason: "the elevation shadow of a faded box is not written apart from it",
+    });
+
   // subtreeFit
   const pixels = (property: string) => {
     const value = values[property];

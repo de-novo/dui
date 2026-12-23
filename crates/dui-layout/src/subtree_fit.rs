@@ -144,7 +144,10 @@ impl Fits {
         let pixels = |property| {
             matches!(
                 declared(property),
-                Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Px }) if value.is_finite()
+                Some(sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px | sm::LengthUnit::Dp,
+                }) if value.is_finite()
             )
         };
         if pixels(sm::StyleProperty::Width) && pixels(sm::StyleProperty::Height) {

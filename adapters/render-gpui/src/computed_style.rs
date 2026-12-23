@@ -2,8 +2,8 @@
 //! tokens and inherited values, with user-agent defaults.
 
 use crate::{
-    LengthValue, RValue, RenderEnv, RenderIssue, dark_page, decoration, issue, orient_paint_images,
-    parse_color, px_length_value, shared, text_shadow, unsupported,
+    LengthValue, RValue, RenderEnv, RenderIssue, calculation, dark_page, decoration, issue,
+    orient_paint_images, parse_color, px_length_value, shared, text_shadow, unsupported,
 };
 use serde_json::Value;
 use shared::paint_units::ElementUnits;
@@ -173,6 +173,21 @@ pub(crate) fn condition_applies(condition: Option<&Value>, env: &RenderEnv) -> b
     true
 }
 
+/// The properties whose calculations may count from the size of the box.
+const RADII: [&str; 9] = [
+    "borderRadius",
+    "borderTopLeftRadius",
+    "borderTopLeftRadiusY",
+    "borderTopRightRadius",
+    "borderTopRightRadiusY",
+    "borderBottomRightRadius",
+    "borderBottomRightRadiusY",
+    "borderBottomLeftRadius",
+    "borderBottomLeftRadiusY",
+];
+
+const CALCULATION: &str = "a length calculation the painter cannot resolve";
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn resolve_style_value(
     value: &Value,
@@ -248,6 +263,15 @@ pub(crate) fn resolve_style_value(
         "length" => length_px(value, env, font_size, percent_base)
             .map(RValue::Length)
             .ok_or_else(|| unresolved(property.to_owned(), "unsupported length unit".to_owned())),
+        // Both radii of a corner count from the sides of the box, which the painter knows.
+        "clamp" if RADII.contains(&property) => calculation::read(value, env, font_size)
+            .ok_or_else(|| unresolved(property.to_owned(), CALCULATION.to_owned())),
+        "lengthExpression" => match calculation::read(value, env, font_size) {
+            Some(value) if RADII.contains(&property) || matches!(value, RValue::Length(_)) => {
+                Ok(value)
+            }
+            _ => Err(unresolved(property.to_owned(), CALCULATION.to_owned())),
+        },
         "clamp" => {
             let px = |key: &str| -> Option<f32> {
                 match length_px(value.get(key)?, env, font_size, percent_base)? {
@@ -392,6 +416,7 @@ pub(crate) fn compute_style_in(
         .and_then(|value| match value {
             RValue::Length(LengthValue::Px(px)) => Some(*px),
             RValue::Length(_)
+            | RValue::Calculation(_)
             | RValue::Number(_)
             | RValue::Color(_)
             | RValue::Keyword(_)
@@ -549,6 +574,7 @@ pub(crate) fn document_inherited_values(
             .and_then(|value| match value {
                 RValue::Length(LengthValue::Px(px)) => Some(*px),
                 RValue::Length(_)
+                | RValue::Calculation(_)
                 | RValue::Number(_)
                 | RValue::Color(_)
                 | RValue::Keyword(_)

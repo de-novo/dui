@@ -111,7 +111,13 @@
         "android.widget.ZoomControls": {"kind": "zoom-controls"},
         "com.google.android.material.appbar.MaterialToolbar": {"kind": "navigation-bar", "look": "android-material"},
         "com.google.android.material.badge.BadgeDrawable": {"kind": "badge", "look": "android-material"},
-        "com.google.android.material.bottomappbar.BottomAppBar": {"kind": "toolbar", "look": "android-material", "variant": "bottom"},
+        "com.google.android.material.bottomappbar.BottomAppBar": {
+          "kind": "toolbar",
+          "look": "android-material",
+          "variant": "bottom",
+          "arguments": {"fabAlignmentMode": {"numberWhen": ["button-end", "end"]}},
+          "styles": {"BottomAppBar.Legacy": {"variant": "bottom-legacy"}}
+        },
         "com.google.android.material.bottomnavigation.BottomNavigationView": {"kind": "tab-bar", "look": "android-material"},
         "com.google.android.material.button.MaterialButton": {
           "kind": "button",
@@ -392,6 +398,7 @@
         "bottomappbar.BottomAppBar": {
           "kind": "toolbar",
           "variant": "bottom",
+          "arguments": {"fabAlignmentMode": {"numberWhen": ["button-end", "end"]}},
           "styles": {
             "BottomAppBar.Colored": {"variant": "bottom-primary"},
             "BottomAppBar.PrimarySurface": {"variant": "bottom-primary-surface"}
@@ -1351,7 +1358,16 @@
         },
         "widgets.CheckedModeBanner": {"kind": "corner-ribbon"},
         "widgets.ErrorWidget": {"kind": "error-box"},
-        "widgets.FlutterLogo": {"kind": "brand-logo"},
+        "widgets.FlutterLogo": {
+          "kind": "brand-logo",
+          "arguments": {
+            "size": {"number": "size"},
+            "style": {"variant": {"markOnly": "mark", "horizontal": "horizontal", "stacked": "stacked"}},
+            "picture": {"slot": "mark"},
+            "duration": null,
+            "curve": null
+          }
+        },
         "widgets.GridPaper": {"kind": "grid-paper"},
         "widgets.ListWheelScrollView": {"kind": "picker-wheel"},
         "widgets.Placeholder": {"kind": "placeholder-box"},
@@ -1786,7 +1802,7 @@
         "SwiftUI.Label": {"kind": "icon-label"},
         "SwiftUI.LabeledContent": {"kind": "labeled-value"},
         "SwiftUI.Link": {"kind": "link"},
-        "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"plain": "plain", "grouped": "grouped", "insetGrouped": "inset-grouped"}}}},
+        "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"plain": "plain", "inset": "inset", "grouped": "grouped", "insetGrouped": "inset-grouped", "sidebar": "inset-grouped"}}}},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.MultiDatePicker": {"kind": "calendar"},
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},

@@ -17,6 +17,7 @@ import { hasOnly, isColor } from "./native-shapes.mjs";
 import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
 import { textTab } from "./tab-stops.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
+import { meshLayers, meshPoints } from "./mesh-gradient.mjs";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const finite = (arg) => (arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined);
@@ -434,6 +435,30 @@ const RECIPES = {
     if (!line || !center || start === undefined || end === undefined) return;
     return typed("angularGradient", { ...line, center, startAngle: start, endAngle: end });
   },
+  // The points are shares of the box, row by row.
+  meshGradient: ({ width, height, points, bezierPoints, locations, colors, resolvedColors, background, smoothsColors, colorSpace }) => {
+    const value = {
+      width: finite(width),
+      height: finite(height),
+      points: meshPoints({ points: points?.value, bezierPoints: bezierPoints?.value, locations: locations?.value }),
+      colors: (colors ?? resolvedColors)?.value,
+      background: background?.value ?? [0, 0, 0, 0],
+      smoothsColors: smoothsColors?.value !== false,
+      colorSpace: colorSpace?.value ?? "device",
+    };
+    const sizes = [value.width, value.height].every((n) => Number.isInteger(n) && n >= 2 && n <= 65);
+    if (!sizes || ![value.points, value.colors].every(Array.isArray)) return;
+    if (!value.points.every(({ x, y }) => [x, y].every(Number.isFinite))) return;
+    if (![...value.colors, value.background].every(isColor)) return;
+    if (!["device", "perceptual"].includes(value.colorSpace)) return;
+    return typeof meshLayers(value) === "string" ? undefined : typed("meshGradient", value);
+  },
+  imagePaint: ({ image, sourceRect, scale }) =>
+    typed("imagePaint", {
+      image: image?.value,
+      part: sourceRect ? sourceRect.value : { x: 0, y: 0, width: 1, height: 1 },
+      scale: scale ? finite(scale) : 1,
+    }),
   shape: (args, { shape }) => {
     const { cornerSize, cornerRadii, ...rest } = args;
     const members = { ...rest };

@@ -20,6 +20,7 @@ impl Scene<'_> {
             "secondaryShare" => fraction("secondary"),
             "rest" => fraction("value").map(|value| 1.0 - value),
             "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
+            "start-rest" => fraction("start").map(|start| 1.0 - start),
             "span" => fraction("value")
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
@@ -29,7 +30,7 @@ impl Scene<'_> {
             // Where the number a repetition of `each:` stands for lies in the range.
             "each" => self.each,
             // How often the part up to the value fits into the whole range.
-            "whole" => fraction("value").map(|value| if value > 0.0 { 1.0 / value } else { 0.0 }),
+            "whole" => fraction("value").map(turned),
             // The range in whole units, and how far into it the value lies.
             "units" => Some((high - low).max(0.0).round()),
             // One whole unit as a share of the range.
@@ -38,7 +39,11 @@ impl Scene<'_> {
                 Some(if units > 0.0 { 1.0 / units } else { 0.0 })
             }
             "level" => self.raw("value").map(|value| value - low),
-            _ => self.stated(name)?,
+            // How often the part that another number tells fits into the range.
+            _ => match name.strip_prefix("whole-") {
+                Some(part) => self.computed(part)?.map(turned),
+                None => self.stated(name)?,
+            },
         })
     }
 
@@ -85,4 +90,9 @@ impl Scene<'_> {
         let stated = self.control.numbers.get(name);
         stated.or_else(|| self.look.defaults.get(name)).copied()
     }
+}
+
+/// How often a share fits into the whole: never, when there is none of it.
+fn turned(share: f64) -> f64 {
+    if share > 0.0 { 1.0 / share } else { 0.0 }
 }

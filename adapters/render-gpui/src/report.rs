@@ -125,7 +125,8 @@ pub(crate) fn letter_spacing_noop(value: &RValue) -> bool {
         RValue::Length(LengthValue::Px(px)) => px.abs() <= 0.001,
         RValue::Length(LengthValue::Fraction(fraction)) => fraction.abs() <= 0.001,
         RValue::Number(number) => number.abs() <= 0.001,
-        RValue::Color(_)
+        RValue::Calculation(_)
+        | RValue::Color(_)
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)

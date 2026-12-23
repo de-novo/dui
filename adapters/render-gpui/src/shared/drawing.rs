@@ -14,6 +14,7 @@ mod filters;
 mod ink;
 mod light;
 mod markup;
+mod mesh;
 mod mode;
 mod operators;
 mod paths;
@@ -150,8 +151,8 @@ fn pixel_size(drawing: &sm::Drawing, draw: Bounds<Pixels>, window: &Window) -> (
         | sm::DrawingSource::GtkSnapshot
         | sm::DrawingSource::Win2d => {
             let device = window.scale_factor() * crate::transform::raster_stretch(draw);
-            let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
-            (side(draw.size.width), side(draw.size.height))
+            let sides = (f32::from(draw.size.width), f32::from(draw.size.height));
+            crate::raster::svg_size(sides, device)
         }
     }
 }
@@ -173,8 +174,42 @@ pub(super) fn image(
     };
     let natural = (drawing.width as f32, drawing.height as f32);
     let draw = super::image_paint::fitted_rect(area, natural, values, painter.env, painter.scale)?;
-    let size = pixel_size(&drawing, draw, window);
     let id = entry.get("id").and_then(Value::as_str)?;
+    let key = format!("{id}*{part:?}");
+    let adjust = image_content::adjust(values);
+    let target = (draw, opacity, adjust);
+    let image = pixels(painter, (node, id, &key), &drawing, target, (window, cx))?;
+    Some((image, draw))
+}
+
+/// A drawing the renderer makes itself, such as that of particles, as an image of `draw`.
+pub(super) fn placed(
+    painter: &SharedPainter<'_>,
+    (node, key): (&BoxNode, &str),
+    drawing: &sm::Drawing,
+    (draw, opacity): (Bounds<Pixels>, f32),
+    (window, cx): (&Window, &App),
+) -> Option<Image> {
+    let target = (draw, opacity, image_content::FROM_IMAGE);
+    pixels(
+        painter,
+        (node, &node.id, key),
+        drawing,
+        target,
+        (window, cx),
+    )
+}
+
+/// The pixels of a drawing in `draw`, kept under `key`. `id` is the element whose text boxes
+/// layout has broken into lines.
+fn pixels(
+    painter: &SharedPainter<'_>,
+    (node, id, key): (&BoxNode, &str, &str),
+    drawing: &sm::Drawing,
+    (draw, opacity, adjust): (Bounds<Pixels>, f32, image_content::Adjust),
+    (window, cx): (&Window, &App),
+) -> Option<Image> {
+    let size = pixel_size(drawing, draw, window);
     let density = draw_text::density(size.0, drawing.width);
     let upright = (draw_text::density(size.1, drawing.height) - density).abs() < 1e-3;
     let letters = Letters {
@@ -196,15 +231,13 @@ pub(super) fn image(
                 cx,
             },
         };
-        drawn(&drawing, density, tools)
+        drawn(drawing, density, tools)
     };
-    let adjust = image_content::adjust(values);
     // The glyphs in the drawing are those of its own resolution.
-    let id = format!("{id}*{density:.4}*{part:?}");
-    let image = painter
+    let key = format!("{key}*{density:.4}");
+    painter
         .context
-        .drawing_pixels(&id, write, size, opacity, adjust)?;
-    Some((image, draw))
+        .drawing_pixels(&key, write, size, opacity, adjust)
 }
 
 /// The drawing as SVG shapes when they say all of it, or else composed on its pixels.

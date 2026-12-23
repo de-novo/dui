@@ -36,7 +36,7 @@ pub(super) fn is_sha256(value: &str) -> bool {
             .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
-pub(super) fn is_hex_color(value: &str) -> bool {
+pub(in crate::source_model) fn is_hex_color(value: &str) -> bool {
     value.strip_prefix('#').is_some_and(|hex| {
         (hex.len() == 6 || hex.len() == 8)
             && hex

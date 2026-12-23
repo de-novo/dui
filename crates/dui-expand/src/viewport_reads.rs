@@ -41,74 +41,60 @@ pub(crate) fn expr_has_viewport_read(expr: &sm::Expr) -> bool {
             expr_has_viewport_read(source)
         }
         sm::Expr::Function { body, .. } => expr_has_viewport_read(body),
-        sm::Expr::Program { statements } => statements.iter().any(|statement| match statement {
-            sm::ProgramStatement::Declare { value, .. } => {
-                value.as_ref().is_some_and(expr_has_viewport_read)
-            }
-            sm::ProgramStatement::Assign { value, .. } => expr_has_viewport_read(value),
-            sm::ProgramStatement::Evaluate { expression } => expr_has_viewport_read(expression),
-            sm::ProgramStatement::If {
-                condition,
-                consequent,
-                alternate,
-            } => {
-                expr_has_viewport_read(condition)
-                    || consequent.iter().any(|statement| {
-                        expr_has_viewport_read(&sm::Expr::Program {
-                            statements: vec![statement.clone()],
-                        })
-                    })
-                    || alternate.iter().any(|statement| {
-                        expr_has_viewport_read(&sm::Expr::Program {
-                            statements: vec![statement.clone()],
-                        })
-                    })
-            }
-            sm::ProgramStatement::ForOf { source, body, .. } => {
-                expr_has_viewport_read(source)
-                    || body.iter().any(|statement| {
-                        expr_has_viewport_read(&sm::Expr::Program {
-                            statements: vec![statement.clone()],
-                        })
-                    })
-            }
-            sm::ProgramStatement::For {
-                init,
-                condition,
-                update,
-                body,
-            } => {
-                init.iter().any(|statement| {
-                    expr_has_viewport_read(&sm::Expr::Program {
-                        statements: vec![statement.clone()],
-                    })
-                }) || condition.as_ref().is_some_and(expr_has_viewport_read)
-                    || update.iter().chain(body.iter()).any(|statement| {
-                        expr_has_viewport_read(&sm::Expr::Program {
-                            statements: vec![statement.clone()],
-                        })
-                    })
-            }
-            sm::ProgramStatement::Continue | sm::ProgramStatement::Break => false,
-            sm::ProgramStatement::Return { value } => {
-                value.as_ref().is_some_and(expr_has_viewport_read)
-            }
-            sm::ProgramStatement::Push { target, values } => {
-                expr_has_viewport_read(target) || values.iter().any(expr_has_viewport_read)
-            }
-            sm::ProgramStatement::SetAdd { target, value } => {
-                expr_has_viewport_read(target) || expr_has_viewport_read(value)
-            }
-            sm::ProgramStatement::MapSet { target, key, value } => {
-                expr_has_viewport_read(target)
-                    || expr_has_viewport_read(key)
-                    || expr_has_viewport_read(value)
-            }
-        }),
+        sm::Expr::Program { statements } => statements.iter().any(statement_has_viewport_read),
         sm::Expr::Call { callee, arguments } => {
             expr_has_viewport_read(callee) || arguments.iter().any(expr_has_viewport_read)
         }
         sm::Expr::Builtin { arguments, .. } => arguments.iter().any(expr_has_viewport_read),
         _ => false,
+    }
+}
+
+fn statement_has_viewport_read(statement: &sm::ProgramStatement) -> bool {
+    match statement {
+        sm::ProgramStatement::Declare { value, .. } | sm::ProgramStatement::Return { value } => {
+            value.as_ref().is_some_and(expr_has_viewport_read)
+        }
+        sm::ProgramStatement::Assign { value, .. } => expr_has_viewport_read(value),
+        sm::ProgramStatement::Evaluate { expression } => expr_has_viewport_read(expression),
+        sm::ProgramStatement::If {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            expr_has_viewport_read(condition)
+                || consequent
+                    .iter()
+                    .chain(alternate)
+                    .any(statement_has_viewport_read)
+        }
+        sm::ProgramStatement::ForOf { source, body, .. } => {
+            expr_has_viewport_read(source) || body.iter().any(statement_has_viewport_read)
+        }
+        sm::ProgramStatement::For {
+            init,
+            condition,
+            update,
+            body,
+        } => {
+            condition.as_ref().is_some_and(expr_has_viewport_read)
+                || init
+                    .iter()
+                    .chain(update)
+                    .chain(body)
+                    .any(statement_has_viewport_read)
+        }
+        sm::ProgramStatement::Continue | sm::ProgramStatement::Break => false,
+        sm::ProgramStatement::Push { target, values } => {
+            expr_has_viewport_read(target) || values.iter().any(expr_has_viewport_read)
+        }
+        sm::ProgramStatement::SetAdd { target, value } => {
+            expr_has_viewport_read(target) || expr_has_viewport_read(value)
+        }
+        sm::ProgramStatement::MapSet { target, key, value } => {
+            expr_has_viewport_read(target)
+                || expr_has_viewport_read(key)
+                || expr_has_viewport_read(value)
+        }
     }
 }

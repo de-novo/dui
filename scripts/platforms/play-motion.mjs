@@ -86,11 +86,13 @@ const MOVES = {
     const [cos, sin] = [Math.cos(at(degrees) * RADIANS), Math.sin(at(degrees) * RADIANS)];
     return [px * cos - py * sin, px * sin + py * cos, pz, w];
   },
-  rotate3d: ({ x, degrees }, at, [px, py, pz, w]) => {
+  rotate3d: ({ x, y, z, degrees }, at, [px, py, pz, w]) => {
     const [cos, sin] = [Math.cos(at(degrees) * RADIANS), Math.sin(at(degrees) * RADIANS)];
-    return x ? [px, py * cos - pz * sin, py * sin + pz * cos, w] : [px * cos + pz * sin, py, pz * cos - px * sin, w];
+    const [ax, ay, az] = [x, y, z].map((part) => part / Math.hypot(x, y, z));
+    const along = (ax * px + ay * py + az * pz) * (1 - cos);
+    return [px * cos + (ay * pz - az * py) * sin + ax * along, py * cos + (az * px - ax * pz) * sin + ay * along, pz * cos + (ax * py - ay * px) * sin + az * along, w];
   },
-  perspective: ({ distance }, _at, [px, py, pz, w]) => [px, py, pz, w - pz / length(distance)],
+  perspective: ({ distance, longerSides }, _at, [px, py, pz, w], box) => [px, py, pz, w - pz / (longerSides ? longerSides * Math.max(box.width, box.height) : length(distance))],
 };
 
 /** Where a list of operations puts a point around the middle of a box. */
@@ -104,7 +106,7 @@ function moved(from, to, share, point, box) {
   const [name, one] = Object.entries(from ?? to)[0];
   const [, other] = Object.entries(to ?? from)[0];
   const [start, end] = [(from ? 1 : 0) * (1 - share), (to ? 1 : 0) * share];
-  if (name === "perspective") return MOVES.perspective(one, undefined, point);
+  if (name === "perspective") return MOVES.perspective(one, undefined, point, box);
   if (name === "scale") return MOVES.scale({ x: mix(from?.scale.x ?? 1, to?.scale.x ?? 1, share), y: mix(from?.scale.y ?? 1, to?.scale.y ?? 1, share) }, (value) => value, point);
   const values = Object.fromEntries(Object.entries(one).map(([key, value]) => [key, blend(value, other[key], start, end, key, box)]));
   return MOVES[name](values, (value) => value, point, box);

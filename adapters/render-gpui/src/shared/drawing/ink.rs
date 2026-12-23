@@ -76,7 +76,12 @@ impl Markup<'_> {
                 };
                 (stops, open, *spread)
             }
-            P::ConicGradient { .. } | P::Image(_) | P::Composite { .. } | P::Backdrop => {
+            P::ConicGradient { .. }
+            | P::Mesh(_)
+            | P::MeshGradient(_)
+            | P::Image(_)
+            | P::Composite { .. }
+            | P::Backdrop => {
                 return None;
             }
         };
@@ -232,6 +237,8 @@ fn unwritten(paint: &sm::DrawPaint) -> Option<(&'static str, &'static str)> {
             ..
         } => (color_space, spread),
         P::ConicGradient { .. } => return Some(("conicGradient", "SVG has no conic gradient")),
+        P::Mesh(_) => return Some(("mesh", "SVG has no colors at the corners of triangles")),
+        P::MeshGradient(_) => return Some(("meshGradient", "SVG has no colors on a bent grid")),
         P::Image(_) => return Some(("image", "a picture as paint is not an SVG paint server")),
         P::Composite { .. } => return Some(("composite", "SVG has no paint of two paints")),
         P::Backdrop => return Some(("backdrop", "SVG has no paint of the backdrop")),

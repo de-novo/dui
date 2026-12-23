@@ -37,5 +37,8 @@ url.workspace = true
 regex.workspace = true
 roxmltree.workspace = true
 
+[dev-dependencies]
+rusqlite.workspace = true
+
 [build-dependencies]
 dui-core.workspace = true

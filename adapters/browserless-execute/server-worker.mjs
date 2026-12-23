@@ -11,7 +11,7 @@ import { wallClockNow } from './host/wall-clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
 import { trackHostWork } from './server-host-work.mjs';
 import { fixServerInputs } from './server-inputs.mjs';
-import { stopServerTimers } from './server-timers.mjs';
+import { endlessTimers, entryIsIdle, stopServerTimers } from './server-timers.mjs';
 import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {
@@ -374,6 +374,17 @@ function preparedRequest() {
   }
   return { request, headers, url, target: `${url.pathname}${url.search}` };
 }
+/**
+ * Waits for the end of a response that its handler left open. One that never ends, because nothing
+ * is left to continue it or because timers repeat without end, is told and keeps what it wrote.
+ */
+async function responseEnd(response) {
+  if (response.writableEnded) return;
+  const ended = new Promise((resolve) => { response.once('finish', resolve); });
+  await Promise.race([ended, entryIsIdle(() => response.writableEnded), endlessTimers]);
+  // A browser also shows what such a response has sent, so this is no missing input.
+  if (!response.writableEnded) diagnostics.unfinishedResponse = true;
+}
 async function renderNodeStyle(handler) {
   const prepared = preparedRequest();
   if (prepared.mismatch) return prepared.result;
@@ -382,11 +393,9 @@ async function renderNodeStyle(handler) {
   const res = new MemoryResponse();
   const pending = [];
   const ctx = { waitUntil(promise) { pending.push(Promise.resolve(promise)); } };
-  await handler(req, res, ctx);
-  if (!res.writableEnded) {
-    await Promise.race([new Promise((resolve) => res.once('finish', resolve)), new Promise((resolve) => setTimeout(resolve, 1000))]);
-  }
-  await Promise.allSettled(pending);
+  await beforeEndlessTimers(handler(req, res, ctx));
+  await responseEnd(res);
+  if (res.writableEnded) await beforeEndlessTimers(Promise.allSettled(pending));
   const html = Buffer.concat(res.buffers).toString('utf8');
   return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss } };
 }
@@ -474,6 +483,14 @@ async function renderWebStyle(handler, owner) {
   await Promise.allSettled(pending);
   return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss } };
 }
+/** What the entry gives, unless its timers reach their bound first. */
+function beforeEndlessTimers(work) {
+  return Promise.race([work, endlessTimers.then(() => {
+    const error = new Error('the server entry gave no answer before its recurring timers reached their bound');
+    error.code = 'endless-timers';
+    throw error;
+  })]);
+}
 let result;
 try {
   await memoryCheckpoint('worker-start');
@@ -486,7 +503,7 @@ try {
   fixServerInputs((name) => {
     diagnostics.unseeded = [...new Set([...(diagnostics.unseeded ?? []), name])].sort();
   });
-  const mod = await loadServerEntryModule(entry);
+  const mod = await beforeEndlessTimers(loadServerEntryModule(entry));
   await memoryCheckpoint('entry-loaded');
   let manifest;
   if (contract.manifest && typeof contract.manifest === 'object') {
@@ -515,10 +532,10 @@ try {
     else if (contract.construct === 'class') server = new exported(...args);
     else throw new Error('declared built server construction kind is unsupported');
     if (contract.initialize && typeof server?.init === 'function') {
-      await server.init({
+      await beforeEndlessTimers(server.init({
         env: state.serverEnv ?? {},
         read: contract.assetReader ? serverAsset : undefined,
-      });
+      }));
     }
     await memoryCheckpoint('server-constructed');
     if (contract.invoke === 'node') {
@@ -530,7 +547,7 @@ try {
       const owner = server && typeof server === 'object' ? server : mod;
       const handler = typeof server === 'function' && invoke === 'respond' ? server : owner?.[invoke];
       if (typeof handler !== 'function') throw new Error('declared built server object has no web request handler');
-      result = await renderWebStyle(handler, owner);
+      result = await beforeEndlessTimers(renderWebStyle(handler, owner));
     }
     await memoryCheckpoint('render-complete');
   }

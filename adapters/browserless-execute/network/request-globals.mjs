@@ -1,6 +1,6 @@
 // `Headers`, `Request` and `Response` of the document: Node's own, for the document's objects.
 import { define, window } from '../host/sandbox.mjs';
-import { documentBody } from './bodies.mjs';
+import { documentBody, readBodiesForDocument } from './bodies.mjs';
 
 function bridgeAbortSignal(signal) {
   const controller = new globalThis.AbortController();
@@ -44,6 +44,7 @@ function documentConstructor(Native, construct) {
     },
   });
   Native.prototype.constructor = constructor;
+  readBodiesForDocument(Native);
   return constructor;
 }
 function requestConstructor() {

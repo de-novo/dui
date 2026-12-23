@@ -7,6 +7,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 export const BROWSER_PARTS = [
+  // What makes an executed screen unverified.
+  "unverified-executions",
   // Shared types, the renderer's own CSS, inherited properties and the CSS of values.
   "values",
   // Model expressions and the conditions of styles.
@@ -33,6 +35,8 @@ export const BROWSER_PARTS = [
   "multicol",
   // List markers.
   "list-markers",
+  // The rectangle a box paints itself on.
+  "decoration-area-spec",
   // Applying a resolved style to an element, with the passes it needs.
   "apply-style",
   // Placeholders, namespaces, unresolved props and inline styles.

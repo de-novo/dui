@@ -5,6 +5,7 @@ use crate::browserless_execution::{
     execute_browserless_probe_with_state, node_program, run_bounded,
 };
 use dui_core::source_model as sm;
+use dui_render_browserless::budget::ProcessBudget;
 use serde_json::{Value, json};
 use std::{fs, path::Path, process::Command, time::Duration};
 
@@ -142,7 +143,7 @@ pub(super) fn execute_probe(
         Some("/probe-entry.js".into()),
         Some(source_root.to_path_buf()),
         Some(PROBE_GLOBAL.into()),
-        Duration::from_secs(30),
+        ProcessBudget::cpu(Duration::from_secs(30)),
         state,
     )
     .map_err(|error| format!("route probe execution failed: {error}"))?;

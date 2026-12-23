@@ -1,165 +1,113 @@
-//! The second size of flex items with an aspect ratio.
+//! Flex items with an aspect ratio.
 //!
-//! The solver takes the cross size from the main size that the item asks for. It should come
-//! from the one that the item gets once it has grown or shrunk (Flexbox §9.4, CSS Sizing 4
-//! §5.1), so such items are laid out again with it.
+//! The solver carries sizes and limits over through the ratio wherever it finds one. In a flex
+//! container a definite cross size gives the size to start from and the automatic minimum, and
+//! otherwise the main size that the item ends with gives the cross size (Flexbox §4.5, §9.2 and
+//! §9.4, CSS Sizing 4 §5.1). So the solver gets each item without its ratio: first with its
+//! basis and its least size, and once it has shared out the line, with its cross size as well.
 
-use super::{output::LayoutError, solver::compute_tree_layout, tree_build::builder::Builder};
+mod item;
+mod line;
+
+use super::{output::LayoutError, tree_build::builder::Builder};
+use item::{Item, set};
+use line::Line;
+use std::collections::{BTreeMap, btree_map::Entry};
 use taffy::{
-    AbsoluteAxis, AvailableSpace, NodeId,
-    prelude::{AlignItems, BoxSizing, Dimension, Display, FlexDirection, Position, Size, Style},
+    AvailableSpace, NodeId,
+    prelude::{Dimension, LengthPercentageAuto, Size},
 };
 
-struct Item {
-    node: NodeId,
-    main: AbsoluteAxis,
-    used: f32,
-    style: Style,
-    cross: f32,
-}
-
-impl Item {
-    /// The item with its cross size in place of the automatic one.
-    fn resolved(&self) -> Style {
-        let mut style = self.style.clone();
-        let cross = Dimension::length(self.cross);
-        match self.main {
-            AbsoluteAxis::Horizontal => style.size.height = cross,
-            AbsoluteAxis::Vertical => style.size.width = cross,
+fn items(builder: &Builder<'_>) -> Result<Vec<(Item, f32)>, LayoutError> {
+    let has_ratio = |node| Ok::<_, LayoutError>(builder.tree.style(node)?.aspect_ratio.is_some());
+    let indices: BTreeMap<u64, usize> = (builder.records.iter().enumerate())
+        .map(|(index, record)| (u64::from(record.taffy), index))
+        .collect();
+    let mut lines: BTreeMap<usize, Option<Line>> = BTreeMap::new();
+    let mut items = Vec::new();
+    for record in &builder.records {
+        let Some(&parent) = record
+            .parent
+            .and_then(|parent| indices.get(&u64::from(parent)))
+        else {
+            continue;
+        };
+        if !has_ratio(record.taffy)? {
+            continue;
         }
-        style
+        if let Entry::Vacant(line) = lines.entry(parent) {
+            line.insert(Line::of(builder, &indices, parent)?);
+        }
+        if let Some(Some(line)) = lines.get(&parent)
+            && let Some(item) = line.item(builder, record.taffy)?
+        {
+            items.push((item, line.inner.width));
+        }
     }
+    Ok(items)
 }
 
+/// Lays the items out without their ratio, once more for the cross sizes that follow from the
+/// main ones, and a last time where the line stretches an item over what its content allows.
 pub(super) fn settle(
     builder: &mut Builder<'_>,
     root: NodeId,
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
-    let mut items = Vec::new();
-    for index in 0..builder.records.len() {
-        let record = &builder.records[index];
-        let (node, parent) = (record.taffy, record.parent);
-        if let Some(parent) = parent
-            && let Some(item) = uneven(builder, parent, node)?
-        {
-            items.push(item);
-        }
-    }
+    let items = items(builder)?;
     if items.is_empty() {
         return Ok(());
     }
-    for item in &items {
-        builder.tree.set_style(item.node, item.resolved())?;
+    let mut styles = Vec::new();
+    for (item, room) in &items {
+        styles.push(item.to_flex(builder, *room)?);
+    }
+    for ((item, _), style) in items.iter().zip(styles) {
+        builder.tree.set_style(item.node, style)?;
     }
     builder.compute_layout(root, available)?;
+    let follows = |(item, _): &(Item, f32)| item.definite.is_none();
+    let items: Vec<Item> = (items.into_iter().filter(follows))
+        .map(|(item, _)| item)
+        .collect();
+    let mut crosses = Vec::new();
     for item in &items {
         let used = builder.tree.layout(item.node)?.size.get_abs(item.main);
-        // Another main size means that the line was shared out anew: this cross size no
-        // longer belongs to it, and the first layout stays.
-        if !used.is_finite() || (used - item.used).abs() > 0.001 {
-            for item in items {
-                builder.tree.set_style(item.node, item.style)?;
-            }
-            return builder.compute_layout(root, available);
+        crosses.push(item.cross(builder, used)?);
+    }
+    resize(builder, root, available, items.iter().zip(crosses))?;
+    let mut stretched = Vec::new();
+    for item in &items {
+        if let Some(cross) = item.stretch(builder)? {
+            stretched.push((item, cross));
         }
     }
-    Ok(())
+    resize(builder, root, available, stretched.into_iter())
 }
 
-/// An item whose cross size is not that of its used main size.
-fn uneven(
+/// Gives the items their cross sizes.
+fn resize<'a>(
     builder: &mut Builder<'_>,
-    parent: NodeId,
-    node: NodeId,
-) -> Result<Option<Item>, LayoutError> {
-    let style = builder.tree.style(node)?;
-    let container = builder.tree.style(parent)?;
-    let Some(ratio) = style.aspect_ratio else {
-        return Ok(None);
-    };
-    let main = match container.flex_direction {
-        FlexDirection::Row | FlexDirection::RowReverse => AbsoluteAxis::Horizontal,
-        FlexDirection::Column | FlexDirection::ColumnReverse => AbsoluteAxis::Vertical,
-    };
-    if container.display != Display::Flex
-        || matches!(style.position, Position::Absolute | Position::Fixed)
-        || style.item_is_compressible_replaced
-        || !follows_its_main_size(style, container, main)
-    {
-        return Ok(None);
+    root: NodeId,
+    available: Size<AvailableSpace>,
+    items: impl ExactSizeIterator<Item = (&'a Item, f32)>,
+) -> Result<(), LayoutError> {
+    if items.len() == 0 {
+        return Ok(());
     }
-    let layout = *builder.tree.layout(node)?;
-    let outside = |axis| match style.box_sizing {
-        BoxSizing::BorderBox => 0.0,
-        BoxSizing::ContentBox => {
-            layout.padding.grid_axis_sum(axis) + layout.border.grid_axis_sum(axis)
+    for (item, cross) in items {
+        let mut style = builder.tree.style(item.node)?.clone();
+        let across = item.main.other_axis();
+        if item.grows_with_its_line() {
+            set(
+                &mut style.min_size,
+                across,
+                LengthPercentageAuto::length(cross),
+            );
+        } else {
+            set(&mut style.size, across, Dimension::length(cross));
         }
-    };
-    let used = layout.size.get_abs(main);
-    let laid_out = layout.size.get_abs(main.other_axis()) - outside(main.other_axis());
-    let inner = (used - outside(main)).max(0.0);
-    let cross = match main {
-        AbsoluteAxis::Horizontal => inner / ratio,
-        AbsoluteAxis::Vertical => inner * ratio,
-    };
-    if !cross.is_finite() || (laid_out - cross).abs() <= 0.001 {
-        return Ok(None);
+        builder.tree.set_style(item.node, style)?;
     }
-    let beside = outside(main.other_axis());
-    let style = style.clone();
-    let cross = cross.max(content_across(builder, node, &style, main, used)? - beside);
-    Ok(((laid_out - cross).abs() > 0.001).then_some(Item {
-        node,
-        main,
-        used,
-        style,
-        cross,
-    }))
-}
-
-/// Whether the main size is given and the cross size is left to the ratio.
-fn follows_its_main_size(style: &Style, container: &Style, main: AbsoluteAxis) -> bool {
-    let margins = match main {
-        AbsoluteAxis::Horizontal => [style.margin.top, style.margin.bottom],
-        AbsoluteAxis::Vertical => [style.margin.left, style.margin.right],
-    };
-    let align = style.align_self.unwrap_or(container.align_items);
-    let stretched = matches!(align, AlignItems::NORMAL | AlignItems::STRETCH)
-        && margins.iter().all(|margin| !margin.is_auto());
-    let given = !style.size.get_abs(main).is_auto() || !style.flex_basis.is_auto();
-    given && !stretched && style.size.get_abs(main.other_axis()).is_auto()
-}
-
-/// The cross size that the content needs. A box that scrolls needs none (CSS Sizing 4 §5.1.1).
-fn content_across(
-    builder: &mut Builder<'_>,
-    node: NodeId,
-    style: &Style,
-    main: AbsoluteAxis,
-    used: f32,
-) -> Result<f32, LayoutError> {
-    if style.overflow.x.is_scroll_container() || style.overflow.y.is_scroll_container() {
-        return Ok(0.0);
-    }
-    let mut probe = style.clone();
-    probe.aspect_ratio = None;
-    probe.box_sizing = BoxSizing::BorderBox;
-    probe.min_size = Size::auto();
-    probe.max_size = Size::auto();
-    probe.size = Size::auto();
-    let mut width = AvailableSpace::MinContent;
-    if main == AbsoluteAxis::Horizontal {
-        probe.size.width = Dimension::length(used);
-        width = AvailableSpace::Definite(used);
-    }
-    builder.tree.set_style(node, probe)?;
-    let available = Size {
-        width,
-        height: AvailableSpace::MaxContent,
-    };
-    compute_tree_layout(&mut builder.tree, node, available, builder.measurer)?;
-    let size = builder.tree.layout(node)?.size;
-    builder.tree.set_style(node, style.clone())?;
-    Ok(size.get_abs(main.other_axis()))
+    builder.compute_layout(root, available)
 }

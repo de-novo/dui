@@ -47,6 +47,7 @@ impl Ellipsis<'_> {
     fn token(&self, paragraph: u8) -> InlineToken {
         InlineToken {
             joined: false,
+            joined_in_parts: false,
             tail: false,
             atomic: None,
             tab: None,
@@ -105,13 +106,14 @@ pub(super) fn truncate(
     let mut done = 0;
     for part in parts {
         let cut = &tokens[part.tokens.clone()];
-        let natural: f64 = cut.iter().map(|token| token.width).sum::<f64>()
-            - cut.last().map_or(0.0, glyph_space::trailing);
+        // The end of the line leaves this much out.
+        let trailing = cut.last().map_or(0.0, glyph_space::trailing);
+        let natural = cut.iter().map(|token| token.width).sum::<f64>() - trailing;
         let breaks = cut.iter().any(|token| token.hard_break);
         if natural <= part.available + INLINE_TRUNCATION_EPSILON && !breaks {
             continue;
         }
-        let room = (part.available - ellipsis.measure.width).max(0.0);
+        let room = (part.available - ellipsis.measure.width + trailing).max(0.0);
         // Android `TextUtils.ellipsize` (frameworks/base core/java/android/text/TextUtils.java,
         // android.googlesource.com): the tail that fits comes first, in half the room for the
         // middle, and the head takes what the tail leaves.

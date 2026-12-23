@@ -42,6 +42,8 @@ struct Picture {
     self.bytes = bytes
   }
 
-  func red(_ x: Int, _ y: Int) -> Int { Int(bytes[(y * width + x) * 4]) }
-  func alpha(_ x: Int, _ y: Int) -> Int { Int(bytes[(y * width + x) * 4 + 3]) }
+  /// Red, green, blue or the opacity of a pixel.
+  func value(_ x: Int, _ y: Int, _ channel: Int) -> Int { Int(bytes[(y * width + x) * 4 + channel]) }
+  func red(_ x: Int, _ y: Int) -> Int { value(x, y, 0) }
+  func alpha(_ x: Int, _ y: Int) -> Int { value(x, y, 3) }
 }

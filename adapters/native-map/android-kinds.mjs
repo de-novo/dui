@@ -1,7 +1,9 @@
-// Conversions of Android and Jetpack Compose value objects: corner shapes, brushes,
-// drawables and tonal surfaces. Each returns a model value, `undefined` when
+// Conversions of Android and Jetpack Compose value objects: corner shapes, brushes and
+// tonal surfaces. Each returns a model value, `undefined` when
 // the value is unknown or needs layout data, or `NOTHING` when the value is known and does
 // not touch the property the write names.
+import { FULL_SIZE, androidDrawable, drawableImage } from "./android-drawables.mjs";
+import { composeMesh } from "./mesh-fill.mjs";
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
 import { NOTHING, OPEN_ANDROID_KINDS } from "./open-android-kinds.mjs";
 import { byteMatrix } from "./open-property-kinds.mjs";
@@ -391,7 +393,8 @@ function composeCells(value, unit) {
 }
 
 // `androidx.compose.foundation.layout.GridTrackSize` values, or one of them: a length,
-// `{fr}`, `{min, max: {fr}}` or a keyword. `Flex` starts at the minimum content size like a
+// `{fr}`, `{share}`, `{min, max: {fr}}` or a keyword. `share` is the part of the space the
+// gaps leave, which `arrangeModifiers` takes from the percentage. `Flex` starts at the minimum content size like a
 // CSS `fr` track, and `Auto` runs from the minimum to the maximum content size.
 function composeTracks(value, unit) {
   const items =
@@ -402,6 +405,10 @@ function composeTracks(value, unit) {
     if (["auto", "min-content", "max-content"].includes(item)) return item;
     if (hasOnly(item, ["fr"]))
       return Number.isFinite(item.fr) && item.fr >= 0 ? { fr: item.fr } : undefined;
+    if (hasOnly(item, ["share"]))
+      return Number.isFinite(item.share) && item.share >= 0
+        ? { value: round(item.share * 100), unit: "percent" }
+        : undefined;
     if (hasOnly(item, ["min", "max"])) {
       const fr = item.max?.fr;
       return isLength(item.min, ["dp", "px"]) && fr >= 0
@@ -601,209 +608,6 @@ function composeFilter(value, unit, { tint } = {}) {
   };
 }
 
-// ---- Android drawables ----
-//
-// A resolved drawable resource is `{drawable, ...}`: `color`, `image` with the
-// project path of a vector or bitmap file, or `shape` with the resolved
-// `<solid>`, `<gradient>`, `<corners>`, `<stroke>`, `<padding>` and `<size>` elements.
-// `GradientDrawable` insets the outline by half the stroke width and centers the stroke on
-// it, so the stroke lies inside the bounds and its outer radius is the corner radius plus
-// half the width.
-const SHAPE = ["drawable", "shape", "solid", "gradient", "corners", "stroke"];
-const LAYOUT = ["padding", "size"];
-const CORNERS = {
-  topLeft: "topLeftRadius",
-  topRight: "topRightRadius",
-  bottomRight: "bottomRightRadius",
-  bottomLeft: "bottomLeftRadius",
-};
-
-function drawableShape(value) {
-  if (!hasOnly(value, [...SHAPE, ...LAYOUT]) || value.drawable !== "shape") return;
-  const { shape = "rectangle", solid, gradient, corners: given = {}, stroke } = value;
-  if (!["rectangle", "oval"].includes(shape) || (solid !== undefined && !isColor(solid))) return;
-  if (!hasOnly(given, ["radius", ...Object.values(CORNERS)])) return;
-  if (!Object.values(given).every((n) => isLength(n))) return;
-  if (stroke !== undefined) {
-    if (!hasOnly(stroke, ["width", "color"]) || !isLength(stroke.width) || !isColor(stroke.color))
-      return;
-  }
-  // The gradient replaces the solid color in the same paint.
-  return {
-    shape,
-    solid,
-    gradient,
-    corners: given,
-    stroke: stroke?.width.value ? stroke : undefined,
-  };
-}
-
-// Angles are multiples of 45, counterclockwise from left to right. A diagonal runs between
-// two corners, which is another line than the CSS corner gradient unless the box is square.
-function drawableGradient(gradient) {
-  if (
-    !hasOnly(gradient, [
-      "type",
-      "angle",
-      "startColor",
-      "centerColor",
-      "endColor",
-      "centerX",
-      "centerY",
-      "gradientRadius",
-      "useLevel",
-    ])
-  )
-    return;
-  const {
-    type = "linear",
-    angle = 0,
-    startColor,
-    centerColor,
-    endColor,
-    centerX = 0.5,
-    centerY = 0.5,
-    useLevel = false,
-  } = gradient;
-  if (useLevel || !Number.isFinite(angle) || ![centerX, centerY].every(Number.isFinite)) return;
-  const colors = [startColor, ...(centerColor === undefined ? [] : [centerColor]), endColor];
-  if (!colors.every(isColor)) return;
-  const turn = ((angle % 360) + 360) % 360;
-  if (type === "linear") {
-    if (turn % 90 !== 0) return;
-    // With a center color the middle stop follows `centerX`, or `centerY` when that is set.
-    if (centerColor !== undefined && (centerX !== 0.5 || centerY !== 0.5)) return;
-    return {
-      kind: "linearGradient",
-      angle: (450 - turn) % 360,
-      stops: colors.map((color) => ({ color: hex(color) })),
-    };
-  }
-  if (type === "radial") {
-    const radius = gradient.gradientRadius;
-    if (!isLength(radius, ["dp", "px"]) || radius.value === 0) return;
-    const size = { value: radius.value, unit: radius.unit };
-    return {
-      kind: "radialGradient",
-      shape: "circle",
-      extent: "closestSide",
-      radius: { x: size, y: size },
-      center: { x: { alignment: centerX }, y: { alignment: centerY } },
-      stops: colors.map((color) => ({ color: hex(color) })),
-    };
-  }
-  if (type === "sweep")
-    return {
-      kind: "conicGradient",
-      fromAngle: 90,
-      center: { x: { alignment: centerX }, y: { alignment: centerY } },
-      stops: colors.map((color) => ({ color: hex(color) })),
-    };
-}
-
-// A vector or bitmap file. Android stretches it over the bounds, as the default bitmap
-// gravity `fill` does.
-const FULL_SIZE = {
-  kind: "explicit",
-  width: { value: 100, unit: "percent" },
-  height: { value: 100, unit: "percent" },
-};
-function drawableImage(value) {
-  if (
-    !hasOnly(value, ["drawable", "path", "tileMode", "tileModeX", "tileModeY"]) ||
-    typeof value.path !== "string"
-  )
-    return;
-  if (!value.path || value.path.startsWith("/") || value.path.split("/").includes("..")) return;
-  const { tileMode = "disabled", tileModeX = tileMode, tileModeY = tileMode } = value;
-  const tiled = [tileModeX, tileModeY].map(
-    (mode) => ({ disabled: "noRepeat", repeat: "repeat" })[mode],
-  );
-  // `clamp` smears the last row of pixels and `mirror` turns every other tile. A bitmap that
-  // tiles along one axis only is stretched along the other.
-  if (tiled.includes(undefined) || tiled[0] !== tiled[1]) return;
-  const [repeat] = tiled;
-  return {
-    kind: "fillLayers",
-    layers: [
-      {
-        paint: { kind: "image", reference: { kind: "project", path: value.path } },
-        ...(repeat === "repeat" ? {} : { size: FULL_SIZE }),
-        repeat: { x: repeat, y: repeat },
-      },
-    ],
-  };
-}
-
-const DRAWABLE = {
-  // Every other aspect rejects an unknown drawable too, so nothing converts in part.
-  color: (d) => (d.gradient ? NOTHING : { kind: "color", value: hex(d.solid ?? [0, 0, 0, 0]) }),
-  fill: (d) => {
-    if (!d.gradient) return NOTHING;
-    const paint = drawableGradient(d.gradient);
-    return paint && { kind: "fillLayers", layers: [{ paint }] };
-  },
-  corner: (d, { corner }) => {
-    if (d.shape === "oval") return { kind: "length", value: 50, unit: "percent" };
-    const { value, unit } = d.corners[CORNERS[corner]] ??
-      d.corners.radius ?? { value: 0, unit: "dp" };
-    if (!value || !d.stroke) return length(value, unit);
-    return d.stroke.width.unit === unit
-      ? length(value + d.stroke.width.value / 2, unit)
-      : undefined;
-  },
-  stroke: (d) => {
-    if (!d.stroke) return NOTHING;
-    const { width, color } = d.stroke;
-    return ["dp", "px"].includes(width.unit)
-      ? keyword("inset 0px 0px 0px " + width.value + "px " + hex(color))
-      : undefined;
-  },
-};
-
-// R.attr.foreground: "the drawable to draw over the content", as one fill layer. Only a
-// drawable that fills the whole box converts: a color, a gradient or a plain rectangle.
-// Corners and a stroke would cut or frame the layer, which a fill layer does not hold.
-function foregroundLayer(value) {
-  if (value === null) return { kind: "keyword", value: "none" };
-  if (isColor(value)) value = { drawable: "color", color: value };
-  if (hasOnly(value, ["drawable", "color"]) && value.drawable === "color")
-    return isColor(value.color)
-      ? { kind: "fillLayers", layers: [{ paint: { kind: "solid", color: hex(value.color) } }] }
-      : undefined;
-  if (value?.drawable === "image") return drawableImage(value);
-  const shape = drawableShape(value);
-  if (!shape || shape.shape !== "rectangle" || shape.stroke) return;
-  if (Object.values(shape.corners).some((corner) => corner.value !== 0)) return;
-  const paint = shape.gradient
-    ? drawableGradient(shape.gradient)
-    : { kind: "solid", color: hex(shape.solid ?? [0, 0, 0, 0]) };
-  return paint && { kind: "fillLayers", layers: [{ paint }] };
-}
-
-function androidDrawable(value, unit, options) {
-  if (unit !== undefined) return;
-  if (options.aspect === "foreground") return foregroundLayer(value);
-  if (isColor(value)) value = { drawable: "color", color: value };
-  // `@null` and `@android:color/transparent` draw nothing.
-  if (value === null) value = { drawable: "color", color: [0, 0, 0, 0] };
-  if (hasOnly(value, ["drawable", "color"]) && value.drawable === "color") {
-    if (!isColor(value.color)) return;
-    return options.aspect === "color" ? { kind: "color", value: hex(value.color) } : NOTHING;
-  }
-  if (value?.drawable === "image") {
-    const image = drawableImage(value);
-    return image && (options.aspect === "fill" ? image : NOTHING);
-  }
-  const shape = drawableShape(value);
-  if (
-    !shape ||
-    Object.values(DRAWABLE).some((read) => read(shape, { corner: "topLeft" }) === undefined)
-  )
-    return;
-  return DRAWABLE[options.aspect](shape, options);
-}
-
 // ---- Font settings ----
 //
 // The text form that Android shares with CSS: `'tag' value` pairs joined by commas. A feature
@@ -884,6 +688,8 @@ function composePosition(value, unit, { direction }) {
 // A painter drawn behind the content, scaled to the box as `contentScale` says.
 const SCALES = { Fit: { kind: "contain" }, Crop: { kind: "cover" }, FillBounds: FULL_SIZE };
 function composePainter({ painter, scale, alignment }, unit, { direction }) {
+  const mesh = composeMesh(painter?.value);
+  if (mesh) return { kind: "fillLayers", layers: [mesh] };
   const image = drawableImage(painter?.value);
   const position = composePosition(alignment?.value, undefined, { direction });
   if (!image || !position || !Object.hasOwn(SCALES, scale?.value)) return;
@@ -1061,6 +867,7 @@ const LAYER_PARTS = {
   rotate: "rz",
   scaleX: "sx",
   scaleY: "sy",
+  scale: ["sx", "sy"],
   cameraDistance: "camera",
 };
 function layerTransform(entries) {
@@ -1068,13 +875,18 @@ function layerTransform(entries) {
   const parts = { x: none, y: none, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, camera: 8 };
   for (const { fact, rule } of entries) {
     const { value, unit = rule.unit } = fact;
-    if (!Number.isFinite(value)) return;
+    if (rule.part !== "offset" && !Number.isFinite(value)) return;
     if (rule.part === "translateX" || rule.part === "translateY") {
       if (!["dp", "px"].includes(unit)) return;
       parts[rule.part === "translateX" ? "x" : "y"] = { value, unit };
+    } else if (rule.part === "offset") {
+      // `IntOffset` counts pixels.
+      if (fact.unit !== undefined || !hasOnly(value, ["x", "y"])) return;
+      if (![value.x, value.y].every(Number.isInteger)) return;
+      for (const axis of ["x", "y"]) parts[axis] = { value: value[axis], unit: "px" };
     } else {
       if (fact.unit !== undefined) return;
-      parts[LAYER_PARTS[rule.part]] = value;
+      for (const part of [LAYER_PARTS[rule.part]].flat()) parts[part] = value;
     }
   }
   if (parts.camera <= 0) return;

@@ -4,6 +4,7 @@
 // (CSS 2.1 §10.8.1), so the reference gives the block the strut's font and line height and
 // writes the text in a span of the text's own font. An `exact` strut gives that span a line
 // height of 0, so only the strut sizes the lines.
+import { cellFont } from "../cell-fonts.js";
 import type { Json } from "../cells.js";
 import type { View } from "../fixturelib.js";
 import { cssValue, div, row, stage, target, type CellRow, type Style } from "./kit.js";
@@ -194,6 +195,21 @@ export function strutRows(): Record<string, CellRow> {
       numbers: [0.5, 0],
       keywordContrast: { auto: { kind: "number", value: 0 } },
       scene: strutScene({ ...sized, lineStrutLineHeight: 1, lineStrutLeading: 1 }),
+    }),
+    // A strut of the font's own line height: 1.5em in DuiCellMath (ascent 1.1em, descent
+    // 0.4em), 1em in DuiCellBoxes, and the system's in system-ui.
+    lineStrutFontFamily: strutRow({
+      // A family the model writes as a quoted name.
+      value: '"DuiCellMath"',
+      contrast: '"DuiCellBoxes"',
+      keywordContrast: { auto: '"DuiCellMath"' },
+      scene: () => ({
+        ...strutScene({ ...sized, lineStrutLineHeight: "normal" })(),
+        fonts: [
+          cellFont("cell-boxes.ttf", "DuiCellBoxes"),
+          cellFont("cell-math.ttf", "DuiCellMath"),
+        ],
+      }),
     }),
     // A strut shorter than the text's own 30px lines: exactly its height, or at least it.
     lineStrutMode: strutRow({

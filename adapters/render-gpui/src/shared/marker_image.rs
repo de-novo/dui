@@ -2,6 +2,7 @@
 //! rectangle `dui-layout` gave the marker symbol, and checked for bytes like an `img`.
 
 use crate::RenderEnv;
+use dui_core::source_model as sm;
 use gpui::{Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -39,6 +40,11 @@ pub(crate) fn drawn_by_marker(property: &str) -> bool {
     support(property).is_some()
 }
 
+/// The marker symbol's paint as the one fill layer it is drawn as.
+fn layer(paint: &sm::FillPaint) -> Value {
+    serde_json::json!({ "paint": paint })
+}
+
 /// Draws the marker symbol's paint over its rectangle in the marker box `node`. `values`
 /// are the list item's, for its image filters and sampling.
 pub(super) fn paint(
@@ -47,11 +53,7 @@ pub(super) fn paint(
     (opacity, values, env): (f32, &BTreeMap<String, crate::RValue>, &RenderEnv),
     window: &mut Window,
 ) {
-    let Some(paint) = symbol
-        .paint
-        .as_ref()
-        .and_then(|paint| serde_json::to_value(paint).ok())
-    else {
+    let Some(layer) = symbol.paint.as_ref().map(layer) else {
         return;
     };
     let rect = Bounds {
@@ -62,7 +64,7 @@ pub(super) fn paint(
         size: size(px(symbol.width as f32), px(symbol.height as f32)),
     };
     let tile = (rect, (symbol.width as f32, symbol.height as f32));
-    if let Some(image) = crate::fill_layers::sprite(&paint, tile, opacity, (values, env), window) {
+    if let Some(image) = crate::fill_layers::sprite(&layer, tile, opacity, (values, env), window) {
         crate::transform::image(window, rect, rect, Corners::default(), image);
     }
 }
@@ -70,6 +72,16 @@ pub(super) fn paint(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_marker_paint_is_a_fill_layer_that_can_be_drawn() {
+        let paint = serde_json::json!({"kind":"linearGradient","angle":0.0,"stops":[
+            {"color":"#ff0000"},{"color":"#0000ff"}]});
+        let paint = serde_json::from_value(paint).expect("a gradient");
+        let layers = serde_json::json!({"kind":"fillLayers","layers":[layer(&paint)]});
+        let found = crate::fill_layers::unsupported_layer(&layers, &RenderEnv::default());
+        assert_eq!(found, None);
+    }
 
     #[test]
     fn a_marker_image_loads_like_an_img_from_its_asset_or_project_path() {

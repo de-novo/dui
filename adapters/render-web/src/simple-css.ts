@@ -184,6 +184,7 @@ export function simpleCss(
     baselineSource: ["baseline-source", same],
     minimumLinesBeforeBreak: ["orphans", same],
     minimumLinesAfterBreak: ["widows", same],
+    mathDepth: ["math-depth", same],
     mathStyle: ["math-style", same],
     mathShift: ["math-shift", same],
   };

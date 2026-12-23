@@ -242,6 +242,22 @@ pub(super) fn first_line_extent(
     first_metrics(system, style, web).with_gap_of(style).line()
 }
 
+/// The x-height of a font in px. Chrome 161 takes the top of the glyph `x`, which is not
+/// always what the font's own table says (Times 44.87 of 100, its table 45.36); the platforms
+/// read the table.
+pub(super) fn x_height(system: &WindowTextSystem, id: FontId, size: f64, web: bool) -> Option<f64> {
+    let size = px(size.max(0.0) as f32);
+    let top = || {
+        let ink = system.typographic_bounds(id, size, 'x').ok()?;
+        Some(ink.origin.y + ink.size.height).filter(|top| *top > px(0.0))
+    };
+    let height = web
+        .then(top)
+        .flatten()
+        .unwrap_or_else(|| system.x_height(id, size));
+    Some(f64::from(f32::from(height))).filter(|height| *height > 0.0)
+}
+
 /// Families without a usable average character width. Chrome gives a text field in one of
 /// them the width of its `0`; measured with every family macOS 26 installs.
 const NO_AVERAGE_WIDTH: [&str; 35] = [

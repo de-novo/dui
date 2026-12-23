@@ -1,5 +1,6 @@
 // Sliders and progress, whose shapes are the newer ones that `compose` draws too.
 import { agrees, amount, clone, part, rule } from "./shared.mjs";
+import { stepMarks } from "./steps.mjs";
 
 /// The middle of the handle stands this far from the ends of the view at 0 and at 100%, and the
 /// track goes on for the size of its corner.
@@ -37,26 +38,15 @@ const stop = (one, side) => ({
 });
 
 /// The marks of the steps: `ACTIVE` ones stand on the part of the track that is chosen.
-const ACTIVE = [["$onPrimary"], ["$inverseOnSurface", "disabled"]];
-const QUIET = [["$onSecondaryContainer"], ["$onSurface", "disabled"]];
-const inked = (colors, ...when) =>
-  colors.map(([background, ...states]) => rule([...when, ...states], { background }));
+const ACTIVE = ["$onPrimary", "$inverseOnSurface"];
+const QUIET = ["$onSecondaryContainer", "$onSurface"];
+const { before, between, after } = stepMarks({ size: 4, top: 20, cap: CORNER, gap: GAP });
 
-/// A mark stands at each step and at both ends, and none under a handle. `chosen` tells which
-/// are active; the first one is when the chosen part starts there.
-function marked(own, { chosen, first, hidden }) {
-  const steps = part(own, "steps");
-  const [from, step, to] = steps.parts;
-  const covered = (...conditions) => conditions.map((one) => rule([one], { visibility: "hidden" }));
-  const { background: _, ...dot } = step.style;
-  Object.assign(from, { style: dot, when: [...inked(first), ...covered(hidden)] });
-  step.when = [
-    ...inked(QUIET),
-    ...inked(ACTIVE, ...chosen),
-    ...step.when.filter(({ style }) => style.visibility),
-  ];
-  Object.assign(to, { style: dot, when: [...inked(QUIET), ...covered("above:0.9999")] });
-  own.parts = own.parts.filter(({ name }) => !["start", "stop"].includes(name));
+/// Puts the marks in place of those of `compose`, which draws one for every step.
+function marked(own, marks) {
+  own.parts = own.parts
+    .filter(({ name }) => !["start", "stop"].includes(name))
+    .flatMap((one) => (one.name === "steps" ? marks : [one]));
 }
 
 const stepped = (own) => own.parts.some(({ name }) => name === "steps");
@@ -73,7 +63,7 @@ export const slider = ({ compose, facts }) =>
     });
     if (stepped(own)) {
       facts.paint("slider-steps", "row.4.2", "$onPrimary");
-      marked(own, { chosen: ["below:value"], first: ACTIVE, hidden: "!above:0" });
+      marked(own, [before("value", ACTIVE), after("rest", QUIET)]);
     } else own.parts = own.parts.map((one) => (one.name === "stop" ? stop(one, "right") : one));
   });
 
@@ -92,7 +82,7 @@ export const rangeSlider = ({ compose, facts }) =>
       right: -CORNER,
     });
     if (stepped(own))
-      marked(own, { chosen: ["below:value", "!below:start"], first: QUIET, hidden: "is:start=0" });
+      marked(own, [before("start", QUIET), between(ACTIVE), after("rest", QUIET)]);
     else
       own.parts = own.parts.map((one) =>
         one.name === "stop" ? stop(one, "right") : one.name === "start" ? stop(one, "left") : one,
@@ -109,10 +99,10 @@ const ramped = (root) => {
 };
 
 /// The wave of a bar: half a wavelength from a trough to a crest is one curve, whose control
-/// points are level with its ends and 0.48 of its length away from them. It has as many waves as
-/// a picture may be wide at two pixels to a point; the painter draws a wider one smaller.
+/// points are level with its ends and 0.48 of its length away from them. A bar of up to
+/// 4000dp is full of waves; a wider one ends without them. The waves are longer where whole ones of 40dp leave a rest of the bar (`adjustedWavelength`).
 /// https://github.com/material-components/material-components-android/blob/1.14.0/lib/java/com/google/android/material/progressindicator/LinearDrawingDelegate.java
-const WAVE = { length: 40, swing: 3, middle: 5, stroke: 4, smooth: 0.48, count: 40 };
+const WAVE = { length: 40, swing: 3, middle: 5, stroke: 4, smooth: 0.48, count: 100 };
 export function materialWave() {
   const { length, swing, middle, stroke, smooth, count } = WAVE;
   const half = length / 2;
@@ -143,7 +133,31 @@ export function materialWave() {
     viewBox: `0 0 ${length * count} ${middle * 2}`,
     d: `M${pairs[0]}C${pairs.slice(1).join(" ")}${later.join("")}`,
     stroke,
+    stretch: true,
     source: "drawn",
+  };
+}
+
+/// The length of one wave in a bar as long as the box around it.
+const oneWave = () => {
+  const dimension = (value, unit) => ({ kind: "dimension", value, unit });
+  const [bar, wave] = [dimension(100, "percent"), dimension(WAVE.length, "dp")];
+  const waves = { kind: "round", strategy: "down", value: bar, step: wave };
+  return [bar, wave, { kind: "invert", value: { kind: "max", values: [wave, waves] } }];
+};
+const times = (count, factors) => ({ kind: "product", factors: [{ kind: "number", value: count }, ...factors] });
+const calculated = (expression) => ({ kind: "lengthExpression", expression });
+/// The line of a wave: as many waves as its picture has. A longer wave still begins after the
+/// round end of the line.
+function waveLine() {
+  const cap = WAVE.stroke / 2;
+  const begin = { kind: "dimension", value: cap, unit: "dp" };
+  return {
+    position: "absolute",
+    top: 0,
+    left: calculated({ kind: "sum", terms: [begin, times(-cap / WAVE.length, oneWave())] }),
+    width: calculated(times(WAVE.count, oneWave())),
+    height: 2 * WAVE.middle,
   };
 }
 
@@ -165,16 +179,17 @@ export function progressBar({ compose, facts }) {
   const wave = part(root, "wave");
   // A cut in the middle of the round end has its area.
   const cap = WAVE.stroke / 2;
-  wave.style.width = amount("value", (cap * Math.PI) / 4 - cap);
-  Object.assign(part(wave, "line"), {
-    style: { width: WAVE.length * WAVE.count, height: 2 * WAVE.middle },
-    glyph: "materialWave",
-  });
+  const shown = (cap * Math.PI) / 4 - cap;
+  wave.style.width = amount("value", shown);
+  // The box of the line is as long as the whole bar, though the value cuts it.
+  const line = { ...part(wave, "line"), style: waveLine(), glyph: "materialWave" };
+  const whole = { times: "whole", percent: 100, dp: -shown };
+  wave.parts = [{ name: "bar", style: { position: "absolute", top: 0, left: 0, height: "100%", width: whole }, parts: [line] }];
   entry.open = [
     ...entry.open.filter((one) => !one.if.includes("variant:wavy")),
     {
       if: ["variant:wavy", ...WAVES],
-      what: "The round end of the wave, and waves a little longer than 40dp that fill a bar without a rest",
+      what: "The round end of the wave",
     },
   ];
   return entry;

@@ -161,6 +161,7 @@ pub(crate) fn add_user_agent_files(output: &mut sm::SourceModel, model: &sm::Sou
     output.files.push(html);
     for file in [
         dui_css::ua::svg_user_agent_source_file(),
+        dui_css::ua::mathml_user_agent_source_file(),
         dui_css::ua::chromium_ua_baseline_source_file(),
     ] {
         if missing(&output.files, &file.path) {

@@ -6,6 +6,17 @@ import {
   ensureBuiltCustomPropertyCss,
   ensureRendererCss,
   growTableColumns,
+  trimLetterSpacingEdges,
+  roundTextWidths,
+  serveItemsInOrder,
+  raisePaintedTopLayers,
+  magnifyLensRows,
+  clearInteractiveFrames,
+  frameInteractiveAreas,
+  clearGlyphRounding,
+  roundGlyphAdvances,
+  clearDecorationLayers,
+  paintOnDecorationAreas,
   hostDrawing,
   installSymbolFonts,
   Json,
@@ -157,6 +168,9 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
   let rootElement: Element | null = null;
 
   const reapply = () => {
+    clearDecorationLayers(mount);
+    clearGlyphRounding(mount);
+    clearInteractiveFrames(mount);
     if (rootElement) carryRootStyle(rootElement);
     for (const entry of rendered) {
       const computed = computeStyleValues(
@@ -216,10 +230,18 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
     }
+    frameInteractiveAreas(mount);
     if (!input.nativeColumns) layoutMulticolContainers(mount);
     drawStrokesApart(mount);
     stackLaneGrids(mount);
     growTableColumns(mount);
+    trimLetterSpacingEdges(mount);
+    roundTextWidths(mount);
+    roundGlyphAdvances(mount);
+    serveItemsInOrder(mount);
+    paintOnDecorationAreas(mount);
+    raisePaintedTopLayers(mount);
+    magnifyLensRows(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);
@@ -501,12 +523,6 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
     addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
     const topLayer = keywordCss(computed.values.topLayer);
     if (topLayer === "auto" && element instanceof HTMLElement) topLayers.push(element);
-    if (topLayer === "painted")
-      computed.unresolved.push({
-        property: "topLayer",
-        text: "topLayer: painted",
-        reason: "CSS moves a box of the top layer out of its place, so it is drawn in its place",
-      });
     containUncertainPercentTransform(computed.values, computed.unresolved);
     neutralizeUncertainPosition(
       computed.values,

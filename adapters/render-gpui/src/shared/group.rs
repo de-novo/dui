@@ -15,7 +15,7 @@
 //! The group draws the steps [`crate::paint_order`] gives (CSS 2.2 Appendix E), each under
 //! its own clips, the same steps the GPU path paints; it has no order of its own.
 use super::{
-    clip_coverage,
+    box_shape, clip_coverage,
     clips::overflow_clip,
     edge_cutout, glyph_ink,
     painter::SharedPainter,
@@ -25,7 +25,6 @@ use super::{
     text_runs::{styled_runs, tracked_layout},
 };
 use crate::{
-    RValue,
     paint_order::{Chain, Painted, Step},
     raster::{self, Raster},
     transform::Upright,
@@ -39,9 +38,13 @@ mod blending;
 mod box_paint;
 mod description;
 mod filter_passes;
+mod glass;
+mod glass_shapes;
 mod isolation;
 mod masks;
+mod material;
 mod plan;
+mod raised_shadow;
 mod ramp;
 mod refusals;
 mod shaped_box;
@@ -51,7 +54,9 @@ use blending::{blend_into, clip_into, over_into, sub_raster, work};
 pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
 use filter_passes::backdrop;
+pub(super) use glass::is_drawn as draws_glass;
 use masks::reflection;
+pub(crate) use material::is_drawn as draws_material;
 use plan::effect;
 pub(super) use plan::{Memo, clip_areas, layer, own_effect, pending_effect};
 use plan::{
@@ -336,8 +341,8 @@ impl Drawer<'_, '_> {
     }
 
     /// Draws the steps of `of` as a group: its content, then its filter, reflection, mask
-    /// and own opacity and blend mode, composited over `out`. The root's opacity is applied
-    /// by the caller.
+    /// and own opacity and blend mode, composited over `out`. The root fades by all the
+    /// opacity around it as well.
     fn group(
         &self,
         out: &mut Raster,
@@ -372,6 +377,13 @@ impl Drawer<'_, '_> {
             Ok(Some(Behind::Filtered(filter))) if !root => {
                 backdrop(&mut layer, out, place, &values, &filter);
             }
+            Ok(Some(Behind::Material(material))) if !root => {
+                let steps = material.steps(painter.dark(&node.id));
+                backdrop(&mut layer, out, place, &values, &steps);
+            }
+            Ok(Some(Behind::Glass(glass))) if !root => {
+                self.glass(&mut layer, out, node, glass);
+            }
             Ok(Some(Behind::Lens(lens))) if !root => {
                 behind::magnify(&mut layer, out, place, &values, lens);
             }
@@ -398,10 +410,11 @@ impl Drawer<'_, '_> {
         }
         self.masked(&mut filtered, raw, border_box, widths, before)?;
         let own_opacity = if root {
-            1.0
+            of.opacity
         } else {
             number(raw, "opacity").map_or(1.0, |value| value.clamp(0.0, 1.0) as f32)
         };
+        self.shadow_apart(out, node, own_opacity)?;
         blend_into(out, &filtered, own_opacity, mode);
         Some(())
     }
@@ -454,9 +467,7 @@ impl SharedPainter<'_> {
         }
         let mut scaled = values.clone();
         for value in scaled.values_mut() {
-            if let RValue::Length(crate::LengthValue::Px(length)) = value {
-                *length *= self.scale;
-            }
+            value.scale_pixels(self.scale);
         }
         std::borrow::Cow::Owned(scaled)
     }
@@ -495,8 +506,8 @@ impl SharedPainter<'_> {
             return true;
         }
         if let Some(reason) = refusal(self, of, steps) {
-            // Without the group, a clip shape still clips by device pixels.
-            if property != clip_coverage::PROPERTY {
+            // Without the group, a shape still clips by device pixels.
+            if ![clip_coverage::PROPERTY, box_shape::PROPERTY].contains(&property) {
                 raster::report(property, reason);
             }
             return false;
@@ -531,6 +542,7 @@ impl SharedPainter<'_> {
                     | "surfaceLightingBlend"
                     | "backdropBlur"
                     | "lensMagnification"
+                    | "surfaceMaterial"
             ) {
                 // A coarser group would blur crisp content; the GPU path keeps it sharp.
                 raster::report(property, TOO_LARGE);
@@ -570,15 +582,28 @@ impl SharedPainter<'_> {
             }
             Some(out)
         };
-        let painted = if upright.is_some() {
-            crate::transform::on_screen(|| raster::paint_cached_with(key, at, window, build))
-        } else {
-            raster::paint_cached_sampled(key, (at, sampling), window, build)
+        let on_screen = |draw: &mut dyn FnMut()| match upright {
+            Some(_) => crate::transform::on_screen(draw),
+            None => draw(),
         };
-        if painted.is_none() {
+        let mut build = Some(build);
+        let mut image = None;
+        on_screen(&mut || {
+            image = build
+                .take()
+                .and_then(|build| raster::cached_image(key.clone(), window, build));
+        });
+        let Some(image) = image else {
             raster::report(property, UNDRAWN);
             return false;
-        }
+        };
+        let sampling = match upright {
+            Some(_) => crate::warp_raster::Sampling::Supersampled,
+            None => sampling,
+        };
+        on_screen(&mut || {
+            raster::paint_at(image.clone(), (at, sampling), window);
+        });
         true
     }
 
@@ -601,9 +626,6 @@ impl SharedPainter<'_> {
         let web = self.context.web;
         let glyphs = &mut WindowGlyphs { window, cx, web };
         drawer.group(&mut out, of, steps, true, glyphs)?;
-        for pixel in &mut out.pixels {
-            *pixel = pixel.map(|value| value * of.opacity);
-        }
         if let Some(clips) = self.context.clips.get(&of.node.id) {
             let areas = clip_areas(self, of.node, clips);
             clip_coverage::apply(&mut out, &areas, sheet.offset);

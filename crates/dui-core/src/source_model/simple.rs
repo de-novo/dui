@@ -9,108 +9,18 @@
 //! The table is platform-neutral. How a platform spells the concept belongs to that
 //! platform's input conversion (for CSS, `dui_css::simple`).
 
-use super::clip_shape::ClipShape;
+mod layout_pending;
+mod shapes;
+mod value;
+
 use super::length::LengthUnit;
 use super::property::StyleProperty;
-use super::tree::StyleDeclaration;
 use super::value::StyleValue;
-
-/// The value space of one simple style property. `Unresolved` and the explicit keyword
-/// `inherit` are accepted for every property and are not repeated here.
-#[derive(Clone, Copy, Debug)]
-pub enum SimpleValue {
-    /// One keyword of a closed set.
-    Keywords(&'static [&'static str]),
-    /// A color, or one of the listed keywords.
-    Color(&'static [&'static str]),
-    /// A finite number within inclusive bounds, or one of the listed keywords.
-    Number {
-        min: f64,
-        max: f64,
-        integer: bool,
-        keywords: &'static [&'static str],
-    },
-    /// A length or length expression, or one of the listed keywords.
-    Length {
-        negative: bool,
-        percent: bool,
-        keywords: &'static [&'static str],
-    },
-    /// One of the `single` keywords, or at most one keyword of each group, at least one in
-    /// all, separated by single spaces and in group order.
-    Groups {
-        single: &'static [&'static str],
-        groups: &'static [&'static [&'static str]],
-    },
-    /// One of the listed keywords, or a list of tab stops in the grammar of
-    /// [`super::parse_tab_stops`].
-    TabStops(&'static [&'static str]),
-    /// One of the listed keywords, or a text in double quotes. The quotes keep a text such
-    /// as `"none"` apart from the keyword.
-    Text(&'static [&'static str]),
-    /// One of the listed keywords, or a same-document element reference written `#id`. The
-    /// leading `#` keeps a reference apart from every keyword.
-    Reference(&'static [&'static str]),
-    /// One of the listed keywords, or author-chosen names that each start with `--`. With
-    /// `list`, several names may be separated by `, `.
-    Names {
-        keywords: &'static [&'static str],
-        list: bool,
-    },
-    /// One of the `single` keywords, or entries separated by `, `. Each entry matches one of
-    /// the `entries` group sets as [`SimpleValue::Groups`] does.
-    Sequence {
-        single: &'static [&'static str],
-        entries: &'static [&'static [&'static [&'static str]]],
-    },
-    /// Up to this many whole numbers above zero, each of which may be `auto`, separated by
-    /// single spaces.
-    Counts(usize),
-    /// One shape of the listed kind in user units, as a clip shape list of one entry with
-    /// no reference box, or one of the listed keywords.
-    Shape {
-        kind: ShapeKind,
-        keywords: &'static [&'static str],
-    },
-}
-
-/// The kind of shape a [`SimpleValue::Shape`] holds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ShapeKind {
-    /// `path()`: an outline.
-    Path,
-    /// `xywh()` without rounded corners: a rectangle.
-    Rectangle,
-}
-
-impl ShapeKind {
-    fn holds(self, value: &StyleValue) -> bool {
-        let StyleValue::ClipShape { clips } = value else {
-            return false;
-        };
-        let [clip] = clips.as_slice() else {
-            return false;
-        };
-        clip.reference_box.is_none()
-            && match (self, &clip.shape) {
-                (ShapeKind::Path, ClipShape::Path(_)) => true,
-                (ShapeKind::Rectangle, ClipShape::Xywh(rect)) => rect.xywh.round.is_none(),
-                (
-                    ShapeKind::Path | ShapeKind::Rectangle,
-                    ClipShape::Inset(_)
-                    | ClipShape::Xywh(_)
-                    | ClipShape::Rect(_)
-                    | ClipShape::Circle(_)
-                    | ClipShape::Ellipse(_)
-                    | ClipShape::Polygon(_)
-                    | ClipShape::Box(_)
-                    | ClipShape::Path(_)
-                    | ClipShape::BoxPath(_)
-                    | ClipShape::Ray(_),
-                ) => false,
-            }
-    }
-}
+pub use layout_pending::{layout_pending, layout_pending_style};
+pub use shapes::{PLACEMENT_AREA, PLACEMENT_TACTICS, SNAP_ALIGNMENTS, WILL_CHANGE};
+use shapes::{SCROLL_MARGIN, SCROLL_PADDING, SCROLL_POSITIONS, SIGNED_LENGTH, UNIT_INTERVAL};
+pub use value::{ShapeKind, SimpleValue, element_reference_id, level_step};
+use value::{accepts_counts, accepts_groups, accepts_names, accepts_text};
 
 /// The value a simple style has when no source sets it.
 #[derive(Clone, Copy, Debug)]
@@ -122,9 +32,6 @@ pub enum SimpleInitial {
     Percent(f64),
 }
 
-/// The longest quoted text a simple style keeps.
-const MAX_TEXT_BYTES: usize = 256;
-
 #[derive(Clone, Copy, Debug)]
 pub struct SimpleStyle {
     pub property: StyleProperty,
@@ -135,81 +42,6 @@ pub struct SimpleStyle {
     pub affects_geometry: bool,
     pub initial: SimpleInitial,
     pub value: SimpleValue,
-}
-
-impl SimpleValue {
-    /// The keywords accepted as a whole value.
-    pub fn keywords(&self) -> &'static [&'static str] {
-        match *self {
-            SimpleValue::Keywords(keywords)
-            | SimpleValue::Color(keywords)
-            | SimpleValue::Number { keywords, .. }
-            | SimpleValue::Length { keywords, .. }
-            | SimpleValue::Text(keywords)
-            | SimpleValue::TabStops(keywords)
-            | SimpleValue::Reference(keywords)
-            | SimpleValue::Shape { keywords, .. }
-            | SimpleValue::Names { keywords, .. }
-            | SimpleValue::Groups {
-                single: keywords, ..
-            }
-            | SimpleValue::Sequence {
-                single: keywords, ..
-            } => keywords,
-            SimpleValue::Counts(_) => &["auto"],
-        }
-    }
-}
-
-fn accepts_counts(value: &str, most: usize) -> bool {
-    let digits = |part: &str| part.len() < 5 && part.bytes().all(|byte| byte.is_ascii_digit());
-    let count = |part: &str| part == "auto" || digits(part) && !part.starts_with('0');
-    !value.is_empty()
-        && value.split(' ').count() <= most
-        && value.split(' ').all(|part| !part.is_empty() && count(part))
-}
-
-fn accepts_groups(value: &str, groups: &[&[&str]]) -> bool {
-    let mut groups = groups.iter();
-    value
-        .split(' ')
-        .all(|word| groups.any(|group| group.contains(&word)))
-}
-
-/// A same-document element reference `#id`. The id is one token: no white space, quotes
-/// or parentheses, so it can be written back as `url(#id)` unchanged.
-pub fn element_reference_id(value: &str) -> Option<&str> {
-    value.strip_prefix('#').filter(|id| {
-        !id.is_empty()
-            && id.len() <= MAX_TEXT_BYTES
-            && !id.contains(|c: char| {
-                c.is_whitespace() || c.is_control() || matches!(c, '"' | '\'' | '(' | ')' | '\\')
-            })
-    })
-}
-
-fn accepts_names(value: &str, list: bool) -> bool {
-    let mut names = value.split(", ");
-    let valid = |name: &str| {
-        name.strip_prefix("--").is_some_and(|rest| {
-            !rest.is_empty()
-                && rest
-                    .chars()
-                    .all(|c| c.is_alphanumeric() || c == '-' || c == '_' || !c.is_ascii())
-        })
-    };
-    let first = names.next().is_some_and(valid);
-    first && (list || names.next().is_none()) && names.all(valid) && value.len() <= MAX_TEXT_BYTES
-}
-
-fn accepts_text(value: &str) -> bool {
-    value.len() <= MAX_TEXT_BYTES
-        && value
-            .strip_prefix('"')
-            .and_then(|value| value.strip_suffix('"'))
-            .is_some_and(|text| {
-                !text.is_empty() && !text.contains(|c: char| c == '"' || c.is_control())
-            })
 }
 
 impl SimpleStyle {
@@ -249,6 +81,7 @@ impl SimpleStyle {
                             && entries.iter().any(|groups| accepts_groups(entry, groups))
                     }),
                     SimpleValue::Counts(most) => accepts_counts(value, most),
+                    SimpleValue::Level(_) => level_step(value).is_some(),
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
@@ -265,6 +98,8 @@ impl SimpleStyle {
             | SimpleValue::Names { .. }
             | SimpleValue::Sequence { .. }
             | SimpleValue::Counts(_) => false,
+            SimpleValue::Level(_) => matches!(value, StyleValue::Number { value }
+                if value.fract() == 0.0 && value.abs() <= f64::from(i32::MAX)),
             SimpleValue::Shape { kind, .. } => kind.holds(value),
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
@@ -336,192 +171,6 @@ macro_rules! simple_styles {
             () => { $($crate::source_model::StyleProperty::$variant)|* };
         }
     };
-}
-
-/// Whether `property` is a simple style that the shared layout does not apply to boxes or
-/// text yet. A value other than the initial one may then move or size something, so no
-/// reader may call the geometry around it proven.
-pub fn layout_pending(property: StyleProperty) -> bool {
-    use StyleProperty as P;
-    property.simple().is_some_and(|style| style.affects_geometry)
-        // The shared layout applies these.
-        && !matches!(
-            property,
-            P::TextAlignLast
-                | P::GlyphScaleX
-                | P::TextWidthBasis
-                | P::TruncationTighteningLimit
-                | P::TextFitStep
-                | P::TextFitSizes
-                | P::TextExclusion
-                | P::TextWidthMeasure
-                | P::PlacementMarginTop
-                | P::PlacementMarginBottom
-                | P::PlacementMarginLeft
-                | P::PlacementMarginRight
-                | P::GlyphAdvanceRounding
-                | P::TextWidthRounding
-                | P::LetterSpacingEdges
-                | P::FontExtentPadding
-                | P::SubtreeFit
-                | P::MinLines
-                | P::MinLineBoxHeight
-                | P::MaxLineBoxHeight
-                | P::LineHeightMultiple
-                | P::LineStrutFontFamily
-                | P::LineStrutFontSize
-                | P::LineStrutFontWeight
-                | P::LineStrutFontStyle
-                | P::LineStrutLineHeight
-                | P::LineStrutLeading
-                | P::LineStrutLeadingDistribution
-                | P::LineStrutMode
-                | P::BalancedLineCount
-                | P::WillChange
-                | P::InitialScrollTarget
-                | P::InitialScrollPosition
-                | P::ScrollSnapType
-                | P::ScrollSnapAlign
-                | P::ScrollPaddingTop
-                | P::ScrollPaddingRight
-                | P::ScrollPaddingBottom
-                | P::ScrollPaddingLeft
-                | P::ScrollMarginTop
-                | P::ScrollMarginRight
-                | P::ScrollMarginBottom
-                | P::ScrollMarginLeft
-                | P::AnchorName
-                | P::AnchorScope
-                | P::PlacementAnchor
-                | P::PlacementArea
-                | P::PlacementFallbacks
-                | P::PlacementFallbackOrder
-                | P::TopLayer
-                | P::ContainedIntrinsicWidth
-                | P::ContainedIntrinsicHeight
-                | P::MarginTrim
-                | P::PlacementVisibility
-                | P::SafeAreaInsets
-                | P::EdgeConstraint
-                | P::AnchorPlacement
-                | P::MaxItemsPerLine
-                | P::WidthStep
-                | P::HeightStep
-                | P::LayoutQuarterTurns
-                | P::BaselineChild
-                | P::BaselineGroupPosition
-                | P::FittingAlternative
-                | P::SlotPlacement
-                | P::ScrollbarPlacement
-                | P::ScrollbarThickness
-                | P::DepthAlignment
-                | P::OpticalInsetTop
-                | P::OpticalInsetBottom
-                | P::OpticalInsetStart
-                | P::OpticalInsetEnd
-                | P::TextMask
-                | P::HyphenationCharacter
-                | P::LineBreakStrictness
-                | P::LeadingDistribution
-                | P::ParagraphSpacing
-                | P::ParagraphSpacingBefore
-                | P::FontLeading
-                | P::FallbackFontSpacing
-                | P::TextScale
-                | P::ListMarkerFormat
-                | P::SymbolScale
-                | P::TextBoxTrim
-                | P::TextSpacingTrim
-                | P::ImageOrientation
-                | P::ImageResolution
-                // Paint transforms of a motion path.
-                | P::OffsetDistance
-                | P::OffsetRotateMode
-                | P::OffsetRotateAngle
-                | P::OffsetAnchorX
-                | P::OffsetAnchorY
-                | P::OffsetPositionX
-                | P::OffsetPositionY
-                | P::TextEmphasisMark
-                | P::TextEmphasisPosition
-                | P::TruncationPosition
-                | P::FirstBaselineOffset
-                | P::LastBaselineOffset
-                | P::BidiMode
-                // Drop caps; what layout cannot place is reported on the letter's box.
-                | P::InitialLetterSize
-                | P::InitialLetterSink
-                | P::ListMarkerGap
-                | P::ListMarkerSize
-                | P::SpacePriority
-                | P::HyphenationLimits
-                | P::ContentLanguage
-                | P::RubyAlign
-                | P::TextFit
-                | P::TextFitMinimumSize
-                | P::TextFitMaximumSize
-                | P::RubyOverhang
-                | P::TruncationTightening
-                | P::FixedGlyphAdvance
-                | P::FontSizeAdjust
-                | P::FontSizeAdjustMetric
-                // Drawn over the end corner. It takes no space.
-                | P::ResizeHandle
-        )
-        // Vector drawings apply these. They do not reach a box or its text.
-        && !matches!(
-            property,
-            P::TextAnchor
-                | P::DominantBaseline
-                | P::AlignmentBaseline
-                | P::ShapeX
-                | P::ShapeY
-                | P::ShapeCenterX
-                | P::ShapeCenterY
-                | P::ShapeRadius
-                | P::ShapeRadiusX
-                | P::ShapeRadiusY
-                | P::TransformReferenceBox
-        )
-}
-
-/// Whether the shared layout does not apply this style yet. Some properties are applied for
-/// a part of their values.
-pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
-    use StyleProperty as P;
-    if !layout_pending(style.property) {
-        return false;
-    }
-    let StyleValue::Keyword { value } = &style.value else {
-        return true;
-    };
-    match style.property {
-        P::TextJustify => value.contains("no-compress"),
-        // Chrome has neither of these, so their size is not known.
-        P::TextAutospace => value
-            .split(' ')
-            .any(|part| matches!(part, "punctuation" | "replace")),
-        P::Containment => value.split(' ').any(|kind| kind == "inline-size"),
-        P::ContentVisibility => value == "auto",
-        // The layout measurer may divide words in other places than the browser.
-        P::Hyphenation => value == "auto",
-        // The ink of the font's ideographs is not measured.
-        P::TextBoxEdge => value.contains("ideographic-ink"),
-        P::RubyPosition => value == "inter-character",
-        P::TallScriptGlyphVariant => value == "compact",
-        // Rules Chrome does not implement; their initial values change nothing.
-        P::HangingPunctuation | P::LineGridSnap => value != "none",
-        P::AvoidLineBreakInside => value != "auto",
-        // The advances of the substitute marks are not documented.
-        P::InvisibleCharacterMarks => value != "none",
-        // Stops whose text starts at the stop are laid out; other alignments are not yet.
-        P::TabStops => super::tab_stops::parse_tab_stops(value).is_none_or(|stops| {
-            stops
-                .iter()
-                .any(|stop| stop.alignment != super::tab_stops::TabAlignment::Start)
-        }),
-        _ => true,
-    }
 }
 
 /// CSS `<color>` properties whose used value may be the element's own color.
@@ -666,6 +315,8 @@ simple_styles! {
         SimpleValue::Keywords(&["content-box", "padding-box", "border-box"]);
     OverflowClipMargin, "overflowClipMargin", false, true, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OverflowClipRadius, "overflowClipRadius", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
     ResizeHandle, "resizeHandle", false, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "both", "horizontal", "vertical"]);
     PerspectiveDistance, "perspectiveDistance", false, true, SimpleInitial::Keyword("none"),
@@ -874,6 +525,8 @@ simple_styles! {
         SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
     MinimumLinesAfterBreak, "minimumLinesAfterBreak", true, true, SimpleInitial::Number(2.0),
         SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    MathDepth, "mathDepth", true, true, SimpleInitial::Number(0.0),
+        SimpleValue::Level(&["auto-add"]);
     MathStyle, "mathStyle", true, true, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "compact"]);
     MathShift, "mathShift", true, true, SimpleInitial::Keyword("normal"),
@@ -946,7 +599,7 @@ simple_styles! {
         SimpleValue::Keywords(&["normal", "fill", "contain", "cover", "fit-width", "fit-height",
         "none", "scale-down"]);
     OpacityCompositing, "opacityCompositing", false, false, SimpleInitial::Keyword("group"),
-        SimpleValue::Keywords(&["group", "per-draw"]);
+        SimpleValue::Keywords(&["group", "per-draw", "shadow-apart"]);
     ScrollEdgeEffect, "scrollEdgeEffect", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "soft", "hard"]);
     ScrollEdgeEffectLength, "scrollEdgeEffectLength", false, false,
@@ -1328,294 +981,5 @@ const _: () = {
     }
 };
 
-/// The `will-change` entries that change a frame, in model order: those that make a
-/// containing block for positioned descendants or a stacking context (CSS Will Change 1
-/// §2.1). Measured in Chrome 159: every entry before `position` contains absolutely and fixed
-/// positioned boxes, `position` only absolutely positioned ones.
-pub const WILL_CHANGE: &[&[&str]] = &[
-    &["transform"],
-    &["translate"],
-    &["rotate"],
-    &["scale"],
-    &["perspective"],
-    &["transform-style"],
-    &["offset-path"],
-    &["filter"],
-    &["backdrop-filter"],
-    &["contain"],
-    &["position"],
-    &["view-transition-name"],
-    &["-webkit-box-reflect"],
-    &["opacity"],
-    &["isolation"],
-    &["mix-blend-mode"],
-    &["clip-path"],
-    &["mask"],
-    &["z-index"],
-];
-
-/// A `placementArea` cell span: the vertical, then the horizontal track words of CSS Anchor
-/// Positioning 1 §3.1, or the block, then the inline words. Each word picks the start, center or
-/// end track of its axis or spans two or all three. Physical and logical words do not mix.
-pub const PLACEMENT_AREA: &[&[&str]] = &[
-    &[
-        "top",
-        "center",
-        "bottom",
-        "span-top",
-        "span-bottom",
-        "span-all",
-        "block-start",
-        "block-end",
-        "span-block-start",
-        "span-block-end",
-    ],
-    &[
-        "left",
-        "center",
-        "right",
-        "span-left",
-        "span-right",
-        "span-all",
-        "inline-start",
-        "inline-end",
-        "span-inline-start",
-        "span-inline-end",
-    ],
-];
-
-/// The CSS Anchor Positioning 1 §5.1 try tactics: mirror the block axis, the inline axis, swap
-/// the axes, mirror the horizontal or the vertical axis.
-const TACTICS: &[&str] = &[
-    "flip-block",
-    "flip-inline",
-    "flip-start",
-    "flip-x",
-    "flip-y",
-];
-
-/// The try tactics of one `placementFallbacks` entry. They apply in the written order, which
-/// matters once `flip-start` swaps the axes (measured in Chrome 159).
-pub const PLACEMENT_TACTICS: &[&[&str]] = &[TACTICS, TACTICS, TACTICS, TACTICS, TACTICS];
-
-/// The horizontal, then vertical alignment of `initialScrollPosition`.
-const SCROLL_POSITIONS: &[&str] = &[
-    "start start",
-    "start center",
-    "start end",
-    "center start",
-    "center center",
-    "center end",
-    "end start",
-    "end center",
-    "end end",
-];
-
-/// The block-axis, then inline-axis value of `scrollSnapAlign`.
-pub const SNAP_ALIGNMENTS: &[&str] = &[
-    "none none",
-    "none start",
-    "none end",
-    "none center",
-    "start none",
-    "start start",
-    "start end",
-    "start center",
-    "end none",
-    "end start",
-    "end end",
-    "end center",
-    "center none",
-    "center start",
-    "center end",
-    "center center",
-];
-
-/// CSS Scroll Snap 1 §6.1: `auto | <length-percentage [0,∞]>`, percentages of the scrollport.
-const SCROLL_PADDING: SimpleValue = SimpleValue::Length {
-    negative: false,
-    percent: true,
-    keywords: &["auto"],
-};
-
-/// CSS Scroll Snap 1 §6.2: `<length>`, which may be negative.
-const SCROLL_MARGIN: SimpleValue = SimpleValue::Length {
-    negative: true,
-    percent: false,
-    keywords: &[],
-};
-
-const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {
-    negative: true,
-    percent: true,
-    keywords: &[],
-};
-
-const UNIT_INTERVAL: SimpleValue = SimpleValue::Number {
-    min: 0.0,
-    max: 1.0,
-    integer: false,
-    keywords: &[],
-};
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rows_match_their_serialized_names_and_lookup() {
-        for row in SIMPLE_STYLES {
-            assert_eq!(
-                serde_json::to_value(row.property).unwrap(),
-                serde_json::Value::String(row.name.into())
-            );
-            assert_eq!(row.property.simple().unwrap().name, row.name);
-        }
-        assert!(StyleProperty::Display.simple().is_none());
-    }
-
-    #[test]
-    fn every_initial_value_is_a_value_of_its_property() {
-        for row in SIMPLE_STYLES {
-            let length = |value, unit| StyleValue::Length { value, unit };
-            let value = match row.initial {
-                SimpleInitial::Keyword(value) => StyleValue::Keyword {
-                    value: value.into(),
-                },
-                SimpleInitial::Color(value) => StyleValue::Color {
-                    value: value.into(),
-                    css: None,
-                },
-                SimpleInitial::Number(value) => StyleValue::Number { value },
-                SimpleInitial::Px(value) => length(value, LengthUnit::Px),
-                SimpleInitial::Percent(value) => length(value, LengthUnit::Percent),
-            };
-            assert!(
-                row.accepts(&value) && row.is_initial(&value),
-                "{}",
-                row.name
-            );
-        }
-    }
-
-    #[test]
-    fn grouped_and_quoted_values_have_one_spelling() {
-        let accepts = |property: StyleProperty, value: &str| {
-            super::super::accepts_style_value(
-                property,
-                &StyleValue::Keyword {
-                    value: value.into(),
-                },
-            )
-        };
-        use StyleProperty as P;
-        assert!(accepts(P::Containment, "none"));
-        assert!(accepts(P::Containment, "inline-size style"));
-        for value in [
-            "",
-            "style layout",
-            "none style",
-            "size inline-size",
-            "layout  style",
-        ] {
-            assert!(!accepts(P::Containment, value), "{value:?}");
-        }
-        assert!(accepts(P::InvisibleCharacterMarks, "spaces line-breaks"));
-        assert!(!accepts(P::InvisibleCharacterMarks, "tabs spaces"));
-        assert!(accepts(P::TextMask, "disc"));
-        assert!(accepts(P::TextMask, "\"*\""));
-        for value in ["*", "\"", "\"\"", "\"a\"b\"", "\"\n\""] {
-            assert!(!accepts(P::TextMask, value), "{value:?}");
-        }
-        for value in ["auto", "8", "auto 3", "10 auto 4"] {
-            assert!(accepts(P::HyphenationLimits, value), "{value:?}");
-        }
-        for value in ["", "0", "-1", "1.5", "5 2 2 2", "5  2", "05"] {
-            assert!(!accepts(P::HyphenationLimits, value), "{value:?}");
-        }
-    }
-
-    #[test]
-    fn values_stay_inside_their_declared_space() {
-        let keyword = |value: &str| StyleValue::Keyword {
-            value: value.into(),
-        };
-        let accepts = |property: StyleProperty, value: &StyleValue| {
-            super::super::accepts_style_value(property, value)
-        };
-        assert!(accepts(StyleProperty::FillRule, &keyword("evenodd")));
-        assert!(accepts(StyleProperty::FillRule, &keyword("inherit")));
-        assert!(!accepts(StyleProperty::FillRule, &keyword("odd")));
-        assert!(!accepts(
-            StyleProperty::GradientStopOpacity,
-            &StyleValue::Number { value: 1.5 }
-        ));
-        assert!(accepts(
-            StyleProperty::TextFillColor,
-            &StyleValue::Color {
-                value: "#11223300".into(),
-                css: None
-            }
-        ));
-        let length = SimpleStyle {
-            property: StyleProperty::Width,
-            name: "width",
-            inherited: false,
-            affects_geometry: true,
-            initial: SimpleInitial::Px(0.0),
-            value: SimpleValue::Length {
-                negative: false,
-                percent: false,
-                keywords: &["none"],
-            },
-        };
-        let px = |value, unit| StyleValue::Length { value, unit };
-        assert!(length.accepts(&px(2.0, LengthUnit::Px)));
-        assert!(!length.accepts(&px(-2.0, LengthUnit::Px)));
-        assert!(!length.accepts(&px(2.0, LengthUnit::Percent)));
-        assert!(length.accepts(&keyword("none")));
-    }
-
-    #[test]
-    fn tab_stops_other_than_start_stops_are_pending() {
-        let pending = |value: &str| {
-            let text = r#"{"property":"tabStops","value":{"kind":"keyword","value":"VALUE"},"from":{"syntax":"inline","text":"","location":{"file":"a","line":1,"column":1,"start":0,"end":0}}}"#;
-            let declaration: StyleDeclaration =
-                serde_json::from_str(&text.replace("VALUE", value)).unwrap();
-            layout_pending_style(&declaration)
-        };
-        assert!(!pending("none"));
-        assert!(!pending("start 28px, start 56px"));
-        assert!(pending("start 28px, end 120px"));
-    }
-
-    #[test]
-    fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
-        use StyleProperty as P;
-        for property in [
-            P::TextMask,
-            P::HyphenationCharacter,
-            P::LineBreakStrictness,
-            P::LeadingDistribution,
-            P::ParagraphSpacing,
-            P::TextBoxTrim,
-            P::TextEmphasisMark,
-            P::TextEmphasisPosition,
-            P::TruncationPosition,
-            P::FirstBaselineOffset,
-            P::LastBaselineOffset,
-            P::BidiMode,
-        ] {
-            assert!(!layout_pending(property), "{property:?}");
-        }
-        let hyphens = |value: &str| {
-            let text = r#"{"property":"hyphenation","value":{"kind":"keyword","value":"VALUE"},"from":{"syntax":"inline","text":"","location":{"file":"a","line":1,"column":1,"start":0,"end":0}}}"#;
-            let declaration: StyleDeclaration =
-                serde_json::from_str(&text.replace("VALUE", value)).unwrap();
-            layout_pending_style(&declaration)
-        };
-        assert!(hyphens("auto"));
-        assert!(!hyphens("manual"));
-        assert!(!hyphens("none"));
-    }
-}
+mod tests;

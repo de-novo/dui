@@ -39,6 +39,7 @@
     "datePicker": "https://developer.apple.com/documentation/uikit/uidatepicker",
     "empty": "https://developer.apple.com/documentation/uikit/uicontentunavailableview",
     "listCell": "https://developer.apple.com/documentation/uikit/uilistcontentconfiguration",
+    "section": "https://developer.apple.com/documentation/swiftui/section",
     "tableView": "https://developer.apple.com/documentation/uikit/uitableview",
     "tableHeader": "https://developer.apple.com/documentation/uikit/uitableviewheaderfooterview",
     "navigation": "https://developer.apple.com/documentation/uikit/uinavigationbar",
@@ -5706,12 +5707,16 @@
     },
     "list": {
       "source": "tableView",
+      "hands": [
+        "first",
+        "last"
+      ],
       "open": [
         {
           "if": [
-            "!variant:plain|grouped|inset-grouped"
+            "!variant:plain|grouped|inset-grouped|inset"
           ],
-          "what": "A List of SwiftUI, which the UIKit host has not measured"
+          "what": "A list that names no style of a UITableView or of a List, which the UIKit host has not measured"
         },
         {
           "if": [
@@ -5740,7 +5745,7 @@
         "when": [
           {
             "if": [
-              "variant:plain"
+              "variant:plain|inset"
             ],
             "style": {
               "background": "$systemBackground"
@@ -5751,7 +5756,15 @@
               "variant:grouped|inset-grouped"
             ],
             "style": {
-              "background": "$groupedTableGround",
+              "background": "$groupedTableGround"
+            }
+          },
+          {
+            "if": [
+              "variant:grouped|inset-grouped",
+              "!has:sections"
+            ],
+            "style": {
               "paddingBottom": 37.5
             }
           }
@@ -5778,7 +5791,8 @@
             "when": [
               {
                 "if": [
-                  "variant:inset-grouped"
+                  "variant:inset-grouped",
+                  "!has:sections"
                 ],
                 "style": {
                   "paddingX": 16
@@ -5917,6 +5931,16 @@
             "style": {
               "borderBottomLeftRadius": 26.03,
               "borderBottomRightRadius": 26.03
+            }
+          },
+          {
+            "if": [
+              "has:sectioned"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "minHeight": 52.5,
+              "paddingEnd": 16
             }
           },
           {
@@ -6201,6 +6225,306 @@
                     }
                   }
                 ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "list-section": {
+      "source": "section",
+      "hands": [
+        "number:sectioned=1"
+      ],
+      "open": [
+        {
+          "if": [
+            "variant:inset-grouped|grouped"
+          ],
+          "what": "The ground of a chosen row in a section with a ground of its own, where Mac Catalyst keeps the color of the other rows, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "section",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "width": "fill"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:inset-grouped"
+            ],
+            "style": {
+              "paddingX": 16
+            }
+          },
+          {
+            "if": [
+              "variant:inset-grouped|grouped",
+              "!slot:title"
+            ],
+            "style": {
+              "paddingTop": 17.5
+            }
+          },
+          {
+            "if": [
+              "variant:inset-grouped|grouped",
+              "!slot:title",
+              "has:first"
+            ],
+            "style": {
+              "paddingTop": 35
+            }
+          },
+          {
+            "if": [
+              "variant:inset-grouped|grouped",
+              "!slot:footer"
+            ],
+            "style": {
+              "paddingBottom": 17.5
+            }
+          },
+          {
+            "if": [
+              "variant:inset-grouped|grouped",
+              "!slot:footer",
+              "has:last"
+            ],
+            "style": {
+              "paddingBottom": 20
+            }
+          },
+          {
+            "if": [
+              "variant:plain|inset",
+              "slot:title"
+            ],
+            "style": {
+              "paddingTop": 22
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "header",
+            "only": [
+              "slot:title"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "height": 40.5,
+              "paddingTop": 10,
+              "paddingX": 16,
+              "whiteSpace": "nowrap",
+              "lineHeight": 20.5,
+              "fontSize": 17,
+              "fontWeight": 600,
+              "color": "$secondaryLabel"
+            },
+            "slot": "title"
+          },
+          {
+            "name": "rows",
+            "style": {
+              "position": "relative",
+              "direction": "column"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:inset-grouped|grouped"
+                ],
+                "style": {
+                  "background": "$groupedTableRow"
+                }
+              },
+              {
+                "if": [
+                  "variant:inset-grouped"
+                ],
+                "style": {
+                  "borderRadius": 26.03,
+                  "overflow": "hidden"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "place",
+                "repeat": "slot:content",
+                "style": {
+                  "position": "relative",
+                  "direction": "column",
+                  "width": "fill"
+                },
+                "parts": [
+                  {
+                    "name": "item",
+                    "style": {
+                      "direction": "column"
+                    },
+                    "slot": "item"
+                  },
+                  {
+                    "name": "line",
+                    "only": [
+                      "variant:inset-grouped|grouped",
+                      "!last",
+                      "!item:selected",
+                      "!next:selected"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 16,
+                      "right": 16,
+                      "bottom": 0,
+                      "height": 1,
+                      "background": "$groupedTableLine"
+                    }
+                  },
+                  {
+                    "name": "line",
+                    "only": [
+                      "variant:plain|inset",
+                      "!last",
+                      "!item:selected",
+                      "!next:selected"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 16,
+                      "right": 16,
+                      "bottom": 0,
+                      "height": 1,
+                      "background": "$separator"
+                    }
+                  },
+                  {
+                    "name": "line",
+                    "only": [
+                      "variant:plain",
+                      "last",
+                      "!item:selected"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 16,
+                      "right": 16,
+                      "bottom": 0,
+                      "height": 1,
+                      "background": "$separator"
+                    }
+                  },
+                  {
+                    "name": "line",
+                    "only": [
+                      "variant:inset",
+                      "last",
+                      "!slot:footer",
+                      "!item:selected"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 16,
+                      "right": 16,
+                      "bottom": 0,
+                      "height": 1,
+                      "background": "$separator"
+                    }
+                  },
+                  {
+                    "name": "edge",
+                    "only": [
+                      "variant:grouped",
+                      "first"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": 0,
+                      "height": 1,
+                      "background": "$groupedTableLine"
+                    }
+                  },
+                  {
+                    "name": "edge",
+                    "only": [
+                      "variant:grouped",
+                      "last"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "height": 1,
+                      "background": "$groupedTableLine"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "footer",
+            "only": [
+              "slot:footer",
+              "!variant:plain"
+            ],
+            "style": {
+              "letterSpacing": 0,
+              "height": 30,
+              "paddingTop": 8,
+              "paddingX": 16,
+              "whiteSpace": "nowrap",
+              "lineHeight": 16,
+              "fontSize": 13,
+              "fontWeight": 400,
+              "color": "$secondaryLabel"
+            },
+            "slot": "footer"
+          },
+          {
+            "name": "footer",
+            "only": [
+              "slot:footer",
+              "variant:plain"
+            ],
+            "style": {
+              "position": "relative",
+              "height": 52.5,
+              "alignItems": "center",
+              "paddingX": 16,
+              "whiteSpace": "nowrap"
+            },
+            "parts": [
+              {
+                "name": "text",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "fontWeight": 400,
+                  "lineHeight": 20.5,
+                  "color": "$label"
+                },
+                "slot": "footer"
+              },
+              {
+                "name": "line",
+                "only": [],
+                "style": {
+                  "position": "absolute",
+                  "left": 16,
+                  "right": 16,
+                  "bottom": 0,
+                  "height": 1,
+                  "background": "$separator"
+                }
               }
             ]
           }

@@ -17,6 +17,8 @@ export type CellValue =
   | { kind: "gridLine" }
   | { kind: "transforms" }
   | { kind: "transform"; operation: string }
+  | { kind: "filters" }
+  | { kind: "filter"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
   | { kind: "scrollbarColor" }
@@ -49,6 +51,7 @@ export type PropertyAcceptance = {
   gridAreas: boolean;
   gridLine: boolean;
   transforms: boolean;
+  filters: boolean;
   fillLayers: boolean;
   clipShape: boolean;
   /** The clip shape forms of `CLIP_SHAPE_FORMS` the property holds. */
@@ -62,6 +65,23 @@ export type PropertyAcceptance = {
   unresolved: boolean;
   inherit: boolean;
 };
+
+/**
+ * The functions of a `filters` value that CSS has (Filter Effects 1 §13), one cell each; the
+ * model's others have no CSS function and the adapter reports them.
+ */
+export const CSS_FILTER_FUNCTIONS = [
+  "blur",
+  "brightness",
+  "contrast",
+  "dropShadow",
+  "grayscale",
+  "hueRotate",
+  "invert",
+  "opacity",
+  "saturate",
+  "sepia",
+];
 
 export const adapterRoot = resolve(import.meta.dirname, "..");
 export const repoRoot = resolve(adapterRoot, "..", "..");
@@ -105,7 +125,10 @@ export function deriveAcceptance(): {
   // most newer properties stand alone. The validator decides below which of them each
   // property takes.
   const sourceModel = resolve(repoRoot, "crates/dui-core/src/source_model");
-  const simple = readFileSync(resolve(sourceModel, "simple.rs"), "utf8");
+  // The shared word lists of the table stand in files of their own beside it.
+  const simple = ["simple.rs", "simple/shapes.rs"]
+    .map((file) => readFileSync(resolve(sourceModel, file), "utf8"))
+    .join("\n");
   const accepts = [
     ...["accepts.rs", "value_type.rs"].map((file) =>
       readFileSync(resolve(sourceModel, "validate", file), "utf8"),
@@ -161,6 +184,7 @@ export function deriveAcceptance(): {
     });
     push(property, "gridLine", { kind: "gridLine", name: "aside" });
     push(property, "transforms", { kind: "transforms", operations: [{ rotate: { degrees: 10 } }] });
+    push(property, "filters", { kind: "filters", operations: [{ kind: "grayscale", amount: 1 }] });
     push(property, "fillLayers", {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#112233" } }],
@@ -240,6 +264,7 @@ export function deriveAcceptance(): {
       gridAreas: false,
       gridLine: false,
       transforms: false,
+      filters: false,
       fillLayers: false,
       clipShape: false,
       clipShapeForms: [],
@@ -265,6 +290,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "gridAreas") entry.gridAreas = true;
     else if (key.probe === "gridLine") entry.gridLine = true;
     else if (key.probe === "transforms") entry.transforms = true;
+    else if (key.probe === "filters") entry.filters = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
     else if (key.probe === "clipShapeForm" && key.form) entry.clipShapeForms.push(key.form);
@@ -315,6 +341,12 @@ export function deriveCells(): {
       style(property, { kind: "transforms" }, "transforms");
       for (const operation of ["translate", "scale", "rotate"]) {
         style(property, { kind: "transform", operation }, `transforms:${operation}`);
+      }
+    }
+    if (accepted.filters) {
+      style(property, { kind: "filters" }, "filters");
+      for (const operation of CSS_FILTER_FUNCTIONS) {
+        style(property, { kind: "filter", operation }, `filters:${operation}`);
       }
     }
     if (accepted.fillLayers) style(property, { kind: "fillLayers" }, "fillLayers");

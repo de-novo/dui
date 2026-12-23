@@ -1,0 +1,33 @@
+{
+  "$comment": "Mesh gradients that scripts/platforms/swiftui-drawing.swift draws, and the paint sources they convert to. The pixels are in rules/controls/measured/swiftui-drawing.v1.json under the same names.",
+  "cases": {
+    "square": {
+      "given": {"width":2,"height":2,"points":[{"x":0,"y":0},{"x":40,"y":0},{"x":0,"y":40},{"x":40,"y":40}],"colors":[[255,0,0,255],[0,255,0,255],[0,0,255,255],[255,255,255,255]],"smoothsColors":false},
+      "source": {"kind":"meshGradient","x":0,"y":0,"width":40,"height":40,"gradient":{"columns":1,"rows":1,"points":[{"x":0,"y":0,"color":"#ff0000ff"},{"x":1,"y":0,"color":"#00ff00ff"},{"x":0,"y":1,"color":"#0000ffff"},{"x":1,"y":1,"color":"#ffffffff"}],"patch":"sides"}}
+    },
+    "square smoothed": {
+      "given": {"width":2,"height":2,"points":[{"x":0,"y":0},{"x":40,"y":0},{"x":0,"y":40},{"x":40,"y":40}],"colors":[[255,0,0,255],[0,255,0,255],[0,0,255,255],[255,255,255,255]],"smoothsColors":true},
+      "source": {"kind":"meshGradient","x":0,"y":0,"width":40,"height":40,"gradient":{"columns":1,"rows":1,"points":[{"x":0,"y":0,"color":"#ff0000ff"},{"x":1,"y":0,"color":"#00ff00ff"},{"x":0,"y":1,"color":"#0000ffff"},{"x":1,"y":1,"color":"#ffffffff"}],"curve":"smoothLevel","patch":"sides"}}
+    },
+    "bent": {
+      "given": {"width":2,"height":2,"points":[{"x":4,"y":2},{"x":36,"y":10},{"x":2,"y":38},{"x":30,"y":30}],"colors":[[255,0,0,255],[0,255,0,255],[0,0,255,255],[255,255,255,255]],"smoothsColors":false},
+      "source": {"kind":"meshGradient","x":2,"y":2,"width":34,"height":36,"gradient":{"columns":1,"rows":1,"points":[{"x":0.058824,"y":0,"color":"#ff0000ff"},{"x":1,"y":0.222222,"color":"#00ff00ff"},{"x":0,"y":1,"color":"#0000ffff"},{"x":0.823529,"y":0.777778,"color":"#ffffffff"}],"patch":"sides"}}
+    },
+    "bent smoothed": {
+      "given": {"width":2,"height":2,"points":[{"x":4,"y":2},{"x":36,"y":10},{"x":2,"y":38},{"x":30,"y":30}],"colors":[[255,0,0,255],[0,255,0,255],[0,0,255,255],[255,255,255,255]],"smoothsColors":true},
+      "source": {"kind":"meshGradient","x":2,"y":2,"width":34,"height":36,"gradient":{"columns":1,"rows":1,"points":[{"x":0.058824,"y":0,"color":"#ff0000ff"},{"x":1,"y":0.222222,"color":"#00ff00ff"},{"x":0,"y":1,"color":"#0000ffff"},{"x":0.823529,"y":0.777778,"color":"#ffffffff"}],"curve":"smoothLevel","patch":"sides"}}
+    },
+    "inner point moved": {
+      "given": {"width":3,"height":3,"points":[{"x":0,"y":0},{"x":200,"y":0},{"x":400,"y":0},{"x":0,"y":200},{"x":280,"y":160},{"x":400,"y":200},{"x":0,"y":400},{"x":200,"y":400},{"x":400,"y":400}],"colors":[[0,255,51,255],[229.5,25.499999999999993,51,255],[51,204,51,255],[127.5,127.5,51,255],[25.5,229.5,51,255],[204,50.999999999999986,51,255],[255,0,51,255],[76.5,178.5,51,255],[153,102,51,255]]},
+      "source": {"kind":"meshGradient","x":0,"y":0,"width":400,"height":400,"gradient":{"columns":2,"rows":2,"points":[{"x":0,"y":0,"color":"#00ff33ff"},{"x":0.5,"y":0,"color":"#e61933ff"},{"x":1,"y":0,"color":"#33cc33ff"},{"x":0,"y":0.5,"color":"#808033ff"},{"x":0.7,"y":0.4,"color":"#1ae633ff","left":{"x":-0.23475,"y":-0.021167},"top":{"x":-0.010568,"y":-0.148696},"right":{"x":0.104983,"y":0.009466},"bottom":{"x":0.014945,"y":0.210288}},{"x":1,"y":0.5,"color":"#cc3333ff"},{"x":0,"y":1,"color":"#ff0033ff"},{"x":0.5,"y":1,"color":"#4db333ff"},{"x":1,"y":1,"color":"#996633ff"}],"curve":"smoothLevel","patch":"sides"}}
+    },
+    "inner point moved, perceptual": {
+      "given": {"width":3,"height":3,"points":[{"x":0,"y":0},{"x":200,"y":0},{"x":400,"y":0},{"x":0,"y":200},{"x":280,"y":160},{"x":400,"y":200},{"x":0,"y":400},{"x":200,"y":400},{"x":400,"y":400}],"colors":[[0,255,51,255],[229.5,25.499999999999993,51,255],[51,204,51,255],[127.5,127.5,51,255],[25.5,229.5,51,255],[204,50.999999999999986,51,255],[255,0,51,255],[76.5,178.5,51,255],[153,102,51,255]],"colorSpace":"perceptual"},
+      "source": {"kind":"meshGradient","x":0,"y":0,"width":400,"height":400,"gradient":{"columns":2,"rows":2,"points":[{"x":0,"y":0,"color":"#00ff33ff"},{"x":0.5,"y":0,"color":"#e61933ff"},{"x":1,"y":0,"color":"#33cc33ff"},{"x":0,"y":0.5,"color":"#808033ff"},{"x":0.7,"y":0.4,"color":"#1ae633ff","left":{"x":-0.23475,"y":-0.021167},"top":{"x":-0.010568,"y":-0.148696},"right":{"x":0.104983,"y":0.009466},"bottom":{"x":0.014945,"y":0.210288}},{"x":1,"y":0.5,"color":"#cc3333ff"},{"x":0,"y":1,"color":"#ff0033ff"},{"x":0.5,"y":1,"color":"#4db333ff"},{"x":1,"y":1,"color":"#996633ff"}],"curve":"smoothLevel","patch":"sides","interpolation":{"space":"oklab"}}}
+    },
+    "handles": {
+      "given": {"width":2,"height":2,"points":[{"x":80,"y":80,"leading":{"x":40,"y":80},"top":{"x":80,"y":40},"trailing":{"x":160,"y":0},"bottom":{"x":40,"y":160}},{"x":320,"y":80,"leading":{"x":240,"y":120},"top":{"x":320,"y":40},"trailing":{"x":360,"y":80},"bottom":{"x":360,"y":200}},{"x":80,"y":320,"leading":{"x":40,"y":320},"top":{"x":120,"y":240},"trailing":{"x":160,"y":360},"bottom":{"x":80,"y":360}},{"x":320,"y":320,"leading":{"x":200,"y":280},"top":{"x":280,"y":280},"trailing":{"x":360,"y":320},"bottom":{"x":320,"y":360}}],"colors":[[0,255,51,255],[229.5,25.499999999999993,51,255],[51,204,51,255],[127.5,127.5,51,255]],"smoothsColors":false},
+      "source": {"kind":"meshGradient","x":80,"y":80,"width":240,"height":240,"gradient":{"columns":1,"rows":1,"points":[{"x":0,"y":0,"color":"#00ff33ff","right":{"x":0.333333,"y":-0.333333},"bottom":{"x":-0.166667,"y":0.333333}},{"x":1,"y":0,"color":"#e61933ff","left":{"x":-0.333333,"y":0.166667},"bottom":{"x":0.166667,"y":0.5}},{"x":0,"y":1,"color":"#33cc33ff","top":{"x":0.166667,"y":-0.333333},"right":{"x":0.333333,"y":0.166667}},{"x":1,"y":1,"color":"#808033ff","left":{"x":-0.5,"y":-0.166667},"top":{"x":-0.166667,"y":-0.166667}}],"patch":"sides"}}
+    }
+  }
+}

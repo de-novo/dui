@@ -1180,6 +1180,16 @@
      ]
     },
     {
+     "make": "meshGradient",
+     "inputs": [
+      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:resolvedColors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:)"
+     ]
+    },
+    {
      "make": "angularGradient",
      "inputs": [
       "SwiftUICore.AngularGradient.init(gradient:center:angle:)",
@@ -1194,6 +1204,12 @@
       "SwiftUICore.ShapeStyle.angularGradient(colors:center:startAngle:endAngle:)",
       "SwiftUICore.ShapeStyle.conicGradient(stops:center:angle:)",
       "SwiftUICore.ShapeStyle.angularGradient(stops:center:startAngle:endAngle:)"
+     ]
+    },
+    {
+     "make": "imagePaint",
+     "inputs": [
+      "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
      ]
     },
     {

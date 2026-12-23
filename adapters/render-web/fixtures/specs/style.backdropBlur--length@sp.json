@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; opacity: 0.92; backdrop-filter: blur(43.5px); backdrop-filter: blur(24px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; opacity: 0.92; backdrop-filter: blur(43.5px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; background-image: repeating-linear-gradient(90deg, #d04020 0px 12px, #2060d0 12px 24px); background-size: auto; background-position: 0% 0%; background-repeat: repeat; background-origin: padding-box; background-clip: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ffffff33; backdrop-filter: blur(43.5px); backdrop-filter: blur(24px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; background-image: repeating-linear-gradient(90deg, #d04020 0px 12px, #2060d0 12px 24px); background-size: auto; background-position: 0% 0%; background-repeat: repeat; background-origin: padding-box; background-clip: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ffffff33; backdrop-filter: blur(43.5px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -74,8 +74,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; opacity: 0.92; backdrop-filter: blur(43.5px); backdrop-filter: blur(24px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; opacity: 0.92; backdrop-filter: blur(43.5px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; background-image: repeating-linear-gradient(90deg, #d04020 0px 12px, #2060d0 12px 24px); background-size: auto; background-position: 0% 0%; background-repeat: repeat; background-origin: padding-box; background-clip: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ffffff33; backdrop-filter: blur(43.5px); backdrop-filter: blur(24px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; background-image: repeating-linear-gradient(90deg, #d04020 0px 12px, #2060d0 12px 24px); background-size: auto; background-position: 0% 0%; background-repeat: repeat; background-origin: padding-box; background-clip: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ffffff33; backdrop-filter: blur(43.5px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -96,5 +96,8 @@
         }
       ]
     }
-  ]
+  ],
+  "capture": {
+    "stagesInTurn": true
+  }
 }

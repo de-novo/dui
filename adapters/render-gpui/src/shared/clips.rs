@@ -2,7 +2,10 @@
 
 use super::{
     decorated_box::decorated_box,
-    radii::{EllipticalRadii, contour_point, corner_inset, elliptical_radii, inset, warp_contour},
+    radii::{
+        EllipticalRadii, EllipticalRadius, contour_point, corner_inset, elliptical_radii, inset,
+        scale_radii, warp_contour,
+    },
     style_values::{HAIR, Rect, Values, edges, frame, keyword, length_px_value},
 };
 use dui_layout::{BoxNode, PixelSnapping};
@@ -82,6 +85,10 @@ pub(super) fn overflow_clip(
     } else {
         clip_edge(node, values)
     };
+    let radii = match length_px_value(values, "overflowClipRadius") {
+        Some(radius) => round(area, radius),
+        None => radii,
+    };
     if !x {
         area.origin.x = parent.origin.x;
         area.size.width = parent.size.width;
@@ -101,6 +108,26 @@ pub(super) fn overflow_clip(
             EllipticalRadii::default()
         },
     ))
+}
+
+/// Corners of one radius, as far as they fit into the area.
+fn round(area: Rect, radius: f32) -> EllipticalRadii {
+    let corner = EllipticalRadius {
+        horizontal: radius,
+        vertical: radius,
+        ..EllipticalRadius::default()
+    };
+    let radii = EllipticalRadii {
+        top_left: corner,
+        top_right: corner,
+        bottom_right: corner,
+        bottom_left: corner,
+    };
+    scale_radii(
+        radii,
+        f32::from(area.size.width),
+        f32::from(area.size.height),
+    )
 }
 
 /// `area` a hair before its place, so that [`on_pixels`] puts an edge halfway between two
@@ -172,7 +199,7 @@ mod tests {
     use super::overflow_clip;
     use crate::{
         LengthValue::Px,
-        RValue::Keyword,
+        RValue::{self, Keyword},
         hsla,
         shared::{
             radii::{EllipticalRadii, EllipticalRadius, contour_point, corner_inset},
@@ -266,6 +293,15 @@ mod tests {
             );
             assert_eq!(corner_inset(r.top_left, 0.), 9.);
             assert_eq!(corner_inset(r.top_left, 7.), 0.);
+        }
+        // The content can have corners of its own, as far as they fit into the clip.
+        for (own, drawn) in [(0., 0.), (12., 12.), (30., 21.5)] {
+            values.insert("overflowClipRadius".into(), RValue::Length(Px(own)));
+            let (_, r) = overflow_clip(&node, &values, parent).expect("clip");
+            assert_eq!(
+                (r.top_left.horizontal, r.bottom_right.vertical),
+                (drawn, drawn)
+            );
         }
         values.insert("overflowX".into(), Keyword("clip".into()));
         values.insert("overflowY".into(), Keyword("visible".into()));

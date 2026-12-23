@@ -18,6 +18,7 @@ func listRowProbes(_ view: UIView) -> [String: Probe] {
 /// The grounds of a table and of its rows, the line under the first row and the edge above it,
 /// and the disc before a row that is edited, with the sign on it.
 func listProbes(_ view: UIView) -> [String: Probe] {
+  if let list = view as? HostedList { return listSectionProbes(list) }
   guard let table = view as? UITableView, let title = labelFrame("Title", in: view) else { return [:] }
   let row = table.rectForRow(at: IndexPath(row: 0, section: 0))
   let last = table.rectForRow(at: IndexPath(row: 1, section: 0))

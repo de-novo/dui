@@ -29,3 +29,6 @@ export const KNOB_EDGE = "0px 0px 0px 1px #0000001a";
 
 /// The same picture in every state the look does not name.
 export const look = (root, open = []) => ({ source: "measured", ...(open.length ? { open: open.map((what) => (typeof what === "string" ? { what } : what)) } : {}), root });
+
+/// The digits of a calendar are all as wide as one another.
+export const TABULAR = { fontFeatures: { kind: "fontFeatures", settings: [{ tag: "tnum", value: 1 }] } };

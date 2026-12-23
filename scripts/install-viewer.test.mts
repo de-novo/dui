@@ -5,12 +5,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+// The installer builds with Node.js 26 and fetches it when the machine has another version;
+// this one says it is 26 and runs everything else in the real one, so the test stays offline.
+const NODE_26 = `
+  if [ "$1" = -p ]; then echo 26; exit 0; fi
+  exec "${process.execPath}" "$@"
+`;
+
 test("viewer installer checks the built binary before replacing an existing installation", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "dui-install-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const stub = (name: string, command: string) =>
     writeFileSync(join(dir, name), "#!/bin/sh\nset -eu\n" + command + "\n", { mode: 0o755 });
   stub("git", 'for arg do dest=$arg; done; mkdir -p "$dest"');
+  stub("node", NODE_26);
   stub("npm", "exit 0");
   stub("rustc", "echo 'host: test'");
   stub(
@@ -79,6 +87,7 @@ test("installer builds GPUI-only checkouts and keeps the Canvas fallback for leg
     printf '%s\\n' "\${TEST_BUILD_RS:-DUI_SKIP_CANVAS}" > "$dest/crates/dui/build.rs"
   `,
   );
+  stub("node", NODE_26);
   stub("npm", 'if [ "$1" = --version ]; then exit 0; fi\nprintf "%s\\n" "$*" >> "$HOME/npm-calls"');
   stub(
     "rustc",

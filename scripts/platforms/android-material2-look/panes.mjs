@@ -28,13 +28,11 @@ export const badge = ({ base, facts }) =>
     for (const name of ["label", "content"])
       Object.assign(part(root, name), {
         type: "badge",
-        // The letter spacing after the last digit does not count.
         style: {
           whiteSpace: "nowrap",
           fontExtentPadding: "none",
           lineHeight: 11,
           paddingTop: 0.5,
-          marginEnd: -0.89,
         },
       });
   });

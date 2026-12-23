@@ -13,10 +13,9 @@ const isRound = (style) => style && RADIUS.test(style.property) && style.value.v
 const NONE = { value: 0, unit: "px" };
 /** The box of the element as a clip of everything that it paints. */
 export const BOX_CLIP = { kind: "clipShape", clips: [{ shape: { inset: { top: NONE, right: NONE, bottom: NONE, left: NONE } } }] };
-const ROUND = "The layer cuts its content at its box, but a cut inside this effect follows the round corners, which needs a wrapper node";
 
 /** The calls of one element that make one layer: a modifier, or all the values of a block. */
-function layersOf(results) {
+export function layersOf(results) {
   const layers = new Map();
   for (const result of results) {
     const input = result.input ?? "";
@@ -46,10 +45,9 @@ export function withLayerCuts(results) {
     const write = (property, value) => ({ ...last, style: { ...last.style, property, value } });
     const clip = { kind: "keyword", value: "clip" };
     const outside = results.some((result) => result.style && result.index <= last.index && spreads(result.style));
-    if (!outside) added.set(last, [write("clipShape", BOX_CLIP)]);
-    else if (results.some(({ style }) => isRound(style)))
-      added.set(last, [{ unresolvedStyle: { ...last.style.from, reason: ROUND }, index: last.index, input: last.input, properties: ["overflowX", "overflowY"] }]);
-    else added.set(last, [write("overflowX", clip), write("overflowY", clip)]);
+    // A cut inside an effect follows the round corners of the box, but the layer's is a rectangle.
+    const square = results.some(({ style }) => isRound(style)) ? [write("overflowClipRadius", { kind: "length", value: 0, unit: "px" })] : [];
+    added.set(last, outside ? [write("overflowX", clip), write("overflowY", clip), ...square] : [write("clipShape", BOX_CLIP)]);
   }
   return results.flatMap((result) => [result, ...(added.get(result) ?? [])]);
 }

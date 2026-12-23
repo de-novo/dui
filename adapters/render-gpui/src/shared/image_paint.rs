@@ -2,19 +2,17 @@
 
 use super::{
     clips::with_clip,
-    drawing,
-    font_families::svg_text,
-    image_content, image_slice, image_view_box,
+    drawing, image_content, image_slice, image_view_box,
     images::Image,
-    native_paint,
+    inline_drawing, native_paint,
     painter::SharedPainter,
-    radii::{EllipticalRadii, circular_radii, contour_point, elliptical_radii, inset, snap},
-    style_values::{Rect, Values, color_value, edges, frame, keyword, length_px_value},
+    radii::{EllipticalRadii, circular_radii, contour_point, elliptical_radii, inset},
+    style_values::{Rect, Values, edges, frame, keyword, length_px_value},
     symbol_image,
 };
 use crate::{RenderEnv, hsla};
 use dui_layout::BoxNode;
-use gpui::{App, BorderStyle, Bounds, Corners, Pixels, Window, px, size};
+use gpui::{App, BorderStyle, Bounds, Corners, Window, px, size};
 use serde_json::Value;
 
 pub(super) fn fitted_rect(
@@ -106,7 +104,13 @@ pub(super) fn paint_image_node(
         let whole = (node, model_node, drawing::Part::Whole);
         drawing::image(painter, whole, values, (area, opacity), (window, cx))
     } else if is_svg(model_node) {
-        svg_picture(painter, model_node, values, (area, opacity), window)
+        for (image, draw) in
+            inline_drawing::picture(painter, model_node, values, (area, opacity), window)
+        {
+            let image = crate::color_filter::image(image);
+            rounded_image(window, (area, radii), draw, &image);
+        }
+        return;
     } else {
         fitted_picture(painter, (node, model_node), values, (area, opacity), window)
     };
@@ -145,44 +149,6 @@ pub(crate) fn rounded_image(
 
 fn is_svg(model_node: &Value) -> bool {
     model_node.get("tag").and_then(Value::as_str) == Some("svg")
-}
-
-/// The pixels of an inline drawing and where they go.
-fn svg_picture(
-    painter: &SharedPainter<'_>,
-    model_node: &Value,
-    values: &Values,
-    (area, opacity): (Rect, f32),
-    window: &Window,
-) -> Option<(Image, Rect)> {
-    // A browser puts the drawing on whole device pixels and scales it to them.
-    let device = window.scale_factor();
-    let snapped = if crate::transform::active() {
-        area
-    } else {
-        snap(area, device)
-    };
-    if snapped.is_empty() {
-        return None;
-    }
-    let stretch = device * crate::transform::raster_stretch(area);
-    let side = |length: Pixels| crate::raster::svg_side(f32::from(length), stretch);
-    let image = painter.context.svg(
-        model_node,
-        painter.env,
-        (
-            side(snapped.size.width),
-            side(snapped.size.height),
-            stretch * painter.scale,
-        ),
-        (
-            f32::from(area.size.width) / painter.scale,
-            f32::from(area.size.height) / painter.scale,
-        ),
-        (color_value(values, "color"), svg_text(values)),
-        opacity,
-    )?;
-    Some((image, snapped))
 }
 
 /// The pixels of an image fitted into its content box and where they go.
@@ -227,15 +193,13 @@ fn fitted_picture(
     let draw = image_view_box::whole(shown, view_box);
     let image = decoded.or_else(|| {
         let device = window.scale_factor() * crate::transform::raster_stretch(draw);
-        let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
-        let size = (side(draw.size.width), side(draw.size.height));
+        let size = crate::raster::svg_size(sides(draw), device);
         painter
             .context
             .vector_pixels(vector?, size, opacity, adjust)
     })?;
     let device = window.scale_factor() * crate::transform::raster_stretch(draw);
-    let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
-    let covered = (side(draw.size.width), side(draw.size.height));
+    let covered = crate::raster::svg_size(sides(draw), device);
     let image = crate::nearest::sampled(values, image, covered, window);
     if view_box.is_none() {
         return Some((image, draw));
@@ -243,6 +207,10 @@ fn fitted_picture(
     painter
         .context
         .visible_part(image, draw, area.intersect(&draw))
+}
+
+fn sides(area: Rect) -> (f32, f32) {
+    (f32::from(area.size.width), f32::from(area.size.height))
 }
 
 /// The mark of content this renderer has no picture of. The report says what it is.

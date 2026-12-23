@@ -8,6 +8,8 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod raised_shadow;
+
 pub(in crate::shared) type Spec<'a> = (&'a str, Option<&'a str>, [f64; 5], Value);
 
 /// Text-free glyphs: every fragment is a solid block, so tests need no window.
@@ -161,6 +163,7 @@ fn draw_scene(
     if let Some(canvas) = canvas {
         out.pixels.fill(raster::color_pixel(canvas));
     }
+    painter.find_glass(&node);
     let drawer = Drawer {
         painter: &painter,
         shift: point(px(0.0), px(0.0)),
@@ -175,9 +178,6 @@ fn draw_scene(
             drawer
                 .group(&mut out, of, inner, true, &mut Blocks)
                 .expect("drawn");
-            for pixel in &mut out.pixels {
-                *pixel = pixel.map(|value| value * of.opacity);
-            }
         }
         (None, steps) | (Some(_), steps) => {
             assert_eq!(check(&painter, steps, 0, None), None);
@@ -387,6 +387,37 @@ fn group_opacity_composites_the_children_first() {
 }
 
 #[test]
+fn opacity_applies_once_to_all_the_background_layers() {
+    let flat = |color: &str| {
+        json!({"paint": {"kind": "linearGradient", "angle": 90,
+            "stops": [{"color": color}, {"color": color}]}})
+    };
+    let style = |compositing: &str| {
+        json!({
+            "opacity": {"kind": "number", "value": 0.5},
+            "opacityCompositing": {"kind": "keyword", "value": compositing},
+            "background": {"kind": "color", "value": "#00ff00"},
+            "fillLayers": {"kind": "fillLayers", "layers": [flat("#ff0000"), flat("#0000ff")]},
+        })
+    };
+    let bounds = [0.0, 0.0, 20.0, 20.0, 0.0];
+    let out = draw(
+        &[("g", None, bounds, style("group"))],
+        area(20.0, 20.0),
+        1.0,
+    );
+    // Only the front layer shows, faded.
+    assert_eq!(at(&out, 10, 10), [0.0, 0.0, 0.5, 0.5]);
+    // Composited per drawing step, the layers fade on their own and no group forms.
+    let specs = [("g", None, bounds, style("per-draw"))];
+    let (context, node) = scene(&specs);
+    let env = crate::RenderEnv::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
+    let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
+    assert_eq!(super::plan::own_effect(&painter, &node), None);
+}
+
+#[test]
 fn a_group_filter_blurs_the_whole_subtree() {
     let specs = [
         (
@@ -488,6 +519,32 @@ fn shadows_borders_and_clips_are_drawn_in_paint_order() {
     // The child is clipped at the padding box, so the shadow shows past the box.
     assert_eq!(at(&out, 53, 25), [0.0, 0.5, 0.0, 0.5]);
     assert_eq!(at(&out, 58, 25)[3], 0.0);
+}
+
+/// Android draws the shadow of a see-through view behind the view: the shadow shows through
+/// the whole group, and the opacity of the group fades it too.
+#[test]
+fn the_shadow_under_a_faded_group_shows_through_it() {
+    let middle = |share: f64, fill: &str| {
+        let raised = json!({
+            "elevation":{"kind":"length","value":8,"unit":"px"},
+            "elevationLight":{"kind":"keyword","value":"overhead"},
+            "elevationUnderBox":{"kind":"keyword","value":"whole"},
+            "backgroundColor":{"kind":"color","value":fill},
+            "opacity":{"kind":"number","value":share}});
+        let page = [0.0, 0.0, 120.0, 120.0, 0.0];
+        let specs = [
+            ("page", None, page, json!({})),
+            ("g", Some("page"), [20.0, 20.0, 80.0, 80.0, 0.0], raised),
+            ("a", Some("g"), [20.0, 20.0, 10.0, 10.0, 0.0], red()),
+        ];
+        let out = draw_on(&specs, area(120.0, 120.0), 1.0, Some(0xffffffff));
+        at(&out, 60, 60)[0]
+    };
+    let shade = 1.0 - middle(1.0, "#ffffff00");
+    assert!(shade > 0.2, "{shade}");
+    let faded = middle(0.5, "#ffffff");
+    assert!((faded - (1.0 - shade * 0.5 * 0.5)).abs() < 0.01, "{faded}");
 }
 
 /// A box with a decoration area looks like a box of that size: its shadow, border, round
@@ -1324,8 +1381,8 @@ fn moved_and_equally_scaled_boxes_are_drawn_inside_a_group() {
         .expect("drawn");
     // The red box now covers 10..30 in both axes.
     assert!(near(at(&out, 5, 5), [0.0; 4]));
-    assert!(near(at(&out, 20, 20), [1.0, 0.0, 0.0, 1.0]));
-    assert!(near(at(&out, 28, 12), [1.0, 0.0, 0.0, 1.0]));
+    assert!(near(at(&out, 20, 20), [0.5, 0.0, 0.0, 0.5]));
+    assert!(near(at(&out, 28, 12), [0.5, 0.0, 0.0, 0.5]));
     assert!(near(at(&out, 32, 20), [0.0; 4]));
     let moved = inner
         .iter()
@@ -1713,4 +1770,76 @@ fn images_sample_between_texels() {
     assert_eq!(sample_bgra(&bytes, 2, 1, 0.5, 0.5), [0.0, 0.0, 0.0, 1.0]);
     let middle = sample_bgra(&bytes, 2, 1, 1.0, 0.5);
     assert!((middle[0] - 0.5).abs() < 1.0e-6 && middle[3] == 1.0);
+}
+
+/// A material shows what is behind the box, and only that: the red beside it stays out.
+#[test]
+fn a_material_covers_the_blurred_colors_behind_the_box() {
+    let shown = |word: &str| {
+        let keyword = |value: &str| json!({"kind":"keyword","value":value});
+        let style = json!({"surfaceMaterial": keyword("ultra-thin"),
+            "materialActivity": keyword(word)});
+        let grey = json!({"backgroundColor":{"kind":"color","value":"#333333"}});
+        let specs = [
+            ("g", None, [0.0, 0.0, 60.0, 20.0, 0.0], json!({})),
+            ("a", Some("g"), [0.0, 0.0, 20.0, 20.0, 0.0], red()),
+            ("b", Some("g"), [20.0, 0.0, 40.0, 20.0, 0.0], grey),
+            ("m", Some("g"), [20.0, 0.0, 40.0, 20.0, 0.0], style),
+        ];
+        let out = draw_on(&specs, area(60.0, 20.0), 1.0, Some(0xffffffff));
+        assert_eq!(at(&out, 10, 10), [1.0, 0.0, 0.0, 1.0]);
+        at(&out, 22, 10).map(|part| (part * 255.0).round())
+    };
+    // 36 % of the grey 246 over 64 % of the grey 51.
+    assert_eq!(shown("auto"), [121.0, 121.0, 121.0, 255.0]);
+    assert_eq!(shown("inactive"), [240.0, 240.0, 240.0, 255.0]);
+}
+
+/// Glass 50 by 40 over an even grey, against a window of macOS 26.5 at two pixels a point.
+#[test]
+fn glass_looks_as_in_a_window_of_macos() {
+    let keyword = |value: &str| json!({"kind":"keyword","value":value});
+    let glass = json!({"surfaceMaterial": keyword("glass"),
+        "borderRadius":{"kind":"length","value":10,"unit":"px"}});
+    let grey = json!({"backgroundColor":{"kind":"color","value":"#a2a2a2"}});
+    let specs = [
+        ("g", None, [0.0, 0.0, 150.0, 140.0, 0.0], grey),
+        ("m", Some("g"), [50.0, 50.0, 50.0, 40.0, 0.0], glass),
+    ];
+    let out = draw_on(&specs, area(150.0, 140.0), 2.0, Some(0xffffffff));
+    let level = |x: i32, y: i32| (at(&out, x, y)[0] * 255.0).round();
+    let near = |got: f32, wanted: f32, by: f32| {
+        assert!((got - wanted).abs() <= by, "{got} is not {wanted}");
+    };
+    near(level(150, 140), 241.0, 1.0);
+    // The light on the left edge, and the pixel beside it.
+    near(level(100, 140), 252.0, 2.0);
+    near(level(101, 140), 248.0, 2.0);
+    // The shadow under the box, at its side and above it.
+    near(level(150, 181), 155.0, 1.0);
+    near(level(98, 140), 157.0, 1.0);
+    near(level(150, 98), 159.0, 1.0);
+}
+
+/// Two surfaces of one union are the box around them; those of a container flow together.
+#[test]
+fn glass_surfaces_join() {
+    let keyword = |value: &str| json!({"kind":"keyword","value":value});
+    let between = |union: Value, distance: f64| {
+        let glass = json!({"surfaceMaterial": keyword("glass-clear"), "materialUnion": union,
+            "borderRadius":{"kind":"length","value":16,"unit":"px"}});
+        let grey = json!({"backgroundColor":{"kind":"color","value":"#000000"},
+            "materialUnionDistance":{"kind":"length","value":distance,"unit":"px"}});
+        let specs = [
+            ("g", None, [0.0, 0.0, 200.0, 80.0, 0.0], grey),
+            ("a", Some("g"), [10.0, 10.0, 70.0, 60.0, 0.0], glass.clone()),
+            ("b", Some("g"), [100.0, 10.0, 70.0, 60.0, 0.0], glass),
+        ];
+        let out = draw_on(&specs, area(200.0, 80.0), 1.0, Some(0xffffffff));
+        [at(&out, 90, 40)[0] > 0.0, at(&out, 90, 11)[0] > 0.0]
+    };
+    assert_eq!(between(keyword("none"), 0.0), [false, false]);
+    assert_eq!(between(keyword("none"), 30.0), [false, false]);
+    assert_eq!(between(keyword("none"), 60.0), [true, false]);
+    assert_eq!(between(keyword("\"bar\""), 0.0), [true, true]);
 }

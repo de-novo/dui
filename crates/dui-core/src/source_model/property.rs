@@ -460,6 +460,7 @@ pub enum StyleProperty {
     /// CSS Overflow 4 overflow-clip-margin: how far content may paint past that edge before it
     /// is clipped.
     OverflowClipMargin,
+    OverflowClipRadius,
     /// CSS UI 4 resize: the axes a user may drag the box along, shown by a corner handle.
     ResizeHandle,
     /// CSS Transforms 2 perspective: the viewer distance that projects transformed children.
@@ -712,6 +713,9 @@ pub enum StyleProperty {
     MinimumLinesBeforeBreak,
     /// CSS Fragmentation 4 widows: the least number of lines carried after a break.
     MinimumLinesAfterBreak,
+    /// MathML Core math-depth: how many script levels deep a part of a formula is, by which
+    /// `fontSize: math` scales the text.
+    MathDepth,
     /// MathML Core math-style: whether formulas are laid out tall or compact.
     MathStyle,
     /// MathML Core math-shift: how far superscripts are raised.

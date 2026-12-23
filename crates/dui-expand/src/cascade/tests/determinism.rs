@@ -3,8 +3,8 @@
 use super::support::{animation_table, expansion_model, measured_tree};
 use crate::cascade::animation_override::animation_override_evidence_uncached;
 use crate::cascade::cache::{
-    CANDIDATE_CONTENT_IDS, CONTEXT_INTERNS, ELEMENT_STATE_ROWS, RULE_STATE_CACHE,
-    SELECTOR_NODE_INTERNS, SIGNATURE_INTERNS, STATE_REASONS, TABLE_CONTENT_IDS,
+    CANDIDATE_CONTENT_IDS, CONTEXT_INTERNS, ELEMENT_STATE_ROWS, INFERRED_RULE_IDS_CACHE,
+    RULE_STATE_CACHE, SELECTOR_NODE_INTERNS, SIGNATURE_INTERNS, STATE_REASONS, TABLE_CONTENT_IDS,
 };
 use crate::cascade::custom_properties::clear_custom_value_cache;
 use crate::cascade::element_ctx::ElementCascadeCtx;
@@ -154,7 +154,7 @@ fn open_class_rows_preserve_rule_state_reasons_and_environment() {
         node.classes = ClassEvidence::PartiallyKnown(BTreeSet::new());
     }
     tree.subject_index = Some(SubjectIndex::new(&table));
-    clear_custom_value_cache(false, false);
+    clear_custom_value_cache(tree.table_identity, false, false);
     for open in [true, false] {
         for node in &mut tree.elements {
             node.attrs_open = open;
@@ -550,7 +550,7 @@ fn equal_reasons_share_storage_only_within_a_pass() {
     let reversed = shared_reasons(vec!["b".into(), "a".into()]);
     assert!(Rc::ptr_eq(&first, &same));
     assert_ne!(first, reversed);
-    clear_custom_value_cache(true, true);
+    clear_custom_value_cache(0, true, true);
     let later = shared_reasons(vec!["a".into(), "b".into()]);
     assert_eq!(first, later);
     assert!(!Rc::ptr_eq(&first, &later));
@@ -611,4 +611,37 @@ fn identity_interns_reset_without_reusing_ids() {
             }
         });
     }
+}
+
+/// A site has one set of sheets and many screens, so a rule list is made once.
+#[test]
+fn screens_with_the_same_sheets_share_the_rule_lists() {
+    let lists = |model: &sm::SourceModel| {
+        crate::expand_model(
+            model,
+            &crate::options::ExpandOptions {
+                component: "root".into(),
+                values: crate::options::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
+            },
+        )
+        .expect("expansion");
+        INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().clone())
+    };
+    let model = expansion_model(1);
+    let mut other_screen = model.clone();
+    let sm::Node::Element(root) = &mut other_screen.components[0].root else {
+        panic!("root")
+    };
+    root.tag = "section".into();
+    let (first, second) = (lists(&model), lists(&other_screen));
+    assert!(!first.is_empty());
+    for (key, list) in &first {
+        assert!(Rc::ptr_eq(list, &second[key]), "{key:?} was made again");
+    }
+    let other_sheets = lists(&expansion_model(2));
+    assert!(other_sheets.keys().all(|key| !first.contains_key(key)));
 }

@@ -8,11 +8,11 @@ import { pointAt } from "./play-motion.mjs";
 const from = { syntax: "inline", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 const BOX = { width: 100, height: 100 };
 
-function placed(facts, point) {
+function placed(facts, point, box = BOX) {
   const element = convertElement(facts.map(([input, value, unit]) => ({ platform: input.split("/")[0], path: input.slice(input.indexOf("/") + 1), value, ...(unit ? { unit } : {}), from })));
   assert.deepEqual(element.unresolvedStyle ?? [], [], facts[0][0]);
   const { operations } = element.style.find(({ property }) => property === "transform").value;
-  return pointAt(operations, point, BOX).map((value) => Math.round(value * 1e6) / 1e6 || 0);
+  return pointAt(operations, point, box).map((value) => Math.round(value * 1e6) / 1e6 || 0);
 }
 
 const LAYER = "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.";
@@ -45,4 +45,30 @@ test("a view that turns away is seen from the eye after its turn", () => {
   // 25 from the axis and 43.3 behind the screen.
   const [, y] = placed([["Android/R.attr.rotationX", 60]], [0, -50]);
   assert.ok(Math.abs(y + 25 / (1 + (50 * Math.sin(Math.PI / 3)) / 576)) < 1e-5, y);
+});
+
+// Where an ImageRenderer of macOS 26.5 draws the middles of marks at a tenth of each side of a
+// view in the middle of 240 points, from the top left mark clockwise.
+const TURNS = [
+  [[120, 80], { y: 1 }, {}, [[70.41, 76.9], [149.23, 94.54], [149.23, 145.46], [70.41, 163.1]]],
+  [[120, 80], { y: 1 }, { anchorZ: 30 }, [[59.97, 85.75], [132.03, 97.9], [132.03, 142.1], [59.97, 154.25]]],
+  [[120, 80], { y: 1 }, { perspective: 0.5 }, [[77.79, 83.28], [152.5, 91.64]]],
+  [[120, 80], { y: 1 }, { perspective: 0.5, anchor: [0, 0.5] }, [[68.89, 89], [124.12, 95.18]]],
+  [[120, 80], { x: 1, y: 2, z: 3 }, { anchorZ: 10, perspective: 0.7, anchor: [0, 0] }, [[61.49, 93.16], [122.6, 134.38], [100.81, 186.72], [29.5, 150.1]]],
+  [[60, 160], { y: 1 }, {}, [[99.61, 49.16], [136.74, 61.62]]],
+];
+const MARKS = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]];
+
+test("a SwiftUI view turned in depth is seen from its longer side", () => {
+  for (const [[width, height], axis, { anchorZ = 0, perspective = 1, anchor = [0.5, 0.5] }, marks] of TURNS) {
+    const turn = { "angle.degrees": { value: 40 }, anchorZ: px(anchorZ), perspective: { value: perspective } };
+    for (const [name, value] of Object.entries(axis)) turn[`axis.${name}`] = { value };
+    const start = [120 - width / 2 + anchor[0] * width, 120 - height / 2 + anchor[1] * height];
+    for (const [index, mark] of marks.entries()) {
+      const point = MARKS[index].map((part, side) => (part - anchor[side]) * [width, height][side]);
+      const found = placed([["iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)", turn]], point, { width, height });
+      const away = Math.hypot(...found.map((at, side) => at + start[side] - mark[side]));
+      assert.ok(away < 0.6, `${JSON.stringify([axis, anchorZ, perspective])} mark ${index} is ${away} away from ${mark}`);
+    }
+  }
 });

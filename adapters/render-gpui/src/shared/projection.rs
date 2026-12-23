@@ -44,7 +44,11 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         fragment.line_above *= scale;
         fragment.line_below *= scale;
     }
-    for fragment in &mut node.block_fragments {
+    for fragment in node
+        .block_fragments
+        .iter_mut()
+        .chain(&mut node.formula_lines)
+    {
         fragment.x *= scale;
         fragment.y *= scale;
         fragment.width *= scale;

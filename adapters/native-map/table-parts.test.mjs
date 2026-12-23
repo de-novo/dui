@@ -54,9 +54,33 @@ test("a list of SwiftUI has the letters its sections give for the index", () => 
   assert.equal(list(section("Bo", null)).control.slots, undefined);
 });
 
+test("rows of a list on iOS that stand in no section are a section without a title", () => {
+  const section = { type: "SwiftUI.Section", arguments: { _: "Fruit", content: ["Fig"] } };
+  const { control, children } = tree({ type: "SwiftUI.List", arguments: { content: ["Tea", "Milk", section, "Rice"] }, modifiers: [{ name: "listStyle", arguments: { _: "sidebar" } }] });
+  assert.deepEqual([control.variant, control.numbers], ["inset-grouped", { sections: 1 }]);
+  assert.deepEqual(children.map((one) => one.control.kind), Array(3).fill("list-section"));
+  assert.deepEqual(children.map((one) => Object.keys(one.control.slots ?? {})), [[], ["title"], []]);
+  assert.equal(children[0].children.length, 2);
+  assert.equal(tree({ platform: "macos", type: "SwiftUI.List", arguments: { content: ["Tea"] } }).children[0].control.kind, "list-row");
+});
+
 test("an inspector stands beside the view while it is presented", () => {
   const page = (isPresented) => tree({ type: "SwiftUI.List", arguments: { content: ["Row"] }, modifiers: [{ name: "inspector", arguments: { isPresented, content: "Details" } }] });
   assert.equal(page(true).control.kind, "split-view");
   assert.deepEqual(Object.keys(page(true).control.slots), ["trailing-pane"]);
   assert.equal(page(false).control.kind, "list");
+});
+
+// NSHostingView of macOS 26.5: 8 points between a view and its bar, none between two texts, and
+// beside one text a distance that follows its font (4.7 at 13 points, 10.3 at 30).
+test("a bar in the safe area takes room from the view, with the space of the platform", () => {
+  const [text, image] = [{ type: "SwiftUICore.Text", arguments: { _: "Ada" } }, { type: "SwiftUICore.Image", arguments: { systemName: "star" } }];
+  const held = (view, content, more) => tree({ ...view, modifiers: [{ name: "safeAreaInset", arguments: { edge: "bottom", content, ...more } }] });
+  const gap = ({ children: [{ style }] }) => style.find(({ property }) => property === "gap").value.value;
+  assert.equal(gap(held(image, image)), 8);
+  assert.equal(gap(held(text, text)), 0);
+  assert.equal(gap(held(text, image, { edge: "leading" })), 8);
+  const given = held(text, image, { spacing: 3 });
+  assert.deepEqual([gap(given), given.unresolvedStyle], [3, undefined]);
+  assert.match(held(text, image).unresolvedStyle[0].reason, /safeAreaInset without spacing/);
 });

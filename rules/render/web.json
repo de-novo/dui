@@ -156,6 +156,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=list-item"
     },
     {
+      "cell": "style.display=math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=math"
+    },
+    {
+      "cell": "style.display=block math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=block math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=block math"
+    },
+    {
       "cell": "style.display=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
@@ -6776,6 +6790,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=medium"
     },
     {
+      "cell": "style.fontSize=math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fontSize",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSize=math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=math"
+    },
+    {
       "cell": "style.fontSize=xx-small",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fontSize",
@@ -8307,6 +8328,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=capitalize"
     },
     {
+      "cell": "style.textTransform=math-auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textTransform",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textTransform=math-auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=math-auto"
+    },
+    {
       "cell": "style.textTransform=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textTransform",
@@ -8730,6 +8758,83 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
       "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--clamp.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=clamp"
+    },
+    {
+      "cell": "style.backdropBlur=filters",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters"
+    },
+    {
+      "cell": "style.backdropBlur=filters:blur",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:blur",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:blur"
+    },
+    {
+      "cell": "style.backdropBlur=filters:brightness",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:brightness",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:brightness"
+    },
+    {
+      "cell": "style.backdropBlur=filters:contrast",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:contrast",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:contrast"
+    },
+    {
+      "cell": "style.backdropBlur=filters:dropShadow",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:dropShadow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:dropShadow"
+    },
+    {
+      "cell": "style.backdropBlur=filters:grayscale",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:grayscale",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:grayscale"
+    },
+    {
+      "cell": "style.backdropBlur=filters:hueRotate",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:hueRotate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:hueRotate"
+    },
+    {
+      "cell": "style.backdropBlur=filters:invert",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:invert",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:invert"
+    },
+    {
+      "cell": "style.backdropBlur=filters:opacity",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:opacity",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:opacity"
+    },
+    {
+      "cell": "style.backdropBlur=filters:saturate",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:saturate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:saturate"
+    },
+    {
+      "cell": "style.backdropBlur=filters:sepia",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:sepia",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:sepia"
     },
     {
       "cell": "style.backdropBlur=inherit",
@@ -27478,6 +27583,194 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowClipMargin=unresolved"
     },
     {
+      "cell": "style.overflowClipRadius=length:px",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rlh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rcap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ric",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.overflow.json#style.overflowClipRadius=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowClipRadius=unresolved"
+    },
+    {
       "cell": "style.resizeHandle=none",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS resize of the same meaning",
@@ -29513,18 +29806,24 @@
     },
     {
       "cell": "style.balancedLineCount=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=number"
     },
     {
       "cell": "style.balancedLineCount=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=inherit"
     },
     {
       "cell": "style.balancedLineCount=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=token"
     },
     {
       "cell": "style.balancedLineCount=unresolved",
@@ -30164,37 +30463,37 @@
     {
       "cell": "style.embeddedContentSizing=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-width",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-height",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-block-size",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-inline-size",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=unresolved",
@@ -30206,28 +30505,38 @@
     },
     {
       "cell": "style.marginTrim=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=none"
     },
     {
       "cell": "style.marginTrim=block-start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=block-start"
     },
     {
       "cell": "style.marginTrim=block-end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=block-end"
     },
     {
       "cell": "style.marginTrim=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=inherit"
     },
     {
       "cell": "style.marginTrim=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=token"
     },
     {
       "cell": "style.marginTrim=unresolved",
@@ -30500,17 +30809,17 @@
     {
       "cell": "style.wrapShapeImageThreshold=number",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=unresolved",
@@ -37294,32 +37603,28 @@
     },
     {
       "cell": "style.mathShift=normal",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=normal",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=normal"
     },
     {
       "cell": "style.mathShift=compact",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=compact",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=compact"
     },
     {
       "cell": "style.mathShift=inherit",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=inherit",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=inherit"
     },
     {
       "cell": "style.mathShift=token",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=token",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=token"
@@ -37331,6 +37636,42 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=unresolved"
+    },
+    {
+      "cell": "style.mathDepth=number",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=number"
+    },
+    {
+      "cell": "style.mathDepth=auto-add",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=auto-add",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=auto-add"
+    },
+    {
+      "cell": "style.mathDepth=inherit",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=inherit"
+    },
+    {
+      "cell": "style.mathDepth=token",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=token"
+    },
+    {
+      "cell": "style.mathDepth=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=unresolved"
     },
     {
       "cell": "style.elevation=length:px",
@@ -38546,23 +38887,31 @@
     },
     {
       "cell": "style.lineStrutFontFamily=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=auto"
     },
     {
       "cell": "style.lineStrutFontFamily=system-ui",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=system-ui",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=system-ui"
     },
     {
       "cell": "style.lineStrutFontFamily=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=inherit"
     },
     {
       "cell": "style.lineStrutFontFamily=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=token"
     },
     {
       "cell": "style.lineStrutFontFamily=unresolved",
@@ -39581,6 +39930,13 @@
       "mapping": "adapter fades each color the element paints instead of the element as one group",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=per-draw",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=per-draw"
+    },
+    {
+      "cell": "style.opacityCompositing=shadow-apart",
+      "status": "supported",
+      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=shadow-apart",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=shadow-apart"
     },
     {
       "cell": "style.opacityCompositing=inherit",
@@ -40990,6 +41346,83 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.mask.json#style.maskLayers=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maskLayers=unresolved"
+    },
+    {
+      "cell": "style.filter=filters",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters"
+    },
+    {
+      "cell": "style.filter=filters:blur",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:blur",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:blur"
+    },
+    {
+      "cell": "style.filter=filters:brightness",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:brightness",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:brightness"
+    },
+    {
+      "cell": "style.filter=filters:contrast",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:contrast",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:contrast"
+    },
+    {
+      "cell": "style.filter=filters:dropShadow",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:dropShadow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:dropShadow"
+    },
+    {
+      "cell": "style.filter=filters:grayscale",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:grayscale",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:grayscale"
+    },
+    {
+      "cell": "style.filter=filters:hueRotate",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:hueRotate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:hueRotate"
+    },
+    {
+      "cell": "style.filter=filters:invert",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:invert",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:invert"
+    },
+    {
+      "cell": "style.filter=filters:opacity",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:opacity",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:opacity"
+    },
+    {
+      "cell": "style.filter=filters:saturate",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:saturate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:saturate"
+    },
+    {
+      "cell": "style.filter=filters:sepia",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:sepia",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:sepia"
     },
     {
       "cell": "style.filter=inherit",
@@ -44939,18 +45372,24 @@
     },
     {
       "cell": "style.lensMagnification=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=number"
     },
     {
       "cell": "style.lensMagnification=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=inherit"
     },
     {
       "cell": "style.lensMagnification=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=token"
     },
     {
       "cell": "style.lensMagnification=unresolved",
@@ -46766,178 +47205,248 @@
     },
     {
       "cell": "style.minInteractiveSize=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:px"
     },
     {
       "cell": "style.minInteractiveSize=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rem"
     },
     {
       "cell": "style.minInteractiveSize=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:em"
     },
     {
       "cell": "style.minInteractiveSize=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:ch"
     },
     {
       "cell": "style.minInteractiveSize=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:ex"
     },
     {
       "cell": "style.minInteractiveSize=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cap"
     },
     {
       "cell": "style.minInteractiveSize=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:ic"
     },
     {
       "cell": "style.minInteractiveSize=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:lh"
     },
     {
       "cell": "style.minInteractiveSize=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rlh"
     },
     {
       "cell": "style.minInteractiveSize=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rex"
     },
     {
       "cell": "style.minInteractiveSize=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rch"
     },
     {
       "cell": "style.minInteractiveSize=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rcap"
     },
     {
       "cell": "style.minInteractiveSize=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:ric"
     },
     {
       "cell": "style.minInteractiveSize=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:pt"
     },
     {
       "cell": "style.minInteractiveSize=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:dp"
     },
     {
       "cell": "style.minInteractiveSize=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:vw"
     },
     {
       "cell": "style.minInteractiveSize=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:vh"
     },
     {
       "cell": "style.minInteractiveSize=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:svw"
     },
     {
       "cell": "style.minInteractiveSize=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:svh"
     },
     {
       "cell": "style.minInteractiveSize=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:lvw"
     },
     {
       "cell": "style.minInteractiveSize=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:lvh"
     },
     {
       "cell": "style.minInteractiveSize=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:dvw"
     },
     {
       "cell": "style.minInteractiveSize=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:dvh"
     },
     {
       "cell": "style.minInteractiveSize=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:vmin"
     },
     {
       "cell": "style.minInteractiveSize=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:vmax"
     },
     {
       "cell": "style.minInteractiveSize=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqw"
     },
     {
       "cell": "style.minInteractiveSize=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqh"
     },
     {
       "cell": "style.minInteractiveSize=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqi"
     },
     {
       "cell": "style.minInteractiveSize=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqb"
     },
     {
       "cell": "style.minInteractiveSize=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqmin"
     },
     {
       "cell": "style.minInteractiveSize=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqmax"
     },
     {
       "cell": "style.minInteractiveSize=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:sp"
     },
     {
       "cell": "style.minInteractiveSize=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=clamp"
     },
     {
       "cell": "style.minInteractiveSize=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=inherit"
     },
     {
       "cell": "style.minInteractiveSize=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=token"
     },
     {
       "cell": "style.minInteractiveSize=unresolved",
@@ -56150,23 +56659,31 @@
     },
     {
       "cell": "style.topLayerScope=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the painted boxes raised over the content of their scope, a stacking context",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.top.json#style.topLayerScope=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.topLayerScope=none"
     },
     {
       "cell": "style.topLayerScope=painted",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the painted boxes raised over the content of their scope, a stacking context",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.top.json#style.topLayerScope=painted",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.topLayerScope=painted"
     },
     {
       "cell": "style.topLayerScope=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the painted boxes raised over the content of their scope, a stacking context",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.top.json#style.topLayerScope=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.topLayerScope=inherit"
     },
     {
       "cell": "style.topLayerScope=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the painted boxes raised over the content of their scope, a stacking context",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.top.json#style.topLayerScope=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.topLayerScope=token"
     },
     {
       "cell": "style.topLayerScope=unresolved",
@@ -56211,23 +56728,31 @@
     },
     {
       "cell": "style.glyphAdvanceRounding=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=none"
     },
     {
       "cell": "style.glyphAdvanceRounding=device-pixel",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=device-pixel",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=device-pixel"
     },
     {
       "cell": "style.glyphAdvanceRounding=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=inherit"
     },
     {
       "cell": "style.glyphAdvanceRounding=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=token"
     },
     {
       "cell": "style.glyphAdvanceRounding=unresolved",
@@ -56239,28 +56764,38 @@
     },
     {
       "cell": "style.textWidthRounding=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=none"
     },
     {
       "cell": "style.textWidthRounding=whole",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=whole",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=whole"
     },
     {
       "cell": "style.textWidthRounding=device-pixel",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=device-pixel",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=device-pixel"
     },
     {
       "cell": "style.textWidthRounding=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=inherit"
     },
     {
       "cell": "style.textWidthRounding=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=token"
     },
     {
       "cell": "style.textWidthRounding=unresolved",
@@ -56272,38 +56807,52 @@
     },
     {
       "cell": "style.decorationArea=clipShape",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=clipShape",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=clipShape"
     },
     {
       "cell": "style.decorationArea=clipShape:inset",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=clipShape:inset",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=clipShape:inset"
     },
     {
       "cell": "style.decorationArea=clipShape:xywh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=clipShape:xywh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=clipShape:xywh"
     },
     {
       "cell": "style.decorationArea=clipShape:rect",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=clipShape:rect",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=clipShape:rect"
     },
     {
       "cell": "style.decorationArea=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=none"
     },
     {
       "cell": "style.decorationArea=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=inherit"
     },
     {
       "cell": "style.decorationArea=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the box's own paint on a layer at the rectangle, under its content",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=token"
     },
     {
       "cell": "style.decorationArea=unresolved",
@@ -56315,23 +56864,31 @@
     },
     {
       "cell": "style.shrinkOrder=together",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the items at the sizes they get one after the other, as their largest",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=together",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=together"
     },
     {
       "cell": "style.shrinkOrder=last-first",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the items at the sizes they get one after the other, as their largest",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=last-first",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=last-first"
     },
     {
       "cell": "style.shrinkOrder=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the items at the sizes they get one after the other, as their largest",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=inherit"
     },
     {
       "cell": "style.shrinkOrder=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the items at the sizes they get one after the other, as their largest",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=token"
     },
     {
       "cell": "style.shrinkOrder=unresolved",
@@ -56343,23 +56900,31 @@
     },
     {
       "cell": "style.letterSpacingEdges=keep",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a block of the text with an end margin of minus the letter spacing of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=keep",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=keep"
     },
     {
       "cell": "style.letterSpacingEdges=trim",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a block of the text with an end margin of minus the letter spacing of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=trim",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=trim"
     },
     {
       "cell": "style.letterSpacingEdges=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a block of the text with an end margin of minus the letter spacing of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=inherit"
     },
     {
       "cell": "style.letterSpacingEdges=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a block of the text with an end margin of minus the letter spacing of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=token"
     },
     {
       "cell": "style.letterSpacingEdges=unresolved",
