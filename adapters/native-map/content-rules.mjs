@@ -6,11 +6,11 @@ const { platforms } = JSON.parse(
 );
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
-/** The classes of a platform with those of the platform it builds on. A class with `$also`
- * changes only some of the rules that it has there. */
-function typesOf(base, own) {
+/** The rules of a platform by name, a class or a kind of control, with those of the platform it
+ * builds on. A name with `$also` changes only some of the rules that it has there. */
+function layered(base, own) {
   const changed = Object.entries(own).map(([name, { $also, ...rules }]) => [name, $also ? { ...base[name], ...rules } : rules]);
-  return { ...base, ...Object.fromEntries(changed), "*": { ...base["*"], ...own["*"] } };
+  return { ...base, ...Object.fromEntries(changed) };
 }
 
 /** The rules of a platform, with those of the platform it builds on. */
@@ -20,8 +20,8 @@ function tableOf(platform) {
   const base = tableOf(table.extends);
   return {
     prefixes: [...(table.prefixes ?? []), ...(base.prefixes ?? [])],
-    types: typesOf(base.types, table.types),
-    kinds: { ...base.kinds, ...table.kinds },
+    types: { ...layered(base.types, table.types), "*": { ...base.types["*"], ...table.types["*"] } },
+    kinds: layered(base.kinds, table.kinds ?? {}),
     calls: { ...base.calls, ...table.calls },
     modifiers: { ...base.modifiers, ...table.modifiers },
     entries: { ...base.entries, ...table.entries },

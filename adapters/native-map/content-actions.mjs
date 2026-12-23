@@ -289,6 +289,8 @@ export const ACTIONS = {
   slot(found, value, { rule }) {
     const items = value === null ? [] : list(value);
     if (!items || (rule.needed && !items.length)) return false;
+    // A number that the control writes as well.
+    if (rule.counts && Number.isFinite(value)) found.numbers[rule.counts] = value;
     if (rule.before) {
       found.first.push(...items);
       return;

@@ -8,7 +8,7 @@ import { text } from "./shared.mjs";
 const [CHOSEN, BACKED, ARROWS] = ["carousel-chosen", "carousel.outlined-backed", "carousel.outlined-arrows"];
 const HAS_ARROWS = "has:arrows";
 /// The font of the Touch Bar, in which AppKit writes the items of a scrubber wherever it stands.
-const FONT = "\".SF Compact\", system-ui";
+export const FONT = "\".SF Compact\", system-ui";
 
 /// The strip cuts what stands at its ends to a round corner.
 const corner = (facts) => Math.round(facts.probe(BACKED, "corner", "dark"));

@@ -39,6 +39,7 @@
     "rules": "https://developer.apple.com/documentation/appkit/nsruleeditor",
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
     "ruler": "https://developer.apple.com/documentation/appkit/nsrulerview",
+    "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
     "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
     "sheet": "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
     "splitView": "https://developer.apple.com/documentation/appkit/nssplitview",
@@ -382,6 +383,11 @@
     "closeButtonRimInactive": {
       "light": "#d2d2d2",
       "dark": "#4c4c4c",
+      "source": "measured"
+    },
+    "closedFill": {
+      "light": "#ffffff",
+      "dark": "#565656",
       "source": "measured"
     },
     "comboArrow": {
@@ -1619,6 +1625,26 @@
       "dark": "#434343",
       "source": "measured"
     },
+    "suggestionFill": {
+      "light": "#31424f",
+      "dark": "#31424f",
+      "source": "measured"
+    },
+    "suggestionLine": {
+      "light": "#24313b",
+      "dark": "#24313b",
+      "source": "measured"
+    },
+    "suggestionMark": {
+      "light": "#ffffff",
+      "dark": "#ffffffd9",
+      "source": "measured"
+    },
+    "suggestionText": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "switchKnob": {
       "light": "#ffffff",
       "dark": "#e1e1e1",
@@ -1852,6 +1878,101 @@
     "toolbarTextPressed": {
       "light": "#222222",
       "dark": "#ebebeb",
+      "source": "measured"
+    },
+    "touchButton": {
+      "light": "#ececec",
+      "dark": "#2f2f2f",
+      "source": "measured"
+    },
+    "touchButtonDisabled": {
+      "light": "#f5f5f5",
+      "dark": "#262626",
+      "source": "measured"
+    },
+    "touchFill": {
+      "light": "#444444",
+      "dark": "#444444",
+      "source": "measured"
+    },
+    "touchHueA": {
+      "light": "#bcfd67",
+      "dark": "#bcfd67",
+      "source": "measured"
+    },
+    "touchHueB": {
+      "light": "#f1ec67",
+      "dark": "#f1ec67",
+      "source": "measured"
+    },
+    "touchHueC": {
+      "light": "#feaa68",
+      "dark": "#feaa68",
+      "source": "measured"
+    },
+    "touchHueD": {
+      "light": "#fe717d",
+      "dark": "#fe717d",
+      "source": "measured"
+    },
+    "touchHueE": {
+      "light": "#fb67c4",
+      "dark": "#fb67c4",
+      "source": "measured"
+    },
+    "touchHueF": {
+      "light": "#e869f4",
+      "dark": "#e869f4",
+      "source": "measured"
+    },
+    "touchHueG": {
+      "light": "#b76aff",
+      "dark": "#b76aff",
+      "source": "measured"
+    },
+    "touchHueH": {
+      "light": "#7971ff",
+      "dark": "#7971ff",
+      "source": "measured"
+    },
+    "touchHueI": {
+      "light": "#68a9ff",
+      "dark": "#68a9ff",
+      "source": "measured"
+    },
+    "touchHueJ": {
+      "light": "#66eff4",
+      "dark": "#66eff4",
+      "source": "measured"
+    },
+    "touchHueK": {
+      "light": "#68feb5",
+      "dark": "#68feb5",
+      "source": "measured"
+    },
+    "touchHueL": {
+      "light": "#76ff76",
+      "dark": "#76ff76",
+      "source": "measured"
+    },
+    "touchHueMiddle": {
+      "light": "#c29db8",
+      "dark": "#c29db8",
+      "source": "measured"
+    },
+    "touchLine": {
+      "light": "#373737",
+      "dark": "#373737",
+      "source": "measured"
+    },
+    "touchMark": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "touchMarkOff": {
+      "light": "#7d7c7d",
+      "dark": "#7d7c7d",
       "source": "measured"
     },
     "unemphasizedSelectedContent": {
@@ -2533,6 +2654,101 @@
       "d": "M0.67 0.67L3.5 3.33L6.33 0.67",
       "source": "drawn",
       "stroke": 1.35
+    },
+    "touch-left": {
+      "viewBox": "0 -0.5 9 17",
+      "d": "M8.26 0.74L0.74 7.99L8.26 15.26",
+      "source": "drawn",
+      "stroke": 1.48
+    },
+    "touch-right": {
+      "viewBox": "-0.5 -0.5 10 17",
+      "d": "M0.74 0.74L8.26 7.99L0.74 15.26",
+      "source": "drawn",
+      "stroke": 1.47
+    },
+    "touch-close": {
+      "viewBox": "0 -0.5 6 18",
+      "d": "M0.99 0.99L5.01 8.51L0.99 16.01",
+      "source": "drawn",
+      "stroke": 1.99
+    },
+    "touch-open": {
+      "viewBox": "-0.5 0 5 12",
+      "d": "M3.78 0.72L0.72 6L3.78 11.28",
+      "source": "drawn",
+      "stroke": 1.43
+    },
+    "touch-keyboard": {
+      "d": "M2.25 0.75h20.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1 -1.5 1.5h-20.5a1.5 1.5 0 0 1 -1.5 -1.5v-8a1.5 1.5 0 0 1 1.5 -1.5Z",
+      "source": "drawn",
+      "stroke": 1.5,
+      "viewBox": "0 -0.5 25 13"
+    },
+    "touch-keys": {
+      "d": "M3 3h1.5v1.5h-1.5ZM5.5 3h1.5v1.5h-1.5ZM8 3h1.5v1.5h-1.5ZM10.5 3h1.5v1.5h-1.5ZM13 3h1.5v1.5h-1.5ZM15.5 3h1.5v1.5h-1.5ZM18 3h1.5v1.5h-1.5ZM20.5 3h1.5v1.5h-1.5ZM3 5.5h1.5v1.5h-1.5ZM5.5 5.5h1.5v1.5h-1.5ZM8 5.5h1.5v1.5h-1.5ZM10.5 5.5h1.5v1.5h-1.5ZM13 5.5h1.5v1.5h-1.5ZM15.5 5.5h1.5v1.5h-1.5ZM18 5.5h1.5v1.5h-1.5ZM20.5 5.5h1.5v1.5h-1.5ZM3 8h1.5v1.5h-1.5ZM5.5 8h14v1.5h-14ZM20.5 8h1.5v1.5h-1.5Z",
+      "source": "drawn",
+      "viewBox": "0 -0.5 25 13"
+    },
+    "touch-letter-7": {
+      "viewBox": "0 0 9 12",
+      "d": "M0.9 11L1.62 8.98M3 7.7L4 7.7",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-8": {
+      "viewBox": "0 0 9 12",
+      "d": "M1.62 8.98L2.34 6.96M2 7.7L3 7.7",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-9": {
+      "viewBox": "0 0 9 12",
+      "d": "M2.34 6.96L3.06 4.94",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-11": {
+      "viewBox": "0 0 9 12",
+      "d": "M3.06 4.94L3.78 2.92",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-0": {
+      "viewBox": "0 0 9 12",
+      "d": "M3.78 2.92L4.5 0.9M4.5 0.9L5.22 2.92",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-1": {
+      "viewBox": "0 0 9 12",
+      "d": "M5.22 2.92L5.94 4.94",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-3": {
+      "viewBox": "0 0 9 12",
+      "d": "M5.94 4.94L6.66 6.96",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-4": {
+      "viewBox": "0 0 9 12",
+      "d": "M6.66 6.96L7.38 8.98M6 7.7L7 7.7",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-5": {
+      "viewBox": "0 0 9 12",
+      "d": "M7.38 8.98L8.1 11M5 7.7L6 7.7",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "touch-letter-6": {
+      "viewBox": "0 0 9 12",
+      "d": "M4 7.7L5 7.7",
+      "source": "drawn",
+      "stroke": 1.25
     }
   },
   "controls": {
@@ -13980,6 +14196,23 @@
               "height": 36,
               "borderRadius": 18
             }
+          },
+          {
+            "if": [
+              "has:equal"
+            ],
+            "style": {
+              "display": "grid",
+              "gridAutoFlow": "column",
+              "gridAutoColumns": {
+                "kind": "tracks",
+                "tracks": [
+                  {
+                    "fr": 1
+                  }
+                ]
+              }
+            }
           }
         ],
         "parts": [
@@ -16987,6 +17220,23 @@
           },
           {
             "if": [
+              "has:equal"
+            ],
+            "style": {
+              "display": "grid",
+              "gridAutoFlow": "column",
+              "gridAutoColumns": {
+                "kind": "tracks",
+                "tracks": [
+                  {
+                    "fr": 1
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": [
               "variant:left"
             ],
             "style": {
@@ -19397,6 +19647,1003 @@
               "alignItems": "start"
             },
             "slot": "content"
+          }
+        ]
+      }
+    },
+    "touch-bar": {
+      "source": "touchBar",
+      "open": [
+        {
+          "what": "The bar itself: AppKit shows it only on a Mac that has one, where the buttons have a look of their own. The items are drawn as in a window, and the space between them is not measured"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "gap": 8,
+          "height": 30
+        },
+        "slot": "content"
+      }
+    },
+    "touch-bar-item": {
+      "source": "touchBar",
+      "defaults": {
+        "minimum": 0,
+        "maximum": 1,
+        "value": 0
+      },
+      "open": [
+        {
+          "if": [
+            "variant:stepper"
+          ],
+          "what": "Each arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
+            "variant:suggestions"
+          ],
+          "what": "The arrow and the keyboard is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
+            "variant:color-text"
+          ],
+          "what": "The letter runs through the colors of the wheel; it is drawn in short pieces of one color each"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "source": "measured",
+        "style": {
+          "alignItems": "center"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:slider"
+            ],
+            "style": {
+              "width": "fill"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "stepper",
+            "source": "measured",
+            "only": [
+              "variant:stepper"
+            ],
+            "style": {
+              "position": "relative",
+              "alignItems": "center",
+              "width": 152,
+              "height": 30,
+              "borderRadius": 6,
+              "background": "$touchFill"
+            },
+            "parts": [
+              {
+                "name": "line",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 36,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 1,
+                  "background": "$touchLine"
+                }
+              },
+              {
+                "name": "line",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 115,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 1,
+                  "background": "$touchLine"
+                }
+              },
+              {
+                "name": "left-arrow",
+                "source": "measured",
+                "glyph": "touch-left",
+                "style": {
+                  "position": "absolute",
+                  "left": 12,
+                  "top": 6,
+                  "width": 9,
+                  "height": 17,
+                  "color": "$touchMark"
+                },
+                "when": []
+              },
+              {
+                "name": "right-arrow",
+                "source": "measured",
+                "glyph": "touch-right",
+                "style": {
+                  "position": "absolute",
+                  "left": 130,
+                  "top": 6,
+                  "width": 10,
+                  "height": 17,
+                  "color": "$touchMark"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "!less:value=maximum"
+                    ],
+                    "style": {
+                      "color": "$touchMarkOff"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "number",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 37,
+                  "top": 0,
+                  "right": 37,
+                  "bottom": 0,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "color": "$onAccent",
+                  "fontFamily": "\".SF Compact\", system-ui",
+                  "fontSize": 15
+                },
+                "parts": [
+                  {
+                    "name": "value",
+                    "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "content"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "variant:suggestions",
+              "!has:collapsed"
+            ],
+            "style": {
+              "position": "relative",
+              "alignItems": "stretch",
+              "width": 389,
+              "height": 30,
+              "borderRadius": 6,
+              "paddingStart": 15,
+              "background": "$suggestionFill"
+            },
+            "parts": [
+              {
+                "name": "close",
+                "source": "measured",
+                "glyph": "touch-close",
+                "style": {
+                  "position": "absolute",
+                  "left": 5,
+                  "top": 6,
+                  "width": 6,
+                  "height": 18,
+                  "color": "$suggestionMark"
+                }
+              },
+              {
+                "name": "suggestion",
+                "source": "measured",
+                "repeat": "slot:content",
+                "style": {
+                  "alignItems": "stretch",
+                  "grow": 1,
+                  "shrink": 1,
+                  "width": 0
+                },
+                "parts": [
+                  {
+                    "name": "line",
+                    "source": "measured",
+                    "style": {
+                      "width": 2,
+                      "shrink": 0,
+                      "background": "$suggestionLine"
+                    }
+                  },
+                  {
+                    "name": "field",
+                    "source": "measured",
+                    "style": {
+                      "grow": 1,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "color": "$suggestionText",
+                      "fontSize": 15
+                    },
+                    "parts": [
+                      {
+                        "name": "word",
+                        "style": {
+                          "whiteSpace": "nowrap"
+                        },
+                        "slot": "item"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "closed",
+            "source": "measured",
+            "only": [
+              "variant:suggestions",
+              "has:collapsed"
+            ],
+            "style": {
+              "position": "relative",
+              "width": 45,
+              "height": 30,
+              "borderRadius": 6,
+              "background": "$closedFill"
+            },
+            "parts": [
+              {
+                "name": "open",
+                "source": "measured",
+                "glyph": "touch-open",
+                "style": {
+                  "position": "absolute",
+                  "left": 5,
+                  "top": 9,
+                  "width": 5,
+                  "height": 12,
+                  "color": "$suggestionMark"
+                }
+              },
+              {
+                "name": "keyboard",
+                "source": "measured",
+                "glyph": "touch-keyboard",
+                "style": {
+                  "position": "absolute",
+                  "left": 14,
+                  "top": 8,
+                  "width": 25,
+                  "height": 13,
+                  "color": "$suggestionMark"
+                }
+              },
+              {
+                "name": "keys",
+                "source": "measured",
+                "glyph": "touch-keys",
+                "style": {
+                  "position": "absolute",
+                  "left": 14,
+                  "top": 8,
+                  "width": 25,
+                  "height": 13,
+                  "color": "$suggestionMark"
+                }
+              }
+            ]
+          },
+          {
+            "name": "slider",
+            "source": "measured",
+            "only": [
+              "variant:slider"
+            ],
+            "style": {
+              "alignItems": "center",
+              "width": "fill"
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:label"
+                ],
+                "style": {
+                  "paddingStart": 8,
+                  "paddingEnd": 6,
+                  "gap": 10
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "label",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "shrink": 0,
+                  "color": "$secondaryLabel"
+                },
+                "slot": "label"
+              },
+              {
+                "name": "leading",
+                "style": {
+                  "alignItems": "center",
+                  "shrink": 0
+                },
+                "slot": "leading"
+              },
+              {
+                "name": "track",
+                "style": {
+                  "grow": 1,
+                  "shrink": 1,
+                  "width": 0
+                },
+                "use": {
+                  "kind": "slider",
+                  "shared": [
+                    "value",
+                    "minimum",
+                    "maximum"
+                  ],
+                  "inherit": [
+                    "disabled",
+                    "inactive"
+                  ]
+                }
+              },
+              {
+                "name": "trailing",
+                "style": {
+                  "alignItems": "center",
+                  "shrink": 0
+                },
+                "slot": "trailing"
+              }
+            ]
+          },
+          {
+            "name": "accessory",
+            "source": "measured",
+            "only": [
+              "variant:accessory"
+            ],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 36
+            },
+            "slot": "icon"
+          },
+          {
+            "name": "colors",
+            "source": "measured",
+            "only": [
+              "variant:color|color-stroke|color-text"
+            ],
+            "style": {
+              "position": "relative",
+              "width": 39,
+              "height": 24,
+              "borderRadius": 6,
+              "background": "$touchButton"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:color-text"
+                ],
+                "style": {
+                  "width": 35
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$touchButtonDisabled"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "wheel",
+                "source": "measured",
+                "only": [
+                  "variant:color"
+                ],
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ],
+                "style": {
+                  "position": "absolute",
+                  "pixelSnapping": "half-down",
+                  "left": 12.25,
+                  "top": 5,
+                  "width": 14,
+                  "height": 14,
+                  "borderRadius": 7,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "closestSide",
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0.5
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "$touchHueMiddle",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueMiddle/0",
+                              "start": {
+                                "value": 75,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "paint": {
+                          "kind": "conicGradient",
+                          "fromAngle": 0,
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0.5
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "$touchHueA",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueB",
+                              "start": {
+                                "value": 8.33,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueC",
+                              "start": {
+                                "value": 16.67,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueD",
+                              "start": {
+                                "value": 25,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueE",
+                              "start": {
+                                "value": 33.33,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueF",
+                              "start": {
+                                "value": 41.67,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueG",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueH",
+                              "start": {
+                                "value": 58.33,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueI",
+                              "start": {
+                                "value": 66.67,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueJ",
+                              "start": {
+                                "value": 75,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueK",
+                              "start": {
+                                "value": 83.33,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueL",
+                              "start": {
+                                "value": 91.67,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueA",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "ring",
+                "source": "measured",
+                "only": [
+                  "variant:color-stroke"
+                ],
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ],
+                "style": {
+                  "position": "absolute",
+                  "pixelSnapping": "half-down",
+                  "left": 12.25,
+                  "top": 5,
+                  "width": 14,
+                  "height": 14,
+                  "borderRadius": 7,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "conicGradient",
+                          "fromAngle": 0,
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0.5
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "$touchHueA",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueB",
+                              "start": {
+                                "value": 8.33,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueC",
+                              "start": {
+                                "value": 16.67,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueD",
+                              "start": {
+                                "value": 25,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueE",
+                              "start": {
+                                "value": 33.33,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueF",
+                              "start": {
+                                "value": 41.67,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueG",
+                              "start": {
+                                "value": 50,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueH",
+                              "start": {
+                                "value": 58.33,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueI",
+                              "start": {
+                                "value": 66.67,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueJ",
+                              "start": {
+                                "value": 75,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueK",
+                              "start": {
+                                "value": 83.33,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueL",
+                              "start": {
+                                "value": 91.67,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueA",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "inside",
+                "source": "measured",
+                "only": [
+                  "variant:color-stroke"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 13.5,
+                  "top": 6.25,
+                  "width": 11.5,
+                  "height": 11.5,
+                  "borderRadius": 5.75,
+                  "background": "$touchButton"
+                }
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-7",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueH"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-8",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueI"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-9",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueJ"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-11",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueL"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-0",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueA"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-1",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueB"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-3",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueD"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-4",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueE"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-5",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueF"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "letter",
+                "source": "measured",
+                "only": [
+                  "variant:color-text"
+                ],
+                "glyph": "touch-letter-6",
+                "style": {
+                  "position": "absolute",
+                  "left": 13,
+                  "top": 6,
+                  "width": 9,
+                  "height": 12,
+                  "color": "$touchHueG"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              }
+            ]
           }
         ]
       }
