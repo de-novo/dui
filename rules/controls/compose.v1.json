@@ -1719,7 +1719,63 @@
                     "style": {
                       "color": "$onSurfaceVariant"
                     },
-                    "slot": "placeholder"
+                    "slot": "placeholder",
+                    "when": [
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "!disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:outlined",
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "!disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "focused"
+                        ],
+                        "style": {
+                          "color": "$onSurfaceVariant"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:outlined",
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "content",

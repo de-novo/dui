@@ -401,6 +401,10 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `text-field` | 12 | 0 | 0 | |
 | `segmented-control` | 0 | 0 | 4 | Compose gives every segment the widest one's width (87 dp here, overlapping by their 1 dp borders) and draws a divider between segments; `material3` leaves both open |
 
+Text pixels count apart, because the two sides rasterize glyphs differently, so a text drawn in the wrong color could pass as equal. The comparison therefore also reports, per kind, texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out, and the verdicts do not change. It found the Compose placeholder of a disabled field, which `material3` does not dim and Compose draws in `onSurface/0.38`; the `compose` look now takes that color. It also finds differences no look has addressed yet:
+- AppKit: 179 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields and 20 password fields;
+- UIKit: 16 buttons.
+
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 
 ### Open kinds

@@ -13,7 +13,8 @@
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
 // glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
-// whose host picture has a capture limit is reported as limited, with the reason.
+// whose host picture has a capture limit is reported as limited, with the reason. A text whose
+// strongest ink differs by more than N is reported per kind as a text color difference.
 // The color limit hides an edge fainter than it, such as a field's border. So every color
 // the host measured at a point and that differs from the window by less than the limit is
 // checked apart: our picture must have it at that point within 3. A point where the host's
@@ -240,6 +241,26 @@ function faintEdges(job, dui, platform, limit) {
   return found;
 }
 
+/// The color of the strongest ink in a rect: the pixel that differs most from the window.
+function ink(picture, rect, window) {
+  let best = { spread: -1, color: window };
+  for (let y = Math.max(rect.top, 0); y < Math.min(rect.bottom, picture.height); y += 1) {
+    for (let x = Math.max(rect.left, 0); x < Math.min(rect.right, picture.width); x += 1) {
+      const color = at(picture, x, y);
+      const away = spread(color, window);
+      if (away > best.spread) best = { spread: away, color };
+    }
+  }
+  return best.color;
+}
+
+/// Whether the texts are drawn in another color: their glyphs rasterize apart, so their
+/// pixels count apart, but the strongest ink of each text must agree within the limit.
+function textColorDiffers(job, dui, platform, rects, limit) {
+  const window = rgb(windowOf(job.case, job.scene.startsWith("dark")));
+  return rects.some((rect) => spread(ink(dui, rect, window), ink(platform, rect, window)) > limit);
+}
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
@@ -255,7 +276,8 @@ function compare(job, limit) {
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
-  return { pixels, text, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  const textColor = textColorDiffers(job, dui, platform, rects, limit);
+  return { pixels, text, textColor, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -297,16 +319,17 @@ const rows = jobs.map((job) => {
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, limited: 0, error: 0, text: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, limited: 0, error: 0, text: 0, textColor: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
+  entry.textColor += row.textColor && row.verdict !== "limited" ? 1 : 0;
   entry.faint += row.faint?.checked ?? 0;
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
 for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
   const more = [count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
-  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}`);
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.textColor}${faint}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);

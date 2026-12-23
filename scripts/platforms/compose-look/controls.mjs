@@ -110,11 +110,19 @@ function checkbox(base, facts, tokens) {
   });
 }
 
-/// A disabled filled field keeps its container (`TextFieldDefaults.colors`).
+/// A disabled filled field keeps its container, and a field's placeholder takes its color in
+/// each state (`TextFieldDefaults.colors`, `OutlinedTextFieldDefaults.colors`).
 function textField(base, facts, tokens) {
   return extend(base, (entry) => {
     const fill = tokens.of(answer(facts, "text-field-compose-disabled", (one) => one.colors.disabledContainer));
     part(entry.root, "container").when.push({ if: ["disabled", "!variant:outlined"], style: { background: fill } });
+    const placeholder = part(entry.root, "placeholder");
+    for (const [variant, id] of [["!variant:outlined", "text-field-compose"], ["variant:outlined", "text-field.outlined-compose"]]) {
+      for (const [state, name] of [["!disabled", "unfocusedPlaceholder"], ["focused", "focusedPlaceholder"], ["disabled", "disabledPlaceholder"]]) {
+        const color = tokens.of(answer(facts, id, (one) => one.colors[name]));
+        (placeholder.when ??= []).push({ if: [variant, state], style: { color } });
+      }
+    }
   });
 }
 
