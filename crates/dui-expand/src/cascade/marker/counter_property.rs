@@ -94,6 +94,32 @@ fn parse_counter_atoms(
     Ok(out)
 }
 
+impl CounterProperty {
+    fn absent() -> Self {
+        Self {
+            present: false,
+            atom: None,
+            unknown: None,
+        }
+    }
+
+    fn present(atom: Option<CounterAtom>) -> Self {
+        Self {
+            present: true,
+            atom,
+            unknown: None,
+        }
+    }
+
+    fn unproven(reason: String) -> Self {
+        Self {
+            present: true,
+            atom: None,
+            unknown: Some(reason),
+        }
+    }
+}
+
 pub(super) fn counter_property(
     snapshot: Option<&ElementSnapshot>,
     css_property: &str,
@@ -101,100 +127,60 @@ pub(super) fn counter_property(
     default_value: i64,
 ) -> CounterProperty {
     let Some(snapshot) = snapshot else {
-        return CounterProperty {
-            present: false,
-            atom: None,
-            unknown: None,
-        };
+        return CounterProperty::absent();
     };
     let entries: Vec<&sm::UnmodeledStyle> = snapshot
         .unmodeled_style
         .iter()
         .filter(|entry| entry.css_property == css_property)
         .collect();
-    if entries.is_empty() {
-        if snapshot
-            .unresolved_style
-            .iter()
-            .any(|entry| entry.css_property.as_deref() == Some(css_property))
-        {
-            return CounterProperty {
-                present: true,
-                atom: None,
-                unknown: Some(format!(
-                    "the winning {css_property} declaration is not proven"
-                )),
-            };
-        }
-        return CounterProperty {
-            present: false,
-            atom: None,
-            unknown: None,
-        };
-    }
-    if entries.len() != 1 {
-        return CounterProperty {
-            present: true,
-            atom: None,
-            unknown: Some(format!(
+    let mut unresolved = snapshot
+        .unresolved_style
+        .iter()
+        .filter(|entry| entry.css_property.as_deref() == Some(css_property));
+    let unproven_winner = || {
+        CounterProperty::unproven(format!(
+            "the winning {css_property} declaration is not proven"
+        ))
+    };
+    let winner = match entries.as_slice() {
+        [] if unresolved.next().is_some() => return unproven_winner(),
+        [] => return CounterProperty::absent(),
+        [winner] => *winner,
+        _ => {
+            return CounterProperty::unproven(format!(
                 "multiple effective {css_property} declarations are not proven"
-            )),
-        };
-    }
+            ));
+        }
+    };
     // A proven unmodeled winner is also copied into unresolvedStyle as the
     // generic layout guard "unmodeled property …". That guard is not cascade
     // uncertainty: the paired unmodeled entry is exactly the winner evidence
     // this parser needs. Any non-paired unresolved entry remains conservative.
     let generic_guard = format!("unmodeled property {css_property}");
-    if snapshot.unresolved_style.iter().any(|entry| {
-        entry.css_property.as_deref() == Some(css_property)
-            && !(entry.reason == generic_guard
-                && entry.syntax == entries[0].syntax
-                && entry.text == entries[0].text
-                && entry.location == entries[0].location)
+    if unresolved.any(|entry| {
+        !(entry.reason == generic_guard
+            && entry.syntax == winner.syntax
+            && entry.text == winner.text
+            && entry.location == winner.location)
     }) {
-        return CounterProperty {
-            present: true,
-            atom: None,
-            unknown: Some(format!(
-                "the winning {css_property} declaration is not proven"
-            )),
-        };
+        return unproven_winner();
     }
-    let raw = declaration_value(&entries[0].text);
+    let raw = declaration_value(&winner.text);
     if !raw.contains("list-item") {
         if raw.contains("var(") || raw.contains("attr(") || raw.contains("reversed(") {
-            return CounterProperty {
-                present: true,
-                atom: None,
-                unknown: Some(format!(
-                    "{css_property} may name the list-item counter through a value function"
-                )),
-            };
+            return CounterProperty::unproven(format!(
+                "{css_property} may name the list-item counter through a value function"
+            ));
         }
-        return CounterProperty {
-            present: true,
-            atom: None,
-            unknown: None,
-        };
+        return CounterProperty::present(None);
     }
     match parse_counter_atoms(raw, allow_reversed, default_value) {
-        Ok(mut atoms) => {
-            // CSS Lists 3 §4.1: when one counter name occurs more than once in a
-            // counter property, only the last occurrence is honored.
-            let atom = atoms.pop();
-            CounterProperty {
-                present: true,
-                atom,
-                unknown: None,
-            }
-        }
-        Err(()) => CounterProperty {
-            present: true,
-            atom: None,
-            unknown: Some(format!(
-                "the winning {css_property} value is not a proven counter list"
-            )),
-        },
+        // CSS Lists 3 §4.1: when one counter name occurs more than once in a
+        // counter property, only the last occurrence is honored.
+        Ok(mut atoms) => CounterProperty::present(atoms.pop()),
+        Err(()) => CounterProperty::unproven(format!(
+            "the winning {css_property} value is not a proven counter list"
+        )),
     }
 }

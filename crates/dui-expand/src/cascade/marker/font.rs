@@ -46,15 +46,15 @@ fn style_px(value: &sm::StyleValue) -> Option<f64> {
     }
 }
 
+/// The cascaded value of an inherited property. Without an own winner, and for `inherit`, it
+/// is the value of the originating element; `initial` is also what that value defaults to.
 fn effective_value(
     snapshot: &ElementSnapshot,
     property: sm::StyleProperty,
     winner: Option<&sm::StyleValue>,
-    default: Option<sm::StyleValue>,
     initial: Option<sm::StyleValue>,
-    ua_marker: Option<sm::StyleValue>,
 ) -> Result<sm::StyleValue, String> {
-    let inherited = concrete_base_value(snapshot, property, default);
+    let inherited = concrete_base_value(snapshot, property, initial.clone());
     let Some(winner) = winner else {
         return inherited;
     };
@@ -69,12 +69,10 @@ fn effective_value(
                 css_property_name(property)
             )
         }),
-        Some("revert") | Some("revert-layer") => ua_marker.ok_or_else(|| {
-            format!(
-                "{}: revert is not proven for the marker",
-                css_property_name(property)
-            )
-        }),
+        Some("revert") | Some("revert-layer") => Err(format!(
+            "{}: revert is not proven for the marker",
+            css_property_name(property)
+        )),
         _ => match winner {
             sm::StyleValue::Unresolved { reason, .. } => Err(reason.clone()),
             value => Ok(value.clone()),
@@ -217,182 +215,170 @@ fn keyword_in(
     }
 }
 
+/// There is no source-model property for font-variant-numeric on the originating element, so
+/// `inherit` cannot be proven locally yet.
+fn variant_numeric(winner: Option<&sm::StyleValue>) -> Result<sm::StyleValue, String> {
+    match winner {
+        None => Ok(keyword("tabular-nums")),
+        Some(sm::StyleValue::Keyword { value }) => match value.as_str() {
+            "inherit" | "unset" => {
+                Err("marker font-variant-numeric inheritance is not modeled".to_owned())
+            }
+            "initial" => Ok(keyword("normal")),
+            "revert" | "revert-layer" => Ok(keyword("tabular-nums")),
+            value => keyword_in(
+                keyword(value),
+                &["normal", "tabular-nums"],
+                "font-variant-numeric",
+            ),
+        },
+        Some(sm::StyleValue::Unresolved { reason, .. }) => Err(reason.clone()),
+        Some(_) => Err("marker font-variant-numeric is not proven".to_owned()),
+    }
+}
+
+/// Reads the font values of one marker and keeps the first reason that leaves one unproven.
+struct FontReader<'a> {
+    snapshot: &'a ElementSnapshot,
+    overrides: &'a MarkerOverrides,
+    error: Option<String>,
+}
+
+impl FontReader<'_> {
+    fn winner(&self, css_property: &str) -> Option<&sm::StyleValue> {
+        let winner = self.overrides.values.get(css_property)?;
+        Some(&winner.value)
+    }
+
+    fn proven_or(
+        &mut self,
+        fallback: sm::StyleValue,
+        result: Result<sm::StyleValue, String>,
+    ) -> sm::StyleValue {
+        result.unwrap_or_else(|reason| {
+            self.error.get_or_insert(reason);
+            fallback
+        })
+    }
+
+    fn effective(
+        &self,
+        property: sm::StyleProperty,
+        initial: Option<sm::StyleValue>,
+    ) -> Result<sm::StyleValue, String> {
+        let winner = self.winner(css_property_name(property));
+        effective_value(self.snapshot, property, winner, initial)
+    }
+
+    fn size(&mut self) -> sm::StyleValue {
+        let parent_px = final_value(self.snapshot, sm::StyleProperty::FontSize)
+            .ok()
+            .flatten()
+            .and_then(|value| style_px(&value));
+        let written = self.effective(sm::StyleProperty::FontSize, None);
+        let written = self.proven_or(length_px(16.0), written);
+        self.proven_or(length_px(16.0), resolve_font_size(written, parent_px))
+    }
+
+    fn family(&mut self) -> sm::StyleValue {
+        let family = self
+            .effective(sm::StyleProperty::FontFamily, None)
+            .and_then(|value| match value {
+                value @ sm::StyleValue::Keyword { .. } => Ok(value),
+                _ => Err("marker font-family is not a proven family list".to_owned()),
+            });
+        self.proven_or(keyword("sans-serif"), family)
+    }
+
+    /// An inherited property that falls back to its initial value.
+    fn inherited(
+        &mut self,
+        property: sm::StyleProperty,
+        initial: sm::StyleValue,
+        resolve: impl FnOnce(sm::StyleValue) -> Result<sm::StyleValue, String>,
+    ) -> sm::StyleValue {
+        let value = self.effective(property, Some(initial.clone()));
+        self.proven_or(initial, value.and_then(resolve))
+    }
+
+    /// CSS Lists 3 §3.1.1's required UA rule gives markers pre, none and tabular-nums rather
+    /// than inheriting these values from the list item.
+    fn ua_ruled(
+        &mut self,
+        property: sm::StyleProperty,
+        ua_default: &str,
+        initial: &str,
+        accepted: &[&str],
+    ) -> sm::StyleValue {
+        let name = css_property_name(property);
+        let value = pseudo_default_value(
+            self.snapshot,
+            property,
+            self.winner(name),
+            keyword(ua_default),
+            keyword(initial),
+        );
+        self.proven_or(
+            keyword(ua_default),
+            value.and_then(|value| keyword_in(value, accepted, name)),
+        )
+    }
+}
+
 pub(super) fn marker_font(
     snapshot: &ElementSnapshot,
     overrides: &MarkerOverrides,
 ) -> (ListMarkerFontParts, Option<String>) {
-    let parent_size = final_value(snapshot, sm::StyleProperty::FontSize)
-        .ok()
-        .flatten()
-        .and_then(|value| style_px(&value));
-    let winner = |name: &str| overrides.values.get(name).map(|winner| &winner.value);
-    let mut error = None;
-    let mut track = |result: Result<sm::StyleValue, String>, fallback: sm::StyleValue| {
-        result.unwrap_or_else(|reason| {
-            if error.is_none() {
-                error = Some(reason);
-            }
-            fallback
-        })
-    };
-    let size_input = effective_value(
+    use sm::StyleProperty as P;
+    let mut reader = FontReader {
         snapshot,
-        sm::StyleProperty::FontSize,
-        winner("font-size"),
-        None,
-        None,
-        None,
-    );
-    let size_input = track(size_input, length_px(16.0));
-    let size = track(resolve_font_size(size_input, parent_size), length_px(16.0));
+        overrides,
+        error: None,
+    };
+    let size = reader.size();
     let font_px = style_px(&size);
-    let family = track(
-        effective_value(
-            snapshot,
-            sm::StyleProperty::FontFamily,
-            winner("font-family"),
-            None,
-            None,
-            None,
-        )
-        .and_then(|value| match value {
-            value @ sm::StyleValue::Keyword { .. } => Ok(value),
-            _ => Err("marker font-family is not a proven family list".to_owned()),
+    let parts = ListMarkerFontParts {
+        size,
+        family: reader.family(),
+        weight: reader.inherited(
+            P::FontWeight,
+            sm::StyleValue::Number { value: 400.0 },
+            resolve_font_weight,
+        ),
+        style: reader.inherited(P::FontStyle, keyword("normal"), |value| {
+            keyword_in(value, &["normal", "italic"], "font-style")
         }),
-        keyword("sans-serif"),
-    );
-    let weight = track(
-        effective_value(
-            snapshot,
-            sm::StyleProperty::FontWeight,
-            winner("font-weight"),
-            Some(sm::StyleValue::Number { value: 400.0 }),
-            Some(sm::StyleValue::Number { value: 400.0 }),
-            None,
-        )
-        .and_then(resolve_font_weight),
-        sm::StyleValue::Number { value: 400.0 },
-    );
-    let style = track(
-        effective_value(
-            snapshot,
-            sm::StyleProperty::FontStyle,
-            winner("font-style"),
-            Some(keyword("normal")),
-            Some(keyword("normal")),
-            None,
-        )
-        .and_then(|value| keyword_in(value, &["normal", "italic"], "font-style")),
-        keyword("normal"),
-    );
-    let letter_spacing = track(
-        effective_value(
-            snapshot,
-            sm::StyleProperty::LetterSpacing,
-            winner("letter-spacing"),
-            Some(keyword("normal")),
-            Some(keyword("normal")),
-            None,
-        )
-        .and_then(|value| resolve_letter_spacing(value, font_px)),
-        keyword("normal"),
-    );
-    let line_height = track(
-        effective_value(
-            snapshot,
-            sm::StyleProperty::LineHeight,
-            winner("line-height"),
-            Some(keyword("normal")),
-            Some(keyword("normal")),
-            None,
-        )
-        .and_then(|value| resolve_line_height(value, font_px)),
-        keyword("normal"),
-    );
-    // CSS Lists 3 §3.1.1's required UA rule gives markers pre, none and
-    // tabular-nums rather than inheriting these values from the list item.
-    let white_space = track(
-        pseudo_default_value(
-            snapshot,
-            sm::StyleProperty::WhiteSpace,
-            winner("white-space"),
-            keyword("pre"),
-            keyword("normal"),
-        )
-        .and_then(|value| {
-            keyword_in(
-                value,
-                &[
-                    "normal",
-                    "pre",
-                    "nowrap",
-                    "pre-wrap",
-                    "pre-line",
-                    "break-spaces",
-                ],
-                "white-space",
-            )
+        letter_spacing: reader.inherited(P::LetterSpacing, keyword("normal"), |value| {
+            resolve_letter_spacing(value, font_px)
         }),
-        keyword("pre"),
-    );
-    let text_transform = track(
-        pseudo_default_value(
-            snapshot,
-            sm::StyleProperty::TextTransform,
-            winner("text-transform"),
-            keyword("none"),
-            keyword("none"),
-        )
-        .and_then(|value| {
-            keyword_in(
-                value,
-                &["none", "uppercase", "lowercase", "capitalize"],
-                "text-transform",
-            )
+        line_height: reader.inherited(P::LineHeight, keyword("normal"), |value| {
+            resolve_line_height(value, font_px)
         }),
-        keyword("none"),
-    );
-    // There is no source-model property for font-variant-numeric on the
-    // originating element, so `inherit` cannot be proven locally yet.
-    let variant_numeric = track(
-        match winner("font-variant-numeric") {
-            None => Ok(keyword("tabular-nums")),
-            Some(sm::StyleValue::Keyword { value }) if value == "inherit" || value == "unset" => {
-                Err("marker font-variant-numeric inheritance is not modeled".to_owned())
-            }
-            Some(sm::StyleValue::Keyword { value })
-                if value == "initial" || value == "revert" || value == "revert-layer" =>
-            {
-                Ok(keyword(if value == "initial" {
-                    "normal"
-                } else {
-                    "tabular-nums"
-                }))
-            }
-            Some(value @ sm::StyleValue::Keyword { .. }) => keyword_in(
-                value.clone(),
-                &["normal", "tabular-nums"],
-                "font-variant-numeric",
-            ),
-            Some(sm::StyleValue::Unresolved { reason, .. }) => Err(reason.clone()),
-            Some(_) => Err("marker font-variant-numeric is not proven".to_owned()),
+        white_space: reader.ua_ruled(
+            P::WhiteSpace,
+            "pre",
+            "normal",
+            &[
+                "normal",
+                "pre",
+                "nowrap",
+                "pre-wrap",
+                "pre-line",
+                "break-spaces",
+            ],
+        ),
+        text_transform: reader.ua_ruled(
+            P::TextTransform,
+            "none",
+            "none",
+            &["none", "uppercase", "lowercase", "capitalize"],
+        ),
+        variant_numeric: {
+            let value = variant_numeric(reader.winner("font-variant-numeric"));
+            reader.proven_or(keyword("tabular-nums"), value)
         },
-        keyword("tabular-nums"),
-    );
-    (
-        ListMarkerFontParts {
-            family,
-            size,
-            weight,
-            style,
-            letter_spacing,
-            line_height,
-            white_space,
-            text_transform,
-            variant_numeric,
-        },
-        error,
-    )
+    };
+    (parts, reader.error)
 }
 
 pub(super) struct ListMarkerFontParts {

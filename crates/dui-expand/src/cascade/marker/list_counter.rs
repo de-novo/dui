@@ -1,7 +1,9 @@
 //! The `list-item` counter value of every list item (CSS Lists 3 §4.4).
 
-use super::counter_property::counter_property;
-use super::snapshot::{DisplayState, IndexedSnapshots, ancestor_display_states, display_states};
+use super::counter_property::{CounterProperty, counter_property};
+use super::snapshot::{
+    DisplayState, ElementSnapshot, IndexedSnapshots, ancestor_display_states, display_states,
+};
 use crate::cascade::element_tree::{ElementRecord, ElementTree};
 use std::collections::BTreeMap;
 
@@ -34,39 +36,6 @@ fn is_previous_sibling(tree: &ElementTree, index: usize, candidate: usize) -> bo
         .iter()
         .position(|sibling| *sibling == candidate)
         .is_some_and(|candidate_position| candidate_position < position)
-}
-
-/// CSS Lists 3 §4.4.2. Every counter represented here is the one `list-item`
-/// counter name, so the innermost counter is simply the last stack entry.
-fn instantiate_counter(
-    tree: &ElementTree,
-    counters: &mut Vec<Counter>,
-    element: usize,
-    reversed: bool,
-    value: i64,
-) {
-    if let Some(position) = counters.iter().rposition(|counter| {
-        counter.origin == element || is_previous_sibling(tree, element, counter.origin)
-    }) {
-        counters.remove(position);
-    }
-    counters.push(Counter {
-        origin: element,
-        reversed,
-        value,
-    });
-}
-
-fn counter_index_or_insert(
-    tree: &ElementTree,
-    counters: &mut Vec<Counter>,
-    element: usize,
-) -> usize {
-    if let Some(index) = counters.len().checked_sub(1) {
-        return index;
-    }
-    instantiate_counter(tree, counters, element, false, 0);
-    counters.len() - 1
 }
 
 /// CSS Lists 3 §4.4.1. Copy the parent's counters, add the preceding sibling's
@@ -177,6 +146,136 @@ fn reversed_dynamic_initial(
     Ok(count + 1)
 }
 
+/// The counters of one element while its counter properties apply, with the first reason
+/// that leaves their values unproven.
+struct CounterScope<'a> {
+    tree: &'a ElementTree,
+    element: usize,
+    display: DisplayState,
+    counters: Vec<Counter>,
+    unknown: Option<String>,
+}
+
+impl CounterScope<'_> {
+    fn proven<T>(&mut self, result: Result<T, String>) -> Option<T> {
+        result
+            .map_err(|reason| {
+                self.unknown.get_or_insert(reason);
+            })
+            .ok()
+    }
+
+    /// CSS Lists 3 §4.4.2. Every counter represented here is the one `list-item`
+    /// counter name, so the innermost counter is simply the last stack entry.
+    fn instantiate(&mut self, reversed: bool, value: i64) {
+        if let Some(position) = self.counters.iter().rposition(|counter| {
+            counter.origin == self.element
+                || is_previous_sibling(self.tree, self.element, counter.origin)
+        }) {
+            self.counters.remove(position);
+        }
+        self.counters.push(Counter {
+            origin: self.element,
+            reversed,
+            value,
+        });
+    }
+
+    /// Changes the innermost counter, a new one when the element has none.
+    fn update(&mut self, change: impl FnOnce(&Counter) -> i64) {
+        if self.counters.is_empty() {
+            self.instantiate(false, 0);
+        }
+        if let Some(counter) = self.counters.last_mut() {
+            counter.value = change(counter);
+        }
+    }
+
+    fn apply(&mut self, snapshot: Option<&ElementSnapshot>, states: &[DisplayState]) {
+        let reset = counter_property(snapshot, "counter-reset", true, 0);
+        let increment = counter_property(snapshot, "counter-increment", false, 1);
+        let set = counter_property(snapshot, "counter-set", false, 0);
+        for property in [&reset, &increment, &set] {
+            if let Some(reason) = &property.unknown {
+                self.unknown.get_or_insert_with(|| reason.clone());
+            }
+        }
+        self.reset(&reset, states);
+        self.increment(&increment);
+        self.set(&set);
+    }
+
+    /// HTML's list semantics act as the user-agent counter rules shown in CSS Lists 3
+    /// Appendix A. Any author counter-reset winner replaces the whole UA reset declaration
+    /// for that element, even when it names only another counter.
+    fn reset(&mut self, reset: &CounterProperty, states: &[DisplayState]) {
+        let tag = self.tree.element(self.element).tag.as_str();
+        if !reset.present && matches!(tag, "ol" | "ul") {
+            self.reset_list(tag == "ol", states);
+        } else if let Some(atom) = &reset.atom {
+            if atom.reversed && !atom.explicit_value {
+                self.unknown.get_or_insert_with(|| {
+                    "a reversed list-item counter without an explicit initial value is not proven"
+                        .to_owned()
+                });
+            } else {
+                self.instantiate(atom.reversed, atom.value);
+            }
+        }
+    }
+
+    fn reset_list(&mut self, ordered: bool, states: &[DisplayState]) {
+        let record = self.tree.element(self.element);
+        let reversed = self.proven(reversed_present(record)).unwrap_or(false) && ordered;
+        let start = self.proven(attr_integer(record, "start")).flatten();
+        let initial = match (ordered, reversed, start) {
+            (false, _, _) => Some(0),
+            (true, false, start) => Some(start.unwrap_or(1) - 1),
+            (true, true, Some(start)) => Some(start + 1),
+            (true, true, None) if self.unknown.is_some() => None,
+            (true, true, None) => {
+                self.proven(reversed_dynamic_initial(self.tree, states, self.element))
+            }
+        };
+        if let Some(initial) = initial {
+            self.instantiate(reversed, initial);
+        }
+    }
+
+    fn increment(&mut self, increment: &CounterProperty) {
+        if let Some(atom) = &increment.atom {
+            self.update(|counter| counter.value.saturating_add(atom.value));
+        } else if self.display == DisplayState::ListItem {
+            self.update(|counter| {
+                let step = if counter.reversed { -1 } else { 1 };
+                counter.value.saturating_add(step)
+            });
+        }
+    }
+
+    fn set(&mut self, set: &CounterProperty) {
+        let record = self.tree.element(self.element);
+        let value = if !set.present && record.tag == "li" {
+            self.proven(attr_integer(record, "value")).flatten()
+        } else {
+            set.atom.as_ref().map(|atom| atom.value)
+        };
+        if let Some(value) = value {
+            self.update(|_| value);
+        }
+    }
+
+    fn list_item_value(&self) -> Result<i64, String> {
+        if let Some(reason) = &self.unknown {
+            return Err(reason.clone());
+        }
+        self.counters
+            .last()
+            .map(|counter| counter.value)
+            .ok_or_else(|| "the list-item counter is not instantiated".to_owned())
+    }
+}
+
 pub(super) fn counter_values(
     tree: &ElementTree,
     snapshots: &IndexedSnapshots<'_>,
@@ -185,142 +284,30 @@ pub(super) fn counter_values(
     let mut after: Vec<Option<Vec<Counter>>> = vec![None; tree.elements.len()];
     let states = display_states(tree, snapshots);
     let (inside_display_none, inside_unknown_display) = ancestor_display_states(tree, &states);
-    let mut inherited_unknown: Option<String> = None;
+    let mut unknown: Option<String> = None;
     for index in 0..tree.elements.len() {
-        let mut counters = inherit_counters(tree, &after, index);
-
-        let record = tree.element(index);
-        let snapshot = snapshots[index];
         let display = states[index];
-        let mut unknown = inherited_unknown.clone();
-        if (display == DisplayState::Unknown || inside_unknown_display[index]) && unknown.is_none()
+        if unknown.is_none() && (display == DisplayState::Unknown || inside_unknown_display[index])
         {
             unknown = Some("display evidence for counter processing is unproven".to_owned());
         }
-        let counter_effects_suppressed = inside_display_none[index]
+        let mut scope = CounterScope {
+            tree,
+            element: index,
+            display,
+            counters: inherit_counters(tree, &after, index),
+            unknown,
+        };
+        let without_counters = inside_display_none[index]
             || matches!(display, DisplayState::DisplayNone | DisplayState::Contents);
-        if !counter_effects_suppressed {
-            let reset = counter_property(snapshot, "counter-reset", true, 0);
-            let increment = counter_property(snapshot, "counter-increment", false, 1);
-            let set = counter_property(snapshot, "counter-set", false, 0);
-            for property in [&reset, &increment, &set] {
-                if unknown.is_none()
-                    && let Some(reason) = &property.unknown
-                {
-                    unknown = Some(reason.clone());
-                }
-            }
-
-            // HTML's list semantics act as the user-agent counter rules shown in
-            // CSS Lists 3 Appendix A. Any author counter-reset winner replaces the
-            // whole UA reset declaration for that element, even when it names only
-            // another counter.
-            if !reset.present && matches!(record.tag.as_str(), "ol" | "ul") {
-                let reversed = match reversed_present(record) {
-                    Ok(value) => value,
-                    Err(reason) => {
-                        if unknown.is_none() {
-                            unknown = Some(reason);
-                        }
-                        false
-                    }
-                };
-                let start = match attr_integer(record, "start") {
-                    Ok(value) => value,
-                    Err(reason) => {
-                        if unknown.is_none() {
-                            unknown = Some(reason);
-                        }
-                        None
-                    }
-                };
-                let initial = if record.tag == "ol" && reversed {
-                    if let Some(start) = start {
-                        Some(start + 1)
-                    } else if unknown.is_none() {
-                        match reversed_dynamic_initial(tree, &states, index) {
-                            Ok(value) => Some(value),
-                            Err(reason) => {
-                                unknown = Some(reason);
-                                None
-                            }
-                        }
-                    } else {
-                        None
-                    }
-                } else if record.tag == "ol" {
-                    Some(start.unwrap_or(1) - 1)
-                } else {
-                    Some(0)
-                };
-                if let Some(initial) = initial {
-                    instantiate_counter(
-                        tree,
-                        &mut counters,
-                        index,
-                        record.tag == "ol" && reversed,
-                        initial,
-                    );
-                }
-            } else if let Some(atom) = reset.atom {
-                if atom.reversed && !atom.explicit_value {
-                    if unknown.is_none() {
-                        unknown = Some(
-                            "a reversed list-item counter without an explicit initial value is not proven"
-                                .to_owned(),
-                        );
-                    }
-                } else {
-                    instantiate_counter(tree, &mut counters, index, atom.reversed, atom.value);
-                }
-            }
-
-            if display == DisplayState::ListItem {
-                if let Some(atom) = increment.atom {
-                    let at = counter_index_or_insert(tree, &mut counters, index);
-                    counters[at].value = counters[at].value.saturating_add(atom.value);
-                } else {
-                    let at = counter_index_or_insert(tree, &mut counters, index);
-                    let step = if counters[at].reversed { -1 } else { 1 };
-                    counters[at].value = counters[at].value.saturating_add(step);
-                }
-            } else if let Some(atom) = increment.atom {
-                let at = counter_index_or_insert(tree, &mut counters, index);
-                counters[at].value = counters[at].value.saturating_add(atom.value);
-            }
-
-            if !set.present && record.tag == "li" {
-                match attr_integer(record, "value") {
-                    Ok(Some(value)) => {
-                        let at = counter_index_or_insert(tree, &mut counters, index);
-                        counters[at].value = value;
-                    }
-                    Ok(None) => {}
-                    Err(reason) => {
-                        if unknown.is_none() {
-                            unknown = Some(reason);
-                        }
-                    }
-                }
-            } else if let Some(atom) = set.atom {
-                let at = counter_index_or_insert(tree, &mut counters, index);
-                counters[at].value = atom.value;
-            }
+        if !without_counters {
+            scope.apply(snapshots[index], &states);
         }
         if display == DisplayState::ListItem {
-            out.insert(
-                index,
-                if let Some(reason) = &unknown {
-                    Err(reason.clone())
-                } else if let Some(counter) = counters.last() {
-                    Ok(counter.value)
-                } else {
-                    Err("the list-item counter is not instantiated".to_owned())
-                },
-            );
+            out.insert(index, scope.list_item_value());
         }
-        inherited_unknown = unknown;
-        after[index] = Some(counters);
+        unknown = scope.unknown;
+        after[index] = Some(scope.counters);
     }
     out
 }
