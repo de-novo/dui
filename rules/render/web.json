@@ -55976,6 +55976,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=unresolved"
     },
     {
+      "cell": "style.letterSpacingEdges=keep",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.letterSpacingEdges=trim",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.letterSpacingEdges=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.letterSpacingEdges=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.letterSpacingEdges=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",
