@@ -2028,7 +2028,8 @@ function pathDataCss(segments: Json[]): string {
         case "quadratic":
           return `Q${x1} ${y1} ${x} ${y}`;
         case "arc": {
-          const flags = [segment.large_arc ?? segment.largeArc, segment.sweep].map(Number);
+          // `largeArc` is the schema name; models written before 2026-12-23 say `large_arc`.
+          const flags = [segment.largeArc ?? segment.large_arc, segment.sweep].map(Number);
           return `A${segment.rx} ${segment.ry} ${segment.rotation} ${flags.join(" ")} ${x} ${y}`;
         }
         default:
