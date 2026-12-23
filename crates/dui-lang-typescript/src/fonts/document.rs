@@ -193,6 +193,142 @@ fn merge_stylesheet_evidence(
     }
 }
 
+/// One stylesheet `<link>` of a document.
+struct StylesheetLink<'a> {
+    href: &'a str,
+    /// Its place among the `<link>` and `<style>` sheets of the document.
+    position: u32,
+    location: m::Location,
+    evidence: m::FontFaceScreenEvidence,
+}
+
+fn stylesheet_links<'a>(
+    html_path: &str,
+    src: &str,
+    nodes: &'a [dui_core::html_parser::HtmlNode],
+) -> Vec<StylesheetLink<'a>> {
+    let mut links = Vec::new();
+    let mut position = 0u32;
+    for node in nodes {
+        let dui_core::html_parser::HtmlNodeKind::Element {
+            tag,
+            attrs,
+            start_tag_start,
+            start_tag_end,
+            ..
+        } = &node.kind
+        else {
+            continue;
+        };
+        let attr = |name: &str| {
+            attrs
+                .iter()
+                .find(|attr| attr.qualified_name().eq_ignore_ascii_case(name))
+                .and_then(|attr| attr.value.as_deref())
+        };
+        let is_stylesheet_link = tag == "link"
+            && attr("rel")
+                .unwrap_or_default()
+                .split_ascii_whitespace()
+                .any(|value| value.eq_ignore_ascii_case("stylesheet"));
+        if !is_stylesheet_link && tag != "style" {
+            continue;
+        }
+        if is_stylesheet_link && let Some(href) = attr("href").filter(|href| !href.is_empty()) {
+            links.push(StylesheetLink {
+                href,
+                position,
+                location: html_location(html_path, src, *start_tag_start, *start_tag_end),
+                evidence: m::static_font_sheet_screen_evidence(
+                    attr("media"),
+                    attrs
+                        .iter()
+                        .any(|attr| attr.qualified_name().starts_with("on")),
+                ),
+            });
+        }
+        position = position.saturating_add(1);
+    }
+    links
+}
+
+/// The absolute form of a link to another origin.
+fn external_address(href: &str) -> Option<String> {
+    if let Some(rest) = href.strip_prefix("//") {
+        return Some(format!("https://{rest}"));
+    }
+    (href.starts_with("https://") || href.starts_with("http://")).then(|| href.to_owned())
+}
+
+fn push_refusal(
+    refusals: &mut Vec<(String, m::Location, String)>,
+    link: StylesheetLink<'_>,
+    reason: String,
+) {
+    let known = refusals
+        .iter()
+        .any(|(href, _, known)| href == link.href && *known == reason);
+    if !known {
+        refusals.push((link.href.to_owned(), link.location, reason));
+    }
+}
+
+impl DocumentResources {
+    fn keep_order(&mut self, key: &str, external: bool, position: u32) {
+        if !self.ordered_stylesheets.iter().any(|link| link.key == key) {
+            self.ordered_stylesheets.push(OrderedStylesheetLink {
+                key: key.to_owned(),
+                external,
+                position,
+            });
+        }
+    }
+
+    fn add_external(&mut self, address: String, link: StylesheetLink<'_>) {
+        if !self.external_stylesheets.contains(&address) {
+            self.external_stylesheets.push(address.clone());
+        }
+        self.keep_order(&address, true, link.position);
+        merge_stylesheet_evidence(&mut self.stylesheet_evidence, &address, &link.evidence);
+        self.stylesheet_links
+            .entry(address)
+            .or_insert(link.location);
+    }
+
+    /// Generated build artifacts prove which sheet the document applies, but they are not
+    /// independent source owners. Compiler output is matched back to its source font rule by
+    /// exact rule/asset evidence instead of duplicating the face.
+    fn add_local(
+        &mut self,
+        path: String,
+        link: StylesheetLink<'_>,
+        document_mode: dui_core::html_parser::HtmlDocumentMode,
+        generated: bool,
+    ) {
+        use dui_core::served_content::{StylesheetResponseDecision, stylesheet_response_decision};
+        self.keep_order(&path, false, link.position);
+        match stylesheet_response_decision(&path, link.href, Some(document_mode)) {
+            StylesheetResponseDecision::Accepted { .. } => {
+                merge_stylesheet_evidence(&mut self.stylesheet_evidence, &path, &link.evidence);
+                if !generated
+                    && !self
+                        .local_stylesheets
+                        .iter()
+                        .any(|(known, _)| *known == path)
+                {
+                    self.local_stylesheets.push((path, link.location));
+                }
+            }
+            StylesheetResponseDecision::Refused { reason, .. } => {
+                push_refusal(&mut self.failed_stylesheets, link, reason);
+            }
+            StylesheetResponseDecision::Unknown { reason, .. } => {
+                push_refusal(&mut self.unreadable_stylesheets, link, reason);
+            }
+        }
+    }
+}
+
 /// Read stylesheet links declared by generated project HTML without executing it. External URLs
 /// keep exact byte provenance in the HTML file; relative links are font-tracing inputs only.
 /// Every discovered generated document contributes evidence. Repeated equal links deduplicate;
@@ -228,139 +364,21 @@ pub(crate) fn document_resources(
         let Ok(src) = fs::read_to_string(&full) else {
             continue;
         };
-        let parsed_html = dui_core::html_parser::parse(&src);
-        let document_mode = parsed_html.document_mode;
-        let mut sheet_position = 0u32;
-        if out.html_file.is_none() {
-            out.html_file = Some(m::SourceFile {
-                path: html_path.clone(),
-                language: m::Language::Html,
-                sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
-                imports: vec![],
-            });
-        }
-        for node in &parsed_html.nodes {
-            let dui_core::html_parser::HtmlNodeKind::Element {
-                tag,
-                attrs,
-                start_tag_start,
-                start_tag_end,
-                ..
-            } = &node.kind
-            else {
-                continue;
-            };
-            let attr = |name: &str| {
-                attrs
-                    .iter()
-                    .find(|attr| attr.qualified_name().eq_ignore_ascii_case(name))
-                    .and_then(|attr| attr.value.as_deref())
-            };
-            let rel = attr("rel").unwrap_or_default();
-            let stylesheet_link = tag == "link"
-                && rel
-                    .split_ascii_whitespace()
-                    .any(|v| v.eq_ignore_ascii_case("stylesheet"));
-            let owner_position = if stylesheet_link || tag == "style" {
-                let position = sheet_position;
-                sheet_position = sheet_position.saturating_add(1);
-                Some(position)
-            } else {
-                None
-            };
-            if tag != "link" {
-                continue;
-            }
-            let href = attr("href").unwrap_or_default();
-            if !stylesheet_link || href.is_empty() {
-                continue;
-            }
-            let position = owner_position.unwrap_or(0);
-            let location = html_location(&html_path, &src, *start_tag_start, *start_tag_end);
-            let evidence = m::static_font_sheet_screen_evidence(
-                attr("media"),
-                attrs
-                    .iter()
-                    .any(|attr| attr.qualified_name().starts_with("on")),
-            );
-            if href.starts_with("https://") || href.starts_with("http://") || href.starts_with("//")
-            {
-                let absolute = if let Some(rest) = href.strip_prefix("//") {
-                    format!("https://{rest}")
-                } else {
-                    href.to_owned()
-                };
-                if !out.external_stylesheets.iter().any(|v| v == &absolute) {
-                    out.external_stylesheets.push(absolute.clone());
-                }
-                if !out
-                    .ordered_stylesheets
-                    .iter()
-                    .any(|link| link.key == absolute)
-                {
-                    out.ordered_stylesheets.push(OrderedStylesheetLink {
-                        key: absolute.clone(),
-                        external: true,
-                        position,
-                    });
-                }
-                merge_stylesheet_evidence(&mut out.stylesheet_evidence, &absolute, &evidence);
-                out.stylesheet_links.entry(absolute).or_insert(location);
+        out.html_file.get_or_insert_with(|| m::SourceFile {
+            path: html_path.clone(),
+            language: m::Language::Html,
+            sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
+            imports: vec![],
+        });
+        let parsed = dui_core::html_parser::parse(&src);
+        let generated = generated_html.contains(&html_path);
+        for link in stylesheet_links(&html_path, &src, &parsed.nodes) {
+            if let Some(address) = external_address(link.href) {
+                out.add_external(address, link);
             } else if let Some(path) =
-                normalize_generated_document_path(project, output_root, &html_path, href)
+                normalize_generated_document_path(project, output_root, &html_path, link.href)
             {
-                if !out.ordered_stylesheets.iter().any(|link| link.key == path) {
-                    out.ordered_stylesheets.push(OrderedStylesheetLink {
-                        key: path.clone(),
-                        external: false,
-                        position,
-                    });
-                }
-                use dui_core::served_content::StylesheetResponseDecision;
-                match dui_core::served_content::stylesheet_response_decision(
-                    &path,
-                    href,
-                    Some(document_mode),
-                ) {
-                    StylesheetResponseDecision::Accepted { .. } => {
-                        merge_stylesheet_evidence(&mut out.stylesheet_evidence, &path, &evidence);
-                        // Generated build artifacts prove which sheet the document applies, but they
-                        // are not independent source owners. Compiler output is matched back to its
-                        // source font rule by exact rule/asset evidence instead of duplicating the face.
-                        if !generated_html.contains(&html_path)
-                            && !out
-                                .local_stylesheets
-                                .iter()
-                                .any(|(known, _)| known == &path)
-                        {
-                            out.local_stylesheets.push((path, location));
-                        }
-                    }
-                    StylesheetResponseDecision::Refused { reason, .. } => {
-                        if !out
-                            .failed_stylesheets
-                            .iter()
-                            .any(|(known, _, known_reason)| {
-                                known == href && known_reason == &reason
-                            })
-                        {
-                            out.failed_stylesheets
-                                .push((href.to_owned(), location, reason));
-                        }
-                    }
-                    StylesheetResponseDecision::Unknown { reason, .. } => {
-                        if !out
-                            .unreadable_stylesheets
-                            .iter()
-                            .any(|(known, _, known_reason)| {
-                                known == href && known_reason == &reason
-                            })
-                        {
-                            out.unreadable_stylesheets
-                                .push((href.to_owned(), location, reason));
-                        }
-                    }
-                }
+                out.add_local(path, link, parsed.document_mode, generated);
             }
         }
     }

@@ -8,7 +8,7 @@ use dui_core::source_model::font_magic_matches;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const MAX_FONT_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -78,18 +78,6 @@ pub(super) fn normalize_local_path(css_path: &str, url: &str) -> Option<String> 
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
-pub(super) fn font_diagnostic(
-    diagnostics: &mut Vec<m::Diagnostic>,
-    location: &m::Location,
-    message: impl Into<String>,
-) {
-    diagnostics.push(m::Diagnostic {
-        code: "unsupported-font-resource".into(),
-        message: message.into(),
-        location: Some(location.clone()),
-    });
-}
-
 pub(super) struct CachedResource {
     pub(super) bytes: Vec<u8>,
     pub(super) sha256: String,
@@ -131,165 +119,159 @@ fn font_extension(url: &str, format: Option<&str>, bytes: &[u8]) -> Option<Strin
     }
 }
 
-pub(super) struct LocalFontBudget<'a> {
-    pub(super) diagnostics: &'a mut Vec<m::Diagnostic>,
-    pub(super) cache: &'a mut BTreeMap<String, Option<m::FontSource>>,
-    pub(super) total_bytes: &'a mut u64,
+/// Reads each font file once, within the total byte limit, and reports what it cannot read.
+pub(super) struct FontFiles<'a> {
+    project: &'a Path,
+    pub(super) project_root: PathBuf,
+    diagnostics: &'a mut Vec<m::Diagnostic>,
+    cache: BTreeMap<String, Option<m::FontSource>>,
+    total_bytes: u64,
 }
 
-pub(super) fn local_font_source(
-    project: &Path,
-    project_root: &Path,
-    css_path: &str,
-    url: &str,
-    format: Option<String>,
-    location: &m::Location,
-    budget: LocalFontBudget<'_>,
-) -> Option<m::FontSource> {
-    let LocalFontBudget {
-        diagnostics,
-        cache,
-        total_bytes,
-    } = budget;
-    let path = normalize_local_path(css_path, url)?;
-    if let Some(cached) = cache.get(&path) {
-        return cached.clone();
-    }
-    let mut invalid = |reason: &str, diagnostics: &mut Vec<m::Diagnostic>| {
-        font_diagnostic(diagnostics, location, format!("{path}: {reason}"));
-        cache.insert(path.clone(), None);
-        None
-    };
-    let Some(extension) = path.rsplit_once('.').map(|(_, ext)| ext.to_owned()) else {
-        return invalid("font path has no extension", diagnostics);
-    };
-    if !matches!(extension.as_str(), "woff2" | "woff" | "ttf" | "otf") {
-        return invalid("font extension is not woff2, woff, ttf or otf", diagnostics);
-    }
-    let full = project.join(&path);
-    let Ok(full) = full.canonicalize() else {
-        return invalid("font file is unavailable", diagnostics);
-    };
-    if !full.starts_with(project_root) || !full.is_file() {
-        return invalid(
-            "font path escapes the project or is not a file",
+impl<'a> FontFiles<'a> {
+    pub(super) fn new(
+        project: &'a Path,
+        project_root: PathBuf,
+        diagnostics: &'a mut Vec<m::Diagnostic>,
+    ) -> Self {
+        Self {
+            project,
+            project_root,
             diagnostics,
-        );
+            cache: BTreeMap::new(),
+            total_bytes: 0,
+        }
     }
-    let Ok(bytes) = fs::read(&full) else {
-        return invalid("font file could not be read", diagnostics);
-    };
-    let len = bytes.len() as u64;
-    if len == 0 || len > MAX_FONT_BYTES || !font_magic_matches(&extension, &bytes) {
-        return invalid(
-            "font bytes are empty, oversized or do not match their extension",
-            diagnostics,
-        );
-    }
-    if *total_bytes + len > MAX_TOTAL_FONT_BYTES {
-        return invalid(
-            "project font assets exceed the bounded total size",
-            diagnostics,
-        );
-    }
-    *total_bytes += len;
-    let sha256 = format!("{:x}", Sha256::digest(&bytes));
-    let license = font_license(&bytes, &extension);
-    let source = m::FontSource::Asset {
-        path: path.clone(),
-        asset: format!("asset-{sha256}.{extension}"),
-        sha256,
-        bytes: len,
-        format,
-        tech: Vec::new(),
-        license,
-    };
-    cache.insert(path, Some(source.clone()));
-    Some(source)
-}
 
-pub(super) fn remote_font_source(
-    raw_url: &str,
-    base: Option<&Url>,
-    format: Option<String>,
-    location: &m::Location,
-    diagnostics: &mut Vec<m::Diagnostic>,
-    cache: &mut BTreeMap<String, Option<m::FontSource>>,
-    total_bytes: &mut u64,
-) -> m::FontSource {
-    let url_for_evidence = if let Some(base) = base {
-        base.join(raw_url)
-            .map(|u| u.to_string())
-            .unwrap_or_else(|_| raw_url.to_owned())
-    } else {
-        raw_url.to_owned()
-    };
-    let evidence = |asset: Option<String>,
-                    sha256: Option<String>,
-                    bytes: Option<u64>,
-                    retrieved_url: Option<String>,
-                    license: Option<String>| {
-        m::FontSource::External {
-            url: url_for_evidence.clone(),
+    pub(super) fn report(&mut self, location: &m::Location, message: String) {
+        self.diagnostics.push(m::Diagnostic {
+            code: "unsupported-font-resource".into(),
+            message,
+            location: Some(location.clone()),
+        });
+    }
+
+    fn count(&mut self, bytes: u64) -> Result<(), &'static str> {
+        if self.total_bytes + bytes > MAX_TOTAL_FONT_BYTES {
+            return Err("project font assets exceed the bounded total size");
+        }
+        self.total_bytes += bytes;
+        Ok(())
+    }
+
+    /// The font file a stylesheet of the project names with a relative or root URL.
+    pub(super) fn local(
+        &mut self,
+        css_path: &str,
+        url: &str,
+        format: Option<String>,
+        location: &m::Location,
+    ) -> Option<m::FontSource> {
+        let path = normalize_local_path(css_path, url)?;
+        if let Some(cached) = self.cache.get(&path) {
+            return cached.clone();
+        }
+        let source = self.read_local(&path, format);
+        if let Err(reason) = source {
+            self.report(location, format!("{path}: {reason}"));
+        }
+        let source = source.ok();
+        self.cache.insert(path, source.clone());
+        source
+    }
+
+    fn read_local(
+        &mut self,
+        path: &str,
+        format: Option<String>,
+    ) -> Result<m::FontSource, &'static str> {
+        let (_, extension) = path.rsplit_once('.').ok_or("font path has no extension")?;
+        if !matches!(extension, "woff2" | "woff" | "ttf" | "otf") {
+            return Err("font extension is not woff2, woff, ttf or otf");
+        }
+        let full = self
+            .project
+            .join(path)
+            .canonicalize()
+            .map_err(|_| "font file is unavailable")?;
+        if !full.starts_with(&self.project_root) || !full.is_file() {
+            return Err("font path escapes the project or is not a file");
+        }
+        let bytes = fs::read(&full).map_err(|_| "font file could not be read")?;
+        let len = bytes.len() as u64;
+        if len == 0 || len > MAX_FONT_BYTES || !font_magic_matches(extension, &bytes) {
+            return Err("font bytes are empty, oversized or do not match their extension");
+        }
+        self.count(len)?;
+        let sha256 = format!("{:x}", Sha256::digest(&bytes));
+        Ok(m::FontSource::Asset {
+            path: path.to_owned(),
+            asset: format!("asset-{sha256}.{extension}"),
+            sha256,
+            bytes: len,
+            format,
+            tech: Vec::new(),
+            license: font_license(&bytes, extension),
+        })
+    }
+
+    /// The font file at a public URL. A file that cannot be read stays as its address alone.
+    pub(super) fn remote(
+        &mut self,
+        raw_url: &str,
+        base: Option<&Url>,
+        format: Option<String>,
+        location: &m::Location,
+    ) -> m::FontSource {
+        let url = base
+            .and_then(|base| base.join(raw_url).ok())
+            .map_or_else(|| raw_url.to_owned(), |url| url.to_string());
+        let address = m::FontSource::External {
+            url: url.clone(),
             format: format.clone(),
             tech: Vec::new(),
-            asset,
-            sha256,
-            bytes,
-            retrieved_url,
-            license,
+            asset: None,
+            sha256: None,
+            bytes: None,
+            retrieved_url: None,
+            license: None,
+        };
+        if let Some(cached) = self.cache.get(&url) {
+            return cached.clone().unwrap_or(address);
         }
-    };
-    if let Some(cached) = cache.get(&url_for_evidence) {
-        return cached
-            .clone()
-            .unwrap_or_else(|| evidence(None, None, None, None, None));
+        let source = public_https_url(raw_url, base)
+            .and_then(|public| self.fetch_remote(&public, url.clone(), format));
+        if let Err(reason) = &source {
+            self.report(location, format!("{url}: {reason}"));
+        }
+        let source = source.ok();
+        self.cache.insert(url, source.clone());
+        source.unwrap_or(address)
     }
-    let mut fail = |reason: String, diagnostics: &mut Vec<m::Diagnostic>| {
-        font_diagnostic(
-            diagnostics,
-            location,
-            format!("{url_for_evidence}: {reason}"),
-        );
-        cache.insert(url_for_evidence.clone(), None);
-        evidence(None, None, None, None, None)
-    };
-    let url = match public_https_url(raw_url, base) {
-        Ok(url) => url,
-        Err(reason) => return fail(reason, diagnostics),
-    };
-    let resource = match fetch_public(&url, MAX_FONT_BYTES, remote::RequestMode::Cors) {
-        Ok(resource) => resource,
-        Err(reason) => return fail(reason, diagnostics),
-    };
-    let len = resource.bytes.len() as u64;
-    let Some(extension) = font_extension(url.path(), format.as_deref(), &resource.bytes) else {
-        return fail(
-            "font extension or bytes are not woff2, woff, ttf or otf".into(),
-            diagnostics,
-        );
-    };
-    if !font_magic_matches(&extension, &resource.bytes) {
-        return fail(
-            "font bytes do not match their extension".into(),
-            diagnostics,
-        );
+
+    fn fetch_remote(
+        &mut self,
+        public: &Url,
+        url: String,
+        format: Option<String>,
+    ) -> Result<m::FontSource, String> {
+        let resource = fetch_public(public, MAX_FONT_BYTES, remote::RequestMode::Cors)?;
+        let len = resource.bytes.len() as u64;
+        let extension = font_extension(public.path(), format.as_deref(), &resource.bytes)
+            .ok_or("font extension or bytes are not woff2, woff, ttf or otf")?;
+        if !font_magic_matches(&extension, &resource.bytes) {
+            return Err("font bytes do not match their extension".into());
+        }
+        self.count(len)?;
+        Ok(m::FontSource::External {
+            url,
+            format,
+            tech: Vec::new(),
+            asset: Some(format!("asset-{}.{extension}", resource.sha256)),
+            sha256: Some(resource.sha256),
+            bytes: Some(len),
+            retrieved_url: Some(resource.final_url),
+            license: font_license(&resource.bytes, &extension),
+        })
     }
-    if *total_bytes + len > MAX_TOTAL_FONT_BYTES {
-        return fail(
-            "project font assets exceed the bounded total size".into(),
-            diagnostics,
-        );
-    }
-    *total_bytes += len;
-    let license = font_license(&resource.bytes, &extension);
-    let source = evidence(
-        Some(format!("asset-{}.{extension}", resource.sha256)),
-        Some(resource.sha256),
-        Some(len),
-        Some(resource.final_url),
-        license,
-    );
-    cache.insert(url_for_evidence.clone(), Some(source.clone()));
-    source
 }

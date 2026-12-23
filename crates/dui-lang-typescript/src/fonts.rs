@@ -15,14 +15,14 @@ pub(crate) use document::{
     DocumentResources, OrderedStylesheetLink, attr_value, document_resources, html_location,
 };
 pub(crate) use inclusion::apply_included_font_face_evidence;
+pub(crate) use intake::FontIntake;
 
 use crate::syntax::File;
 use dui_built_css::remote;
 use dui_core::source_model as m;
-use intake::intake_sheet;
-use sha2::{Digest, Sha256};
+use intake::{FontCollector, fetch_sheet};
 use sheet::{CssSheet, MAX_CSS_BYTES};
-use source::{fetch_public, font_diagnostic};
+use source::FontFiles;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -67,12 +67,6 @@ fn evidence_for_stylesheet(
     }
 }
 
-#[derive(Clone)]
-pub(crate) struct FontIntake {
-    pub faces: Vec<m::FontFace>,
-    pub extra_files: Vec<m::SourceFile>,
-}
-
 /// Extract font facts from built/source sheets and the public font stylesheets those facts link to.
 pub(crate) fn font_faces(
     project: &Path,
@@ -88,155 +82,95 @@ pub(crate) fn font_faces(
             extra_files: vec![],
         };
     };
-    let mut initial: Vec<String> = if !artifact.is_empty() {
-        artifact.to_vec()
-    } else {
-        files
-            .keys()
-            .filter(|path| path.ends_with(".css") && !path.ends_with(".module.css"))
-            .cloned()
-            .collect()
-    };
-    for (path, _) in &resources.local_stylesheets {
-        if !initial.iter().any(|existing| existing == path) {
-            initial.push(path.clone());
-        }
-    }
-    initial.sort();
-    initial.dedup();
-    let container_artifacts: BTreeSet<String> = containers
-        .iter()
-        .map(|proof| project_sheet_path(&proof.artifact))
-        .collect();
-    initial.retain(|path| !container_artifacts.contains(path));
-    let mut faces = Vec::new();
-    let mut extra_files = Vec::new();
-    let mut font_cache = BTreeMap::new();
-    let mut total_bytes = 0u64;
-    let mut seen_sheets = BTreeSet::new();
-    let mut bounded_sheets = 0usize;
-    for path in initial {
-        if !seen_sheets.insert(path.clone()) {
+    let mut collector =
+        FontCollector::new(project, FontFiles::new(project, project_root, diagnostics));
+    for path in project_sheets(files, artifact, resources, containers) {
+        if !collector.first_visit(&path) {
             continue;
         }
-        let (src, tree_owned) = if let Some(file) = files.get(&path) {
-            (file.src.clone(), Some(file.tree.clone()))
-        } else {
-            match fs::read_to_string(project.join(&path)) {
-                Ok(src) if src.len() as u64 <= MAX_CSS_BYTES => {
-                    extra_files.push(m::SourceFile {
-                        path: path.clone(),
-                        language: m::Language::Css,
-                        sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
-                        imports: vec![],
-                    });
-                    (src, None)
-                }
-                _ => continue,
-            }
-        };
-        let sheet = if let Some(tree) = tree_owned {
+        let sheet = if let Some(file) = files.get(&path) {
             CssSheet {
                 id: path.clone(),
-                src,
-                tree,
+                src: file.src.clone(),
+                tree: file.tree.clone(),
                 fallback_location: None,
                 sha256: None,
                 base_url: None,
             }
         } else {
+            let Some(src) = fs::read_to_string(project.join(&path))
+                .ok()
+                .filter(|src| src.len() as u64 <= MAX_CSS_BYTES)
+            else {
+                continue;
+            };
+            collector.keep_file(&path, &src);
             match CssSheet::parse(path.clone(), src, None, None) {
                 Ok(sheet) => sheet,
                 Err(reason) => {
-                    font_diagnostic(
-                        diagnostics,
-                        &m::Location {
-                            file: path.clone(),
-                            line: 1,
-                            column: 1,
-                            start: 0,
-                            end: 0,
-                        },
-                        format!("{path}: {reason}"),
-                    );
+                    let start = m::Location {
+                        file: path.clone(),
+                        line: 1,
+                        column: 1,
+                        start: 0,
+                        end: 0,
+                    };
+                    collector.files.report(&start, format!("{path}: {reason}"));
                     continue;
                 }
             }
         };
-        intake_sheet(
-            project,
-            &project_root,
-            &sheet,
-            0,
-            evidence_for_stylesheet(&path, resources, containers),
-            diagnostics,
-            &mut faces,
-            &mut extra_files,
-            &mut seen_sheets,
-            &mut font_cache,
-            &mut total_bytes,
-            &mut bounded_sheets,
-        );
+        let evidence = evidence_for_stylesheet(&path, resources, containers);
+        collector.collect(&sheet, 0, evidence);
     }
     for url in &resources.external_stylesheets {
-        let Ok(parsed) = public_https_url(url, None) else {
-            font_diagnostic(
-                diagnostics,
-                &resources.stylesheet_links[url],
-                format!("{url}: only public HTTPS font stylesheets are materialized"),
-            );
+        let link = &resources.stylesheet_links[url];
+        let Ok(public) = public_https_url(url, None) else {
+            let message = format!("{url}: only public HTTPS font stylesheets are materialized");
+            collector.files.report(link, message);
             continue;
         };
-        if !seen_sheets.insert(parsed.to_string()) {
+        if !collector.first_bounded_visit(&public.to_string()) {
             continue;
         }
-        bounded_sheets += 1;
-        match fetch_public(&parsed, MAX_CSS_BYTES, remote::RequestMode::NoCors) {
-            Ok(resource) => match String::from_utf8(resource.bytes) {
-                Ok(src) => match CssSheet::parse(
-                    parsed.to_string(),
-                    src,
-                    Some(resources.stylesheet_links[url].clone()),
-                    Some(parsed),
-                ) {
-                    Ok(sheet) => intake_sheet(
-                        project,
-                        &project_root,
-                        &sheet,
-                        0,
-                        resources.stylesheet_evidence.get(url).cloned(),
-                        diagnostics,
-                        &mut faces,
-                        &mut extra_files,
-                        &mut seen_sheets,
-                        &mut font_cache,
-                        &mut total_bytes,
-                        &mut bounded_sheets,
-                    ),
-                    Err(reason) => font_diagnostic(
-                        diagnostics,
-                        &resources.stylesheet_links[url],
-                        format!("{url}: {reason}"),
-                    ),
-                },
-                Err(_) => font_diagnostic(
-                    diagnostics,
-                    &resources.stylesheet_links[url],
-                    format!("{url}: stylesheet is not UTF-8"),
-                ),
-            },
-            Err(reason) => font_diagnostic(
-                diagnostics,
-                &resources.stylesheet_links[url],
-                format!("{url}: {reason}"),
-            ),
+        match fetch_sheet(public, link.clone()) {
+            Ok(sheet) => {
+                let evidence = resources.stylesheet_evidence.get(url).cloned();
+                collector.collect(&sheet, 0, evidence);
+            }
+            Err(reason) => collector.files.report(link, format!("{url}: {reason}")),
         }
     }
-    faces.sort_by(|a, b| a.id.cmp(&b.id));
-    faces.dedup_by(|a, b| a.id == b.id);
-    extra_files.sort_by(|a, b| a.path.cmp(&b.path));
-    extra_files.dedup_by(|a, b| a.path == b.path);
-    FontIntake { faces, extra_files }
+    collector.finish()
+}
+
+/// The stylesheets of the project whose font rules count: the built ones when there are any,
+/// and those a document links, without files that only wrap another sheet.
+fn project_sheets(
+    files: &BTreeMap<String, std::sync::Arc<File>>,
+    artifact: &[String],
+    resources: &DocumentResources,
+    containers: &[dui_built_css::BuiltCssStylesheetContainer],
+) -> BTreeSet<String> {
+    let mut sheets: BTreeSet<String> = if artifact.is_empty() {
+        files
+            .keys()
+            .filter(|path| path.ends_with(".css") && !path.ends_with(".module.css"))
+            .cloned()
+            .collect()
+    } else {
+        artifact.iter().cloned().collect()
+    };
+    sheets.extend(
+        resources
+            .local_stylesheets
+            .iter()
+            .map(|(path, _)| path.clone()),
+    );
+    for proof in containers {
+        sheets.remove(&project_sheet_path(&proof.artifact));
+    }
+    sheets
 }
 
 /// Read one materialized cached font by digest for archive publication. The caller still
