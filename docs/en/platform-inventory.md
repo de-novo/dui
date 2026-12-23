@@ -324,6 +324,30 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `stepper` | 0 | 8 | 0 | the 1 pt divider sits on a half point: UIKit spreads it over two pixels at 1x, and GPUI snaps it to one |
 | `date-picker` | 0 | 0 | 4 | from `cupertino`, not yet measured for `uikit` |
 
+`scripts/platforms/flutter-host` does the same for Flutter's Material 3 and Cupertino widgets. Flutter draws without a device: `flutter test` renders widgets headlessly, and the host captures each one with `RenderRepaintBoundary.toImage` at 1x and 2x. `DUI_FLUTTER=<sdk>/bin/flutter node scripts/platforms/flutter-controls.mjs --write` copies the package into `target/flutter-host`, runs it there and records [`rules/controls/measured/flutter.v1.json`](../../rules/controls/measured/flutter.v1.json). The SDK is not part of the repository. The measurements were taken with Flutter 3.50.4 and Dart 3.14.4 on the test platform, which is Android. Each case is drawn in a light and a dark theme; Flutter has no inactive window. Besides the pictures the host records what Flutter answers: each widget's frame, the rect of each text it lays out, the window colors (Material's `colorScheme.surface` and Cupertino's `systemBackground`), and a Material button's style as Flutter resolves it in the case's states (fill, foreground, overlay, elevation, padding, minimum size, corner, side and text). Text uses Roboto from the SDK's `material_fonts`. No San Francisco font ships with Flutter, so Cupertino text falls back to the test font; the comparison counts text pixels apart. Each case names its look, and the comparison draws it in that look on that look's window: `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter`.
+
+The `material3` and `cupertino` tables are still the documented ones; neither is generated from this host yet. Compared with Flutter they give these counts (light and dark):
+
+| Kind | Look | Equal | Near | Different | What differs |
+|---|---|---|---|---|---|
+| `button` | `material3` | 12 | 0 | 38 | on a touch platform Flutter pads a button to a 48 dp tap target around the 40 dp container; the table draws the container across the frame. Text buttons, which draw no container, are equal |
+| `checkbox` | `material3` | 10 | 4 | 0 | the mixed dash; a checked, disabled box |
+| `radio-button` | `material3` | 8 | 0 | 0 | |
+| `switch` | `material3` | 0 | 0 | 8 | the same tap-target padding around the 52 × 32 dp track |
+| `slider` | `material3` | 0 | 0 | 4 | the track and handle inside the 48 dp frame |
+| `progress-bar` | `material3` | 1 | 0 | 1 | the track in dark mode |
+| `progress-ring` | `material3` | 0 | 0 | 2 | the ring's stroke and track |
+| `text-field` | `material3` | 0 | 6 | 6 | Flutter's default decoration is an underline without a fill; the table draws the filled field. The outlined field is near |
+| `segmented-control` | `material3` | 0 | 0 | 4 | the segments' widths are unresolved; Flutter gives each segment the same width inside the tap-target padding |
+| `button` | `cupertino` | 12 | 0 | 0 | |
+| `checkbox` | `cupertino` | 8 | 1 | 1 | a checked, disabled box in dark mode is grey in Flutter and blue in the table |
+| `radio-button` | `cupertino` | 3 | 0 | 5 | the ring's color; a checked, disabled button in dark mode is grey in Flutter |
+| `switch` | `cupertino` | 6 | 2 | 0 | |
+| `slider` | `cupertino` | 4 | 0 | 0 | |
+| `text-field` | `cupertino` | 0 | 0 | 4 | the hairline border and its corner |
+| `search-field` | `cupertino` | 0 | 2 | 0 | the magnifier glyph |
+| `segmented-control` | `cupertino` | 0 | 1 | 1 | the continuous corner and the separators |
+
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 
 ### Open kinds
