@@ -31,6 +31,8 @@ export const SOURCES = {
   field: `${DOCS}nstextfield`,
   popup: `${DOCS}nspopupbutton`,
   segmented: `${DOCS}nssegmentedcontrol`,
+  "combo-button": `${DOCS}nscombobutton`,
+  path: `${DOCS}nspathcontrol`,
   stepper: `${DOCS}nsstepper`,
   datePicker: `${DOCS}nsdatepicker`,
   search: `${DOCS}nssearchfield`,

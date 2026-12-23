@@ -12,19 +12,25 @@ pub(super) fn hand_down(element: &mut Element, looks: &Looks) -> Result<(), Stri
         return Ok(());
     };
     let mut states = Vec::new();
-    for name in look.hands.iter().filter(|name| *name != "size") {
+    let own = |field: &str| look.hands.iter().any(|name| name == field);
+    for name in look
+        .hands
+        .iter()
+        .filter(|name| !matches!(name.as_str(), "size" | "variant"))
+    {
         let state =
             ControlState::named(name).ok_or_else(|| format!("no control hands down {name}"))?;
         states.extend(control.state.get(&state).copied());
     }
-    let sized = look.hands.iter().any(|name| name == "size");
-    let size = control.size.clone().filter(|_| sized);
+    let size = control.size.clone().filter(|_| own("size"));
+    let variant = control.variant.clone().filter(|_| own("variant"));
     for child in &mut element.children {
         if let Node::Element(child) = child
             && let Some(inner) = &mut child.control
         {
             inner.state.extend(&states);
             inner.size = inner.size.take().or_else(|| size.clone());
+            inner.variant = inner.variant.take().or_else(|| variant.clone());
         }
     }
     Ok(())

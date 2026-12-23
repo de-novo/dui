@@ -8,7 +8,8 @@ import { calendar, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, label, search, textField } from "./fields.mjs";
 import { gauge, rating } from "./levels.mjs";
-import { segment, segmentedControl } from "./segments.mjs";
+import { pathControl, pathItem } from "./paths.mjs";
+import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {
@@ -27,6 +28,8 @@ export const CONTROLS = {
   "menu-button": pullDown,
   "navigation-bar": navigationBar,
   "password-field": (facts) => textField(facts, "password-field"),
+  "path-control": pathControl,
+  "path-item": pathItem,
   "progress-bar": progress,
   "progress-ring": ring,
   "radio-button": radio,
@@ -35,6 +38,7 @@ export const CONTROLS = {
   segment,
   "segmented-control": segmentedControl,
   slider,
+  "split-button": splitButton,
   stepper,
   switch: toggle,
   "text-field": (facts) => textField(facts),

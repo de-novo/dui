@@ -1,7 +1,10 @@
-// A segmented control: a track, and segments of which the chosen ones are filled.
+// A segmented control: a track, and segments of which the chosen ones are filled; and the combo
+// button, which has the same measures: a button and a menu on one track.
 import { shapeRadius } from "./buttons.mjs";
 import { round, SIZES, sized, sizeName } from "./facts.mjs";
+import { DRAWN, markParts, only } from "./marks.mjs";
 import { plain, text } from "./shared.mjs";
+import { chevron } from "../shapes.mjs";
 
 const id = (size, part, ...states) => ["segmented-control", part, size, ...states].filter(Boolean).join("-");
 const height = (facts, size) => facts.frame(id(size)).height;
@@ -80,6 +83,73 @@ export function segment(facts) {
         },
       ],
       parts: [{ name: "icon", slot: "icon" }, text("label", "label"), text("content", "content")],
+    },
+  };
+}
+
+/// How far the line before the arrow of a combo button lies from its trailing edge.
+const ARROW_ROOM = 16.5;
+
+/// A button with a menu beside it on one track. `unified` shows the button alone.
+export function splitButton(facts) {
+  const at = (size, part, ...states) => ["split-button", part, size, ...states].filter(Boolean).join("-");
+  const { regular, entries } = sized((size) => ({
+    height: height(facts, size),
+    borderRadius: corner(facts, size),
+    fontSize: facts.cell(id(size)).font.pointSize,
+  }));
+  const line = sized((size) => ({ height: facts.probe(id(size, "none"), "line").height }));
+  const labelled = sized((size) => ({ paddingX: Math.floor(facts.probe(id(size), "chosenInk").x), minWidth: 0 }));
+  const alone = sized((size) => ({ minWidth: height(facts, size) }));
+  const pale = { if: ["disabled"], style: { color: facts.color("segmentTextDisabled", id("regular", null, "disabled"), "ink", "color") } };
+  const split = "!variant:unified";
+  return {
+    source: "combo-button",
+    plain: plain([...entries, ...line.entries, ...labelled.entries, ...alone.entries]),
+    open: [{ if: [split], ...DRAWN("The arrow") }],
+    root: {
+      name: "track",
+      source: "measured",
+      style: {
+        ...regular, position: "relative", alignItems: "center",
+        background: facts.color("segmentTrack", id("regular"), "track"),
+        color: facts.color("segmentText", id("regular", "none"), "ink", "color"),
+      },
+      when: [...entries, pale],
+      parts: [
+        {
+          name: "button",
+          source: "measured",
+          style: { grow: 1, alignItems: "center", justifyContent: "center", gap: 8, ...alone.regular },
+          when: [
+            ...alone.entries,
+            { if: ["slot:label|content"], style: labelled.regular },
+            ...labelled.entries.map((entry) => ({ ...entry, if: ["slot:label|content", ...entry.if] })),
+            ...SIZES.map((size) => ({
+              if: ["slot:icon", "slot:label", only(size)],
+              style: { paddingStart: facts.probe(id(size, "picture"), "picture").x },
+            })),
+          ],
+          parts: [{ name: "icon", slot: "icon" }, text("label", "label"), text("content", "content")],
+        },
+        {
+          name: "line",
+          source: "measured",
+          only: [split],
+          style: { width: 1, ...line.regular, background: facts.color("segmentLine", id("regular", "none"), "line", "color") },
+          when: line.entries,
+        },
+        {
+          name: "menu",
+          only: [split],
+          style: { position: "relative", width: ARROW_ROOM, alignSelf: "stretch" },
+          parts: markParts(facts, {
+            name: "combo-arrow", id: at, probe: "arrow",
+            draw: (mark) => chevron(mark, "down", "drawn"),
+            origin: (size) => ({ x: facts.frame(at(size)).width - ARROW_ROOM, y: 0 }),
+          }),
+        },
+      ],
     },
   };
 }

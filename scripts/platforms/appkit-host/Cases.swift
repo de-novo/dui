@@ -150,9 +150,6 @@ let fieldSpecs: [Spec] = [
          popup.addItems(withTitles: ["Menu", "Other"])
          return popup
        }),
-  Spec(kind: "split-button", variant: nil, source: "NSComboButton(title:menu:target:action:)",
-       sizes: allSizes, states: [[], ["disabled"]],
-       make: { NSComboButton(title: "Button", menu: NSMenu(), target: nil, action: nil) }),
   Spec(kind: "color-button", variant: nil, source: "NSColorWell.Style.default",
        sizes: allSizes, states: [[], ["disabled"]],
        make: { let well = NSColorWell(style: .default); well.color = .systemRed; return well }),
@@ -215,7 +212,7 @@ func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   return row
 }
 
-let specs = (buttonSpecs + choiceSpecs + segmentSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

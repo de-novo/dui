@@ -586,7 +586,9 @@
         "AppKit.NSLevelIndicatorCell": {"warningValue":{"amount":"warning"},"criticalValue":{"amount":"critical"},"ratingImage":{"slot":"filled-icon"},"ratingPlaceholderImage":{"slot":"empty-icon"}},
         "AppKit.NSStatusItem": {"alternateImage":{"slot":"icon","over":true,"when":{"isHighlighted":true}},"view":{"slot":"content"}},
         "AppKit.NSComboButton": {"menu":null},
-        "AppKit.NSPathControl": {"pathItems":{"slot":"content"}},
+        "AppKit.NSPathControl": {"pathItems":{"slot":"content"},"pathComponentCells":{"slot":"content"},"cell":{"spread":true}},
+        "AppKit.NSPathCell": {"pathComponentCells":{"slot":"content"}},
+        "AppKit.NSPathComponentCell": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"image":{"slot":"icon"},"url":null},
         "AppKit.NSPathControlItem": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"attributedTitle":{"slot":"label","over":true},"image":{"slot":"icon"}},
         "AppKit.NSColorWell": {"color":{"color":"color"},"image":{"slot":"icon"}}
       },

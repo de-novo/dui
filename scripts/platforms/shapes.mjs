@@ -39,8 +39,14 @@ function polyline(mark, vertices, source) {
   return glyph(mark, `M${first}${rest.map((point) => `L${point}`).join("")}`, stroke, source);
 }
 
-/// A chevron that points `up` or `down`; its tip is at the measured top or bottom middle.
+/// A chevron that points `up`, `down` or `right`; its tip is where the host measured the middle
+/// of that side.
 export function chevron(mark, direction, source) {
+  if (direction === "right") {
+    const middle = mark.rightY - mark.y;
+    const points = (stroke) => [[stroke / 2, stroke / 2], [mark.width - stroke / 2, middle], [stroke / 2, mark.height - stroke / 2]];
+    return polyline(mark, points, source);
+  }
   const tip = (direction === "down" ? mark.bottomX : mark.topX) - mark.x;
   return polyline(
     mark,

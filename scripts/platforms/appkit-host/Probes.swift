@@ -5,7 +5,7 @@ import AppKit
 /// The probes of a kind of control.
 func probes(for kind: String) -> (NSView) -> [String: Probe] {
   switch kind {
-  case "button", "toggle-button", "split-button": return bezel
+  case "button", "toggle-button": return bezel
   case "drop-down-list", "menu-button": return popUp
   case "checkbox", "radio-button": return choice
   case "switch": return toggle
@@ -15,6 +15,8 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "text-field", "password-field": return field
   case "autocomplete-field": return { view in field(view).merging(comboButton(view)) { $1 } }
   case "segmented-control": return segments
+  case "split-button": return comboParts
+  case "path-control": return pathParts
   case "date-picker": return dateField
   case "calendar": return monthGrid
   case "stepper": return stepper

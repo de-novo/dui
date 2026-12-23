@@ -600,6 +600,26 @@
       "widget": {"type":"SwiftUI.Picker","arguments":{"selection":"b","content":[{"type":"SwiftUI.Text","arguments":{"content":"Day"},"modifiers":[{"name":"tag","arguments":{"_":"a"}}]},{"type":"SwiftUI.Text","arguments":{"content":"Week"},"modifiers":[{"name":"tag","arguments":{"_":"b"}}]}],"pickerStyle":"segmented"}},
       "proves": {},
       "gives": {"tag":"SwiftUI.Picker","control":{"kind":"segmented-control","look":"appkit"},"content":[{"tag":"segment","control":{"look":"appkit","kind":"segment"},"content":[{"tag":"SwiftUI.Text","content":["Day"]}]},{"tag":"segment","control":{"look":"appkit","kind":"segment"},"content":[{"tag":"SwiftUI.Text","content":["Week"]}]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSPathControl","arguments":{"pathStyle":"popUp","pathItems":[{"type":"AppKit.NSPathControlItem","arguments":{"title":"Home"}},{"type":"AppKit.NSPathControlItem","arguments":{"attributedTitle":"Notes","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"folder"}}}}]}},
+      "proves": {"arguments/pathItems/1/arguments/attributedTitle":["AppKit.NSPathControlItem.attributedTitle"]},
+      "gives": {"tag":"AppKit.NSPathControl","control":{"kind":"path-control","look":"appkit","variant":"pop-up"},"content":[{"tag":"AppKit.NSPathControlItem","control":{"look":"appkit","kind":"path-item"},"slots":{"label":["Home"]}},{"tag":"AppKit.NSPathControlItem","control":{"look":"appkit","kind":"path-item"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"folder"}],"label":["Notes"]}}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSPathControl","arguments":{"cell":{"type":"AppKit.NSPathCell","arguments":{"placeholderString":"No folder"}}}},
+      "proves": {"arguments/cell/arguments/placeholderString":["AppKit.NSPathCell.placeholderString"]},
+      "gives": {"tag":"AppKit.NSPathControl","control":{"kind":"path-control","look":"appkit"},"slots":{"placeholder":["No folder"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSPathControl","arguments":{"cell":{"type":"AppKit.NSPathCell","arguments":{"pathComponentCells":[{"type":"AppKit.NSPathComponentCell","arguments":{"title":"Home","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"house"}}}}]}}}},
+      "proves": {"arguments/cell/arguments/pathComponentCells/0/arguments/image":["AppKit.NSPathComponentCell.image"]},
+      "gives": {"tag":"AppKit.NSPathControl","control":{"kind":"path-control","look":"appkit"},"content":[{"tag":"AppKit.NSPathComponentCell","control":{"look":"appkit","kind":"path-item"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"house"}],"label":["Home"]}}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSComboButton","arguments":{"title":"Send","style":"unified"}},
+      "proves": {},
+      "gives": {"tag":"AppKit.NSComboButton","control":{"kind":"split-button","look":"appkit","variant":"unified"},"slots":{"label":["Send"]}}
     }
   ]
 }

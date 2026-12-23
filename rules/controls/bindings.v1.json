@@ -1631,7 +1631,7 @@
         "AppKit.NSColorWell": {"kind": "color-picker"},
         "AppKit.NSComboBox": {"kind": "autocomplete-field", "arguments": {}},
         "AppKit.NSComboBoxCell": {"kind": "autocomplete-field"},
-        "AppKit.NSComboButton": {"kind": "split-button"},
+        "AppKit.NSComboButton": {"kind": "split-button", "arguments": {"style": {"variant": {"unified": "unified"}}}},
         "AppKit.NSDatePicker": {
           "kind": "date-picker",
           "arguments": {"datePickerStyle": {"kindWhen": {"clockAndCalendar": "calendar"}, "variant": {"textField": "field"}}}
@@ -1664,8 +1664,8 @@
         },
         "AppKit.NSMenu": {"kind": "menu"},
         "AppKit.NSMenuItem": {"kind": "menu-item"},
-        "AppKit.NSPathCell": {"kind": "path-control"},
-        "AppKit.NSPathControl": {"kind": "path-control"},
+        "AppKit.NSPathCell": {"kind": "path-control", "arguments": {"pathStyle": {"variant": {"popUp": "pop-up"}}}},
+        "AppKit.NSPathControl": {"kind": "path-control", "arguments": {"pathStyle": {"variant": {"popUp": "pop-up"}}}},
         "AppKit.NSPopUpButton": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
         "AppKit.NSPopUpButtonCell": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
         "AppKit.NSPopover": {"kind": "popover"},
