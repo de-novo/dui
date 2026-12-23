@@ -3005,7 +3005,7 @@
       "source": "switch",
       "root": {
         "name": "target",
-        "style": {"alignItems": "center", "minHeight": 48, "gap": 16},
+        "style": {"alignItems": "center", "minInteractiveSize": 48, "gap": 16},
         "parts": [
           {
             "name": "label",

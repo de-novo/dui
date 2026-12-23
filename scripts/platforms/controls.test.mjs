@@ -92,7 +92,7 @@ test("Flutter widgets take the look of their library", () => {
   const read = (type, args) => readControl({ platform: "flutter", type, arguments: args }).control;
   assert.deepEqual(read("material.Switch", { value: true, onChanged: null }), {
     kind: "switch",
-    look: "material3",
+    look: "flutter",
     state: ["disabled", "checked"],
   });
   assert.equal(read("cupertino.CupertinoSwitch", { value: false }).look, "cupertino");

@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "look": "flutter",
+  "system": "Flutter 3.50.4",
+  "extends": "material3",
+  "textUnit": "sp",
+  "base": {
+    "fontFamily": "Roboto"
+  },
+  "sources": {
+    "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
+    "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track"
+  },
+  "controls": {
+    "switch": {
+      "source": "flutterSwitch",
+      "root": {
+        "name": "target",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 48,
+          "paddingX": 4,
+          "gap": 16
+        },
+        "parts": [
+          {
+            "name": "label",
+            "type": "bodyLarge",
+            "style": {
+              "whiteSpace": "nowrap",
+              "color": "$onSurface"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$onSurface/0.38"
+                }
+              }
+            ],
+            "slot": "label"
+          },
+          {
+            "name": "track",
+            "style": {
+              "width": 52,
+              "height": 32,
+              "borderRadius": 9999,
+              "background": "$surfaceContainerHighest",
+              "border": 2,
+              "borderColor": "$outline"
+            },
+            "when": [
+              {
+                "if": [
+                  "checked"
+                ],
+                "style": {
+                  "background": "$primary",
+                  "borderColor": "$primary"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "borderColor": "$onSurface/0.12",
+                  "background": "$surfaceContainerHighest/0.12"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "checked"
+                ],
+                "style": {
+                  "background": "$onSurface/0.12",
+                  "borderColor": "#00000000"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "handle",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "top": 6,
+                  "left": 6,
+                  "square": 16,
+                  "borderRadius": 9999,
+                  "background": "$outline",
+                  "color": "$surfaceContainerHighest"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "slot:icon"
+                    ],
+                    "style": {
+                      "top": 2,
+                      "left": 2,
+                      "square": 24
+                    }
+                  },
+                  {
+                    "if": [
+                      "checked"
+                    ],
+                    "style": {
+                      "top": 2,
+                      "left": 22,
+                      "square": 24,
+                      "background": "$onPrimary",
+                      "color": "$onPrimaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "pressed"
+                    ],
+                    "style": {
+                      "top": 0,
+                      "left": 0,
+                      "square": 28
+                    }
+                  },
+                  {
+                    "if": [
+                      "pressed",
+                      "checked"
+                    ],
+                    "style": {
+                      "left": 20,
+                      "background": "$primaryContainer"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.38",
+                      "color": "$surfaceContainerHighest/0.38"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "checked"
+                    ],
+                    "style": {
+                      "background": "$surface",
+                      "color": "$onSurface/0.38"
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "icon",
+                    "style": {
+                      "square": 16
+                    },
+                    "slot": "icon"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

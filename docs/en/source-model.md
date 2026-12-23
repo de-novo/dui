@@ -778,7 +778,7 @@ An app that writes `Switch(checked = true)` shows a complete control that the pl
 | Field | Meaning |
 | --- | --- |
 | `kind` | The control, such as `button`, `switch` or `tab-strip` |
-| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick`, `appkit` or `uikit` |
+| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick`, `appkit`, `uikit` or `flutter` |
 | `variant`, `size` | The SDK's variant and size class, when the source names one |
 | `scheme` | `light` or `dark`. Absent means the scheme the caller of the expansion selects |
 | `state` | Conditions that hold: `disabled`, `checked`, `mixed`, `selected`, `hovered`, `pressed`, `focused`, `expanded`, `error`, `indeterminate`, `inactive` (the window that holds the control is not the active one; absent means the active window) |

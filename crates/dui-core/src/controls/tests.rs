@@ -6,7 +6,7 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const LOOKS: [&str; 8] = [
+const LOOKS: [&str; 9] = [
     "material3",
     "android-views",
     "winui",
@@ -15,6 +15,7 @@ const LOOKS: [&str; 8] = [
     "qt-quick",
     "appkit",
     "uikit",
+    "flutter",
 ];
 const STATES: [ControlState; 11] = [
     ControlState::Disabled,

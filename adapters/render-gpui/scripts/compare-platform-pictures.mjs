@@ -49,7 +49,8 @@ const HOSTS = {
     pictures: "target/flutter-host/pictures",
     margin: 8,
     windowColor: (one) => (one.look === "cupertino" ? "systemBackground" : "surface"),
-    look: (one) => one.look,
+    // Flutter's material widgets draw in the flutter look, which extends material3.
+    look: (one) => (one.look === "material3" ? "flutter" : one.look),
     compared: () => true,
     // A material widget sizes itself in the loose constraints of a column, and its frame
     // holds the minimum interactive size around it: the frame is the room it stands in, not
