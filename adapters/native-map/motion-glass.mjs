@@ -166,7 +166,7 @@ export function glassEffects(rule, phase, { platform, glass, cornerRadius = Infi
   const taken = rule.near ? pairs(before, after) : new Map();
   const other = phase === "enter" ? taken.get(box.node) : after.find(({ node }) => taken.get(node)?.node === box.node);
   if (other) return becoming(rule, phase, box, other, content);
-  const away = awayOf(rule, box, others, numberOf(platform, glass.spacing ?? rule.spacing, "spacing"));
+  const away = awayOf(rule, box, others, rule.near ? numberOf(platform, glass.spacing ?? rule.spacing, "spacing") : 0);
   const tracks = [...scaledPiece(phase, box, away, cornerRadius), ...(away.isNear ? [] : [faded(phase)])];
   return [{ tracks }, ...content.map(({ node }) => ({ node, tracks: blurred(phase, rule.blur, away.isNear) }))];
 }

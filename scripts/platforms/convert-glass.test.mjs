@@ -100,3 +100,9 @@ test("glass needs the pieces around it and the nodes on it", () => {
   assert.match(reason({ node: "other", before, after: [box] }), /box of a piece/);
   assert.match(reason({ node: box.node, before, after: [box] }), /nodes on the glass/);
 });
+
+test("only glass that comes out of a neighbour needs the spacing of the container", () => {
+  const row = rows.find(({ transition, before }) => transition === "materialize" && !before.length);
+  const [box] = named(row.after);
+  assert.deepEqual(converted({ ...row, after: [box], spacing: undefined }, box).unresolved, []);
+});
