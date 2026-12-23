@@ -36081,7 +36081,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         }
       },
@@ -36123,7 +36123,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 36,
           "total": 37
         }
       },
@@ -36165,7 +36165,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -36207,7 +36207,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -36249,7 +36249,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -36291,7 +36291,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -42274,7 +42274,7 @@
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
     "modelProperties": 530,
-    "modelPropertiesWithoutRendererSupport": 185,
+    "modelPropertiesWithoutRendererSupport": 179,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42301,7 +42301,7 @@
         "total": 1552
       },
       "web": {
-        "supported": 5384,
+        "supported": 5567,
         "total": 8577
       }
     },

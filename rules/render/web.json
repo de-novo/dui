@@ -47542,38 +47542,52 @@
     },
     {
       "cell": "style.edgeCutoutEdge=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutEdge=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutEdge=none"
     },
     {
       "cell": "style.edgeCutoutEdge=left",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutEdge=left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutEdge=left"
     },
     {
       "cell": "style.edgeCutoutEdge=right",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutEdge=right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutEdge=right"
     },
     {
       "cell": "style.edgeCutoutEdge=top",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutEdge=top",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutEdge=top"
     },
     {
       "cell": "style.edgeCutoutEdge=bottom",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutEdge=bottom",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutEdge=bottom"
     },
     {
       "cell": "style.edgeCutoutEdge=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutEdge=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutEdge=inherit"
     },
     {
       "cell": "style.edgeCutoutEdge=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutEdge=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutEdge=token"
     },
     {
       "cell": "style.edgeCutoutEdge=unresolved",
@@ -47585,183 +47599,255 @@
     },
     {
       "cell": "style.edgeCutoutCenter=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:px"
     },
     {
       "cell": "style.edgeCutoutCenter=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:rem"
     },
     {
       "cell": "style.edgeCutoutCenter=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:em"
     },
     {
       "cell": "style.edgeCutoutCenter=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:ch"
     },
     {
       "cell": "style.edgeCutoutCenter=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:ex"
     },
     {
       "cell": "style.edgeCutoutCenter=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:cap"
     },
     {
       "cell": "style.edgeCutoutCenter=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:ic"
     },
     {
       "cell": "style.edgeCutoutCenter=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:lh"
     },
     {
       "cell": "style.edgeCutoutCenter=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:rlh"
     },
     {
       "cell": "style.edgeCutoutCenter=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:rex"
     },
     {
       "cell": "style.edgeCutoutCenter=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:rch"
     },
     {
       "cell": "style.edgeCutoutCenter=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:rcap"
     },
     {
       "cell": "style.edgeCutoutCenter=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:ric"
     },
     {
       "cell": "style.edgeCutoutCenter=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:percent"
     },
     {
       "cell": "style.edgeCutoutCenter=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:pt"
     },
     {
       "cell": "style.edgeCutoutCenter=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:dp"
     },
     {
       "cell": "style.edgeCutoutCenter=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:vw"
     },
     {
       "cell": "style.edgeCutoutCenter=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:vh"
     },
     {
       "cell": "style.edgeCutoutCenter=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:svw"
     },
     {
       "cell": "style.edgeCutoutCenter=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:svh"
     },
     {
       "cell": "style.edgeCutoutCenter=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:lvw"
     },
     {
       "cell": "style.edgeCutoutCenter=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:lvh"
     },
     {
       "cell": "style.edgeCutoutCenter=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:dvw"
     },
     {
       "cell": "style.edgeCutoutCenter=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:dvh"
     },
     {
       "cell": "style.edgeCutoutCenter=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:vmin"
     },
     {
       "cell": "style.edgeCutoutCenter=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:vmax"
     },
     {
       "cell": "style.edgeCutoutCenter=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:cqw"
     },
     {
       "cell": "style.edgeCutoutCenter=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:cqh"
     },
     {
       "cell": "style.edgeCutoutCenter=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:cqi"
     },
     {
       "cell": "style.edgeCutoutCenter=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:cqb"
     },
     {
       "cell": "style.edgeCutoutCenter=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:cqmin"
     },
     {
       "cell": "style.edgeCutoutCenter=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:cqmax"
     },
     {
       "cell": "style.edgeCutoutCenter=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=length:sp"
     },
     {
       "cell": "style.edgeCutoutCenter=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=clamp"
     },
     {
       "cell": "style.edgeCutoutCenter=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=inherit"
     },
     {
       "cell": "style.edgeCutoutCenter=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutCenter=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutCenter=token"
     },
     {
       "cell": "style.edgeCutoutCenter=unresolved",
@@ -47773,178 +47859,248 @@
     },
     {
       "cell": "style.edgeCutoutRadius=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:px"
     },
     {
       "cell": "style.edgeCutoutRadius=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:rem"
     },
     {
       "cell": "style.edgeCutoutRadius=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:em"
     },
     {
       "cell": "style.edgeCutoutRadius=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:ch"
     },
     {
       "cell": "style.edgeCutoutRadius=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:ex"
     },
     {
       "cell": "style.edgeCutoutRadius=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:cap"
     },
     {
       "cell": "style.edgeCutoutRadius=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:ic"
     },
     {
       "cell": "style.edgeCutoutRadius=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:lh"
     },
     {
       "cell": "style.edgeCutoutRadius=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:rlh"
     },
     {
       "cell": "style.edgeCutoutRadius=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:rex"
     },
     {
       "cell": "style.edgeCutoutRadius=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:rch"
     },
     {
       "cell": "style.edgeCutoutRadius=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:rcap"
     },
     {
       "cell": "style.edgeCutoutRadius=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:ric"
     },
     {
       "cell": "style.edgeCutoutRadius=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:pt"
     },
     {
       "cell": "style.edgeCutoutRadius=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:dp"
     },
     {
       "cell": "style.edgeCutoutRadius=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:vw"
     },
     {
       "cell": "style.edgeCutoutRadius=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:vh"
     },
     {
       "cell": "style.edgeCutoutRadius=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:svw"
     },
     {
       "cell": "style.edgeCutoutRadius=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:svh"
     },
     {
       "cell": "style.edgeCutoutRadius=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:lvw"
     },
     {
       "cell": "style.edgeCutoutRadius=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:lvh"
     },
     {
       "cell": "style.edgeCutoutRadius=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:dvw"
     },
     {
       "cell": "style.edgeCutoutRadius=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:dvh"
     },
     {
       "cell": "style.edgeCutoutRadius=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:vmin"
     },
     {
       "cell": "style.edgeCutoutRadius=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:vmax"
     },
     {
       "cell": "style.edgeCutoutRadius=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:cqw"
     },
     {
       "cell": "style.edgeCutoutRadius=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:cqh"
     },
     {
       "cell": "style.edgeCutoutRadius=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:cqi"
     },
     {
       "cell": "style.edgeCutoutRadius=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:cqb"
     },
     {
       "cell": "style.edgeCutoutRadius=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:cqmin"
     },
     {
       "cell": "style.edgeCutoutRadius=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:cqmax"
     },
     {
       "cell": "style.edgeCutoutRadius=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=length:sp"
     },
     {
       "cell": "style.edgeCutoutRadius=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=clamp"
     },
     {
       "cell": "style.edgeCutoutRadius=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=inherit"
     },
     {
       "cell": "style.edgeCutoutRadius=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutRadius=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutRadius=token"
     },
     {
       "cell": "style.edgeCutoutRadius=unresolved",
@@ -47956,178 +48112,248 @@
     },
     {
       "cell": "style.edgeCutoutMargin=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:px"
     },
     {
       "cell": "style.edgeCutoutMargin=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:rem"
     },
     {
       "cell": "style.edgeCutoutMargin=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:em"
     },
     {
       "cell": "style.edgeCutoutMargin=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:ch"
     },
     {
       "cell": "style.edgeCutoutMargin=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:ex"
     },
     {
       "cell": "style.edgeCutoutMargin=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:cap"
     },
     {
       "cell": "style.edgeCutoutMargin=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:ic"
     },
     {
       "cell": "style.edgeCutoutMargin=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:lh"
     },
     {
       "cell": "style.edgeCutoutMargin=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:rlh"
     },
     {
       "cell": "style.edgeCutoutMargin=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:rex"
     },
     {
       "cell": "style.edgeCutoutMargin=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:rch"
     },
     {
       "cell": "style.edgeCutoutMargin=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:rcap"
     },
     {
       "cell": "style.edgeCutoutMargin=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:ric"
     },
     {
       "cell": "style.edgeCutoutMargin=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:pt"
     },
     {
       "cell": "style.edgeCutoutMargin=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:dp"
     },
     {
       "cell": "style.edgeCutoutMargin=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:vw"
     },
     {
       "cell": "style.edgeCutoutMargin=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:vh"
     },
     {
       "cell": "style.edgeCutoutMargin=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:svw"
     },
     {
       "cell": "style.edgeCutoutMargin=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:svh"
     },
     {
       "cell": "style.edgeCutoutMargin=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:lvw"
     },
     {
       "cell": "style.edgeCutoutMargin=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:lvh"
     },
     {
       "cell": "style.edgeCutoutMargin=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:dvw"
     },
     {
       "cell": "style.edgeCutoutMargin=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:dvh"
     },
     {
       "cell": "style.edgeCutoutMargin=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:vmin"
     },
     {
       "cell": "style.edgeCutoutMargin=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:vmax"
     },
     {
       "cell": "style.edgeCutoutMargin=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:cqw"
     },
     {
       "cell": "style.edgeCutoutMargin=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:cqh"
     },
     {
       "cell": "style.edgeCutoutMargin=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:cqi"
     },
     {
       "cell": "style.edgeCutoutMargin=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:cqb"
     },
     {
       "cell": "style.edgeCutoutMargin=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:cqmin"
     },
     {
       "cell": "style.edgeCutoutMargin=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:cqmax"
     },
     {
       "cell": "style.edgeCutoutMargin=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=length:sp"
     },
     {
       "cell": "style.edgeCutoutMargin=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=clamp"
     },
     {
       "cell": "style.edgeCutoutMargin=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=inherit"
     },
     {
       "cell": "style.edgeCutoutMargin=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutMargin=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutMargin=token"
     },
     {
       "cell": "style.edgeCutoutMargin=unresolved",
@@ -48139,178 +48365,248 @@
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:px"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:rem"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:em"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:ch"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:ex"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:cap"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:ic"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:lh"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:rlh"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:rex"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:rch"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:rcap"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:ric"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:pt"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:dp"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:vw"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:vh"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:svw"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:svh"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:lvw"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:lvh"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:dvw"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:dvh"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:vmin"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:vmax"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:cqw"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:cqh"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:cqi"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:cqb"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:cqmin"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:cqmax"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=length:sp"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=clamp"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=inherit"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutFilletRadius=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutFilletRadius=token"
     },
     {
       "cell": "style.edgeCutoutFilletRadius=unresolved",
@@ -48322,178 +48618,248 @@
     },
     {
       "cell": "style.edgeCutoutOffset=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:px"
     },
     {
       "cell": "style.edgeCutoutOffset=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:rem"
     },
     {
       "cell": "style.edgeCutoutOffset=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:em"
     },
     {
       "cell": "style.edgeCutoutOffset=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:ch"
     },
     {
       "cell": "style.edgeCutoutOffset=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:ex"
     },
     {
       "cell": "style.edgeCutoutOffset=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:cap"
     },
     {
       "cell": "style.edgeCutoutOffset=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:ic"
     },
     {
       "cell": "style.edgeCutoutOffset=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:lh"
     },
     {
       "cell": "style.edgeCutoutOffset=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:rlh"
     },
     {
       "cell": "style.edgeCutoutOffset=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:rex"
     },
     {
       "cell": "style.edgeCutoutOffset=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:rch"
     },
     {
       "cell": "style.edgeCutoutOffset=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:rcap"
     },
     {
       "cell": "style.edgeCutoutOffset=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:ric"
     },
     {
       "cell": "style.edgeCutoutOffset=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:pt"
     },
     {
       "cell": "style.edgeCutoutOffset=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:dp"
     },
     {
       "cell": "style.edgeCutoutOffset=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:vw"
     },
     {
       "cell": "style.edgeCutoutOffset=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:vh"
     },
     {
       "cell": "style.edgeCutoutOffset=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:svw"
     },
     {
       "cell": "style.edgeCutoutOffset=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:svh"
     },
     {
       "cell": "style.edgeCutoutOffset=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:lvw"
     },
     {
       "cell": "style.edgeCutoutOffset=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:lvh"
     },
     {
       "cell": "style.edgeCutoutOffset=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:dvw"
     },
     {
       "cell": "style.edgeCutoutOffset=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:dvh"
     },
     {
       "cell": "style.edgeCutoutOffset=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:vmin"
     },
     {
       "cell": "style.edgeCutoutOffset=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:vmax"
     },
     {
       "cell": "style.edgeCutoutOffset=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:cqw"
     },
     {
       "cell": "style.edgeCutoutOffset=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:cqh"
     },
     {
       "cell": "style.edgeCutoutOffset=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:cqi"
     },
     {
       "cell": "style.edgeCutoutOffset=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:cqb"
     },
     {
       "cell": "style.edgeCutoutOffset=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:cqmin"
     },
     {
       "cell": "style.edgeCutoutOffset=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:cqmax"
     },
     {
       "cell": "style.edgeCutoutOffset=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=length:sp"
     },
     {
       "cell": "style.edgeCutoutOffset=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=clamp"
     },
     {
       "cell": "style.edgeCutoutOffset=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=inherit"
     },
     {
       "cell": "style.edgeCutoutOffset=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS notch of the cut circle and its fillets, as the box's border shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeCutoutOffset=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeCutoutOffset=token"
     },
     {
       "cell": "style.edgeCutoutOffset=unresolved",
