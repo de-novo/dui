@@ -82,6 +82,7 @@ impl Builder<'_> {
         self.child_item_context
             .resolve_block_minimum(&mut solver, boxed.display(), &element.tag);
         item_context::resolve_ratio_maximum(&mut solver, &element.tag);
+        item_context::resolve_ratio_minimum(&mut solver, &element.tag);
         let previous_context = self.child_item_context;
         self.child_item_context = ItemContext::children_of(&solver);
         let children = self.build_container_children(&boxed, full_line);

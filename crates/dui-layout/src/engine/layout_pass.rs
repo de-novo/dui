@@ -24,10 +24,8 @@ use super::{
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
     percentage_tracks,
     percentages::resolution::{resolve_flow_heights, resolve_percentage_length_expressions},
-    placement,
-    reflow::{
-        fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps, reflow_ratio_items,
-    },
+    placement, ratio_items,
+    reflow::{fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps},
     root_sizing::{RootSizing, RootWidthSpace, root_stretch_fit_width},
     ruby, scroll, slot_placement, split_inline,
     style_values::keyword,
@@ -388,7 +386,7 @@ fn settle_flow(
     }
     reflow_column_blocks(builder, root, available)?;
     reflow_percentage_caps(builder, root, available)?;
-    reflow_ratio_items(builder, root, available)?;
+    ratio_items::settle(builder, root, available)?;
     flexible_rows::settle(builder, root, available)?;
     line_clamp::apply(builder, root, available)?;
     replay_inline_atomic_contexts(builder, root, available)?;

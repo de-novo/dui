@@ -320,6 +320,7 @@ impl Builder<'_> {
             tag.as_deref().unwrap_or("div"),
         );
         item_context::resolve_ratio_maximum(&mut solver, tag.as_deref().unwrap_or("div"));
+        item_context::resolve_ratio_minimum(&mut solver, tag.as_deref().unwrap_or("div"));
         // A box inside text that does not wrap can wrap again.
         let no_wrap = matches!(text_style.white_space.as_str(), "nowrap" | "pre")
             && !has_soft_break(&inline_tokens);

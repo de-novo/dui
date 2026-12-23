@@ -5,7 +5,7 @@ use super::{
     content_box::layout_content_width,
     output::{BoxNode, LayoutError},
     solver::compute_tree_layout,
-    tree_build::{builder::Builder, item_context::ItemContext},
+    tree_build::builder::Builder,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use taffy::{
@@ -94,60 +94,6 @@ pub(super) fn fit_static_position_boxes(
             .map_err(|error| LayoutError(error.to_string()))?;
     }
     builder.compute_layout(root, available)
-}
-
-// A growing row item can get its final width only after flex negotiation.
-// If its auto height collapsed, let the normal ratio and min/max sizing
-// rules run once with that width. Stretch supplies a different cross size.
-pub(super) fn reflow_ratio_items(
-    builder: &mut Builder<'_>,
-    root: NodeId,
-    available: Size<AvailableSpace>,
-) -> Result<(), LayoutError> {
-    let mut items = Vec::new();
-    for record in &builder.records {
-        let Some(parent) = record.parent else {
-            continue;
-        };
-        let style = builder
-            .tree
-            .style(record.taffy)
-            .map_err(|e| LayoutError(e.to_string()))?;
-        // A zero basis is independent of the preferred width we supply.
-        if style.aspect_ratio.is_none()
-            || (style.flex_basis != Dimension::percent(0.0)
-                && style.flex_basis != Dimension::length(0.0))
-            || record.width_auto != Some(true)
-            || record.height_auto != Some(true)
-            || !style.size.width.is_auto()
-            || !style.size.height.is_auto()
-            || style.flex_grow <= 0.0
-            || matches!(style.position, Position::Absolute | Position::Fixed)
-            || style.item_is_compressible_replaced
-        {
-            continue;
-        }
-        let container = builder
-            .tree
-            .style(parent)
-            .map_err(|e| LayoutError(e.to_string()))?;
-        if ItemContext::children_of(container) != ItemContext::FlexRow
-            || !matches!(
-                style.align_self.unwrap_or(container.align_items),
-                AlignItems::START | AlignItems::CENTER | AlignItems::END | AlignItems::BASELINE
-            )
-        {
-            continue;
-        }
-        let layout = builder
-            .tree
-            .layout(record.taffy)
-            .map_err(|e| LayoutError(e.to_string()))?;
-        if layout.size.height == 0.0 && layout.size.width.is_finite() && layout.size.width > 0.0 {
-            items.push((record.taffy, layout.size.width, style.clone()));
-        }
-    }
-    replay_with_used_widths(builder, root, available, items)
 }
 
 // A non-stretched block in a flex column has a fit-content cross size.

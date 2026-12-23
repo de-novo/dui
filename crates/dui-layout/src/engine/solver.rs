@@ -4,6 +4,7 @@ use super::{
     inline::lines::{InlineMeasureOptions, measure_inline_tokens_with_indent},
     leaf_context::{FloatRect, IntrinsicSize, LeafContext},
     output::LayoutError,
+    ratio_leaf,
     text_style::container_fallback_line_height,
     tree_build::item_context::ItemContext,
 };
@@ -261,7 +262,7 @@ pub(super) fn compute_tree_layout(
         root,
         available,
         |inputs: TaffyInput, _node, context, style| {
-            compute_leaf_layout(
+            let output = compute_leaf_layout(
                 inputs,
                 style,
                 |_, _| 0.0,
@@ -270,7 +271,8 @@ pub(super) fn compute_tree_layout(
                         leaf_size(context, known, available, style, measurer)
                     })
                 },
-            )
+            );
+            ratio_leaf::limited(output, inputs, style)
         },
     )
     .map_err(|error| LayoutError(error.to_string()))
