@@ -241,6 +241,21 @@ function imageRows(): Record<string, CellRow> {
       mapping: "adapter draws the sliced content image as the img's own filled border image",
       input: IMAGE_INPUT,
     }),
+    // The element's scheme picks the colors the browser draws its controls in.
+    colorScheme: simple("color-scheme", {
+      value: "dark",
+      contrast: "light",
+      keywordContrast: { light: "dark" },
+      scene: () =>
+        stage([
+          target(
+            div({}, [
+              el("input", {}, [], { type: "checkbox", checked: true }),
+              el("input", {}, [], { type: "radio", checked: true }),
+            ]),
+          ),
+        ]),
+    }),
     accentColor: simple("accent-color", {
       value: "#ff0000",
       contrast: "#00aa00",

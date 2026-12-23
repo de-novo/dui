@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { findingReason } from "./cell-rows/findings.js";
 import { isPendingRow } from "./cell-rows/pending.js";
-import { withoutProofReason } from "./cell-rows/without-proof.js";
+import { withoutProofCellReason, withoutProofReason } from "./cell-rows/without-proof.js";
 import { deriveCells, repoRoot, type Cell, type Json, type PropertyAcceptance } from "./cells.js";
 import { chromeExecutable } from "./chrome.js";
 import { columnCells } from "./column-cells.js";
@@ -53,7 +53,7 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
     cell.value?.kind === "inherit" && !acceptance.get(cell.property ?? "")?.inherit;
   // The web adapter does not emit color-scheme yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
-  const unimplementedProperties = new Set(["colorScheme"]);
+  const unimplementedProperties = new Set<string>();
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&
@@ -63,7 +63,8 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   const isWithoutProof = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&
-    withoutProofReason(cell.property ?? "") !== undefined;
+    (withoutProofReason(cell.property ?? "") !== undefined ||
+      withoutProofCellReason(cell.id) !== undefined);
   // Properties whose tables are still to be written (src/cell-rows/pending.ts).
   const isPending = (cell: Cell): boolean =>
     cell.group === "style" &&
