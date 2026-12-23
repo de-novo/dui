@@ -9,7 +9,9 @@ import vm from 'node:vm';
 import { applicationStack } from './application-stack.mjs';
 import { wallClockNow } from './host/wall-clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
+import { trackHostWork } from './server-host-work.mjs';
 import { fixServerInputs } from './server-inputs.mjs';
+import { stopServerTimers } from './server-timers.mjs';
 import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {
@@ -175,7 +177,7 @@ if (fs.promises) {
     fs.promises[name] = async function confinedPromise(...args) {
       const file = pathArgument(args);
       if (file && !(access === 'read' ? readAllowed(file) : writeAllowed(file))) throw denyFs(file, `promises.${name}`, access);
-      return original.apply(this, args);
+      return trackHostWork(original.apply(this, args));
     };
   }
 }
@@ -546,6 +548,7 @@ try {
     metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss },
   };
 }
+stopServerTimers();
 result.input = { root, entry, url: requestUrlText };
 await memoryCheckpoint('before-serialization');
 result.memory = memoryEvidence();

@@ -3,14 +3,21 @@
 import { defaultNow, fixPerformanceClock, fixRealmClock } from './clock.mjs';
 import { defaultSeed, hardwareConcurrency } from './determinism.mjs';
 import { seedHostRandomness } from './host-randomness.mjs';
+import { watchHostWork } from './server-host-work.mjs';
+import { installServerTimers, serverNow } from './server-timers.mjs';
 
 export function fixServerInputs() {
   fixRealmClock(globalThis, () => defaultNow);
-  fixPerformanceClock(defaultNow, () => 0);
+  watchHostWork();
+  installServerTimers();
+  fixPerformanceClock(defaultNow, () => serverNow);
   seedHostRandomness(defaultSeed);
-  // The process clocks count from an arbitrary point: no time has passed since.
-  process.hrtime = Object.assign(() => [0, 0], { bigint: () => 0n });
-  process.uptime = () => 0;
+  // The process clocks count from an arbitrary point, here from the start.
+  process.hrtime = Object.assign(([seconds, nanoseconds] = [0, 0]) => {
+    const elapsed = serverNow * 1e6 - seconds * 1e9 - nanoseconds;
+    return [Math.floor(elapsed / 1e9), ((elapsed % 1e9) + 1e9) % 1e9];
+  }, { bigint: () => BigInt(serverNow) * 1_000_000n });
+  process.uptime = () => serverNow / 1000;
   Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', {
     get: () => hardwareConcurrency, configurable: true, enumerable: true,
   });
