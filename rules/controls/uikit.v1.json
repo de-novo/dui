@@ -444,16 +444,6 @@
       "source": "measured",
       "author": "accentColor"
     },
-    "glassDisabledEdge": {
-      "light": "#ffffff",
-      "dark": "#373737",
-      "source": "measured"
-    },
-    "glassDisabledEdgeInactive": {
-      "light": "#f9f9f9",
-      "dark": "#1c1c1c",
-      "source": "catalyst"
-    },
     "glassDisabledFill": {
       "light": "#fdfdfd",
       "dark": "#1a1a1a",
@@ -464,6 +454,11 @@
       "dark": "#1c1c1c",
       "source": "catalyst"
     },
+    "glassDisabledLight": {
+      "light": "#ffffff",
+      "dark": "#464646",
+      "source": "measured"
+    },
     "glassDisabledTitle": {
       "light": "#bcbcbc",
       "dark": "#535353",
@@ -472,16 +467,6 @@
     "glassDisabledTitleInactive": {
       "light": "#b9b9b9",
       "dark": "#545454",
-      "source": "catalyst"
-    },
-    "glassEdge": {
-      "light": "#ffffff",
-      "dark": "#373737",
-      "source": "measured"
-    },
-    "glassEdgeInactive": {
-      "light": "#f9f9f9",
-      "dark": "#1c1c1c",
       "source": "catalyst"
     },
     "glassFill": {
@@ -494,15 +479,10 @@
       "dark": "#1c1c1c",
       "source": "catalyst"
     },
-    "glassPressedEdge": {
+    "glassLight": {
       "light": "#ffffff",
-      "dark": "#373737",
+      "dark": "#464646",
       "source": "measured"
-    },
-    "glassPressedEdgeInactive": {
-      "light": "#f9f9f9",
-      "dark": "#1c1c1c",
-      "source": "catalyst"
     },
     "glassPressedFill": {
       "light": "#fdfdfd",
@@ -513,6 +493,11 @@
       "light": "#f9f9f9",
       "dark": "#1c1c1c",
       "source": "catalyst"
+    },
+    "glassPressedLight": {
+      "light": "#ffffff",
+      "dark": "#464646",
+      "source": "measured"
     },
     "glassPressedTitle": {
       "light": "#404040",
@@ -620,16 +605,6 @@
       "dark": "#008ffc",
       "source": "measured"
     },
-    "prominentGlassDisabledEdge": {
-      "light": "#e8e8e8",
-      "dark": "#656565",
-      "source": "measured"
-    },
-    "prominentGlassDisabledEdgeInactive": {
-      "light": "#f3f3f3",
-      "dark": "#212121",
-      "source": "catalyst"
-    },
     "prominentGlassDisabledFill": {
       "light": "#cdcdcc",
       "dark": "#404040",
@@ -640,6 +615,11 @@
       "dark": "#212121",
       "source": "catalyst"
     },
+    "prominentGlassDisabledLight": {
+      "light": "#f6f6f6",
+      "dark": "#787878",
+      "source": "measured"
+    },
     "prominentGlassDisabledTitle": {
       "light": "#9d9d9c",
       "dark": "#6d6d6d",
@@ -648,16 +628,6 @@
     "prominentGlassDisabledTitleInactive": {
       "light": "#bbbaba",
       "dark": "#555555",
-      "source": "catalyst"
-    },
-    "prominentGlassEdge": {
-      "light": "#27cdff",
-      "dark": "#00d1ff",
-      "source": "measured"
-    },
-    "prominentGlassEdgeInactive": {
-      "light": "#ececec",
-      "dark": "#2a2a2a",
       "source": "catalyst"
     },
     "prominentGlassFill": {
@@ -670,15 +640,10 @@
       "dark": "#2a2a2a",
       "source": "catalyst"
     },
-    "prominentGlassPressedEdge": {
-      "light": "#27cdff",
-      "dark": "#00d1ff",
+    "prominentGlassLight": {
+      "light": "#3bf1ff",
+      "dark": "#00f2ff",
       "source": "measured"
-    },
-    "prominentGlassPressedEdgeInactive": {
-      "light": "#ececec",
-      "dark": "#2a2a2a",
-      "source": "catalyst"
     },
     "prominentGlassPressedFill": {
       "light": "#0087fe",
@@ -689,6 +654,11 @@
       "light": "#ececec",
       "dark": "#2a2a2a",
       "source": "catalyst"
+    },
+    "prominentGlassPressedLight": {
+      "light": "#3bf1ff",
+      "dark": "#00f2ff",
+      "source": "measured"
     },
     "prominentGlassPressedTitle": {
       "light": "#85ffff",
@@ -1602,7 +1572,7 @@
           "if": [
             "variant:glass|prominent-glass"
           ],
-          "what": "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn"
+          "what": "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge"
         },
         {
           "if": [
@@ -1928,9 +1898,7 @@
             "style": {
               "background": "$glassFill",
               "color": "$glassTitle",
-              "borderWidth": 1,
-              "borderStyle": "solid",
-              "borderColor": "$glassEdge"
+              "surfaceReflection": "\"diffuse $glassLight\""
             }
           },
           {
@@ -1939,8 +1907,7 @@
               "inactive"
             ],
             "style": {
-              "background": "$glassFillInactive",
-              "borderColor": "$glassEdgeInactive"
+              "background": "$glassFillInactive"
             }
           },
           {
@@ -1951,9 +1918,7 @@
             "style": {
               "background": "$glassDisabledFill",
               "color": "$glassDisabledTitle",
-              "borderWidth": 1,
-              "borderStyle": "solid",
-              "borderColor": "$glassDisabledEdge"
+              "surfaceReflection": "\"diffuse $glassDisabledLight\""
             }
           },
           {
@@ -1964,8 +1929,7 @@
             ],
             "style": {
               "background": "$glassDisabledFillInactive",
-              "color": "$glassDisabledTitleInactive",
-              "borderColor": "$glassDisabledEdgeInactive"
+              "color": "$glassDisabledTitleInactive"
             }
           },
           {
@@ -1976,9 +1940,7 @@
             "style": {
               "background": "$glassPressedFill",
               "color": "$glassPressedTitle",
-              "borderWidth": 1,
-              "borderStyle": "solid",
-              "borderColor": "$glassPressedEdge"
+              "surfaceReflection": "\"diffuse $glassPressedLight\""
             }
           },
           {
@@ -1989,8 +1951,7 @@
             ],
             "style": {
               "background": "$glassPressedFillInactive",
-              "color": "$glassPressedTitleInactive",
-              "borderColor": "$glassPressedEdgeInactive"
+              "color": "$glassPressedTitleInactive"
             }
           },
           {
@@ -2030,14 +1991,30 @@
           },
           {
             "if": [
+              "variant:glass"
+            ],
+            "style": {
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\""
+            }
+          },
+          {
+            "if": [
+              "variant:glass",
+              "inactive"
+            ],
+            "style": {
+              "surfaceLighting": "none"
+            }
+          },
+          {
+            "if": [
               "variant:prominent-glass"
             ],
             "style": {
               "background": "$prominentGlassFill",
               "color": "$prominentGlassTitle",
-              "borderWidth": 1,
-              "borderStyle": "solid",
-              "borderColor": "$prominentGlassEdge"
+              "surfaceReflection": "\"diffuse $prominentGlassLight\""
             }
           },
           {
@@ -2047,8 +2024,7 @@
             ],
             "style": {
               "background": "$prominentGlassFillInactive",
-              "color": "$prominentGlassTitleInactive",
-              "borderColor": "$prominentGlassEdgeInactive"
+              "color": "$prominentGlassTitleInactive"
             }
           },
           {
@@ -2059,9 +2035,7 @@
             "style": {
               "background": "$prominentGlassDisabledFill",
               "color": "$prominentGlassDisabledTitle",
-              "borderWidth": 1,
-              "borderStyle": "solid",
-              "borderColor": "$prominentGlassDisabledEdge"
+              "surfaceReflection": "\"diffuse $prominentGlassDisabledLight\""
             }
           },
           {
@@ -2072,8 +2046,7 @@
             ],
             "style": {
               "background": "$prominentGlassDisabledFillInactive",
-              "color": "$prominentGlassDisabledTitleInactive",
-              "borderColor": "$prominentGlassDisabledEdgeInactive"
+              "color": "$prominentGlassDisabledTitleInactive"
             }
           },
           {
@@ -2084,9 +2057,7 @@
             "style": {
               "background": "$prominentGlassPressedFill",
               "color": "$prominentGlassPressedTitle",
-              "borderWidth": 1,
-              "borderStyle": "solid",
-              "borderColor": "$prominentGlassPressedEdge"
+              "surfaceReflection": "\"diffuse $prominentGlassPressedLight\""
             }
           },
           {
@@ -2097,8 +2068,7 @@
             ],
             "style": {
               "background": "$prominentGlassPressedFillInactive",
-              "color": "$prominentGlassPressedTitleInactive",
-              "borderColor": "$prominentGlassPressedEdgeInactive"
+              "color": "$prominentGlassPressedTitleInactive"
             }
           },
           {
@@ -2134,6 +2104,24 @@
             ],
             "style": {
               "borderRadius": 25.25
+            }
+          },
+          {
+            "if": [
+              "variant:prominent-glass"
+            ],
+            "style": {
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\""
+            }
+          },
+          {
+            "if": [
+              "variant:prominent-glass",
+              "inactive"
+            ],
+            "style": {
+              "surfaceLighting": "none"
             }
           }
         ],

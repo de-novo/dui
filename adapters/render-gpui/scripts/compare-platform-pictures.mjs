@@ -7,7 +7,7 @@
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
 //   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
-//     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
+//     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 // --look draws the cases in another look than the host's, to see where two looks agree.
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -25,6 +25,7 @@
 // own picture does not show the measured color is not checked.
 // The pictures have one pixel for a point, except those of Android: it rounds the sizes of its
 // views to whole pixels, and no device of today has one pixel for a dp, so it is compared at 2x.
+// --scale compares at another scale the host drew: Catalyst shrinks its glass from two pixels.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -188,7 +189,7 @@ const contentOf = (dark) => {
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
 /// How many pixels of the compared pictures one point has.
-const scale = host.scale ?? 1;
+const scale = Number(option("--scale", host.scale ?? 1));
 const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
