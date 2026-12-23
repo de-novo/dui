@@ -22,6 +22,7 @@ import { table, tableColumn, tableRow } from "./tables.mjs";
 import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
+import { drawer } from "./drawer.mjs";
 import { fontPanel } from "./font-panel.mjs";
 import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
@@ -87,6 +88,7 @@ export const CONTROLS = {
   "color-button": colorWell,
   "color-picker": colorPanel,
   "font-picker": fontPanel,
+  drawer,
   "touch-bar": touchBar,
   "touch-bar-item": touchBarItem,
   "toolbar-button": toolbarButton,

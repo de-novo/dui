@@ -1916,6 +1916,7 @@
           "kind": "date-picker",
           "arguments": {"datePickerStyle": {"kindWhen": {"clockAndCalendar": "calendar"}, "variant": {"textField": "field"}}}
         },
+        "AppKit.NSDrawer": {"kind": "drawer"},
         "AppKit.NSFontPanel": {"kind": "font-picker"},
         "AppKit.NSFormCell": {"kind": "text-field"},
         "AppKit.NSLevelIndicator": {
