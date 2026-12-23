@@ -37,6 +37,15 @@ export const OPEN_SAMPLES = {
   monochrome: ({ part }) => effect("_ColorMonochromeEffect", part, ink),
   threshold: ({ part }) => effect("_AlphaThresholdEffect", part, ink),
   invisibleMarks: () => plain(true),
+  quarterTurns: () => plain(3),
+  strokeAlign: () => plain(-1),
+  offsetPart: () => plain({ dx: 3, dy: -4 }),
+  scrollbarMargins: ({ part }) => ({
+    ...(part === "padding" ? plain({ top: 1, bottom: 2 }) : dp(3)),
+    direction: "ltr",
+    with: [named("Flutter", "widgets.RawScrollbar.scrollbarOrientation", "right")],
+  }),
+  siblingEdges: () => plain({ id: "title", margins: { left: 0, right: 0, start: 0, end: 0, top: 0, bottom: 0 } }),
   indicatorInsets: () => ({ ...plain({ top: dp(4), left: dp(6), bottom: dp(8), right: dp(6) }), direction: "ltr" }),
 };
 

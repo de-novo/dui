@@ -295,10 +295,11 @@ fn an_image_can_have_its_middle_on_that_of_the_line_or_of_the_text() {
     assert_eq!((height, top), (20.0, 5.0));
     let (tall, over, lower) = laid_out("line-middle", 30.0);
     assert_eq!((tall, over, lower - baseline), (30.0, 0.0, 5.0));
-    // 8px above the baseline and 2px below it: the middle is 3px above it.
+    // The test font reaches 9.7px above the baseline and 2.5px below it: the middle is 3.6px
+    // above it.
     let (height, over, baseline) = laid_out("text-middle", 10.0);
     assert_eq!(height, 20.0);
-    assert!((over + 5.0 - (baseline - 3.0)).abs() < 0.01, "{over} {baseline}");
+    assert!((over + 5.0 - (baseline - 3.6)).abs() < 0.01, "{over} {baseline}");
 }
 
 #[test]

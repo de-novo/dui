@@ -6228,25 +6228,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "edgeConstraint",
-     "inputs": [
-      "R.attr.layout_above",
-      "R.attr.layout_alignBaseline",
-      "R.attr.layout_alignBottom",
-      "R.attr.layout_alignEnd",
-      "R.attr.layout_alignLeft",
-      "R.attr.layout_alignRight",
-      "R.attr.layout_alignStart",
-      "R.attr.layout_alignTop",
-      "R.attr.layout_below",
-      "R.attr.layout_toEndOf",
-      "R.attr.layout_toLeftOf",
-      "R.attr.layout_toRightOf",
-      "R.attr.layout_toStartOf"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "maxItemsPerLine",
      "inputs": [
       "R.attr.maxRows"

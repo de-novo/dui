@@ -1222,7 +1222,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `layoutQuarterTurns` | whole number from 0 to 3 | Clockwise quarter turns of a box that its parent sees: an odd number swaps the width and height it takes (Flutter `RotatedBox.quarterTurns`). |
 | `truncationTighteningLimit` | number from 0 to 1, or keyword `auto` | Inherited. The largest part of the font size by which letters may move together before a line is cut (`NSParagraphStyle.tighteningFactorForTruncation`). |
 | `baselineGroupPosition` | keyword: `auto`, `top`, `center`, `bottom` | Where children aligned by baseline stand in a row that is higher than they need (GTK `Box.baseline-position`). |
-| `baselineChild` | whole number of 0 or more, or keyword `auto` | The child, counted from 0, whose baseline is the baseline of the box (GTK `Box.baseline-child`, Android `baselineAlignedChildIndex`). |
+| `baselineChild` | whole number of 0 or more, or keyword `auto` | The child, or in a grid the row, counted from 0, whose baseline is the baseline of the box (GTK `Box.baseline-child` and `Grid.baseline-row`, Android `baselineAlignedChildIndex`). |
 | `shadowOutline` | one `path`, or keyword `none` | The outline that casts the box shadow in place of the border box, as one path in pixels (Core Animation `shadowPath`). |
 | `cornerRadiusBasis` | keyword: `axis`, `short-side` | What a percentage of a corner radius is of: each axis of the box, as in CSS, or its shorter side (Compose `CornerSize(percent)`). |
 | `widthStep` | nonnegative length without `%` | The step whose multiple the width of a content-sized box is rounded up to (Flutter `IntrinsicWidth.stepWidth`). `0` does not round. |

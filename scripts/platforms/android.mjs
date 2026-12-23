@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readControl } from "../../adapters/native-map/controls.mjs";
+import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
 import { convertElement } from "./convert.mjs";
 
 const LITERALS = { true: true, false: false };
@@ -39,7 +40,7 @@ function directions(elements, direction) {
   return list;
 }
 // The parent places these with its own direction. A view reads all others with its own.
-const PLACED = /^R\.attr\.layout_(gravity|align)/;
+const PLACED = /^R\.attr\.layout_(gravity|align|to(Left|Right|Start|End)Of|above|below)/;
 
 // `options.direction` is the text direction of the locale and `options.values` holds the
 // values of the app's theme under names such as `R.attr.colorPrimary`.
@@ -67,19 +68,24 @@ export function androidLayout(file, input, { direction, values } = {}) {
     };
   };
   const sides = directions(elements, direction);
-  return elements.map(({ facts, literals, ...element }, index) => {
+  const siblings = siblingFacts(elements, sides);
+  return elements.map(({ facts: _, literals, ...element }, index) => {
     const parent = elements[element.parent];
     const container = parent && { tag: parent.tag, orientation: parent.literals.orientation };
-    const known = facts.map((fact) => ({
+    const known = siblings.facts[index].map((fact) => ({
       ...fact,
       container,
       direction: PLACED.test(fact.path) && parent ? sides[element.parent] : sides[index],
     }));
-    return {
-      ...element,
-      ...controlOf(element, literals),
-      ...convertElement(known, span, { unordered: true, values }),
-    };
+    const converted = convertElement(known, span, { unordered: true, values });
+    const constraint = siblings.constraints.get(index);
+    if (constraint)
+      converted.style.push({
+        property: "edgeConstraint",
+        from: constraint.from,
+        value: { kind: "keyword", value: `"${constraint.text}"` },
+      });
+    return { ...element, ...controlOf(element, literals), ...converted };
   });
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

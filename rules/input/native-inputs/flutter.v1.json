@@ -7455,78 +7455,9 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "a rotation that also turns the layout box",
-          "inputs": [
-            "rendering.RenderRotatedBox.quarterTurns"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "a size constraint that replaces the parent constraint",
-          "inputs": [
-            "rendering.RenderConstrainedOverflowBox.maxHeight",
-            "rendering.RenderConstrainedOverflowBox.maxWidth",
-            "rendering.RenderConstrainedOverflowBox.minHeight",
-            "rendering.RenderConstrainedOverflowBox.minWidth",
-            "widgets.OverflowBox.maxHeight",
-            "widgets.OverflowBox.maxWidth",
-            "widgets.OverflowBox.minHeight",
-            "widgets.OverflowBox.minWidth"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "a size rounded up to a multiple of a step",
-          "inputs": [
-            "rendering.RenderIntrinsicWidth.stepHeight",
-            "rendering.RenderIntrinsicWidth.stepWidth",
-            "widgets.IntrinsicWidth.stepHeight",
-            "widgets.IntrinsicWidth.stepWidth"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "edgeCutout",
-          "inputs": [
-            "material.BottomAppBar.shape",
-            "material.BottomAppBarTheme.shape",
-            "material.BottomAppBarThemeData.shape",
-            "painting.AutomaticNotchedShape.guest",
-            "painting.AutomaticNotchedShape.host",
-            "painting.CircularNotchedRectangle.inverted"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "image slice: a stretched middle region",
-          "inputs": [
-            "painting.DecorationImage.centerSlice",
-            "rendering.RenderImage.centerSlice",
-            "widgets.Image.centerSlice",
-            "widgets.RawImage.centerSlice"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "imageResolution",
           "inputs": [
             "painting.DecorationImage.scale"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "lens magnification",
-          "inputs": [
-            "cupertino.CupertinoTextMagnifier.horizontalScreenEdgePadding"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "lensMagnification",
-          "inputs": [
-            "cupertino.CupertinoMagnifier.additionalFocalPointOffset",
-            "material.Magnifier.additionalFocalPointOffset",
-            "widgets.RawMagnifier.focalPointOffset"
           ]
         },
         {
@@ -7547,67 +7478,6 @@
           "needs": "StrutStyle.fontFamilyFallback: the first listed family that is installed, which needs the installed fonts",
           "inputs": [
             "painting.StrutStyle.fontFamilyFallback"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "scrollbarInset",
-          "inputs": [
-            "material.ScrollbarThemeData.crossAxisMargin",
-            "material.ScrollbarThemeData.mainAxisMargin",
-            "widgets.RawScrollbar.crossAxisMargin",
-            "widgets.RawScrollbar.mainAxisMargin",
-            "widgets.RawScrollbar.padding",
-            "widgets.ScrollbarPainter.crossAxisMargin",
-            "widgets.ScrollbarPainter.mainAxisMargin",
-            "widgets.ScrollbarPainter.padding"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "strokeAlignment",
-          "inputs": [
-            "material.CircularProgressIndicator.strokeAlign",
-            "material.ProgressIndicatorThemeData.strokeAlign"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "the distance of the text cursor from its place in the text",
-          "inputs": [
-            "rendering.RenderEditable.cursorOffset",
-            "widgets.EditableText.cursorOffset"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "wheel layout: items on a cylinder seen in perspective",
-          "inputs": [
-            "cupertino.CupertinoDatePicker.itemExtent",
-            "cupertino.CupertinoPicker.itemExtent",
-            "cupertino.CupertinoTimerPicker.itemExtent",
-            "rendering.ListWheelParentData.transform",
-            "rendering.RenderListWheelViewport.itemExtent",
-            "rendering.RenderListWheelViewport.renderChildrenOutsideViewport",
-            "widgets.ListWheelScrollView.itemExtent",
-            "widgets.ListWheelScrollView.renderChildrenOutsideViewport",
-            "widgets.ListWheelViewport.itemExtent",
-            "widgets.ListWheelViewport.renderChildrenOutsideViewport"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "whether the text cursor is over or under the text",
-          "inputs": [
-            "rendering.RenderEditable.paintCursorAboveText",
-            "widgets.EditableText.paintCursorAboveText"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "whole-pixel rotation that also turns the layout box",
-          "inputs": [
-            "widgets.RotatedBox.quarterTurns"
           ]
         },
         {
@@ -8029,6 +7899,7 @@
           "inputs": [
             "rendering.AnnotatedRegionLayer.offset",
             "rendering.LeaderLayer.offset",
+            "rendering.ListWheelParentData.transform",
             "rendering.OffsetLayer.offset",
             "rendering.TextParentData.offset"
           ]
@@ -8168,8 +8039,12 @@
           "reason": "context",
           "needs": "the pixel size of the image file",
           "inputs": [
+            "painting.DecorationImage.centerSlice",
             "painting.ResizeImage.height",
-            "painting.ResizeImage.width"
+            "painting.ResizeImage.width",
+            "rendering.RenderImage.centerSlice",
+            "widgets.Image.centerSlice",
+            "widgets.RawImage.centerSlice"
           ]
         },
         {
@@ -8198,6 +8073,33 @@
           "inputs": [
             "material.Tooltip.positionDelegate",
             "widgets.RawTooltip.positionDelegate"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the size and place of the floating button that the notch makes room for",
+          "inputs": [
+            "material.BottomAppBar.shape",
+            "material.BottomAppBarTheme.shape",
+            "material.BottomAppBarThemeData.shape",
+            "painting.AutomaticNotchedShape.guest",
+            "painting.AutomaticNotchedShape.host",
+            "painting.CircularNotchedRectangle.inverted"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the direction in which the content of the scrollbar scrolls",
+          "inputs": [
+            "material.ScrollbarThemeData.crossAxisMargin",
+            "material.ScrollbarThemeData.mainAxisMargin"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "how far the lens is from the edge of the screen while it is dragged",
+          "inputs": [
+            "cupertino.CupertinoTextMagnifier.horizontalScreenEdgePadding"
           ]
         }
       ]

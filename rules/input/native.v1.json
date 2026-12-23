@@ -1035,6 +1035,36 @@
       }
     },
     {
+      "input": "Android/R.attr.layout_above",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_above"
+    },
+    {
+      "input": "Android/R.attr.layout_alignBaseline",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_alignBaseline"
+    },
+    {
+      "input": "Android/R.attr.layout_alignBottom",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_alignBottom"
+    },
+    {
+      "input": "Android/R.attr.layout_alignEnd",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_alignEnd"
+    },
+    {
+      "input": "Android/R.attr.layout_alignLeft",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_alignLeft"
+    },
+    {
       "input": "Android/R.attr.layout_alignParentBottom",
       "writes": [
         {
@@ -1105,6 +1135,30 @@
           "precedence": 2
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.layout_alignRight",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_alignRight"
+    },
+    {
+      "input": "Android/R.attr.layout_alignStart",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_alignStart"
+    },
+    {
+      "input": "Android/R.attr.layout_alignTop",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_alignTop"
+    },
+    {
+      "input": "Android/R.attr.layout_below",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_below"
     },
     {
       "input": "Android/R.attr.layout_centerHorizontal",
@@ -1319,6 +1373,30 @@
       "input": "Android/R.attr.layout_rowSpan",
       "property": "gridRowSpan",
       "kind": "positiveInteger"
+    },
+    {
+      "input": "Android/R.attr.layout_toEndOf",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_toEndOf"
+    },
+    {
+      "input": "Android/R.attr.layout_toLeftOf",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_toLeftOf"
+    },
+    {
+      "input": "Android/R.attr.layout_toRightOf",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_toRightOf"
+    },
+    {
+      "input": "Android/R.attr.layout_toStartOf",
+      "property": "edgeConstraint",
+      "kind": "siblingEdges",
+      "part": "layout_toStartOf"
     },
     {
       "input": "Android/R.attr.layout_weight",
@@ -9702,6 +9780,16 @@
       ]
     },
     {
+      "input": "Flutter/cupertino.CupertinoDatePicker.itemExtent",
+      "on": "item",
+      "writes": [
+        {
+          "property": "height",
+          "kind": "dp"
+        }
+      ]
+    },
+    {
       "input": "Flutter/cupertino.CupertinoDialogAction.isDefaultAction",
       "writes": [
         {
@@ -9759,6 +9847,22 @@
       "kind": "signedDp"
     },
     {
+      "input": "Flutter/cupertino.CupertinoMagnifier.additionalFocalPointOffset",
+      "writes": [
+        {
+          "property": "lensFocusOffsetX",
+          "kind": "offsetPart",
+          "axis": "dx"
+        },
+        {
+          "property": "lensFocusOffsetY",
+          "kind": "offsetPart",
+          "axis": "dy",
+          "plus": 49.75
+        }
+      ]
+    },
+    {
       "input": "Flutter/cupertino.CupertinoMagnifier.magnificationScale",
       "property": "lensMagnification",
       "kind": "positive"
@@ -9801,6 +9905,16 @@
       "input": "Flutter/cupertino.CupertinoPicker.diameterRatio",
       "property": "wheelCurvature",
       "kind": "positive"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.itemExtent",
+      "on": "item",
+      "writes": [
+        {
+          "property": "height",
+          "kind": "dp"
+        }
+      ]
     },
     {
       "input": "Flutter/cupertino.CupertinoPicker.magnification",
@@ -9943,6 +10057,16 @@
       ],
       "noEffect": [
         "always"
+      ]
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoTimerPicker.itemExtent",
+      "on": "item",
+      "writes": [
+        {
+          "property": "height",
+          "kind": "dp"
+        }
       ]
     },
     {
@@ -10355,6 +10479,11 @@
       ]
     },
     {
+      "input": "Flutter/material.CircularProgressIndicator.strokeAlign",
+      "property": "strokeAlignment",
+      "kind": "strokeAlign"
+    },
+    {
       "input": "Flutter/material.DataColumn.numeric",
       "writes": [
         {
@@ -10711,6 +10840,22 @@
         "center": "center",
         "bottom": "end"
       }
+    },
+    {
+      "input": "Flutter/material.Magnifier.additionalFocalPointOffset",
+      "writes": [
+        {
+          "property": "lensFocusOffsetX",
+          "kind": "offsetPart",
+          "axis": "dx"
+        },
+        {
+          "property": "lensFocusOffsetY",
+          "kind": "offsetPart",
+          "axis": "dy",
+          "plus": 40.95
+        }
+      ]
     },
     {
       "input": "Flutter/material.Material.color",
@@ -11285,6 +11430,11 @@
         "over": "over",
         "under": "bottom"
       }
+    },
+    {
+      "input": "Flutter/material.ProgressIndicatorThemeData.strokeAlign",
+      "property": "strokeAlignment",
+      "kind": "strokeAlign"
     },
     {
       "input": "Flutter/material.RangeSlider.divisions",
@@ -12311,6 +12461,94 @@
       "factor": 0.00392156862745098
     },
     {
+      "input": "Flutter/rendering.RenderConstrainedOverflowBox.maxHeight",
+      "on": "child",
+      "writes": [
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "skip": [
+            null
+          ],
+          "values": {
+            "infinity": "none"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderConstrainedOverflowBox.maxWidth",
+      "on": "child",
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "skip": [
+            null
+          ],
+          "values": {
+            "infinity": "none"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderConstrainedOverflowBox.minHeight",
+      "on": "child",
+      "writes": [
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderConstrainedOverflowBox.minWidth",
+      "on": "child",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderEditable.cursorOffset",
+      "writes": [
+        {
+          "property": "caretOffsetX",
+          "kind": "offsetPart",
+          "axis": "dx",
+          "skip": [
+            null
+          ]
+        },
+        {
+          "property": "caretOffsetY",
+          "kind": "offsetPart",
+          "axis": "dy",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderEditable.paintCursorAboveText",
+      "property": "caretLayer",
+      "kind": "keyword",
+      "values": {
+        "true": "above-text",
+        "false": "below-text"
+      }
+    },
+    {
       "input": "Flutter/rendering.RenderEditable.showCursor",
       "writes": [
         {
@@ -12360,9 +12598,43 @@
       "kind": "positive"
     },
     {
+      "input": "Flutter/rendering.RenderIntrinsicWidth.stepHeight",
+      "writes": [
+        {
+          "property": "heightStep",
+          "kind": "dp",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderIntrinsicWidth.stepWidth",
+      "writes": [
+        {
+          "property": "widthStep",
+          "kind": "dp",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
       "input": "Flutter/rendering.RenderListWheelViewport.diameterRatio",
       "property": "wheelCurvature",
       "kind": "positive"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.itemExtent",
+      "on": "item",
+      "writes": [
+        {
+          "property": "height",
+          "kind": "dp"
+        }
+      ]
     },
     {
       "input": "Flutter/rendering.RenderListWheelViewport.magnification",
@@ -12396,6 +12668,30 @@
       "kind": "positive"
     },
     {
+      "input": "Flutter/rendering.RenderListWheelViewport.renderChildrenOutsideViewport",
+      "writes": [
+        {
+          "property": "overflowX",
+          "kind": "keyword",
+          "values": {
+            "true": "visible"
+          },
+          "partial": true
+        },
+        {
+          "property": "overflowY",
+          "kind": "keyword",
+          "values": {
+            "true": "visible"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "Flutter/rendering.RenderListWheelViewport.squeeze",
       "property": "wheelCompactness",
       "kind": "positive"
@@ -12416,6 +12712,11 @@
       "noEffect": [
         true
       ]
+    },
+    {
+      "input": "Flutter/rendering.RenderRotatedBox.quarterTurns",
+      "property": "layoutQuarterTurns",
+      "kind": "quarterTurns"
     },
     {
       "input": "Flutter/rendering.RenderSliverConstrainedCrossAxis.maxExtent",
@@ -13152,6 +13453,36 @@
       }
     },
     {
+      "input": "Flutter/widgets.EditableText.cursorOffset",
+      "writes": [
+        {
+          "property": "caretOffsetX",
+          "kind": "offsetPart",
+          "axis": "dx",
+          "skip": [
+            null
+          ]
+        },
+        {
+          "property": "caretOffsetY",
+          "kind": "offsetPart",
+          "axis": "dy",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.EditableText.paintCursorAboveText",
+      "property": "caretLayer",
+      "kind": "keyword",
+      "values": {
+        "true": "above-text",
+        "false": "below-text"
+      }
+    },
+    {
       "input": "Flutter/widgets.EditableText.showCursor",
       "writes": [
         {
@@ -13522,6 +13853,30 @@
       "kind": "flutterFilter"
     },
     {
+      "input": "Flutter/widgets.IntrinsicWidth.stepHeight",
+      "writes": [
+        {
+          "property": "heightStep",
+          "kind": "dp",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.IntrinsicWidth.stepWidth",
+      "writes": [
+        {
+          "property": "widthStep",
+          "kind": "dp",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
       "input": "Flutter/widgets.ListView.itemExtent",
       "on": "item",
       "writes": [
@@ -13545,6 +13900,16 @@
       "input": "Flutter/widgets.ListWheelScrollView.diameterRatio",
       "property": "wheelCurvature",
       "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.itemExtent",
+      "on": "item",
+      "writes": [
+        {
+          "property": "height",
+          "kind": "dp"
+        }
+      ]
     },
     {
       "input": "Flutter/widgets.ListWheelScrollView.magnification",
@@ -13578,6 +13943,30 @@
       "kind": "positive"
     },
     {
+      "input": "Flutter/widgets.ListWheelScrollView.renderChildrenOutsideViewport",
+      "writes": [
+        {
+          "property": "overflowX",
+          "kind": "keyword",
+          "values": {
+            "true": "visible"
+          },
+          "partial": true
+        },
+        {
+          "property": "overflowY",
+          "kind": "keyword",
+          "values": {
+            "true": "visible"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "Flutter/widgets.ListWheelScrollView.squeeze",
       "property": "wheelCompactness",
       "kind": "positive"
@@ -13603,6 +13992,16 @@
       "input": "Flutter/widgets.ListWheelViewport.diameterRatio",
       "property": "wheelCurvature",
       "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.itemExtent",
+      "on": "item",
+      "writes": [
+        {
+          "property": "height",
+          "kind": "dp"
+        }
+      ]
     },
     {
       "input": "Flutter/widgets.ListWheelViewport.magnification",
@@ -13634,6 +14033,30 @@
       "input": "Flutter/widgets.ListWheelViewport.perspective",
       "property": "wheelPerspective",
       "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.renderChildrenOutsideViewport",
+      "writes": [
+        {
+          "property": "overflowX",
+          "kind": "keyword",
+          "values": {
+            "true": "visible"
+          },
+          "partial": true
+        },
+        {
+          "property": "overflowY",
+          "kind": "keyword",
+          "values": {
+            "true": "visible"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
     },
     {
       "input": "Flutter/widgets.ListWheelViewport.squeeze",
@@ -13742,6 +14165,64 @@
         {
           "property": "rowGap",
           "kind": "dp"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.OverflowBox.maxHeight",
+      "on": "child",
+      "writes": [
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "skip": [
+            null
+          ],
+          "values": {
+            "infinity": "none"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.OverflowBox.maxWidth",
+      "on": "child",
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "skip": [
+            null
+          ],
+          "values": {
+            "infinity": "none"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.OverflowBox.minHeight",
+      "on": "child",
+      "writes": [
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "skip": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.OverflowBox.minWidth",
+      "on": "child",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "skip": [
+            null
+          ]
         }
       ]
     },
@@ -13947,9 +14428,36 @@
       "kind": "positive"
     },
     {
+      "input": "Flutter/widgets.RawMagnifier.focalPointOffset",
+      "writes": [
+        {
+          "property": "lensFocusOffsetX",
+          "kind": "offsetPart",
+          "axis": "dx"
+        },
+        {
+          "property": "lensFocusOffsetY",
+          "kind": "offsetPart",
+          "axis": "dy"
+        }
+      ]
+    },
+    {
       "input": "Flutter/widgets.RawMagnifier.magnificationScale",
       "property": "lensMagnification",
       "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.RawScrollbar.crossAxisMargin",
+      "property": "scrollbarInsetTop",
+      "kind": "scrollbarMargins",
+      "part": "cross"
+    },
+    {
+      "input": "Flutter/widgets.RawScrollbar.mainAxisMargin",
+      "property": "scrollbarInsetTop",
+      "kind": "scrollbarMargins",
+      "part": "main"
     },
     {
       "input": "Flutter/widgets.RawScrollbar.minThumbLength",
@@ -13976,6 +14484,12 @@
           "kind": "dp"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.RawScrollbar.padding",
+      "property": "scrollbarInsetTop",
+      "kind": "scrollbarMargins",
+      "part": "padding"
     },
     {
       "input": "Flutter/widgets.RawScrollbar.radius",
@@ -14043,6 +14557,11 @@
           "kind": "dp"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.RotatedBox.quarterTurns",
+      "property": "layoutQuarterTurns",
+      "kind": "quarterTurns"
     },
     {
       "input": "Flutter/widgets.ScrollView.clipBehavior",
@@ -14179,6 +14698,24 @@
           "constant": "none"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.ScrollbarPainter.crossAxisMargin",
+      "property": "scrollbarInsetTop",
+      "kind": "scrollbarMargins",
+      "part": "cross"
+    },
+    {
+      "input": "Flutter/widgets.ScrollbarPainter.mainAxisMargin",
+      "property": "scrollbarInsetTop",
+      "kind": "scrollbarMargins",
+      "part": "main"
+    },
+    {
+      "input": "Flutter/widgets.ScrollbarPainter.padding",
+      "property": "scrollbarInsetTop",
+      "kind": "scrollbarMargins",
+      "part": "padding"
     },
     {
       "input": "Flutter/widgets.ScrollbarPainter.scrollbarOrientation",
@@ -15685,6 +16222,11 @@
       }
     },
     {
+      "input": "GPUI/Style.scrollbar_width",
+      "property": "scrollbarThickness",
+      "kind": "dimension"
+    },
+    {
       "input": "GPUI/Style.size",
       "writes": [
         {
@@ -15891,6 +16433,24 @@
       }
     },
     {
+      "input": "GTK/Box.baseline-child",
+      "property": "baselineChild",
+      "kind": "nonnegativeInteger",
+      "values": {
+        "-1": "auto"
+      }
+    },
+    {
+      "input": "GTK/Box.baseline-position",
+      "property": "baselineGroupPosition",
+      "kind": "keyword",
+      "values": {
+        "top": "top",
+        "center": "center",
+        "bottom": "bottom"
+      }
+    },
+    {
       "input": "GTK/Box.homogeneous",
       "writes": [
         {
@@ -15963,6 +16523,24 @@
           "reason": "The spacing adds to the CSS border-spacing"
         }
       ]
+    },
+    {
+      "input": "GTK/BoxLayout.baseline-child",
+      "property": "baselineChild",
+      "kind": "nonnegativeInteger",
+      "values": {
+        "-1": "auto"
+      }
+    },
+    {
+      "input": "GTK/BoxLayout.baseline-position",
+      "property": "baselineGroupPosition",
+      "kind": "keyword",
+      "values": {
+        "top": "top",
+        "center": "center",
+        "bottom": "bottom"
+      }
     },
     {
       "input": "GTK/CellRenderer.height",
@@ -16049,6 +16627,16 @@
           "kind": "dimension"
         }
       ]
+    },
+    {
+      "input": "GTK/CenterBox.baseline-position",
+      "property": "baselineGroupPosition",
+      "kind": "keyword",
+      "values": {
+        "top": "top",
+        "center": "center",
+        "bottom": "bottom"
+      }
     },
     {
       "input": "GTK/ColumnViewColumn.expand",
@@ -16202,6 +16790,11 @@
       ]
     },
     {
+      "input": "GTK/Grid.baseline-row",
+      "property": "baselineChild",
+      "kind": "nonnegativeInteger"
+    },
+    {
       "input": "GTK/Grid.column-homogeneous",
       "writes": [
         {
@@ -16270,6 +16863,11 @@
           "reason": "The spacing adds to the CSS border-spacing"
         }
       ]
+    },
+    {
+      "input": "GTK/GridLayout.baseline-row",
+      "property": "baselineChild",
+      "kind": "nonnegativeInteger"
     },
     {
       "input": "GTK/GridLayoutChild.column",
@@ -17544,6 +18142,17 @@
       ]
     },
     {
+      "input": "GTK/ScrolledWindow.window-placement",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "top-left": "right bottom",
+        "bottom-left": "right top",
+        "top-right": "left bottom",
+        "bottom-right": "left top"
+      }
+    },
+    {
       "input": "GTK/Settings.gtk-accent-color",
       "property": "accentColor",
       "kind": "rgba"
@@ -17556,6 +18165,62 @@
           "kind": "keyword",
           "values": {
             "true": "dark"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
+      "input": "GTK/Settings.gtk-cursor-aspect-ratio",
+      "property": "caretAspectRatio",
+      "kind": "positive"
+    },
+    {
+      "input": "GTK/Settings.gtk-font-rendering",
+      "writes": [
+        {
+          "property": "glyphHinting",
+          "kind": "keyword",
+          "values": {
+            "automatic": "auto"
+          },
+          "partial": true,
+          "precedence": 2
+        },
+        {
+          "property": "glyphPlacement",
+          "kind": "keyword",
+          "values": {
+            "automatic": "auto"
+          },
+          "partial": true,
+          "precedence": 2
+        },
+        {
+          "property": "glyphSmoothing",
+          "kind": "keyword",
+          "values": {
+            "automatic": "auto"
+          },
+          "partial": true,
+          "precedence": 2
+        }
+      ],
+      "noEffect": [
+        "manual"
+      ]
+    },
+    {
+      "input": "GTK/Settings.gtk-hint-font-metrics",
+      "writes": [
+        {
+          "property": "glyphPlacement",
+          "kind": "keyword",
+          "values": {
+            "true": "pixel"
           },
           "partial": true
         }
@@ -17591,6 +18256,35 @@
         "0": "none",
         "1": "grayscale",
         "-1": "auto"
+      }
+    },
+    {
+      "input": "GTK/Settings.gtk-xft-hinting",
+      "writes": [
+        {
+          "property": "glyphHinting",
+          "kind": "keyword",
+          "values": {
+            "0": "none"
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        1,
+        -1
+      ]
+    },
+    {
+      "input": "GTK/Settings.gtk-xft-hintstyle",
+      "property": "glyphHinting",
+      "kind": "keyword",
+      "values": {
+        "hintnone": "none",
+        "hintslight": "slight",
+        "hintmedium": "medium",
+        "hintfull": "full"
       }
     },
     {
@@ -17645,6 +18339,15 @@
       ]
     },
     {
+      "input": "GTK/TextTag.background-full-height",
+      "property": "textBackgroundHeight",
+      "kind": "keyword",
+      "values": {
+        "true": "line",
+        "false": "glyphs"
+      }
+    },
+    {
       "input": "GTK/TextTag.direction",
       "on": "paragraph",
       "writes": [
@@ -17661,6 +18364,24 @@
       "noEffect": [
         "none"
       ]
+    },
+    {
+      "input": "GTK/TextTag.fallback",
+      "property": "fontFallback",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "none"
+      }
+    },
+    {
+      "input": "GTK/TextTag.insert-hyphens",
+      "property": "hyphenationCharacter",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "\"\""
+      }
     },
     {
       "input": "GTK/TextTag.invisible",
@@ -17761,6 +18482,17 @@
       "input": "GTK/TextTag.scale",
       "property": "fontSize",
       "kind": "em"
+    },
+    {
+      "input": "GTK/TextTag.show-spaces",
+      "property": "invisibleCharacterMarks",
+      "kind": "keyword",
+      "values": {
+        "none": "none",
+        "spaces": "spaces tabs line-breaks",
+        "line-breaks": "line-breaks",
+        "ignorables": "controls"
+      }
     },
     {
       "input": "GTK/TextTag.size",
@@ -18306,6 +19038,15 @@
       ]
     },
     {
+      "input": "Qt/Item.anchors.alignWhenCentered",
+      "property": "pixelSnapping",
+      "kind": "keyword",
+      "values": {
+        "true": "round",
+        "false": "none"
+      }
+    },
+    {
       "input": "Qt/Item.anchors.bottomMargin",
       "writes": [
         {
@@ -18510,6 +19251,11 @@
       }
     },
     {
+      "input": "Qt/Item.baselineOffset",
+      "property": "firstBaselineOffset",
+      "kind": "signedDp"
+    },
+    {
       "input": "Qt/Item.clip",
       "writes": [
         {
@@ -18622,6 +19368,33 @@
       ],
       "noEffect": [
         false
+      ]
+    },
+    {
+      "input": "Qt/Item.layer.samples",
+      "writes": [
+        {
+          "property": "edgeRendering",
+          "kind": "keyword",
+          "values": {
+            "2": "auto",
+            "4": "auto",
+            "8": "auto",
+            "16": "auto"
+          },
+          "by": {
+            "input": "Qt/Item.layer.enabled",
+            "cases": {
+              "true": {},
+              "false": null
+            },
+            "missing": "false"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        0
       ]
     },
     {
@@ -18924,6 +19697,11 @@
       ]
     },
     {
+      "input": "ReactNative/ImageStyle.overlayColor",
+      "property": "cornerFillColor",
+      "kind": "rgba"
+    },
+    {
       "input": "ReactNative/ImageStyle.resizeMode",
       "property": "replacedContentFit",
       "kind": "keyword",
@@ -19135,6 +19913,17 @@
         "right": "end",
         "center": "center",
         "justify": "justify"
+      }
+    },
+    {
+      "input": "ReactNative/TextStyle.textAlignVertical",
+      "property": "alignContent",
+      "kind": "keyword",
+      "values": {
+        "auto": "start",
+        "top": "start",
+        "center": "center",
+        "bottom": "end"
       }
     },
     {
@@ -21753,6 +22542,15 @@
       "property": "transform",
       "kind": "facadeTransform",
       "part": "translation"
+    },
+    {
+      "input": "WinUI/UIElement.UseLayoutRounding",
+      "property": "pixelSnapping",
+      "kind": "keyword",
+      "values": {
+        "true": "round",
+        "false": "none"
+      }
     },
     {
       "input": "WinUI/UIElement.Visibility",

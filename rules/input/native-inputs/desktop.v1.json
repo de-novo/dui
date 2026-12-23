@@ -1231,78 +1231,6 @@
           ]
         },
         {
-          "reason": "no-model-property",
-          "needs": "an empty hyphenation character: a break at a hyphenation point that shows no hyphen",
-          "inputs": [
-            "TextTag.insert-hyphens"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "baseline child: which child or row gives the container its baseline",
-          "inputs": [
-            "Box.baseline-child",
-            "BoxLayout.baseline-child",
-            "Grid.baseline-row",
-            "GridLayout.baseline-row"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "baseline position: where a baseline lies in extra space",
-          "inputs": [
-            "Box.baseline-position",
-            "BoxLayout.baseline-position",
-            "CenterBox.baseline-position"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "caret shape",
-          "inputs": [
-            "Settings.gtk-cursor-aspect-ratio",
-            "Settings.gtk-split-cursor"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "font fallback switch: whether other fonts may supply missing glyphs",
-          "inputs": [
-            "TextTag.fallback"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "glyph hinting",
-          "inputs": [
-            "Settings.gtk-font-rendering",
-            "Settings.gtk-hint-font-metrics",
-            "Settings.gtk-xft-hinting",
-            "Settings.gtk-xft-hintstyle"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "scrollbar placement: the corner the content takes against the scrollbars",
-          "inputs": [
-            "ScrolledWindow.window-placement"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "text background extent: the whole line instead of the glyph box",
-          "inputs": [
-            "TextTag.background-full-height"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "visible marks for spaces, tabs and line breaks",
-          "inputs": [
-            "TextTag.show-spaces"
-          ]
-        },
-        {
           "reason": "not-visual",
           "needs": "a dialog of the desktop, not of this window",
           "inputs": [
@@ -1755,6 +1683,13 @@
           "inputs": [
             "Gtk.-gtk-secondary-caret-color"
           ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "where the cursor stands, at the border of text of the other direction",
+          "inputs": [
+            "Settings.gtk-split-cursor"
+          ]
         }
       ]
     },
@@ -1773,15 +1708,7 @@
           ]
         }
       ],
-      "unconverted": [
-        {
-          "reason": "no-model-property",
-          "needs": "scroll bar thickness as a length: the room a scroll container reserves",
-          "inputs": [
-            "Style.scrollbar_width"
-          ]
-        }
-      ]
+      "unconverted": []
     },
     {
       "platform": "Qt",
@@ -1805,27 +1732,6 @@
           "inputs": [
             "Item.layer.sourceRect",
             "Item.layer.textureSize"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "baseline position: where the item puts its own baseline",
-          "inputs": [
-            "Item.baselineOffset"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "edge multisampling count of a layer",
-          "inputs": [
-            "Item.layer.samples"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "pixelSnapping",
-          "inputs": [
-            "Item.anchors.alignWhenCentered"
           ]
         },
         {
@@ -1961,20 +1867,6 @@
           ]
         },
         {
-          "reason": "no-model-property",
-          "needs": "pixelSnapping",
-          "inputs": [
-            "UIElement.UseLayoutRounding"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "surfaceLighting",
-          "inputs": [
-            "UIElement.Lights"
-          ]
-        },
-        {
           "reason": "no-recipe",
           "needs": "the distance of the PlaneProjection camera, which the reference does not state",
           "inputs": [
@@ -2001,6 +1893,13 @@
           "inputs": [
             "UIElement.KeyTipHorizontalOffset",
             "UIElement.KeyTipVerticalOffset"
+          ]
+        },
+        {
+          "reason": "measure-code",
+          "needs": "the composition light that the app's own XamlLight subclass creates",
+          "inputs": [
+            "UIElement.Lights"
           ]
         }
       ]
