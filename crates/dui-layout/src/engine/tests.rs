@@ -41,6 +41,7 @@ mod inline_box_layout;
 mod interactive_area_layout;
 mod lane_grid_layout;
 mod length_layout;
+mod letter_edges_layout;
 mod line_height_layout;
 mod line_height_multiple_layout;
 mod line_strut_layout;
