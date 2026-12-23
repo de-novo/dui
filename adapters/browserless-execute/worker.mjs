@@ -9,21 +9,20 @@ import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elemen
 import { CanvasFrame, observeCanvasCalls } from './canvas-frame.mjs';
 import { defaultLocale, defaultTimezone, determinismSchemaVersion } from './determinism.mjs';
 import { installPopoverSupport } from './popover.mjs';
-import { imageResponseDecision, remoteStylesheetDecision } from './remote-rules.mjs';
+import { imageResponseDecision } from './remote-rules.mjs';
 import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, liveResizeEnabled, out, probeGlobalName,
   projectRoot, root, seed, shellClassicScriptsMode, started, width,
 } from './host/options.mjs';
 import {
-  artifactConflict, artifactReads, assetPrefix, html, readArtifact, rootReal, servedContentType,
-  state,
+  artifactConflict, artifactReads, assetPrefix, readArtifact, rootReal, servedContentType, state,
 } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint, memoryEvidence } from './host/memory.mjs';
 import {
   absoluteRequestUrl, documentParsingMode, executedOrigin, remoteResourceEntry, resolveLocal,
-  resourceEntry, stylesheetResponseDecision,
+  resourceEntry,
 } from './network/served-resources.mjs';
 import { network } from './network/ledger.mjs';
 import { elementRequestFacts, ineligibleRemoteRequestReason } from './network/request-facts.mjs';
@@ -136,9 +135,16 @@ import {
   viewportScrollReads,
 } from './layout/reads.mjs';
 import {
-  dimensionWriteEvidence, dimensionWrites, dimensionWritesTruncated, recordDimensionWrite,
-  writesByStyle,
+  dimensionWriteEvidence, dimensionWrites, dimensionWritesTruncated, writesByStyle,
 } from './layout/dimension-writes.mjs';
+import {
+  controlStateRevision, installControlStateTracking, installCssomWriteTracking,
+  noteControlStateChange, scrollStyleRevision,
+} from './style/cssom-writes.mjs';
+import {
+  captureInitialStyles, collectStylesheets, cssomStylesheetText, linkedStylesheetEvidence,
+  styleElementEvidence, stylesheetMedia, stylesheetOwner,
+} from './style/stylesheets.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -149,160 +155,8 @@ const { ceReactionsPreSteps, ceReactionsPostSteps } = customElementReactions;
 installEventHandlerAttributes();
 installRoutingEvidence();
 installHostErrorHandlers();
-const initialStylesheetOwners = new WeakMap(
-  [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner)
-    .map((node) => [node, Boolean(node.sheet?.disabled ?? node.disabled)]),
-);
-
-function stylesheetOwner(node) {
-  if (!node || node.nodeType !== 1) return false;
-  if (node.closest?.('noscript')) return false;
-  if (node.localName === 'style') return true;
-  if (node.localName !== 'link') return false;
-  return (node.getAttribute('rel') ?? '').split(/\s+/).some((part) => part.toLowerCase() === 'stylesheet');
-}
-
-// A style element's sheet is re-parsed from its text whenever the text changes, so the
-// text is exactly its rules unless the sheet was changed afterwards through CSSOM. Those
-// CSSOM writes are recorded here; such a sheet's serialization is its only record.
-const cssomModifiedSheets = new WeakSet();
-let scrollStyleRevision = 0;
-let controlStateRevision = 0;
-function noteControlStateChange() {
-  noteStyleInputChange();
-  controlStateRevision++;
-}
-function markCssomModified(sheet) {
-  // A CSSOM write can start or change an animation without a mutation record,
-  // so it advances the same clock document mutations do.
-  noteStyleInputChange();
-  if (sheet && typeof sheet === 'object') {
-    cssomModifiedSheets.add(sheet);
-    scrollStyleRevision++;
-  }
-}
-function sheetOfRule(rule) {
-  let current = rule;
-  while (current && !current.parentStyleSheet && current.parentRule) current = current.parentRule;
-  return current?.parentStyleSheet ?? null;
-}
-
-function patchCssomWrites(prototype, names, sheetOf) {
-  if (!prototype) return;
-  for (const name of names) {
-    const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
-    if (descriptor && typeof descriptor.value === 'function') {
-      const original = descriptor.value;
-      Object.defineProperty(prototype, name, {
-        ...descriptor,
-        value(...args) {
-          markCssomModified(sheetOf(this));
-          const result = original.apply(this, args);
-          if (name === 'setProperty') recordDimensionWrite(this, args[0], args[1]);
-          return result;
-        },
-      });
-    } else if (descriptor && typeof descriptor.set === 'function') {
-      const originalSet = descriptor.set;
-      Object.defineProperty(prototype, name, {
-        ...descriptor,
-        set(value) {
-          markCssomModified(sheetOf(this));
-          originalSet.call(this, value);
-        },
-      });
-    }
-  }
-}
-function installCssomWriteTracking() {
-  try {
-    patchCssomWrites(window.CSSStyleSheet?.prototype, ['insertRule', 'deleteRule', 'addRule', 'removeRule', 'replace', 'replaceSync'], (sheet) => sheet);
-    patchCssomWrites(window.CSSStyleRule?.prototype, ['selectorText'], sheetOfRule);
-    patchCssomWrites(window.CSSGroupingRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
-    patchCssomWrites(window.CSSMediaRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
-    // A rule's style shares its classes with element inline styles; writes to an inline
-    // style have no parent rule and mark nothing.
-    const styleSheetOf = (style) => sheetOfRule(style?.parentRule);
-    for (const prototype of [window.CSSStyleProperties?.prototype, window.CSSStyleDeclaration?.prototype]) {
-      if (!prototype) continue;
-      const setters = Object.getOwnPropertyNames(prototype)
-        .filter((name) => typeof Object.getOwnPropertyDescriptor(prototype, name)?.set === 'function');
-      patchCssomWrites(prototype, [...setters, 'setProperty', 'removeProperty'], styleSheetOf);
-    }
-  } catch (error) {
-    missingBrowserApis.push(`CSSOM write tracking: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
 installCssomWriteTracking();
-
-// Form-control IDL state changes selector matching without any mutation record:
-// property writes such as `input.checked = true` are not attribute writes. Patch the
-// setters whose settled state the runtime records. A write that leaves the state
-// unchanged cannot change matching, so it does not advance the clock.
-function installControlStateTracking() {
-  try {
-    const patchControlSetter = (prototype, name) => {
-      if (!prototype) return;
-      const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
-      if (!descriptor || typeof descriptor.set !== 'function' || typeof descriptor.get !== 'function') return;
-      const originalSet = descriptor.set;
-      const originalGet = descriptor.get;
-      Object.defineProperty(prototype, name, {
-        ...descriptor,
-        set(value) {
-          const before = originalGet.call(this);
-          originalSet.call(this, value);
-          if (!Object.is(originalGet.call(this), before)) {
-            noteControlStateChange();
-          }
-        },
-      });
-    };
-    const input = window.HTMLInputElement?.prototype;
-    for (const name of ['checked', 'indeterminate', 'value']) {
-      patchControlSetter(input, name);
-    }
-    patchControlSetter(window.HTMLTextAreaElement?.prototype, 'value');
-    patchControlSetter(window.HTMLSelectElement?.prototype, 'selectedIndex');
-    patchControlSetter(window.HTMLOptionElement?.prototype, 'selected');
-  } catch (error) {
-    missingBrowserApis.push(`control-state write tracking: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
 installControlStateTracking();
-
-// Initial inline-sheet evidence is captured before application code runs. CSSOM
-// serialization is compared with the settled serialization so runtime mutations are
-// evidence rather than guesses. The raw source range is best-effort provenance used
-// only to replace the corresponding map-time rules when the sheet changed.
-const initialStyleEvidence = new WeakMap();
-function captureInitialStyles() {
-  let initialStyleSearchIndex = 0;
-  for (const node of window.document.querySelectorAll('style')) {
-    if (!stylesheetOwner(node)) continue;
-    const textContent = node.textContent ?? '';
-    let sourceStartByte;
-    let sourceEndByte;
-    if (textContent) {
-      const start = html.indexOf(textContent, initialStyleSearchIndex);
-      if (start >= 0) {
-        const end = start + textContent.length;
-        initialStyleSearchIndex = end;
-        sourceStartByte = Buffer.byteLength(html.slice(0, start), 'utf8');
-        sourceEndByte = Buffer.byteLength(html.slice(0, end), 'utf8');
-      }
-    }
-    const initialSheet = node.sheet ?? null;
-    const evidence = styleElementEvidence(node, initialSheet);
-    initialStyleEvidence.set(node, {
-      cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
-      textContent,
-      baseURI: node.baseURI,
-      sourceStartByte,
-      sourceEndByte,
-    });
-  }
-}
 captureInitialStyles();
 installDeterministicGlobals();
 
@@ -4430,195 +4284,6 @@ function serializeDocumentTree(exactTimeState = false) {
   for (const row of dimensionWrites) delete row.snapshotXpath;
   resetShadowNodeBudget();
   return serializeNode(window.document.documentElement, false, exactTimeState);
-}
-
-function stylesheetMedia(sheet, owner) {
-  const value = sheet?.media?.mediaText ?? owner?.getAttribute('media') ?? '';
-  return String(value ?? '');
-}
-
-function cssomStylesheetText(sheet) {
-  if (!sheet) return { status: 'unreadable', reason: 'jsdom did not expose a CSSStyleSheet object' };
-  let rules;
-  try {
-    rules = sheet.cssRules;
-  } catch (error) {
-    return { status: 'unreadable', reason: `cssRules is unavailable: ${error instanceof Error ? error.message : String(error)}` };
-  }
-  if (!rules) return { status: 'unreadable', reason: 'cssRules is null' };
-  try {
-    const parts = [...rules].map((rule) => rule.cssText);
-    // `@import` rules stay in the serialized text; expansion resolves them against the
-    // remote stylesheet input or keeps the sheet unknown.
-    return { status: 'readable', cssText: parts.join('\n'), ruleCount: parts.length };
-  } catch (error) {
-    return { status: 'unreadable', reason: `cssRules could not be serialized: ${error instanceof Error ? error.message : String(error)}` };
-  }
-}
-
-// CSSOM serialization is lossy: jsdom merges some longhand pairs into names that are not
-// CSS properties. A style element's own text is the lossless source of its rules unless
-// the sheet was changed through CSSOM (cssomModifiedSheets). SVG style elements are
-// stylesheets even where jsdom exposes no CSSStyleSheet object for them.
-function styleElementText(node) {
-  let text;
-  try {
-    text = node.textContent;
-  } catch (error) {
-    return { status: 'unreadable', reason: `style element text could not be observed: ${error instanceof Error ? error.message : String(error)}` };
-  }
-  if (typeof text !== 'string') return { status: 'unreadable', reason: 'style element textContent is not observable text' };
-  return { status: 'readable', cssText: text };
-}
-
-function styleElementEvidence(node, sheet) {
-  const evidence = cssomStylesheetText(sheet);
-  const text = styleElementText(node);
-  if (text.status !== 'readable') return text;
-  if (!sheet || !cssomModifiedSheets.has(sheet)) {
-    return {
-      status: 'readable',
-      cssText: text.cssText,
-      ruleCount: evidence.ruleCount,
-      unsupportedReason: evidence.unsupportedReason,
-      source: 'element-text',
-    };
-  }
-  if (evidence.status === 'readable') return evidence;
-  return {
-    ...evidence,
-    reason: `${evidence.reason}; the sheet was modified through CSSOM, so the element text is not evidence of its current rules`,
-  };
-}
-
-function declaredStylesheetText(href) {
-  if (!href) return null;
-  for (const candidate of [href, new URL(href, baseUrl).href]) {
-    const entry = resourceEntry(candidate);
-    if (entry && typeof entry === 'object' && typeof entry.body === 'string') return entry.body;
-  }
-  return null;
-}
-
-function linkedStylesheetEvidence(node, sheet) {
-  if (cssomModifiedSheets.has(sheet)) return cssomStylesheetText(sheet);
-  const href = node.getAttribute('href') ?? '';
-  const file = href ? resolveLocal(href) : null;
-  if (file) {
-    const decision = stylesheetResponseDecision(file, new URL(href, baseUrl).href, node.ownerDocument);
-    if (decision.outcome === 'refused') {
-      return { status: 'failed', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
-    }
-    if (decision.outcome === 'unknown') {
-      return { status: 'unreadable', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
-    }
-    try {
-      return {
-        status: 'readable', source: 'local-file', file, contentType: decision.contentType,
-        cssText: readArtifact(file, 'utf8'),
-      };
-    } catch (error) {
-      return { status: 'unreadable', source: 'local-file', file, reason: `local stylesheet could not be read: ${error instanceof Error ? error.message : String(error)}` };
-    }
-  }
-  const declared = declaredStylesheetText(href);
-  if (declared !== null) return { status: 'readable', source: 'declared-resource', cssText: declared };
-  const exact = resourceEntry(href) ?? resourceEntry(new URL(href, baseUrl).href);
-  if (exact === 'failed') return { status: 'failed', source: 'declared-resource', reason: 'declared stylesheet resource failed' };
-  const remote = href ? remoteResourceEntry(href) : undefined;
-  if (remote) {
-    const absolute = new URL(href, baseUrl).href;
-    const decision = remoteStylesheetDecision(remote, absolute);
-    if (decision.outcome === 'accepted') {
-      return {
-        status: 'readable', source: 'remote-resource', contentType: decision.contentType,
-        finalUrl: remote.finalUrl, sha256: remote.sha256, cssText: remote.body,
-      };
-    }
-    if (decision.outcome === 'refused') {
-      return { status: 'failed', source: 'remote-resource', contentType: decision.contentType, reason: decision.reason };
-    }
-    return {
-      status: 'unreadable', source: 'remote-resource',
-      ...(decision.contentType !== undefined ? { contentType: decision.contentType } : {}),
-      reason: decision.reason,
-    };
-  }
-  let remoteHref = false;
-  try {
-    const url = new URL(href, baseUrl);
-    remoteHref = (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== new URL(baseUrl).origin;
-  } catch { /* an invalid href is reported below */ }
-  if (remoteHref) {
-    return {
-      status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
-      reason: 'remote stylesheet link was not read: dui reads the remote stylesheets that the initial document links or imports',
-    };
-  }
-  return {
-    status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
-    reason: 'stylesheet link does not resolve to a readable local artifact or declared resource',
-  };
-}
-
-function collectStylesheets() {
-  const out = [];
-  const owners = [...window.document.querySelectorAll('style, link')].filter((node) => stylesheetOwner(node));
-  owners.forEach((node, index) => {
-    const kind = node.localName;
-    const sheet = node.sheet ?? [...window.document.styleSheets].find((candidate) => candidate.ownerNode === node) ?? null;
-    const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : styleElementEvidence(node, sheet);
-    const initialEvidence = initialStyleEvidence.get(node);
-    const initial = initialStylesheetOwners.has(node);
-    const disabled = Boolean(sheet?.disabled ?? node.disabled);
-    const runtimeModified = Boolean(initial && (
-      cssomModifiedSheets.has(sheet)
-      || initialStylesheetOwners.get(node) !== disabled
-      || (kind === 'style' && initialEvidence && initialEvidence.cssText !== evidence.cssText)
-    ));
-    out.push({
-      order: index,
-      kind,
-      href: kind === 'link' ? (node.getAttribute('href') ?? '') : undefined,
-      resolvedHref: kind === 'link' && node.getAttribute('href') ? new URL(node.getAttribute('href'), baseUrl).href : undefined,
-      ownerXpath: xpath(node),
-      media: stylesheetMedia(sheet, node),
-      disabled,
-      initial,
-      runtimeModified,
-      initialCssText: initialEvidence?.cssText,
-      initialText: initialEvidence?.textContent,
-      ...(initialEvidence?.baseURI === node.baseURI && node.baseURI === baseUrl
-        ? { usesDocumentUrl: true } : {}),
-      sourceStartByte: initialEvidence?.sourceStartByte,
-      sourceEndByte: initialEvidence?.sourceEndByte,
-      ...evidence,
-    });
-  });
-  let adopted = [];
-  try {
-    adopted = Array.from(window.document.adoptedStyleSheets ?? []);
-  } catch (error) {
-    out.push({
-      order: owners.length,
-      kind: 'adopted',
-      status: 'unreadable',
-      reason: `adoptedStyleSheets is unreadable: ${error instanceof Error ? error.message : String(error)}`,
-    });
-    return out;
-  }
-  adopted.forEach((sheet, index) => {
-    const evidence = cssomStylesheetText(sheet);
-    out.push({
-      order: owners.length + index,
-      kind: 'adopted',
-      media: stylesheetMedia(sheet, null),
-      disabled: Boolean(sheet?.disabled),
-      initial: false,
-      ...evidence,
-    });
-  });
-  return out;
 }
 
 installScriptObserver();
