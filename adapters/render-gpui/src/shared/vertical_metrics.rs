@@ -71,7 +71,8 @@ fn read(data: &[u8], index: u32, ch: char) -> Option<Advance> {
     })
 }
 
-#[cfg(test)]
+// The faces are those of macOS.
+#[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
     use crate::shared::font_families::exact_gpui_font;

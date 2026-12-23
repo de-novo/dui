@@ -663,12 +663,22 @@ pub(crate) fn svg_fonts() -> std::sync::Arc<usvg::fontdb::Database> {
             #[cfg(not(target_family = "wasm"))]
             db.load_system_fonts();
             // Generic families name the fonts the box painter's text uses for them.
-            db.set_serif_family(shared::generic_family("serif"));
-            db.set_sans_serif_family(shared::generic_family("sans-serif"));
-            db.set_monospace_family(shared::generic_family("monospace"));
+            db.set_serif_family(held_family(&db, "serif"));
+            db.set_sans_serif_family(held_family(&db, "sans-serif"));
+            db.set_monospace_family(held_family(&db, "monospace"));
             std::sync::Arc::new(db)
         })
         .clone()
+}
+
+/// The font of a generic family, or the bundled one where the machine does not have it: text
+/// whose last family is missing would not be drawn at all.
+fn held_family(fonts: &usvg::fontdb::Database, generic: &str) -> String {
+    let wanted = shared::generic_family(generic);
+    let held = fonts
+        .faces()
+        .any(|face| face.families.iter().any(|(family, _)| *family == wanted));
+    if held { wanted } else { "Roboto".to_owned() }
 }
 
 pub(crate) fn svg_options(svg: &str) -> usvg::Options<'static> {

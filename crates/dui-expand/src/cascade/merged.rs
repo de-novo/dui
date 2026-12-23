@@ -25,10 +25,10 @@ use super::rendered_state::compute_rendered_states;
 use super::report::{BuiltCssCascadeReport, BuiltCssCascadeRowReport, DecisionLog};
 use super::rule_lookup::{inferred_candidate_rule_ids, inferred_reference};
 use super::rule_state::rule_state_uncached;
+use super::scroll_marker_groups;
 use super::source_index::index_source_nodes;
 use super::style_evidence::web_document_input;
-use super::target_current;
-use super::text_align::{direction_contexts, resolve_text_align_match_parent_node};
+use super::text_align::{MatchParent, ParentText, direction_contexts};
 use super::unknown_sheets::{applicable_unknown_sheets, unknown_sheet_unresolved};
 use super::unmodeled::{UnmodeledDecisions, apply_unmodeled_decisions, collect_unmodeled};
 use super::white_space::WrapCascade;
@@ -38,10 +38,10 @@ use crate::cascade::font_shaping::resolve::{
     apply_font_shaping_resolution_node, initial_font_scalars,
 };
 use crate::cascade::font_shaping::states::compute_font_input_states;
-use crate::cascade::inherit::context::{CascadeEnv, inherited_context, initial_root_font_size};
+use crate::cascade::inherit::context::{UserAgentFonts, inherited_context, initial_root_font_size};
 use crate::cascade::inherit::explicit::resolve_explicit_inherit_node;
 use crate::cascade::inherit::initial::{ComputedValueProjection, spec_initial_model_projection};
-use crate::cascade::inherit::keywords::resolve_inherited_keywords_node;
+use crate::cascade::inherit::keywords::{ParentValues, resolve_inherited_keywords_node};
 use crate::cascade::{
     composed, generated, line_clamp, marker, prefixed_axes, settled_animation, writing_pass,
 };
@@ -139,8 +139,7 @@ pub(super) fn decide_with_merged_table(
     report.decided_absent = log.absent;
     report.still_unresolved = log.unresolved;
     report.still_unresolved_by_reason = log.unresolved_by_reason;
-    report.undecided_container_rules =
-        collect_undecided_container_rules(table, &tree, viewport, color_scheme);
+    report.undecided_container_rules = collect_undecided_container_rules(pass);
     if generates_boxes {
         generated::restore_rule_ids(&mut report);
     }
@@ -178,9 +177,9 @@ fn decision_tree(
             options.color_scheme,
             options.dom_facts,
             mount_ancestors,
-            options.font_minimums,
-            options.scrollbar,
         );
+        tree.font_minimums = options.font_minimums;
+        tree.scrollbar = options.scrollbar;
         tree.subject_index = Some(SubjectIndex::new(table));
         tree.table_identity = table_id;
         tree.evaluation_scope = next_evaluation_scope();
@@ -210,7 +209,7 @@ fn decision_tree(
     // leave no proofs behind, as the generated-box prepass above.
     tree.table_identity = next_table_identity();
     tree.scroll_markers =
-        target_current::facts(root, table, &tree, options.viewport, options.color_scheme);
+        scroll_marker_groups::facts(root, table, &tree, options.viewport, options.color_scheme);
     tree.table_identity = table_id;
     if !tree.scroll_markers.is_empty() {
         tree.evaluation_scope = next_evaluation_scope();
@@ -269,51 +268,40 @@ fn apply_inheritance(
     unmodeled: &mut UnmodeledDecisions,
 ) {
     let CascadePass {
-        table,
-        tree,
         viewport,
         color_scheme,
-        settled_execution,
+        ..
     } = pass;
     let (direction_contexts, initial_direction) = direction_contexts(pass);
-    let (inherited, font_context) = inherited_context(
+    let user_agent = UserAgentFonts {
+        base_initial_font_size: options.base_initial_font_size,
+        font_minimums: options.font_minimums,
+    };
+    let (inherited, fonts) = inherited_context(root, source_model, pass, user_agent);
+    MatchParent {
+        directions: &direction_contexts,
+        viewport,
+        color_scheme,
+    }
+    .resolve(
         root,
-        table,
-        tree,
-        source_model,
-        CascadeEnv {
-            viewport,
-            base_initial_font_size: options.base_initial_font_size,
-            color_scheme,
-            font_minimums: options.font_minimums,
+        &ParentText {
+            align: inherited
+                .get(&sm::StyleProperty::TextAlign)
+                .map(|(value, _)| value.clone()),
+            direction: initial_direction,
         },
     );
-    let initial_text_align = inherited
-        .get(&sm::StyleProperty::TextAlign)
-        .map(|(value, _)| value.clone());
-    resolve_text_align_match_parent_node(
-        root,
-        initial_text_align,
-        initial_direction.as_deref(),
-        &direction_contexts,
-        viewport,
-        color_scheme,
-    );
+    let parent = ParentValues {
+        context: &inherited,
+        unresolved_visibility: None,
+        fonts,
+    };
     let mut wrapping = WrapCascade {
-        table,
-        tree,
-        settled: settled_execution,
+        pass,
         pending: &mut unmodeled.winners,
     };
-    resolve_inherited_keywords_node(
-        root,
-        &inherited,
-        None,
-        font_context,
-        viewport,
-        color_scheme,
-        &mut wrapping,
-    );
+    resolve_inherited_keywords_node(root, parent, pass, &mut wrapping);
 }
 
 fn shape_fonts(
@@ -368,7 +356,7 @@ fn proven_default(
     let record = pass.tree.element(index);
     if record.attrs_open
         || record.opaque_component
-        || record.inline_style_possible
+        || record.inline_possible.style
         || record.svg_namespace
     {
         return ComputedValueProjection::Unknown;

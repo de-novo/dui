@@ -1,10 +1,12 @@
 //! Conservative finite evaluation of class expressions. The evaluator never guesses an
 //! opaque runtime value; it only unions finite source arms and keeps opaque tails open.
 
+mod parse;
+
+use self::parse::{PExpr, parse_finite};
 use crate::expander::state::Expander;
 use crate::runtime::js_value::{runtime_string, same_json, truthy};
-use crate::runtime::value::ClassText;
-use crate::runtime::value::{Eval, RuntimeValue, Scope};
+use crate::runtime::value::{ClassText, Eval, RuntimeValue, Scope};
 use dui_core::source_model as sm;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -924,6 +926,9 @@ impl<'a> Expander<'a> {
     }
 }
 
+/// The conflict group of a utility class and how sure it is.
+type UtilityConflict = (&'static str, UtilityCertainty);
+
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum UtilityCertainty {
     Exact,
@@ -953,10 +958,11 @@ fn class_modifiers(token: &str) -> &str {
     last_modifier_colon(token).map_or("", |index| &token[..index])
 }
 
-fn utility_group(
-    token: &str,
-    theme: Option<&std::collections::BTreeMap<String, Vec<String>>>,
-) -> (&'static str, UtilityCertainty) {
+const fn exact(group: &'static str) -> UtilityConflict {
+    (group, UtilityCertainty::Exact)
+}
+
+fn utility_group(token: &str, theme: Option<&BTreeMap<String, Vec<String>>>) -> UtilityConflict {
     let base = split_class_modifiers(token)
         .trim_start_matches('!')
         .trim_end_matches('!')
@@ -967,188 +973,11 @@ fn utility_group(
     if base.starts_with('[') {
         return ("arbitrary-property", UtilityCertainty::NonConflicting);
     }
-    let exact = |group: &'static str| (group, UtilityCertainty::Exact);
-    if matches!(
-        base,
-        "block"
-            | "inline-block"
-            | "inline"
-            | "flex"
-            | "inline-flex"
-            | "grid"
-            | "inline-grid"
-            | "hidden"
-            | "table"
-            | "contents"
-            | "flow-root"
-            | "list-item"
-    ) {
-        return exact("display");
-    }
-    if matches!(
-        base,
-        "static" | "fixed" | "absolute" | "relative" | "sticky"
-    ) {
-        return exact("position");
-    }
-    if matches!(base, "visible" | "invisible" | "collapse") {
-        return exact("visibility");
-    }
-    if base.starts_with("z-") {
-        return exact("z");
-    }
-    if base.starts_with("order-") {
-        return exact("order");
-    }
-    if base.starts_with("col-") {
-        return exact("grid-column");
-    }
-    if base.starts_with("row-") {
-        return exact("grid-row");
-    }
-    if matches!(
-        base,
-        "flex-row" | "flex-row-reverse" | "flex-col" | "flex-col-reverse"
-    ) {
-        return exact("flex-direction");
-    }
-    if matches!(base, "flex-wrap" | "flex-wrap-reverse" | "flex-nowrap") {
-        return exact("flex-wrap");
-    }
-    if base.starts_with("grow") {
-        return exact("grow");
-    }
-    if base.starts_with("shrink") {
-        return exact("shrink");
-    }
-    if base.starts_with("basis-") {
-        return exact("basis");
-    }
-    if matches!(base, "flex-1" | "flex-auto" | "flex-initial" | "flex-none") {
-        return exact("flex");
-    }
-    for (prefix, group) in [
-        ("justify-items-", "justify-items"),
-        ("justify-self-", "justify-self"),
-        ("items-", "align-items"),
-        ("content-", "align-content"),
-        ("self-", "align-self"),
-        ("justify-", "justify-content"),
-        ("place-content-", "place-content"),
-        ("place-items-", "place-items"),
-        ("place-self-", "place-self"),
-    ] {
-        if base.starts_with(prefix) {
-            return exact(group);
-        }
-    }
-    if base.starts_with("gap-x-") {
-        return exact("column-gap");
-    }
-    if base.starts_with("gap-y-") {
-        return exact("row-gap");
-    }
-    if base.starts_with("gap-") {
-        return exact("gap");
-    }
-    for (prefix, group) in [
-        ("size-", "size"),
-        ("min-w-", "min-width"),
-        ("max-w-", "max-width"),
-        ("min-h-", "min-height"),
-        ("max-h-", "max-height"),
-        ("w-", "width"),
-        ("h-", "height"),
-    ] {
-        if base.starts_with(prefix) {
-            return exact(group);
-        }
-    }
-    for (prefix, group) in [
-        ("m-", "margin"),
-        ("mx-", "margin-x"),
-        ("my-", "margin-y"),
-        ("ms-", "margin-inline-start"),
-        ("me-", "margin-inline-end"),
-        ("mt-", "margin-top"),
-        ("mr-", "margin-right"),
-        ("mb-", "margin-bottom"),
-        ("ml-", "margin-left"),
-        ("p-", "padding"),
-        ("px-", "padding-x"),
-        ("py-", "padding-y"),
-        ("ps-", "padding-inline-start"),
-        ("pe-", "padding-inline-end"),
-        ("pt-", "padding-top"),
-        ("pr-", "padding-right"),
-        ("pb-", "padding-bottom"),
-        ("pl-", "padding-left"),
-    ] {
-        if base.starts_with(prefix) {
-            return exact(group);
-        }
-    }
-    for (prefix, group) in [
-        ("inset-x-", "inset-x"),
-        ("inset-y-", "inset-y"),
-        ("inset-", "inset"),
-        ("top-", "top"),
-        ("right-", "right"),
-        ("bottom-", "bottom"),
-        ("left-", "left"),
-        ("start-", "inset-inline-start"),
-        ("end-", "inset-inline-end"),
-    ] {
-        if base.starts_with(prefix) {
-            return exact(group);
-        }
+    if let Some(group) = layout_conflict(base) {
+        return group;
     }
     if base == "border" || base.starts_with("border-") {
-        if base.starts_with("border-spacing-") {
-            return exact("border-spacing");
-        }
-        if base.starts_with("border-collapse") || base == "border-separate" {
-            return exact("border-collapse");
-        }
-        if matches!(
-            base,
-            "border-solid"
-                | "border-dashed"
-                | "border-dotted"
-                | "border-double"
-                | "border-hidden"
-                | "border-none"
-        ) {
-            return exact("border-style");
-        }
-        if base == "border-t"
-            || base.starts_with("border-t-") && !base.starts_with("border-transparent")
-        {
-            return ("border-top", UtilityCertainty::Uncertain);
-        }
-        if base == "border-r" || base.starts_with("border-r-") {
-            return ("border-right", UtilityCertainty::Uncertain);
-        }
-        if base == "border-b" || base.starts_with("border-b-") {
-            return ("border-bottom", UtilityCertainty::Uncertain);
-        }
-        if base == "border-l" || base.starts_with("border-l-") {
-            return ("border-left", UtilityCertainty::Uncertain);
-        }
-        if base.starts_with("border-x-") {
-            return exact("border-x-width");
-        }
-        if base.starts_with("border-y-") {
-            return exact("border-y-width");
-        }
-        if matches!(
-            base,
-            "border" | "border-0" | "border-2" | "border-4" | "border-8"
-        ) || base.starts_with("border-[")
-        {
-            return exact("border-width");
-        }
-        return exact("border-color");
+        return border_conflict(base);
     }
     if base.starts_with("rounded-") || base == "rounded" {
         return exact("border-radius");
@@ -1204,175 +1033,385 @@ fn utility_group(
         return exact("background-color");
     }
     if let Some(suffix) = base.strip_prefix("text-") {
-        if matches!(
-            base,
-            "text-left" | "text-center" | "text-right" | "text-justify" | "text-start" | "text-end"
-        ) {
-            return exact("text-align");
-        }
-        if base.starts_with("text-[length:") || base.starts_with("text-[size:") {
-            return exact("font-size");
-        }
-        if base.starts_with("text-[color:") {
-            return exact("text-color");
-        }
-        if let Some(theme) = theme {
-            if theme
-                .get("text")
-                .is_some_and(|keys| keys.iter().any(|key| key == suffix))
-            {
-                return exact("font-size");
-            }
-            if theme
-                .get("color")
-                .is_some_and(|keys| keys.iter().any(|key| key == suffix))
-            {
-                return exact("text-color");
-            }
-        }
-        if matches!(
-            base,
-            "text-xs"
-                | "text-sm"
-                | "text-base"
-                | "text-lg"
-                | "text-xl"
-                | "text-2xl"
-                | "text-3xl"
-                | "text-4xl"
-                | "text-5xl"
-                | "text-6xl"
-                | "text-7xl"
-                | "text-8xl"
-                | "text-9xl"
-        ) {
-            return exact("font-size");
-        }
-        if base.starts_with("text-[") {
-            return ("text-arbitrary", UtilityCertainty::Uncertain);
-        }
-        return exact("text-color");
+        return text_conflict(base, suffix, theme);
     }
     if base.starts_with("font-") {
-        if matches!(
-            base,
-            "font-thin"
-                | "font-extralight"
-                | "font-light"
-                | "font-normal"
-                | "font-medium"
-                | "font-semibold"
-                | "font-bold"
-                | "font-extrabold"
-                | "font-black"
-        ) {
-            return exact("font-weight");
-        }
-        return exact("font-family");
+        return font_conflict(base);
     }
-    if base.starts_with("leading-") {
-        return exact("line-height");
-    }
-    if base.starts_with("tracking-") {
-        return exact("letter-spacing");
-    }
-    if base.starts_with("whitespace-") {
-        return exact("white-space");
-    }
-    if base == "truncate" || base.starts_with("text-ellipsis") || base.starts_with("text-clip") {
-        return exact("text-overflow");
-    }
-    if base.starts_with("underline-offset-") {
-        return exact("text-underline-offset");
-    }
-    if matches!(
-        base,
-        "underline" | "overline" | "line-through" | "no-underline"
-    ) {
-        return exact("text-decoration-line");
-    }
-    if base.starts_with("decoration-") {
-        return exact("text-decoration");
-    }
-    if base.starts_with("opacity-") {
-        return exact("opacity");
-    }
-    if base.starts_with("shadow-") || base == "shadow" {
-        return ("shadow", UtilityCertainty::Uncertain);
-    }
-    if base.starts_with("transition") {
-        return exact("transition");
-    }
-    if base.starts_with("duration-") {
-        return exact("transition-duration");
-    }
-    if base.starts_with("ease-") {
-        return exact("transition-timing");
-    }
-    if base.starts_with("delay-") {
-        return exact("transition-delay");
-    }
-    if base.starts_with("animate-") {
-        return exact("animation");
-    }
-    if matches!(
-        base,
-        "select-none" | "select-text" | "select-all" | "select-auto"
-    ) {
-        return exact("user-select");
-    }
-    if matches!(base, "appearance-none" | "appearance-auto") {
-        return exact("appearance");
-    }
-    if base.starts_with("pointer-events-") {
-        return exact("pointer-events");
-    }
-    if base.starts_with("cursor-") {
-        return exact("cursor");
-    }
-    if base.starts_with("overflow-x-") {
-        return exact("overflow-x");
-    }
-    if base.starts_with("overflow-y-") {
-        return exact("overflow-y");
-    }
-    if base.starts_with("overflow-") {
-        return exact("overflow");
-    }
-    if base.starts_with("translate-x-") {
-        return exact("translate-x");
-    }
-    if base.starts_with("translate-y-") {
-        return exact("translate-y");
-    }
-    if base.starts_with("translate-") {
-        return exact("translate");
-    }
-    if base.starts_with("rotate-") {
-        return exact("rotate");
-    }
-    if base.starts_with("scale-x-") {
-        return exact("scale-x");
-    }
-    if base.starts_with("scale-y-") {
-        return exact("scale-y");
-    }
-    if base.starts_with("scale-") {
-        return exact("scale");
-    }
-    if base.starts_with("transform") {
-        return exact("transform");
-    }
-    if base.starts_with("sr-only") || base.starts_with("not-sr-only") {
-        return exact("sr");
-    }
-    if base.starts_with("isolate") || base.starts_with("isolation-") {
-        return exact("isolation");
+    if let Some(group) = typography_conflict(base).or_else(|| effect_conflict(base)) {
+        return group;
     }
     if base.contains('/') && !base.contains('[') {
         return ("named-group", UtilityCertainty::NonConflicting);
     }
     ("unknown", UtilityCertainty::Uncertain)
+}
+
+fn layout_conflict(base: &str) -> Option<UtilityConflict> {
+    if matches!(
+        base,
+        "block"
+            | "inline-block"
+            | "inline"
+            | "flex"
+            | "inline-flex"
+            | "grid"
+            | "inline-grid"
+            | "hidden"
+            | "table"
+            | "contents"
+            | "flow-root"
+            | "list-item"
+    ) {
+        return Some(exact("display"));
+    }
+    if matches!(
+        base,
+        "static" | "fixed" | "absolute" | "relative" | "sticky"
+    ) {
+        return Some(exact("position"));
+    }
+    if matches!(base, "visible" | "invisible" | "collapse") {
+        return Some(exact("visibility"));
+    }
+    if base.starts_with("z-") {
+        return Some(exact("z"));
+    }
+    if base.starts_with("order-") {
+        return Some(exact("order"));
+    }
+    if base.starts_with("col-") {
+        return Some(exact("grid-column"));
+    }
+    if base.starts_with("row-") {
+        return Some(exact("grid-row"));
+    }
+    if matches!(
+        base,
+        "flex-row" | "flex-row-reverse" | "flex-col" | "flex-col-reverse"
+    ) {
+        return Some(exact("flex-direction"));
+    }
+    if matches!(base, "flex-wrap" | "flex-wrap-reverse" | "flex-nowrap") {
+        return Some(exact("flex-wrap"));
+    }
+    if base.starts_with("grow") {
+        return Some(exact("grow"));
+    }
+    if base.starts_with("shrink") {
+        return Some(exact("shrink"));
+    }
+    if base.starts_with("basis-") {
+        return Some(exact("basis"));
+    }
+    if matches!(base, "flex-1" | "flex-auto" | "flex-initial" | "flex-none") {
+        return Some(exact("flex"));
+    }
+    for (prefix, group) in [
+        ("justify-items-", "justify-items"),
+        ("justify-self-", "justify-self"),
+        ("items-", "align-items"),
+        ("content-", "align-content"),
+        ("self-", "align-self"),
+        ("justify-", "justify-content"),
+        ("place-content-", "place-content"),
+        ("place-items-", "place-items"),
+        ("place-self-", "place-self"),
+    ] {
+        if base.starts_with(prefix) {
+            return Some(exact(group));
+        }
+    }
+    if base.starts_with("gap-x-") {
+        return Some(exact("column-gap"));
+    }
+    if base.starts_with("gap-y-") {
+        return Some(exact("row-gap"));
+    }
+    if base.starts_with("gap-") {
+        return Some(exact("gap"));
+    }
+    for (prefix, group) in [
+        ("size-", "size"),
+        ("min-w-", "min-width"),
+        ("max-w-", "max-width"),
+        ("min-h-", "min-height"),
+        ("max-h-", "max-height"),
+        ("w-", "width"),
+        ("h-", "height"),
+    ] {
+        if base.starts_with(prefix) {
+            return Some(exact(group));
+        }
+    }
+    for (prefix, group) in [
+        ("m-", "margin"),
+        ("mx-", "margin-x"),
+        ("my-", "margin-y"),
+        ("ms-", "margin-inline-start"),
+        ("me-", "margin-inline-end"),
+        ("mt-", "margin-top"),
+        ("mr-", "margin-right"),
+        ("mb-", "margin-bottom"),
+        ("ml-", "margin-left"),
+        ("p-", "padding"),
+        ("px-", "padding-x"),
+        ("py-", "padding-y"),
+        ("ps-", "padding-inline-start"),
+        ("pe-", "padding-inline-end"),
+        ("pt-", "padding-top"),
+        ("pr-", "padding-right"),
+        ("pb-", "padding-bottom"),
+        ("pl-", "padding-left"),
+    ] {
+        if base.starts_with(prefix) {
+            return Some(exact(group));
+        }
+    }
+    for (prefix, group) in [
+        ("inset-x-", "inset-x"),
+        ("inset-y-", "inset-y"),
+        ("inset-", "inset"),
+        ("top-", "top"),
+        ("right-", "right"),
+        ("bottom-", "bottom"),
+        ("left-", "left"),
+        ("start-", "inset-inline-start"),
+        ("end-", "inset-inline-end"),
+    ] {
+        if base.starts_with(prefix) {
+            return Some(exact(group));
+        }
+    }
+    None
+}
+
+fn border_conflict(base: &str) -> UtilityConflict {
+    if base.starts_with("border-spacing-") {
+        return exact("border-spacing");
+    }
+    if base.starts_with("border-collapse") || base == "border-separate" {
+        return exact("border-collapse");
+    }
+    if matches!(
+        base,
+        "border-solid"
+            | "border-dashed"
+            | "border-dotted"
+            | "border-double"
+            | "border-hidden"
+            | "border-none"
+    ) {
+        return exact("border-style");
+    }
+    if base == "border-t"
+        || base.starts_with("border-t-") && !base.starts_with("border-transparent")
+    {
+        return ("border-top", UtilityCertainty::Uncertain);
+    }
+    if base == "border-r" || base.starts_with("border-r-") {
+        return ("border-right", UtilityCertainty::Uncertain);
+    }
+    if base == "border-b" || base.starts_with("border-b-") {
+        return ("border-bottom", UtilityCertainty::Uncertain);
+    }
+    if base == "border-l" || base.starts_with("border-l-") {
+        return ("border-left", UtilityCertainty::Uncertain);
+    }
+    if base.starts_with("border-x-") {
+        return exact("border-x-width");
+    }
+    if base.starts_with("border-y-") {
+        return exact("border-y-width");
+    }
+    if matches!(
+        base,
+        "border" | "border-0" | "border-2" | "border-4" | "border-8"
+    ) || base.starts_with("border-[")
+    {
+        return exact("border-width");
+    }
+    exact("border-color")
+}
+
+fn text_conflict(
+    base: &str,
+    suffix: &str,
+    theme: Option<&BTreeMap<String, Vec<String>>>,
+) -> UtilityConflict {
+    if matches!(
+        base,
+        "text-left" | "text-center" | "text-right" | "text-justify" | "text-start" | "text-end"
+    ) {
+        return exact("text-align");
+    }
+    if base.starts_with("text-[length:") || base.starts_with("text-[size:") {
+        return exact("font-size");
+    }
+    if base.starts_with("text-[color:") {
+        return exact("text-color");
+    }
+    if let Some(theme) = theme {
+        if theme
+            .get("text")
+            .is_some_and(|keys| keys.iter().any(|key| key == suffix))
+        {
+            return exact("font-size");
+        }
+        if theme
+            .get("color")
+            .is_some_and(|keys| keys.iter().any(|key| key == suffix))
+        {
+            return exact("text-color");
+        }
+    }
+    if matches!(
+        base,
+        "text-xs"
+            | "text-sm"
+            | "text-base"
+            | "text-lg"
+            | "text-xl"
+            | "text-2xl"
+            | "text-3xl"
+            | "text-4xl"
+            | "text-5xl"
+            | "text-6xl"
+            | "text-7xl"
+            | "text-8xl"
+            | "text-9xl"
+    ) {
+        return exact("font-size");
+    }
+    if base.starts_with("text-[") {
+        return ("text-arbitrary", UtilityCertainty::Uncertain);
+    }
+    exact("text-color")
+}
+
+fn font_conflict(base: &str) -> UtilityConflict {
+    if matches!(
+        base,
+        "font-thin"
+            | "font-extralight"
+            | "font-light"
+            | "font-normal"
+            | "font-medium"
+            | "font-semibold"
+            | "font-bold"
+            | "font-extrabold"
+            | "font-black"
+    ) {
+        return exact("font-weight");
+    }
+    exact("font-family")
+}
+
+fn typography_conflict(base: &str) -> Option<UtilityConflict> {
+    if base.starts_with("leading-") {
+        return Some(exact("line-height"));
+    }
+    if base.starts_with("tracking-") {
+        return Some(exact("letter-spacing"));
+    }
+    if base.starts_with("whitespace-") {
+        return Some(exact("white-space"));
+    }
+    if base == "truncate" || base.starts_with("text-ellipsis") || base.starts_with("text-clip") {
+        return Some(exact("text-overflow"));
+    }
+    if base.starts_with("underline-offset-") {
+        return Some(exact("text-underline-offset"));
+    }
+    if matches!(
+        base,
+        "underline" | "overline" | "line-through" | "no-underline"
+    ) {
+        return Some(exact("text-decoration-line"));
+    }
+    if base.starts_with("decoration-") {
+        return Some(exact("text-decoration"));
+    }
+    None
+}
+
+fn effect_conflict(base: &str) -> Option<UtilityConflict> {
+    if base.starts_with("opacity-") {
+        return Some(exact("opacity"));
+    }
+    if base.starts_with("shadow-") || base == "shadow" {
+        return Some(("shadow", UtilityCertainty::Uncertain));
+    }
+    if base.starts_with("transition") {
+        return Some(exact("transition"));
+    }
+    if base.starts_with("duration-") {
+        return Some(exact("transition-duration"));
+    }
+    if base.starts_with("ease-") {
+        return Some(exact("transition-timing"));
+    }
+    if base.starts_with("delay-") {
+        return Some(exact("transition-delay"));
+    }
+    if base.starts_with("animate-") {
+        return Some(exact("animation"));
+    }
+    if matches!(
+        base,
+        "select-none" | "select-text" | "select-all" | "select-auto"
+    ) {
+        return Some(exact("user-select"));
+    }
+    if matches!(base, "appearance-none" | "appearance-auto") {
+        return Some(exact("appearance"));
+    }
+    if base.starts_with("pointer-events-") {
+        return Some(exact("pointer-events"));
+    }
+    if base.starts_with("cursor-") {
+        return Some(exact("cursor"));
+    }
+    if base.starts_with("overflow-x-") {
+        return Some(exact("overflow-x"));
+    }
+    if base.starts_with("overflow-y-") {
+        return Some(exact("overflow-y"));
+    }
+    if base.starts_with("overflow-") {
+        return Some(exact("overflow"));
+    }
+    if base.starts_with("translate-x-") {
+        return Some(exact("translate-x"));
+    }
+    if base.starts_with("translate-y-") {
+        return Some(exact("translate-y"));
+    }
+    if base.starts_with("translate-") {
+        return Some(exact("translate"));
+    }
+    if base.starts_with("rotate-") {
+        return Some(exact("rotate"));
+    }
+    if base.starts_with("scale-x-") {
+        return Some(exact("scale-x"));
+    }
+    if base.starts_with("scale-y-") {
+        return Some(exact("scale-y"));
+    }
+    if base.starts_with("scale-") {
+        return Some(exact("scale"));
+    }
+    if base.starts_with("transform") {
+        return Some(exact("transform"));
+    }
+    if base.starts_with("sr-only") || base.starts_with("not-sr-only") {
+        return Some(exact("sr"));
+    }
+    if base.starts_with("isolate") || base.starts_with("isolation-") {
+        return Some(exact("isolation"));
+    }
+    None
 }
 
 fn same_conflict_group(left: &str, right: &str) -> bool {
@@ -1446,7 +1485,7 @@ fn later_fully_overrides_earlier(earlier: &str, later: &str) -> bool {
 
 fn merge_class_list_alternative(
     alternative: &str,
-    theme: Option<&std::collections::BTreeMap<String, Vec<String>>>,
+    theme: Option<&BTreeMap<String, Vec<String>>>,
 ) -> (String, BTreeSet<String>) {
     let tokens: Vec<&str> = alternative.split_ascii_whitespace().collect();
     if tokens.len() < 2 {
@@ -1487,333 +1526,6 @@ fn merge_class_list_alternative(
         .collect::<Vec<_>>()
         .join(" ");
     (kept, uncertain)
-}
-
-#[derive(Clone, Debug)]
-pub(crate) enum PExpr {
-    Literal(Value),
-    Dynamic(String),
-    Array(Vec<PExpr>),
-    Join(Vec<PExpr>, String),
-    Unary(String, Box<PExpr>),
-    Binary(String, Box<PExpr>, Box<PExpr>),
-    Conditional(Box<PExpr>, Box<PExpr>, Box<PExpr>),
-    Unknown,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-enum Tok {
-    Str(String),
-    Num(f64),
-    Ident(String),
-    Op(&'static str),
-    LP,
-    RP,
-    LB,
-    RB,
-    Comma,
-    Question,
-    Colon,
-    Unknown,
-}
-
-fn lex(text: &str) -> Option<Vec<Tok>> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut at = 0usize;
-    let mut out = Vec::new();
-    while at < chars.len() {
-        let c = chars[at];
-        if c.is_whitespace() {
-            at += 1;
-            continue;
-        }
-        if c == '"' || c == '\'' || c == '`' {
-            let quote = c;
-            at += 1;
-            let mut value = String::new();
-            loop {
-                if at >= chars.len() {
-                    return None;
-                }
-                let ch = chars[at];
-                at += 1;
-                if ch == quote {
-                    break;
-                }
-                if ch == '\\' {
-                    if at >= chars.len() {
-                        return None;
-                    }
-                    let escaped = chars[at];
-                    at += 1;
-                    value.push(match escaped {
-                        'n' => '\n',
-                        'r' => '\r',
-                        't' => '\t',
-                        'b' => '\u{8}',
-                        'f' => '\u{c}',
-                        'v' => '\u{b}',
-                        '0' => '\0',
-                        other => other,
-                    });
-                } else {
-                    if quote == '`' && ch == '$' && at < chars.len() && chars[at] == '{' {
-                        // Interpolated templates are normally structured extractor data.
-                        // Treat one appearing inside an opaque concatenation as opaque.
-                        out.push(Tok::Unknown);
-                        let mut depth = 1usize;
-                        while at < chars.len() && depth > 0 {
-                            if chars[at] == '{' {
-                                depth += 1;
-                            }
-                            if chars[at] == '}' {
-                                depth -= 1;
-                            }
-                            at += 1;
-                        }
-                        // Skip to the closing backtick conservatively.
-                        while at < chars.len() && chars[at] != '`' {
-                            at += 1;
-                        }
-                        if at < chars.len() {
-                            at += 1;
-                        }
-                        break;
-                    }
-                    value.push(ch);
-                }
-            }
-            if !matches!(out.last(), Some(Tok::Unknown)) || !value.is_empty() {
-                if value.is_empty() && matches!(out.last(), Some(Tok::Unknown)) {
-                } else {
-                    out.push(Tok::Str(value));
-                }
-            }
-            continue;
-        }
-        if c.is_ascii_digit() {
-            let start = at;
-            while at < chars.len() && (chars[at].is_ascii_digit() || chars[at] == '.') {
-                at += 1;
-            }
-            let text: String = chars[start..at].iter().collect();
-            out.push(Tok::Num(text.parse().ok()?));
-            continue;
-        }
-        if c.is_alphabetic() || c == '_' || c == '$' {
-            let start = at;
-            while at < chars.len()
-                && (chars[at].is_alphanumeric() || matches!(chars[at], '_' | '$'))
-            {
-                at += 1;
-            }
-            out.push(Tok::Ident(chars[start..at].iter().collect()));
-            continue;
-        }
-        let rest: String = chars[at..].iter().take(3).collect();
-        let mut matched = None;
-        for op in [
-            "===", "!==", "&&", "||", "??", ">=", "<=", "+", ">", "<", "!", ".",
-        ] {
-            if rest.starts_with(op) {
-                matched = Some(op);
-                break;
-            }
-        }
-        if let Some(op) = matched {
-            out.push(Tok::Op(op));
-            at += op.chars().count();
-            continue;
-        }
-        match c {
-            '(' => out.push(Tok::LP),
-            ')' => out.push(Tok::RP),
-            '[' => out.push(Tok::LB),
-            ']' => out.push(Tok::RB),
-            ',' => out.push(Tok::Comma),
-            '?' => out.push(Tok::Question),
-            ':' => out.push(Tok::Colon),
-            _ => return None,
-        }
-        at += 1;
-    }
-    Some(out)
-}
-
-struct Parser {
-    tokens: Vec<Tok>,
-    at: usize,
-}
-
-impl Parser {
-    fn peek(&self) -> Option<&Tok> {
-        self.tokens.get(self.at)
-    }
-    fn take(&mut self) -> Option<Tok> {
-        let token = self.tokens.get(self.at).cloned();
-        if token.is_some() {
-            self.at += 1;
-        }
-        token
-    }
-    fn op(&mut self, op: &'static str) -> bool {
-        if self.peek() == Some(&Tok::Op(op)) {
-            self.at += 1;
-            true
-        } else {
-            false
-        }
-    }
-    fn parse(&mut self) -> Option<PExpr> {
-        let out = self.ternary(0)?;
-        (self.at == self.tokens.len()).then_some(out)
-    }
-    fn ternary(&mut self, depth: usize) -> Option<PExpr> {
-        if depth > 32 {
-            return None;
-        }
-        let condition = self.binary(1, depth + 1)?;
-        if self.peek() == Some(&Tok::Question) {
-            self.at += 1;
-            let yes = self.ternary(depth + 1)?;
-            if self.take() != Some(Tok::Colon) {
-                return None;
-            }
-            let no = self.ternary(depth + 1)?;
-            return Some(PExpr::Conditional(
-                Box::new(condition),
-                Box::new(yes),
-                Box::new(no),
-            ));
-        }
-        Some(condition)
-    }
-    fn binary(&mut self, min: u8, depth: usize) -> Option<PExpr> {
-        if depth > 32 {
-            return None;
-        }
-        let mut left = self.unary(depth + 1)?;
-        while let Some(Tok::Op(op)) = self.peek() {
-            let precedence = match *op {
-                "||" | "??" => 1,
-                "&&" => 2,
-                "===" | "!==" => 3,
-                ">" | ">=" | "<" | "<=" => 4,
-                "+" => 5,
-                _ => break,
-            };
-            if precedence < min {
-                break;
-            }
-            let op = (*op).to_owned();
-            self.at += 1;
-            let right = self.binary(precedence + 1, depth + 1)?;
-            left = PExpr::Binary(op, Box::new(left), Box::new(right));
-        }
-        Some(left)
-    }
-    fn unary(&mut self, depth: usize) -> Option<PExpr> {
-        if self.op("!") {
-            return Some(PExpr::Unary("!".into(), Box::new(self.unary(depth + 1)?)));
-        }
-        self.primary(depth + 1)
-    }
-    fn primary(&mut self, depth: usize) -> Option<PExpr> {
-        if depth > 32 {
-            return None;
-        }
-        let mut out = match self.take()? {
-            Tok::Str(value) => PExpr::Literal(Value::String(value)),
-            Tok::Num(value) => PExpr::Literal(Value::Number(serde_json::Number::from_f64(value)?)),
-            Tok::Ident(name) if name == "true" => PExpr::Literal(Value::Bool(true)),
-            Tok::Ident(name) if name == "false" => PExpr::Literal(Value::Bool(false)),
-            Tok::Ident(name) if name == "null" => PExpr::Literal(Value::Null),
-            Tok::Ident(name) if name == "undefined" => PExpr::Literal(Value::Null),
-            Tok::Ident(name) => PExpr::Dynamic(name),
-            Tok::Unknown => PExpr::Unknown,
-            Tok::LP => {
-                let inner = self.ternary(depth + 1)?;
-                if self.take() != Some(Tok::RP) {
-                    return None;
-                }
-                inner
-            }
-            Tok::LB => {
-                let mut items = Vec::new();
-                if self.peek() != Some(&Tok::RB) {
-                    loop {
-                        items.push(self.ternary(depth + 1)?);
-                        if self.take() != Some(Tok::Comma) {
-                            break;
-                        }
-                    }
-                    self.at = self.at.saturating_sub(1);
-                }
-                if self.take() != Some(Tok::RB) {
-                    return None;
-                }
-                PExpr::Array(items)
-            }
-            _ => return None,
-        };
-        // Recognize exactly `<array>.join("literal")`. Other calls/member reads are opaque.
-        while self.op(".") {
-            let Some(Tok::Ident(member)) = self.take() else {
-                return None;
-            };
-            if self.peek() == Some(&Tok::LP) {
-                self.at += 1;
-                if member == "join" {
-                    let mut args = Vec::new();
-                    if self.peek() != Some(&Tok::RP) {
-                        loop {
-                            args.push(self.ternary(depth + 1)?);
-                            if self.take() != Some(Tok::Comma) {
-                                break;
-                            }
-                        }
-                        self.at = self.at.saturating_sub(1);
-                    }
-                    if self.take() != Some(Tok::RP) {
-                        return None;
-                    }
-                    if let (PExpr::Array(items), [PExpr::Literal(Value::String(separator))]) =
-                        (out.clone(), args.as_slice())
-                    {
-                        out = PExpr::Join(items, separator.clone());
-                    } else {
-                        out = PExpr::Unknown;
-                    }
-                } else {
-                    // Parse and discard balanced arguments approximately; unsupported calls stay opaque.
-                    let mut nested = 0usize;
-                    while let Some(token) = self.take() {
-                        match token {
-                            Tok::LP => nested += 1,
-                            Tok::RP if nested == 0 => break,
-                            Tok::RP => nested -= 1,
-                            _ => {}
-                        }
-                    }
-                    out = PExpr::Unknown;
-                }
-            } else if let PExpr::Dynamic(name) = out {
-                out = PExpr::Dynamic(format!("{name}.{member}"));
-            } else {
-                out = PExpr::Unknown;
-            }
-        }
-        Some(out)
-    }
-}
-
-fn parse_finite(text: &str) -> Option<PExpr> {
-    if text.len() > 4_096 {
-        return None;
-    }
-    let tokens = lex(text)?;
-    let mut parser = Parser { tokens, at: 0 };
-    parser.parse()
 }
 
 #[cfg(test)]

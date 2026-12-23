@@ -138,106 +138,10 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         "fontSynthesisWeight" | "fontSynthesisStyle" | "glyphSmoothing" | "glyphScaleX"
         | "glyphSkewX" | "fixedGlyphAdvance" => true,
         "tallScriptGlyphVariant" => keyword(values, property) != Some("compact"),
-        // dui-layout already placed the boxes and text lines these styles move.
-        "borderCollapse"
-        | "borderSpacing"
-        | "captionSide"
-        | "tableLayout"
-        | "textAlignLast"
-        | "minLines"
-        | "minLineBoxHeight"
-        | "maxLineBoxHeight"
-        | "lineHeightMultiple"
-        | "lineStrutFontFamily"
-        | "lineStrutFontSize"
-        | "lineStrutFontWeight"
-        | "lineStrutFontStyle"
-        | "lineStrutLineHeight"
-        | "lineStrutLeading"
-        | "lineStrutLeadingDistribution"
-        | "lineStrutMode"
-        | "balancedLineCount"
-        | "containedIntrinsicWidth"
-        | "containedIntrinsicHeight"
-        // Layout and paint order apply the containing blocks and stacking contexts it makes.
-        | "willChange"
-        // dui-layout gives scroll containers their initial offset and places sticky boxes.
-        | "initialScrollTarget"
-        | "initialScrollPosition"
-        | "scrollSnapType"
-        | "scrollSnapAlign"
-        | "scrollPaddingTop"
-        | "scrollPaddingRight"
-        | "scrollPaddingBottom"
-        | "scrollPaddingLeft"
-        | "scrollMarginTop"
-        | "scrollMarginRight"
-        | "scrollMarginBottom"
-        | "scrollMarginLeft"
-        // dui-layout places anchored boxes against their anchors.
-        | "anchorName"
-        | "anchorScope"
-        | "placementAnchor"
-        | "placementArea"
-        | "placementFallbacks"
-        | "placementFallbackOrder"
-        | "textMask"
-        // Layout picks the hyphens and the line breaks of the language.
-        | "contentLanguage"
-        | "hyphenation"
-        | "hyphenationCharacter"
-        | "hyphenationLimits"
-        | "lineBreakStrictness"
-        | "rubyAlign"
-        | "textFit"
-        | "textFitMinimumSize"
-        | "textFitMaximumSize"
-        | "rubyOverhang"
-        | "fontExtentPadding"
-        | "textWidthBasis"
-        | "truncationTightening"
-        | "leadingDistribution"
-        | "lineSpacing"
-        | "paragraphSpacing"
-        | "textBoxTrim"
-        | "textSpacingTrim"
-        // Fragmentation and float shapes: dui-layout splits the boxes and lines over the
-        // columns and shortens the lines beside a float shape. What it cannot place is
-        // reported as unresolved on the box.
-        | "breakBefore"
-        | "breakAfter"
-        | "breakInside"
-        | "columnSpan"
-        | "columnHeight"
-        | "columnWrap"
-        | "minimumLinesBeforeBreak"
-        | "minimumLinesAfterBreak"
-        | "wrapShape"
-        | "wrapShapeMargin"
-        // dui-layout crops the natural size of an img and gives the view box to the image
-        // painter; on other elements it reports the crop as unresolved.
-        | "imageCrop" => true,
         "rubyPosition" => keyword(values, property) != Some("inter-character"),
         "textBoxEdge" => {
             !keyword(values, property).is_some_and(|edge| edge.contains("ideographic-ink"))
         }
-        // The text lines hold these too. What layout cannot place it reports on the box.
-        "firstBaselineOffset"
-        | "lastBaselineOffset"
-        | "tabSize"
-        | "tabStops"
-        | "maxLines"
-        | "blockEllipsis"
-        | "baselineSource"
-        | "textIndent"
-        | "truncationPosition"
-        | "whiteSpace"
-        | "writingDirection"
-        | "writingMode"
-        | "verticalGlyphOrientation"
-        | "combinedUprightText"
-        | "listMarkerGap"
-        | "listMarkerSize" => true,
         "bidiMode" => {
             !keyword(values, property).is_some_and(|mode| mode.contains("override"))
         }

@@ -1,7 +1,6 @@
 //! Font features, variations and the `font-variant` longhands.
 
-use super::grid::split_top_level_commas;
-use super::keyword::css_wide_keyword;
+use crate::css_text::{css_wide_keyword, split_top_level_commas};
 use dui_core::source_model as m;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
@@ -146,7 +145,9 @@ fn unsupported_font_value(raw: &str, property: &str) -> V {
 
 pub(super) fn font_feature_settings_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     if raw.trim().eq_ignore_ascii_case("normal") {
         return V::Keyword {
@@ -212,7 +213,9 @@ fn number_or_calc(raw: &str) -> Option<f64> {
 
 pub(super) fn font_variation_settings_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     if raw.trim().eq_ignore_ascii_case("normal") {
         return V::Keyword {
@@ -256,7 +259,9 @@ pub(super) fn font_variation_settings_value(raw: &str) -> V {
 
 pub(super) fn font_variant_ligatures_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let Some(tokens) = split_whitespace_respecting_functions_and_strings(raw) else {
         return unsupported_font_value(raw, "font-variant-ligatures");
@@ -315,7 +320,9 @@ pub(super) fn font_variant_ligatures_value(raw: &str) -> V {
 
 pub(super) fn font_variant_numeric_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let Some(tokens) = split_whitespace_respecting_functions_and_strings(raw) else {
         return unsupported_font_value(raw, "font-variant-numeric");
@@ -363,7 +370,9 @@ pub(super) fn font_variant_numeric_value(raw: &str) -> V {
 
 pub(super) fn font_variant_east_asian_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let Some(tokens) = split_whitespace_respecting_functions_and_strings(raw) else {
         return unsupported_font_value(raw, "font-variant-east-asian");
@@ -412,7 +421,9 @@ pub(super) fn font_variant_east_asian_value(raw: &str) -> V {
 
 pub(super) fn font_variant_alternates_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     if trimmed.eq_ignore_ascii_case("normal") {
@@ -453,7 +464,9 @@ pub(super) fn font_variant_alternates_value(raw: &str) -> V {
 
 pub(super) fn font_width_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     let lower = trimmed.to_ascii_lowercase();
@@ -486,7 +499,9 @@ pub(super) fn font_width_value(raw: &str) -> V {
 
 pub(super) fn simple_font_keyword_value(raw: &str, property: &str, values: &[&str]) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let lower = raw.trim().to_ascii_lowercase();
     if values.iter().any(|value| *value == lower) {

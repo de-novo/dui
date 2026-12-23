@@ -1238,9 +1238,24 @@ fn color(value: &str) -> Value {
     json!({"kind":"color","value":value})
 }
 
+fn opacity(value: f64) -> Value {
+    json!({"kind":"number","value":value})
+}
+
+/// Every comparison scene.
 pub(in crate::shared) fn scenes() -> Vec<Scene> {
-    let opacity = |value: f64| json!({"kind":"number","value":value});
-    let keyword = |value: &str| json!({"kind":"keyword","value":value});
+    [
+        opacity_scenes(),
+        filter_scenes(),
+        mask_border_scenes(),
+        mask_scenes(),
+        backdrop_scenes(),
+    ]
+    .concat()
+}
+
+/// Groups faded as one picture.
+fn opacity_scenes() -> Vec<Scene> {
     vec![
         (
             "opacity-overlap",
@@ -1295,6 +1310,12 @@ pub(in crate::shared) fn scenes() -> Vec<Scene> {
             140.0,
             r#"<div style="position:absolute;left:20px;top:20px;width:158px;height:88px;opacity:.6;background:#fff;border:1px solid #999;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.3);overflow:hidden"><div style="position:absolute;left:19px;top:19px;width:70px;height:50px;background:#22aa55;border-radius:8px"></div><div style="position:absolute;left:59px;top:39px;width:120px;height:70px;background:#3355ff;border-radius:8px"></div></div>"#,
         ),
+    ]
+}
+
+/// Groups drawn through a filter.
+fn filter_scenes() -> Vec<Scene> {
+    vec![
         (
             "filter-blur",
             vec![
@@ -1340,6 +1361,12 @@ pub(in crate::shared) fn scenes() -> Vec<Scene> {
             140.0,
             r#"<div style="position:absolute;left:30px;top:30px;width:140px;height:80px;filter:drop-shadow(6px 6px 3px rgba(0,0,0,.6))"><div style="position:absolute;left:0;top:0;width:60px;height:60px;background:#fa0;border-radius:30px"></div><div style="position:absolute;left:50px;top:20px;width:90px;height:40px;background:#00f"></div></div>"#,
         ),
+    ]
+}
+
+/// Groups with a nine-slice mask, on themselves or on their reflection.
+fn mask_border_scenes() -> Vec<Scene> {
+    vec![
         (
             "mask-border",
             vec![
@@ -1388,6 +1415,12 @@ pub(in crate::shared) fn scenes() -> Vec<Scene> {
             120.0,
             r#"<div style="position:absolute;left:20px;top:10px;width:160px;height:50px;background:#22aa55;-webkit-box-reflect:below 4px linear-gradient(transparent,#000000aa)"><div style="position:absolute;left:10px;top:5px;width:60px;height:25px;background:#f00"></div></div>"#,
         ),
+    ]
+}
+
+/// Groups with a mask layer or that keep blending inside.
+fn mask_scenes() -> Vec<Scene> {
+    vec![
         (
             "mask-fade",
             vec![
@@ -1435,27 +1468,31 @@ pub(in crate::shared) fn scenes() -> Vec<Scene> {
             80.0,
             r#"<div style="position:absolute;left:10px;top:10px;width:180px;height:60px;isolation:isolate;background:#3366ff"><div style="position:absolute;left:20px;top:10px;width:60px;height:40px;mix-blend-mode:multiply;background:#ffcc00"></div><div style="position:absolute;left:100px;top:10px;width:60px;height:40px;mix-blend-mode:screen;background:#ff3300"></div></div>"#,
         ),
-        (
-            "page-backdrop-blur",
-            vec![
-                ("g", None, [0.0, 0.0, 200.0, 80.0, 0.0], json!({})),
-                ("s1", Some("g"), [20.0, 0.0, 12.0, 80.0, 0.0], red()),
-                ("s2", Some("g"), [70.0, 0.0, 12.0, 80.0, 0.0], blue()),
-                ("s3", Some("g"), [120.0, 0.0, 12.0, 80.0, 0.0], red()),
-                (
-                    "f",
-                    Some("g"),
-                    [40.0, 15.0, 120.0, 50.0, 0.0],
-                    json!({"backdropBlur":{"kind":"length","value":6,"unit":"px"},
+    ]
+}
+
+/// Boxes that blur the page behind them.
+fn backdrop_scenes() -> Vec<Scene> {
+    vec![(
+        "page-backdrop-blur",
+        vec![
+            ("g", None, [0.0, 0.0, 200.0, 80.0, 0.0], json!({})),
+            ("s1", Some("g"), [20.0, 0.0, 12.0, 80.0, 0.0], red()),
+            ("s2", Some("g"), [70.0, 0.0, 12.0, 80.0, 0.0], blue()),
+            ("s3", Some("g"), [120.0, 0.0, 12.0, 80.0, 0.0], red()),
+            (
+                "f",
+                Some("g"),
+                [40.0, 15.0, 120.0, 50.0, 0.0],
+                json!({"backdropBlur":{"kind":"length","value":6,"unit":"px"},
                         "borderRadius":{"kind":"length","value":10,"unit":"px"},
                         "backgroundColor":color("#ffffff33")}),
-                ),
-            ],
-            200.0,
-            80.0,
-            r#"<div style="position:absolute;inset:0"><div style="position:absolute;left:20px;width:12px;height:80px;background:#f00"></div><div style="position:absolute;left:70px;width:12px;height:80px;background:#00f"></div><div style="position:absolute;left:120px;width:12px;height:80px;background:#f00"></div><div style="position:absolute;left:40px;top:15px;width:120px;height:50px;border-radius:10px;backdrop-filter:blur(6px);background:#ffffff33"></div></div>"#,
-        ),
-    ]
+            ),
+        ],
+        200.0,
+        80.0,
+        r#"<div style="position:absolute;inset:0"><div style="position:absolute;left:20px;width:12px;height:80px;background:#f00"></div><div style="position:absolute;left:70px;width:12px;height:80px;background:#00f"></div><div style="position:absolute;left:120px;width:12px;height:80px;background:#f00"></div><div style="position:absolute;left:40px;top:15px;width:120px;height:50px;border-radius:10px;backdrop-filter:blur(6px);background:#ffffff33"></div></div>"#,
+    )]
 }
 
 /// Writes the comparison scenes as PNG files and an HTML page that shows each next to

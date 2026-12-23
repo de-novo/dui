@@ -1,9 +1,8 @@
 //! URL built-ins and the markers that stand for maps and search parameters.
 
 use super::js_value::runtime_string;
-use super::value::{RuntimeObject, RuntimeValue};
-use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
+use super::value::RuntimeValue;
+use std::collections::BTreeMap;
 
 pub(crate) fn url_create_pure(
     input: &RuntimeValue,
@@ -47,11 +46,7 @@ pub(crate) fn url_create_pure(
             .map(|fragment| format!("#{fragment}"))
             .unwrap_or_default(),
     );
-    Some(RuntimeValue::Object(Rc::new(RuntimeObject {
-        excluded_keys: BTreeSet::new(),
-        fields,
-        closed: true,
-    })))
+    Some(RuntimeValue::closed_object(fields))
 }
 
 fn form_decode(input: &str) -> Option<String> {
@@ -99,24 +94,23 @@ pub(crate) fn url_search_param(input: &str, wanted: &str) -> Option<Option<Strin
     Some(None)
 }
 
+/// `...items` in an argument list or an array, kept as one value until it is placed.
 pub(crate) fn spread_marker(items: Vec<RuntimeValue>) -> RuntimeValue {
-    let mut fields = BTreeMap::new();
-    fields.insert("$duiPureSpread".to_owned(), RuntimeValue::Array(items));
-    RuntimeValue::Object(Rc::new(RuntimeObject {
-        excluded_keys: BTreeSet::new(),
-        fields,
-        closed: true,
-    }))
+    marker_object("$duiPureSpread", RuntimeValue::Array(items))
+}
+
+pub(crate) fn spread_items(value: &RuntimeValue) -> Option<&[RuntimeValue]> {
+    let RuntimeValue::Object(object) = value else {
+        return None;
+    };
+    match object.fields.get("$duiPureSpread") {
+        Some(RuntimeValue::Array(items)) if object.fields.len() == 1 => Some(items),
+        _ => None,
+    }
 }
 
 fn marker_object(key: &str, value: RuntimeValue) -> RuntimeValue {
-    let mut fields = BTreeMap::new();
-    fields.insert(key.to_owned(), value);
-    RuntimeValue::Object(Rc::new(RuntimeObject {
-        excluded_keys: BTreeSet::new(),
-        fields,
-        closed: true,
-    }))
+    RuntimeValue::closed_object(BTreeMap::from([(key.to_owned(), value)]))
 }
 
 pub(crate) fn url_params_marker(input: String) -> RuntimeValue {

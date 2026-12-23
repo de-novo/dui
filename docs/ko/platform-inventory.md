@@ -1,6 +1,8 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 
 # 플랫폼 목록
+> 2026-12-23: 영어판에 기기 없이 `flutter test`로 Material 3와 Cupertino 위젯을 그리는 Flutter 측정 호스트와, `material3`·`cupertino` 룩을 Flutter 그림과 비교한 결과 표가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 AppKit의 툴바·스몰 스퀘어 베젤 윤곽, 눈금 있는 슬라이더, 스테퍼 구분선, 도움말 버튼의 물음표, 목록 행 내용 위치를 읽는 프로브와 종류별 AppKit 그림 비교 표가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 iOS 26의 `uikit` 룩(UIKit 측정에서 생성, `cupertino` 확장), Mac Catalyst가 iPhone과 다르게 그리는 값, UIKit 그림 비교 결과가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 AppKit 측정 호스트, `appkit` 룩, UIKit 측정 호스트와 macOS 바인딩 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 기하 도형으로 그린 표시, AppKit 그림 비교, UIKit 측정으로 다시 확인한 `cupertino` 룩과 남은 차이 표가 추가되었다. 이 번역은 아직 반영하지 않았다.

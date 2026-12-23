@@ -134,6 +134,46 @@ fn dialog_trigger_edges(
     out
 }
 
+fn document_title(dom: &Dom) -> Option<String> {
+    let title = dom
+        .nodes
+        .iter()
+        .find(|node| node.tag.as_deref() == Some("title"))?;
+    dom.nodes[*title.children.first()?].text.clone()
+}
+
+/// The component and the overlay screen of one dialog.
+fn dialog_overlay(
+    build: &mut Build<'_>,
+    route: &str,
+    (index, id, slugged): &(usize, String, String),
+) -> Option<(m::Component, m::Screen)> {
+    let root = build.convert(*index)?;
+    let dom = build.dom;
+    let location = &dom.nodes[*index].location;
+    let component_id = format!("{}#dialog-{}", dom.path, slugged);
+    let title = element_text_attr(dom, *index, "aria-label").unwrap_or_else(|| id.clone());
+    let overlay_route = format!("{route}#overlay:{slugged}");
+    let component = m::Component {
+        id: component_id.clone(),
+        name: title.clone(),
+        location: location.clone(),
+        slots: vec![],
+        root,
+    };
+    let screen = m::Screen {
+        route_template: None,
+        id: format!("route:{overlay_route}"),
+        name: title,
+        route: Some(overlay_route),
+        component: component_id,
+        layout_chain: Vec::new(),
+        origin: m::Origin::Syntax,
+        location: location.clone(),
+    };
+    Some((component, screen))
+}
+
 pub(super) fn extract_document(
     site_root: &Path,
     site_prefix: &str,
@@ -193,17 +233,7 @@ pub(super) fn extract_document(
     let component_id = format!("{}#document", dom.path);
     let component = m::Component {
         id: component_id.clone(),
-        name: dom
-            .nodes
-            .iter()
-            .find(|node| node.tag.as_deref() == Some("title"))
-            .and_then(|title| {
-                title
-                    .children
-                    .first()
-                    .and_then(|child| dom.nodes[*child].text.clone())
-            })
-            .unwrap_or_else(|| route.clone()),
+        name: document_title(dom).unwrap_or_else(|| route.clone()),
         location: dom.nodes[root_index].location.clone(),
         slots: vec![],
         root,
@@ -219,30 +249,12 @@ pub(super) fn extract_document(
         location: dom.nodes[root_index].location.clone(),
     }];
     let mut components = vec![component];
-    for (dialog_index, id, slugged) in &dialog_meta {
+    for dialog in &dialog_meta {
         build.overlay_mode = true;
         build.skip_dialogs.clear();
-        if let Some(root) = build.convert(*dialog_index) {
-            let overlay_component_id = format!("{}#dialog-{}", dom.path, slugged);
-            let title =
-                element_text_attr(dom, *dialog_index, "aria-label").unwrap_or_else(|| id.clone());
-            components.push(m::Component {
-                id: overlay_component_id.clone(),
-                name: title.clone(),
-                location: dom.nodes[*dialog_index].location.clone(),
-                slots: vec![],
-                root,
-            });
-            screens.push(m::Screen {
-                route_template: None,
-                id: format!("route:{route}#overlay:{slugged}"),
-                name: title,
-                route: Some(format!("{route}#overlay:{slugged}")),
-                component: overlay_component_id,
-                layout_chain: Vec::new(),
-                origin: m::Origin::Syntax,
-                location: dom.nodes[*dialog_index].location.clone(),
-            });
+        if let Some((component, screen)) = dialog_overlay(&mut build, &route, dialog) {
+            components.push(component);
+            screens.push(screen);
         }
         build.overlay_mode = false;
         build.skip_dialogs = dialog_meta.iter().map(|(index, _, _)| *index).collect();

@@ -23,6 +23,8 @@ export class Facts {
   /// a picture that one of them gives is written as that token.
   constructor(measured, system) {
     this.cases = measured.cases;
+    /// The host's system colors as it read them, by name.
+    this.colors = measured.colors;
     this.system = system;
     /// Colors read from pictures, by token, as the table's `colors` entries.
     this.tokens = {};

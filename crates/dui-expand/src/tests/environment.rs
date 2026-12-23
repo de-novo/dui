@@ -1,6 +1,8 @@
 //! Root font size, colour scheme, assets and other environment facts.
 
-use super::support::{component, element, location, model, root_component, slot, slot_expr, text};
+use super::support::{
+    component, element, expand, location, model, root_component, slot, slot_expr, text,
+};
 use crate::environment_layer::chromium_font_size_minimums;
 use crate::expand_model;
 use crate::inputs::input_values;
@@ -667,4 +669,29 @@ fn static_font_media_unknown_refines_by_viewport_but_handler_stays_unknown() {
             .map(|e| e.status),
         Some(sm::FontFaceScreenApplicability::Unknown)
     );
+}
+
+#[test]
+fn a_document_with_only_font_palettes_keeps_them() {
+    let palette: sm::FontPaletteValues = serde_json::from_value(json!({
+        "name": "--brand",
+        "family": "Example",
+        "basePalette": "1",
+        "location": location(),
+    }))
+    .unwrap();
+    let mut source = model(vec![component(
+        "root",
+        element("element", "div", vec![]),
+        vec![],
+    )]);
+    source.document_style = Some(sm::DocumentStyle {
+        font_palette_values: vec![palette.clone()],
+        ..Default::default()
+    });
+
+    let expanded = expand(&source, Default::default()).unwrap();
+
+    let document = expanded.model.document_style.expect("document style");
+    assert_eq!(document.font_palette_values, [palette]);
 }

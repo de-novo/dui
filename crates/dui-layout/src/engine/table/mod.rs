@@ -11,18 +11,19 @@ use taffy::TraversePartialTree;
 mod anonymous;
 mod borders;
 mod columns;
+mod heights;
+mod painted;
 
 use super::{
-    box_tree::absolute_root_box,
-    content_box::{layout_content_height, layout_content_width},
+    content_box::layout_content_width,
     element_style::compute_element_style,
     inline::{
         content::inline_content_for, edges::horizontal_style_px, flow_children::inline_only,
         lines::measure_inline_tokens,
     },
     model_text::literal_expr,
-    output::{BoxNode, LayoutError},
-    solver::{compute_tree_layout, measure_block_cell},
+    output::LayoutError,
+    solver::measure_block_cell,
     style_values::{keyword, non_percent_style_length_px},
     text_style::{specified_font_size_of, use_border_widths},
     tree_build::{
@@ -40,14 +41,15 @@ use borders::{Bordered, Line, Lines, Origin};
 pub(super) use columns::Extent;
 use columns::Request;
 use dui_core::source_model as sm;
+pub(super) use heights::apply_heights;
+pub(super) use painted::finish;
 use serde::{Deserialize, Serialize};
 use sm::StyleProperty as P;
-use std::collections::{BTreeMap, BTreeSet};
 use taffy::{
     AvailableSpace, Direction, MaxTrackSizingFunction, MinTrackSizingFunction, NodeId,
     prelude::{
         AlignItems, BoxSizing, Dimension, Display, FlexDirection, FlexWrap, JustifyContent,
-        LengthPercentage, LengthPercentageAuto, Position, Rect, Size, Style,
+        LengthPercentage, LengthPercentageAuto, Rect, Size, Style,
     },
     style_helpers::minmax,
 };
@@ -683,29 +685,13 @@ pub(super) fn prepare(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
     Ok(())
 }
 
+/// Gives the boxes of a table the styles that make the solver lay its grid out.
 fn set_styles(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutError> {
-    let (x, y) = table.spacing;
-    let (x, y) = (x as f32, y as f32);
     let mut style = builder.tree.style(table.node)?.clone();
     // CSS 2.2 §17.5: the table's direction orders its columns; a row group or row with
     // another direction keeps it for its cells' content only (measured in Chrome).
     let direction = style.direction;
-    style.display = Display::Flex;
-    style.flex_direction = FlexDirection::Column;
-    style.flex_wrap = FlexWrap::NoWrap;
-    style.align_items = AlignItems::STRETCH;
-    style.justify_content = JustifyContent::START;
-    style.gap = Size::zero();
-    if style.size.height.into_option().is_some() {
-        // CSS 2.2 §17.5.3: the height of a table is a least height, shared by its rows.
-        style.size.height = Dimension::auto();
-    } else if !style.size.height.is_auto() {
-        style.min_size.height = LengthPercentageAuto::percent(1.0);
-        if let taffy::style::ExpandedDimension::Percent(share) = style.size.height.expand() {
-            style.min_size.height = LengthPercentageAuto::percent(share);
-        }
-        style.size.height = Dimension::auto();
-    }
+    make_column(&mut style);
     builder.tree.set_style(table.node, style)?;
     for (caption, _) in &table.captions {
         // A caption does not make its table wider than its longest word.
@@ -725,12 +711,36 @@ fn set_styles(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutErro
     ]
     .map(|(padding, border)| length_px(padding) + length_px(border));
     place_captions(builder, table, insets)?;
-    let (min, max) = columns::bounds(&table.columns);
-    let extra = max - table.columns.iter().map(|column| column.max).sum::<f64>();
+    set_row_styles(builder, table, direction, &column_tracks(&table.columns))
+}
+
+/// Makes the box of a table a column of its captions and rows, at least as high as asked.
+fn make_column(style: &mut Style) {
+    style.display = Display::Flex;
+    style.flex_direction = FlexDirection::Column;
+    style.flex_wrap = FlexWrap::NoWrap;
+    style.align_items = AlignItems::STRETCH;
+    style.justify_content = JustifyContent::START;
+    style.gap = Size::zero();
+    if style.size.height.into_option().is_some() {
+        // CSS 2.2 §17.5.3: the height of a table is a least height, shared by its rows.
+        style.size.height = Dimension::auto();
+    } else if !style.size.height.is_auto() {
+        style.min_size.height = LengthPercentageAuto::percent(1.0);
+        if let taffy::style::ExpandedDimension::Percent(share) = style.size.height.expand() {
+            style.min_size.height = LengthPercentageAuto::percent(share);
+        }
+        style.size.height = Dimension::auto();
+    }
+}
+
+/// The grid tracks of a row. The last one takes what the table is wider than its columns.
+fn column_tracks(columns: &[columns::Column]) -> Vec<taffy::GridTemplateComponent<String>> {
+    let (min, max) = columns::bounds(columns);
+    let extra = max - columns.iter().map(|column| column.max).sum::<f64>();
     debug_assert!(min <= max);
-    let last = table.columns.len().saturating_sub(1);
-    let tracks: Vec<taffy::GridTemplateComponent<String>> = table
-        .columns
+    let last = columns.len().saturating_sub(1);
+    columns
         .iter()
         .enumerate()
         .map(|(index, column)| {
@@ -740,7 +750,19 @@ fn set_styles(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutErro
                 MaxTrackSizingFunction::length(max as f32),
             )
         })
-        .collect();
+        .collect()
+}
+
+/// Makes the row groups columns and the rows grids with `tracks`, with the border spacing
+/// between them as margins.
+fn set_row_styles(
+    builder: &mut Builder<'_>,
+    table: &Table,
+    direction: Direction,
+    tracks: &[taffy::GridTemplateComponent<String>],
+) -> Result<(), LayoutError> {
+    let (x, y) = table.spacing;
+    let (x, y) = (x as f32, y as f32);
     let mut outer = None;
     for (index, row) in table.rows.iter().enumerate() {
         let top = LengthPercentageAuto::length(y);
@@ -798,7 +820,7 @@ fn set_styles(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutErro
             width: LengthPercentage::length(x),
             height: LengthPercentage::length(0.0),
         };
-        style.grid_template_columns.clone_from(&tracks);
+        style.grid_template_columns = tracks.to_vec();
         // Cells keep their own height until the heights of the rows are known.
         style.align_items = AlignItems::START;
         style.justify_content = JustifyContent::START;
@@ -945,553 +967,9 @@ fn table_widths(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutEr
     Ok(())
 }
 
-/// Sizes the rows and aligns the content of the cells. Every cell still has its own height
-/// when this starts.
-pub(super) fn apply_heights(
-    builder: &mut Builder<'_>,
-    root: NodeId,
-    available: Size<AvailableSpace>,
-) -> Result<(), LayoutError> {
-    let tables = std::mem::take(&mut builder.table_grids);
-    for (index, table) in tables.iter().enumerate() {
-        table_heights(builder, table, root)?;
-        // The cell around a nested table can have another height now.
-        if index + 1 == tables.len() || cells_around(builder, table.node) > 0 {
-            builder.compute_layout(root, available)?;
-        }
-    }
-    builder.table_grids = tables;
-    Ok(())
-}
-
 /// How many cells a box is in.
 fn cells_around(builder: &Builder<'_>, node: NodeId) -> usize {
     std::iter::successors(builder.tree.parent(node), |node| builder.tree.parent(*node))
         .filter(|node| role(builder, *node) == Some(TableRole::Cell))
         .count()
-}
-
-/// The height the rows of a table have to fill, without spacing, borders and captions.
-/// Also returns whether the table itself asks for that height.
-fn wanted_height(
-    builder: &Builder<'_>,
-    table: &Table,
-    part: &Part,
-) -> Result<(f64, bool), LayoutError> {
-    let layout = builder.tree.layout(table.node)?;
-    let insets = f64::from(layout.size.height) - layout_content_height(layout);
-    let own = |height: f64| {
-        if part.border_box {
-            height - insets
-        } else {
-            height
-        }
-    };
-    let style = builder.tree.style(table.node)?;
-    let mut captions = 0.0;
-    for (caption, _) in &table.captions {
-        let layout = builder.tree.layout(*caption)?;
-        captions += f64::from(layout.size.height + layout.margin.top + layout.margin.bottom);
-    }
-    let least = match style.min_size.height.expand() {
-        taffy::style::ExpandedLengthPercentageAuto::Length(height) => Some(own(f64::from(height))),
-        taffy::style::ExpandedLengthPercentageAuto::Percent(_) => {
-            Some(layout_content_height(layout) - captions)
-        }
-        _ => None,
-    };
-    let given = match part.height {
-        Some(Extent::Px(height)) => Some(own(height)),
-        Some(Extent::Percent(_)) | None => None,
-    };
-    let gaps = table.spacing.1 * (table.rows.len() + 1) as f64;
-    // The parent can have stretched the table.
-    let used = layout_content_height(layout) - captions;
-    let height = [least, given].into_iter().flatten().fold(used, f64::max);
-    Ok(((height - gaps).max(0.0), least.is_some() || given.is_some()))
-}
-
-fn table_heights(
-    builder: &mut Builder<'_>,
-    table: &Table,
-    root: NodeId,
-) -> Result<(), LayoutError> {
-    let none = Part::anonymous();
-    let part = |builder: &Builder<'_>, node: NodeId| {
-        builder
-            .table_parts
-            .get(&u64::from(node))
-            .cloned()
-            .unwrap_or_else(|| none.clone())
-    };
-    let (wanted, definite) = wanted_height(builder, table, &part(builder, table.node))?;
-    let percent = |height: Option<Extent>| match height {
-        Some(Extent::Px(height)) => Some(height),
-        Some(Extent::Percent(share)) => definite.then_some(wanted * share / 100.0),
-        None => None,
-    };
-    let mut rows: Vec<RowHeight> = table
-        .rows
-        .iter()
-        .map(|row| {
-            let given = percent(part(builder, row.node).height);
-            RowHeight {
-                height: given.unwrap_or(0.0),
-                given: given.is_some(),
-                ..RowHeight::default()
-            }
-        })
-        .collect();
-    let mut cells = Vec::new();
-    for cell in &table.cells {
-        let layout = builder.tree.layout(cell.node)?;
-        let own = part(builder, cell.node);
-        let row = &mut rows[cell.row];
-        let natural = f64::from(layout.size.height);
-        let mut height = natural;
-        if cell.rows == 1 {
-            if let Some(given) = own.height {
-                row.given = true;
-                height = height.max(percent(Some(given)).unwrap_or(0.0));
-            }
-            row.height = row.height.max(height);
-        }
-        // Without its least height, to place the content in the height of the row.
-        cells.push(CellHeight {
-            natural,
-            align: own.align,
-            given: own.height.is_some(),
-            baseline: 0.0,
-        });
-    }
-    natural_heights(builder, table, &mut cells)?;
-    baselines(builder, table, root, &mut cells, &mut rows)?;
-    let gap = table.spacing.1;
-    let mut spanning: Vec<usize> = (0..cells.len())
-        .filter(|index| table.cells[*index].rows > 1)
-        .collect();
-    spanning.sort_by_key(|index| table.cells[*index].rows);
-    for index in spanning {
-        let place = &table.cells[index];
-        let covered = &mut rows[place.row..place.row + place.rows];
-        let least = f64::from(builder.tree.layout(place.node)?.size.height);
-        grow(covered, least - gap * (place.rows - 1) as f64, false);
-    }
-    let mut from = 0;
-    for group in table.rows.chunk_by(|a, b| a.group == b.group) {
-        if let Some(height) = group[0]
-            .group
-            .and_then(|node| percent(part(builder, node).height))
-        {
-            let gaps = gap * (group.len() - 1) as f64;
-            let rows = &mut rows[from..from + group.len()];
-            grow(rows, height - gaps, true);
-            // The rest of the table's height goes to rows without a height.
-            rows.iter_mut().for_each(|row| row.given = true);
-        }
-        from += group.len();
-    }
-    grow(&mut rows, wanted, true);
-    for (row, height) in table.rows.iter().zip(&rows) {
-        let mut style = builder.tree.style(row.node)?.clone();
-        style.align_items = AlignItems::STRETCH;
-        style.grid_template_rows = vec![taffy::GridTemplateComponent::Single(
-            taffy::style_helpers::length(height.height as f32),
-        )];
-        builder.tree.set_style(row.node, style)?;
-    }
-    for (place, cell) in table.cells.iter().zip(&mut cells) {
-        let height = rows[place.row..place.row + place.rows]
-            .iter()
-            .map(|row| row.height)
-            .sum::<f64>()
-            + gap * (place.rows - 1) as f64;
-        if (definite || cell.given)
-            && let Some(natural) = share_height(builder, place.node, height)?
-        {
-            cell.natural = natural;
-        }
-        let room = (height - cell.natural).max(0.0);
-        let shift = match cell.align {
-            Align::Top => 0.0,
-            Align::Middle => room / 2.0,
-            Align::Bottom => room,
-            Align::Baseline => (rows[place.row].ascent - cell.baseline).clamp(0.0, room),
-        };
-        let layout = *builder.tree.layout(place.node)?;
-        let mut style = builder.tree.style(place.node)?.clone();
-        style.margin = Rect::zero();
-        style.min_size.height = LengthPercentageAuto::length(0.0);
-        if place.rows > 1 {
-            style.align_self = Some(AlignItems::START);
-            let insets = match style.box_sizing {
-                BoxSizing::BorderBox => 0.0,
-                BoxSizing::ContentBox => {
-                    f64::from(layout.size.height) - layout_content_height(&layout) + room
-                }
-            };
-            style.size.height = Dimension::length((height - insets).max(0.0) as f32);
-        }
-        // The space beside the content belongs to the cell, like padding.
-        style.padding.top = LengthPercentage::length(layout.padding.top + shift as f32);
-        style.padding.bottom =
-            LengthPercentage::length(layout.padding.bottom + (room - shift) as f32);
-        builder.tree.set_style(place.node, style)?;
-    }
-    Ok(())
-}
-
-/// Gives the children with a share of the cell's height that height. Returns the height of
-/// the content then, with padding and borders.
-fn share_height(
-    builder: &mut Builder<'_>,
-    cell: NodeId,
-    height: f64,
-) -> Result<Option<f64>, LayoutError> {
-    let layout = builder.tree.layout(cell)?;
-    let inside = height - f64::from(layout.size.height) + layout_content_height(layout);
-    let mut found = false;
-    for child in builder.tree.children(cell)? {
-        let style = builder.tree.style(child)?;
-        if matches!(style.position, Position::Absolute | Position::Fixed) {
-            continue;
-        }
-        if let taffy::style::ExpandedDimension::Percent(share) = style.size.height.expand() {
-            let mut style = style.clone();
-            style.size.height = Dimension::length(share * inside.max(0.0) as f32);
-            builder.tree.set_style(child, style)?;
-            found = true;
-        }
-    }
-    if !found {
-        return Ok(None);
-    }
-    natural_height(builder, cell).map(Some)
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-struct RowHeight {
-    height: f64,
-    /// The row or one of its cells has a height.
-    given: bool,
-    /// Where the shared baseline is.
-    ascent: f64,
-}
-
-#[derive(Clone, Copy, Debug)]
-struct CellHeight {
-    /// The height of the content with padding and borders.
-    natural: f64,
-    align: Align,
-    /// The cell has a height of its own.
-    given: bool,
-    baseline: f64,
-}
-
-/// The height a cell has without a height of its own.
-fn natural_height(builder: &mut Builder<'_>, cell: NodeId) -> Result<f64, LayoutError> {
-    let style = builder.tree.style(cell)?.clone();
-    let width = builder.tree.layout(cell)?.size.width;
-    let mut probe = style.clone();
-    probe.min_size.height = LengthPercentageAuto::auto();
-    probe.box_sizing = BoxSizing::BorderBox;
-    probe.size.width = Dimension::length(width);
-    builder.tree.set_style(cell, probe)?;
-    compute_tree_layout(
-        &mut builder.tree,
-        cell,
-        Size {
-            width: AvailableSpace::Definite(width),
-            height: AvailableSpace::MaxContent,
-        },
-        builder.measurer,
-    )?;
-    let height = f64::from(builder.tree.layout(cell)?.size.height);
-    builder.tree.set_style(cell, style)?;
-    Ok(height)
-}
-
-/// Measures cells whose given height hides the height of their content.
-fn natural_heights(
-    builder: &mut Builder<'_>,
-    table: &Table,
-    cells: &mut [CellHeight],
-) -> Result<(), LayoutError> {
-    for (place, cell) in table.cells.iter().zip(cells) {
-        if builder.tree.style(place.node)?.min_size.height.is_auto() {
-            continue;
-        }
-        cell.natural = natural_height(builder, place.node)?;
-    }
-    Ok(())
-}
-
-/// Lines up the first lines of the cells of a row (CSS 2.2 §17.5.3).
-fn baselines(
-    builder: &Builder<'_>,
-    table: &Table,
-    root: NodeId,
-    cells: &mut [CellHeight],
-    rows: &mut [RowHeight],
-) -> Result<(), LayoutError> {
-    let aligned = |cell: &CellHeight| cell.align == Align::Baseline;
-    let mut together = vec![0; rows.len()];
-    for (place, _) in table.cells.iter().zip(&*cells).filter(|(_, c)| aligned(c)) {
-        together[place.row] += 1;
-    }
-    // A cell alone on its baseline stays at the top.
-    if together.iter().all(|count| *count < 2) {
-        return Ok(());
-    }
-    let ids: BTreeMap<u64, &str> = builder
-        .records
-        .iter()
-        .map(|record| (u64::from(record.taffy), record.model_id.as_str()))
-        .collect();
-    let tree = absolute_root_box(builder, root)?;
-    let mut boxes = BTreeMap::new();
-    collect_boxes(&tree, &mut boxes);
-    let outside: BTreeSet<&str> = builder
-        .records
-        .iter()
-        .filter(|record| {
-            record.float.is_some()
-                || matches!(record.position.as_deref(), Some("absolute" | "fixed"))
-        })
-        .map(|record| record.model_id.as_str())
-        .collect();
-    for (place, cell) in table.cells.iter().zip(cells.iter_mut()) {
-        if !aligned(cell) || together[place.row] < 2 {
-            continue;
-        }
-        cell.baseline = baseline_in(
-            builder,
-            place.node,
-            &|node| {
-                ids.get(&u64::from(node))
-                    .and_then(|id| boxes.get(id).copied())
-            },
-            &outside,
-        )?
-        .unwrap_or_else(|| cell.natural - bottom_inset(builder, place.node));
-        rows[place.row].ascent = rows[place.row].ascent.max(cell.baseline);
-    }
-    for (place, cell) in table.cells.iter().zip(&*cells) {
-        if aligned(cell) && together[place.row] > 1 && place.rows == 1 {
-            let row = &mut rows[place.row];
-            row.height = row.height.max(row.ascent + cell.natural - cell.baseline);
-        }
-    }
-    Ok(())
-}
-
-/// The first baseline in a box of the solver, from its top.
-fn baseline_in<'a>(
-    builder: &Builder<'_>,
-    node: NodeId,
-    of: &impl Fn(NodeId) -> Option<&'a BoxNode>,
-    outside: &BTreeSet<&str>,
-) -> Result<Option<f64>, LayoutError> {
-    if let Some(node) = of(node) {
-        return Ok(first_baseline(node, outside).map(|baseline| baseline - node.y));
-    }
-    for child in builder.tree.children(node)? {
-        if let Some(baseline) = baseline_in(builder, child, of, outside)? {
-            let top = f64::from(builder.tree.layout(child)?.location.y);
-            return Ok(Some(top + baseline));
-        }
-    }
-    Ok(None)
-}
-
-fn bottom_inset(builder: &Builder<'_>, node: NodeId) -> f64 {
-    builder.tree.layout(node).map_or(0.0, |layout| {
-        f64::from(layout.padding.bottom + layout.border.bottom)
-    })
-}
-
-fn collect_boxes<'a>(node: &'a BoxNode, out: &mut BTreeMap<&'a str, &'a BoxNode>) {
-    out.insert(&node.id, node);
-    for child in &node.children {
-        collect_boxes(child, out);
-    }
-}
-
-/// The baseline of the first line in a box, in the coordinates of the tree. Boxes outside
-/// the flow have none.
-fn first_baseline(node: &BoxNode, outside: &BTreeSet<&str>) -> Option<f64> {
-    if outside.contains(node.id.as_str()) {
-        return None;
-    }
-    if let Some(line) = node.text_lines.first() {
-        return Some(node.y + line.baseline);
-    }
-    node.children
-        .iter()
-        .find_map(|child| first_baseline(child, outside))
-}
-
-/// Makes the rows at least `height` high together. Rows without a height grow first when
-/// `open_first` is set; each grows in proportion to the height it has.
-fn grow(rows: &mut [RowHeight], height: f64, open_first: bool) {
-    let excess = height - rows.iter().map(|row| row.height).sum::<f64>();
-    if excess <= 0.0 {
-        return;
-    }
-    let share = |rows: &mut [RowHeight], weight: &dyn Fn(&RowHeight) -> f64| {
-        let total: f64 = rows.iter().map(weight).sum();
-        if total <= 0.0 {
-            return false;
-        }
-        for row in rows {
-            row.height += excess * weight(row) / total;
-        }
-        true
-    };
-    let open = |row: &RowHeight| if row.given { 0.0 } else { 1.0 };
-    let done = open_first && share(rows, &|row| row.height * open(row))
-        || share(rows, &|row| row.height)
-        || share(rows, &|_| 1.0);
-    debug_assert!(done || rows.is_empty());
-}
-
-/// Where a box is, from the corner of the table around it.
-fn place(builder: &Builder<'_>, node: NodeId, table: NodeId) -> Result<(f64, f64), LayoutError> {
-    let (mut x, mut y) = (0.0, 0.0);
-    let mut at = node;
-    while at != table {
-        let layout = builder.tree.layout(at)?;
-        x += f64::from(layout.location.x);
-        y += f64::from(layout.location.y);
-        let Some(parent) = builder.tree.parent(at) else {
-            break;
-        };
-        at = parent;
-    }
-    Ok((x, y))
-}
-
-/// Adds what tables paint to their boxes: the borders they collapse, and the part of a table
-/// that its captions leave.
-pub(super) fn finish(builder: &Builder<'_>, tree: &mut BoxNode) -> Result<(), LayoutError> {
-    let plain = |table: &Table| table.borders.is_none() && table.captions.is_empty();
-    if builder.table_grids.iter().all(plain) {
-        return Ok(());
-    }
-    let ids: BTreeMap<u64, &str> = builder
-        .records
-        .iter()
-        .map(|record| (u64::from(record.taffy), record.model_id.as_str()))
-        .collect();
-    let mut areas = BTreeMap::new();
-    for table in &builder.table_grids {
-        let Some(id) = ids
-            .get(&u64::from(table.node))
-            .filter(|_| !table.captions.is_empty())
-        else {
-            continue;
-        };
-        let layout = builder.tree.layout(table.node)?;
-        let mut area = BoxArea {
-            x: 0.0,
-            y: 0.0,
-            width: f64::from(layout.size.width),
-            height: f64::from(layout.size.height),
-        };
-        for (caption, _) in &table.captions {
-            let layout = builder.tree.layout(*caption)?;
-            let height = f64::from(layout.size.height + layout.margin.top + layout.margin.bottom);
-            area.height -= height;
-            if !builder.table_caption_bottom.contains(&u64::from(*caption)) {
-                area.y += height;
-            }
-        }
-        areas.insert((*id).to_owned(), area);
-    }
-    let mut shared: BTreeMap<String, Vec<CollapsedBorder>> = BTreeMap::new();
-    for table in &builder.table_grids {
-        let Some(borders) = &table.borders else {
-            continue;
-        };
-        // Without a box for the table its last cell, painted after the others, has the lines.
-        let named = |node: NodeId| {
-            ids.get(&u64::from(node))
-                .filter(|id| !id.starts_with("anonymous-table"))
-        };
-        let Some(holder) = std::iter::once(table.node)
-            .chain(table.cells.iter().rev().map(|cell| cell.node))
-            .find(|node| named(*node).is_some())
-        else {
-            continue;
-        };
-        let own = place(builder, holder, table.node)?;
-        let mut rows = Vec::new();
-        for row in &table.rows {
-            let layout = builder.tree.layout(row.node)?;
-            let (x, y) = place(builder, row.node, table.node)?;
-            rows.push((
-                x,
-                y,
-                f64::from(layout.size.width),
-                f64::from(layout.size.height),
-            ));
-        }
-        let first = rows[0];
-        let rtl = builder.tree.style(table.node)?.direction == Direction::Rtl;
-        let mut ys = vec![first.1];
-        ys.extend(rows.iter().map(|row| row.1 + row.3));
-        let style = builder.tree.style(table.rows[0].node)?;
-        let widths = style.grid_template_columns.iter().map(|track| match track {
-            taffy::GridTemplateComponent::Single(track) => match track.min.expand() {
-                taffy::style::ExpandedMinTrackSizingFunction::Length(width) => f64::from(width),
-                _ => 0.0,
-            },
-            taffy::GridTemplateComponent::Repeat(_) => 0.0,
-        });
-        let mut x = if rtl { first.0 + first.2 } else { first.0 };
-        let mut xs = vec![x];
-        for width in widths {
-            x += if rtl { -width } else { width };
-            xs.push(x);
-        }
-        let segments = borders
-            .segments(&xs, &ys)
-            .into_iter()
-            .map(|segment| {
-                let [x, y, width, height] = segment.area;
-                CollapsedBorder {
-                    x: x - own.0,
-                    y: y - own.1,
-                    width,
-                    height,
-                    node_id: segment.line.owner,
-                    side: segment.line.side,
-                }
-            })
-            .collect();
-        if let Some(id) = named(holder) {
-            shared.insert((*id).to_owned(), segments);
-        }
-        for cell in &table.cells {
-            if let Some(id) = ids.get(&u64::from(cell.node)) {
-                shared.entry((*id).to_owned()).or_default();
-            }
-        }
-    }
-    attach(tree, &mut shared, &mut areas);
-    Ok(())
-}
-
-fn attach(
-    node: &mut BoxNode,
-    shared: &mut BTreeMap<String, Vec<CollapsedBorder>>,
-    areas: &mut BTreeMap<String, BoxArea>,
-) {
-    node.decoration_area = areas.remove(&node.id);
-    if let Some(lines) = shared.remove(&node.id) {
-        node.collapsed_borders = Some(lines);
-    }
-    for child in &mut node.children {
-        attach(child, shared, areas);
-    }
 }

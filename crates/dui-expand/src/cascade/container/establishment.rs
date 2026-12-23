@@ -80,7 +80,7 @@ fn container_establishment(
     // built-CSS rule table. Until their order and importance are merged into this proof,
     // any inline declaration that can name the container type makes eligibility unknown;
     // crucially, a nearer inline container must not be skipped for an outer one.
-    if ctx.tree.element(ctx.element).inline_container_type_possible {
+    if ctx.tree.element(ctx.element).inline_possible.container_type {
         return Tri::Maybe;
     }
     if establishes != Tri::Yes {
@@ -90,7 +90,7 @@ fn container_establishment(
         return Tri::Yes;
     };
     let name_decision = container_side_decision(ctx, "container-name");
-    if ctx.tree.element(ctx.element).inline_container_name_possible {
+    if ctx.tree.element(ctx.element).inline_possible.container_name {
         return Tri::Maybe;
     }
     match &name_decision {

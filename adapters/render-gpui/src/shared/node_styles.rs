@@ -6,7 +6,7 @@ use super::{
     controls::is_control_tag,
     first_line, media_controls,
     paint_units::ElementUnits,
-    style_values::{color_value, number},
+    style_values::{Values, color_value, number},
     text_font, vector_values,
 };
 use crate::{
@@ -81,183 +81,37 @@ fn attached_first_letter(node: &Value) -> Option<Value> {
     serde_json::to_value(node).ok()
 }
 
+/// What a node gets from the nodes around it.
+#[derive(Clone, Copy)]
+struct Inherited<'a> {
+    opacity: f32,
+    values: &'a Values,
+    decorations: &'a [Rc<DecoratingBox>],
+}
+
+/// What the values of every node of the tree resolve against.
+#[derive(Clone, Copy)]
+struct Document<'a> {
+    tokens: &'a BTreeMap<String, Value>,
+    env: &'a RenderEnv,
+}
+
 fn collect_shared_styles(
     node: &Value,
-    parent_opacity: f32,
-    parent_values: &BTreeMap<String, crate::RValue>,
-    decorations: &[Rc<DecoratingBox>],
-    tokens: &BTreeMap<String, Value>,
-    env: &RenderEnv,
+    inherited: Inherited<'_>,
+    document: Document<'_>,
     context: &mut SharedPaintContext,
 ) {
-    let kind = node.get("kind").and_then(Value::as_str).unwrap_or_default();
     // The first letter sits inside the element that holds the first text, as layout puts
     // it, and inherits colour, opacity and decorations from there (CSS Pseudo 4 §2.3).
     if node.pointer("/generatedBoxes/firstLetter").is_some()
         && let Some(attached) = attached_first_letter(node)
     {
-        return collect_shared_styles(
-            &attached,
-            parent_opacity,
-            parent_values,
-            decorations,
-            tokens,
-            env,
-            context,
-        );
+        return collect_shared_styles(&attached, inherited, document, context);
     }
-    match kind {
-        "element" | "layer" => {
-            let units = context.units.clone();
-            let own_units = |node: &Value| {
-                node.get("id")
-                    .and_then(Value::as_str)
-                    .and_then(|id| units.get(id))
-                    .map_or(ElementUnits::Unknown, ElementUnits::Layout)
-            };
-            let mut computed: ComputedStyle =
-                compute_style_in(node, parent_values, tokens, env, own_units(node));
-            apply_ua_defaults(node, &mut computed);
-            broken_image::cut_words(node, &mut computed.values);
-            if !computed.values.contains_key("visibility")
-                && let Some(visibility) = parent_values.get("visibility")
-            {
-                computed
-                    .values
-                    .insert("visibility".into(), visibility.clone());
-            }
-            let clips = clip_path::clips(&computed.values).unwrap_or_default();
-            let opacity = if clips.iter().any(always_empty) {
-                0.
-            } else {
-                crate::top_layer::inherited_opacity(&computed.values, parent_opacity)
-            } * number(&computed.values, "opacity")
-                .unwrap_or(1.)
-                .clamp(0., 1.) as f32;
-            if let Some(id) = node.get("id").and_then(Value::as_str) {
-                if !clips.is_empty() {
-                    context.clips.insert(id.into(), clips);
-                }
-                context.opacities.insert(id.into(), opacity);
-                // The UA link colour is the element's own too: `::first-line` does not
-                // recolour a link (Chrome 160 keeps it #0000ee).
-                if crate::is_link(node) {
-                    context.declared_colors.insert(id.to_owned());
-                }
-                if computed.declared.contains("color") {
-                    context.declared_colors.insert(id.to_owned());
-                    if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LINE_TAG)
-                        && let Some(host) = context.parents.get(id).cloned()
-                        && let Some(color) = color_value(&computed.values, "color")
-                    {
-                        let entry = first_line::FirstLine {
-                            color,
-                            host: host.clone(),
-                        };
-                        context.first_line_colors.insert(host, entry);
-                    }
-                }
-                context
-                    .styles
-                    .insert(id.to_owned(), computed.values.clone());
-                // Attaching the boxes moves the first letter into a text child named after
-                // the box (`Node::attach_generated_boxes`); an unattached model has none.
-                if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LETTER_TAG) {
-                    let text = format!("{id}/text");
-                    context.opacities.insert(text.clone(), opacity);
-                    context.parents.insert(text.clone(), id.to_owned());
-                    context.styles.insert(text, computed.values.clone());
-                }
-                // SVG painting walks the children of the drawing.
-                let entry = if node["tag"] == "svg" {
-                    vector_values::drawing(node, parent_values, tokens, env, &own_units, true)
-                } else {
-                    paint_node(node)
-                };
-                context.nodes.insert(id.to_owned(), entry);
-                if node["tag"] == "fieldset" {
-                    let content = dui_layout::fieldset_content_id(id);
-                    let handed_down = computed
-                        .values
-                        .iter()
-                        .filter(|(name, _)| crate::is_inherited(name))
-                        .map(|(name, value)| (name.clone(), value.clone()))
-                        .collect();
-                    context.styles.insert(content.clone(), handed_down);
-                    context.opacities.insert(content.clone(), opacity);
-                    context.parents.insert(content, id.to_owned());
-                }
-                if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
-                    match resolve_style_value(
-                        color,
-                        "color",
-                        &computed.values,
-                        tokens,
-                        env,
-                        env.root_font_size,
-                        env.width,
-                        0,
-                    ) {
-                        Ok(crate::RValue::Color(color)) => {
-                            context.marker_color_overrides.insert(id.to_owned(), color);
-                        }
-                        Ok(crate::RValue::Keyword(keyword))
-                            if keyword.eq_ignore_ascii_case("currentcolor") => {}
-                        _ => {
-                            context.unresolved_marker_colors.insert(id.to_owned());
-                        }
-                    }
-                }
-            }
-            let decorations = crate::decoration::propagate(
-                decorations,
-                node.get("id").and_then(Value::as_str).unwrap_or_default(),
-                &computed.values,
-                node.get("tag")
-                    .and_then(Value::as_str)
-                    .is_some_and(is_control_tag),
-            );
-            let effect = node
-                .get("id")
-                .and_then(Value::as_str)
-                .filter(|_| crate::effects::glyph_effect(&computed.values, env));
-            if let Some(id) = effect {
-                context.effect_chain.push(id.to_owned());
-            }
-            for child in crate::drawn_children(node) {
-                if let Some(id) = node.get("id").and_then(Value::as_str) {
-                    collect_parents(child, id, context);
-                }
-                collect_shared_styles(
-                    child,
-                    opacity,
-                    &computed.values,
-                    &decorations,
-                    tokens,
-                    env,
-                    context,
-                );
-            }
-            if effect.is_some() {
-                context.effect_chain.pop();
-            }
-        }
-        "text" | "placeholder" => {
-            if let Some(id) = node.get("id").and_then(Value::as_str) {
-                if !context.effect_chain.is_empty() {
-                    let chain = context.effect_chain.clone();
-                    context.inline_effects.insert(id.to_owned(), chain);
-                }
-                context.opacities.insert(id.into(), parent_opacity);
-                context.styles.insert(id.to_owned(), parent_values.clone());
-                if !decorations.is_empty() {
-                    context
-                        .decorations
-                        .insert(id.to_owned(), decorations.to_vec());
-                }
-                context.nodes.insert(id.to_owned(), paint_node(node));
-            }
-        }
+    match node.get("kind").and_then(Value::as_str).unwrap_or_default() {
+        "element" | "layer" => collect_element(node, inherited, document, context),
+        "text" | "placeholder" => collect_leaf(node, inherited, context),
         "fragment" => {
             for child in node
                 .get("children")
@@ -265,18 +119,203 @@ fn collect_shared_styles(
                 .into_iter()
                 .flatten()
             {
-                collect_shared_styles(
-                    child,
-                    parent_opacity,
-                    parent_values,
-                    decorations,
-                    tokens,
-                    env,
-                    context,
-                );
+                collect_shared_styles(child, inherited, document, context);
             }
         }
         _ => {}
+    }
+}
+
+fn collect_leaf(node: &Value, inherited: Inherited<'_>, context: &mut SharedPaintContext) {
+    let Some(id) = node.get("id").and_then(Value::as_str) else {
+        return;
+    };
+    if !context.effect_chain.is_empty() {
+        let chain = context.effect_chain.clone();
+        context.inline_effects.insert(id.to_owned(), chain);
+    }
+    context.opacities.insert(id.into(), inherited.opacity);
+    context
+        .styles
+        .insert(id.to_owned(), inherited.values.clone());
+    if !inherited.decorations.is_empty() {
+        context
+            .decorations
+            .insert(id.to_owned(), inherited.decorations.to_vec());
+    }
+    context.nodes.insert(id.to_owned(), paint_node(node));
+}
+
+fn element_units<'u>(units: &'u LengthUnitsById, node: &Value) -> ElementUnits<'u> {
+    node.get("id")
+        .and_then(Value::as_str)
+        .and_then(|id| units.get(id))
+        .map_or(ElementUnits::Unknown, ElementUnits::Layout)
+}
+
+fn collect_element(
+    node: &Value,
+    inherited: Inherited<'_>,
+    document: Document<'_>,
+    context: &mut SharedPaintContext,
+) {
+    let Document { tokens, env } = document;
+    let units = context.units.clone();
+    let mut computed: ComputedStyle = compute_style_in(
+        node,
+        inherited.values,
+        tokens,
+        env,
+        element_units(&units, node),
+    );
+    apply_ua_defaults(node, &mut computed);
+    broken_image::cut_words(node, &mut computed.values);
+    if !computed.values.contains_key("visibility")
+        && let Some(visibility) = inherited.values.get("visibility")
+    {
+        computed
+            .values
+            .insert("visibility".into(), visibility.clone());
+    }
+    let clips = clip_path::clips(&computed.values).unwrap_or_default();
+    let opacity = if clips.iter().any(always_empty) {
+        0.
+    } else {
+        crate::top_layer::inherited_opacity(&computed.values, inherited.opacity)
+    } * number(&computed.values, "opacity")
+        .unwrap_or(1.)
+        .clamp(0., 1.) as f32;
+    let id = node.get("id").and_then(Value::as_str);
+    if let Some(id) = id {
+        if !clips.is_empty() {
+            context.clips.insert(id.into(), clips);
+        }
+        record_colors(node, id, &computed, context);
+        record_marker_color(node, id, &computed.values, document, context);
+        record_boxes(node, id, &computed.values, opacity, context);
+        // SVG painting walks the children of the drawing.
+        let entry = if node["tag"] == "svg" {
+            let own_units = |node: &Value| element_units(&units, node);
+            vector_values::drawing(node, inherited.values, tokens, env, &own_units, true)
+        } else {
+            paint_node(node)
+        };
+        context.nodes.insert(id.to_owned(), entry);
+    }
+    let decorations = crate::decoration::propagate(
+        inherited.decorations,
+        id.unwrap_or_default(),
+        &computed.values,
+        node.get("tag")
+            .and_then(Value::as_str)
+            .is_some_and(is_control_tag),
+    );
+    let effect = id.filter(|_| crate::effects::glyph_effect(&computed.values, env));
+    if let Some(id) = effect {
+        context.effect_chain.push(id.to_owned());
+    }
+    let handed_down = Inherited {
+        opacity,
+        values: &computed.values,
+        decorations: &decorations,
+    };
+    for child in crate::drawn_children(node) {
+        if let Some(id) = id {
+            collect_parents(child, id, context);
+        }
+        collect_shared_styles(child, handed_down, document, context);
+    }
+    if effect.is_some() {
+        context.effect_chain.pop();
+    }
+}
+
+/// Remember which elements have a colour of their own, and the colour of a first line.
+fn record_colors(
+    node: &Value,
+    id: &str,
+    computed: &ComputedStyle,
+    context: &mut SharedPaintContext,
+) {
+    // The UA link colour is the element's own too: `::first-line` does not
+    // recolour a link (Chrome 160 keeps it #0000ee).
+    if crate::is_link(node) {
+        context.declared_colors.insert(id.to_owned());
+    }
+    if !computed.declared.contains("color") {
+        return;
+    }
+    context.declared_colors.insert(id.to_owned());
+    if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LINE_TAG)
+        && let Some(host) = context.parents.get(id).cloned()
+        && let Some(color) = color_value(&computed.values, "color")
+    {
+        let entry = first_line::FirstLine {
+            color,
+            host: host.clone(),
+        };
+        context.first_line_colors.insert(host, entry);
+    }
+}
+
+fn record_marker_color(
+    node: &Value,
+    id: &str,
+    values: &Values,
+    Document { tokens, env }: Document<'_>,
+    context: &mut SharedPaintContext,
+) {
+    let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) else {
+        return;
+    };
+    match resolve_style_value(
+        color,
+        "color",
+        values,
+        tokens,
+        env,
+        env.root_font_size,
+        env.width,
+        0,
+    ) {
+        Ok(crate::RValue::Color(color)) => {
+            context.marker_color_overrides.insert(id.to_owned(), color);
+        }
+        Ok(crate::RValue::Keyword(keyword)) if keyword.eq_ignore_ascii_case("currentcolor") => {}
+        _ => {
+            context.unresolved_marker_colors.insert(id.to_owned());
+        }
+    }
+}
+
+/// The styles of the element and of the boxes that layout makes inside it.
+fn record_boxes(
+    node: &Value,
+    id: &str,
+    values: &Values,
+    opacity: f32,
+    context: &mut SharedPaintContext,
+) {
+    context.opacities.insert(id.into(), opacity);
+    context.styles.insert(id.to_owned(), values.clone());
+    // Attaching the boxes moves the first letter into a text child named after
+    // the box (`Node::attach_generated_boxes`); an unattached model has none.
+    if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LETTER_TAG) {
+        let text = format!("{id}/text");
+        context.opacities.insert(text.clone(), opacity);
+        context.parents.insert(text.clone(), id.to_owned());
+        context.styles.insert(text, values.clone());
+    }
+    if node["tag"] == "fieldset" {
+        let content = dui_layout::fieldset_content_id(id);
+        let handed_down = values
+            .iter()
+            .filter(|(name, _)| crate::is_inherited(name))
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        context.styles.insert(content.clone(), handed_down);
+        context.opacities.insert(content.clone(), opacity);
+        context.parents.insert(content, id.to_owned());
     }
 }
 
@@ -317,7 +356,19 @@ pub(super) fn paint_context(
         drawing_text,
         ..Default::default()
     };
-    collect_shared_styles(root, 1., &inherited, &[], &tokens, env, &mut context);
+    collect_shared_styles(
+        root,
+        Inherited {
+            opacity: 1.,
+            values: &inherited,
+            decorations: &[],
+        },
+        Document {
+            tokens: &tokens,
+            env,
+        },
+        &mut context,
+    );
     Some(context)
 }
 

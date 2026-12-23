@@ -1,132 +1,54 @@
 //! The computed `text-indent` a child inherits.
 
-use super::font_state::FontSizeState;
-use super::length::resolve_inherited_length_px;
-use crate::options::Viewport;
+use super::length::LengthReference;
 use dui_core::source_model as sm;
 
 /// Text-indent percentages keep their layout basis, and underline-offset percentages stay
 /// relative to the inheriting element's font size. Font-relative length components become
 /// absolute on the element that declares them while the percentage itself stays symbolic.
 pub(super) fn compute_text_indent_inherited(
-    property: sm::StyleProperty,
     value: &sm::StyleValue,
-    from: &sm::StyleSource,
-    reference_font_size: Option<FontSizeState>,
-    root_font_size: Option<FontSizeState>,
-    viewport: Option<Viewport>,
+    lengths: &LengthReference,
     depth: usize,
-) -> (sm::StyleValue, Option<f64>) {
+) -> Result<sm::StyleValue, String> {
     if depth > 8 {
-        return (
-            sm::StyleValue::Unresolved {
-                text: from.text.clone(),
-                reason: "Token recursion while computing inherited text-indent".into(),
-                refinement: None,
-            },
-            None,
-        );
+        return Err("Token recursion while computing inherited text-indent".into());
     }
-    let component = |length: &sm::Length| -> Result<(sm::Length, Option<f64>), String> {
+    let component = |length: &sm::Length| {
         if length.unit == sm::LengthUnit::Percent {
-            return Ok((length.clone(), None));
+            return Ok(length.clone());
         }
-        match resolve_inherited_length_px(
-            length,
-            property,
-            reference_font_size,
-            root_font_size,
-            viewport,
-        )? {
-            Some(px) if px.is_finite() => {
-                if matches!(
-                    length.unit,
-                    sm::LengthUnit::Em
-                        | sm::LengthUnit::Ch
-                        | sm::LengthUnit::Ex
-                        | sm::LengthUnit::Cap
-                        | sm::LengthUnit::Ic
-                        | sm::LengthUnit::Lh
-                ) {
-                    Ok((
-                        sm::Length {
-                            value: px,
-                            unit: sm::LengthUnit::Px,
-                        },
-                        Some(px),
-                    ))
-                } else {
-                    Ok((length.clone(), Some(px)))
-                }
-            }
-            _ => Ok((length.clone(), None)),
-        }
+        let inherited = lengths.inherited(length)?;
+        Ok::<_, String>(inherited.unwrap_or_else(|| length.clone()))
     };
     match value {
-        sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
-            Some(inner) => compute_text_indent_inherited(
-                property,
-                inner,
-                from,
-                reference_font_size,
-                root_font_size,
-                viewport,
-                depth + 1,
-            ),
-            None => (value.clone(), None),
-        },
+        sm::StyleValue::Token {
+            resolved: Some(inner),
+            ..
+        } => compute_text_indent_inherited(inner, lengths, depth + 1),
+        sm::StyleValue::Token { resolved: None, .. } => Ok(value.clone()),
         sm::StyleValue::Length {
             value: amount,
             unit,
         } => {
-            let length = sm::Length {
+            let length = component(&sm::Length {
                 value: *amount,
                 unit: *unit,
-            };
-            match component(&length) {
-                Ok((length, px)) => (
-                    sm::StyleValue::Length {
-                        value: length.value,
-                        unit: length.unit,
-                    },
-                    px,
-                ),
-                Err(reason) => (
-                    sm::StyleValue::Unresolved {
-                        text: from.text.clone(),
-                        reason,
-                        refinement: None,
-                    },
-                    None,
-                ),
-            }
+            })?;
+            Ok(sm::StyleValue::Length {
+                value: length.value,
+                unit: length.unit,
+            })
         }
         sm::StyleValue::Clamp {
             min,
             preferred,
             max,
-        } => {
-            let resolved = [min, preferred, max].map(component);
-            let [min, preferred, max] = resolved;
-            match (min, preferred, max) {
-                (Ok((min, _)), Ok((preferred, px)), Ok((max, _))) => (
-                    sm::StyleValue::Clamp {
-                        min,
-                        preferred,
-                        max,
-                    },
-                    px,
-                ),
-                (Err(reason), _, _) | (_, Err(reason), _) | (_, _, Err(reason)) => (
-                    sm::StyleValue::Unresolved {
-                        text: from.text.clone(),
-                        reason,
-                        refinement: None,
-                    },
-                    None,
-                ),
-            }
-        }
+        } => Ok(sm::StyleValue::Clamp {
+            min: component(min)?,
+            preferred: component(preferred)?,
+            max: component(max)?,
+        }),
         sm::StyleValue::Number { .. }
         | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Keyword { .. }
@@ -149,6 +71,6 @@ pub(super) fn compute_text_indent_inherited(
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
-        | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
+        | sm::StyleValue::Unresolved { .. } => Ok(value.clone()),
     }
 }

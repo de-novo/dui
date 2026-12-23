@@ -1,6 +1,6 @@
 //! Truthiness, equality and property reads on runtime values.
 
-use super::value::RuntimeValue;
+use super::value::{RuntimeObject, RuntimeValue};
 use std::rc::Rc;
 
 pub(crate) fn truthy(value: &RuntimeValue) -> bool {
@@ -100,6 +100,21 @@ pub(crate) fn object_get<'a>(value: &'a RuntimeValue, key: &str) -> Option<&'a R
     }
 }
 
+/// Whether an object has a key of its own. `None` when it may have more keys than are known.
+pub(crate) fn has_own(object: &RuntimeObject, key: &str) -> Option<bool> {
+    if object.fields.contains_key(key) {
+        Some(true)
+    } else {
+        object.closed.then_some(false)
+    }
+}
+
+/// The two items of a list entry that holds a key and a value.
+pub(crate) fn pair_items(entry: &RuntimeValue) -> Option<(RuntimeValue, RuntimeValue)> {
+    let [key, value] = <[RuntimeValue; 2]>::try_from(array_items(entry)?).ok()?;
+    Some((key, value))
+}
+
 pub(crate) fn array_items(value: &RuntimeValue) -> Option<Vec<RuntimeValue>> {
     match value {
         RuntimeValue::Array(items) => Some(items.clone()),
@@ -127,8 +142,4 @@ pub(crate) fn runtime_string(value: &RuntimeValue) -> Option<String> {
         }
         _ => None,
     }
-}
-
-pub(crate) fn is_object(value: &RuntimeValue) -> bool {
-    matches!(value, RuntimeValue::Object(_))
 }

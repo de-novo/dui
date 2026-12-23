@@ -135,6 +135,78 @@ impl Build<'_> {
         (style, vec![])
     }
 
+    /// The attributes of the element after the scripts of the first visit ran.
+    fn element_props(&self, index: usize) -> BTreeMap<String, m::Expr> {
+        let mut props: BTreeMap<_, _> = self.dom.nodes[index]
+            .attrs
+            .iter()
+            .map(|(name, value)| (name.clone(), literal(value)))
+            .collect();
+        for (name, fact) in self.script_facts.attrs.get(&index).into_iter().flatten() {
+            let value = match fact {
+                scripts::AttrFact::Value(value) => literal(value),
+                scripts::AttrFact::Unknown(reason) => m::Expr::Opaque {
+                    text: reason.clone(),
+                    reads: vec![],
+                },
+                scripts::AttrFact::Removed => m::Expr::Undefined,
+            };
+            props.insert(name.clone(), value);
+        }
+        props
+    }
+
+    /// The project asset of an image whose final source is literal. An image whose source a
+    /// script may still change only keeps its markup asset in the project inventory.
+    fn image_asset(&mut self, index: usize, props: &BTreeMap<String, m::Expr>) -> Option<String> {
+        let node = &self.dom.nodes[index];
+        let effective_src = match props.get("src") {
+            Some(m::Expr::Literal {
+                value: Value::String(src),
+            }) => Some(src.as_str()),
+            _ => None,
+        };
+        let markup_src = || {
+            (self.script_facts.has_unproven_effects
+                && !self.script_facts.changed_sources.contains(&index))
+            .then(|| node.attrs.get("src").and_then(Value::as_str))
+            .flatten()
+        };
+        let asset = asset_for(
+            self.site_root,
+            self.site_prefix,
+            &self.dom.site_path,
+            effective_src.or_else(markup_src)?,
+            self.assets,
+            self.diagnostics,
+            node.location.clone(),
+        )?;
+        effective_src.is_some().then_some(asset)
+    }
+
+    /// The text a script gives the element, or else its converted child nodes.
+    fn children(&mut self, index: usize) -> Vec<m::Node> {
+        let node = &self.dom.nodes[index];
+        let Some(fact) = self.script_facts.text.get(&index) else {
+            return element_children(self.dom, index)
+                .into_iter()
+                .filter_map(|child| self.convert(child))
+                .collect();
+        };
+        let part = match fact {
+            scripts::TextFact::Value(text) => literal(&Value::String(text.clone())),
+            scripts::TextFact::Unknown(reason) => m::Expr::Opaque {
+                text: reason.clone(),
+                reads: vec![],
+            },
+        };
+        vec![m::Node::Text(m::Text {
+            id: format!("{}#e{}/textContent", self.dom.path, node.offset_key()),
+            parts: vec![part],
+            location: node.location.clone(),
+        })]
+    }
+
     pub(crate) fn convert(&mut self, index: usize) -> Option<m::Node> {
         let node = &self.dom.nodes[index];
         if let Some(text) = &node.text {
@@ -150,57 +222,9 @@ impl Build<'_> {
         {
             return None;
         }
-        let mut props = BTreeMap::new();
-        for (name, value) in &node.attrs {
-            props.insert(name.clone(), literal(value));
-        }
-        if let Some(facts) = self.script_facts.attrs.get(&index) {
-            for (name, fact) in facts {
-                match fact {
-                    scripts::AttrFact::Value(value) => {
-                        props.insert(name.clone(), literal(value));
-                    }
-                    scripts::AttrFact::Unknown(reason) => {
-                        props.insert(
-                            name.clone(),
-                            m::Expr::Opaque {
-                                text: reason.clone(),
-                                reads: vec![],
-                            },
-                        );
-                    }
-                    scripts::AttrFact::Removed => {
-                        props.insert(name.clone(), m::Expr::Undefined);
-                    }
-                }
-            }
-        }
-        let effective_src = match props.get("src") {
-            Some(m::Expr::Literal {
-                value: Value::String(src),
-            }) => Some(src.clone()),
-            _ => None,
-        };
+        let mut props = self.element_props(index);
         if tag == "img"
-            // Keep unchanged markup assets in the project inventory, but only
-            // bind an asset to the element when its final source is literal.
-            && let Some(src) = effective_src.as_deref().or_else(|| {
-                if self.script_facts.has_unproven_effects && !self.script_facts.changed_sources.contains(&index) {
-                    node.attrs.get("src").and_then(Value::as_str)
-                } else {
-                    None
-                }
-            })
-            && let Some(asset) = asset_for(
-                self.site_root,
-                self.site_prefix,
-                &self.dom.site_path,
-                src,
-                self.assets,
-                self.diagnostics,
-                node.location.clone(),
-            )
-            && effective_src.is_some()
+            && let Some(asset) = self.image_asset(index, &props)
         {
             props.insert("assetSrc".into(), literal(&Value::String(asset)));
         }
@@ -229,38 +253,14 @@ impl Build<'_> {
             let slugged = slug(&id);
             self.overlay_screens.push((index, id, slugged));
         }
-        let (mut style, mut unresolved_style, mut unmodeled_style) =
-            (Vec::new(), Vec::new(), Vec::new());
-        if let Some(inline) = node.attrs.get("style").and_then(Value::as_str) {
-            let (inline_style, inline_unresolved, inline_unmodeled) =
-                inline_style_declarations(inline, &node.location, self.diagnostics);
-            style.extend(inline_style);
-            unresolved_style.extend(inline_unresolved);
-            unmodeled_style.extend(inline_unmodeled);
-        }
-        let children = if let Some(fact) = self.script_facts.text.get(&index) {
-            let part = match fact {
-                scripts::TextFact::Value(text) => literal(&Value::String(text.clone())),
-                scripts::TextFact::Unknown(reason) => m::Expr::Opaque {
-                    text: reason.clone(),
-                    reads: vec![],
-                },
+        let (style, unresolved_style, unmodeled_style) =
+            match node.attrs.get("style").and_then(Value::as_str) {
+                Some(inline) => inline_style_declarations(inline, &node.location, self.diagnostics),
+                None => Default::default(),
             };
-            vec![m::Node::Text(m::Text {
-                id: format!("{}#e{}/textContent", self.dom.path, node.offset_key()),
-                parts: vec![part],
-                location: node.location.clone(),
-            })]
-        } else {
-            element_children(self.dom, index)
-                .into_iter()
-                .filter_map(|child| self.convert(child))
-                .collect()
-        };
-        let class_evidence = None;
-        let prop_sources = vec![];
+        let children = self.children(index);
         Some(m::Node::Element(m::Element {
-            prop_sources,
+            prop_sources: vec![],
             id: format!("{}#e{}", self.dom.path, node.offset_key()),
             tag,
             role: None,
@@ -268,7 +268,7 @@ impl Build<'_> {
             module: None,
             package: None,
             props,
-            class_evidence,
+            class_evidence: None,
             style,
             unresolved_style,
             unmodeled_style,
