@@ -1867,7 +1867,8 @@ const UNWRITTEN_FILTERS = new Set(["colorMatrix", "alphaThreshold"]);
 function filterCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
   if (value?.kind !== "filters") return undefined;
   // CSS has no function for these two; the caller reports them.
-  if (value.operations?.some((operation: Json) => UNWRITTEN_FILTERS.has(operation.kind))) return undefined;
+  if (value.operations?.some((operation: Json) => UNWRITTEN_FILTERS.has(operation.kind)))
+    return undefined;
   const operations = (value.operations ?? []).map((operation: Json) => {
     switch (operation.kind) {
       case "blur":
@@ -3919,7 +3920,7 @@ function applyResolvedStyle(
   applyVectorViewBox(element, values.vectorViewBox, unresolved);
   const filter = filterCss(values.filter, input);
   if (filter) style.filter = filter;
-  else if (values.filter?.kind === "filters") 
+  else if (values.filter?.kind === "filters")
     unresolved.push({
       property: "filter",
       text: JSON.stringify(values.filter),

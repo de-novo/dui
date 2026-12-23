@@ -69,7 +69,8 @@ export function androidLayout(file, input, { direction, values } = {}) {
   };
   const sides = directions(elements, direction);
   const siblings = siblingFacts(elements, sides);
-  return elements.map(({ facts: _, literals, ...element }, index) => {
+  return elements.map((source, index) => {
+    const { facts: _facts, literals, ...element } = source;
     const parent = elements[element.parent];
     const container = parent && { tag: parent.tag, orientation: parent.literals.orientation };
     const known = siblings.facts[index].map((fact) => ({
