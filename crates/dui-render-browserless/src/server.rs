@@ -1,15 +1,14 @@
 //! The confined server worker: renders the HTML of one route from the built server entry.
 
 use crate::process::{
-    execution_error, old_space_mebibytes, permission_path, resolve_program, rss_safety_cap_bytes,
-    run_bounded_process,
+    old_space_mebibytes, permission_path, resolve_program, rss_safety_cap_bytes,
+    run_bounded_process, worker_output,
 };
 use dui_ports::{BrowserlessServerRenderJob, BrowserlessServerRenderOutput};
 use serde_json::Value;
 use std::{
     error::Error,
     fs,
-    io::ErrorKind,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -84,7 +83,6 @@ pub(crate) fn render(
         directory.path().join("state.json"),
         serde_json::to_vec(&job.state)?,
     )?;
-    let output_path = directory.path().join("server-render.json");
     let mut command = worker_command(node, job, directory.path());
     let child = command.spawn()?;
     let (output, _cpu) = run_bounded_process(
@@ -94,28 +92,12 @@ pub(crate) fn render(
         job.cancellation.as_ref(),
         None,
     )?;
-    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    if !output.status.success() {
-        return Err(execution_error(format!(
-            "execution-crashed: server worker exited with {}: {}",
-            output.status,
-            stderr.trim()
-        )));
-    }
-    let metadata = fs::metadata(&output_path).map_err(|error| {
-        std::io::Error::new(
-            ErrorKind::NotFound,
-            format!("execution-crashed: no server-render output: {error}"),
-        )
-    })?;
-    if metadata.len() > job.output_size_cap_bytes {
-        return Err(execution_error(format!(
-            "output-size-cap-exceeded: {} bytes exceeds {} bytes",
-            metadata.len(),
-            job.output_size_cap_bytes
-        )));
-    }
-    let value: Value = serde_json::from_slice(&fs::read(&output_path)?)?;
+    let (value, stderr) = worker_output(
+        &output,
+        &directory.path().join("server-render.json"),
+        job.output_size_cap_bytes,
+        ("server worker", "server-render output"),
+    )?;
     Ok(BrowserlessServerRenderOutput {
         output: value,
         stderr,

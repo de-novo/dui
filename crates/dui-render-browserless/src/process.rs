@@ -1,11 +1,12 @@
 //! One confined worker process: its limits, its pipes and the reason it failed.
 
 use crate::{budget, snapshot::snapshot_exchange};
+use serde_json::Value;
 use std::{
     error::Error,
-    fmt,
-    io::Read as _,
-    path::PathBuf,
+    fmt, fs,
+    io::{ErrorKind, Read as _},
+    path::{Path, PathBuf},
     process::{Child, Output},
     sync::Arc,
     thread,
@@ -33,7 +34,7 @@ pub(crate) fn execution_error(reason: impl Into<String>) -> Box<dyn Error> {
     Box::new(ExecutionError(reason.into()))
 }
 
-pub(crate) fn resolve_program(program: &std::path::Path) -> PathBuf {
+pub(crate) fn resolve_program(program: &Path) -> PathBuf {
     if program.is_absolute() || program.components().count() > 1 {
         return program.to_path_buf();
     }
@@ -117,7 +118,7 @@ pub(crate) fn run_bounded_process(
     }
 }
 
-pub(crate) fn permission_path(path: &std::path::Path) -> PathBuf {
+pub(crate) fn permission_path(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| {
         let Some(parent) = path.parent().and_then(|parent| parent.canonicalize().ok()) else {
             return path.to_path_buf();
@@ -126,4 +127,35 @@ pub(crate) fn permission_path(path: &std::path::Path) -> PathBuf {
             .map(|name| parent.join(name))
             .unwrap_or(parent)
     })
+}
+
+/// The JSON a worker wrote and its stderr, once it exited cleanly and stayed inside its size cap.
+/// `worker` and `artifact` name the process and its output in a failure reason.
+pub(crate) fn worker_output(
+    process: &Output,
+    path: &Path,
+    size_cap_bytes: u64,
+    (worker, artifact): (&str, &str),
+) -> Result<(Value, String), Box<dyn Error>> {
+    let stderr = String::from_utf8_lossy(&process.stderr).into_owned();
+    if !process.status.success() {
+        return Err(execution_error(format!(
+            "execution-crashed: {worker} exited with {}: {}",
+            process.status,
+            stderr.trim()
+        )));
+    }
+    let metadata = fs::metadata(path).map_err(|error| {
+        std::io::Error::new(
+            ErrorKind::NotFound,
+            format!("execution-crashed: no {artifact}: {error}"),
+        )
+    })?;
+    if metadata.len() > size_cap_bytes {
+        return Err(execution_error(format!(
+            "output-size-cap-exceeded: {} bytes exceeds {size_cap_bytes} bytes",
+            metadata.len()
+        )));
+    }
+    Ok((serde_json::from_slice(&fs::read(path)?)?, stderr))
 }

@@ -1,15 +1,13 @@
 //! The client worker: executes the built client graph of one document.
 
 use crate::process::{
-    execution_error, old_space_mebibytes, resolve_program, rss_safety_cap_bytes,
-    run_bounded_process,
+    old_space_mebibytes, resolve_program, rss_safety_cap_bytes, run_bounded_process, worker_output,
 };
 use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement};
 use serde_json::Value;
 use std::{
     error::Error,
     fs,
-    io::ErrorKind,
     path::Path,
     process::{Command, Stdio},
     time::Duration,
@@ -135,33 +133,15 @@ pub(crate) fn execute(
         job.cancellation.as_ref(),
         measure,
     )?;
-    let output_path = directory.path().join("execution.json");
-    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    if !output.status.success() {
-        return Err(execution_error(format!(
-            "execution-crashed: worker exited with {}: {}",
-            output.status,
-            stderr.trim()
-        )));
-    }
-    let metadata = fs::metadata(&output_path).map_err(|error| {
-        std::io::Error::new(
-            ErrorKind::NotFound,
-            format!("execution-crashed: no output tree: {error}"),
-        )
-    })?;
-    if metadata.len() > job.output_size_cap_bytes {
-        return Err(execution_error(format!(
-            "output-size-cap-exceeded: {} bytes exceeds {} bytes",
-            metadata.len(),
-            job.output_size_cap_bytes
-        )));
-    }
-    let bytes = fs::read(&output_path)?;
-    let mut value: Value = serde_json::from_slice(&bytes)?;
+    let (mut value, stderr) = worker_output(
+        &output,
+        &directory.path().join("execution.json"),
+        job.output_size_cap_bytes,
+        ("worker", "output tree"),
+    )?;
     record_cpu(&mut value, cpu);
     Ok(BrowserlessExecutionOutput {
         output: value,
-        stderr: stderr.to_string(),
+        stderr,
     })
 }
