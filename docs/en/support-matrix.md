@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 529
+- Model properties: 530
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 184
+- Model properties with zero supported renderer cells anywhere: 185
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -36,13 +36,14 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `macos-swiftui` | 549/1552 |
 | `web` | 5383/8572 |
 | `web` | 5388/8571 |
+| `web` | 5385/8577 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 291
 - Paint only: 34
 - Unsupported gpui style cells and no geometry consumption: 98
-- Recorded by neither source: 106
+- Recorded by neither source: 107
 
 ## Table 1: model style properties
 
@@ -579,6 +580,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `contentHuggingY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
 | `contentResistanceX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
 | `contentResistanceY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `topLayerScope` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

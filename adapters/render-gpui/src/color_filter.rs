@@ -106,6 +106,8 @@ pub(crate) enum Step {
     },
     /// How much the picture of the box is pulled away from an edge along each axis.
     EdgeStretch([f64; 2]),
+    /// How far the last pixels of the box go on: left, top, right, bottom, in CSS pixels.
+    EdgeExtend([f32; 4]),
 }
 
 /// The steps of a `filter` value, or `None` when one cannot be read. Lengths are already
@@ -169,6 +171,13 @@ pub(crate) fn steps(value: &Value, length: impl Fn(&Value) -> Option<f32>) -> Op
                         amounts => Step::EdgeStretch(amounts),
                     }
                 }
+                "edgeExtend" => {
+                    let side = |side| length(operation.get(side)?).filter(|side| *side >= 0.0);
+                    match [side("left")?, side("top")?, side("right")?, side("bottom")?] {
+                        [0.0, 0.0, 0.0, 0.0] => Step::Color(IDENTITY),
+                        sides => Step::EdgeExtend(sides),
+                    }
+                }
                 _ => return None,
             })
         })
@@ -223,7 +232,8 @@ pub(crate) fn exact(steps: &[Step]) -> Option<Matrix> {
         | Step::Opacity(_)
         | Step::Blur(_)
         | Step::DropShadow { .. }
-        | Step::EdgeStretch(_) => None,
+        | Step::EdgeStretch(_)
+        | Step::EdgeExtend(_) => None,
     })
 }
 

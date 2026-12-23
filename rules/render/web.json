@@ -55779,6 +55779,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.contentResistanceY=unresolved"
     },
     {
+      "cell": "style.topLayerScope=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayerScope=painted",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayerScope=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayerScope=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayerScope=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.top.json#style.topLayerScope=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.topLayerScope=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",

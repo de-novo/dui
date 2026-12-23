@@ -84,6 +84,7 @@ impl<'a> Check<'a> {
             for (name, given) in [
                 ("scaled", geometry.scaled.is_some()),
                 ("keepsPlace", geometry.keeps_place),
+                ("keepsContent", geometry.keeps_content),
             ] {
                 if given && !sized {
                     self.error(
@@ -98,6 +99,13 @@ impl<'a> Check<'a> {
                 self.finite(format!("{at}/width"), Some(end.width), true);
                 self.finite(format!("{at}/height"), Some(end.height), true);
             }
+            if geometry.keeps_content && (geometry.anchor.is_some() || geometry.scaled.is_some()) {
+                let at = format!("{pointer}/geometry/keepsContent");
+                self.error(
+                    at,
+                    "an anchor and a scale keep the content at its final size already",
+                );
+            }
             self.held_box(pointer, geometry);
             self.geometry_path(pointer, geometry);
         }
@@ -110,9 +118,11 @@ impl<'a> Check<'a> {
             || geometry.anchor.is_some()
             || geometry.scaled.is_some()
             || geometry.keeps_place
+            || geometry.keeps_content
             || geometry.clip
             || geometry.path.is_some()
-            || geometry.moves_with.is_some();
+            || geometry.moves_with.is_some()
+            || geometry.clip_within.is_some();
         if geometry.holds && more {
             let at = format!("{pointer}/geometry/holds");
             self.error(at, "a box that is held has no other way to its place");

@@ -1,8 +1,11 @@
 //! The clip of content at a box that changes its size.
 
+use crate::motion::moment::LaidOutBox;
+use crate::motion::placement::Placement;
 use crate::source_model::{
     ClipShape, ClipShapeClip, ClipShapeCornerRadius, ClipShapeCorners, ClipShapeInset,
-    ClipShapeInsets, ClipShapeReferenceBox, Length, LengthUnit, StyleValue as V,
+    ClipShapeInsets, ClipShapeReferenceBox, Length, LengthUnit, StyleProperty as P,
+    StyleValue as V,
 };
 
 /// The changing box as the content sees it.
@@ -18,6 +21,20 @@ pub struct Window<'a> {
 
 impl Window<'_> {
     pub fn clip(&self) -> V {
+        let clips = vec![self.shape()];
+        V::ClipShape { clips }
+    }
+
+    /// The declaration of the clip for a node, which has none of its own.
+    pub fn of_node(&self, own: &impl Fn(P) -> Option<V>) -> Result<(P, V), &'static str> {
+        let none = |value: &V| matches!(value, V::Keyword { value } if value == "none");
+        if own(P::ClipShape).is_some_and(|value| !none(&value)) {
+            return Err("a changing box cuts a node that has a clip of its own");
+        }
+        Ok((P::ClipShape, self.clip()))
+    }
+
+    fn shape(&self) -> ClipShapeClip {
         let [top, right, bottom, left] = self.cuts.map(px);
         let smaller = self.size.0.min(self.size.1);
         let round = self.radii.map(|radii| {
@@ -38,20 +55,49 @@ impl Window<'_> {
                 bottom_left,
             }
         });
-        V::ClipShape {
-            clips: vec![ClipShapeClip {
-                shape: ClipShape::Inset(ClipShapeInset {
-                    inset: ClipShapeInsets {
-                        top: top.into(),
-                        right: right.into(),
-                        bottom: bottom.into(),
-                        left: left.into(),
-                        round,
-                    },
-                }),
-                reference_box: Some(ClipShapeReferenceBox::BorderBox),
-            }],
+        ClipShapeClip {
+            shape: ClipShape::Inset(ClipShapeInset {
+                inset: ClipShapeInsets {
+                    top: top.into(),
+                    right: right.into(),
+                    bottom: bottom.into(),
+                    left: left.into(),
+                    round,
+                },
+            }),
+            reference_box: Some(ClipShapeReferenceBox::BorderBox),
         }
+    }
+}
+
+/// A changing box that cuts its content, on the screen.
+pub struct Cutting {
+    pub at: LaidOutBox,
+    pub radii: Option<[Length; 4]>,
+}
+
+impl Cutting {
+    /// The cut as a clip of a node inside, which layout puts at `laid` and which is drawn at
+    /// `place`. `None` for a node without a size on the screen.
+    pub fn of(&self, laid: &LaidOutBox, place: Placement) -> Option<ClipShapeClip> {
+        let (across, down) = place.scale;
+        if across <= 0.0 || down <= 0.0 {
+            return None;
+        }
+        let left = (self.at.x - place.offset.0) / across - laid.x;
+        let top = (self.at.y - place.offset.1) / down - laid.y;
+        let window = Window {
+            cuts: [
+                top,
+                laid.width - left - self.at.width / across,
+                laid.height - top - self.at.height / down,
+                left,
+            ],
+            size: (self.at.width, self.at.height),
+            scale: place.scale,
+            radii: self.radii.as_ref(),
+        };
+        Some(window.shape())
     }
 }
 

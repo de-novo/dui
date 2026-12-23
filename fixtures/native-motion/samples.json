@@ -5313,6 +5313,95 @@
         ]
       }
     ],
+    "sharedNesting": {
+      "layouts": [
+        {
+          "opacity": 1,
+          "clips": false,
+          "overBlue": "#ff0000",
+          "belowTheLayout": "#ff0000",
+          "underGreen": "#00ff00",
+          "greenBelow": "#00ff00",
+          "blue": "#0000ff"
+        },
+        {
+          "opacity": 0.5,
+          "clips": false,
+          "overBlue": "#ff7e7e",
+          "belowTheLayout": "#ffffff",
+          "underGreen": "#00ff00",
+          "greenBelow": "#00ff00",
+          "blue": "#7e7eff"
+        },
+        {
+          "opacity": 1,
+          "clips": true,
+          "overBlue": "#ff0000",
+          "belowTheLayout": "#ffffff",
+          "underGreen": "#00ff00",
+          "greenBelow": "#00ff00",
+          "blue": "#0000ff"
+        }
+      ],
+      "elements": [
+        {
+          "outer": null,
+          "inner": null,
+          "green": [
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129]
+          ]
+        },
+        {
+          "outer": 24,
+          "inner": null,
+          "green": [
+            [90, 119],
+            [90, 119],
+            [90, 118],
+            [90, 116],
+            [90, 113],
+            [90, 108],
+            [90, 95],
+            null
+          ]
+        },
+        {
+          "outer": 24,
+          "inner": 8,
+          "green": [
+            [95, 124],
+            [91, 128],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [92, 127]
+          ]
+        },
+        {
+          "outer": null,
+          "inner": 8,
+          "green": [
+            [95, 124],
+            [91, 128],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [90, 129],
+            [92, 127]
+          ]
+        }
+      ]
+    },
     "lookahead": {
       "kept": [
         {
@@ -6080,6 +6169,104 @@
               "parent": [100, 50, 40, 30],
               "content": [100, 50, 40, 30],
               "below": [140, 80, 0, 0]
+            }
+          ]
+        }
+      ],
+      "keptAfterAnother": [
+        {
+          "place": "start",
+          "first": 12,
+          "between": 4,
+          "samples": [
+            {
+              "parent": [20, 10, 40, 30],
+              "content": [20, 26, 60, 50],
+              "below": [20, 40, 0, 0]
+            },
+            {
+              "parent": [40, 20, 60, 48],
+              "content": [40, 36, 60, 50],
+              "below": [40, 68, 0, 0]
+            },
+            {
+              "parent": [60, 30, 80, 65],
+              "content": [60, 46, 60, 50],
+              "below": [60, 95, 0, 0]
+            },
+            {
+              "parent": [80, 40, 100, 83],
+              "content": [80, 56, 60, 50],
+              "below": [80, 110, 0, 0]
+            },
+            {
+              "parent": [100, 50, 120, 100],
+              "content": [100, 66, 60, 50],
+              "below": [100, 120, 0, 0]
+            }
+          ]
+        },
+        {
+          "place": "center",
+          "first": 12,
+          "between": 4,
+          "samples": [
+            {
+              "parent": [20, 10, 40, 30],
+              "content": [20, 26, 60, 50],
+              "below": [40, 40, 0, 0]
+            },
+            {
+              "parent": [40, 20, 60, 48],
+              "content": [40, 36, 60, 50],
+              "below": [70, 68, 0, 0]
+            },
+            {
+              "parent": [60, 30, 80, 65],
+              "content": [70, 46, 60, 50],
+              "below": [100, 95, 0, 0]
+            },
+            {
+              "parent": [80, 40, 100, 83],
+              "content": [100, 63, 60, 50],
+              "below": [130, 117, 0, 0]
+            },
+            {
+              "parent": [100, 50, 120, 100],
+              "content": [130, 81, 60, 50],
+              "below": [160, 135, 0, 0]
+            }
+          ]
+        },
+        {
+          "place": "end",
+          "first": 12,
+          "between": 4,
+          "samples": [
+            {
+              "parent": [20, 10, 40, 30],
+              "content": [20, 26, 60, 50],
+              "below": [60, 40, 0, 0]
+            },
+            {
+              "parent": [40, 20, 60, 48],
+              "content": [40, 36, 60, 50],
+              "below": [100, 68, 0, 0]
+            },
+            {
+              "parent": [60, 30, 80, 65],
+              "content": [80, 46, 60, 50],
+              "below": [140, 95, 0, 0]
+            },
+            {
+              "parent": [80, 40, 100, 83],
+              "content": [120, 69, 60, 50],
+              "below": [180, 123, 0, 0]
+            },
+            {
+              "parent": [100, 50, 120, 100],
+              "content": [160, 96, 60, 50],
+              "below": [220, 150, 0, 0]
             }
           ]
         }

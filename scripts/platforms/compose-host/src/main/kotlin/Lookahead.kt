@@ -75,19 +75,22 @@ private val keptWays = listOf(
     Kept("position") { Modifier.skipToLookaheadPosition() },
     Kept("both") { Modifier.skipToLookaheadPosition().skipToLookaheadSize() },
 )
-private class ContentPlace(val name: String, val across: Alignment.Horizontal, val down: Arrangement.Vertical)
+private class ContentPlace(val name: String, val across: Alignment.Horizontal, val down: Alignment.Vertical) {
+    val arrangement = Arrangement.spacedBy(0.dp, down)
+}
 
 private val contentPlaces = listOf(
-    ContentPlace("start", Alignment.Start, Arrangement.Top),
-    ContentPlace("center", Alignment.CenterHorizontally, Arrangement.Center),
-    ContentPlace("end", Alignment.End, Arrangement.Bottom),
+    ContentPlace("start", Alignment.Start, Alignment.Top),
+    ContentPlace("center", Alignment.CenterHorizontally, Alignment.CenterVertically),
+    ContentPlace("end", Alignment.End, Alignment.Bottom),
 )
 private val narrowBox = DpSize(40.dp, 30.dp)
 private val wideBox = DpSize(120.dp, 100.dp)
 
 /** A shared box goes from one place and size to another, and lays its content out in the size
- * of the moment. In it are a box of 60 by 50 and, below, one without a size. */
-private fun inSharedBounds(kept: Kept, place: ContentPlace, grows: Boolean): List<Map<String, Any?>> {
+ * of the moment. In it are a box of 60 by 50 and, below, one without a size. A box
+ * of the height `first` comes before them, with 4 between each two. */
+private fun inSharedBounds(kept: Kept, place: ContentPlace, grows: Boolean, first: Int = 0): List<Map<String, Any?>> {
     val shown = listOf(MutableTransitionState(true), MutableTransitionState(false))
     var parent: LayoutCoordinates? = null
     var content: LayoutCoordinates? = null
@@ -104,7 +107,8 @@ private fun inSharedBounds(kept: Kept, place: ContentPlace, grows: Boolean): Lis
                 AnimatedVisibility(shown[index], enter = EnterTransition.None, exit = ExitTransition.None) {
                     val shared = Modifier.sharedBounds(rememberSharedContentState("box"), this@AnimatedVisibility, EnterTransition.None, ExitTransition.None, evenly, ResizeMode.RemeasureToBounds)
                     val box = Modifier.offset(start.dp, (start / 2).dp).then(shared).size(sizes[index]).onPlaced { if (index == 1) parent = it }
-                    Column(box, verticalArrangement = place.down, horizontalAlignment = place.across) {
+                    Column(box, verticalArrangement = if (first > 0) Arrangement.spacedBy(4.dp, place.down) else place.arrangement, horizontalAlignment = place.across) {
+                        if (first > 0) Box(Modifier.size(10.dp, first.dp))
                         Box(kept.modifier(this@SharedTransitionLayout).onPlaced { if (index == 1) content = it }.size(60.dp, 50.dp))
                         Box(Modifier.onPlaced { if (index == 1) below = it })
                     }
@@ -164,6 +168,10 @@ fun lookahead(): Map<String, Any?> = mapOf(
         keptWays.flatMap { kept ->
             contentPlaces.map { place -> mapOf("keeps" to kept.name, "place" to place.name, "grows" to grows, "samples" to inSharedBounds(kept, place, grows)) }
         }
+    },
+    // The boxes before a kept one take their part of the room first.
+    "keptAfterAnother" to contentPlaces.map { place ->
+        mapOf("place" to place.name, "first" to 12, "between" to 4, "samples" to inSharedBounds(keptWays.first { it.name == "size" }, place, true, 12))
     },
     "sizeInMovingBox" to sizeInMovingBox(),
     "inMovedParent" to listOf(false to false, true to false, true to true).map { (isFrame, animates) -> mapOf("isFrame" to isFrame, "animateMotionFrameOfReference" to animates, "samples" to inMovedParent(isFrame, animates)) },

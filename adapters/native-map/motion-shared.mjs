@@ -1,6 +1,6 @@
 // Elements whose laid-out box moves or resizes: shared elements of two screens, items that
 // take another place, and containers that take the size of their new content.
-import { argumentsOf, gap, isNode, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, motionTable, own, ruleOf } from "./motion-table.mjs";
 import { pathOf } from "./motion-path.mjs";
 import { changeTiming } from "./motion-timing.mjs";
 import { pointOf } from "./motion-places.mjs";
@@ -13,6 +13,10 @@ export function bent(platform, geometry, { timing, path: along }, named, options
   return { timing, geometry: path ? { ...geometry, path } : geometry };
 }
 
+/** What changes of a box, and what of its layout has the final state at once: on Android a view
+ * and those around it are laid out once, and then only the edges of the view move. */
+export const changedBox = (platform, changes) => ({ changes, ...(changes === "position" ? {} : motionTable(platform).boxes) });
+
 /** The way of the first argument that names one. */
 const wayOf = ({ path = [] }, values) => [path].flat().map((name) => values[name]).find((way) => way !== undefined && way !== null);
 
@@ -21,7 +25,7 @@ const wayOf = ({ path = [] }, values) => [path].flat().map((name) => values[name
 export function boxChange(platform, rule, values, spec, { rtl, matched, carrier, backwards = false, ...options } = {}) {
   const named = String(values[rule.changes] ?? rule.changes).replace(/^.*\./, "");
   const changes = rule.names ? own(rule.names, named) ?? gap("The part of the box that moves is not known", named) : named;
-  const geometry = { changes, ...(matched ? { matched } : {}) };
+  const geometry = { ...changedBox(platform, changes), ...(matched ? { matched } : {}) };
   // A shared element of both kinds moves as one box, whatever point of it is the anchor.
   if (rule.anchor && !matched) {
     const [x, y] = pointOf(values[rule.anchor] ?? rule.anchor, rtl);
@@ -55,8 +59,8 @@ function fitting(platform, rule, values, rtl) {
 const isAbove = ({ overlay }, values) => overlay === true || values[overlay] === true;
 
 /** An element that comes from the box of `matched`, the node with its key on the screen
- * before. Its anchor matters only when one side of the box alone is shared. */
-export function sharedElement({ platform, type, arguments: given, matched, spec, backwards }, rtl, filled, options) {
+ * before. `cutBy` is the nearest shared element around it that has a cut of its own. Its anchor matters only when one side of the box alone is shared. */
+export function sharedElement({ platform, type, arguments: given, matched, cutBy, spec, backwards }, rtl, filled, options) {
   const rule = ruleOf(platform, "shared", type) ?? gap("The shared element has no motion rule", type);
   if (!matched) gap("The element with the same key on the other screen is not known");
   const values = { ...argumentsOf(rule, given), $spec: spec };
@@ -65,7 +69,7 @@ export function sharedElement({ platform, type, arguments: given, matched, spec,
   const timing = filled(typeof rule.timing === "string" ? "$" + rule.timing.replace(/^\$/, "") : rule.timing, { ...values, spec });
   const change = boxChange(platform, rule, values, timing, { ...options, rtl, matched, backwards });
   const above = isAbove(rule, values);
-  const cut = above && rule.cut ? overlayCut(values[rule.cut], rtl) : {};
+  const cut = above && rule.cut ? overlayCut(values[rule.cut], rtl, cutBy) : {};
   const geometry = { ...change.geometry, ...fitting(platform, rule, values, rtl), ...cut };
   return { values, rule, change: { ...change, geometry }, above: above ? [raised(change.timing, values[rule.order])] : [] };
 }

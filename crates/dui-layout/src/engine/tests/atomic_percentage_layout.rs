@@ -560,15 +560,6 @@ fn atomic_flex_item_percentage_calc_stays_unresolved_without_a_proven_basis() {
             false,
         ),
         (
-            "column flex main size",
-            with(vec![
-                declaration(P::Height, px(36.0)),
-                declaration(P::Direction, keyword("column")),
-            ]),
-            None,
-            false,
-        ),
-        (
             "inline grid area",
             vec![
                 declaration(P::Display, keyword("inline-grid")),

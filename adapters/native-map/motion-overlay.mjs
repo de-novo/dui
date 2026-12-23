@@ -21,9 +21,10 @@ const radius = (corner) => {
   return { value: corner.value, unit: corner.unit === "percent" ? "percent" : "px" };
 };
 
-/** The cut at the moving box that the overlay makes by a shape: nothing, or its corners. */
-export function overlayCut(cut, rtl) {
-  if (!isNode(cut)) return nameOf(cut) === "ParentClip" ? {} : gap("The shape of the cut is not known", nameOf(cut));
+/** The cut that the overlay makes: at the moving box by a shape, with its corners, or the one
+ * of the shared element `cutBy` around it. */
+export function overlayCut(cut, rtl, cutBy) {
+  if (!isNode(cut)) return nameOf(cut) === "ParentClip" ? (cutBy ? { clipWithin: cutBy } : {}) : gap("The shape of the cut is not known", nameOf(cut));
   const { clipShape } = cut.arguments ?? {};
   const name = nameOf(clipShape?.shape ?? clipShape);
   if (name === "RectangleShape") return { clip: true };

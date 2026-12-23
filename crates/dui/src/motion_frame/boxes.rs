@@ -3,7 +3,7 @@
 
 use crate::archive_text::{ArchiveText, FontSession};
 use dui_core::motion::layout_sizes::{LayoutSize, layout_sizes, settle, with_size};
-use dui_core::motion::{BoxChange, LaidOutBox};
+use dui_core::motion::{BoxChange, LaidOutBox, Places};
 use dui_core::source_model::{Node, SourceModel, StyleProperty, StyleValue};
 use dui_expand::ExpandOptions;
 use dui_layout::{BoxNode, LayoutInput, layout_model};
@@ -58,16 +58,17 @@ pub fn changes(
     moving.into_iter().filter_map(change).collect()
 }
 
-/// Where layout puts the nodes of `changes` in a screen.
+/// Where layout puts the nodes of a screen.
 pub fn places(
     fonts: &mut FontSession<'_>,
     screen: &SourceModel,
     options: &ExpandOptions,
-    changes: &BTreeMap<String, BoxChange>,
-) -> BTreeMap<String, LaidOutBox> {
+) -> Places {
     let boxes = laid_out(fonts, screen, options);
-    let place = |id: &String| Some((id.clone(), outline(boxes.get(id)?)));
-    changes.keys().filter_map(place).collect()
+    boxes
+        .iter()
+        .map(|(id, node)| (id.clone(), outline(node)))
+        .collect()
 }
 
 fn outline(node: &BoxNode) -> LaidOutBox {
