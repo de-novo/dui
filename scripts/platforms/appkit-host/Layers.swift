@@ -23,10 +23,13 @@ func stage(_ views: [NSView], in frame: NSView, size: NSSize, scene: Scene, scal
     let top = frame.isFlipped ? place.minY : frame.bounds.height - place.maxY
     let holder = CALayer()
     holder.anchorPoint = .zero
-    // The texture's first row is the picture's top, so y runs down.
+    // The texture's first row is the picture's top, so y runs down. A layer whose own y runs
+    // down says so, unless it takes that from the layer around it, which stays behind.
+    let isDown = view.isFlipped && !layer.isGeometryFlipped
     holder.bounds = CGRect(origin: layer.frame.origin, size: place.size)
-    holder.position = CGPoint(x: (margin + place.minX) * scale, y: (margin + top + place.height) * scale)
-    holder.transform = CATransform3DMakeScale(scale, -scale, 1)
+    let edge = isDown ? top : top + place.height
+    holder.position = CGPoint(x: (margin + place.minX) * scale, y: (margin + edge) * scale)
+    holder.transform = CATransform3DMakeScale(scale, isDown ? scale : -scale, 1)
     holder.addSublayer(layer)
     root.addSublayer(holder)
   }

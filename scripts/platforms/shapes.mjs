@@ -116,6 +116,17 @@ export function plus(mark, source) {
   return glyph(mark, across + down, stroke, source);
 }
 
+/// A cross: the two diagonals of the box. As in `plus`, the strokes overlap in a square of
+/// the stroke and add a second pair of round caps.
+export function cross(mark, source) {
+  const shape = (stroke) => ({
+    length: 2 * Math.hypot(mark.width - stroke, mark.height - stroke) + (Math.PI * stroke) / 4 - stroke,
+  });
+  const stroke = strokeFor(mark.area, shape);
+  const [near, right, bottom] = [stroke / 2, mark.width - stroke / 2, mark.height - stroke / 2].map(round);
+  return glyph(mark, `M${near} ${near}L${right} ${bottom}M${right} ${near}L${near} ${bottom}`, stroke, source);
+}
+
 /// A question mark: a half ellipse over the top from the left end to the right, a straight
 /// line in to the stem, the stem down, and a dot. The ellipse meets the measured top middle
 /// (`topX`) and left middle (`leftY`); the stem and the dot stand at the bottom middle

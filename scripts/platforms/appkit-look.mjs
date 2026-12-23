@@ -36,6 +36,9 @@ export const SOURCES = {
   box: `${DOCS}nsbox`,
   row: `${DOCS}nstablerowview`,
   window: `${DOCS}nswindow`,
+  bar: `${DOCS}nswindow/toolbarstyle-swift.property`,
+  toolbar: `${DOCS}nstoolbaritem`,
+  group: `${DOCS}nstoolbaritemgroup`,
 };
 
 /// The system colors the table names, by token, with the NSColor each one is.

@@ -198,10 +198,10 @@ function model(id, one, scene, width, height) {
 
 /// The content a staged case was given, by slot: a text, a plain block that stands for a view
 /// or an image, or another control with its label.
-function addGiven(given = {}, parent, slots, children) {
+function addGiven(given = {}, parent, slots, children, around = "") {
   for (const [slot, items] of Object.entries(given)) {
     for (const value of items) {
-      const node = givenNode(value, `${slot}.${children.length}`, parent);
+      const node = givenNode(value, `${around}${slot}.${children.length}`, parent);
       children.push(node);
       if (slot !== "content") (slots[slot] ??= []).push(node.id);
     }
@@ -212,17 +212,31 @@ function givenNode(value, id, { control: outer, state }) {
   if (typeof value === "string") return { kind: "text", id, location, parts: [{ kind: "literal", value }] };
   if (value.block) {
     const { width, height, color } = value.block;
+    if (color === "ink") return inkSquare(id, width, height);
     // A block without a size fills the place it is in, as an image does that the toolkit scales.
     const side = (length) => (length === undefined ? { kind: "length", value: 100, unit: "percent" } : px(length));
     const style = [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })];
     return { kind: "element", id, tag: "div", location, style };
   }
-  const control = { kind: value.kind, look: outer.look, scheme: outer.scheme, slots: { label: [`${id}/label`] } };
+  const control = { kind: value.kind, look: outer.look, scheme: outer.scheme };
   if (value.variant) control.variant = value.variant;
   if (value.size) control.size = sizeName(value.size);
-  if (state.includes("inactive")) control.state = ["inactive"];
-  const label = { kind: "text", id: `${id}/label`, location, parts: [{ kind: "literal", value: value.label }] };
-  return { kind: "element", id, tag: "Control", location, control, children: [label] };
+  const own = [...(value.state ?? []), ...(state.includes("inactive") ? ["inactive"] : [])];
+  if (own.length) control.state = own;
+  const [slots, children] = [{}, []];
+  addGiven(value.slots ?? { label: [value.label] }, { control, state }, slots, children, `${id}/`);
+  if (Object.keys(slots).length) control.slots = slots;
+  return { kind: "element", id, tag: "Control", location, control, children };
+}
+
+/// A square in the color of the text around it, as an icon is.
+function inkSquare(id, width, height) {
+  const node = (own, tag, props, style, children) => ({
+    kind: "element", id: own, tag, location, style, ...(children ? { children } : {}),
+    props: Object.fromEntries(Object.entries(props).map(([name, value]) => [name, { kind: "literal", value }])),
+  });
+  const shape = node(`${id}/shape`, "path", { d: "M0 0H1V1H0Z" }, [declare("fillPaint", { kind: "keyword", value: "currentcolor" })]);
+  return node(id, "svg", { viewBox: "0 0 1 1" }, [declare("width", px(width)), declare("height", px(height))], [shape]);
 }
 
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
