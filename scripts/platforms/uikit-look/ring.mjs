@@ -1,7 +1,7 @@
 // UIActivityIndicatorView: eight capsules around the middle, in the color UIKit answers for the
-// view, each at the opacity its picture shows.
+// view, each at the opacity its picture shows. SwiftUI puts the words of a ring under it.
 import { over, round } from "../look-facts.mjs";
-import { opacity, seen } from "./shared.mjs";
+import { opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// The width of a capsule from its area and height: area = height·width − (1 − π/4)·width².
 function capsule({ area, height }) {
@@ -40,15 +40,30 @@ export function progressRing(facts) {
     },
     when: others.map(([size, one]) => ({ if: [`size:${size}`], style: one.tick })),
   });
+  const words = ["label", "value"].map((name) => facts.probe("progress-ring.value", `words.${name}`));
+  /// A text under the ring, `above` points under what stands over it.
+  const word = (slot, one, above) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, marginTop: round(one.y - one.top - above), color: "$secondaryLabel" });
+  const end = (one) => one.y - one.top + one.lineHeight;
   return {
     source: "ring",
-    open: [{ what: "The turning of the ticks is motion; the frame UIKit shows at rest is drawn" }],
+    open: [
+      { if: ["has:value"], what: "The value, which a ring of UIKit does not show" },
+      unmeasured("The words under a large ring", "slot:label|value-label", "size:large"),
+      { what: "The turning of the ticks is motion; the frame UIKit shows at rest is drawn" },
+    ],
     root: {
-      name: "ring",
-      source: "measured",
-      style: medium.ring,
-      when: others.map(([size, one]) => ({ if: [`size:${size}`], style: one.ring })),
-      parts: [0, 1, 2, 3, 4, 5, 6, 7].map(tick),
+      name: "progress",
+      style: { direction: "column", alignItems: "center" },
+      parts: [
+        {
+          name: "ring",
+          source: "measured",
+          style: { position: "relative", shrink: 0, ...medium.ring },
+          when: others.map(([size, one]) => ({ if: [`size:${size}`], style: one.ring })),
+          parts: [0, 1, 2, 3, 4, 5, 6, 7].map(tick),
+        },
+        { name: "words", source: "measured", only: ["slot:label|value-label"], style: { direction: "column", alignItems: "center" }, parts: [word("label", words[0], medium.ring.square), word("value-label", words[1], end(words[0]))] },
+      ],
     },
   };
 }

@@ -307,11 +307,14 @@ impl Scene<'_> {
     /// The nodes a part holds.
     fn content(&mut self, part: &Part, id: &str, slots: &mut Slots) -> Result<Vec<Node>, String> {
         let mut children = Vec::new();
+        let place = self.item.map_or(0, |item| item.index + 1).to_string();
         if let Some(slot) = &part.slot {
+            // `decoration-{n}`: a slot for each repetition.
+            let slot = slot.replace("{n}", &place);
             children = if part.copies {
-                slots.copy(slot, id)
+                slots.copy(&slot, id)
             } else {
-                slots.take(slot)
+                slots.take(&slot)
             };
             if part.stretch {
                 children.iter_mut().for_each(widen);
@@ -324,8 +327,7 @@ impl Scene<'_> {
         if children.is_empty()
             && let Some(text) = text
         {
-            let number = self.item.map_or(0, |item| item.index + 1).to_string();
-            let mut text = text.replace("{n}", &number);
+            let mut text = text.replace("{n}", &place);
             if text.contains("{accent}") {
                 let Some(V::Color { value, .. }) = self.author(P::AccentColor) else {
                     return Ok(children);

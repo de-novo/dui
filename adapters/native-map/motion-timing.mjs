@@ -298,5 +298,5 @@ export function timingOf(platform, spec) {
   if (typeof rule.open === "string") gap(rule.open, name);
   const values = argumentsOf(rule, spec.arguments);
   const result = KINDS[rule.kind]({ platform, rule, values });
-  return rule.mirrored ? { ...result, mirrored: true } : result;
+  return { ...result, ...(rule.mirrored ? { mirrored: true } : {}), ...(rule.path ? { path: values[rule.path] } : {}) };
 }

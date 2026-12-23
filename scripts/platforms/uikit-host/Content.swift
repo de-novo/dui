@@ -28,12 +28,20 @@ func inner(
 /// text, its font, and its color in light and dark.
 func textFacts(in view: UIView) -> [Facts] {
   labelViews(in: view)
-    .filter { !$0.label.isHidden && $0.frame.width > 0 }
+    .filter { !$0.label.isHidden && $0.frame.width > 0 && isShown($0.label) }
     .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
     .map { label, frame in
       ["frame": rect(frame), "text": label.text ?? "", "color": schemes(label.textColor),
        "font": ["pointSize": number(label.font.pointSize), "drawn": drawnWeight(of: label.font) ?? "unknown"]]
     }
+}
+
+/// Whether the views around a label that cut what they hold leave some of it.
+private func isShown(_ label: UIView) -> Bool {
+  sequence(first: label, next: \.superview).filter(\.clipsToBounds).allSatisfy { cutting in
+    let left = label.convert(label.bounds, to: cutting).intersection(cutting.bounds)
+    return cutting === label || (!left.isNull && left.width > 1 && left.height > 1)
+  }
 }
 
 /// The view of a page, which knows how much of it the sidebar covers.

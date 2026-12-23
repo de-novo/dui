@@ -23,3 +23,12 @@ test("a segmented control has as many segments as its count says", () => {
   assert.deepEqual(areSelected(control({ segmentCount: 3 })), [false, true, false]);
   assert.deepEqual(areSelected(control({ segmentCount: 1 })), [false]);
 });
+
+test("a segment that is off keeps being so under a new title, until it is on again", () => {
+  const set = (isOn, at) => ({ name: "setEnabled(_:forSegmentAt:)", arguments: { _: isOn, forSegmentAt: at } });
+  const rename = { name: "setTitle(_:forSegmentAt:)", arguments: { _: "Month", forSegmentAt: 1 } };
+  // A title that says nothing more is no part of its own.
+  const segments = (...calls) => parts({ platform: "ios", type: "UIKit.UISegmentedControl", arguments: { items: ["Day", "Week"] }, calls }).map(({ control, children }) => [control.numbers, children[0].parts[0].value]);
+  assert.deepEqual(segments(set(false, 1), rename), [[{ off: 1 }, "Month"]]);
+  assert.deepEqual(segments(set(false, 1), set(true, 1)), []);
+});

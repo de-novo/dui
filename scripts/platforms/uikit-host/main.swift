@@ -50,7 +50,8 @@ func record(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String], 
     if scenes.isEmpty {
       facts["geometry"] = geometry(view)
       facts["parts"] = spec.slots.isEmpty ? parts(view) : parts(view).merging(contentFacts(view)) { $1 }
-      facts["texts"] = texts(view)
+      // The content of a case says each text of the control.
+      facts["texts"] = spec.slots["content"] == nil ? texts(view) : [:]
       facts["numbers"] = numbers(view).merging(spec.numbers) { _, given in given }
       if !spec.slots.isEmpty { facts["slots"] = spec.slots }
       let given: Facts = ["inset": spec.inset.map(number), "accentColor": spec.accent, "background": spec.background].compactMapValues { $0 }
@@ -88,11 +89,22 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     }
   }
 
+  /// The first pictures of a process keep the active tint in a dark inactive window; after one
+  /// control was drawn in every scene, each control has the colors of its own scene.
+  func warmUp() {
+    for scene in Scene.all {
+      let window = host(UISwitch(), in: scene) { $0.intrinsicContentSize }
+      _ = picture(of: window, scale: 1)
+      window.isHidden = true
+    }
+  }
+
   func run() throws {
     guard let first = arguments.first else { throw HostError("usage: uikit-host OUTPUT") }
     let output = URL(fileURLWithPath: first)
     let pictures = output.appendingPathComponent("pictures")
     try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
+    warmUp()
     var cases: Facts = [:]
     for spec in specs where only.isEmpty || only.contains(spec.kind) {
       for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {

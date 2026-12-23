@@ -113,10 +113,13 @@ enum Probe {
   case segments(CGFloat)
   /// A mark drawn in one ink inside a rect, on the color at a point.
   case mark(CGRect, background: CGPoint)
+  /// The same for ink that differs from the color by only a few steps.
+  case faintMark(CGRect, background: CGPoint)
   /// A filled shape inside a rect on the color at a point: its box, covered area and fill.
   case fill(CGRect, background: CGPoint)
-  /// A mark on a filled shape inside a rect, on the rect's most frequent color.
-  case markOnFill(CGRect)
+  /// A mark on a filled shape inside a rect, on the rect's most frequent color. `least` is how far
+  /// its ink must differ from that, where the usual limit would pass over it.
+  case markOnFill(CGRect, least: Int? = nil)
   /// The system font weight of a text of this size drawn inside a rect.
   case weight(CGRect, text: String, size: CGFloat)
   /// A text inside a rect that no label answers for: its ink, size, weight and color.
@@ -134,10 +137,12 @@ func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
     case .segments(let y): facts[name] = segments(pixels, y: y)
     case .mark(let rect, let background):
       facts[name] = mark(pixels, in: rect, on: (background.x, background.y))
+    case .faintMark(let rect, let background):
+      facts[name] = mark(pixels, in: rect, on: (background.x, background.y), least: 6)
     case .fill(let rect, let background):
       facts[name] = mark(pixels, in: rect, on: (background.x, background.y), filled: true)
-    case .markOnFill(let rect):
-      facts[name] = mark(pixels, in: rect, on: (rect.minX, rect.minY), onFill: true)
+    case .markOnFill(let rect, let least):
+      facts[name] = mark(pixels, in: rect, on: (rect.minX, rect.minY), onFill: true, least: least)
     case .weight(let rect, let text, let size):
       facts[name] = textWeight(pixels, in: rect, text: text, size: size)
     case .text(let rect, let text): facts[name] = textInk(pixels, in: rect, text: text)

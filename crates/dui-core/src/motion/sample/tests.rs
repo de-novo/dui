@@ -324,3 +324,44 @@ fn an_animation_starts_at_its_own_time_and_needs_its_values() {
     assert!(matches!(notes[1], MotionNoteKind::Open(_)));
     assert_eq!(at(650.0).0, Some(typed(number(0.25))));
 }
+
+#[test]
+fn a_box_on_an_arc_is_drawn_beside_the_straight_line() {
+    let boxed = |x: f64, y: f64, width: f64| LaidOutBox {
+        x,
+        y,
+        width,
+        height: 40.0,
+    };
+    let at_middle = |changes: &str| {
+        let path = json!({ "curve": { "kind": "quarterEllipse", "bend": "above" } });
+        let model = screen(
+            Vec::new(),
+            vec![animation(
+                "arc",
+                json!({ "geometry": { "changes": changes, "path": path } }),
+            )],
+        );
+        let mut moment = at(500.0);
+        let change = BoxChange {
+            from: boxed(0.0, 0.0, 80.0),
+            to: boxed(100.0, 100.0, 80.0),
+        };
+        moment.boxes.insert("card".into(), change);
+        let sample = sample(&model, &moment);
+        let moved = serde_json::to_value(card_style(&sample, StyleProperty::Transform));
+        let axes = moved.expect("a transform")["operations"][0]["translate"].clone();
+        let axis = |name: &str| axes[name]["value"].as_f64().expect("a number");
+        let width = card_style(&sample, StyleProperty::Width);
+        (axis("x"), axis("y"), width)
+    };
+    // Half of a quarter circle is at 45 degrees; both corners take the same way.
+    let part = std::f64::consts::FRAC_1_SQRT_2 * 100.0;
+    let (x, y, width) = at_middle("both");
+    assert!((x - (part - 100.0)).abs() < 1e-2 && (y + part).abs() < 1e-2);
+    let width = serde_json::to_value(width).expect("a width");
+    assert!((width["value"].as_f64().expect("a number") - 80.0).abs() < 1e-9);
+    let (x, y, width) = at_middle("position");
+    assert!((x - (part - 100.0)).abs() < 1e-2 && (y + part).abs() < 1e-2);
+    assert_eq!(width, None);
+}

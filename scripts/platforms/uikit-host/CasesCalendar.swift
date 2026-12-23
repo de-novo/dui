@@ -2,7 +2,7 @@
 // The width is a whole number of points for each of the seven columns.
 import UIKit
 
-private let calendar: Calendar = {
+let hostCalendar: Calendar = {
   var calendar = Calendar(identifier: .gregorian)
   calendar.locale = Locale(identifier: "en_US")
   calendar.timeZone = TimeZone(identifier: "UTC")!
@@ -11,25 +11,30 @@ private let calendar: Calendar = {
 
 /// A day of the month on show, January 2026, which begins on a Thursday.
 private func january(_ day: Int) -> DateComponents {
-  DateComponents(calendar: calendar, year: 2026, month: 1, day: day)
+  DateComponents(calendar: hostCalendar, year: 2026, month: 1, day: day)
 }
 
-private func calendarView(_ selection: UICalendarSelection?, from first: Int? = nil, to last: Int? = nil, month: Int = 1) -> UIView {
-  let view = UICalendarView()
-  view.calendar = calendar
-  view.locale = calendar.locale!
-  view.timeZone = calendar.timeZone
-  if let first, let last {
-    view.availableDateRange = DateInterval(
-      start: calendar.date(from: january(first))!, end: calendar.date(from: january(last))!)
-  }
-  view.visibleDateComponents = DateComponents(calendar: calendar, year: 2026, month: month)
+/// The view with a month of 2026 and what is chosen in it, as tall as it wants to be.
+func shownMonth<View: UICalendarView>(_ view: View, month: Int, _ selection: UICalendarSelection? = nil) -> View {
+  view.calendar = hostCalendar
+  view.locale = hostCalendar.locale!
+  view.timeZone = hostCalendar.timeZone
+  view.visibleDateComponents = DateComponents(calendar: hostCalendar, year: 2026, month: month)
   view.selectionBehavior = selection
   view.frame.size.width = 350
   view.frame.size.height = view.systemLayoutSizeFitting(
     CGSize(width: 350, height: 0), withHorizontalFittingPriority: .required,
     verticalFittingPriority: .fittingSizeLevel).height
   return view
+}
+
+private func calendarView(_ selection: UICalendarSelection?, from first: Int? = nil, to last: Int? = nil, month: Int = 1) -> UIView {
+  let view = UICalendarView()
+  if let first, let last {
+    view.availableDateRange = DateInterval(
+      start: hostCalendar.date(from: january(first))!, end: hostCalendar.date(from: january(last))!)
+  }
+  return shownMonth(view, month: month, selection)
 }
 
 private func calendarSpec(_ example: String?, _ numbers: Facts, _ make: @escaping () -> UIView) -> Spec {

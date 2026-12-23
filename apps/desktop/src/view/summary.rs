@@ -40,7 +40,7 @@ impl DuiDesktopView {
                     }));
                 }
                 CardModel::Unrenderable(reason) => {
-                    unrenderable.push(json!({"screen": screen_id, "reason": reason}));
+                    unrenderable.push(json!({"screen": screen_id, "reason": reason.to_string()}));
                 }
             }
         }
