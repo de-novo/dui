@@ -6,6 +6,7 @@ import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules } from "./content-rules.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
+import { composedArguments } from "./composed-widgets.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 
 const { platforms } = JSON.parse(
@@ -127,7 +128,7 @@ function withFacts(control, ...found) {
 function withCalendar(control, platform, filled, ...found) {
   const given = Object.assign({}, ...found.map(({ calendar }) => calendar));
   if (!Object.keys(given).length) return control;
-  const shown = calendarOf({ platform, look: control.look, kind: control.kind }, given);
+  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, given);
   if (!shown) return;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
   return { ...withFacts(control, { states: [], numbers: shown.numbers }), ...(shown.variant ? { variant: shown.variant } : {}) };
@@ -159,7 +160,7 @@ export function controlTree(root, convert) {
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = node.control?.kind ?? bindingFor(node.platform, node.type)?.kind;
-    const named = { ...node, kind, arguments: namedArguments({ ...node, kind }) };
+    const named = { ...node, kind, arguments: namedArguments({ ...node, kind, arguments: composedArguments(node) }) };
     const own = readContent(named, (_, exact) => exact);
     const drawn = own.symbol ?? own.image;
     const given = node.control ?? own.control;

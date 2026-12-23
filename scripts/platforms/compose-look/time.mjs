@@ -1,0 +1,249 @@
+// The ways to choose a time in the `compose` look: the dial (`TimePicker`), the two fields to
+// type into (`TimeInput`) and the two columns to scroll (`TimeScroll`). All three write the
+// hour, a colon and the minute in a row, and beside them the half of the day.
+import { answer, described, styled } from "./entries.mjs";
+
+const HALF = "!variant:twenty-four";
+const FULL = "variant:twenty-four";
+/// The minutes are being chosen, not the hours.
+const MINUTES = "is:minute-dial=1";
+
+/// Corners the pictures show and `TimePickerDefaults` names only as shapes
+/// (time-picker-compose-light@2x, time-scroll-compose-light@2x): of a field, of the chosen
+/// half of the day, and of a column to scroll. The other half has round ends.
+const CORNER = { field: 8, chosen: 12, column: 16 };
+const ROUND = 9999;
+const CENTRED = { alignItems: "center", justifyContent: "center" };
+
+const of = (words) => (one) => one.text === words;
+
+/// The box of the part of a role that comes after `at` others.
+const boxAt = (facts, id, role, at) => {
+  const boxes = facts.cases[id].parts.described.filter((one) => one.role === role);
+  if (!boxes[at]) throw new Error(`${id} has no ${role} ${at}`);
+  return boxes[at].frame;
+};
+
+/// What the builders of the three kinds read: a color of the kind, a text style, and where the
+/// row of the time has its parts.
+function reader(facts, tokens, base, id) {
+  const paint = (name, pick = (one) => one.colors) => tokens.of(answer(facts, id, (one) => pick(one)[name]));
+  const text = (words) => styled(base, described(facts, id, of(words)).style);
+  return { paint, text, frame: (words) => described(facts, id, of(words)).frame };
+}
+
+/// The two halves of the day, one above the other, beside the minutes that end at `after`.
+function period({ paint, text }, facts, id, after) {
+  const [am, pm] = [0, 1].map((at) => boxAt(facts, id, "Checkbox", at));
+  const [chosen, other] = [text("AM"), text("PM")];
+  const half = (name, words, isChosen) => ({
+    name,
+    type: other.type,
+    style: { ...CENTRED, width: am.width, height: am.height, ...other.style, borderRadius: ROUND, background: paint("periodContainer"), color: paint("periodContent") },
+    when: [{ if: [isChosen], style: { fontWeight: chosen.style.fontWeight, borderRadius: CORNER.chosen, background: paint("periodSelectedContainer"), color: paint("periodSelectedContent") } }],
+    text: words,
+  });
+  return {
+    name: "period",
+    only: [HALF],
+    style: { direction: "column", gap: pm.y - am.y - am.height, marginStart: am.x - after },
+    parts: [half("am", "AM", "!variant:pm"), half("pm", "PM", "variant:pm")],
+  };
+}
+
+/// The field of the hour or the minute, in two colors: one for the part being chosen.
+function field({ paint, text }, name, box, words) {
+  const isChosen = name === "minute" ? MINUTES : `!${MINUTES}`;
+  const { type, style } = text(words);
+  return {
+    name,
+    type,
+    style: { ...CENTRED, width: box.width, height: box.height, ...style, borderRadius: CORNER.field, background: paint("timeContainer"), color: paint("timeContent") },
+    when: [{ if: [isChosen], style: { background: paint("timeSelectedContainer"), color: paint("timeSelectedContent") } }],
+    slot: name,
+  };
+}
+
+/// The colon between the hour and the minute. Its line is not in the middle of the row: the
+/// box ends as far under it as the line starts under the top.
+function colon({ paint, text, frame }, width) {
+  const { type, style } = text(":");
+  return { name: "separator", type, style: { ...CENTRED, width, height: frame(":").height + frame(":").y * 2, ...style, color: paint("timeContent") }, text: ":" };
+}
+
+/// A number of the dial in its place, in the color it has under the selector.
+const label = (words, { x, y, width: square }, color, only, when) => ({
+  name: "label", type: "bodyLarge", only, style: { ...CENTRED, position: "absolute", left: x, top: y, square, color }, ...(when && { when }), text: words,
+});
+
+/// The numbers around the dial, measured from its corner, with the turn each stands at.
+function ring(facts, id, dial, from, names) {
+  return names.map((words, at) => {
+    const { x, y, width } = boxAt(facts, id, "Button", from + at);
+    return { words, at, box: { x: x - dial.x, y: y - dial.y, width } };
+  });
+}
+
+/// The hand of the dial and the disc under the chosen number, turned to `degrees`.
+function selector(paint, only, dial, box, rotate) {
+  const [hand, centre] = [2, 8];
+  const middle = dial / 2;
+  const color = { background: paint("selector") };
+  return {
+    name: "selector",
+    only: [...only, `has:${rotate.times ?? "hour"}`],
+    style: { inset: 0, transformOriginX: "50%", transformOriginY: "50%", transform: { rotate } },
+    parts: [
+      { name: "hand", style: { position: "absolute", left: middle - hand / 2, top: box.y + box.width / 2, width: hand, height: middle - box.y - box.width / 2, ...color } },
+      { name: "centre", style: { position: "absolute", left: middle - centre / 2, top: middle - centre / 2, square: centre, borderRadius: centre / 2, ...color } },
+      { name: "disc", style: { position: "absolute", left: middle - box.width / 2, top: box.y, square: box.width, borderRadius: box.width / 2, ...color } },
+    ],
+  };
+}
+
+const STEPS = 12;
+const TURN = 360 / STEPS;
+const HOURS = ["12", ...Array.from({ length: STEPS - 1 }, (_, hour) => `${hour + 1}`)];
+const DAY_HOURS = [0, STEPS].map((from) => Array.from({ length: STEPS }, (_, hour) => `${from + hour}`));
+const MINUTE_NAMES = Array.from({ length: STEPS }, (_, step) => `${step * 5}`);
+
+/// The numbers and the selector of the dial for the hours of a half day, for those of a whole
+/// day in two rings, and for the minutes.
+function faces(facts, { paint }) {
+  const [half, full, minute] = ["", ".twenty-four", "-minute30"].map((form) => (form.startsWith("-") ? `time-picker-compose${form}` : `time-picker${form}-compose`));
+  const size = facts.cases["time-picker.twenty-four-compose"].geometry.frame.width;
+  const place = (id) => {
+    const twelve = boxAt(facts, id, "Button", 0);
+    const six = boxAt(facts, id, "Button", STEPS / 2);
+    return { x: twelve.x + twelve.width / 2 - size / 2, y: (twelve.y + six.y + six.height) / 2 - size / 2 };
+  };
+  const [content, chosen] = [paint("dialContent"), paint("dialSelectedContent")];
+  /// One ring of numbers. `is` are the conditions of the chosen one.
+  const numbers = (all, only, is) => all.map(({ words, at, box }) => label(words, box, content, only, is(words, at).map((one) => ({ if: [one], style: { color: chosen } }))));
+  const hour = (words) => [`is:hour=${words}`];
+  const plain = ring(facts, half, place(half), 0, HOURS);
+  const [outer, inner] = DAY_HOURS.map((names, at) => ring(facts, full, place(full), at * STEPS, names));
+  const steps = ring(facts, minute, place(minute), 0, MINUTE_NAMES);
+  const hours = { rotate: { times: "hour", by: TURN } };
+  const inside = Array.from({ length: STEPS }, (_, at) => `!is:hour=${at + STEPS}`);
+  const select = (only, all, { rotate }) => selector(paint, only, size, all[0].box, rotate);
+  return {
+    size,
+    top: place(half).y,
+    parts: [
+      select([HALF, `!${MINUTES}`], plain, hours), ...numbers(plain, [HALF, `!${MINUTES}`], hour),
+      select([FULL, `!${MINUTES}`, ...inside], outer, hours),
+      ...inner.map(({ words, at }) => select([FULL, `!${MINUTES}`, `is:hour=${words}`], inner, { rotate: at * TURN })),
+      ...numbers(outer, [FULL, `!${MINUTES}`], hour), ...numbers(inner, [FULL, `!${MINUTES}`], hour),
+      select([MINUTES], steps, { rotate: { times: "minute", by: TURN / 5 } }),
+      ...numbers(steps, [MINUTES], (words) => [`is:minute=${words}`]),
+    ],
+  };
+}
+
+export function timePicker(_, facts, tokens, base) {
+  const id = "time-picker-compose";
+  const read = reader(facts, tokens, base, id);
+  const [hour, minute] = [0, 1].map((at) => boxAt(facts, id, "RadioButton", at));
+  const { size, top, parts } = faces(facts, read);
+  const { width, height } = facts.cases[id].geometry.frame;
+  const between = Array.from({ length: STEPS }, (_, step) => `!is:minute=${step * 5}`);
+  return {
+    source: "measured",
+    open: [
+      { if: ["!has:hour"], what: "The hand of the dial; the hour is not known" },
+      { if: [MINUTES, "has:minute", ...between], what: "The part of a number the disc covers, which takes the color of the chosen one" },
+    ],
+    root: {
+      name: "picker",
+      style: { direction: "column", alignItems: "center", width, height },
+      when: [{ if: [FULL], style: { width: size } }],
+      parts: [
+        {
+          name: "time",
+          parts: [
+            field(read, "hour", hour, "09"),
+            colon(read, minute.x - hour.width),
+            field(read, "minute", minute, "30"),
+            period(read, facts, id, minute.x + minute.width),
+          ],
+        },
+        { name: "dial", style: { square: size, marginTop: top - hour.height, borderRadius: ROUND, background: read.paint("dial") }, parts },
+      ],
+    },
+  };
+}
+
+/// The fields stand on their labels: `labelTop` is where the picture has them
+/// (time-input-compose-light@2x).
+const INPUT = { labelTop: 7, border: 2 };
+
+export function timeInput(_, facts, tokens, base) {
+  const id = "time-input-compose";
+  const read = reader(facts, tokens, base, id);
+  const { height } = facts.cases[id].geometry.frame;
+  const [hour, minute] = [boxAt(facts, id, "Button", 0), boxAt(facts, id, "RadioButton", 0)];
+  const typed = (name, box, words, caption) => {
+    const one = field(read, name, box, words);
+    one.when[0].style = { ...one.when[0].style, border: INPUT.border, borderColor: read.paint("timeSelectedBorder") };
+    const under = { name: "caption", type: "bodySmall", style: { color: "$onSurfaceVariant", marginTop: INPUT.labelTop }, text: caption };
+    return { name: `${name}-column`, style: { direction: "column" }, parts: [one, under] };
+  };
+  return {
+    source: "measured",
+    open: [{ what: "The caret of the field being typed into" }],
+    root: {
+      name: "input",
+      style: { alignItems: "start", height },
+      parts: [
+        typed("hour", hour, "09", "Hour"),
+        colon(read, minute.x - hour.width),
+        typed("minute", minute, "30", "Minute"),
+        period(read, facts, id, minute.x + minute.width),
+      ],
+    },
+  };
+}
+
+export function timeScroll(_, facts, tokens, base) {
+  const id = "time-scroll-compose";
+  const read = reader(facts, tokens, base, id);
+  const paint = (name) => read.paint(name, (one) => one.field.colors);
+  const { width, height } = facts.cases[id].geometry.frame;
+  const full = facts.cases["time-scroll.twenty-four-compose"].geometry.frame.width;
+  const [hour, minute] = [read.frame("09"), read.frame("30")];
+  // A column is as far from the text on one side as on the other.
+  const column = hour.x * 2 + hour.width;
+  const gap = minute.x - hour.x - column;
+  const lineOf = (words) => described(facts, id, of(words)).style.lineHeight;
+  const line = (slot, words, top, more) => {
+    const { type, style } = read.text(words);
+    return { name: slot, type, style: { ...CENTRED, position: "absolute", left: 0, right: 0, top, height: lineOf(words), ...style, ...more }, slot };
+  };
+  // The column cuts the value above, whose frame ends where its line does.
+  const [above, below] = [read.frame("08"), read.frame("10")];
+  const scroll = (name) => ({
+    name: `${name}-column`,
+    style: { width: column, height, borderRadius: CORNER.column, background: paint("container"), color: paint("content"), overflow: "hidden" },
+    parts: [
+      line(`${name}-before`, "08", above.y + above.height - lineOf("08")),
+      line(name, "09", hour.y, { color: paint("selectedContent") }),
+      line(`${name}-after`, "10", below.y),
+    ],
+  });
+  return {
+    source: "measured",
+    open: [{ if: ["!slot:hour-before"], what: "The values above and below the chosen ones" }],
+    root: {
+      name: "scroll",
+      style: { alignItems: "start", width, height },
+      when: [{ if: [FULL], style: { width: full } }],
+      parts: [
+        scroll("hour"),
+        colon(read, gap),
+        scroll("minute"),
+        period(read, facts, id, full),
+      ],
+    },
+  };
+}

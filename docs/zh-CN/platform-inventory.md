@@ -1,6 +1,9 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 
 # 平台清单
+> 2026-12-23：英文版的图标与内容一节新增了控件自身包含的控件（`composes`）、平台自有名称列表（`entries`）及其与 UIKit 的比较脚本、放在旁边的修饰符（`beside`），以及 Pango 标记。本译文尚未同步。
+> 2026-12-23：英文版新增了 Compose 宿主新测量的列表行、导航栏与导航轨、滑块、进度指示、菜单、工具提示、对话框、日期与时间选择器、图标按钮、轮播，以及对应的对比结果。本译文尚未同步。
+> 2026-12-23：英文版新增 Compose 宿主新测量的切换按钮、拆分按钮、按钮组、悬浮操作按钮及其菜单、悬浮工具栏和展开的搜索视图，以及对应的对比结果。本译文尚未同步。
 > 2026-12-23：英文版新增了不需要 Android SDK、在 JVM 上用 Compose Multiplatform 桌面版绘制 Material 3 的 Compose 测量宿主，由其测量生成的 `compose` 外观（扩展 `material3`），桌面版 Compose 无法代表的内容，以及 Compose 图片对比表。本译文尚未同步。
 > 2026-12-23：英文版新增设置方法调用与视图修饰符转为参数的规则、日期与时间显示格式、证明转换的用例（`fixtures/native-content`），以及 AppKit 和 Material 3 尚无外观的控件列表。本译文尚未同步。
 > 2026-12-23：英文版新增了 Flutter 专用的 `flutter` 外观（扩展 `material3`）、最小可触摸尺寸、根据 Flutter 宿主测量值维护 `cupertino` 颜色与墨色的生成器、AppKit 非活动箭头的令牌规则与分组框标题位置，以及更新后的 AppKit 和 Flutter 对比表。本译文尚未同步。

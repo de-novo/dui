@@ -800,7 +800,7 @@ One table per look, `rules/controls/<look>.v1.json`, holds the data:
 | `text`, `glyphs` | Text styles, and shapes with a view box |
 | `controls` | Kind to `parts` tree, `defaults` for numbers the app leaves out, `open` notes, and `plain`, the variants and sizes that the unconditional parts draw. Any other name that no condition mentions is reported in the control's `open` |
 
-A part has `style`, `when` (more style while conditions hold), `only` (the part exists while they hold), and one kind of content: `slot`, `text`, `glyph`, `arc`, `use` (another control of the look) or `parts`. `repeat` makes one part per number or per slotted child. `stretch` makes the controls in a slot as wide as the part.
+A part has `style`, `when` (more style while conditions hold), `only` (the part exists while they hold), and one kind of content: `slot`, `text`, `glyph`, `arc`, `morph`, `use` (another control of the look) or `parts`. An `arc` has a `size`, a `stroke`, `from` and `to` in turns, and `round` ends. Its `wave` makes the radius swing `count` times a turn between the lengths `inner` and `outer`. An arc that ends before it starts draws nothing. A `morph` is a shape on its way from one glyph to another with the same commands: `at` is 0 for the first and 1 for the second. `repeat` makes one part per number or per slotted child. `stretch` makes the controls in a slot as wide as the part.
 
 Conditions, with `!` for not:
 
@@ -813,8 +813,11 @@ Conditions, with `!` for not:
 | `is:number=7` | The number has this value |
 | `above:0.5` | `value` lies above this fraction of the range |
 | `scheme:dark` | The control is drawn in the dark scheme |
-| `first`, `last` | Inside `repeat`: the first or last part |
+| `first`, `last` | Inside `repeat`: the first or last part. Elsewhere: the control is the first or last of its row, by its own `index` and `count` |
 | `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |
+| `current:number`, `before:number`, `after:number` | Inside `repeat`: the part that this number of the control names, or one on either side of it, such as the days between `start` and `end` |
+| `below:number`, `at:number` | Inside `repeat`: the step this part stands for lies below the number, or on it. The ends of the range are not steps |
+| `weekday:0` | Inside `repeat` over the days of a month: the day falls in this column, by `firstWeekday` |
 
 Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
 

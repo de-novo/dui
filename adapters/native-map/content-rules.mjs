@@ -17,6 +17,8 @@ function tableOf(platform) {
     kinds: { ...base.kinds, ...table.kinds },
     calls: { ...base.calls, ...table.calls },
     modifiers: { ...base.modifiers, ...table.modifiers },
+    entries: { ...base.entries, ...table.entries },
+    composes: { ...base.composes, ...table.composes },
   };
 }
 const tables = new Map();
@@ -27,6 +29,12 @@ function table(platform) {
 
 /** What the calls and the modifiers of a platform mean (widget-changes.mjs). */
 export const changeRules = (platform) => table(platform) ?? {};
+
+/** What the platform's own names of one kind show, such as those of the system tab items. */
+export const namedEntries = (platform, kind) => own(table(platform)?.entries, kind);
+
+/** The control that a class builds into itself (composed-widgets.mjs). */
+export const composedRule = (platform, type) => own(table(platform)?.composes, type);
 
 /** The rules of one class, by its full name or its name in a known package, and those of
  * every class that is the same `kind` of control. */

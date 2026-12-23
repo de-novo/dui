@@ -250,6 +250,41 @@
       "widget": {"type":"material.Slider","arguments":{"value":0.4,"secondaryTrackValue":0.7}},
       "proves": {"":["material.Slider"],"arguments/secondaryTrackValue":["material.Slider.secondaryTrackValue"]},
       "gives": {"tag":"material.Slider","control":{"kind":"slider","look":"flutter","numbers":{"value":0.4,"secondary":0.7}}}
+    },
+    {
+      "widget": {"type":"material.SwitchListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"value":true,"thumbIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.check"}},"secondary":{"type":"widgets.Icon","arguments":{"icon":"Icons.wifi"}}}},
+      "proves": {"":["material.SwitchListTile"],"arguments/value":["material.SwitchListTile.value"],"arguments/thumbIcon":["material.SwitchListTile.thumbIcon"]},
+      "gives": {"tag":"material.SwitchListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"widgets.Icon","symbol":"wifi of MaterialIcons","style":{"fontSize":24}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}],"trailing":[{"tag":"material.Switch","control":{"kind":"switch","look":"flutter","state":["checked"]},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"check of MaterialIcons","style":{"fontSize":24}}]}}]}}
+    },
+    {
+      "widget": {"type":"material.CheckboxListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"value":true}},
+      "proves": {"":["material.CheckboxListTile"],"arguments/value":["material.CheckboxListTile.value"]},
+      "gives": {"tag":"material.CheckboxListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}],"trailing":[{"tag":"material.Checkbox","control":{"kind":"checkbox","look":"flutter","state":["checked"]}}]}}
+    },
+    {
+      "widget": {"type":"material.RadioListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"value":1,"groupValue":1}},
+      "proves": {"":["material.RadioListTile"],"arguments/value":["material.RadioListTile.value"],"arguments/groupValue":["material.RadioListTile.groupValue"]},
+      "gives": {"tag":"material.RadioListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","state":["checked"]}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}]}}
+    },
+    {
+      "widget": {"type":"material.RadioListTile","arguments":{"title":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"checked":true}},
+      "proves": {"":["material.RadioListTile"],"arguments/checked":["material.RadioListTile.checked"]},
+      "gives": {"tag":"material.RadioListTile","control":{"kind":"list-row","look":"flutter"},"slots":{"leading":[{"tag":"material.Radio","control":{"kind":"radio-button","look":"flutter","state":["checked"]}}],"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}]}}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoTextFormFieldRow","arguments":{"prefix":{"type":"widgets.Text","arguments":{"data":"Name"}},"initialValue":"Ada"}},
+      "proves": {"":["cupertino.CupertinoTextFormFieldRow"],"arguments/prefix":["cupertino.CupertinoTextFormFieldRow.prefix"]},
+      "gives": {"tag":"cupertino.CupertinoTextFormFieldRow","control":{"kind":"list-row","look":"cupertino","variant":"form"},"slots":{"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Name"]}],"trailing":[{"tag":"cupertino.CupertinoTextField.borderless","control":{"kind":"text-field","look":"cupertino","variant":"borderless"},"slots":{"text":["Ada"]}}]}}
+    },
+    {
+      "widget": {"type":"cupertino.CupertinoFormRow","arguments":{"prefix":{"type":"widgets.Text","arguments":{"data":"Wi-Fi"}},"child":{"type":"cupertino.CupertinoSwitch","arguments":{"value":true}}}},
+      "proves": {"":["cupertino.CupertinoFormRow"]},
+      "gives": {"tag":"cupertino.CupertinoFormRow","control":{"kind":"list-row","look":"cupertino","variant":"form"},"slots":{"title":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Wi-Fi"]}],"trailing":[{"tag":"cupertino.CupertinoSwitch","control":{"kind":"switch","look":"cupertino","state":["checked"]}}]}}
+    },
+    {
+      "widget": {"type":"material.SegmentedButton","arguments":{"segments":[{"type":"material.ButtonSegment","arguments":{"value":"Day","label":{"type":"widgets.Text","arguments":{"data":"Day"}},"icon":{"type":"widgets.Icon","arguments":{"icon":"Icons.event"}}}},{"type":"material.ButtonSegment","arguments":{"value":"Week","label":{"type":"widgets.Text","arguments":{"data":"Week"}},"icon":{"type":"widgets.Icon","arguments":{"icon":"Icons.event"}}}}],"selected":["Week"],"selectedIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.star"}}}},
+      "proves": {"":["material.SegmentedButton"],"arguments/selectedIcon":["material.SegmentedButton.selectedIcon"]},
+      "gives": {"tag":"material.SegmentedButton","control":{"kind":"segmented-control","look":"flutter"},"content":[{"tag":"material.ButtonSegment","control":{"look":"material3","kind":"segment"},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"event of MaterialIcons","style":{"fontSize":24}}],"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Day"]}]}},{"tag":"material.ButtonSegment","control":{"look":"material3","kind":"segment","state":["selected"]},"slots":{"icon":[{"tag":"widgets.Icon","symbol":"event of MaterialIcons","style":{"fontSize":24}}],"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Week"]}],"selected-icon":[{"tag":"widgets.Icon","symbol":"star of MaterialIcons","style":{"fontSize":24}}]}}]}
     }
   ]
 }

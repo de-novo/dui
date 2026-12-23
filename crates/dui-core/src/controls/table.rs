@@ -118,6 +118,7 @@ pub(super) struct Part {
     pub texts: Vec<String>,
     pub glyph: Option<String>,
     pub arc: Option<Arc>,
+    pub morph: Option<Morph>,
     #[serde(rename = "use")]
     pub control: Option<Use>,
     #[serde(default)]
@@ -167,6 +168,27 @@ pub(super) struct Arc {
     pub to: Amount,
     #[serde(default)]
     pub round: bool,
+    pub wave: Option<Wave>,
+}
+
+/// An arc whose radius swings between two lengths, `count` times in a turn, and starts at the
+/// outer one.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Wave {
+    pub count: f64,
+    pub inner: f64,
+    pub outer: f64,
+}
+
+/// A shape on its way from one glyph to another: `at` is 0 for the first and 1 for the
+/// second. Both have the same commands.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Morph {
+    pub from: String,
+    pub to: String,
+    pub at: Amount,
 }
 
 /// Another control of the same look inside this one.

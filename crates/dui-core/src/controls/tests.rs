@@ -6,7 +6,7 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const LOOKS: [&str; 9] = [
+const LOOKS: [&str; 10] = [
     "material3",
     "android-views",
     "winui",
@@ -16,6 +16,7 @@ const LOOKS: [&str; 9] = [
     "appkit",
     "uikit",
     "flutter",
+    "compose",
 ];
 const STATES: [ControlState; 11] = [
     ControlState::Disabled,
@@ -259,6 +260,102 @@ fn numbers_place_the_parts() {
         text.contains(r#"{"kind":"length","value":50,"unit":"percent"}"#),
         "{text}"
     );
+}
+
+/// The ids of the parts whose own name is `name`, in the order they are drawn.
+fn named<'a>(element: &'a Element, name: &str, found: &mut Vec<&'a Element>) {
+    for child in &element.children {
+        if let Node::Element(child) = child {
+            let last = child.id.rsplit('/').next().unwrap_or_default();
+            if last.split(['-', '.']).any(|part| part == name) {
+                found.push(child);
+            }
+            named(child, name, found);
+        }
+    }
+}
+
+#[test]
+fn a_range_of_days_is_a_bar_that_ends_in_the_middle_of_its_first_and_last_day() {
+    let picker = |numbers: Value| {
+        drawn(
+            json!({ "kind": "date-picker", "look": "compose", "variant": "range", "numbers": numbers }),
+            &["month"],
+        )
+    };
+    // January 2025 starts on a Wednesday. The range is from the 10th to the 16th.
+    let model =
+        picker(json!({ "days": 31.0, "firstWeekday": 3.0, "index": 9.0, "range-end": 15.0 }));
+    let mut days = Vec::new();
+    named(root(&model), "bar", &mut days);
+    assert_eq!(days.len(), 7);
+    let half = V::Length {
+        value: 50.0,
+        unit: LengthUnit::Percent,
+    };
+    let none = V::Length {
+        value: 0.0,
+        unit: LengthUnit::Dp,
+    };
+    let sides: Vec<(&V, &V)> = days
+        .iter()
+        .map(|day| (value(day, P::Left), value(day, P::Right)))
+        .collect();
+    assert_eq!(sides[0], (&half, &none), "the first day, a Friday");
+    assert_eq!(sides[3], (&none, &none), "a day inside the range");
+    assert_eq!(sides[6], (&none, &half), "the last day");
+    // A Saturday ends its week, so the bar goes on to the edge of the calendar.
+    assert_eq!(sides[1].0, &none);
+    assert!(matches!(sides[1].1, V::LengthExpression { .. }));
+    assert!(matches!(sides[2].0, V::LengthExpression { .. }));
+
+    let one = picker(json!({ "days": 31.0, "firstWeekday": 3.0, "index": 9.0 }));
+    let mut bars = Vec::new();
+    named(root(&one), "bar", &mut bars);
+    assert!(bars.is_empty(), "one day is no range");
+}
+
+#[test]
+fn a_control_that_is_one_of_several_takes_the_corners_of_its_place() {
+    let corner = |index: f64| {
+        let model = drawn(
+            json!({ "kind": "list-row", "look": "compose", "variant": "segmented",
+                    "numbers": { "index": index, "count": 3.0 } }),
+            &["title"],
+        );
+        let row = root(&model);
+        (
+            value(row, P::BorderTopLeftRadius).clone(),
+            value(row, P::BorderBottomLeftRadius).clone(),
+        )
+    };
+    let (first, middle, last) = (corner(0.0), corner(1.0), corner(2.0));
+    assert_eq!(first.1, middle.0);
+    assert_eq!(middle.0, middle.1);
+    assert_eq!(last.0, middle.0);
+    assert_eq!(first.0, last.1);
+    assert_ne!(first.0, middle.0);
+}
+
+#[test]
+fn a_loading_indicator_is_between_its_two_shapes() {
+    let shape = |number: f64| {
+        let model = drawn(
+            json!({ "kind": "progress-ring", "look": "compose", "variant": "morphing",
+                    "numbers": { "value": number } }),
+            &[],
+        );
+        let shape = part(root(&model), "shape");
+        let Some(Node::Element(svg)) = shape.children.first() else {
+            panic!("the shape has no drawing");
+        };
+        let Some(Node::Element(path)) = svg.children.first() else {
+            panic!("the drawing has no path");
+        };
+        path.props["d"].clone()
+    };
+    assert_ne!(shape(0.0), shape(0.5));
+    assert_ne!(shape(0.5), shape(1.0));
 }
 
 #[test]

@@ -11,10 +11,12 @@ const isNode = (value) => !!value && typeof value === "object" && isText(value.t
 
 // A name with or without the type it belongs to: `Open` and `DrawerValue.Open`.
 const isSame = (value, wanted) => value === wanted || (isText(value) && isText(wanted) && value.endsWith("." + wanted));
-/** Whether the other arguments let this one show: `when` one has a value, `unless` one is there. */
-function holds({ when = {}, unless, default: defaults }, given) {
+/** Whether the other arguments let this one show: `when` one has a value, `any` of several has, `unless` one is
+ * there, and not while one has a value that makes it `hidden`. */
+function holds({ when = {}, any, hidden = {}, unless, default: defaults }, given) {
   const valueOf = (key) => (Object.hasOwn(given, key) ? given[key] : own(defaults, key));
-  return Object.entries(when).every(([key, value]) => isSame(valueOf(key), value)) && (!unless || valueOf(unless) == null);
+  const has = ([key, value]) => isSame(valueOf(key), value);
+  return Object.entries(when).every(has) && (!any || Object.entries(any).some(has)) && !Object.entries(hidden).some(has) && (!unless || valueOf(unless) == null);
 }
 
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */
@@ -39,8 +41,8 @@ export function readContent({ platform, type, arguments: given = {}, kind, apple
   for (const [name, value] of Object.entries(given)) if (!seen.has(name)) found.rest[name] = value;
   // An entry of a menu or a tab bar is an object, not a widget, but it draws a control.
   if (exact.$control) found.control = exact.$control;
-  const base = Object.entries(exact.$style ?? {});
-  found.style.unshift(...base);
+  // Only once, under what the arguments say, when a widget is read in two parts.
+  if (taken("$style", true)) found.style.unshift(...Object.entries(exact.$style ?? {}));
   return found;
 }
 
@@ -64,11 +66,11 @@ export function withSelected(items, select) {
     if (rule.item && !item.control) return partOf(item, rule.item, is(item, index) ? ["selected"] : []);
     if (!is(item, index)) return item;
     if (item.control) return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), "selected"] } };
-    return isNode(item) ? { ...item, arguments: { ...item.arguments, [rule.select]: true } } : item;
+    return isNode(item) ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: true } } : item;
   });
 }
 
-const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left"]);
+const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left", "minWidth", "minHeight", "gap"]);
 function valueOf(property, value) {
   if (typeof value === "object") return value;
   if (!LENGTHS.has(property)) return { kind: typeof value === "number" ? "number" : "keyword", value };

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import Ajv2020 from "ajv/dist/2020.js";
 import { calendarFacts, dateOf } from "../../adapters/native-map/calendar-values.mjs";
 import { acceleratorKeys } from "../../adapters/native-map/accelerators.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
@@ -10,6 +12,17 @@ for (const name of proofFiles())
     for (const { platform, widget, gives } of readCases(name).cases)
       assert.deepEqual(convertWidget(platform, widget), gives, `${platform} ${JSON.stringify(widget)}`);
   });
+
+test("every recorded widget converts to a node of the model", () => {
+  const schema = JSON.parse(readFileSync(new URL("../../schemas/source-model.v1.schema.json", import.meta.url), "utf8"));
+  const ajv = new Ajv2020({ strict: false }).addSchema(schema);
+  const isNode = ajv.getSchema(schema.$id + "#/$defs/node");
+  const location = { file: "app", line: 1, column: 1, start: 0, end: 1 };
+  for (const { platform, widget } of proofFiles().flatMap((name) => readCases(name).cases)) {
+    const node = controlTree({ platform, ...widget, location }, () => ({ style: [], unresolvedStyle: [] }));
+    assert.ok(isNode(node), `${platform} ${widget.type}: ${ajv.errorsText(isNode.errors)}`);
+  }
+});
 
 test("a case names the input it stands for, and the place it stands for is in the widget", () => {
   const lastName = (input) => input.replace(/-[\w-]{7}$/, "").replace(/\(.*$/, "").split(/[.:]/).at(-1);
