@@ -23,6 +23,19 @@ pub(super) fn number<S: serde::Serializer>(value: &f64, serializer: S) -> Result
     }
 }
 
+pub(super) fn numbers<S: serde::Serializer>(
+    values: &[f64],
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    struct One(f64);
+    impl serde::Serialize for One {
+        fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            number(&self.0, serializer)
+        }
+    }
+    serializer.collect_seq(values.iter().copied().map(One))
+}
+
 pub(super) fn is_false(value: &bool) -> bool {
     !*value
 }

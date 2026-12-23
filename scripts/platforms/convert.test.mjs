@@ -496,12 +496,10 @@ test("Android XML reports assessed gaps and accepts inert constants", () => {
     gap.unresolvedStyle.map((u) => [u.text, u.reason]),
     [['a:paddingLeft="16dp"', "It names a physical side, and the facts do not include the text direction"]],
   );
-  // Line pitch is extra + multiplier × font height, and the model has no multiplier.
-  assert.deepEqual(spacing.style, []);
-  assert.deepEqual(
-    spacing.unresolvedStyle.map((u) => u.text),
-    ['a:lineSpacingMultiplier="1.5"', 'a:lineSpacingExtra="2dp"'],
-  );
+  // Line pitch is extra + multiplier × font height.
+  assert.deepEqual(spacing.unresolvedStyle, []);
+  assert.deepEqual(winnerOf(spacing, "lineHeightMultiple"), { kind: "number", value: 1.5 });
+  assert.deepEqual(winnerOf(spacing, "lineSpacing"), { kind: "length", value: 2, unit: "dp" });
 });
 
 test("Android XML lineHeight overrides lineSpacingExtra", () => {

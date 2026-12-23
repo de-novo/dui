@@ -13,13 +13,16 @@ use crate::{
         constraint_layout,
         container_units::axis::ScrollbarGutterRisk,
         element_style::default_display,
-        fitting_alternative, float_shape, max_items_per_line, multicol,
+        fitting_alternative, float_shape, lane_grid, max_items_per_line, multicol,
         percentages::length_evidence::height_basis_uses_percentage,
         reasons::push_scrollbar_reason,
         safe_area, scroll,
         scrollbar_layout::{ScrollbarLayoutPlan, apply_scrollbar_layout, scrollbar_layout_plan},
         slot_placement,
-        style_values::{computed_lengths_px, keyword, number, physical_float_side},
+        style_values::{
+            computed_lengths_px, keyword, number, physical_float_side,
+            signed_non_percent_style_length_px,
+        },
         text_style::specified_font_size_of,
         writing_mode::WritingModeOrientation,
     },
@@ -80,11 +83,22 @@ impl Builder<'_> {
             .filter(|edge| *edge != "none")
         {
             let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+            let length = |property| {
+                let value = style.values.get(&property);
+                signed_non_percent_style_length_px(value, self.env, font_size)
+            };
             let wanted = crate::popover_arrow::Wanted {
                 edge: edge.to_owned(),
                 rtl,
+                base: length(sm::StyleProperty::PopoverArrowWidth),
+                height: length(sm::StyleProperty::PopoverArrowHeight),
+                offset: length(sm::StyleProperty::PopoverArrowOffset),
             };
             self.popover_arrows.insert(id.to_owned(), wanted);
+        }
+        if let Some(stack) = lane_grid::Stack::of(&style.values) {
+            self.lane_grids.insert(id.to_owned(), stack);
         }
         if let Some(limit) = max_items_per_line::of(&style.values) {
             self.max_items_per_line.insert(id.to_owned(), limit);

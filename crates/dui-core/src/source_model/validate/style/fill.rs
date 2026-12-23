@@ -38,6 +38,19 @@ impl<'a> Check<'a> {
                     self.error(format!("{pointer}/degrees"), "must be a finite number");
                 }
             }
+            F::ColorMatrix { values } => {
+                if values.len() != 20 || !values.iter().all(|value| value.is_finite()) {
+                    self.error(format!("{pointer}/values"), "must be 20 finite numbers");
+                }
+            }
+            F::AlphaThreshold { min, max, color } => {
+                if !(0.0 <= *min && min <= max && *max <= 1.0) {
+                    self.error(format!("{pointer}/min"), "must lie between 0 and `max`");
+                }
+                if !is_hex_color(color) {
+                    self.error(format!("{pointer}/color"), "must be #rrggbb or #rrggbbaa");
+                }
+            }
             F::Blur { radius } => {
                 self.absolute_length_sum(&format!("{pointer}/radius"), radius, true);
             }

@@ -167,7 +167,10 @@ impl Values<'_> {
                     || self.style.unresolved_values.contains_key(property)
             });
         if grid && implicit {
-            if self.keyword(P::GridAutoFlow) == Some("column") {
+            if matches!(
+                self.keyword(P::GridAutoFlow),
+                Some("column" | "column-lanes")
+            ) {
                 out.grid_auto_flow = GridAutoFlow::Column;
             }
             set(&mut out.grid_auto_columns, self.tracks(P::GridAutoColumns));

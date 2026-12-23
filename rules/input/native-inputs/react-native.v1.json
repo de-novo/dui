@@ -47,20 +47,6 @@
           "inputs": [
             "TextStyle.verticalAlign"
           ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "block content alignment: text placed in the middle or at the bottom of a taller box",
-          "inputs": [
-            "TextStyle.textAlignVertical"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "corner fill: a solid colour painted outside the rounded corners of an image",
-          "inputs": [
-            "ImageStyle.overlayColor"
-          ]
         }
       ]
     }
