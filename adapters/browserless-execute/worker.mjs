@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readSync, writeFileSync, writeSync } from 'node:fs';
+import { mkdirSync, readSync, writeFileSync, writeSync } from 'node:fs';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
@@ -12,8 +12,8 @@ import { installPopoverSupport } from './popover.mjs';
 import { imageResponseDecision, remoteStylesheetDecision } from './remote-rules.mjs';
 import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
 import {
-  baseUrl, documentScriptsMode, fixedNow, height, htmlPath, liveResizeEnabled, measurementsPath,
-  out, probeGlobalName, projectRoot, root, seed, shellClassicScriptsMode, started, width,
+  baseUrl, documentScriptsMode, fixedNow, height, htmlPath, liveResizeEnabled, out, probeGlobalName,
+  projectRoot, root, seed, shellClassicScriptsMode, started, width,
 } from './host/options.mjs';
 import {
   artifactConflict, artifactReads, assetPrefix, html, readArtifact, rootReal, servedContentType,
@@ -124,6 +124,21 @@ import { lifecycleEvidence } from './scripts/lifecycle.mjs';
 import { runDocument } from './run/document-run.mjs';
 import { installViewportGlobals, preferredColorScheme } from './style/viewport.mjs';
 import { probeOutput } from './report/probe-output.mjs';
+import {
+  MAX_BOX_LOOKUPS, advancePriorLookup, boxLookupCount, boxLookups, boxLookupsAligned,
+  endLookupAlignment, layoutMeasurements, priorLookupIndex, takeLookupIndex, unsafeFallbackPaths,
+} from './layout/replay.mjs';
+import {
+  capturingReadTime, countMeasurementRead, finiteMeasurement, measurementReadCount,
+  measurementReads, measurementReadsTruncated, nonFiniteLayoutAnswers, noteNonFiniteLayoutAnswer,
+  notePendingResize, pendingResizes, recordDeterministicMeasurement, rectMeasurementAnswer,
+  roundedMeasurement, sampleMeasurementRead, setCapturingReadTime, unresolvedMeasurementElements,
+  viewportScrollReads,
+} from './layout/reads.mjs';
+import {
+  dimensionWriteEvidence, dimensionWrites, dimensionWritesTruncated, recordDimensionWrite,
+  writesByStyle,
+} from './layout/dimension-writes.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -171,29 +186,7 @@ function sheetOfRule(rule) {
   while (current && !current.parentStyleSheet && current.parentRule) current = current.parentRule;
   return current?.parentStyleSheet ?? null;
 }
-// Correlate custom-property writes with read order, never infer JS data flow.
-// Do not stringify application objects or retain style objects in the report.
-const dimensionWrites = [];
-const writesByStyle = new WeakMap();
-let dimensionWritesTruncated = 0;
-function recordDimensionWrite(style, property, value) {
-  if (typeof property !== 'string' || !property.startsWith('--') || property.length > 128
-      || typeof value !== 'string' || value.length > 2048 || /["'\\/]/.test(value)
-      || !/(?:^|[\s,(])[-+]?(?:NaN|Infinity)(?:px|rem|em|vh|vw|%)(?=$|[\s,)])/i.test(value)) return;
-  if (dimensionWrites.length >= 32) {
-    dimensionWritesTruncated++;
-    return;
-  }
-  const row = { property, afterRead: measurementReadCount, precedingNonFiniteRead: lastNonFiniteRead };
-  dimensionWrites.push(row);
-  const rows = writesByStyle.get(style) ?? [];
-  rows.push(row);
-  writesByStyle.set(style, rows);
-}
-function dimensionWriteEvidence() {
-  if (!dimensionWrites.length) return undefined;
-  return { writes: dimensionWrites.map((row) => ({ ...row })), truncated: dimensionWritesTruncated };
-}
+
 function patchCssomWrites(prototype, names, sheetOf) {
   if (!prototype) return;
   for (const name of names) {
@@ -590,98 +583,9 @@ function installScriptAnimations() {
   }
 }
 installScriptAnimations();
-const layoutMeasurements = (() => {
-  if (!measurementsPath) return { round: 0, boxes: {}, lookups: [] };
-  try {
-    const value = JSON.parse(readFileSync(measurementsPath, 'utf8'));
-    return {
-      round: Number.isFinite(value.round) ? value.round : 0,
-      boxes: value.boxes && typeof value.boxes === 'object' ? value.boxes : {},
-      lookups: Array.isArray(value.lookups) ? value.lookups : [],
-      readTime: value.readTime,
-      rectanglePaths: value.rectanglePaths,
-      compactFeedback: value.compactFeedback === true,
-      followRectangleReads: value.followRectangleReads === true,
-      movedMetrics: value.movedMetrics,
-      movedIntersections: value.movedIntersections,
-      probeTexts: value.probeTexts,
-      probePaths: value.probePaths,
-    };
-  } catch {
-    return { round: 0, boxes: {}, lookups: [] };
-  }
-})();
+
 const viewportScroll = { x: 0, y: 0 };
-const MAX_READ_SAMPLES = 1024;
-const measurementReads = [];
-let measurementReadCount = 0;
-// Preserve the complete per-axis counts even when the read sample fills.
-const viewportScrollReads = { width: 0, height: 0, unknownWidth: 0, unknownHeight: 0 };
-let measurementReadsTruncated = 0;
-function countMeasurementRead() {
-  measurementReadCount += 1;
-}
-const unresolvedMeasurementElements = new WeakMap();
-// Layout taint (#922). A read answered with a non-finite value (NaN) hands application code
-// a number Chrome never returns. Every comparison with it is false, so the code silently takes
-// one branch, and from then on anything it commits, or declines to commit, may differ from
-// Chrome. The value can be stored and used later, by any code, on any node, and it can also
-// make the code *skip* a mutation, so no narrower observed scope (same task, later mutations,
-// inserted subtree) bounds what it influenced. Once such an answer was handed out before
-// settle, the whole settled screen is therefore unverified (layout-read-unknown). Reads that withhold an event
-// instead of answering (an IntersectionObserver entry that is never delivered, an unloaded
-// lazy image) hand out no fabricated value; the settled tree is the state before that event
-// and keeps its existing handling.
-let lastNonFiniteRead = null;
-let pendingResizes = 0;
-function notePendingResize() {
-  pendingResizes++;
-}
 let deliverySnapshot;
-const nonFiniteLayoutAnswers = { count: 0, apis: {}, first: null };
-function noteNonFiniteLayoutAnswer(element, api) {
-  lastNonFiniteRead = measurementReadCount;
-  nonFiniteLayoutAnswers.count += 1;
-  nonFiniteLayoutAnswers.apis[api] = (nonFiniteLayoutAnswers.apis[api] ?? 0) + 1;
-  if (!nonFiniteLayoutAnswers.first) {
-    let readXpath = null;
-    try { readXpath = element?.nodeType === 1 ? xpath(element) : null; } catch { readXpath = null; }
-    nonFiniteLayoutAnswers.first = { api, xpath: readXpath, readIndex: measurementReadCount };
-  }
-}
-function finiteMeasurement(box) {
-  return box && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(box[key]));
-}
-// Layout boxes come from dui-layout over the settled document and are keyed by settled
-// XPath. A read can happen while the DOM still has nodes that are gone at settle, so the
-// read-time XPath of the same node can differ from (or collide with) a settled XPath.
-// Execution is deterministic, so the previous round reports, for each box lookup in order,
-// the node's read-time and settled XPath. While this round's lookups repeat that prefix
-// exactly, a lookup is the same node and is answered with its settled box (or unknown when
-// the node did not survive to settle). An extra rectangle read of an already measured
-// object in the same unchanged document can reuse its answer without consuming the
-// next prior lookup. All other divergences end alignment.
-const MAX_BOX_LOOKUPS = 4096;
-const boxLookups = [];
-let boxLookupCount = 0;
-let boxLookupsAligned = true;
-let priorLookupIndex = 0;
-function takeLookupIndex() {
-  const index = boxLookupCount;
-  boxLookupCount += 1;
-  return index;
-}
-function advancePriorLookup() {
-  priorLookupIndex++;
-}
-function endLookupAlignment() {
-  boxLookupsAligned = false;
-}
-// A displaced or detached target makes the raw read-time path unsafe after
-// divergence. It can now belong to a different, fully measured sibling.
-const unsafeFallbackPaths = new Set(layoutMeasurements.lookups
-  .filter(row => row && row.xpath !== row.settledXpath)
-  .map(row => row.xpath));
 const measuredRectPaths = new Set();
 let repeatedRects = new WeakMap();
 let pendingRepeat;
@@ -1095,34 +999,13 @@ function settledBoxLookups() {
     };
   });
 }
-function roundedMeasurement(value) {
-  return Number.isFinite(value) ? Math.round(value * 1000) / 1000 : undefined;
-}
-function rectMeasurementAnswer(rect) {
-  const answer = {};
-  for (const key of ['x', 'y', 'width', 'height', 'top', 'right', 'bottom', 'left']) {
-    const value = roundedMeasurement(rect?.[key]);
-    if (value !== undefined) answer[key] = value;
-  }
-  return Object.keys(answer).length ? answer : undefined;
-}
+
 function recordMeasurementRead(element, api, found, answer) {
   countMeasurementRead();
   rememberRectangle(element, api, found);
   sampleMeasurementRead(element, api, found, answer);
 }
-function sampleMeasurementRead(element, api, found, answer) {
-  if (!found.box) {
-    const prior = unresolvedMeasurementElements.get(element) ?? [];
-    if (!prior.includes(api)) prior.push(api);
-    unresolvedMeasurementElements.set(element, prior);
-  }
-  if (measurementReads.length < MAX_READ_SAMPLES) {
-    measurementReads.push({ api, pendingReason: found.pendingReason, deliveryTime: found.deliveryTime, repeatOf: found.repeatOf, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
-  } else {
-    measurementReadsTruncated += 1;
-  }
-}
+
 function rectObject(x, y, widthValue, heightValue) {
   return {
     x,
@@ -1169,10 +1052,6 @@ function keepReadTimeSnapshot(snapshot) {
   readTimeSnapshot = snapshot;
 }
 let readTimeTarget;
-let capturingReadTime = false;
-function setCapturingReadTime(capturing) {
-  capturingReadTime = capturing;
-}
 const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
 let recoveredRectangle = false;
 // Reading a real box can make a virtualized list mount more children.
@@ -3164,19 +3043,6 @@ function installImages() {
 installImages();
 installExternalResources();
 
-function recordDeterministicMeasurement(element, api, rect) {
-  countMeasurementRead();
-  if (measurementReads.length < MAX_READ_SAMPLES) {
-    measurementReads.push({
-      api,
-      xpath: xpath(element),
-      status: "deterministic",
-      answer: rectMeasurementAnswer(rect),
-    });
-  } else {
-    measurementReadsTruncated += 1;
-  }
-}
 function rectFrom(x, y, widthValue, heightValue) {
   return {
     x,
