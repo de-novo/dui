@@ -7,12 +7,28 @@ use crate::runtime::value::{
     Eval, ProgramBinding, ProgramEnv, ProgramFlow, RuntimeObject, RuntimeValue, Scope,
 };
 use dui_core::source_model as sm;
+use serde_json::Value;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 /// The most items a local collection or a loop may have.
 const MAX_LOCAL_ITEMS: usize = 16_384;
+
+fn object_rest(object: &RuntimeObject, taken: &BTreeMap<String, String>) -> RuntimeObject {
+    let mut excluded_keys = object.excluded_keys.clone();
+    excluded_keys.extend(taken.keys().cloned());
+    RuntimeObject {
+        excluded_keys,
+        fields: object
+            .fields
+            .iter()
+            .filter(|(key, _)| !taken.contains_key(*key))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+        closed: object.closed,
+    }
+}
 
 fn pattern_names(pattern: &sm::BindingPattern, out: &mut BTreeSet<String>) {
     match pattern {
@@ -231,52 +247,20 @@ impl<'a> Expander<'a> {
                 let RuntimeValue::Object(object) = &value else {
                     return false;
                 };
-                for (key, name) in properties {
-                    let present = object
-                        .fields
-                        .get(key)
-                        .cloned()
-                        .or_else(|| object.closed.then_some(RuntimeValue::Undefined));
-                    let value = match present {
-                        Some(RuntimeValue::Undefined) | None => {
-                            if unsupported_defaults.contains(key) {
-                                return false;
-                            }
-                            defaults
-                                .get(key)
-                                .map(exact_json_runtime)
-                                .or(present)
-                                .unwrap_or(RuntimeValue::Unknown)
-                        }
-                        Some(value) => value,
-                    };
-                    if matches!(value, RuntimeValue::Unknown) {
-                        return false;
-                    }
-                    frame.insert(name.clone(), ProgramBinding { value, mutable });
+                let known = Self::bind_object_properties(
+                    frame,
+                    object,
+                    properties,
+                    defaults,
+                    unsupported_defaults,
+                    mutable,
+                );
+                if !known {
+                    return false;
                 }
                 if let Some(rest) = rest {
-                    let fields = object
-                        .fields
-                        .iter()
-                        .filter(|(key, _)| !properties.contains_key(*key))
-                        .map(|(key, value)| (key.clone(), value.clone()))
-                        .collect();
-                    frame.insert(
-                        rest.clone(),
-                        ProgramBinding {
-                            value: RuntimeValue::Object(Rc::new(RuntimeObject {
-                                excluded_keys: {
-                                    let mut keys = object.excluded_keys.clone();
-                                    keys.extend(properties.keys().cloned());
-                                    keys
-                                },
-                                fields,
-                                closed: object.closed,
-                            })),
-                            mutable,
-                        },
-                    );
+                    let value = RuntimeValue::Object(Rc::new(object_rest(object, properties)));
+                    frame.insert(rest.clone(), ProgramBinding { value, mutable });
                 }
             }
             sm::BindingPattern::Array { items, rest } => {
@@ -284,29 +268,55 @@ impl<'a> Expander<'a> {
                     return false;
                 };
                 for (index, name) in items.iter().enumerate() {
-                    frame.insert(
-                        name.clone(),
-                        ProgramBinding {
-                            value: values
-                                .get(index)
-                                .cloned()
-                                .unwrap_or(RuntimeValue::Undefined),
-                            mutable,
-                        },
-                    );
+                    let value = values
+                        .get(index)
+                        .cloned()
+                        .unwrap_or(RuntimeValue::Undefined);
+                    frame.insert(name.clone(), ProgramBinding { value, mutable });
                 }
                 if let Some(rest) = rest {
-                    frame.insert(
-                        rest.clone(),
-                        ProgramBinding {
-                            value: RuntimeValue::LocalArray(Rc::new(RefCell::new(
-                                values.iter().skip(items.len()).cloned().collect(),
-                            ))),
-                            mutable,
-                        },
-                    );
+                    let value = RuntimeValue::LocalArray(Rc::new(RefCell::new(
+                        values.iter().skip(items.len()).cloned().collect(),
+                    )));
+                    frame.insert(rest.clone(), ProgramBinding { value, mutable });
                 }
             }
+        }
+        true
+    }
+
+    /// Bind each named property, or say no when the value of one is not known.
+    fn bind_object_properties(
+        frame: &mut BTreeMap<String, ProgramBinding>,
+        object: &RuntimeObject,
+        properties: &BTreeMap<String, String>,
+        defaults: &BTreeMap<String, Value>,
+        unsupported_defaults: &BTreeSet<String>,
+        mutable: bool,
+    ) -> bool {
+        for (key, name) in properties {
+            let present = object
+                .fields
+                .get(key)
+                .cloned()
+                .or_else(|| object.closed.then_some(RuntimeValue::Undefined));
+            let value = match present {
+                Some(RuntimeValue::Undefined) | None => {
+                    if unsupported_defaults.contains(key) {
+                        return false;
+                    }
+                    defaults
+                        .get(key)
+                        .map(exact_json_runtime)
+                        .or(present)
+                        .unwrap_or(RuntimeValue::Unknown)
+                }
+                Some(value) => value,
+            };
+            if matches!(value, RuntimeValue::Unknown) {
+                return false;
+            }
+            frame.insert(name.clone(), ProgramBinding { value, mutable });
         }
         true
     }
