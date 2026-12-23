@@ -29,21 +29,26 @@ function boxOf(facts, id) {
 }
 
 export function button(facts) {
-  const bare = (variant) => inVariant(variant, [rule([], { background: facts.paint(`button.${variant}`, "fill", "#00000000"), elevation: facts.elevation(`button.${variant}`) })]);
+  const bare = (variant, like = variant) => inVariant(variant, [rule([], { background: facts.paint(`button.${like}`, "fill", "#00000000"), elevation: facts.elevation(`button.${like}`) })]);
+  // The first button of the dialog is as wide as its label asks for, the second as narrow as they get.
+  const [bar, narrow] = [0, 1].map((at) => facts.view("alert-dialog", "Button", at));
+  const barLabel = facts.label("alert-dialog", 2).frame;
   const small = facts.label("button-small").frame.x;
   return look({
     name: "button",
     type: "button",
     style: { ...boxOf(facts, "button"), gap: 8, color: facts.textColor("button", "$textPrimary") },
     when: [
+      // The buttons of a dialog.
+      rule(["variant:button-bar"], { minWidth: narrow.width, minHeight: bar.height, paddingX: barLabel.x - bar.x }),
       rule(["size:small"], { minWidth: 48, paddingX: small }),
       rule(["variant:colored"], { color: facts.textColor("button.colored", "$inverse") }),
       rule(["variant:colored", "disabled"], { color: facts.textColor("button.colored-disabled", "$inverseFaint") }),
-      rule(["variant:borderless-colored"], { color: facts.textColor("button.borderless-colored", "$accent") }),
-      rule(["variant:borderless-colored", "disabled"], { color: facts.textColor("button.borderless-colored-disabled", "$controlDisabled") }),
+      rule(["variant:borderless-colored|button-bar"], { color: facts.textColor("button.borderless-colored", "$accent") }),
+      rule(["variant:borderless-colored|button-bar", "disabled"], { color: facts.textColor("button.borderless-colored-disabled", "$controlDisabled") }),
     ],
     parts: [
-      face(facts, "button", [rule(["variant:colored", "!disabled"], { background: facts.paint("button.colored", "fill", "$accent") }), ...bare("borderless"), ...bare("borderless-colored")]),
+      face(facts, "button", [rule(["variant:colored", "!disabled"], { background: facts.paint("button.colored", "fill", "$accent") }), ...bare("borderless"), ...bare("borderless-colored"), ...bare("button-bar", "borderless-colored")]),
       highlight(facts, "button"),
       { name: "icon", style: { square: 24 }, slot: "icon" },
       text("label", undefined, { textAlign: "center" }),

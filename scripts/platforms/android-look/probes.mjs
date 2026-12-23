@@ -116,6 +116,11 @@ const tooltip = (shot, one) => {
   return { fill: shot.paint({ x: box.x + box.width / 2, y: box.y + 1 }), radius: shot.radius(box) };
 };
 
+const surface = (shot, one) => {
+  const box = { x: 0, y: 0, ...one.geometry.frame };
+  return { fill: shot.paint({ x: box.width / 2, y: 4 }), radius: shot.radius(box) };
+};
+
 const calendar = (shot, one) => {
   const month = nodeOf(one, "SimpleMonthView").frame;
   const buttons = one.parts.nodes.filter(({ name }) => name === "ImageButton").map(({ frame }) => shot.mark({ x: frame.x + 8, y: frame.y + 8, width: 32, height: 32 }));
@@ -139,6 +144,8 @@ const clock = (shot, one) => {
 };
 
 export const PROBES = {
+  "alert-dialog": surface,
+  menu: surface,
   button,
   "icon-button": button,
   "toggle-button": toggle,

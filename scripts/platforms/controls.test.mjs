@@ -7,6 +7,7 @@ import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { table as adwaitaTable } from "./adwaita-look.mjs";
+import { table as androidTable } from "./android-look.mjs";
 import { table as gtkTable } from "./gtk-look.mjs";
 import { table as composeTable } from "./compose-look.mjs";
 import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
@@ -94,6 +95,21 @@ test("a look value that the GTK pictures do not show is refused", () => {
   const measured = structuredClone(read("rules/controls/measured/gtk.v1.json"));
   measured.cases["switch-checked"].scenes.dark.measured.track = "#112233";
   assert.throws(() => adwaitaTable(measured, read("rules/controls/adwaita.v1.json")), /switch-checked shows #112233 at track in dark/);
+});
+
+test("the android-views look is what its generator writes from the framework's own views", () => {
+  const known = read("rules/controls/android-views.v1.json");
+  const measured = read("rules/controls/measured/android.v1.json");
+  assert.deepEqual(androidTable(measured, known), known);
+  // Every kind of view the host drew has an entry read from it.
+  for (const kind of new Set(Object.values(measured.cases).map((one) => one.kind)))
+    if (!["clock", "navigation-bar", "zoom-controls"].includes(kind)) assert.equal(known.controls[kind].source, "measured", kind);
+});
+
+test("a color that Android's picture does not show stops the generator of the android-views look", () => {
+  const measured = structuredClone(read("rules/controls/measured/android.v1.json"));
+  measured.cases["rating-bar"].scenes.dark.measured.full = "#112233";
+  assert.throws(() => androidTable(measured, read("rules/controls/android-views.v1.json")), /rating-bar shows #112233 at full in dark/);
 });
 
 test("the gtk look is what its generator writes from the pictures of GTK's own theme", () => {

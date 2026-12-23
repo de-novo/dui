@@ -7,7 +7,6 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.CheckedTextView;
 import android.widget.FrameLayout;
-import android.widget.GridView;
 import android.widget.ListView;
 import android.widget.TabHost;
 import android.widget.TabWidget;
@@ -55,15 +54,6 @@ final class ListCases {
     }).slot("content", Arrays.stream(ROWS).map(text -> Piece.control("list-row", "title", text)).toArray()).given(WIDTH, 146);
   }
 
-  private static Spec grid() {
-    return new Spec("grid-list", "android.widget.GridView", (context, states) -> {
-      GridView grid = new GridView(context);
-      grid.setNumColumns(3);
-      grid.setAdapter(new ArrayAdapter<>(context, R.layout.simple_list_item_1, ROWS));
-      return grid;
-    }).slot("content", Arrays.stream(ROWS).map(text -> Piece.control("list-row", "title", text)).toArray()).number("columns", 3).given(WIDTH, 48);
-  }
-
   private static Spec divider() {
     return new Spec("divider", "?android:attr/listDivider", (context, states) -> {
       View line = new View(context);
@@ -92,7 +82,7 @@ final class ListCases {
         row(null, "simple_list_item_1", R.layout.simple_list_item_1),
         row("two-lines", "simple_list_item_2", R.layout.simple_list_item_2).slot("supporting-text", "Detail"),
         multiple(), multiple("checked"),
-        list(), grid(), divider(), tabs())
+        list(), divider(), tabs())
         .toList();
   }
 }

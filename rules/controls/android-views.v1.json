@@ -253,14 +253,15 @@
   },
   "controls": {
     "alert-dialog": {
-      "source": "dialog",
+      "source": "measured",
       "root": {
         "name": "surface",
         "style": {
+          "fontExtentPadding": "font-extents",
           "direction": "column",
           "minWidth": 280,
-          "borderRadius": 2,
-          "background": "$floating",
+          "borderRadius": 27,
+          "background": "$background",
           "color": "$textPrimary",
           "elevation": 16
         },
@@ -270,7 +271,9 @@
             "only": ["slot:title"],
             "style": {
               "alignItems": "center",
-              "padding": [18, 24, 8, 24]
+              "height": 45,
+              "paddingTop": 18,
+              "paddingX": 24
             },
             "parts": [
               {
@@ -300,7 +303,7 @@
             "name": "buttons",
             "style": {
               "justifyContent": "end",
-              "padding": [2, 12, 2, 12]
+              "padding": [4, 12, 4, 12]
             },
             "slot": "actions"
           }
@@ -439,6 +442,10 @@
           "color": "$textPrimary"
         },
         "when": [
+          {
+            "if": ["variant:button-bar"],
+            "style": {"minWidth": 64, "minHeight": 54, "paddingX": 12}
+          },
           {"if": ["size:small"], "style": {"minWidth": 48, "paddingX": 12}},
           {"if": ["variant:colored"], "style": {"color": "$inverse"}},
           {
@@ -446,11 +453,11 @@
             "style": {"color": "$inverseFaint"}
           },
           {
-            "if": ["variant:borderless-colored"],
+            "if": ["variant:borderless-colored|button-bar"],
             "style": {"color": "$accent"}
           },
           {
-            "if": ["variant:borderless-colored", "disabled"],
+            "if": ["variant:borderless-colored|button-bar", "disabled"],
             "style": {"color": "$controlDisabled"}
           }
         ],
@@ -489,6 +496,13 @@
               },
               {
                 "if": ["variant:borderless-colored"],
+                "style": {
+                  "background": "#00000000",
+                  "elevation": 0
+                }
+              },
+              {
+                "if": ["variant:button-bar"],
                 "style": {
                   "background": "#00000000",
                   "elevation": 0
@@ -914,14 +928,15 @@
       }
     },
     "dialog": {
-      "source": "dialog",
+      "source": "measured",
       "root": {
         "name": "surface",
         "style": {
+          "fontExtentPadding": "font-extents",
           "direction": "column",
           "minWidth": 280,
-          "borderRadius": 2,
-          "background": "$floating",
+          "borderRadius": 27,
+          "background": "$background",
           "color": "$textPrimary",
           "elevation": 16
         },
@@ -929,7 +944,12 @@
           {
             "name": "title-row",
             "only": ["slot:title"],
-            "style": {"alignItems": "center", "padding": [18, 24, 8, 24]},
+            "style": {
+              "alignItems": "center",
+              "height": 45,
+              "paddingTop": 18,
+              "paddingX": 24
+            },
             "parts": [
               {
                 "name": "icon",
@@ -952,7 +972,7 @@
           },
           {
             "name": "buttons",
-            "style": {"justifyContent": "end", "padding": [2, 12, 2, 12]},
+            "style": {"justifyContent": "end", "padding": [4, 12, 4, 12]},
             "slot": "actions"
           }
         ]
@@ -1380,14 +1400,15 @@
       }
     },
     "menu": {
-      "source": "popup",
+      "source": "measured",
       "root": {
         "name": "menu",
         "style": {
+          "fontExtentPadding": "font-extents",
           "direction": "column",
           "minWidth": 196,
           "borderRadius": 2,
-          "background": "$floating",
+          "background": "$background",
           "color": "$textPrimary",
           "elevation": 16
         },
@@ -1425,21 +1446,20 @@
       }
     },
     "menu-item": {
-      "source": "popupItem",
+      "source": "measured",
       "root": {
         "name": "item",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "height": 48,
           "width": "fill",
-          "paddingX": 16,
+          "paddingStart": 16,
+          "paddingEnd": 16,
           "gap": 16,
           "color": "$textPrimary"
         },
-        "when": [
-          {"if": ["variant:header"], "style": {"color": "$accent"}},
-          {"if": ["disabled"], "style": {"color": "$disabled"}}
-        ],
+        "when": [{"if": ["variant:header"], "style": {"color": "$accent"}}],
         "parts": [
           {"name": "icon", "style": {"square": 24}, "slot": "icon"},
           {
@@ -1461,7 +1481,10 @@
               {
                 "name": "shortcut",
                 "type": "menu",
-                "style": {"color": "$textSecondary"},
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "color": "$textSecondary"
+                },
                 "slot": "shortcut"
               }
             ]
@@ -1470,12 +1493,18 @@
             "name": "box",
             "only": ["checked"],
             "style": {
-              "square": 18,
-              "borderRadius": 2,
-              "background": "$accent",
-              "color": "$floating"
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 32,
+              "color": "$accent"
             },
-            "glyph": "check"
+            "parts": [
+              {
+                "name": "mark",
+                "style": {"square": 18},
+                "glyph": "checkedBox"
+              }
+            ]
           }
         ]
       }

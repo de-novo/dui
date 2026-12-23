@@ -1,8 +1,15 @@
 package dui.host;
 
 import android.view.ContextThemeWrapper;
+import android.view.View;
+import android.widget.AnalogClock;
 import android.widget.TextView;
 import android.widget.Toolbar;
+import android.widget.ZoomControls;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -30,8 +37,40 @@ final class PaneCases {
     }).text("string", text);
   }
 
+  /** A clock with hands at 9:41. The view takes the system's clock when it comes to a page. */
+  private static Spec clock() {
+    return new Spec("clock", "android.widget.AnalogClock", (context, states) -> {
+      AnalogClock view = new AnalogClock(context);
+      view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+        @Override
+        public void onViewAttachedToWindow(View attached) {
+          stop(view, java.time.Clock.fixed(Instant.parse("2026-04-15T09:41:00Z"), ZoneOffset.UTC));
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View detached) {}
+      });
+      return view;
+    }).number("hour", 9).number("minute", 41).given(200, 200);
+  }
+
+  private static void stop(AnalogClock view, java.time.Clock at) {
+    try {
+      Field field = AnalogClock.class.getDeclaredField("mClock");
+      field.setAccessible(true);
+      field.set(view, at);
+      Method change = AnalogClock.class.getDeclaredMethod("onTimeChanged");
+      change.setAccessible(true);
+      change.invoke(view);
+    } catch (ReflectiveOperationException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+
   static List<Spec> all() {
     return Stream.of(
+        clock(),
+        new Spec("zoom-controls", "android.widget.ZoomControls", (context, states) -> new ZoomControls(context)),
         toolbar(null),
         toolbar("Subtitle"),
         inflated("tooltip", "tooltip", com.android.internal.R.layout.tooltip, "Tooltip"))
