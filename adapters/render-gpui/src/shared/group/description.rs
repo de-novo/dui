@@ -84,6 +84,7 @@ pub(super) fn describe(
         node.inline_fragments,
         node.transform,
     );
+    out.push_str(&painter.light_key(node).unwrap_or_default());
     for fragment in &node.text_lines {
         let owner = fragment.node_id.as_deref().unwrap_or(&node.id);
         let _ = write!(

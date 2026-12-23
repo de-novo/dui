@@ -42,6 +42,7 @@ mod filter_passes;
 mod isolation;
 mod masks;
 mod plan;
+mod ramp;
 mod refusals;
 mod shaped_box;
 mod subtree;
@@ -56,6 +57,8 @@ pub(super) use plan::{Memo, clip_areas, layer, own_effect, pending_effect};
 use plan::{
     border_widths, box_extent, clipped, extent, head, layered, own, reach, same, step_area, times,
 };
+pub(super) use ramp::support as ramp_support;
+use ramp::{Grain, Ramp};
 use refusals::{check, refusal};
 
 const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
@@ -257,7 +260,9 @@ impl Drawer<'_, '_> {
                 }
             }
             // Refused by `check`.
-            Step::TableLines(..) | Step::Foreground(..) => {}
+            Step::TableLines(..) => {}
+            // Of a foreground, `check` lets only light through.
+            Step::Foreground(of, _) => self.painter.draw_light(out, self.shift, of.node, alpha),
             Step::Content(of, own, inside) => {
                 let node = of.node;
                 if matches!(self.painter.tag(node), "svg" | "img")
@@ -363,16 +368,24 @@ impl Drawer<'_, '_> {
         }
         match Behind::of(&values) {
             Ok(Some(Behind::Blurred(deviation))) if !root => {
-                backdrop(&mut layer, out, border_box, &values, deviation);
+                let place = (border_box, painter.css_pixel(&node.id));
+                backdrop(&mut layer, out, place, &values, deviation);
             }
             Ok(Some(Behind::Lens(lens))) if !root => {
                 let place = (border_box, painter.scale);
                 behind::magnify(&mut layer, out, place, &values, lens);
             }
+            Ok(Some(Behind::Ramp(blur))) if !root => {
+                let on = ramp::Placed {
+                    frame: border_box,
+                    unit: painter.css_pixel(&node.id),
+                };
+                ramp::backdrop(&mut layer, out, on, &values, &blur);
+            }
             Ok(_) | Err(()) => {}
         }
         self.steps(&mut layer, steps, base, glyphs)?;
-        let mut filtered = self.filtered(out, layer, raw, &values, (border_box, needed))?;
+        let mut filtered = self.filtered(out, layer, node, (raw, &values), (border_box, needed))?;
         if let Some(fade) = &node.edge_fade {
             super::edge_fade::apply(&mut filtered, fade, border_box, painter.scale);
         }
@@ -514,7 +527,11 @@ impl SharedPainter<'_> {
         if scale < texels {
             if matches!(
                 property,
-                "opacity" | "blendMode" | "backdropBlur" | "lensMagnification"
+                "opacity"
+                    | "blendMode"
+                    | "surfaceLightingBlend"
+                    | "backdropBlur"
+                    | "lensMagnification"
             ) {
                 // A coarser group would blur crisp content; the GPU path keeps it sharp.
                 raster::report(property, TOO_LARGE);
@@ -629,7 +646,9 @@ impl SharedPainter<'_> {
         let Some(area) = pending
             .blend
             .iter()
-            .chain(pending.backdrop.iter().map(|(element, _)| element))
+            .chain(&pending.lit)
+            .copied()
+            .chain(pending.backdrop.iter().map(|(element, _)| *element))
             .map(|element| box_extent(self, element))
             .reduce(|a, b| a.union(&b))
         else {
