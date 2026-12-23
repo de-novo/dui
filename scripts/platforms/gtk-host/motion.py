@@ -1,6 +1,6 @@
 """How GTK's own animations move: samples of a revealer, a stack, a switch and a spinner.
 
-    motion.py OUT
+    motion.py OUT libadwaita|gtk
 
 Two boxes stand for the application's pages. Each pixel of a box says where it lies in the box
 and in which box, so a picture shows how far each page moved, what is cut off and which page is
@@ -185,7 +185,7 @@ def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     Gtk.init()
-    stage, eye = Stage("libadwaita"), Eye()
+    stage, eye = Stage(sys.argv[2]), Eye()
     stage.room.remove_css_class("background")
     stage.scheme(False)
     settings = Gtk.Settings.get_default()
