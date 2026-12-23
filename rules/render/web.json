@@ -38619,23 +38619,31 @@
     },
     {
       "cell": "style.lineStrutFontFamily=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=auto"
     },
     {
       "cell": "style.lineStrutFontFamily=system-ui",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=system-ui",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=system-ui"
     },
     {
       "cell": "style.lineStrutFontFamily=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=inherit"
     },
     {
       "cell": "style.lineStrutFontFamily=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=token"
     },
     {
       "cell": "style.lineStrutFontFamily=unresolved",

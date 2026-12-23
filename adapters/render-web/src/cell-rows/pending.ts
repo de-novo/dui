@@ -14,12 +14,6 @@ const PENDING: { group: string; properties: string[] }[] = [
       "minInteractiveSize",
     ],
   },
-  {
-    // A family shows only through its line metrics, which differ too little between the
-    // families every machine has; it waits for a fixture font of metrics of its own.
-    group: "Line strut font family",
-    properties: ["lineStrutFontFamily"],
-  },
 ];
 
 const pending = new Set(PENDING.flatMap((entry) => entry.properties));
