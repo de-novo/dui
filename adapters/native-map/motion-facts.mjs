@@ -13,7 +13,8 @@ import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, rule
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
-import { glowMotion } from "./motion-glow.mjs";
+import { overscrollMotion } from "./motion-overscroll.mjs";
+import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { framesAlong } from "./motion-along.mjs";
 import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
@@ -162,7 +163,8 @@ function widget(fact, options) {
   }
   if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
   if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
-  if (rule.glow) return glowMotion(platform, rule, given, fact);
+  if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
+  if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;

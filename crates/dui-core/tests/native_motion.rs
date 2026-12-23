@@ -103,6 +103,8 @@ struct Expected {
     circle: Option<[f64; 4]>,
     /// The slice of color that the platform adds at an edge.
     part: Option<Slice>,
+    /// How far the picture of the box is pulled from its edges.
+    stretch: Option<[f64; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -412,6 +414,15 @@ fn converted_animations_draw_what_the_platforms_draw() {
                     let actual = depth(row, &model, *time, (part, *along));
                     assert!(near(actual, *expected), "{place}: {actual}, not {expected}");
                 }
+            }
+            if let Some(expected) = expected.stretch {
+                let filter = drawn(row, &model, *time, ("card", StyleProperty::Filter));
+                let actual = filter.map_or([0.0; 2], |filter| {
+                    let stretch = &filter["operations"][0];
+                    ["x", "y"].map(|axis| number(&stretch[axis]))
+                });
+                let same = expected.iter().zip(actual).all(|(a, b)| near(*a, b));
+                assert!(same, "{place}: {actual:?}, not {expected:?}");
             }
             if let Some([x, y, radius, shown]) = expected.circle {
                 let part = &row.parts.first().expect("a splash").id;

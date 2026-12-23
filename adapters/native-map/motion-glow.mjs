@@ -3,7 +3,6 @@
 // long as the edge, cut to the slice, and it grows from the edge as the glow does.
 import { opaque } from "./motion-colors.mjs";
 import { curveOf } from "./motion-curves.mjs";
-import { argumentsOf, gap, own } from "./motion-table.mjs";
 import { transform } from "./motion-tracks.mjs";
 
 // EdgeEffect of Android, whose numbers Flutter took over. Speeds are per second.
@@ -15,20 +14,11 @@ const lengthAt = (speed) => 0.15 + 0.02 * speed;
 /** How deep the slice is as a share of the circle's radius: its chord takes 30° to each side. */
 const DEPTH = 1 - Math.sqrt(3) / 2;
 
-const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" };
 const between = (value, low, high) => Math.min(Math.max(value, low), high);
 const keyword = (value) => ({ kind: "keyword", value });
 const number = (value) => ({ kind: "number", value });
 const percent = (value) => ({ kind: "length", value: value * 100, unit: "percent" });
 const pixels = (value) => ({ kind: "length", value, unit: "px" });
-
-/** The side of the box that the fling ran into. The leading one is where scrolling starts. */
-function sideOf({ glow }, values, side) {
-  if (!glow.direction || !(side in glow.shown)) return own(OPPOSITE, side) ? side : gap("The side is not known", side);
-  const towards = String(values[glow.direction]).replace(/^.*\./, "");
-  const end = { down: "bottom", up: "top" }[towards] ?? towards;
-  return own(OPPOSITE, end) ? (side === "leading" ? OPPOSITE[end] : end) : gap("A motion value is not known", glow.direction);
-}
 
 /** The node of the glow at its full size. In a container that is wider than high along the
  * edge, the platform makes the glow flatter by that ratio. */
@@ -57,22 +47,9 @@ function sliceOf({ side, radius, color, inset }) {
   return Object.entries(style).map(([property, value]) => ({ property, value }));
 }
 
-/** Android glows before version 12 (API level 31) and stretches the content since. */
-function checkGlows({ before }, apiLevel) {
-  if (before && apiLevel === undefined) gap("overscrollKind");
-  if (before && apiLevel >= before) gap("edgeStretch");
-}
-
-/** The animations of the glow of a rule. `impact` is the `velocity` of the fling and the `side`
- * that it reached. The glow of a finger that pulls depends on its whole way. */
-export function glowMotion(platform, rule, given, { impact, apiLevel, trigger = { kind: "gesture" } }) {
-  const values = argumentsOf(rule, given);
-  const { glow } = rule;
-  checkGlows(glow, apiLevel);
-  if (!impact) gap("The speed that the glow takes up is known only in playback");
-  if (glow.shown && values[glow.shown[impact.side]] === false) return [];
-  const side = sideOf(rule, values, impact.side);
-  const speed = between(Math.abs(impact.velocity), SPEED.least, SPEED.most);
+/** The animation of the glow at `side` for a fling that ran into it with `velocity`. */
+export function glowMotion(platform, glow, values, { side, trigger, velocity }) {
+  const speed = between(Math.abs(velocity), SPEED.least, SPEED.most);
   const exact = lengthAt(speed);
   const length = glow.wholeMs ? Math.round(exact) : exact;
   const [least, most] = glow.opacity;
@@ -85,7 +62,7 @@ export function glowMotion(platform, rule, given, { impact, apiLevel, trigger = 
   const across = side === "left" || side === "right";
   const inset = values[glow.inset]?.[side] ?? 0;
   const part = { id: `glow-${side}`, place: "inside", style: sliceOf({ side, radius: glow.radius, color: opaque(values[glow.color], glow.color), inset }) };
-  return [{
+  return {
     trigger,
     part,
     timing: { durationMs: length + RECEDE_MS, fill: "none" },
@@ -93,5 +70,5 @@ export function glowMotion(platform, rule, given, { impact, apiLevel, trigger = 
       { property: "transform", keyframes: frames((size) => transform({ scale: across ? { x: size, y: 1 } : { x: 1, y: size } })) },
       { property: "opacity", keyframes: frames((_, opacity) => number(opacity)) },
     ],
-  }];
+  };
 }

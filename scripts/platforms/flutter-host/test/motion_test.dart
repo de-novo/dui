@@ -294,6 +294,82 @@ Future<List<List<double>>> glowing(WidgetTester tester, Size size, AxisDirection
   return samples;
 }
 
+/// How strong the stretch at an edge is in percent, every 20 ms: of a fling that ran into it with
+/// `velocity`, or after a finger that pulled `pulled` of the box past it let go with `velocity`
+/// away from the content.
+Future<List<double>> stretching(WidgetTester tester, AxisDirection direction, double velocity, {required bool leading, double? pulled}) async {
+  const inside = ValueKey('inside');
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpWidget(MaterialApp(home: StretchingOverscrollIndicator(axisDirection: direction, child: const SizedBox.expand(key: inside))));
+  final context = tester.element(find.byKey(inside));
+  final metrics = FixedScrollMetrics(minScrollExtent: 0, maxScrollExtent: 100, pixels: leading ? 0 : 100, viewportDimension: 100, axisDirection: direction, devicePixelRatio: 1);
+  final sign = leading ? -1.0 : 1.0;
+  if (pulled == null) {
+    OverscrollNotification(metrics: metrics, context: context, overscroll: sign, velocity: sign * velocity).dispatch(context);
+  } else {
+    OverscrollNotification(metrics: metrics, context: context, overscroll: sign * pulled * 100, dragDetails: DragUpdateDetails(globalPosition: Offset.zero)).dispatch(context);
+    await tester.pump();
+    // The finger moves against the way that the content scrolls.
+    final reversed = direction == AxisDirection.up || direction == AxisDirection.left;
+    final speed = -sign * velocity * (reversed ? -1 : 1);
+    final across = axisDirectionToAxis(direction) == Axis.horizontal;
+    final moved = Velocity(pixelsPerSecond: across ? Offset(speed, 0) : Offset(0, speed));
+    ScrollEndNotification(metrics: metrics, context: context, dragDetails: DragEndDetails(velocity: moved, primaryVelocity: speed)).dispatch(context);
+  }
+  await tester.pump();
+  final samples = <double>[];
+  for (var step = 0; step <= 40; step++) {
+    if (step > 0) await tester.pump(const Duration(milliseconds: 20));
+    samples.add(tester.widget<StretchEffect>(find.byType(StretchEffect)).stretchStrength * 100);
+  }
+  return samples;
+}
+
+/// A bar over a list that was pulled `pull` pixels past its start and comes back, every 20 ms: its
+/// height, and what `seen` reads from it. The first sample is the bar at rest.
+Future<List<List<double>>> pulledBar(WidgetTester tester, Widget bar, double pull, List<double> Function() seen) async {
+  final controller = ScrollController();
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpWidget(MaterialApp(home: CustomScrollView(
+    controller: controller, physics: const BouncingScrollPhysics(),
+    slivers: [bar, const SliverToBoxAdapter(child: SizedBox(height: 2000))],
+  )));
+  final atRest = seen();
+  controller.jumpTo(-pull);
+  await tester.pump();
+  final samples = [atRest];
+  for (var step = 0; step <= 40; step++) {
+    if (step > 0) await tester.pump(const Duration(milliseconds: 20));
+    samples.add(seen());
+  }
+  return samples;
+}
+
+/// The background and the title of a Material bar: height, blur and opacity.
+Future<List<List<double>>> pulledSpace(WidgetTester tester, double pull) => pulledBar(tester, const SliverAppBar(
+  stretch: true, expandedHeight: 200,
+  flexibleSpace: FlexibleSpaceBar(
+    stretchModes: StretchMode.values, title: Text('title'), background: ColoredBox(key: ValueKey('background'), color: Color(0xff0000ff)),
+  ),
+), pull, () {
+  double height(Finder finder) => tester.renderObject<RenderBox>(finder).size.height;
+  final blurs = tester.widgetList<BackdropFilter>(find.byType(BackdropFilter)).map((one) => double.parse(RegExp(r'blur\(([\d.]+)').firstMatch('${one.filter}')!.group(1)!));
+  final fades = tester.widgetList<Opacity>(find.ancestor(of: find.text('title'), matching: find.byType(Opacity))).map((one) => one.opacity);
+  return [height(find.byType(FlexibleSpaceBar)), height(find.byKey(const ValueKey('background'))), blurs.fold(0, (sum, one) => sum + one), fades.fold(1, (product, one) => product * one)];
+});
+
+/// The bar and the large title of an iOS bar: height, how much larger the title is, and the
+/// width of the title and of its place.
+Future<List<List<double>>> pulledTitle(WidgetTester tester, String title, double pull) => pulledBar(
+  tester, CupertinoSliverNavigationBar(stretch: true, largeTitle: Text(title, key: const ValueKey('large'))), pull, () {
+  Finder named(String type) => find.byElementPredicate((element) => '${element.widget.runtimeType}' == type);
+  final large = named('_LargeTitle');
+  final place = tester.renderObject<RenderBox>(large);
+  final text = tester.renderObject<RenderBox>(find.descendant(of: large, matching: find.byKey(const ValueKey('large'))));
+  final bar = tester.renderObject<RenderBox>(find.ancestor(of: large, matching: find.byType(Hero)).first);
+  return [bar.size.height, text.getTransformTo(place).getColumn(0).x, text.size.width, place.size.width, place.size.height];
+});
+
 /// Transitions that an application builds from those of the framework: where the content named
 /// `A` or `B` is, how opaque it is and how high the box around it is, every 25 ms.
 class Building {
@@ -464,6 +540,38 @@ void main() {
           'samples': await glowing(tester, size, direction, velocity, leading: leading),
         },
     ];
+  });
+
+  testWidgets('stretching edges', (tester) async {
+    facts['stretching'] = [
+      for (final (direction, velocity, leading, pulled) in const [
+        (AxisDirection.down, 2000.0, true, null),
+        (AxisDirection.down, 9000.0, false, null),
+        (AxisDirection.left, 3000.0, true, null),
+        (AxisDirection.down, 0.0, true, 0.5),
+        (AxisDirection.right, 1500.0, false, 0.2),
+        (AxisDirection.up, -1200.0, true, 0.8),
+      ])
+        {
+          'axisDirection': '$direction', 'velocity': velocity, 'side': leading ? 'leading' : 'trailing', if (pulled != null) 'pulled': pulled,
+          'samples': await stretching(tester, direction, velocity, leading: leading, pulled: pulled),
+        },
+    ];
+  });
+
+  testWidgets('pulled bars', (tester) async {
+    // A bar of iOS has a large title only on a screen that is higher than wide.
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    facts['pulledBars'] = {
+      'space': [for (final pull in const [60.0, 160.0]) {'pull': pull, 'samples': await pulledSpace(tester, pull)}],
+      'title': [
+        for (final (title, pull) in const [('Title', 150.0), ('Title', 60.0), ('A long title that fills it', 150.0)])
+          {'pull': pull, 'title': title, 'samples': await pulledTitle(tester, title, pull)},
+      ],
+    };
   });
 
   testWidgets('tab indicators', (tester) async {
