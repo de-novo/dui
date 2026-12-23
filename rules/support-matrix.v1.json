@@ -26171,8 +26171,8 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
       "viewerCssProperty": null
@@ -42781,8 +42781,8 @@
         "total": 1552
       },
       "web": {
-        "supported": 5701,
-        "total": 8769
+        "supported": 5702,
+        "total": 8770
       }
     },
     "unmappedChromeProperties": 134

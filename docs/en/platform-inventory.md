@@ -943,6 +943,11 @@ Some values hold for every view inside the one that says them. `environment` lis
 - At compact width a split view shows one column. The application says which (`preferredCompactColumn`, `compact`, or `topColumn` of a `UISplitViewController`); without that the view stays open.
 - On macOS the size classes and `isLuminanceReduced` changed no picture. `isFocused`, `isPresented`, `isSearching` and `colorSchemeContrast` can only be read, so they set nothing.
 
+Where a scroll view starts is read by [`scroll-position.mjs`](../../adapters/native-map/scroll-position.mjs) from `$scroll` of its class. It was measured on macOS 26.5 and with Mac Catalyst, in a view of 200 by 120 with rows of 50.
+
+- An offset holds as given (`initialScrollOffsetX`, `initialScrollOffsetY`), and an edge shows that end of the content (`initialScrollPosition`). A `contentOffset` of UIKit counts from the content, so the `contentInset` before it is added. A place before the start shows empty space and stays open. The model ends every offset at the end of the content; UIKit can show empty space there.
+- An id that is set after the view has appeared moves the view with that id into sight. The `anchor` of the modifier says where; the one inside `ScrollPosition` changed nothing. Without an anchor a view larger than the scroll view shows its start on macOS (`into-view`) and its end on Mac Catalyst. An id that is there before the view appears moves nothing, so the producer leaves it out for that first picture.
+
 A widget that is no control shows its `content` as children. Something for another place of a control is then reported.
 
 The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.

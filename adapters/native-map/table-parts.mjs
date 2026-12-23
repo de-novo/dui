@@ -6,6 +6,7 @@
 import { partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
 import { holds } from "./rule-conditions.mjs";
+import { scrolled } from "./scroll-position.mjs";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const isEntry = (value) => isNode(value) || Boolean(value?.control);
@@ -139,8 +140,9 @@ function gathered(node, { from, argument, into }) {
 
 /** A widget whose inner ones know what it says about them, and that knows what they say. */
 export function withParts(widget, kindOf) {
-  const { $passes: passes, $sections: sections, $gathers: gathers, $rows: rows } = contentRules(widget.platform, widget.type).exact ?? {};
-  const node = gathers ? gathered(widget, gathers) : widget;
+  const { $passes: passes, $sections: sections, $gathers: gathers, $rows: rows, $scroll: scroll } = contentRules(widget.platform, widget.type).exact ?? {};
+  const placed = scroll ? scrolled(widget, scroll) : widget;
+  const node = gathers ? gathered(placed, gathers) : placed;
   const told = passes ? passed(node, passes, kindOf) : node;
   const filled = rows ? rowed(filledBy(told, rows.made), rows, kindOf) : told;
   return sections ? sectioned(filled, sections, kindOf) : filled;
