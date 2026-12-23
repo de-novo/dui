@@ -38,7 +38,7 @@ function grid(facts) {
     source: "measured",
     style: { position: "relative", height: GRID.height, marginStart: 16, marginEnd: 14, marginTop: 15, shrink: 0 },
     parts: [
-      { name: "cells", style: { ...FULL, direction: "column", overflow: "hidden", ...bent(10.5, 1.36) }, parts: Array.from({ length: CELLS.rows }, (_, row) => gridRow(facts, row)) },
+      { name: "cells", style: { ...FULL, direction: "column", overflow: "hidden", ...bent(8.5) }, parts: Array.from({ length: CELLS.rows }, (_, row) => gridRow(facts, row)) },
       {
         name: "ring",
         source: "measured",
@@ -81,7 +81,7 @@ function opacity(facts) {
           { name: "knob", style: { position: "absolute", left: { times: "opacity", percent: 100, dp: -TRACK.height, plus: (TRACK.height - TRACK.knob) / 2 }, top: (TRACK.height - TRACK.knob) / 2, width: TRACK.knob, height: TRACK.knob, borderRadius: TRACK.knob / 2, border: 3, borderColor: "#ffffff" } },
         ],
       },
-      { name: "field", text: "{opacity}%", style: { position: "absolute", right: 16, top: 38.67, width: 76, height: 36, ...bent(10.5, 1.08), alignItems: "center", justifyContent: "center", fontSize: 17, fontWeight: 500, letterSpacing: 0, whiteSpace: "nowrap", color: "$pickedInk", background: facts.color("pickedField", ID, "field") } },
+      { name: "field", text: "{opacity}%", style: { position: "absolute", right: 16, top: 38.67, width: 76, height: 36, ...bent(9.4), alignItems: "center", justifyContent: "center", fontSize: 17, fontWeight: 500, letterSpacing: 0, whiteSpace: "nowrap", color: "$pickedInk", background: facts.color("pickedField", ID, "field") } },
     ],
   };
 }
@@ -98,7 +98,7 @@ function kept(facts) {
     source: "measured",
     style: { position: "relative", height: 78, marginTop: 22, shrink: 0 },
     parts: [
-      { name: "chosen", style: { position: "absolute", left: 16, top: 0, width: 78, height: 78, ...bent(15.5, 1.73), fillLayers: layers(half) } },
+      { name: "chosen", style: { position: "absolute", left: 16, top: 0, width: 78, height: 78, ...bent(10.5), fillLayers: layers(half) } },
       ...Array.from({ length: OFFERED }, (_, index) => ({ name: "offered", style: { ...dot, left: at(index), background: facts.probe(ID, `offered.${index}`) } })),
       { name: "add", style: { ...dot, left: at(OFFERED), background: facts.color("pickedAdd", ID, "add"), color: facts.color("pickedPlus", ID, "plus", "color") }, parts: [placed(facts, "color-plus", sign, plus(sign, "drawn"), { x: at(OFFERED), y: 529.33 })] },
     ],

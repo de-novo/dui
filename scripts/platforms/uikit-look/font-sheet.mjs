@@ -69,7 +69,7 @@ export function fontSheet(facts) {
         sheetHeader(facts, ID, "font", { text: "Choose Font" }),
         searchField(facts),
         { name: "letter", text: "A", source: "measured", style: { ...words({ fontWeight: 600, color: facts.color("fontLetter", ID, "words.letter", "color") }), marginStart: 36, marginTop: 43.4, marginBottom: 4.93, shrink: 0 } },
-        { name: "fonts", source: "measured", style: { direction: "column", marginX: 20, shrink: 0, ...bent(27.5, 1.1), background: facts.color("fontGroup", ID, "group") }, parts: FAMILIES.map(family) },
+        { name: "fonts", source: "measured", style: { direction: "column", marginX: 20, shrink: 0, ...bent(21.3), background: facts.color("fontGroup", ID, "group") }, parts: FAMILIES.map(family) },
       ],
     },
   };

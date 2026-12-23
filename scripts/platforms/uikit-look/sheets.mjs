@@ -3,20 +3,19 @@ import { round } from "../look-facts.mjs";
 import { cross } from "../shapes.mjs";
 import { placed } from "./shared.mjs";
 
-/// The corners of a sheet: `top` and `bottom` give the radius and how slowly the edge bends, as
-/// the exponent of a superellipse (2 to the power of it). These stay within half a point of the
-/// pictures.
+/// The corners of a sheet by the radius above and the one below. The continuous corners of iOS with
+/// these radii stay within half a point of the pictures.
 export const sheetCorners = (top, bottom) => ({
-  borderTopLeftRadius: top.radius, borderTopRightRadius: top.radius, borderBottomLeftRadius: bottom.radius, borderBottomRightRadius: bottom.radius,
-  cornerTopLeftShape: top.bend, cornerTopRightShape: top.bend, cornerBottomRightShape: bottom.bend, cornerBottomLeftShape: bottom.bend,
+  borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom,
+  cornerTopLeftShape: "continuous", cornerTopRightShape: "continuous", cornerBottomRightShape: "continuous", cornerBottomLeftShape: "continuous",
 });
 
 /// A box with one such corner on every side.
-export const bent = (radius, bend) => sheetCorners({ radius, bend }, { radius, bend });
+export const bent = (radius) => sheetCorners(radius, radius);
 
 /// The frame of a sheet that is as wide as the screen, from its place down to the lower edge. A
 /// sheet that can be pulled lower goes on below the screen, so it has no lower corners there.
-export const wide = (height, { goesOn = false } = {}) => ({ ...sheetCorners({ radius: 52.5, bend: 1.57 }, goesOn ? { radius: 0, bend: 1 } : { radius: 77.5, bend: 1.38 }), position: "relative", direction: "column", width: "fill", height, overflow: "hidden" });
+export const wide = (height, { goesOn = false } = {}) => ({ ...sheetCorners(37.3, goesOn ? 0 : 51.4), position: "relative", direction: "column", width: "fill", height, overflow: "hidden" });
 
 /// The light inside the edge of glass, which fades out within a point: the three pixels of it that
 /// the picture gives as `<name>.0` to `<name>.2`.

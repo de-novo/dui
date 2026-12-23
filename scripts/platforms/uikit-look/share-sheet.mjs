@@ -26,7 +26,7 @@ function card(facts) {
   const from = { x: COLUMN.x, y: COLUMN.x };
   return {
     name: "card",
-    style: { position: "absolute", left: from.x, top: from.y, width: CARD, height: CARD, ...bent(19, 1.45), background: "#ffffff", color: facts.color("shareMark", ID, "typed", "color"), overflow: "hidden" },
+    style: { position: "absolute", left: from.x, top: from.y, width: CARD, height: CARD, ...bent(15.4), background: "#ffffff", color: facts.color("shareMark", ID, "typed", "color"), overflow: "hidden" },
     parts: [
       { name: "picture", only: ["slot:image"], style: { width: "fill", height: "fill", alignItems: "center", justifyContent: "center" }, slot: "image" },
       { name: "text", only: ["!slot:image", `!${IS_LINK}`], parts: [sign(facts, ID, "typed", letterA, from), { ...placed(facts, "share-cursor", facts.probe(ID, "typed"), cursor(facts.probe(ID, "typed")), from) }] },
@@ -65,7 +65,7 @@ const column = (at, name, top, picture, text, gap, more = {}) => ({
 
 function applications(facts) {
   const top = 120.33;
-  const plate = (parts) => ({ name: "plate", style: { position: "relative", width: PLATE, height: PLATE, shrink: 0, ...bent(18, 1.4), background: "#ffffff", boxShadow: "0px 0px 16px 0px #00000010" }, parts });
+  const plate = (parts) => ({ name: "plate", style: { position: "relative", width: PLATE, height: PLATE, shrink: 0, ...bent(14.8), background: "#ffffff", boxShadow: "0px 0px 16px 0px #00000010" }, parts });
   const { width, height } = facts.probe(ID, "more");
   const from = { x: COLUMN.x + COLUMN.width + COLUMN.gap + 1, y: top };
   const mark = facts.probe(ID, "more");
@@ -98,7 +98,7 @@ export function shareSheet(facts) {
     root: {
       name: "sheet",
       source: "measured",
-      style: { position: "relative", width: "fill", height: 366.66, ...sheetCorners({ radius: 48.5, bend: 1.52 }, { radius: 68.5, bend: 1.52 }), background: facts.color("shareSheet", ID, "sheet"), boxShadow: rim(facts, "shareRim", ID) },
+      style: { position: "relative", width: "fill", height: 366.66, ...sheetCorners(38.4, 62.5), background: facts.color("shareSheet", ID, "sheet"), boxShadow: rim(facts, "shareRim", ID) },
       parts: [shared(facts), line(facts, 104.33), ...applications(facts), line(facts, 227.33), ...actions(facts)],
     },
   };

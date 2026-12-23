@@ -14,7 +14,7 @@ const HOLDER = { shrink: 1, flexBasis: 0, minWidth: 0, height: HIGH };
 const OWN = [[["font-attributes", "extra-large"], ["text-color", "mini"]], [["font-picker", "regular"], ["font-point-size", "small"], ["highlight", "mini"]], [["text-alignment", "regular"], ["list-styles", "regular"]]];
 
 /// The corners of a sheet that floats over the bottom of the screen, below as round as the screen.
-const CORNERS = sheetCorners({ radius: 48.5, bend: 1.52 }, { radius: 68.5, bend: 1.52 });
+const CORNERS = sheetCorners(38.4, 62.5);
 const END = round(HIGH / 2);
 /// The buttons with the round ends of their capsule.
 const rounded = (cells) => cells.map((one, at) => ({
