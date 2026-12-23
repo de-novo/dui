@@ -346,7 +346,7 @@ impl Placed {
         fonts: &[(FontId, Font)],
         forms: Option<&[Form]>,
         (start, baseline): (f32, f32),
-        device: f32,
+        (device, exact): (f32, bool),
         cx: &App,
     ) -> Option<Self> {
         let font_size = f32::from(line.font_size) * device;
@@ -365,9 +365,13 @@ impl Placed {
             };
             key.push_str(&format!("|{:?}{form:?}", run.font_id));
             for glyph in &run.glyphs {
-                // Chrome starts a glyph at a quarter of a pixel.
                 let x = start + f32::from(glyph.position.x) * device;
-                let x = (x * 4.0 + 0.5).floor() / 4.0;
+                // Chrome starts a glyph at a quarter of a pixel.
+                let x = if exact {
+                    x
+                } else {
+                    (x * 4.0 + 0.5).floor() / 4.0
+                };
                 let y = baseline + (f32::from(glyph.position.y) * device).round();
                 key.push_str(&format!(",{}@{x},{y}", glyph.id.0));
                 glyphs.push((found, glyph.id.0, (x, y), form));
@@ -382,12 +386,17 @@ impl Placed {
     }
 
     fn draw(&self, ink: Ink, color: u32) -> Option<Raster> {
+        let level = resvg::tiny_skia::Transform::identity();
+        let grown = match ink {
+            Ink::Text => crate::svg_glyphs::grown(self.font_size, level),
+            Ink::Fill | Ink::Stroke(_) => 0.0,
+        };
         let outlines: Vec<_> = self
             .glyphs
             .iter()
             .filter_map(|&(found, glyph, at, form)| {
                 let path = installed::outline(found, glyph, at, self.font_size, form)?;
-                Some((path, form.embolden * self.device))
+                Some((path, form.embolden * self.device + grown))
             })
             .collect();
         drawn(&outlines, ink, color, self.device)
@@ -519,7 +528,8 @@ fn draw_outline(
     Some(())
 }
 
-/// Draw the glyphs of a line in one color. Returns `false`, and draws nothing, when the
+/// Draw the glyphs of a line in one color, those of [`Ink::Text`] exactly at their places and
+/// all others at the quarters of a pixel. Returns `false`, and draws nothing, when the
 /// outlines of a glyph are not known.
 #[cfg(not(target_family = "wasm"))]
 #[allow(clippy::too_many_arguments)]
@@ -536,7 +546,14 @@ pub(crate) fn paint(
     let device = window.scale_factor();
     let start = f32::from(origin.x) * device;
     let baseline = ((f32::from(origin.y) + f32::from(line.ascent)) * device).round();
-    let Some(placed) = Placed::new(line, fonts, forms, (start, baseline), device, cx) else {
+    let Some(placed) = Placed::new(
+        line,
+        fonts,
+        forms,
+        (start, baseline),
+        (device, ink == Ink::Text),
+        cx,
+    ) else {
         return false;
     };
     let key = format!("outline:{ink:?}|{color:08x}|{}", placed.key);
@@ -554,7 +571,7 @@ pub(crate) fn stroked(
     (color, scale): (u32, f32),
     cx: &App,
 ) -> Option<Raster> {
-    Placed::new(line, fonts, None, at, scale, cx)?.draw(Ink::Stroke(pen), color)
+    Placed::new(line, fonts, None, at, (scale, false), cx)?.draw(Ink::Stroke(pen), color)
 }
 
 /// The browser gives no outlines.

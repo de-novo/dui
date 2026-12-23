@@ -80,7 +80,7 @@ impl Stand {
 /// screen: 1.1 % of the size, up to 0.57 pixels, and less the more the text is turned, down to
 /// nothing at half a quarter. Measured on stems and heights at 14 sizes from 8 to 200 pixels, and
 /// on upright, level, diagonal and round strokes at 27 angles.
-fn grown(size: f32, place: Transform) -> f32 {
+pub(crate) fn grown(size: f32, place: Transform) -> f32 {
     if cfg!(target_os = "macos") {
         let (along, across) = (place.sx.powi(2), place.ky.powi(2));
         let turned = ((along - across).abs() / (along + across).max(f32::MIN_POSITIVE)).sqrt();
