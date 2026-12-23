@@ -9,12 +9,14 @@ use crate::{
     containing_block::PositionedContainer,
     engine::{
         anchor,
+        box_rules::BoxRules,
         box_style::{hold_positioned_descendants, taffy_style},
         constraint_layout,
         container_units::axis::ScrollbarGutterRisk,
         element_style::default_display,
         fitting_alternative, float_shape, lane_grid, max_items_per_line, multicol,
         percentages::length_evidence::height_basis_uses_percentage,
+        quarter_turns,
         reasons::push_scrollbar_reason,
         safe_area, scroll,
         scrollbar_layout::{ScrollbarLayoutPlan, apply_scrollbar_layout, scrollbar_layout_plan},
@@ -100,6 +102,10 @@ impl Builder<'_> {
         if let Some(stack) = lane_grid::Stack::of(&style.values) {
             self.lane_grids.insert(id.to_owned(), stack);
         }
+        let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+        if let Some(rules) = BoxRules::of(style, self.env, font_size) {
+            self.box_rules.insert(id.to_owned(), rules);
+        }
         if let Some(limit) = max_items_per_line::of(&style.values) {
             self.max_items_per_line.insert(id.to_owned(), limit);
         }
@@ -116,7 +122,6 @@ impl Builder<'_> {
         if let Some(wheel) = crate::wheel::Wheel::of(&style.values) {
             self.wheels.insert(id.to_owned(), wheel);
         }
-        let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
         if let Some(copies) =
             crate::repeated_copies::Replicator::of(&style.values, self.env, font_size)
         {
@@ -152,6 +157,7 @@ impl Builder<'_> {
     ) -> (Style, BoxFrame) {
         let mut solver = taffy_style(style, self.env, tag.unwrap_or("span"), leaf);
         self.take_optical_insets(id, style, &mut solver);
+        quarter_turns::free_size(quarter_turns::of(&style.values), &mut solver);
         let transformable = self.transformable(id, style, tag);
         let contains = self.positioned_container(id, style, tag);
         if contains.absolute {

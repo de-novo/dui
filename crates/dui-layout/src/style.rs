@@ -197,6 +197,9 @@ pub struct FontState {
     /// pixels before zoom. Each element works it out from its own font, so it is not
     /// inherited.
     pub multiplied_line_height: Option<f64>,
+    /// The normal line height without the font's gap or without other fonts, when
+    /// `fontLeading` or `fallbackFontSpacing` asks for it.
+    pub natural_line_height: Option<f64>,
 }
 
 /// The width and line style of each border side: top, right, bottom, left.
@@ -281,6 +284,7 @@ impl FontState {
             block_rtl_below: parent.font_state.block_rtl_below,
             border_widths: [None; 4],
             multiplied_line_height: None,
+            natural_line_height: None,
         }
     }
 

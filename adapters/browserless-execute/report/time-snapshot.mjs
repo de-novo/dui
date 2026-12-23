@@ -1,0 +1,99 @@
+// The report of one exact virtual time, captured while its nodes are connected.
+import { collectCanvases } from '../canvas/canvas-elements.mjs';
+import { documentMutationEvidence } from '../document/document-mutations.mjs';
+import { countDocumentElements, serializeDocumentTree } from '../document/document-tree.mjs';
+import { serializeMediaEvidence } from '../document/media-evidence.mjs';
+import { mountEvidence } from '../document/mount.mjs';
+import { documentRouting } from '../document/routing.mjs';
+import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
+import { baseUrl } from '../host/options.mjs';
+import { window } from '../host/sandbox.mjs';
+import { hostTaskBoundary } from '../host/task-boundary.mjs';
+import { settledBoxLookups } from '../layout/box-lookups.mjs';
+import { dimensionWriteEvidence } from '../layout/dimension-writes.mjs';
+import { intersectionEvidence } from '../layout/intersection-observer.mjs';
+import { rectangleMisses } from '../layout/live-rectangles.mjs';
+import {
+  measurementReadCount, measurementReads, measurementReadsTruncated, nonFiniteLayoutAnswers,
+  pendingResizes, viewportScrollReads,
+} from '../layout/reads.mjs';
+import { boxLookupCount } from '../layout/replay.mjs';
+import { hasElementScroll } from '../layout/scroll-state.mjs';
+import { unresolvedScrolls } from '../layout/scrolling.mjs';
+import { deliverySnapshot } from '../layout/snapshot-exchange.mjs';
+import { network } from '../network/ledger.mjs';
+import { runtimeStorageReads } from '../storage/web-storage.mjs';
+import { collectStylesheets } from '../style/stylesheets.mjs';
+import { lastMutationTime } from '../time/clock.mjs';
+import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
+import {
+  executionTimeProvenance, executionTimeStateId, requestedSettleState, requestedTimeMs, settleTime,
+} from '../time/time-states.mjs';
+
+export let selectedTimeSnapshot = null;
+
+function captureExecutionTimeSnapshot(kind, timeMs) {
+  const media = serializeMediaEvidence();
+  const snapshot = {
+    id: executionTimeStateId(kind, timeMs),
+    kind,
+    timeMs,
+    afterSettleMs: kind === 'settle' || settleTime === null ? 0 : Math.max(0, timeMs - settleTime),
+    // Animations and transitions can only start or change when an input the style
+    // system reads changes: a document mutation, a form-control IDL state change
+    // or a CSSOM write (or the initial parse). The quiet window ending at this
+    // capture is the proven minimum age of every effect visible in it.
+    quietMs: Math.max(0, timeMs - lastMutationTime),
+    provenance: executionTimeProvenance(kind, timeMs),
+    settledUrl: window.location?.href ?? baseUrl,
+    location: {
+      href: window.location.href,
+      pathname: window.location.pathname,
+      search: window.location.search,
+      hash: window.location?.hash ?? '',
+    },
+    html: window.document.documentElement.outerHTML,
+    elementCount: countDocumentElements(),
+    scriptAnimationCount,
+    scriptEffects: scriptEffects(),
+    images: media.images,
+    canvases: collectCanvases(),
+    tree: serializeDocumentTree(true),
+    documentMutations: documentMutationEvidence(),
+    routing: documentRouting(window.location),
+    mount: mountEvidence(),
+    // The network ledgers are append-only. Storage entries aggregate
+    // repeated reads in place, so copy their counters at this instant.
+    network: {
+      answered: network.answered.slice(),
+      failed: network.failed.slice(),
+      pending: network.pending.slice(),
+    },
+    storageReads: runtimeStorageReads.map(entry => ({ ...entry })),
+    stylesheets: collectStylesheets(),
+    fontFaces: fontFaceEvidence(),
+    measurementReadCount,
+    measurementReadsTruncated,
+    measurementReads: measurementReads.slice(),
+    viewportScrollReads: { ...viewportScrollReads },
+    rectangleMisses: { ...rectangleMisses },
+    intersections: intersectionEvidence(),
+    dimensionWrites: dimensionWriteEvidence(),
+    nonFiniteAnswers: { ...nonFiniteLayoutAnswers, apis: { ...nonFiniteLayoutAnswers.apis } },
+    pendingResizes,
+    deliverySnapshot,
+    unresolvedScrolls,
+    elementScrollMoved: hasElementScroll,
+    boxLookupCount,
+    boxLookups: settledBoxLookups(),
+  };
+  selectedTimeSnapshot = snapshot;
+}
+export async function captureRequestedTimeSnapshot(kind, timeMs) {
+  const selected = kind === 'settle'
+    ? requestedSettleState || requestedTimeMs === timeMs
+    : kind === 'time' && timeMs === requestedTimeMs;
+  if (!selected) return;
+  await hostTaskBoundary();
+  captureExecutionTimeSnapshot(kind, timeMs);
+}

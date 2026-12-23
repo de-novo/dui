@@ -22,6 +22,7 @@ const WHERE = {
   shared: "`geometry` with `matched`",
   paths: "the `path` of `geometry`",
   simulations: "the keyframes of `transform`",
+  behaviors: "the keyframes of `transform`",
 };
 
 const pattern = (glob) => new RegExp("^" + glob.split("*").map((part) => part.replace(/[.\\+?^${}()|[\]]/g, "\\$&")).join(".*") + "$");

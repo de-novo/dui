@@ -360,6 +360,7 @@ export function arrows(facts, kind, marks, token = "arrow", dims = {}) {
       name: `${kind}-${probe}`,
       id,
       probe,
+      atEnd: true,
       draw: (mark) => chevron(mark, direction, "drawn"),
       style: { color },
       when: [["disabled"], ...(dims[probe] ? [dims[probe]] : [])].map((conditions) => ({ if: conditions, style: { color: disabled } })),

@@ -7,7 +7,7 @@ use super::{
     borders::{paint_border, paint_ring},
     box_extras, box_shadow, box_shape,
     clips::with_clip,
-    control_text, control_value,
+    control_text, control_value, corner_fill,
     decorated_box::{around_legend, decorated_box},
     drawing::Part,
     fragment_parts, gap_rule,
@@ -16,7 +16,7 @@ use super::{
     painter::{SharedPainter, hidden},
     popover_arrow,
     radii::{EllipticalRadii, elliptical_radii, inset},
-    scroll_indicators,
+    row_stripes, scroll_indicators, shadow_outline,
     style_values::{Rect, Values, edges, frame, keyword, with_opacity},
 };
 use crate::{
@@ -54,8 +54,8 @@ impl<'a> SharedPainter<'a> {
                 let radii = elliptical_radii(&values, rect);
                 let shadows = box_shadow::layers(&values, self.css_pixel(&node.id), opacity);
                 self.paint_light_shadow(node, &values, (rect, radii), opacity, window);
-                let caster = box_shadow::Caster::of(&values, (rect, radii));
-                box_shadow::paint_outer(window, &caster, &shadows);
+                shadow_outline::paint(self, node, &values, (rect, radii), &shadows, window);
+                corner_fill::paint(&values, (rect, radii), opacity, window);
                 // A text-clipped background paints through the glyphs; see `paint_fragment`.
                 if !crate::glyph_paint::clips_text(&values) {
                     paint_fill(&part, &values, self.env, opacity, window);
@@ -127,8 +127,8 @@ impl<'a> SharedPainter<'a> {
                 let radii = elliptical_radii(values, rect);
                 let shadows = box_shadow::layers(values, self.css_pixel(&node.id), opacity);
                 self.paint_light_shadow(node, values, (rect, radii), opacity, window);
-                let caster = box_shadow::Caster::of(values, (rect, radii));
-                box_shadow::paint_outer(window, &caster, &shadows);
+                shadow_outline::paint(self, node, values, (rect, radii), &shadows, window);
+                corner_fill::paint(values, (rect, radii), opacity, window);
                 if !crate::effects::paint_background(
                     &part,
                     values,
@@ -288,8 +288,8 @@ impl<'a> SharedPainter<'a> {
         let radii = elliptical_radii(values, rect);
         let shadows = box_shadow::layers(values, self.css_pixel(&node.id), opacity);
         self.paint_light_shadow(node, values, (rect, radii), opacity, window);
-        let caster = box_shadow::Caster::of(values, (rect, radii));
-        box_shadow::paint_outer(window, &caster, &shadows);
+        shadow_outline::paint(self, node, values, (rect, radii), &shadows, window);
+        corner_fill::paint(values, (rect, radii), opacity, window);
         // A value bar is painted between the background and an inset shadow.
         let bar = self
             .context
@@ -334,6 +334,7 @@ impl<'a> SharedPainter<'a> {
             }
             None => fill(window),
         }
+        row_stripes::paint(self, node, values, (rect, radii), opacity, window);
         popover_arrow::paint(node, values, opacity, window);
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
         box_shadow::paint_inset(window, padding, padding_radii, &shadows);

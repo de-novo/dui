@@ -415,7 +415,12 @@ for (const [id, one] of Object.entries(measured.cases)) {
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
 // The tables as they are on disk, so that a changed look needs no build.
 const looks = ["--looks", path.join(repoRoot, "rules/controls")];
-await run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(jobs.flatMap((job) => [job.model, job.expanded])));
+// A look has thousands of pictures, more than one command line can name.
+const FILES_OF_ONE_RUN = 500;
+await Promise.all(Array.from({ length: Math.ceil(jobs.length / FILES_OF_ONE_RUN) }, (_, at) => {
+  const share = jobs.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
+  return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((job) => [job.model, job.expanded])));
+}));
 if (host.raised) {
   for (const job of jobs) {
     const expanded = JSON.parse(fs.readFileSync(job.expanded, "utf8"));

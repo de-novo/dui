@@ -22,6 +22,16 @@ func segmentWords(_ labels: [String], size: NSControl.ControlSize, in area: NSRe
   }
 }
 
+/// The room of each label in a bar whose segments are all equally wide.
+func equalWords(_ labels: [String], size: NSControl.ControlSize, in area: NSRect) -> [NSRect] {
+  let font = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: size))
+  let share = area.width / CGFloat(labels.count)
+  return labels.enumerated().map { at, label in
+    let width = ceil(NSAttributedString(string: label, attributes: [.font: font]).size().width) + 4
+    return NSRect(x: area.minX + (CGFloat(at) + 0.5) * share - width / 2, y: area.midY - 7, width: width, height: 14)
+  }
+}
+
 /// How long AppKit makes a bar of segments with these labels.
 func segmentedLength(_ labels: [String], size: NSControl.ControlSize) -> CGFloat {
   let control = NSSegmentedControl(labels: labels, trackingMode: .selectOne, target: nil, action: nil)

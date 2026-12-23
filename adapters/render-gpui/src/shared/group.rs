@@ -363,7 +363,7 @@ impl Drawer<'_, '_> {
             backdrop(&mut layer, out, border_box, &values, deviation);
         }
         self.steps(&mut layer, steps, base, glyphs)?;
-        let mut filtered = self.filtered(out, layer, raw, &values, needed)?;
+        let mut filtered = self.filtered(out, layer, raw, &values, (border_box, needed))?;
         if let Some(fade) = &node.edge_fade {
             super::edge_fade::apply(&mut filtered, fade, border_box, painter.scale);
         }

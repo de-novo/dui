@@ -26,6 +26,9 @@ pub(crate) fn support(property: &str) -> Option<Result<(), &'static str>> {
             | "symbolVariant"
             | "symbolSecondaryColor"
             | "symbolTertiaryColor"
+            | "symbolScale"
+            | "symbolColorRenderingMode"
+            | "symbolVariableValueMode"
     )
     .then_some(Ok(()))
 }
@@ -66,7 +69,7 @@ fn draw(
         return false;
     };
     let em = length_px_value(values, "fontSize").unwrap_or(16.0 * painter.scale);
-    let (width, height) = picture.extent();
+    let (width, height) = picture.extent(&look);
     let natural = (width * em, height * em);
     let fit = (f32::from(area.size.width) / natural.0).min(f32::from(area.size.height) / natural.1);
     let factor = match keyword(values, "replacedContentFit") {

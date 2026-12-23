@@ -7,6 +7,7 @@ use taffy::{
         Dimension, Display, FlexDirection, FlexWrap, LengthPercentage, LengthPercentageAuto,
         Position, Style, TaffyTree,
     },
+    style::ExpandedDimension,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,6 +64,88 @@ impl ItemContext {
         {
             item.flex_basis = Dimension::length(0.0);
         }
+    }
+}
+
+/// CSS Sizing 4 §5.1.2: the ratio carries a limit over to the other axis only where that axis
+/// has no size of its own. The solver always does, so a box with a width of its own and a
+/// largest height would get narrower. A limit that nothing reaches stops that.
+pub(in crate::engine) fn resolve_ratio_maximum(item: &mut Style, tag: &str) {
+    if item.aspect_ratio.is_none() || replaced_element_tag(tag) {
+        return;
+    }
+    let (size, most) = (&item.size, &mut item.max_size);
+    if most.width.is_auto() && !most.height.is_auto() && !size.width.is_auto() {
+        most.width = unlimited(size.width);
+    } else if most.height.is_auto() && !most.width.is_auto() && !size.height.is_auto() {
+        most.height = unlimited(size.height);
+    }
+}
+
+/// The same for the least size: the solver would grow a small box of its own width to the
+/// least height through the ratio. A larger automatic minimum ends at the width in any case
+/// (Flexbox §4.5), so the width itself is that minimum.
+pub(in crate::engine) fn resolve_ratio_minimum(item: &mut Style, tag: &str) {
+    let Some(ratio) = item.aspect_ratio else {
+        return;
+    };
+    if replaced_element_tag(tag) {
+        return;
+    }
+    let scrolls = item.overflow.x.is_scroll_container() || item.overflow.y.is_scroll_container();
+    let minimum = |size: Dimension, most: LengthPercentageAuto, least: Option<f32>| {
+        let most = match (most.is_auto(), length(most.into())) {
+            (true, _) => f32::INFINITY,
+            (false, most) => most?,
+        };
+        let size = length(size)?.min(most);
+        (least? >= size).then(|| LengthPercentageAuto::length(if scrolls { 0.0 } else { size }))
+    };
+    let least = item.min_size.map(|least| length(least.into()));
+    if item.min_size.width.is_auto()
+        && let Some(width) = minimum(
+            item.size.width,
+            item.max_size.width,
+            least.height.map(|least| least * ratio),
+        )
+    {
+        item.min_size.width = width;
+    } else if item.min_size.height.is_auto()
+        && let Some(height) = minimum(
+            item.size.height,
+            item.max_size.height,
+            least.width.map(|least| least / ratio),
+        )
+    {
+        item.min_size.height = height;
+    }
+}
+
+fn length(size: Dimension) -> Option<f32> {
+    match size.expand() {
+        ExpandedDimension::Length(length) => Some(length),
+        ExpandedDimension::Percent(_)
+        | ExpandedDimension::Calc(_)
+        | ExpandedDimension::Auto
+        | ExpandedDimension::MinContent
+        | ExpandedDimension::MaxContent
+        | ExpandedDimension::FitContentPx(_)
+        | ExpandedDimension::FitContentPercent(_)
+        | ExpandedDimension::FitContentCalc(_)
+        | ExpandedDimension::FitContent
+        | ExpandedDimension::Stretch
+        | ExpandedDimension::Content => None,
+    }
+}
+
+/// A limit that a box of this size never reaches. As long as nothing says what a percentage is
+/// of, the size counts as automatic, and then the ratio does carry the other limit over.
+fn unlimited(size: Dimension) -> LengthPercentageAuto {
+    const TIMES: f32 = 1.0e6;
+    if matches!(size.expand(), ExpandedDimension::Percent(_)) {
+        LengthPercentageAuto::percent(TIMES)
+    } else {
+        LengthPercentageAuto::length(f32::INFINITY)
     }
 }
 
