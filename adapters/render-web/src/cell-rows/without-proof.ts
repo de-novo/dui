@@ -230,6 +230,16 @@ export const WITHOUT_PROOF: Group[] = [
   },
   {
     reason:
+      "the model holds no embedded document: an iframe's content is neither extracted nor loaded, so no frame has a content size to take",
+    properties: ["embeddedContentSizing"],
+  },
+  {
+    reason:
+      "the model's wrapShape has no image form, so no float area comes from an image's alpha for the threshold to cut",
+    properties: ["wrapShapeImageThreshold"],
+  },
+  {
+    reason:
       "CSS anchor positioning keeps an overflowing box inside its original containing block, whose edges no property moves in, and the room to them also decides the fallback and the size from the area, which only a second placement could follow",
     properties: [
       "placementMarginTop",

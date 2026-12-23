@@ -29590,18 +29590,24 @@
     },
     {
       "cell": "style.balancedLineCount=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=number"
     },
     {
       "cell": "style.balancedLineCount=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=inherit"
     },
     {
       "cell": "style.balancedLineCount=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=token"
     },
     {
       "cell": "style.balancedLineCount=unresolved",
@@ -30241,37 +30247,37 @@
     {
       "cell": "style.embeddedContentSizing=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-width",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-height",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-block-size",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-inline-size",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=unresolved",
@@ -30283,28 +30289,38 @@
     },
     {
       "cell": "style.marginTrim=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=none"
     },
     {
       "cell": "style.marginTrim=block-start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=block-start"
     },
     {
       "cell": "style.marginTrim=block-end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=block-end"
     },
     {
       "cell": "style.marginTrim=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=inherit"
     },
     {
       "cell": "style.marginTrim=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=token"
     },
     {
       "cell": "style.marginTrim=unresolved",
@@ -30577,17 +30593,17 @@
     {
       "cell": "style.wrapShapeImageThreshold=number",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=unresolved",

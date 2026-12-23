@@ -4,12 +4,8 @@
 
 const PENDING: { group: string; properties: string[] }[] = [
   {
-    group: "Layout: containment, fragmentation, multi-column, margin trim, embedded content",
+    group: "Layout: the frame a control takes part in layout with",
     properties: [
-      "embeddedContentSizing",
-      "marginTrim",
-      "balancedLineCount",
-      "wrapShapeImageThreshold",
       // CSS writes it as the margins that grow a control's frame; the adapter does not yet.
       "minInteractiveSize",
     ],

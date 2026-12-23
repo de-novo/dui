@@ -23,7 +23,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 536
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 176
+- Model properties with zero supported renderer cells anywhere: 175
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5628/8634 |
+| `web` | 5636/8634 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -293,13 +293,13 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `breakAfter` | `-webkit-column-break-after`, `all`, `break-after`, `page-break-after` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 12/17 | layout 0/17 |
 | `columnHeight` | `all`, `column-height` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `columnWrap` | `all`, `column-wrap` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
-| `balancedLineCount` | `all`, `flex-line-count` | conservative | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 1/4 |
+| `balancedLineCount` | `all`, `flex-line-count` | conservative | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 1/4 |
 | `containment` | `all`, `contain` | conservative | yes | no | 0/0 | 3/10 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 3/10 |
 | `containedIntrinsicWidth` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
 | `containedIntrinsicHeight` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
 | `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 1/6 |
 | `embeddedContentSizing` | `all`, `frame-sizing` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
-| `marginTrim` | `all`, `margin-trim` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
+| `marginTrim` | `all`, `margin-trim` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
 | `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout |
