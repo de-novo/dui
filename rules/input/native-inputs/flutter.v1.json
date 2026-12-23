@@ -5410,6 +5410,55 @@
           "inputs": [
             "widgets.AnimatedContainer.foregroundDecoration"
           ]
+        },
+        {
+          "as": "rendering.RenderFollowerLayer.leaderAnchor",
+          "inputs": [
+            "widgets.CompositedTransformFollower.targetAnchor"
+          ]
+        },
+        {
+          "as": "rendering.RenderFollowerLayer.followerAnchor",
+          "inputs": [
+            "widgets.CompositedTransformFollower.followerAnchor"
+          ]
+        },
+        {
+          "as": "rendering.RenderFollowerLayer.offset",
+          "inputs": [
+            "widgets.CompositedTransformFollower.offset"
+          ]
+        },
+        {
+          "as": "rendering.RenderFollowerLayer.showWhenUnlinked",
+          "inputs": [
+            "rendering.FollowerLayer.showWhenUnlinked",
+            "widgets.CompositedTransformFollower.showWhenUnlinked"
+          ]
+        },
+        {
+          "as": "material.MenuAnchor.alignmentOffset",
+          "inputs": [
+            "material.DropdownMenu.alignmentOffset"
+          ]
+        },
+        {
+          "as": "material.Badge.alignment",
+          "inputs": [
+            "material.BadgeThemeData.alignment"
+          ]
+        },
+        {
+          "as": "material.Badge.offset",
+          "inputs": [
+            "material.BadgeThemeData.offset"
+          ]
+        },
+        {
+          "as": "material.Tooltip.verticalOffset",
+          "inputs": [
+            "material.TooltipThemeData.verticalOffset"
+          ]
         }
       ],
       "bundles": [
@@ -7437,55 +7486,6 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "anchorPlacement",
-          "inputs": [
-            "cupertino.CupertinoAdaptiveTextSelectionToolbar.anchors",
-            "cupertino.CupertinoDesktopTextSelectionToolbar.anchor",
-            "cupertino.CupertinoMenuAnchor.constrainCrossAxis",
-            "cupertino.CupertinoSpellCheckSuggestionsToolbar.anchors",
-            "cupertino.CupertinoTextSelectionToolbar.anchorAbove",
-            "cupertino.CupertinoTextSelectionToolbar.anchorBelow",
-            "material.AdaptiveTextSelectionToolbar.anchors",
-            "material.Badge.alignment",
-            "material.Badge.offset",
-            "material.BadgeThemeData.alignment",
-            "material.BadgeThemeData.offset",
-            "material.DesktopTextSelectionToolbar.anchor",
-            "material.DropdownMenu.alignmentOffset",
-            "material.MenuAnchor.alignmentOffset",
-            "material.MenuAnchor.crossAxisUnconstrained",
-            "material.MenuAnchor.reservedPadding",
-            "material.MenuStyle.alignment",
-            "material.PopupMenuButton.offset",
-            "material.Scaffold.floatingActionButtonLocation",
-            "material.SpellCheckSuggestionsToolbar.anchor",
-            "material.SpellCheckSuggestionsToolbarLayoutDelegate.anchor",
-            "material.SubmenuButton.alignmentOffset",
-            "material.TextSelectionToolbar.anchorAbove",
-            "material.TextSelectionToolbar.anchorBelow",
-            "material.Tooltip.positionDelegate",
-            "material.Tooltip.verticalOffset",
-            "material.TooltipThemeData.verticalOffset",
-            "rendering.FollowerLayer.linkedOffset",
-            "rendering.FollowerLayer.showWhenUnlinked",
-            "rendering.FollowerLayer.unlinkedOffset",
-            "rendering.RenderFollowerLayer.followerAnchor",
-            "rendering.RenderFollowerLayer.leaderAnchor",
-            "rendering.RenderFollowerLayer.offset",
-            "rendering.RenderFollowerLayer.showWhenUnlinked",
-            "widgets.CompositedTransformFollower.followerAnchor",
-            "widgets.CompositedTransformFollower.offset",
-            "widgets.CompositedTransformFollower.showWhenUnlinked",
-            "widgets.CompositedTransformFollower.targetAnchor",
-            "widgets.DesktopTextSelectionToolbarLayoutDelegate.anchor",
-            "widgets.RawTooltip.positionDelegate",
-            "widgets.SystemContextMenu.anchor",
-            "widgets.TextSelectionToolbarLayoutDelegate.anchorAbove",
-            "widgets.TextSelectionToolbarLayoutDelegate.anchorBelow"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "edgeCutout",
           "inputs": [
             "material.BottomAppBar.shape",
@@ -8170,6 +8170,34 @@
           "inputs": [
             "painting.ResizeImage.height",
             "painting.ResizeImage.width"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "where the selected text or the pointer is while the app runs",
+          "inputs": [
+            "cupertino.CupertinoAdaptiveTextSelectionToolbar.anchors",
+            "cupertino.CupertinoDesktopTextSelectionToolbar.anchor",
+            "cupertino.CupertinoSpellCheckSuggestionsToolbar.anchors",
+            "cupertino.CupertinoTextSelectionToolbar.anchorAbove",
+            "cupertino.CupertinoTextSelectionToolbar.anchorBelow",
+            "material.AdaptiveTextSelectionToolbar.anchors",
+            "material.DesktopTextSelectionToolbar.anchor",
+            "material.SpellCheckSuggestionsToolbar.anchor",
+            "material.SpellCheckSuggestionsToolbarLayoutDelegate.anchor",
+            "material.TextSelectionToolbar.anchorAbove",
+            "material.TextSelectionToolbar.anchorBelow",
+            "widgets.DesktopTextSelectionToolbarLayoutDelegate.anchor",
+            "widgets.SystemContextMenu.anchor",
+            "widgets.TextSelectionToolbarLayoutDelegate.anchorAbove",
+            "widgets.TextSelectionToolbarLayoutDelegate.anchorBelow"
+          ]
+        },
+        {
+          "reason": "measure-code",
+          "inputs": [
+            "material.Tooltip.positionDelegate",
+            "widgets.RawTooltip.positionDelegate"
           ]
         }
       ]

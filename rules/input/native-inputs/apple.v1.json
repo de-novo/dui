@@ -6791,6 +6791,12 @@
      "inputs": [
       "SwiftUICore.ImageRenderer.scale"
      ]
+    },
+    {
+     "as": "AppKit.NSPopUpButton.preferredEdge",
+     "inputs": [
+      "AppKit.NSPopUpButtonCell.preferredEdge"
+     ]
     }
    ],
    "bundles": [
@@ -7790,14 +7796,6 @@
       "AppKit.NSCollectionViewGridLayout.backgroundColors",
       "AppKit.NSTableView.usesAlternatingRowBackgroundColors",
       "SwiftUI.SwiftUICore.View.alternatingRowBackgrounds(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "anchorPlacement: a floating element placed from its source element",
-     "inputs": [
-      "AppKit.NSPopUpButton.preferredEdge",
-      "AppKit.NSPopUpButtonCell.preferredEdge"
      ]
     },
     {

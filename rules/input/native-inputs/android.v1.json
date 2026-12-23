@@ -3730,15 +3730,6 @@
      "inputs": [
       "androidx.compose.material3.DefaultTooltipCaretShape.caretSize",
       "androidx.compose.material3.DefaultTooltipCaretShape.createOutline",
-      "androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize",
-      "androidx.compose.material3.FabPosition.Companion.Center",
-      "androidx.compose.material3.FabPosition.Companion.End",
-      "androidx.compose.material3.FabPosition.Companion.EndOverlay",
-      "androidx.compose.material3.FabPosition.Companion.Start",
-      "androidx.compose.material3.FloatingToolbarHorizontalFabPosition.Companion.End",
-      "androidx.compose.material3.FloatingToolbarHorizontalFabPosition.Companion.Start",
-      "androidx.compose.material3.FloatingToolbarVerticalFabPosition.Companion.Bottom",
-      "androidx.compose.material3.FloatingToolbarVerticalFabPosition.Companion.Top",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Above",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Below",
       "androidx.compose.material3.MenuAnchorPosition.Companion.End",
@@ -6360,16 +6351,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "anchorPlacement",
-     "inputs": [
-      "R.attr.dropDownHorizontalOffset",
-      "R.attr.dropDownVerticalOffset",
-      "R.attr.fastScrollOverlayPosition",
-      "R.attr.keyPreviewOffset"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "whether the glyphs of a fallback font grow the line",
      "inputs": [
       "R.attr.fallbackLineSpacing"
@@ -6550,6 +6531,13 @@
      "needs": "the text cursor as a drawable",
      "inputs": [
       "R.attr.textCursorDrawable"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "where the row under the fast-scroll thumb lies",
+     "inputs": [
+      "R.attr.fastScrollOverlayPosition"
      ]
     }
    ]

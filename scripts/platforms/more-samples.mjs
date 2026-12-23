@@ -49,6 +49,31 @@ const INPUTS = {
     plain({ id: plain("play"), namespace: plain("bar") }),
   ],
 };
+const ltr = (value) => [{ value, direction: "ltr" }];
+const point = { x: 0, y: 1 };
+const offset = { dx: 8, dy: 4 };
+Object.assign(INPUTS, {
+  "Android/R.attr.keyPreviewOffset": [dp(-12)],
+  "Android/R.attr.dropDownVerticalOffset": [dp(4)],
+  "Android/R.attr.dropDownHorizontalOffset": [dp(8)],
+  "Flutter/rendering.RenderFollowerLayer.leaderAnchor": [plain(point)],
+  "Flutter/rendering.RenderFollowerLayer.followerAnchor": [plain(point)],
+  "Flutter/rendering.RenderFollowerLayer.offset": [plain(offset)],
+  "Flutter/rendering.RenderFollowerLayer.showWhenUnlinked": [plain(false)],
+  "Flutter/rendering.FollowerLayer.linkedOffset": [plain(offset)],
+  "Flutter/rendering.FollowerLayer.unlinkedOffset": [plain(offset)],
+  "Flutter/material.PopupMenuButton.offset": ltr(offset),
+  "Flutter/material.MenuStyle.alignment": ltr({ start: 1, y: -1 }),
+  "Flutter/material.MenuAnchor.alignmentOffset": ltr(offset),
+  "Flutter/material.SubmenuButton.alignmentOffset": ltr(offset),
+  "Flutter/material.MenuAnchor.reservedPadding": [plain({ left: 8, top: 8, right: 8, bottom: 8 })],
+  "Flutter/material.Badge.alignment": ltr({ start: 1, y: -1 }),
+  "Flutter/material.Badge.offset": ltr(offset),
+  "Flutter/material.Tooltip.verticalOffset": [plain(24)],
+  "Compose/androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize": [
+    plain({ matchAnchorWidth: plain(true) }),
+  ],
+});
 
 const KINDS = {
   presence: () => [plain("Component")],

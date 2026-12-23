@@ -24,14 +24,19 @@ const convert = (...facts) => convertElement(facts.map(fact));
 const short = (value) =>
   value.kind === "length" ? value.value + value.unit : (value.operations ?? value.value ?? value);
 function drawn(...facts) {
-  const { style, unresolvedStyle } = convert(...facts);
+  const { style, unresolvedStyle, parts = [] } = convert(...facts);
+  const missing = [unresolvedStyle, ...parts.map((part) => part.unresolvedStyle)].flat();
   assert.deepEqual(
-    unresolvedStyle.map((item) => item.reason),
+    missing.map((item) => item.reason),
     [],
   );
-  return Object.fromEntries(style.map(({ property, value }) => [property, short(value)]));
+  const all = [style, ...parts.map((part) => part.style)].flat();
+  return Object.fromEntries(all.map(({ property, value }) => [property, short(value)]));
 }
-const open = (...facts) => assert.ok(convert(...facts).unresolvedStyle.length > 0);
+const open = (...facts) => {
+  const { unresolvedStyle, parts = [] } = convert(...facts);
+  assert.ok([unresolvedStyle, ...parts.map((part) => part.unresolvedStyle)].flat().length > 0);
+};
 
 test("tab stops of a paragraph style: a list, or edits of the twelve default stops", () => {
   const P = "iOS/UIKit.NSMutableParagraphStyle.";
@@ -141,4 +146,69 @@ test("single values: glass unions, vertical text, grain, image scale and foregro
   const paint = (value) => drawn([front, value]).foregroundLayers.layers[0].paint;
   assert.equal(paint({ color: v([0, 0, 0, 64]) }).color, "#00000040");
   open([front, { color: v([0, 0, 0, 64]), borderRadius: dp(8) }]);
+});
+
+const at = (side, moved, fallback) => ({
+  expression: {
+    kind: "sum",
+    terms: [
+      { kind: "anchor", side, ...(fallback === undefined ? {} : { fallback: { kind: "dimension", value: fallback, unit: "px" } }) },
+      ...(moved ? [{ kind: "dimension", value: moved, unit: "px" }] : []),
+    ],
+  },
+  kind: "lengthExpression",
+});
+
+test("a follower sits on a point of its target (Flutter RenderFollowerLayer)", () => {
+  const L = "Flutter/widgets.CompositedTransformFollower.";
+  const link = [
+    [L + "targetAnchor", { x: 0, y: 1 }],
+    [L + "followerAnchor", { x: 0, y: -1 }],
+    [L + "offset", { dx: 0, dy: 6 }],
+  ];
+  const style = drawn(...link);
+  assert.deepEqual(style.left, at("50%", 0, 0));
+  assert.deepEqual(style.top, at("100%", 6, -6));
+  assert.equal(style.placementVisibility, "always");
+  assert.deepEqual(style.transform, [
+    { translate: { x: { value: -50, unit: "percent" }, y: { value: 0, unit: "percent" } } },
+  ]);
+  assert.equal(drawn(...link, [L + "showWhenUnlinked", false]).placementVisibility, "anchor-valid");
+});
+
+test("a menu starts at a point of its button (Flutter _MenuLayout)", () => {
+  const A = "Flutter/material.MenuAnchor.alignmentOffset";
+  const menu = (value, direction) => drawn([A, value, undefined, { direction }]);
+  assert.deepEqual(menu({ dx: 8, dy: 4 }, "ltr").left, at("0%", 8));
+  assert.deepEqual(menu({ dx: 8, dy: 4 }, "ltr").top, at("100%", 4));
+  // `AlignmentDirectional` mirrors the offset: 8 px left of the button's right edge.
+  assert.deepEqual(menu({ dx: 8, dy: 4 }, "rtl").right, at("0%", 8));
+  open([A, { dx: 8, dy: 4 }]);
+  const S = "Flutter/material.SubmenuButton.alignmentOffset";
+  const sub = drawn([S, { dx: 0, dy: 0 }, undefined, { direction: "ltr" }]);
+  assert.deepEqual([sub.left, sub.top], [at("100%", 0), at("0%", -8)]);
+});
+
+test("offsets of popups, badges and tooltips", () => {
+  const popup = drawn(["Android/R.attr.dropDownVerticalOffset", 4, "dp"]);
+  assert.deepEqual([popup.marginTop, popup.marginBottom, popup.marginStart], ["4dp", "-4dp", "0dp"]);
+  const badge = drawn(["Flutter/material.Badge.offset", { dx: 4, dy: -4 }, undefined, { direction: "ltr" }]);
+  const terms = ({ expression }) => expression.terms.map(({ value, unit }) => value + unit);
+  assert.deepEqual([terms(badge.left), terms(badge.top)], [["100percent", "-12px"], ["0percent", "4px"]]);
+  assert.equal(drawn(["Android/R.attr.keyPreviewOffset", -12, "dp"]).marginBottom, "12dp");
+  assert.equal(drawn(["Flutter/material.Tooltip.verticalOffset", 24]).marginTop.expression.terms[0].value, 24);
+  assert.equal(drawn(["macOS/AppKit.NSPopUpButton.preferredEdge", "maxX"]).anchorPlacement, "right");
+});
+
+test("a page places its floating button by name (Compose FabPosition, Flutter FAB locations)", () => {
+  const F = "Compose/androidx.compose.material3.ScaffoldKt.Scaffold";
+  const named = (name) => ({
+    floatingActionButtonPosition: v(api("androidx.compose.material3.FabPosition.Companion." + name)),
+  });
+  const ltr = { direction: "ltr" };
+  const start = drawn([F, named("Start"), undefined, ltr]);
+  assert.deepEqual([start.left, start.right], ["16px", "auto"]);
+  assert.equal(drawn([F, named("EndOverlay"), undefined, ltr]).bottom, "16px");
+  assert.equal(drawn(["Flutter/material.Scaffold.floatingActionButtonLocation", "centerFloat", undefined, ltr]).left, "50percent");
+  open(["Flutter/material.Scaffold.floatingActionButtonLocation", "endDocked", undefined, ltr]);
 });

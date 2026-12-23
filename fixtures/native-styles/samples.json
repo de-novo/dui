@@ -1001,6 +1001,88 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.dropDownHorizontalOffset",
+  "on": "popup",
+  "value": 8,
+  "unit": "dp",
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 8,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": -8,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.dropDownVerticalOffset",
+  "on": "popup",
+  "value": 4,
+  "unit": "dp",
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": -4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.elegantTextHeight",
   "value": true,
   "style": [
@@ -1844,6 +1926,30 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.keyPreviewOffset",
+  "on": "keyPreview",
+  "value": -12,
+  "unit": "dp",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "top"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 12,
+     "unit": "dp"
     }
    ]
   ],
@@ -11279,6 +11385,64 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize",
+  "value": {
+   "matchAnchorWidth": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "anchor",
+      "size": true,
+      "side": "width"
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.FloatingToolbarKt.HorizontalFloatingToolbar",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "Start"
+   }
+  },
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "row-reverse"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.FloatingToolbarKt.VerticalFloatingToolbar",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "Top"
+   }
+  },
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "column-reverse"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.material3.FocusRing.color",
   "value": [
    0,
@@ -12121,6 +12285,115 @@
      "kind": "length",
      "value": 4,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.ScaffoldKt.Scaffold",
+  "on": "floating",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "Start"
+   }
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "px"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.ScaffoldKt.Scaffold",
+  "on": "floating",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "Center"
+   }
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "length",
+     "value": 50,
+     "unit": "percent"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": -50,
+         "unit": "percent"
+        },
+        "y": {
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.ScaffoldKt.Scaffold",
+  "on": "floating",
+  "value": {
+   "floatingActionButtonPosition": {
+    "value": "EndOverlay"
+   }
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "px"
+    }
+   ],
+   [
+    "bottom",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "px"
     }
    ]
   ],
@@ -17365,6 +17638,21 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/cupertino.CupertinoMenuAnchor.constrainCrossAxis",
+  "on": "menu",
+  "value": false,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "max-content"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/cupertino.CupertinoNavigationBar.enableBackgroundFilterBlur",
   "value": true,
   "style": [
@@ -17705,6 +17993,85 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.Badge.alignment",
+  "value": {
+   "start": 1,
+   "y": -1
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -12,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 0,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": 4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 0,
+         "unit": "px"
+        },
+        "y": {
+         "value": -50,
+         "unit": "percent"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.Badge.isLabelVisible",
   "value": false,
   "style": [
@@ -17729,6 +18096,85 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Badge.offset",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 0,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": 12,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 0,
+         "unit": "px"
+        },
+        "y": {
+         "value": -50,
+         "unit": "percent"
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -19487,6 +19933,181 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.MenuAnchor.alignmentOffset",
+  "on": "menu",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%"
+       },
+       {
+        "kind": "dimension",
+        "value": 8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "100%"
+       },
+       {
+        "kind": "dimension",
+        "value": 4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "flip-block"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.MenuAnchor.crossAxisUnconstrained",
+  "on": "menu",
+  "value": true,
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "max-content"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.MenuAnchor.reservedPadding",
+  "on": "menu",
+  "value": {
+   "left": 8,
+   "top": 8,
+   "right": 8,
+   "bottom": 8
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -16,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "maxHeight",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 100,
+        "unit": "percent"
+       },
+       {
+        "kind": "dimension",
+        "value": -16,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.MenuStyle.alignment",
+  "value": {
+   "start": 1,
+   "y": -1
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "100%"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "flip-block"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.ModalBottomSheetRoute.isScrollControlled",
   "value": false,
   "style": [
@@ -19545,6 +20166,49 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.PopupMenuButton.offset",
+  "on": "menu",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": -4,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 8,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": -8,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.PopupMenuButton.position",
   "value": "over",
   "style": [
@@ -19581,6 +20245,72 @@
     {
      "kind": "number",
      "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Scaffold.floatingActionButtonLocation",
+  "on": "floating",
+  "value": "startFloat",
+  "style": [
+   [
+    "left",
+    {
+     "kind": "length",
+     "value": 16,
+     "unit": "px"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Scaffold.floatingActionButtonLocation",
+  "on": "floating",
+  "value": "centerFloat",
+  "style": [
+   [
+    "left",
+    {
+     "kind": "length",
+     "value": 50,
+     "unit": "percent"
+    }
+   ],
+   [
+    "right",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": -50,
+         "unit": "percent"
+        },
+        "y": {
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -19637,6 +20367,64 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.SubmenuButton.alignmentOffset",
+  "on": "menu",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "100%"
+       },
+       {
+        "kind": "dimension",
+        "value": 8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%"
+       },
+       {
+        "kind": "dimension",
+        "value": -4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementFallbacks",
+    {
+     "kind": "keyword",
+     "value": "flip-block"
     }
    ]
   ],
@@ -20051,6 +20839,73 @@
     {
      "kind": "keyword",
      "value": "bottom"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.Tooltip.verticalOffset",
+  "value": 24,
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 24,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": -0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "height"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "dimension",
+        "value": 24,
+        "unit": "px"
+       },
+       {
+        "kind": "product",
+        "factors": [
+         {
+          "kind": "number",
+          "value": -0.5
+         },
+         {
+          "kind": "anchor",
+          "size": true,
+          "side": "height"
+         }
+        ]
+       }
+      ]
+     }
     }
    ]
   ],
@@ -21539,6 +22394,144 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/rendering.FollowerLayer.linkedOffset",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": -8,
+         "unit": "px"
+        }
+       },
+       {
+        "kind": "dimension",
+        "value": 8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": -4,
+         "unit": "px"
+        }
+       },
+       {
+        "kind": "dimension",
+        "value": 4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.FollowerLayer.unlinkedOffset",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 8,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 4,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/rendering.OpacityLayer.alpha",
   "value": 0.5,
   "style": [
@@ -21561,6 +22554,289 @@
     {
      "kind": "color",
      "value": "#00000000"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderFollowerLayer.followerAnchor",
+  "value": {
+   "x": 0,
+   "y": 1
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ],
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": -50,
+         "unit": "percent"
+        },
+        "y": {
+         "value": -100,
+         "unit": "percent"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderFollowerLayer.leaderAnchor",
+  "value": {
+   "x": 0,
+   "y": 1
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "50%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "100%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderFollowerLayer.offset",
+  "value": {
+   "dx": 8,
+   "dy": 4
+  },
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": -8,
+         "unit": "px"
+        }
+       },
+       {
+        "kind": "dimension",
+        "value": 8,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": -4,
+         "unit": "px"
+        }
+       },
+       {
+        "kind": "dimension",
+        "value": 4,
+        "unit": "px"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "always"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderFollowerLayer.showWhenUnlinked",
+  "value": false,
+  "style": [
+   [
+    "position",
+    {
+     "kind": "keyword",
+     "value": "absolute"
+    }
+   ],
+   [
+    "left",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "top",
+    {
+     "kind": "lengthExpression",
+     "expression": {
+      "kind": "sum",
+      "terms": [
+       {
+        "kind": "anchor",
+        "side": "0%",
+        "fallback": {
+         "kind": "dimension",
+         "value": 0,
+         "unit": "px"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "placementVisibility",
+    {
+     "kind": "keyword",
+     "value": "anchor-valid"
     }
    ]
   ],
@@ -48554,6 +49830,21 @@
     {
      "kind": "keyword",
      "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSPopUpButton.preferredEdge",
+  "on": "menu",
+  "value": "minX",
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "left"
     }
    ]
   ],

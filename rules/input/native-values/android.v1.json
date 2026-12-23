@@ -976,7 +976,10 @@
      "androidx.compose.material3.IconButtonDefaults.IconButtonWidthOption.Companion.Narrow": {"value": "Narrow"},
      "androidx.compose.material3.IconButtonDefaults.IconButtonWidthOption.Companion.Uniform": {"value": "Uniform"},
      "androidx.compose.material3.IconButtonDefaults.IconButtonWidthOption.Companion.Wide": {"value": "Wide"}
-    }}
+    }},
+    {"use": {"path": "androidx.compose.material3.ScaffoldKt.Scaffold", "value": {"floatingActionButtonPosition": "@"}}, "values": {"androidx.compose.material3.FabPosition.Companion.Start": {"value": "Start"}, "androidx.compose.material3.FabPosition.Companion.Center": {"value": "Center"}, "androidx.compose.material3.FabPosition.Companion.End": {"value": "End"}, "androidx.compose.material3.FabPosition.Companion.EndOverlay": {"value": "EndOverlay"}}},
+    {"use": {"path": "androidx.compose.material3.FloatingToolbarKt.HorizontalFloatingToolbar", "value": {"floatingActionButtonPosition": "@"}}, "values": {"androidx.compose.material3.FloatingToolbarHorizontalFabPosition.Companion.Start": {"value": "Start"}, "androidx.compose.material3.FloatingToolbarHorizontalFabPosition.Companion.End": {"value": "End"}}},
+    {"use": {"path": "androidx.compose.material3.FloatingToolbarKt.VerticalFloatingToolbar", "value": {"floatingActionButtonPosition": "@"}}, "values": {"androidx.compose.material3.FloatingToolbarVerticalFabPosition.Companion.Top": {"value": "Top"}, "androidx.compose.material3.FloatingToolbarVerticalFabPosition.Companion.Bottom": {"value": "Bottom"}}}
    ],
    "calls": {
     "androidx.compose.ui.graphics.TransformOriginKt.TransformOrigin": {"make": [{"needs": ["pivotFractionX", "pivotFractionY"], "is": {"members": {"pivotFractionX": {"$": "pivotFractionX"}, "pivotFractionY": {"$": "pivotFractionY"}}}}], "use": {"path": "androidx.compose.ui.graphics.GraphicsLayerScope.transformOrigin", "value": {"api": "androidx.compose.ui.graphics.TransformOriginKt.TransformOrigin", "args": {"pivotFractionX": {"value": 0}, "pivotFractionY": {"value": 1}}}}},

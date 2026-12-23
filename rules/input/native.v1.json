@@ -507,6 +507,20 @@
       "on": "drawables"
     },
     {
+      "input": "Android/R.attr.dropDownHorizontalOffset",
+      "property": "marginTop",
+      "kind": "boxOffset",
+      "part": "x",
+      "on": "popup"
+    },
+    {
+      "input": "Android/R.attr.dropDownVerticalOffset",
+      "property": "marginTop",
+      "kind": "boxOffset",
+      "part": "y",
+      "on": "popup"
+    },
+    {
       "input": "Android/R.attr.elegantTextHeight",
       "property": "tallScriptGlyphVariant",
       "kind": "keyword",
@@ -924,6 +938,21 @@
         }
       ],
       "assigns": true
+    },
+    {
+      "input": "Android/R.attr.keyPreviewOffset",
+      "on": "keyPreview",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "constant",
+          "constant": "top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "negativeDp"
+        }
+      ]
     },
     {
       "input": "Android/R.attr.lastBaselineToBottomHeight",
@@ -5439,6 +5468,63 @@
       "generic": true
     },
     {
+      "input": "Compose/androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "keyword",
+          "field": "matchAnchorWidth",
+          "values": {
+            "true": {
+              "kind": "lengthExpression",
+              "expression": {
+                "kind": "anchor",
+                "size": true,
+                "side": "width"
+              }
+            }
+          },
+          "defaults": {
+            "matchAnchorWidth": true
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": {
+        "matchAnchorWidth": [
+          false
+        ]
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.material3.FloatingToolbarKt.HorizontalFloatingToolbar",
+      "writes": [
+        {
+          "property": "direction",
+          "kind": "keyword",
+          "field": "floatingActionButtonPosition",
+          "values": {
+            "Start": "row-reverse",
+            "End": "row"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.material3.FloatingToolbarKt.VerticalFloatingToolbar",
+      "writes": [
+        {
+          "property": "direction",
+          "kind": "keyword",
+          "field": "floatingActionButtonPosition",
+          "values": {
+            "Top": "column-reverse",
+            "Bottom": "column"
+          }
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.material3.FocusRing.color",
       "property": "borderColor",
       "kind": "rgba",
@@ -5715,6 +5801,90 @@
       ],
       "on": "scrollbar/thumb",
       "generic": true
+    },
+    {
+      "input": "Compose/androidx.compose.material3.ScaffoldKt.Scaffold",
+      "on": "floating",
+      "writes": [
+        {
+          "property": "left",
+          "kind": "keyword",
+          "field": "floatingActionButtonPosition",
+          "values": {
+            "Start": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "Center": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "End": "auto",
+            "EndOverlay": "auto"
+          },
+          "mirrored": true
+        },
+        {
+          "property": "right",
+          "kind": "keyword",
+          "field": "floatingActionButtonPosition",
+          "values": {
+            "Start": "auto",
+            "Center": "auto",
+            "End": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "EndOverlay": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            }
+          },
+          "mirrored": true
+        },
+        {
+          "property": "transform",
+          "kind": "keyword",
+          "field": "floatingActionButtonPosition",
+          "partial": true,
+          "values": {
+            "Center": {
+              "kind": "transforms",
+              "operations": [
+                {
+                  "translate": {
+                    "x": {
+                      "value": -50,
+                      "unit": "percent"
+                    },
+                    "y": {
+                      "value": 0,
+                      "unit": "px"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "property": "bottom",
+          "kind": "keyword",
+          "field": "floatingActionButtonPosition",
+          "partial": true,
+          "values": {
+            "EndOverlay": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            }
+          }
+        }
+      ]
     },
     {
       "input": "Compose/androidx.compose.material3.SliderColors.activeTrackColor",
@@ -8682,6 +8852,23 @@
       "kind": "positive"
     },
     {
+      "input": "Flutter/cupertino.CupertinoMenuAnchor.constrainCrossAxis",
+      "on": "menu",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "keyword",
+          "values": {
+            "false": "max-content"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Flutter/cupertino.CupertinoNavigationBar.enableBackgroundFilterBlur",
       "property": "backdropBlur",
       "kind": "keyword",
@@ -8990,6 +9177,12 @@
       }
     },
     {
+      "input": "Flutter/material.Badge.alignment",
+      "property": "left",
+      "kind": "badgePoint",
+      "part": "alignment"
+    },
+    {
       "input": "Flutter/material.Badge.isLabelVisible",
       "writes": [
         {
@@ -9009,6 +9202,12 @@
       "input": "Flutter/material.Badge.largeSize",
       "property": "height",
       "kind": "dp"
+    },
+    {
+      "input": "Flutter/material.Badge.offset",
+      "property": "left",
+      "kind": "badgePoint",
+      "part": "offset"
     },
     {
       "input": "Flutter/material.BottomAppBar.notchMargin",
@@ -10051,6 +10250,52 @@
       "kind": "dp"
     },
     {
+      "input": "Flutter/material.MenuAnchor.alignmentOffset",
+      "property": "top",
+      "kind": "menuPoint",
+      "part": "offset",
+      "on": "menu"
+    },
+    {
+      "input": "Flutter/material.MenuAnchor.crossAxisUnconstrained",
+      "on": "menu",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "keyword",
+          "values": {
+            "true": "max-content"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
+      "input": "Flutter/material.MenuAnchor.reservedPadding",
+      "on": "menu",
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "reservedMargin",
+          "axis": "x"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "reservedMargin",
+          "axis": "y"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/material.MenuStyle.alignment",
+      "property": "top",
+      "kind": "menuPoint",
+      "part": "alignment"
+    },
+    {
       "input": "Flutter/material.ModalBottomSheetRoute.isScrollControlled",
       "writes": [
         {
@@ -10105,6 +10350,13 @@
       }
     },
     {
+      "input": "Flutter/material.PopupMenuButton.offset",
+      "property": "marginTop",
+      "kind": "boxOffset",
+      "part": "whole",
+      "on": "menu"
+    },
+    {
       "input": "Flutter/material.PopupMenuButton.position",
       "property": "anchorPlacement",
       "kind": "keyword",
@@ -10130,6 +10382,68 @@
       "range": [
         0,
         1000
+      ]
+    },
+    {
+      "input": "Flutter/material.Scaffold.floatingActionButtonLocation",
+      "on": "floating",
+      "writes": [
+        {
+          "property": "left",
+          "kind": "keyword",
+          "values": {
+            "startFloat": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "centerFloat": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "endFloat": "auto"
+          },
+          "mirrored": true
+        },
+        {
+          "property": "right",
+          "kind": "keyword",
+          "values": {
+            "startFloat": "auto",
+            "centerFloat": "auto",
+            "endFloat": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            }
+          },
+          "mirrored": true
+        },
+        {
+          "property": "transform",
+          "kind": "keyword",
+          "partial": true,
+          "values": {
+            "centerFloat": {
+              "kind": "transforms",
+              "operations": [
+                {
+                  "translate": {
+                    "x": {
+                      "value": -50,
+                      "unit": "percent"
+                    },
+                    "y": {
+                      "value": 0,
+                      "unit": "px"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
       ]
     },
     {
@@ -10188,6 +10502,13 @@
       "noEffect": [
         "alwaysVisible"
       ]
+    },
+    {
+      "input": "Flutter/material.SubmenuButton.alignmentOffset",
+      "property": "top",
+      "kind": "menuPoint",
+      "part": "submenu",
+      "on": "menu"
     },
     {
       "input": "Flutter/material.Switch.thumbColor",
@@ -10443,6 +10764,12 @@
         "true": "bottom",
         "false": "top"
       }
+    },
+    {
+      "input": "Flutter/material.Tooltip.verticalOffset",
+      "property": "marginTop",
+      "kind": "tooltipGap",
+      "part": "offset"
     },
     {
       "input": "Flutter/material.TooltipThemeData.preferBelow",
@@ -11054,6 +11381,18 @@
       "kind": "signedDp"
     },
     {
+      "input": "Flutter/rendering.FollowerLayer.linkedOffset",
+      "property": "left",
+      "kind": "followerLink",
+      "part": "linked"
+    },
+    {
+      "input": "Flutter/rendering.FollowerLayer.unlinkedOffset",
+      "property": "left",
+      "kind": "followerLink",
+      "part": "unlinked"
+    },
+    {
       "input": "Flutter/rendering.OpacityLayer.alpha",
       "property": "opacity",
       "kind": "opacity",
@@ -11078,6 +11417,30 @@
       "noEffect": [
         true
       ]
+    },
+    {
+      "input": "Flutter/rendering.RenderFollowerLayer.followerAnchor",
+      "property": "left",
+      "kind": "followerLink",
+      "part": "follower"
+    },
+    {
+      "input": "Flutter/rendering.RenderFollowerLayer.leaderAnchor",
+      "property": "left",
+      "kind": "followerLink",
+      "part": "target"
+    },
+    {
+      "input": "Flutter/rendering.RenderFollowerLayer.offset",
+      "property": "left",
+      "kind": "followerLink",
+      "part": "offset"
+    },
+    {
+      "input": "Flutter/rendering.RenderFollowerLayer.showWhenUnlinked",
+      "property": "left",
+      "kind": "followerLink",
+      "part": "shown"
     },
     {
       "input": "Flutter/rendering.RenderImage.scale",
@@ -27792,6 +28155,22 @@
         "scaleProportionallyDown": "scale-down",
         "scaleNone": "none"
       }
+    },
+    {
+      "input": "macOS/AppKit.NSPopUpButton.preferredEdge",
+      "on": "menu",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "values": {
+            "minX": "left",
+            "maxX": "right",
+            "minY": "bottom",
+            "maxY": "top"
+          }
+        }
+      ]
     },
     {
       "input": "macOS/AppKit.NSScrollView.scrollerInsets",
