@@ -3,6 +3,7 @@ import { statSync } from 'node:fs';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import { asciiLowercase, spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { window } from '../host/sandbox.mjs';
+import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import { network } from './ledger.mjs';
 import { crossOriginUrl, resolveLocal } from './served-resources.mjs';
 
@@ -55,7 +56,7 @@ export function installLinkResources() {
         try { url = new URL(href, window.document.baseURI).href; } catch { url = href; }
         if (isFile) {
           network.answered.push({ url, type: kind, source: "local-file", file });
-          setTimeout(() => node.dispatchEvent(new window.Event("load")), 0);
+          scheduleVirtual(() => node.dispatchEvent(new window.Event("load")), 0, [], false);
           continue;
         }
         network.pending.push({

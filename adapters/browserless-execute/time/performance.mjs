@@ -1,5 +1,4 @@
 // The performance timeline on the virtual clock.
-import { state } from '../host/artifacts.mjs';
 import { baseUrl, fixedNow } from '../host/options.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { virtualNow } from './clock.mjs';
@@ -10,14 +9,12 @@ import { virtualNow } from './clock.mjs';
 // Also implement the standard Performance Timeline / Navigation Timing / User
 // Timing methods that jsdom omits so browser code querying navigation entries
 // or recording marks works deterministically.
-const deterministicPerformance = Object.create(window.performance ?? null);
-function performanceEntryToJSON() {
-  const out = {};
-  for (const [key, value] of Object.entries(this)) {
-    if (typeof value !== 'function') out[key] = value;
-  }
-  return out;
-}
+const deterministicPerformance = Object.create(window.Performance.prototype);
+const { toJSON } = {
+  toJSON() {
+    return Object.fromEntries(Object.entries(this).filter(([, value]) => typeof value !== 'function'));
+  },
+};
 const navigationEntry = {
   name: window.location?.href ?? baseUrl,
   entryType: 'navigation',
@@ -50,7 +47,7 @@ const navigationEntry = {
   loadEventEnd: 0,
   type: 'navigate',
   redirectCount: 0,
-  toJSON: performanceEntryToJSON,
+  toJSON,
 };
 const performanceEntries = [navigationEntry];
 function resolvePerformanceMarkTime(markOrTime, fallback) {
@@ -68,9 +65,8 @@ function resolvePerformanceMarkTime(markOrTime, fallback) {
 }
 function installPerformanceClock() {
   Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
-  if (window.performance?.timeOrigin !== undefined) {
-    Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: state.virtualClock === true ? fixedNow : window.performance.timeOrigin, configurable: true });
-  }
+  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: fixedNow, configurable: true });
+  Object.defineProperty(deterministicPerformance, 'toJSON', { value: () => ({ timeOrigin: fixedNow }), configurable: true });
 }
 function installPerformanceEntries() {
   Object.defineProperty(deterministicPerformance, 'getEntries', {
@@ -101,7 +97,7 @@ function installUserTiming() {
         startTime,
         duration: 0,
         detail: options?.detail ?? null,
-        toJSON: performanceEntryToJSON,
+        toJSON,
       };
       performanceEntries.push(entry);
       return entry;
@@ -132,7 +128,7 @@ function installUserTiming() {
         startTime,
         duration: endTime - startTime,
         detail,
-        toJSON: performanceEntryToJSON,
+        toJSON,
       };
       performanceEntries.push(entry);
       return entry;

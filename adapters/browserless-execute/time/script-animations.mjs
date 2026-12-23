@@ -1,5 +1,6 @@
 // Script animations on the virtual clock, recorded as data for the sampler.
 import { keyframesOf, keyframesRule, timingOf } from '../script-effects.mjs';
+import { nameInterface } from '../host/platform-names.mjs';
 import { window } from '../host/sandbox.mjs';
 import { capturingReadTime } from '../layout/reads.mjs';
 import { virtualNow } from './clock.mjs';
@@ -88,6 +89,7 @@ class ScriptAnimation extends window.EventTarget {
   }
 }
 export function installScriptAnimations() {
+  nameInterface(ScriptAnimation, 'Animation');
   Object.defineProperty(window.Element.prototype, 'animate', {
     configurable: true, writable: true,
     value: function animate(keyframes, options = {}) {

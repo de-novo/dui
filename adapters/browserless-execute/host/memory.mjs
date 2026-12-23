@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { createMemoryCheckpoint } from '../memory-checkpoint.mjs';
 import { heapCapBytes, out, started } from './options.mjs';
 import { hostTaskBoundary } from './task-boundary.mjs';
+import { wallClockNow } from './wall-clock.mjs';
 
 // V8 exposes its GC hook only to contexts created while the flag is on. Capture the hook
 // in a host-only context, then turn the flag back off before the document context exists.
@@ -45,7 +46,7 @@ function writeMemoryCapFailure(entry) {
     },
     memory: memoryEvidence(),
     metrics: {
-      wallMs: Math.round((performance.now() - started) * 100) / 100,
+      wallMs: Math.round((wallClockNow() - started) * 100) / 100,
       rssBytes: process.memoryUsage().rss,
       maxRssBytes: process.resourceUsage().maxRSS * 1024,
     },

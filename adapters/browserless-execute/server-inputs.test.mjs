@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { defaultNow } from './clock.mjs';
+import { renderOnServer } from './test-support/run-worker.mjs';
+
+const rendered = (report) => {
+  assert.equal(report.error, undefined, JSON.stringify(report.error));
+  return JSON.parse(report.html);
+};
+const render = () => {
+  const report = renderOnServer(`
+    const crypto = require('node:crypto');
+    const loadedAt = performance.now();
+    exports.handler = (_, res) => res.end(JSON.stringify({
+      times: [Date.now(), performance.timeOrigin, performance.now() - loadedAt, process.uptime(),
+        new Intl.DateTimeFormat('en-US', { timeZone: 'UTC' }).format(), new Event('x').timeStamp],
+      hardware: navigator.hardwareConcurrency,
+      elapsed: [process.hrtime(process.hrtime()), String(process.hrtime.bigint())],
+      random: [Math.random(), crypto.randomUUID(), globalThis.crypto.randomUUID(), crypto.randomBytes(8).toString('hex')],
+    }));`);
+  assert.ok(report.metrics.wallMs > 0, 'the accounting keeps the real clock');
+  return rendered(report);
+};
+
+test('a server entry reads the fixed clock and seeded randomness', () => {
+  const first = render();
+  assert.deepEqual(first.times, [defaultNow, defaultNow, 0, 0, '1/1/2025', 0]);
+  assert.equal(first.hardware, 8);
+  assert.deepEqual(first.elapsed, [[0, 0], '0']);
+  assert.deepEqual(render(), first);
+});
+
+test('the timers of a server entry run in virtual time, after the work of the host', () => {
+  const report = renderOnServer(`
+    const { setTimeout: wait } = require('node:timers/promises');
+    const { promisify } = require('node:util');
+    const { AsyncLocalStorage } = require('node:async_hooks');
+    const crypto = require('node:crypto');
+    const fs = require('node:fs');
+    const requests = new AsyncLocalStorage();
+    setInterval(() => {}, 60_000).unref();
+    setInterval(() => {}, 3_600_000);
+    exports.handler = (_, res) => requests.run('request', async () => {
+      const order = [];
+      const note = (name) => order.push(name + '@' + performance.now());
+      const timer = (name, ms) => new Promise((resolve) => setTimeout(() => resolve(note(name + ':' + requests.getStore())), ms));
+      clearTimeout(Number(setTimeout(() => note('cancelled'), 1)));
+      let left = 2;
+      await Promise.all([
+        timer('hour', 3_000_000), timer('second', 1_000), timer('none'),
+        wait(20, 'value').then(note), promisify(setTimeout)(10).then(() => note('promisified')),
+        fs.promises.readFile(__filename).then(() => note('file')),
+        promisify(crypto.pbkdf2)('a', 'b', 300_000, 64, 'sha512').then(() => note('key')),
+        new Promise((resolve) => {
+          const interval = setInterval(() => { note('interval'); if (--left === 0) resolve(clearInterval(interval)); }, 5);
+        }),
+      ]);
+      const failed = await wait(5, null, { signal: AbortSignal.timeout(2) }).catch((error) => [error.name, error.cause.name]);
+      res.end(JSON.stringify({ order: order.filter((name) => !/^(file|key)/.test(name)), host: order.filter((name) => /^(file|key)/.test(name)).sort(), failed,
+        clocks: [Date.now(), process.hrtime([3_000, 5]), process.uptime()] }));
+    });`);
+  assert.deepEqual(rendered(report), {
+    order: ['none:request@1', 'interval@5', 'promisified@10', 'interval@10', 'value@20', 'second:request@1000', 'hour:request@3000000'],
+    host: ['file@0', 'key@0'],
+    failed: ['AbortError', 'TimeoutError'],
+    clocks: [defaultNow, [0, 1_999_995], 3000.002],
+  });
+});

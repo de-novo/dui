@@ -19,6 +19,7 @@ import {
   shellClassicScriptsMode, started, width,
 } from '../host/options.mjs';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
+import { wallClockNow } from '../host/wall-clock.mjs';
 import { settledBoxLookups } from '../layout/box-lookups.mjs';
 import { dimensionWrites } from '../layout/dimension-writes.mjs';
 import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
@@ -31,7 +32,8 @@ import { moduleCache } from '../scripts/module-graph.mjs';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { preferredColorScheme } from '../style/viewport.mjs';
-import { clockReads, randomReads } from '../time/clock.mjs';
+import { clockReads } from '../time/clock.mjs';
+import { randomReads, unseededOperations } from '../time/randomness.mjs';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
@@ -64,6 +66,7 @@ function determinismReport() {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || defaultTimezone,
     clockReads,
     randomReads,
+    ...(unseededOperations.size ? { unseeded: [...unseededOperations].sort() } : {}),
   };
 }
 // The document as the selected time state recorded it, or as it is now.
@@ -114,7 +117,7 @@ function documentScriptReport(snapshot) {
 }
 function metricsReport(elementCount) {
   return {
-    wallMs: Math.round((performance.now() - started) * 100) / 100,
+    wallMs: Math.round((wallClockNow() - started) * 100) / 100,
     rssBytes: process.memoryUsage().rss,
     maxRssBytes: process.resourceUsage().maxRSS * 1024,
     elementCount,
