@@ -1,0 +1,15 @@
+[package]
+name = "dui-layout-reads"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+dui-core.workspace = true
+dui-css.workspace = true
+dui-layout.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+dui-expand.workspace = true

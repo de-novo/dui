@@ -1,7 +1,7 @@
 //! Builds the model nodes of a document from its DOM.
 
 use super::{
-    dom::{Dom, element_children, element_text_attr},
+    dom::{Dom, element_children},
     inline_style::{inline_style_declarations, longhand_text, model_properties},
     media_assets::{MediaAsset, asset_for},
     paths::{resolve_html_link, route_for_file},
@@ -79,7 +79,6 @@ pub(super) struct Build<'a> {
     pub(crate) assets: &'a mut BTreeMap<String, MediaAsset>,
     pub(crate) diagnostics: &'a mut Vec<m::Diagnostic>,
     pub(crate) edges: Vec<m::Edge>,
-    pub(crate) overlay_screens: Vec<(usize, String, String)>,
     pub(crate) skip_dialogs: BTreeSet<usize>,
     pub(crate) overlay_mode: bool,
     pub(crate) script_facts: scripts::ScriptFacts,
@@ -218,7 +217,7 @@ impl Build<'_> {
         }
         let tag = node.tag.clone()?;
         if matches!(tag.as_str(), "script" | "style" | "template" | "head")
-            || (!self.overlay_mode && self.skip_dialogs.contains(&index))
+            || self.skip_dialogs.contains(&index)
         {
             return None;
         }
@@ -246,12 +245,6 @@ impl Build<'_> {
                 origin: m::Origin::Syntax,
                 location: node.location.clone(),
             });
-        }
-        if tag == "dialog" && !self.overlay_mode {
-            let id = element_text_attr(self.dom, index, "id")
-                .unwrap_or_else(|| format!("dialog-{}", node.offset_key()));
-            let slugged = slug(&id);
-            self.overlay_screens.push((index, id, slugged));
         }
         let (style, unresolved_style, unmodeled_style) =
             match node.attrs.get("style").and_then(Value::as_str) {

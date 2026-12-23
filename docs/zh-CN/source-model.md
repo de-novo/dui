@@ -5,6 +5,7 @@
 > 2026-12-23：英文版新增了 Flutter `StrutStyle` 的行支柱（line strut）属性 `lineStrutFontFamily`、`lineStrutFontSize`、`lineStrutFontWeight`、`lineStrutFontStyle`、`lineStrutLineHeight`、`lineStrutLeading`、`lineStrutLeadingDistribution` 和 `lineStrutMode`。本译文尚未同步。
 > 2026-12-23：英文版新增了按字体自身常规行高倍数计算的 `lineHeightMultiple`（`NSParagraphStyle.lineHeightMultiple`）。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了 GPUI 用 SVG 滤镜绘制 `lighter`、`xor`、`source-atop`、`destination-atop` 合成的规则，以及带顶点颜色的三角网格（`drawVertices`，`vertices` 事实）以及 UIKit `UIRectFrame` 的转换规则。本译文尚未同步。
+> 2026-12-23：英文版的静态 HTML 说明新增：`dialog` 内的 `dialog` 也是独立画面；无法读取的样式表（`@import` 的文件不存在，或地址不是 HTTP、HTTPS）会连同原因列为未读，站点其余部分仍会映射。本译文尚未同步。
 > 2026-12-23：英文版的 `clipShape` 新增了按盒子比例的路径 `boxPath`（CSS `shape()`）。本译文尚未同步。
 > 2026-12-23：英文版新增了 SwiftUI `lineHeight(_:)` 的行高映射（“Platform mapping for line heights”）。本译文尚未同步。
 > 2026-12-23：英文版改为规定：图标字形的 `families` 只有在 `asset` 携带字体文件时才可以为空。本译文尚未同步。

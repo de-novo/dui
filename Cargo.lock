@@ -238,6 +238,7 @@ dependencies = [
  "dui-lang-html",
  "dui-lang-typescript",
  "dui-layout",
+ "dui-layout-reads",
  "dui-ports",
  "dui-render-browserless",
  "dui-storage",
@@ -369,6 +370,17 @@ dependencies = [
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "dui-layout-reads"
+version = "0.2.1"
+dependencies = [
+ "dui-core",
+ "dui-css",
+ "dui-expand",
+ "dui-layout",
+ "serde_json",
 ]
 
 [[package]]

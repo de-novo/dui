@@ -5,6 +5,7 @@
 > 2026-12-23: 영어판에 Flutter `StrutStyle`의 줄 받침(line strut) 속성 `lineStrutFontFamily`, `lineStrutFontSize`, `lineStrutFontWeight`, `lineStrutFontStyle`, `lineStrutLineHeight`, `lineStrutLeading`, `lineStrutLeadingDistribution`, `lineStrutMode`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 글꼴 자체의 기본 줄 높이에 곱하는 `lineHeightMultiple`(`NSParagraphStyle.lineHeightMultiple`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 `lighter`, `xor`, `source-atop`, `destination-atop` 합성을 SVG 필터로 그리는 규칙과, 꼭짓점 색이 있는 삼각형 메시(`drawVertices`, `vertices` 사실)와 UIKit `UIRectFrame`의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 정적 HTML 설명에 `dialog` 안의 `dialog`도 별도 화면이 된다는 것과, 읽을 수 없는 스타일시트(없는 파일의 `@import`, HTTP·HTTPS가 아닌 주소)를 이유와 함께 읽지 못한 것으로 적고 사이트의 나머지는 그대로 매핑한다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 `clipShape`에 상자 비율 경로 `boxPath`(CSS `shape()`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 SwiftUI `lineHeight(_:)`의 줄 높이 대응(「Platform mapping for line heights」)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 아이콘 글리프의 `families`는 `asset`이 글꼴 파일을 가질 때만 비어 있을 수 있다는 규칙으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
