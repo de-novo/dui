@@ -13,6 +13,8 @@ import com.android.ide.common.resources.ResourceValueMap;
 import com.android.resources.Density;
 import com.android.resources.ResourceType;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
@@ -21,9 +23,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** The resources of the framework, or of an application's libraries, for one screen. */
 final class Resources {
+  private static final Pattern NAMED = Pattern.compile("\"@\\+id/(\\w+)\"");
+
   private final ResourceNamespace space;
   private final Map<ResourceType, ResourceValueMap> values = new EnumMap<>(ResourceType.class);
 
@@ -52,9 +58,16 @@ final class Resources {
     values.computeIfAbsent(value.getResourceType(), type -> ResourceValueMap.create()).put(value);
   }
 
-  private void addFile(Folder folder, File file) {
+  /** The build tools make a resource of each name that a layout gives a view. */
+  private void addNames(File layout) throws IOException {
+    Matcher names = NAMED.matcher(Files.readString(layout.toPath()));
+    while (names.find()) add(new ResourceValueImpl(space, ResourceType.ID, names.group(1), null));
+  }
+
+  private void addFile(Folder folder, File file) throws IOException {
     ResourceType type = ResourceType.fromFolderName(folder.type());
     if (type == null) return;
+    if (type == ResourceType.LAYOUT) addNames(file);
     String name = file.getName().substring(0, file.getName().indexOf('.'));
     Density density = folder.density();
     add(type == ResourceType.XML ? new Markings(space, name, file.getPath()) : density == null

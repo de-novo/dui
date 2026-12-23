@@ -17,6 +17,9 @@ const LIBRARY = "com.google.android.material.";
 const FIELD = LIBRARY + "textfield.TextInputLayout";
 const FIELD_TEXT = LIBRARY + "textfield.TextInputEditText";
 const SEGMENTS = LIBRARY + "button.MaterialButtonToggleGroup";
+const LISTS = "androidx.recyclerview.widget.RecyclerView";
+const MANAGER = "http://schemas.android.com/apk/res-auto layoutManager";
+const CAROUSEL = LIBRARY + "carousel.CarouselLayoutManager";
 const DRAWERS = "androidx.drawerlayout.widget.DrawerLayout";
 // The theme overlay of a toolbar gives the picture buttons in it their own style.
 const TOOLBARS = {
@@ -31,6 +34,12 @@ const REPLACED = {
   RadioButton: LIBRARY + "radiobutton.MaterialRadioButton",
 };
 const isMaterial = (theme, style) => !!theme?.startsWith("Theme.Material3.") || !!style?.startsWith("@style/Widget.Material3.");
+
+/// The class whose look a tag has. A list that a carousel lays out is that carousel.
+function typeOf({ tag, attributes }, theme) {
+  if (tag === LISTS && attributes[MANAGER] === CAROUSEL) return CAROUSEL;
+  return isMaterial(theme, attributes.style) && Object.hasOwn(REPLACED, tag) ? REPLACED[tag] : tag;
+}
 
 /// What a view of the library is because of the view that it stands in.
 function placed(one, parent, found) {
@@ -48,10 +57,7 @@ function placed(one, parent, found) {
 /// The elements as the library reads them: a plain tag is its own view, and the text typed
 /// into a field belongs to the field, whose box and label are drawn around it.
 function withLibrary(elements, theme) {
-  const found = elements.map((one) => {
-    const type = isMaterial(theme, one.attributes.style) && Object.hasOwn(REPLACED, one.tag) ? REPLACED[one.tag] : one.tag;
-    return { ...one, type, literals: { ...one.literals } };
-  });
+  const found = elements.map((one) => ({ ...one, type: typeOf(one, theme), literals: { ...one.literals } }));
   found.forEach((one) => {
     const parent = found[one.parent];
     if (one.type === FIELD_TEXT && parent?.type === FIELD) {

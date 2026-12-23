@@ -71,7 +71,7 @@ final class MaterialBars {
   }
 
   /** @param slides whether it is the drawer of a DrawerLayout, which gives it its corners */
-  private static Spec drawer(boolean slides) {
+  static Spec drawer(boolean slides) {
     return new Spec("navigation-drawer", PLACE + "navigation.NavigationView", (context, states) -> {
       NavigationView drawer = (NavigationView) Markup.view(context, PLACE + "navigation.NavigationView", "");
       drawer.setItemIconTintList(null);
@@ -89,9 +89,9 @@ final class MaterialBars {
   }
 
   /** The window of a BottomSheetDialog with its sheet, which is as high as the page. */
-  private static Spec sheet(boolean handle) {
+  static Spec sheet(boolean handle) {
     return new Spec("bottom-sheet", PLACE + "bottomsheet.BottomSheetDialog", (context, states) -> {
-      Context themed = new ContextThemeWrapper(context, R.style.ThemeOverlay_Material3_BottomSheetDialog);
+      Context themed = new ContextThemeWrapper(context, Design.DRAWN == Design.OLDER ? R.style.ThemeOverlay_MaterialComponents_BottomSheetDialog : R.style.ThemeOverlay_Material3_BottomSheetDialog);
       View window = LayoutInflater.from(themed).inflate(R.layout.design_bottom_sheet_dialog, new FrameLayout(themed), false);
       FrameLayout sheet = window.findViewById(R.id.design_bottom_sheet);
       LinearLayout column = new LinearLayout(themed);
