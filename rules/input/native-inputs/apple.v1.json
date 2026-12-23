@@ -5411,7 +5411,13 @@
       "SwiftUICore.Color.headroom(_:)",
       "UIKit.UIColor.init(red:green:blue:alpha:exposure:)",
       "UIKit.UIColor.init(red:green:blue:alpha:linearExposure:)",
-      "UIKit.UIColor.applyingContentHeadroom(_:)",
+      "UIKit.UIColor.applyingContentHeadroom(_:)"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it limits how far above white a color goes; colors up to white are drawn the same under every limit (Mac Catalyst 26.5)",
+     "inputs": [
       "UIKit.UITraitCollection.init(HDRHeadroomUsageLimit:)",
       "UIKit.UITraitCollection.init(hdrHeadroomUsageLimit:)",
       "UIKit.UIMutableTraits.headroomUsageLimit"
@@ -8623,8 +8629,8 @@
      ]
     },
     {
-     "reason": "context",
-     "needs": "how far above white the display goes at the moment",
+     "reason": "not-visual",
+     "needs": "the app reads it from a color",
      "inputs": [
       "SwiftUICore.Color.headroom"
      ]
