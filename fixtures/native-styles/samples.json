@@ -43985,8 +43985,9 @@
    [
     "materialUnionDistance",
     {
-     "kind": "keyword",
-     "value": "8dp"
+     "kind": "length",
+     "value": 8,
+     "unit": "dp"
     }
    ]
   ],
