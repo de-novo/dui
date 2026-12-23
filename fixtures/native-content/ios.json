@@ -1019,7 +1019,7 @@
     {
       "widget": {"type":"SwiftUI.ControlGroup","arguments":{"content":[{"type":"SwiftUI.Button","arguments":{"_":"A"}},{"type":"SwiftUI.Button","arguments":{"_":"B"}}]}},
       "proves": {"":["SwiftUI.ControlGroup"]},
-      "gives": {"tag":"SwiftUI.ControlGroup","control":{"kind":"button-group","look":"uikit"},"content":[{"tag":"SwiftUI.Button","control":{"kind":"button","look":"uikit","variant":"borderless"},"slots":{"label":["A"]}},{"tag":"SwiftUI.Button","control":{"kind":"button","look":"uikit","variant":"borderless"},"slots":{"label":["B"]}}]}
+      "gives": {"tag":"SwiftUI.ControlGroup","control":{"kind":"segmented-control","look":"uikit"},"content":[{"tag":"SwiftUI.Button","control":{"look":"uikit","kind":"segment"},"slots":{"label":["A"]}},{"tag":"SwiftUI.Button","control":{"look":"uikit","kind":"segment"},"slots":{"label":["B"]}}]}
     },
     {
       "widget": {"type":"SwiftUI.DatePicker","arguments":{"selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"wheel"}},
@@ -1069,7 +1069,7 @@
     {
       "widget": {"type":"SwiftUI.Menu","arguments":{"_":"Sort","content":[{"type":"SwiftUI.Button","arguments":{"_":"Name"}}]}},
       "proves": {"":["SwiftUI.Menu"]},
-      "gives": {"tag":"SwiftUI.Menu","control":{"kind":"menu-button","look":"uikit"},"slots":{"label":["Sort"]},"content":[{"tag":"SwiftUI.Button","control":{"kind":"button","look":"uikit","variant":"borderless"},"slots":{"label":["Name"]}}]}
+      "gives": {"tag":"SwiftUI.Menu","control":{"kind":"button","look":"uikit","variant":"borderless"},"slots":{"label":["Sort"],"menu":[{"tag":"SwiftUI.Button","control":{"kind":"button","look":"uikit","variant":"borderless"},"slots":{"label":["Name"]}}]}}
     },
     {
       "widget": {"type":"SwiftUI.NavigationView","arguments":{"content":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}}},

@@ -63,6 +63,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   const numbers = { ...binding.numbers };
   const slots = {};
   const unresolved = [];
+  const hidden = [];
   const put = (slot, value) => (slots[slot] ??= []).push(...(Array.isArray(value) ? value : [value]));
 
   const read = (rule, value) => {
@@ -111,6 +112,10 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       const size = wordOf(rule.size, value);
       if (size === undefined) return false;
       found.size = size ?? found.size;
+    } else if (rule.hides) {
+      const slot = wordOf(rule.hides, value);
+      if (slot === undefined) return false;
+      if (slot) hidden.push(slot);
     } else if (Object.hasOwn(rule, "action")) {
       if (!isText(value)) return false;
       const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
@@ -138,7 +143,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   if (found.state.size) control.state = [...found.state].sort(byStateOrder);
   if (Object.keys(numbers).length)
     control.numbers = Object.fromEntries(Object.entries(numbers).sort(([a], [b]) => (a < b ? -1 : 1)));
-  return { control, slots, unresolved };
+  return { control, slots, hidden, unresolved };
 }
 
 const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate", "inactive"];
@@ -182,6 +187,7 @@ function filledControl(node, read, own, rest) {
   }
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
+  for (const slot of read.hidden ?? []) delete filled[slot];
   const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
   if (bar) {

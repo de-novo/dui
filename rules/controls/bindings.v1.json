@@ -1792,7 +1792,15 @@
         "SwiftUI.CommandMenu": {"kind": "menu"},
         "SwiftUI.ContentUnavailableView": {"kind": "empty-state"},
         "SwiftUI.ContextMenu": {"kind": "menu"},
-        "SwiftUI.ControlGroup": {"kind": "button-group"},
+        "SwiftUI.ControlGroup": {
+          "kind": "segmented-control",
+          "arguments": {
+            "controlGroupStyle": {
+              "kindWhen": {"automatic": null, "navigation": "button-group", "menu": "button", "compactMenu": "button", "palette": "button"},
+              "variant": {"automatic": null, "navigation": "apart", "menu": "borderless", "compactMenu": "borderless", "palette": "borderless"}
+            }
+          }
+        },
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
           "absent": {"datePickerStyle": {"variant": "compact"}},
@@ -1822,11 +1830,11 @@
           }
         },
         "SwiftUI.GroupBox": {"kind": "group-box"},
-        "SwiftUI.Label": {"kind": "icon-label"},
+        "SwiftUI.Label": {"kind": "icon-label", "arguments": {"labelStyle": {"hides": {"automatic": null, "titleAndIcon": null, "iconOnly": "label", "titleOnly": "icon"}}}},
         "SwiftUI.LabeledContent": {"kind": "labeled-value"},
         "SwiftUI.Link": {"kind": "link"},
         "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"automatic": null, "plain": "plain", "inset": "inset", "grouped": "grouped", "insetGrouped": "inset-grouped", "sidebar": "inset-grouped"}}}},
-        "SwiftUI.Menu": {"kind": "menu-button"},
+        "SwiftUI.Menu": {"like": "SwiftUI.Button"},
         "SwiftUI.MultiDatePicker": {"kind": "calendar"},
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},
         "SwiftUI.NavigationSplitView": {"kind": "split-view"},
@@ -1993,6 +2001,8 @@
           "text-label": {"slot": "content"},
           "list-row": {"slot": "title"}
         },
+        "menuStyle": {"variant": {"automatic": null, "button": null, "borderlessButton": null}},
+        "menuIndicator": {"variant": {"automatic": null, "visible": null, "hidden": null}},
         "controlSize": {
           "by": "kind",
           "default": {"size": {"mini": null, "small": null, "regular": null, "large": null, "extraLarge": null}},
@@ -2000,7 +2010,6 @@
           "toggle-button": {"size": {"mini": "small", "small": "small", "regular": "medium", "large": "large", "extraLarge": "large"}},
           "progress-ring": {"size": {"regular": null, "large": "large", "extraLarge": "large"}},
           "segmented-control": {"size": {"regular": null}},
-          "menu-button": {"size": {"regular": null}},
           "drop-down-list": {"size": {"regular": null}}
         },
         "actions": {"slot": "actions"},

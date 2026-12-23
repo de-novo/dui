@@ -3409,26 +3409,19 @@
                 }
               }
             ]
+          },
+          {
+            "name": "menu",
+            "style": {
+              "display": "none"
+            },
+            "slot": "menu"
           }
         ]
       }
     },
     "button-group": {
       "source": "group",
-      "open": [
-        {
-          "if": [
-            "!variant:bar"
-          ],
-          "what": "The space between the buttons, which the UIKit host has not measured"
-        },
-        {
-          "if": [
-            "!variant:bar"
-          ],
-          "what": "The surface behind the buttons, which the UIKit host has not measured"
-        }
-      ],
       "hands": [
         "number:navigation"
       ],
@@ -3472,6 +3465,14 @@
               {
                 "if": [
                   "variant:bar"
+                ],
+                "style": {
+                  "gap": 8
+                }
+              },
+              {
+                "if": [
+                  "variant:apart"
                 ],
                 "style": {
                   "gap": 8

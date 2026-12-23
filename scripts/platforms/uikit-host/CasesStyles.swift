@@ -80,4 +80,43 @@ private let styledGauges: [Spec] = gaugeStyles.flatMap { style -> [Spec] in
   ]
 }
 
-let styleSpecs = styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges
+// --- Menus and groups ---
+
+private let menu = AnyView(Menu("Button") { Button("One") {} })
+private let styledMenus: [(variant: String, example: String, source: String, view: AnyView)] = [
+  ("borderless", "menu", "Menu", menu),
+  ("bordered-accent", "menu", "MenuStyle.button", AnyView(menu.menuStyle(.button).buttonStyle(.bordered))),
+  ("bordered-accent", "menu-styled", "View.buttonStyle(_:)", AnyView(menu.buttonStyle(.bordered))),
+]
+/// A menu is a button with rows that show when it is touched.
+private let menus: [Spec] = styledMenus.flatMap { one in
+  [false, true].map { isOff in
+    Spec(kind: "button", variant: one.variant, example: one.example, source: "SwiftUI.\(one.source)", size: "medium", states: [isOff ? ["disabled"] : []], ownProbes: styleProbes,
+         slots: ["label": ["Button"], "menu": [inner("button", variant: "borderless", ["label": ["One"]])]], make: { hosted(one.view.disabled(isOff)) })
+  }
+}
+
+/// The buttons of a control group: segments of which none is chosen, or buttons that stand apart.
+private let groups: [Spec] = [
+  Spec(kind: "segmented-control", variant: nil, example: "control-group", source: "SwiftUI.ControlGroupStyle.automatic", frame: CGSize(width: 240, height: 0),
+       slots: ["content": [inner("segment", ["label": ["One"]]), inner("segment", ["label": ["Two"]])]],
+       make: { hosted(ControlGroup { Button("One") {}; Button("Two") {} }.frame(width: 240)) }),
+  Spec(kind: "button-group", variant: "apart", source: "SwiftUI.ControlGroupStyle.navigation",
+       slots: ["content": [inner("button", variant: "borderless", ["label": ["One"]]), inner("button", variant: "borderless", ["label": ["Two"]])]],
+       make: { hosted(ControlGroup { Button("One") {}; Button("Two") {} }.controlGroupStyle(.navigation).fixedSize()) }),
+  Spec(kind: "segmented-control", variant: nil, example: "control-group-icons", source: "SwiftUI.ControlGroupStyle.automatic", frame: CGSize(width: 240, height: 0),
+       make: { hosted(ControlGroup { Button("One", systemImage: "square.fill") {}; Button("Two", systemImage: "circle.fill") {} }.frame(width: 240)) }),
+  // Two blocks as the labels, for the space between them.
+  Spec(kind: "button-group", variant: "apart", example: "blocks", source: "SwiftUI.ControlGroupStyle.navigation",
+       make: { hosted(ControlGroup { Button {} label: { block(30, 20) }; Button {} label: { block(30, 20) } }.controlGroupStyle(.navigation).fixedSize()) }),
+]
+
+private let menuGroup = ControlGroup { Button("One") {}; Button("Two") {} } label: { Text("Button") }
+/// A group that shows as a menu stands under its own label.
+private let groupMenus: [Spec] = [
+  ("menu", AnyView(menuGroup.controlGroupStyle(.menu))), ("compactMenu", AnyView(menuGroup.controlGroupStyle(.compactMenu))), ("palette", AnyView(menuGroup.controlGroupStyle(.palette))),
+].map { name, view in
+  Spec(kind: "button", variant: "borderless", example: "group-\(name)", source: "SwiftUI.ControlGroupStyle.\(name)", size: "medium", ownProbes: styleProbes, slots: ["label": ["Button"]], make: { hosted(view) })
+}
+
+let styleSpecs = menus + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges

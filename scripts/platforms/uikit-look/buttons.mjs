@@ -177,6 +177,8 @@ export function button(facts) {
         { name: "icon", style: { position: "relative" }, slot: "icon" },
         { name: "texts", style: { position: "relative", direction: "column" }, parts: [text("content", "content"), text("label", "label"), subtitle(facts)] },
         indicator(facts),
+        // The rows of a menu show when the button is touched.
+        { name: "menu", style: { display: "none" }, slot: "menu" },
       ],
     },
   };
