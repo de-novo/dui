@@ -13644,6 +13644,7 @@
     "ruler-marker": {
       "source": "ruler",
       "defaults": {
+        "location": 0,
         "origin": 0,
         "lift": 0
       },

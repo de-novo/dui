@@ -6,8 +6,9 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android] [--filter a,b]
-//     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material]
+//     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
+// --look draws the cases in another look than the host's, to see where two looks agree.
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
@@ -22,7 +23,7 @@
 // the host measured at a point and that differs from the window by less than the limit is
 // checked apart: our picture must have it at that point within 3. A point where the host's
 // own picture does not show the measured color is not checked.
-// The pictures have one pixel for a point, except those of android: it rounds the sizes of its
+// The pictures have one pixel for a point, except those of Android: it rounds the sizes of its
 // views to whole pixels, and no device of today has one pixel for a dp, so it is compared at 2x.
 
 import fs from "node:fs";
@@ -132,6 +133,13 @@ const HOSTS = {
     fonts: () => path.join(repoRoot, "target/android-host/fonts"),
   },
 };
+// Material Components for Android, drawn by the same host (android-controls.mjs --material).
+HOSTS["android-material"] = {
+  ...HOSTS.android,
+  measured: "rules/controls/measured/android-material.v1.json",
+  pictures: "target/android-host/material/drawn/pictures",
+  look: () => "android-material",
+};
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
@@ -152,8 +160,9 @@ const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
 const host = HOSTS[look];
+const otherLook = option("--look");
 /// The look a case is drawn in, and the measured color of the window it stands on.
-const lookOf = (one) => host.look?.(one) ?? look;
+const lookOf = (one) => otherLook ?? host.look?.(one) ?? look;
 /// The window around the control: none when the control covers the screen.
 const marginOf = (one) => one.margin ?? host.margin;
 const windowOf = (one, dark) => {
@@ -406,7 +415,12 @@ for (const [id, one] of Object.entries(measured.cases)) {
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
 // The tables as they are on disk, so that a changed look needs no build.
 const looks = ["--looks", path.join(repoRoot, "rules/controls")];
-await run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(jobs.flatMap((job) => [job.model, job.expanded])));
+// A look has thousands of pictures, more than one command line can name.
+const FILES_OF_ONE_RUN = 500;
+await Promise.all(Array.from({ length: Math.ceil(jobs.length / FILES_OF_ONE_RUN) }, (_, at) => {
+  const share = jobs.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
+  return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((job) => [job.model, job.expanded])));
+}));
 if (host.raised) {
   for (const job of jobs) {
     const expanded = JSON.parse(fs.readFileSync(job.expanded, "utf8"));

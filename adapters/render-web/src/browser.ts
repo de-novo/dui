@@ -1861,14 +1861,29 @@ function applyMaskLayers(
   style.maskComposite = list.composites.join(", ") || "add";
 }
 
-const UNWRITTEN_FILTERS = new Set(["colorMatrix", "alphaThreshold"]);
+/** Filter functions of the model that CSS has none for. */
+const FILTERS_BEYOND_CSS: Record<string, string> = {
+  colorMatrix: "a color matrix",
+  alphaThreshold: "an alpha threshold",
+  edgeStretch: "a stretch of a box from its edge",
+};
 
-/** Filter functions in the order they apply (Filter Effects 1 §6). */
-function filterCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+/** Filter functions in the order they apply (Filter Effects 1 §6); reports those CSS lacks. */
+function filterCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): string | undefined {
   if (value?.kind !== "filters") return undefined;
-  // CSS has no function for these two; the caller reports them.
-  if (value.operations?.some((operation: Json) => UNWRITTEN_FILTERS.has(operation.kind)))
+  const beyond = value.operations?.find(({ kind }: Json) => FILTERS_BEYOND_CSS[kind as string]);
+  if (beyond) {
+    unresolved.push({
+      property: "filter",
+      text: `filter: ${beyond.kind}`,
+      reason: `CSS has no filter function for ${FILTERS_BEYOND_CSS[beyond.kind as string]}`,
+    });
     return undefined;
+  }
   const operations = (value.operations ?? []).map((operation: Json) => {
     switch (operation.kind) {
       case "blur":
@@ -3594,7 +3609,8 @@ function applyResolvedStyle(
   setKeyword("text-underline-position", "textUnderlinePosition");
   setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
-  applyTableLayout(style, values, unresolved);
+  setKeyword("table-layout", "tableLayout");
+  reportKeywordsBeyondCss(values, unresolved);
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   setKeyword("vertical-align", "verticalAlign");
@@ -3918,14 +3934,8 @@ function applyResolvedStyle(
   applyReflection(style, values.reflection, input, unresolved);
   applyOffsetPath(style, values, input, unresolved);
   applyVectorViewBox(element, values.vectorViewBox, unresolved);
-  const filter = filterCss(values.filter, input);
+  const filter = filterCss(values.filter, input, unresolved);
   if (filter) style.filter = filter;
-  else if (values.filter?.kind === "filters")
-    unresolved.push({
-      property: "filter",
-      text: JSON.stringify(values.filter),
-      reason: "CSS has no function for a color matrix or an alpha threshold",
-    });
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
   if (values.imageCrop) applyImageCrop(style, values.imageCrop, input, unresolved);
@@ -3944,23 +3954,35 @@ function applyResolvedStyle(
   applyListMarker(element, marker, input, unresolved);
 }
 
-/** CSS has no table whose columns grow by a share of the room left over, so that is reported. */
-function applyTableLayout(
-  style: CSSStyleDeclaration,
-  values: StyleValues,
-  unresolved: UnresolvedIssue[],
-): void {
-  const layout = keywordCss(values.tableLayout);
-  if (layout === undefined) return;
-  if (layout !== "grow") {
-    style.setProperty("table-layout", layout);
-    return;
+/** Keywords of the model that CSS has no word for and that this renderer does not draw yet. */
+const KEYWORDS_BEYOND_CSS: Record<string, Record<string, string>> = {
+  tableLayout: { grow: "columns that share the room left over" },
+  verticalAlign: {
+    "text-middle": "a box in the middle of the text's own height",
+    "line-middle": "a box in the middle of its line",
+  },
+  replacedContentFit: {
+    "fit-width": "an image as wide as its box whatever its height",
+    "fit-height": "an image as high as its box whatever its width",
+  },
+  gridAutoFlow: {
+    "row-lanes": "a grid whose items stack in columns without rows",
+    "column-lanes": "a grid whose items line up in rows without columns",
+  },
+};
+
+/** Reports each value that the browser would drop without a word. */
+function reportKeywordsBeyondCss(values: StyleValues, unresolved: UnresolvedIssue[]): void {
+  for (const [property, words] of Object.entries(KEYWORDS_BEYOND_CSS)) {
+    const word = keywordCss(values[property]);
+    const what = word === undefined ? undefined : words[word];
+    if (what === undefined) continue;
+    unresolved.push({
+      property,
+      text: `${property}: ${word}`,
+      reason: `render-web cannot draw ${what} yet`,
+    });
   }
-  unresolved.push({
-    property: "tableLayout",
-    text: "tableLayout: grow",
-    reason: "render-web cannot share the room left over among table columns yet",
-  });
 }
 
 /**
@@ -5297,8 +5319,14 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       layoutReadUnknown,
     );
     addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
-    if (keywordCss(computed.values.topLayer) === "auto" && element instanceof HTMLElement)
-      topLayers.push(element);
+    const topLayer = keywordCss(computed.values.topLayer);
+    if (topLayer === "auto" && element instanceof HTMLElement) topLayers.push(element);
+    if (topLayer === "painted")
+      computed.unresolved.push({
+        property: "topLayer",
+        text: "topLayer: painted",
+        reason: "CSS moves a box of the top layer out of its place, so it is drawn in its place",
+      });
     containUncertainPercentTransform(computed.values, computed.unresolved);
     neutralizeUncertainPosition(
       computed.values,

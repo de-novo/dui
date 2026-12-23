@@ -6779,11 +6779,59 @@
         "anchor": {
           "$ref": "#/$defs/geometryAnchor"
         },
+        "scaled": {
+          "$ref": "#/$defs/geometryScale"
+        },
+        "keepsPlace": {
+          "type": "boolean"
+        },
+        "holds": {
+          "type": "boolean"
+        },
+        "movesWith": {
+          "type": "string"
+        },
         "clip": {
           "type": "boolean"
         },
+        "clipRadii": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/length"
+          }
+        },
         "path": {
           "$ref": "#/$defs/geometryPath"
+        }
+      }
+    },
+    "geometryScale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fit",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "fit": {
+          "enum": [
+            "width",
+            "height",
+            "fill",
+            "contain",
+            "cover",
+            "scaleDown",
+            "none"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
         }
       }
     },
@@ -9186,6 +9234,30 @@
                   },
                   "radius": {
                     "$ref": "#/$defs/lengthSum"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edgeStretch"
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
                   }
                 }
               },

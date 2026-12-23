@@ -13,6 +13,7 @@ use dui_core::source_model as sm;
 struct Form {
     weight: f64,
     variant: String,
+    scale: String,
 }
 
 pub(crate) fn present(node: &sm::Node) -> bool {
@@ -25,6 +26,7 @@ pub(crate) fn prepare(root: &mut sm::Node, measurer: &mut dyn TextMeasurer) {
     let form = Form {
         weight: 400.0,
         variant: "none".to_owned(),
+        scale: "auto".to_owned(),
     };
     prepare_in(root, &form, measurer);
 }
@@ -62,14 +64,28 @@ impl Form {
             {
                 form.weight = *value;
             }
-            if declaration.property == sm::StyleProperty::SymbolVariant
-                && let sm::StyleValue::Keyword { value } = &declaration.value
+            if let sm::StyleValue::Keyword { value } = &declaration.value
                 && value != "inherit"
             {
-                form.variant = value.clone();
+                if declaration.property == sm::StyleProperty::SymbolVariant {
+                    form.variant.clone_from(value);
+                }
+                if declaration.property == sm::StyleProperty::SymbolScale {
+                    form.scale.clone_from(value);
+                }
             }
         }
         form
+    }
+}
+
+/// How much larger than its medium form a picture is at a `symbolScale`. AppKit gives its
+/// own symbols from 0.79 to 0.81 of it when small and from 1.27 to 1.30 when large.
+pub fn outline_scale(scale: &str) -> f64 {
+    match scale {
+        "small" => 0.8,
+        "large" => 1.28,
+        _ => 1.0,
     }
 }
 
@@ -79,11 +95,15 @@ fn image(element: &mut sm::Element, form: &Form, measurer: &mut dyn TextMeasurer
     };
     let (width, height) = match &symbol.drawing {
         Some(drawing) if drawing.width > 0.0 && drawing.height > 0.0 => {
-            (drawing.width / drawing.height, 1.0)
+            let scale = outline_scale(&form.scale);
+            (drawing.width / drawing.height * scale, scale)
         }
-        Some(_) | None => measurer
-            .symbol_extent(symbol, form.weight, &form.variant)
-            .unwrap_or((1.0, 1.0)),
+        Some(_) | None => {
+            let side = outline_scale(&form.scale);
+            measurer
+                .symbol_extent(symbol, form.weight, &form.variant, &form.scale)
+                .unwrap_or((side, side))
+        }
     };
     let from = sm::StyleSource {
         syntax: sm::StyleSyntax::UserAgent,

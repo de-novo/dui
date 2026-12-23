@@ -9,21 +9,10 @@ fn main() {
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
     let worker = root.join("adapters/browserless-execute/worker.mjs");
     let esbuild = root.join("node_modules/esbuild/bin/esbuild");
-    println!("cargo:rerun-if-changed={}", worker.display());
+    // The worker is split into modules; Cargo scans the whole folder for changes.
     println!(
         "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/document-scripts.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/popover.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/remote-rules.mjs")
-            .display()
+        root.join("adapters/browserless-execute").display()
     );
     println!(
         "cargo:rerun-if-changed={}",
@@ -45,36 +34,6 @@ fn main() {
     assert!(
         esbuild.is_file(),
         "Install the project's browserless runtime dependencies with npm ci"
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/canvas-frame.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/clock.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/determinism.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/memory-checkpoint.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/font-urange.mjs")
-            .display()
-    );
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("adapters/browserless-execute/script-effects.mjs")
-            .display()
     );
     let bundled = out_dir.join("browserless-worker.js");
     let status = Command::new(&esbuild)
@@ -100,7 +59,6 @@ fn main() {
     fs::write(&bundled, source).expect("write licensed browserless worker");
 
     let server_worker = root.join("adapters/browserless-execute/server-worker.mjs");
-    println!("cargo:rerun-if-changed={}", server_worker.display());
     let server_bundled = out_dir.join("browserless-server-worker.js");
     let status = Command::new(&esbuild)
         .arg(&server_worker)

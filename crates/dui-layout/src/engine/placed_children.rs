@@ -84,6 +84,18 @@ pub(super) fn set_frame(
     let mut style = builder.tree.style(node)?.clone();
     style.inset.left = LengthPercentageAuto::length((f64::from(padding.left) + frame.x) as f32);
     style.inset.top = LengthPercentageAuto::length((f64::from(padding.top) + frame.y) as f32);
+    builder.tree.set_style(node, style)?;
+    set_size(builder, child, [Some(frame.width), Some(frame.height)])
+}
+
+/// Give the record `child` a border-box width or height, or both.
+pub(super) fn set_size(
+    builder: &mut Builder<'_>,
+    child: usize,
+    [width, height]: [Option<f64>; 2],
+) -> Result<(), LayoutError> {
+    let node = builder.records[child].taffy;
+    let mut style = builder.tree.style(node)?.clone();
     let own = builder.tree.layout(node)?;
     let edges = match style.box_sizing {
         BoxSizing::BorderBox => Size::ZERO,
@@ -92,10 +104,12 @@ pub(super) fn set_frame(
             height: own.padding.top + own.padding.bottom + own.border.top + own.border.bottom,
         },
     };
-    style.size = Size {
-        width: Dimension::length((frame.width as f32 - edges.width).max(0.0)),
-        height: Dimension::length((frame.height as f32 - edges.height).max(0.0)),
-    };
+    if let Some(width) = width {
+        style.size.width = Dimension::length((width as f32 - edges.width).max(0.0));
+    }
+    if let Some(height) = height {
+        style.size.height = Dimension::length((height as f32 - edges.height).max(0.0));
+    }
     builder.tree.set_style(node, style)?;
     Ok(())
 }

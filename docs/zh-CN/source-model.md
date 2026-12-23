@@ -1,8 +1,11 @@
 # dui 源码模型
+> 2026-12-23：英文版补充了 `listMarkerFormat`、`symbolScale`、`symbolColorRenderingMode`、`shadowOutline`、`imageMinification`、`imageMinificationBias`、`edgeAntialiasing`、`rowStripeColor`、`borderDashLength` 与 `fontLeading` 的绘制说明。本译文尚未同步。
 > 2026-12-23：英文版中控件的 `hands` 现在也可以把固定的数字交给内部控件。本译文尚未同步。
 > 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`）。本译文尚未同步。
 > 2026-12-23：英文版新增了 `gridAutoFlow` 的 `row-lanes` 与 `column-lanes`（交错网格）、`verticalAlign`、`wordBreak` 与 `replacedContentFit` 的新取值、`blurRamp` 的语法、滤镜 `colorMatrix` 与 `alphaThreshold`，以及 `baselineChild` 对网格行的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`），以及按容器尺寸百分比移动的变换 `translateInContainer`。本译文尚未同步。
+> 2026-12-23：英文版的 `geometry` 新增了以完整尺寸布局内容并按方框尺寸缩放绘制的 `scaled`，让周围方框始终看到最终尺寸的 `keepsPlace`，裁剪方框的圆角 `clipRadii`，在周围方框变化时保持最终位置或尺寸的 `holds`，以及立即带动方框的节点 `movesWith`；`topLayer` 新增了保留布局位置、只在屏幕上层绘制的 `painted`。本译文尚未同步。
+> 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`），以及按容器尺寸百分比移动的变换 `translateInContainer`，以及在滚动尽头拉伸内容的滤镜函数 `edgeStretch`。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了绘制元素自身内容的 `content` 命令、图片的 `anchor`、`sourceRect` 与 `interpolation`、图层的 `projection`、线性光 `colorSpace`、图片填充与合成填充、`shadow` 与 `alphaThreshold` 滤镜、模糊的 `past`、`modulate` 混合，以及汇总各平台实测规则的“Measured rules of native drawings”一节。本译文尚未同步。
 > 2026-12-23：英文版的外观表新增了 `slot:each:`、可列出多个数字的 `has:a|b`、重复 `each:NAME` 与滑块刻度（`mark-after-N`、`mark-before-N`）、数字 `each`、`whole`、`hue`、`saturation`、`brightness`、`"as": "hue"`、`"floor"` 、数字 `opacity`、`wheel-left`、`wheel-right`、`wheel-top`、`wheel-bottom`、直接写出数值的 `less:brightness=0.5` 以及文本中的 `{accent}` 和 `{opacity}`。本译文尚未同步。
 > 2026-12-23：英文版外观表的条件新增了查看应用所给颜色的 `accent:`。本译文尚未同步。

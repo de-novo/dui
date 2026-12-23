@@ -1,11 +1,10 @@
 package dui.host;
 
-import static com.android.ide.common.rendering.api.ResourceNamespace.ANDROID;
-
 import com.android.ide.common.rendering.api.ArrayResourceValueImpl;
 import com.android.ide.common.rendering.api.AttrResourceValueImpl;
 import com.android.ide.common.rendering.api.AttributeFormat;
 import com.android.ide.common.rendering.api.PluralsResourceValueImpl;
+import com.android.ide.common.rendering.api.ResourceNamespace;
 import com.android.ide.common.rendering.api.ResourceValue;
 import com.android.ide.common.rendering.api.ResourceValueImpl;
 import com.android.ide.common.rendering.api.StyleItemResourceValueImpl;
@@ -23,9 +22,11 @@ import org.w3c.dom.Node;
 /** Reads the resources that one file of a {@code values} folder defines. */
 final class Values {
   private static final String SCHEMA = "http://schemas.android.com/apk/res/android";
+  private final ResourceNamespace space;
   private final Consumer<ResourceValue> found;
 
-  Values(Consumer<ResourceValue> found) {
+  Values(ResourceNamespace space, Consumer<ResourceValue> found) {
+    this.space = space;
     this.found = found;
   }
 
@@ -55,7 +56,7 @@ final class Values {
       case "declare-styleable" -> elements(one).stream().filter(child -> child.getTagName().equals("attr")).forEach(child -> attribute(child, child.getAttribute("name")));
       case "array", "string-array", "integer-array" -> array(one, name);
       case "plurals" -> plurals(one, name);
-      case "string" -> found.accept(new TextResourceValueImpl(ANDROID, name, text(one), text(one), null));
+      case "string" -> found.accept(new TextResourceValueImpl(space, name, text(one), text(one), null));
       case "item" -> simple(one.getAttribute("type"), name, one);
       default -> simple(one.getTagName(), name, one);
     }
@@ -65,22 +66,22 @@ final class Values {
     ResourceType known = ResourceType.fromXmlTagName(type);
     if (known == null) known = ResourceType.fromClassName(type);
     if (known == null || name.isEmpty() || known == ResourceType.PUBLIC) return;
-    found.accept(new ResourceValueImpl(ANDROID, known, name, one.getTextContent().trim()));
+    found.accept(new ResourceValueImpl(space, known, name, one.getTextContent().trim()));
   }
 
   /** A style's parent is the one it names, or the part of its own name before the last dot. */
   private void style(Element one, String name) {
     int dot = name.lastIndexOf('.');
     String parent = one.hasAttribute("parent") ? one.getAttribute("parent") : dot < 0 ? null : name.substring(0, dot);
-    StyleResourceValueImpl style = new StyleResourceValueImpl(ANDROID, name, parent, null);
-    for (Element item : elements(one)) style.addItem(new StyleItemResourceValueImpl(ANDROID, item.getAttribute("name"), text(item), null));
+    StyleResourceValueImpl style = new StyleResourceValueImpl(space, name, parent, null);
+    for (Element item : elements(one)) style.addItem(new StyleItemResourceValueImpl(space, item.getAttribute("name"), text(item), null));
     found.accept(style);
   }
 
   private void attribute(Element one, String name) {
     List<Element> values = elements(one);
-    if (!one.hasAttribute("format") && values.isEmpty()) return;
-    AttrResourceValueImpl attribute = new AttrResourceValueImpl(ANDROID, name, null);
+    if (name.startsWith("android:") || !one.hasAttribute("format") && values.isEmpty()) return;
+    AttrResourceValueImpl attribute = new AttrResourceValueImpl(space, name, null);
     List<AttributeFormat> formats = new ArrayList<>(AttributeFormat.parse(one.getAttribute("format")));
     for (Element value : values) {
       attribute.addValue(value.getAttribute("name"), Long.decode(value.getAttribute("value")).intValue(), null);
@@ -91,13 +92,13 @@ final class Values {
   }
 
   private void array(Element one, String name) {
-    ArrayResourceValueImpl array = new ArrayResourceValueImpl(ANDROID, name, null);
+    ArrayResourceValueImpl array = new ArrayResourceValueImpl(space, name, null);
     elements(one).forEach(item -> array.addElement(text(item)));
     found.accept(array);
   }
 
   private void plurals(Element one, String name) {
-    PluralsResourceValueImpl plurals = new PluralsResourceValueImpl(ANDROID, name, null, null);
+    PluralsResourceValueImpl plurals = new PluralsResourceValueImpl(space, name, null, null);
     elements(one).forEach(item -> plurals.addPlural(item.getAttribute("quantity"), text(item)));
     found.accept(plurals);
   }

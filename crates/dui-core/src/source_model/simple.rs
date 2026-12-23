@@ -393,6 +393,11 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::EdgeConstraint
                 | P::AnchorPlacement
                 | P::MaxItemsPerLine
+                | P::WidthStep
+                | P::HeightStep
+                | P::LayoutQuarterTurns
+                | P::BaselineChild
+                | P::BaselineGroupPosition
                 | P::FittingAlternative
                 | P::SlotPlacement
                 | P::ScrollbarPlacement
@@ -406,6 +411,12 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LineBreakStrictness
                 | P::LeadingDistribution
                 | P::ParagraphSpacing
+                | P::ParagraphSpacingBefore
+                | P::FontLeading
+                | P::FallbackFontSpacing
+                | P::TextScale
+                | P::ListMarkerFormat
+                | P::SymbolScale
                 | P::TextBoxTrim
                 | P::TextSpacingTrim
                 | P::ImageOrientation
@@ -744,7 +755,7 @@ simple_styles! {
         SimpleInitial::Keyword("normal"), SimpleValue::Keywords(&["normal", "most-width",
         "most-height", "most-block-size", "most-inline-size"]);
     TopLayer, "topLayer", false, true, SimpleInitial::Keyword("none"),
-        SimpleValue::Keywords(&["none", "auto"]);
+        SimpleValue::Keywords(&["none", "auto", "painted"]);
     BlendMode, "blendMode", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten",
         "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",

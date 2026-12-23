@@ -33,7 +33,11 @@ final class Piece {
   }
 
   static Map<String, Object> icon(int size) {
-    return Map.of("box", new java.util.TreeMap<>(Map.of("width", size, "height", size, "color", HEX)));
+    return icon(size, size);
+  }
+
+  static Map<String, Object> icon(int width, int height) {
+    return Map.of("box", new java.util.TreeMap<>(Map.of("width", width, "height", height, "color", HEX)));
   }
 
   /** Another control inside the view. */

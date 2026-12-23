@@ -5,6 +5,7 @@
 //! `crate::motion` turns a model and a time into a model whose values are those at that time.
 
 use super::fill::FillInterpolation;
+use super::length::Length;
 use super::motion::{Motion, MotionEasing, MotionTrigger, PresencePhase};
 use super::number::{is_false, number, optional_number};
 use super::property::StyleProperty;
@@ -441,9 +442,29 @@ pub struct GeometryTransition {
     /// out in the changing box.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchor: Option<GeometryAnchor>,
+    /// The content is laid out at its full size and drawn at the size of the changing box.
+    /// Absent means the content is laid out in the changing box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scaled: Option<GeometryScale>,
+    /// The boxes around the node see it at its final size all the way. Absent means that they
+    /// see the changing size.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub keeps_place: bool,
+    /// What the change names has its final value all the way, while the boxes around the node
+    /// still change: the place on the screen, or the size that the content is laid out at.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub holds: bool,
+    /// The node that takes the box along at once when it moves itself, as a scroller moves its
+    /// content. Only the way within that node is animated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moves_with: Option<String>,
     /// The content is cut at the changing box.
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,
+    /// The radii of the corners of that cut: top left, top right, bottom right and bottom
+    /// left. A percentage is of the smaller side of the changing box. Absent means square.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip_radii: Option<[Length; 4]>,
     /// The way of the box from one place to the other. Absent means straight lines.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<GeometryPath>,
@@ -527,6 +548,37 @@ pub struct GeometryAnchor {
     pub x: f64,
     #[serde(serialize_with = "number")]
     pub y: f64,
+}
+
+/// How content of a fixed size is drawn in a changing box. What is left over lies before and
+/// behind the content in the shares `x` and `y`, from the left and from the top.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeometryScale {
+    pub fit: GeometryFit,
+    #[serde(serialize_with = "number")]
+    pub x: f64,
+    #[serde(serialize_with = "number")]
+    pub y: f64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GeometryFit {
+    /// As wide as the box, with the ratio of the content.
+    Width,
+    /// As high as the box, with the ratio of the content.
+    Height,
+    /// As wide and as high as the box.
+    Fill,
+    /// The largest that fits in the box.
+    Contain,
+    /// The smallest that covers the box.
+    Cover,
+    /// The largest that fits in the box, but not above its full size.
+    ScaleDown,
+    /// Its full size.
+    None,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

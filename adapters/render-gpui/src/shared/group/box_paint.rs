@@ -146,13 +146,8 @@ impl Drawer<'_, '_> {
             raster::mix(pixel, ink, share)
         });
         if deviation > 0.0 {
-            let scale = layer.scale;
-            crate::effect_group::apply(
-                &mut layer,
-                &[crate::color_filter::Step::Blur(deviation)],
-                scale,
-                0,
-            );
+            let blurred = deviation * layer.scale;
+            crate::effect_group::blur(&mut layer, [blurred; 2]);
         }
         // Drawn only outside the border box.
         layer.for_each_in(rect, radii, |pixel, _, share| {
@@ -187,13 +182,8 @@ impl Drawer<'_, '_> {
             });
         }
         if deviation > 0.0 {
-            let scale = layer.scale;
-            crate::effect_group::apply(
-                &mut layer,
-                &[crate::color_filter::Step::Blur(deviation)],
-                scale,
-                0,
-            );
+            let blurred = deviation * layer.scale;
+            crate::effect_group::blur(&mut layer, [blurred; 2]);
         }
         // Drawn only inside the padding box.
         let mut inside = layer.empty_like();

@@ -368,6 +368,16 @@ fn group_effects_report_what_the_shared_painter_draws() {
 }
 
 #[test]
+fn a_ratio_that_layout_follows_is_no_issue() {
+    let ratio = json!([decl(
+        "aspectRatio",
+        json!({ "kind": "number", "value": 1.5 })
+    )]);
+    let report = analyze_model(&proven_model(ratio), &env());
+    assert!(report.unrenderable.is_empty(), "{:?}", report.unrenderable);
+}
+
+#[test]
 fn non_default_unsupported_values_stay_unrenderable() {
     let cases = [
         (

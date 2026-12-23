@@ -119,6 +119,8 @@ function geometryRows(): Record<string, CellRow> {
     transformReferenceBox: simple("transform-box", {
       value: "fillBox",
       contrast: "viewBox",
+      // An unstroked SVG shape's content, border and stroke boxes are its fill box.
+      keywordContrast: { contentBox: "viewBox", borderBox: "viewBox", strokeBox: "viewBox" },
       words: {
         contentBox: "content-box",
         borderBox: "border-box",
@@ -163,6 +165,11 @@ function paintRows(): Record<string, CellRow> {
     paintOrder: simple("paint-order", {
       value: "stroke fill markers",
       contrast: "fill stroke markers",
+      // The path has no markers, so these orders paint as stroke then fill does.
+      keywordContrast: {
+        "stroke markers fill": "fill stroke markers",
+        "markers stroke fill": "fill stroke markers",
+      },
       scene: page(target(shape("path", stroked, { d: "M20 15 L110 15 L70 75 Z" }))),
     }),
     strokeScaling: simple("vector-effect", {
@@ -186,6 +193,8 @@ function paintRows(): Record<string, CellRow> {
     edgeRendering: simple("shape-rendering", {
       value: "crisp",
       contrast: "precise",
+      // Chrome draws the edges of optimizeSpeed as crisp ones.
+      keywordContrast: { speed: "precise" },
       words: { speed: "optimizeSpeed", crisp: "crispEdges", precise: "geometricPrecision" },
       scene: page(target(shape("circle", blue, { cx: "50.5", cy: "45.5", r: "30" }))),
     }),

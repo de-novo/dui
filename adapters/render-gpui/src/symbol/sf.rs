@@ -1,11 +1,15 @@
 //! SF Symbols as macOS draws them. Their license allows no copy of the outlines, so nothing
 //! of them is stored: AppKit draws each one when it is painted.
 
-use super::{Look, Pixels};
+use super::{
+    Look, Pixels,
+    sf_gradient::{self, Ramp},
+};
 use objc2::{AllocAnyThread, rc::Retained};
 use objc2_app_kit::{
     NSBitmapImageRep, NSColor, NSDeviceRGBColorSpace, NSGraphicsContext, NSImage,
-    NSImageSymbolConfiguration, NSImageSymbolScale,
+    NSImageSymbolColorRenderingMode, NSImageSymbolConfiguration, NSImageSymbolScale,
+    NSImageSymbolVariableValueMode,
 };
 use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize, NSString};
 
@@ -14,8 +18,19 @@ const SIZE: f64 = 100.0;
 
 pub(crate) struct Image {
     image: Retained<NSImage>,
+    ink: Ink,
+}
+
+/// What colors the layers of a picture.
+enum Ink {
+    /// AppKit did.
+    Drawn,
     /// One color for every layer, laid over the picture's coverage.
-    ink: Option<u32>,
+    Flat(u32),
+    /// One gradient for every layer.
+    Ramp(Ramp),
+    /// A gradient for each layer. The picture has the layers in red, green and blue.
+    Layers(Box<[Ramp; 3]>),
 }
 
 /// The AppKit weight of a CSS font weight (`NSFont.Weight`).
@@ -63,6 +78,78 @@ fn color(rgba: u32) -> Retained<NSColor> {
     NSColor::colorWithSRGBRed_green_blue_alpha(red, green, blue, alpha)
 }
 
+/// The three colors of a palette.
+fn palette(colors: [u32; 3]) -> Retained<NSImageSymbolConfiguration> {
+    NSImageSymbolConfiguration::configurationWithPaletteColors(&NSArray::from_retained_slice(
+        &colors.map(color),
+    ))
+}
+
+/// The colors of a look, and what is left to color afterwards.
+///
+/// SwiftUI fills the layers of every rendering mode with gradients. AppKit does so for a
+/// hierarchical and a multicolor symbol only, so the others get AppKit's gradient here.
+fn colors(look: &Look, gradient: bool) -> (Option<Retained<NSImageSymbolConfiguration>>, Ink) {
+    match look.mode.as_str() {
+        "hierarchical" => (
+            Some(NSImageSymbolConfiguration::configurationWithHierarchicalColor(&color(look.ink))),
+            Ink::Drawn,
+        ),
+        "palette" if gradient => (
+            Some(palette([0xff0000ff, 0x00ff00ff, 0x0000ffff])),
+            Ink::Layers(Box::new(
+                [look.ink, look.second, look.third].map(sf_gradient::ramp),
+            )),
+        ),
+        "palette" => (
+            Some(palette([look.ink, look.second, look.third])),
+            Ink::Drawn,
+        ),
+        "multicolor" => (
+            Some(NSImageSymbolConfiguration::configurationPreferringMulticolor()),
+            Ink::Drawn,
+        ),
+        _ if gradient => (None, Ink::Ramp(sf_gradient::ramp(look.ink))),
+        _ => (None, Ink::Flat(look.ink)),
+    }
+}
+
+/// How AppKit has to draw a look. The modes of macOS 26 change nothing on an older one.
+fn configuration(look: &Look) -> (Retained<NSImageSymbolConfiguration>, Ink) {
+    let scale = match look.scale.as_str() {
+        "small" => NSImageSymbolScale::Small,
+        "large" => NSImageSymbolScale::Large,
+        _ => NSImageSymbolScale::Medium,
+    };
+    let mut whole = NSImageSymbolConfiguration::configurationWithPointSize_weight_scale(
+        SIZE,
+        weight(look.weight),
+        scale,
+    );
+    let newer = objc2::available!(macos = 26.0);
+    let gradient = newer && look.fill == "gradient";
+    let (colors, ink) = colors(look, gradient);
+    if let Some(colors) = colors {
+        whole = whole.configurationByApplyingConfiguration(&colors);
+    }
+    if gradient && matches!(ink, Ink::Drawn) {
+        let mode = NSImageSymbolConfiguration::configurationWithColorRenderingMode(
+            NSImageSymbolColorRenderingMode::Gradient,
+        );
+        whole = whole.configurationByApplyingConfiguration(&mode);
+    }
+    let value_mode = match look.value_mode.as_str() {
+        "color" => Some(NSImageSymbolVariableValueMode::Color),
+        "draw" => Some(NSImageSymbolVariableValueMode::Draw),
+        _ => None,
+    };
+    if let Some(mode) = value_mode.filter(|_| newer) {
+        let mode = NSImageSymbolConfiguration::configurationWithVariableValueMode(mode);
+        whole = whole.configurationByApplyingConfiguration(&mode);
+    }
+    (whole, ink)
+}
+
 impl Image {
     pub(crate) fn named(name: &str, look: &Look) -> Result<Self, String> {
         let find = |name: &str| {
@@ -80,30 +167,7 @@ impl Image {
         let image = find(&name_in(name, &look.variant))
             .or_else(|| find(name))
             .ok_or_else(|| "macOS has no symbol of this name".to_owned())?;
-        let shape = NSImageSymbolConfiguration::configurationWithPointSize_weight_scale(
-            SIZE,
-            weight(look.weight),
-            NSImageSymbolScale::Medium,
-        );
-        let colors = match look.mode.as_str() {
-            "hierarchical" => Some(
-                NSImageSymbolConfiguration::configurationWithHierarchicalColor(&color(look.ink)),
-            ),
-            "palette" => Some(NSImageSymbolConfiguration::configurationWithPaletteColors(
-                &NSArray::from_retained_slice(&[
-                    color(look.ink),
-                    color(look.second),
-                    color(look.third),
-                ]),
-            )),
-            "multicolor" => Some(NSImageSymbolConfiguration::configurationPreferringMulticolor()),
-            _ => None,
-        };
-        let ink = colors.is_none().then_some(look.ink);
-        let configuration = match colors {
-            Some(colors) => shape.configurationByApplyingConfiguration(&colors),
-            None => shape,
-        };
+        let (configuration, ink) = configuration(look);
         let image = image
             .imageWithSymbolConfiguration(&configuration)
             .ok_or_else(|| "macOS cannot draw this symbol".to_owned())?;
@@ -115,7 +179,54 @@ impl Image {
         ((size.width / SIZE) as f32, (size.height / SIZE) as f32)
     }
 
+    /// Colors premultiplied RGBA pixels and leaves them straight in BGRA order.
+    fn color(&self, bytes: &mut [u8], columns: usize) {
+        match &self.ink {
+            Ink::Drawn => {}
+            Ink::Flat(ink) => {
+                let [red, green, blue, own] = ink.to_be_bytes();
+                for pixel in bytes.as_chunks_mut::<4>().0 {
+                    let alpha = (u32::from(pixel[3]) * u32::from(own) + 127) / 255;
+                    *pixel = [blue, green, red, alpha as u8];
+                }
+                return;
+            }
+            Ink::Ramp(ramp) => sf_gradient::fill(bytes, columns, |[_, _, _, alpha], place| {
+                ramp.over(alpha, place)
+            }),
+            Ink::Layers(ramps) => {
+                sf_gradient::fill(bytes, columns, |[red, green, blue, _], place| {
+                    let layers = [red, green, blue];
+                    let mut sum = [0.0; 4];
+                    for (coverage, ramp) in layers.into_iter().zip(ramps.iter()) {
+                        let part = ramp.over(coverage, place);
+                        for (sum, part) in sum.iter_mut().zip(part) {
+                            *sum += part;
+                        }
+                    }
+                    sum
+                });
+            }
+        }
+        for pixel in bytes.as_chunks_mut::<4>().0 {
+            let [red, green, blue, alpha] = *pixel;
+            // The pixels are premultiplied.
+            let straight = |channel: u8| match u32::from(alpha) {
+                0 => 0,
+                alpha => ((u32::from(channel) * 255 + alpha / 2) / alpha).min(255) as u8,
+            };
+            *pixel = [straight(blue), straight(green), straight(red), alpha];
+        }
+    }
+
     pub(crate) fn pixels(&self, columns: u32, rows: u32) -> Option<Pixels> {
+        let mut bytes = self.drawn(columns, rows)?;
+        self.color(&mut bytes, columns as usize);
+        Pixels::from_raw(columns, rows, bytes)
+    }
+
+    /// The pixels as AppKit draws them, premultiplied RGBA.
+    fn drawn(&self, columns: u32, rows: u32) -> Option<Vec<u8>> {
         let (width, height) = (columns as isize, rows as isize);
         // SAFETY: a null plane pointer asks AppKit to own the pixels, and the name is one of
         // its own constants.
@@ -151,27 +262,20 @@ impl Image {
         // SAFETY: AppKit made the bitmap with `rows` rows of `columns` four-byte pixels, and
         // `bitmap` lives until the bytes are copied.
         let bytes = unsafe { std::slice::from_raw_parts(data, length) };
-        let mut bytes = bytes.to_vec();
-        let ink = self.ink.map(u32::to_be_bytes);
-        for pixel in bytes.as_chunks_mut::<4>().0 {
-            let [red, green, blue, alpha] = *pixel;
-            *pixel = match ink {
-                Some([red, green, blue, own]) => {
-                    let alpha = (u32::from(alpha) * u32::from(own) + 127) / 255;
-                    [blue, green, red, alpha as u8]
-                }
-                // The bitmap is premultiplied.
-                None => {
-                    let straight = |channel: u8| match u32::from(alpha) {
-                        0 => 0,
-                        alpha => ((u32::from(channel) * 255 + alpha / 2) / alpha).min(255) as u8,
-                    };
-                    [straight(blue), straight(green), straight(red), alpha]
-                }
-            };
-        }
-        Pixels::from_raw(columns, rows, bytes)
+        Some(bytes.to_vec())
     }
+}
+
+/// A square in AppKit's gradient of a color, premultiplied RGBA.
+pub(super) fn shaded_square(ink: u32, side: u32) -> Option<Vec<u8>> {
+    let look = Look {
+        ink,
+        mode: "hierarchical".to_owned(),
+        variant: "fill".to_owned(),
+        fill: "gradient".to_owned(),
+        ..super::look(&serde_json::Value::Null, &super::Values::new())
+    };
+    Image::named("square", &look).ok()?.drawn(side, side)
 }
 
 #[cfg(test)]
@@ -220,5 +324,63 @@ mod tests {
         let has = |wanted: [u8; 4]| pixels.pixels().any(|pixel| pixel.0 == wanted);
         assert!(has([0, 0, 255, 255]) && has([255, 0, 0, 255]));
         assert!(Image::named("no.such.symbol", &look()).is_err());
+    }
+
+    fn drawn(name: &str, look: &Look) -> Pixels {
+        let image = Image::named(name, look).expect("symbol");
+        image.pixels(100, 100).expect("pixels")
+    }
+
+    #[test]
+    fn a_scale_changes_the_extent_as_appkit_does() {
+        let width = |scale: &str| {
+            let look = Look {
+                scale: scale.into(),
+                ..look()
+            };
+            Image::named("star", &look).expect("symbol").extent().0
+        };
+        // NSImage gives a star of 34 points 35, 44 and 56 points.
+        assert!((width("small") / width("medium") - 0.795).abs() < 0.02);
+        assert!((width("large") / width("medium") - 1.27).abs() < 0.02);
+    }
+
+    #[test]
+    fn a_gradient_lightens_the_top_in_every_rendering_mode() {
+        if !objc2::available!(macos = 26.0) {
+            return;
+        }
+        for mode in ["automatic", "monochrome", "hierarchical", "palette"] {
+            let look = Look {
+                ink: 0x0000ffff,
+                mode: mode.into(),
+                fill: "gradient".into(),
+                ..look()
+            };
+            let picture = drawn("square.fill", &look);
+            let red = |row: u32| i32::from(picture.get_pixel(50, row).0[2]);
+            // SwiftUI's own picture has 54 and 34 of red there, and none below.
+            assert!((red(15) - 54).abs() <= 3, "{mode} {}", red(15));
+            assert!((red(35) - 34).abs() <= 3, "{mode} {}", red(35));
+            assert!(red(75) <= 1, "{mode} {}", red(75));
+        }
+    }
+
+    #[test]
+    fn a_value_is_shown_by_color_or_by_the_length_of_the_outline() {
+        if !objc2::available!(macos = 26.0) {
+            return;
+        }
+        let covered = |mode: &str| {
+            let look = Look {
+                value: Some(0.4),
+                value_mode: mode.into(),
+                ..look()
+            };
+            let pixels = drawn("circle", &look);
+            pixels.pixels().filter(|pixel| pixel.0[3] > 240).count()
+        };
+        // AppKit leaves out a part of the circle, or none of it.
+        assert!(covered("draw") * 2 < covered("color"));
     }
 }

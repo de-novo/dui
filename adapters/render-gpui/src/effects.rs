@@ -467,15 +467,25 @@ pub(crate) fn insets(values: &Values) -> String {
 }
 
 /// The area a box's paint can reach once its filter has spread it: blur and drop
-/// shadows reach past the border box. `scale` is the device pixels per model pixel.
+/// shadows reach past the border box, and a stretch takes and fills all of it. `scale` is the
+/// device pixels per model pixel.
 pub(crate) fn filter_reach(
     bounds: Bounds<Pixels>,
+    border_box: Bounds<Pixels>,
     values: &Values,
     env: &RenderEnv,
     scale: f32,
 ) -> Bounds<Pixels> {
     let Some(steps) = steps(values, env) else {
         return bounds;
+    };
+    let stretched = steps
+        .iter()
+        .any(|step| matches!(step, Step::EdgeStretch(_)));
+    let bounds = if stretched {
+        bounds.union(&border_box)
+    } else {
+        bounds
     };
     let [left, top, right, bottom] = crate::effect_group::extent(&steps).map(|v| v * scale);
     Bounds {
@@ -765,7 +775,13 @@ fn background_raster(
     raster.scale = raster_scale * scale;
     background(&mut raster, model, unscaled, env)?;
     raster.scale = raster_scale;
-    crate::effect_group::apply(&mut raster, &plan.group, scale * raster_scale, current);
+    crate::effect_group::apply(
+        &mut raster,
+        &plan.group,
+        scale * raster_scale,
+        current,
+        bounds,
+    );
     if plan.masked {
         raster.scale = raster_scale * scale;
         let coverage = mask(&raster, model, unscaled, env);
@@ -930,11 +946,11 @@ mod tests {
             size: size(px(400.0), px(400.0)),
         };
         assert!(!off_screen.intersects(&view));
-        let reach = filter_reach(off_screen, &blur, &env, 1.0);
+        let reach = filter_reach(off_screen, off_screen, &blur, &env, 1.0);
         assert!(reach.intersects(&view));
         assert_eq!(reach.right(), px(180.0));
         assert_eq!(
-            filter_reach(off_screen, &values(&[]), &env, 1.0),
+            filter_reach(off_screen, off_screen, &values(&[]), &env, 1.0),
             off_screen
         );
     }

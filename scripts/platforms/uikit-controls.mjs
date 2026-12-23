@@ -50,17 +50,18 @@ function measure() {
   return { ...facts, system: { ...facts.system, spacing: spacing() }, cases };
 }
 
-function source() {
+/// The versions of the tools that a host was built with.
+export function toolchain() {
   const sdk = run("xcrun", ["--sdk", "macosx", "--show-sdk-version"]).trim();
   const xcode = run("xcodebuild", ["-version"]).trim().split("\n").join(" ");
-  return `Measured by scripts/platforms/uikit-host under Mac Catalyst with the iPad idiom, ${xcode}, macOS SDK ${sdk}`;
+  return `${xcode}, macOS SDK ${sdk}`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const facts = measure();
   const document = {
     schemaVersion: 1,
-    source: source(),
+    source: `Measured by scripts/platforms/uikit-host under Mac Catalyst with the iPad idiom, ${toolchain()}`,
     system: facts.system,
     colors: facts.colors,
     cases: compact(facts),

@@ -212,7 +212,7 @@ fn drawn(drawing: &sm::Drawing, density: f64, tools: sheet::Tools<'_>) -> Option
     let fonts = (tools.fonts, tools.letters);
     let (markup, unsaid) = Markup::write(drawing, fonts, Some(tools.boxes));
     if unsaid.is_empty() {
-        return Vector::read(markup.as_bytes()).map(|vector| Drawn::Shapes(Rc::new(vector)));
+        return Vector::placed(markup.as_bytes()).map(|vector| Drawn::Shapes(Rc::new(vector)));
     }
     let raster = sheet::draw(drawing, density, tools)?;
     Some(Drawn::Pixels(Rc::new(picture::bgra(&raster)?)))
