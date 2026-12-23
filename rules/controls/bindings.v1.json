@@ -2169,11 +2169,13 @@
         "AppKit.NSTabViewItem": {"kind": "tab-bar-item"},
         "AppKit.NSTableColumn": {"kind": "table-column"},
         "AppKit.NSTableRowView": {"kind": "table-row", "arguments": {"rowSizeStyle": {"size": {"small": "small", "large": "large"}}}},
+        "AppKit.NSTableViewRowAction": {"kind": "swipe-action", "arguments": {"style": {"variant": {"destructive": "destructive"}}}},
         "AppKit.NSTableView": {
           "kind": "table",
           "arguments": {
             "style": {"variant": {"plain": "plain", "fullWidth": "full-width", "sourceList": "source-list"}},
-            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]}
+            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]},
+            "rowHeight": {"number": "row-height"}
           }
         },
         "AppKit.NSTextField": {
@@ -2196,7 +2198,7 @@
         "AppKit.NSTextFinder": {"kind": "find-bar"},
         "AppKit.NSTokenField": {"kind": "token-field"},
         "AppKit.NSToolbar": {"kind": "toolbar"},
-        "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar"},
+        "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar", "numbers": {"pale-text": 1}},
         "AppKit.NSToolbarItem": {"kind": "toolbar-button"},
         "AppKit.NSToolbarItemGroup": {"kind": "button-group"},
         "AppKit.NSButtonTouchBarItem": {"kind": "button"},
