@@ -25,19 +25,36 @@ function jpegImageDimensions(bytes) {
   }
   return null;
 }
+// What XML allows before the root element: a declaration, comments and a document type.
+const SVG_PROLOG = /(?:\s+|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE(?:"[^"]*"|'[^']*'|\[(?:"[^"]*"|'[^']*'|[^"'\]])*\]|[^"'>[])*>)*/y;
+const SVG_ROOT = /<(?:[\w.-]+:)?svg(?=[\s/>])/y;
+const XML_ATTRIBUTE = /\s+([^\s=/>"'<]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y;
+function svgRootAttributes(text) {
+  const read = (pattern, at) => {
+    pattern.lastIndex = at;
+    return pattern.exec(text);
+  };
+  const root = read(SVG_ROOT, read(SVG_PROLOG, 0)[0].length);
+  if (!root) return null;
+  const attributes = new Map();
+  let at = SVG_ROOT.lastIndex;
+  for (let match = read(XML_ATTRIBUTE, at); match; match = read(XML_ATTRIBUTE, at)) {
+    attributes.set(match[1], match[2] ?? match[3]);
+    at = XML_ATTRIBUTE.lastIndex;
+  }
+  return attributes;
+}
 function svgImageDimensions(bytes) {
-  const text = bytes.toString('utf8', 0, Math.min(bytes.length, 65536));
-  const tag = /<svg\b([^>]*)>/i.exec(text)?.[1];
-  if (!tag) return null;
-  const attr = (name) => new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(tag)?.[1];
+  const attributes = svgRootAttributes(bytes.toString('utf8', 0, Math.min(bytes.length, 65536)));
+  if (!attributes) return null;
   const length = (value) => {
     const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*(?:px)?\s*$/i.exec(String(value ?? ''));
     return match ? Number(match[1]) : null;
   };
-  const width = length(attr('width'));
-  const height = length(attr('height'));
+  const width = length(attributes.get('width'));
+  const height = length(attributes.get('height'));
   if (width && height) return { width, height };
-  const viewBox = attr('viewBox')?.trim().split(/[\s,]+/).map(Number);
+  const viewBox = attributes.get('viewBox')?.trim().split(/[\s,]+/).map(Number);
   if (viewBox?.length === 4 && viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0) {
     return { width: viewBox[2], height: viewBox[3] };
   }
