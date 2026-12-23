@@ -99,3 +99,23 @@ test('a frame does not invent sizes and rendered text', () => {
     'frame innerText': 1, 'frame offsetWidth': 1, 'frame getBoundingClientRect': 1,
   });
 });
+
+test('the size of a frame is that of its element, once it is measured', () => {
+  const html = `<!doctype html><body><iframe></iframe><script>
+    const frame = document.querySelector('iframe').contentWindow;
+    const matches = (query) => frame.matchMedia(query).matches;
+    document.body.dataset.result = JSON.stringify([
+      String(frame.innerWidth), String(frame.innerHeight), frame.screen.width === screen.width,
+      matches('(min-width: 300px) and (max-height: 150px)'), matches('(min-width: 301px)'),
+      matches('(min-device-width: 301px)'), matches('(hover)'), matches('(prefers-color-scheme: dark)'),
+    ]);
+  </script></body>`;
+  const read = ({ tree, measurementReads }) => [
+    JSON.parse(tree.children.find(({ tag }) => tag === 'body').attributes['data-result']), measurementReads.nonFiniteAnswers.count > 0,
+  ];
+  assert.deepEqual(read(runWorker(html)), [['NaN', 'NaN', true, false, false, true, true, false], true]);
+  const box = { x: 0, y: 0, width: 304, height: 154, clientWidth: 300, clientHeight: 150 };
+  assert.deepEqual(read(runWorker(html, { boxes: { '/html[1]/body[1]/iframe[1]': box } })), [
+    ['300', '150', true, true, false, true, true, false], false,
+  ]);
+});

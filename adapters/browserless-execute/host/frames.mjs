@@ -7,6 +7,7 @@ import { installFrameGeometry } from '../layout/frame-geometry.mjs';
 import { installFrameScrolling } from '../layout/scrolling.mjs';
 import { timerCode } from '../scripts/timer-code.mjs';
 import { installFocusFixup } from '../time/focus-fixup.mjs';
+import { installFrameViewport } from '../style/viewport.mjs';
 import { installPostMessage } from '../time/messages.mjs';
 import { installScriptAnimations } from '../time/script-animations.mjs';
 import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
@@ -17,7 +18,7 @@ import { define, window } from './sandbox.mjs';
 
 // What this runtime put on the window of the document, before any script of the application ran.
 const additions = new Map();
-// Its answers depend on the size of the window, and the size of a frame is not known here.
+// Each frame has one of its own, because its answers depend on the size of the window.
 const WINDOW_ONLY = new Set(['matchMedia']);
 function collectAdditions() {
   for (const name of Object.getOwnPropertyNames(window)) {
@@ -57,6 +58,7 @@ function prepareFrame(frame) {
   installTimers(frame, timerCode(frame));
   installFocusFixup(frame);
   installPostMessage(frame);
+  installFrameViewport(frame);
   installElementAdditions(frame);
   installAdditions(frame);
   installRequests(frame);
