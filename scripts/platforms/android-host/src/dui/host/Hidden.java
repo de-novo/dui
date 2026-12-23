@@ -22,6 +22,17 @@ final class Hidden {
     return null;
   }
 
+  /** Lets a class make its object of the thread anew the next time it is asked for it. */
+  static void forget(String type, String name) {
+    try {
+      Field field = Class.forName(type).getDeclaredField(name);
+      field.setAccessible(true);
+      ((ThreadLocal<?>) field.get(null)).remove();
+    } catch (ReflectiveOperationException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+
   /** Changes the field `name` that the object's own class has. */
   static void write(Object to, String name, Object value) {
     try {

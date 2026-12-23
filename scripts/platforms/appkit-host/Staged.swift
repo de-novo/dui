@@ -8,6 +8,9 @@ struct Staged {
   let window: NSWindow
   let frame: NSView
   let layers: [NSView]
+  /// Views that take their colors from the display. In the pictures they show what they show on
+  /// a display in sRGB.
+  var ofDisplay: [NSView] = []
 }
 
 /// A plain square, for content that the app gives, such as an icon: a flat color that both

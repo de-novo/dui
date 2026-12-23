@@ -16,6 +16,8 @@ pub struct Progress {
     pub value: f64,
     pub iteration: u64,
     pub before: bool,
+    /// The animation is over and holds its last value.
+    pub ended: bool,
     pub duration_ms: f64,
 }
 
@@ -137,6 +139,7 @@ fn iteration(
             u64::MAX
         },
         before,
+        ended: at_end,
         duration_ms,
     }
 }

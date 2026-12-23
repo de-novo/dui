@@ -1,37 +1,15 @@
-// The fixed clock, the seeded randomness and the time of the last style input change.
-import { createDeterministicCrypto, createSeededPrng, fixedDate } from '../determinism.mjs';
+// The fixed clock, the virtual time and the time of the last style input change.
 import { state } from '../host/artifacts.mjs';
-import { fixedNow, seed } from '../host/options.mjs';
-import { define, window } from '../host/sandbox.mjs';
+import { fixedNow } from '../host/options.mjs';
 
-// Deterministic clock and randomness inside the vm context.
 export let virtualNow = 0;
 export let clockReads = 0;
-export let randomReads = 0;
-const readClockInstant = () => {
+// The DOM engine's own reads use the first function; only the application's are counted.
+export const clockInstant = () => (state.virtualClock === true ? fixedNow + virtualNow : fixedNow);
+export const readClockInstant = () => {
   clockReads += 1;
-  return state.virtualClock === true ? fixedNow + virtualNow : fixedNow;
+  return clockInstant();
 };
-const onRandomRead = () => {
-  randomReads += 1;
-};
-const { nextUint32: seededUint32, random: seededRandom } = createSeededPrng(seed, {
-  onRandom: onRandomRead,
-});
-const deterministicMath = Object.create(Math);
-
-const baseCrypto = globalThis.crypto ?? window.crypto ?? null;
-const deterministicCrypto = createDeterministicCrypto(baseCrypto, seededUint32, {
-  TypeErrorCtor: window.TypeError,
-  DOMExceptionCtor: window.DOMException,
-  onRandom: onRandomRead,
-});
-export function installDeterministicGlobals() {
-  define('Date', fixedDate(window.Date, readClockInstant));
-  deterministicMath.random = seededRandom;
-  define('Math', deterministicMath);
-  define('crypto', deterministicCrypto);
-}
 
 // The virtual time of the last change to any input the style system reads: a document
 // mutation, a form-control IDL state change or a CSSOM write. The document is quiet —

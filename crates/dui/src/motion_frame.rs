@@ -5,7 +5,7 @@ mod boxes;
 use crate::archive_text::FontSession;
 use crate::browserless_expand::expand_container_query_fixed_point;
 use crate::source_inputs::selected_values;
-use dui_core::motion::{Moment, MotionNote, MotionNoteKind, sample};
+use dui_core::motion::{Moment, MotionNote, MotionNoteKind, Sample, sample};
 use dui_core::source_model::{MediaReducedMotion, SourceModel};
 use dui_expand::motion::{BEGAN_BEFORE, expand_change, expand_with_motion};
 use dui_expand::{ExpandError, ExpandOptions, ExpandedModel, InputValues};
@@ -148,7 +148,7 @@ pub fn frames(
     });
     let frame = |time_ms: &f64| {
         moment.time_ms = *time_ms;
-        let sample = sample(&motion.expanded.model, &moment);
+        let sample = sampled(fonts, &motion.expanded.model, &moment, &options);
         let notes = [motion.notes.as_slice(), &sample.notes].concat();
         Frame {
             time_ms: *time_ms,
@@ -160,6 +160,18 @@ pub fn frames(
         }
     };
     Ok(request.times_ms.iter().map(frame).collect())
+}
+
+/// The screen of the moment, with the layout of this command.
+fn sampled(
+    fonts: &mut FontSession<'_>,
+    model: &SourceModel,
+    moment: &Moment,
+    options: &ExpandOptions,
+) -> Sample {
+    sample(model, moment, |screen| {
+        boxes::places(fonts, screen, options)
+    })
 }
 
 /// What an animation changes on other nodes has the id of the animation and the node, and
@@ -199,6 +211,11 @@ fn summary(time_ms: f64, notes: &[MotionNote]) -> Value {
     }
     json!({ "timeMs": time_ms, "waiting": waiting, "open": open })
 }
+
+#[cfg(test)]
+mod kept_content;
+#[cfg(test)]
+mod lookahead;
 
 #[cfg(test)]
 mod tests {

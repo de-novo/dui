@@ -3310,7 +3310,8 @@
         "contentHuggingX",
         "contentHuggingY",
         "contentResistanceX",
-        "contentResistanceY"
+        "contentResistanceY",
+        "topLayerScope"
       ]
     },
     "length": {
@@ -6779,11 +6780,65 @@
         "anchor": {
           "$ref": "#/$defs/geometryAnchor"
         },
+        "scaled": {
+          "$ref": "#/$defs/geometryScale"
+        },
+        "keepsPlace": {
+          "type": "boolean"
+        },
+        "keepsContent": {
+          "type": "boolean"
+        },
+        "holds": {
+          "type": "boolean"
+        },
+        "movesWith": {
+          "type": "string"
+        },
         "clip": {
           "type": "boolean"
         },
+        "clipRadii": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/length"
+          }
+        },
+        "clipWithin": {
+          "type": "string"
+        },
         "path": {
           "$ref": "#/$defs/geometryPath"
+        }
+      }
+    },
+    "geometryScale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fit",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "fit": {
+          "enum": [
+            "width",
+            "height",
+            "fill",
+            "contain",
+            "cover",
+            "scaleDown",
+            "none"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
         }
       }
     },
@@ -9210,6 +9265,34 @@
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edgeExtend"
+                  },
+                  "top": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "right": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "bottom": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "left": {
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               },

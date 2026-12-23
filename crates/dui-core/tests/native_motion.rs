@@ -4,7 +4,7 @@
 //! converter still writes them.
 
 use dui_core::motion::timing::progress;
-use dui_core::motion::{BoxChange, LaidOutBox, Moment, MotionNote, MotionNoteKind, sample};
+use dui_core::motion::{BoxChange, LaidOutBox, Moment, MotionNote, MotionNoteKind, Places, sample};
 use dui_core::source_model::animation::{AnimationFill, AnimationTiming, AnimationTrigger};
 use dui_core::source_model::{Element, Node, PresencePhase, SourceModel, StyleProperty};
 use serde::Deserialize;
@@ -206,6 +206,7 @@ fn drawn(
             boxes: BTreeMap::from([("card".to_owned(), at_rest)]),
             ..Moment::default()
         },
+        |_| Places::new(),
     );
     let open = |note: &&MotionNote| !matches!(note.kind, MotionNoteKind::Waiting);
     assert_eq!(sample.notes.iter().find(open), None, "{}", row.name);

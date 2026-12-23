@@ -24,15 +24,31 @@ export function layerShadows(facts, token, id) {
     .join(", ");
 }
 
+/// The disc of a round button of a window, inside a rim half a point wide.
+export function lightDisc(side) {
+  const [radius, top, bottom] = [side / 2 - 0.5, `${side / 2} 0.5`, `${side / 2} ${side - 0.5}`];
+  return { viewBox: `0 0 ${side} ${side}`, d: `M${top}A${radius} ${radius} 0 1 1 ${bottom}A${radius} ${radius} 0 1 1 ${top}Z`, source: "drawn" };
+}
+
+/// The close, minimize and zoom buttons of a window. `token` ends the names of their colors.
+export const windowLights = (facts, { glyph, side, token, from }) =>
+  ["close", "minimize", "zoom"].map((name) => ({
+    name,
+    source: "measured",
+    style: { square: side, borderRadius: side / 2, background: facts.color(`${name}${token}Rim`, from, `${name}Rim`), color: facts.color(`${name}${token}`, from, name) },
+    glyph,
+  }));
+
 /// The light along an edge of glass: two rings, each half a point wide.
 export const rings = (outer, inner) => `inset 0px 0px 0px 0.5px ${outer}, inset 0px 0px 0px 1px ${inner}`;
 
 /// The shadow of a wide sheet of glass, from how dark the `shadow…` probes above and below
-/// it are. It fills its frame, or the rect given.
-export function castShadow(facts, id, { top, bottom } = { top: 0, bottom: facts.frame(id).height }) {
+/// it are. It fills its frame, or the rect given. A picture with a second sheet names the probes
+/// of that one otherwise.
+export function castShadow(facts, id, { top, bottom } = { top: 0, bottom: facts.frame(id).height }, probes = "shadow") {
   const { points, scenes } = facts.case(id);
   const dark = (name) => 1 - parseInt(scenes.light.measured[name].slice(1, 3), 16) / 255;
-  const profile = Object.entries(points).filter(([name]) => name.startsWith("shadow")).map(([name, { y }]) => ({ y, dark: dark(name) }));
+  const profile = Object.entries(points).filter(([name]) => name.startsWith(probes)).map(([name, { y }]) => ({ y, dark: dark(name) }));
   const { down, blur, alpha } = shadowOf(profile, { top, bottom });
   return `0px ${down}px ${blur}px 0px #000000${hexByte(alpha)}`;
 }

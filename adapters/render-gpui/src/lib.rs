@@ -14,6 +14,7 @@ pub mod card;
 mod card_images;
 mod color_filter;
 mod decoration;
+mod edge_extend;
 mod edge_stretch;
 mod effect_group;
 mod effect_limits;

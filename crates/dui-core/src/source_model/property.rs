@@ -1317,4 +1317,8 @@ pub enum StyleProperty {
     /// priority of those rules; `auto` is 750 (UIKit and AppKit
     /// `setContentCompressionResistancePriority`).
     ContentResistanceY,
+    /// Whether the boxes inside with `topLayer: painted` are painted at the end of this box, in
+    /// its clip and opacity and below what follows it, and not above the whole document
+    /// (Compose `SharedTransitionLayout`, whose overlay holds its shared elements).
+    TopLayerScope,
 }

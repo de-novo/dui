@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { convertMotion } from "./convert-motion.mjs";
+import { progressAt } from "./play-motion.mjs";
 
 const { takes } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/android.json", import.meta.url), "utf8"));
 const halfCosine = (share) => (1 - Math.cos(Math.PI * share)) / 2;
@@ -106,4 +108,39 @@ test("only the item of a spinner is narrowed, by its own width in pixels", () =>
     assert.ok(Math.abs(scale - expected) <= 0.001, `${text}: ${scale}, not ${expected}`);
   }
   assert.ok(takes["narrowed-view"].frames.every(([, , scale]) => scale === 1));
+});
+
+test("what the converter writes runs like the framework", () => {
+  const from = { syntax: "attribute", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
+  const converted = (type, more) => {
+    const fact = { from, platform: "Android", motion: "widget", type, ...more };
+    const { animations, unresolved } = convertMotion([fact], { target: "card" });
+    assert.deepEqual(unresolved, []);
+    return animations;
+  };
+  // The host starts a fade with its first frame, and a move with the frame after that.
+  const [enter, exit, move] = converted("animateLayoutChanges");
+  const ran = (animation, start) => (time) => progressAt(animation, time - start);
+  follows("animateLayoutChanges-enter", "alpha", ran(enter, 20), 0.001);
+  follows("animateLayoutChanges-exit", "alpha", (time) => 1 - ran(exit, 20)(time), 0.001, ([time]) => time < 320);
+  follows("animateLayoutChanges-enter", "nextTop", (time) => 20 * ran(move, 43)(time), 0.5);
+  follows("animateLayoutChanges-exit", "nextTop", (time) => 20 - 20 * ran(move, 43)(time), 0.5);
+
+  for (const [take, isShown] of [["scrollbar", undefined], ["scrollbar-again", true]]) {
+    const [bar] = converted("scrollbars", { arguments: { scrollbarThumbVertical: "#123456" }, isShown });
+    follows(take, "alpha", (time) => 1 - progressAt(bar, time), 0.005, ([time, state]) => state > 0 && time > 0);
+  }
+
+  for (const name of ["indeterminate-repeat", "indeterminate-cycle-1000"]) {
+    const { given } = takes[name];
+    const picture = { type: "clip", arguments: { gravity: "left", clipOrientation: "horizontal" } };
+    const [bar] = converted("indeterminate", { arguments: given, picture });
+    const { durationMs, iterations, direction } = bar.timing;
+    assert.equal(iterations, "infinite");
+    const level = (time) => {
+      const share = progressAt(bar, time % durationMs);
+      return direction === "alternate" && Math.floor(time / durationMs) % 2 ? 1 - share : share;
+    };
+    follows(name, "level", level, 0.03, ([time]) => time > 0 && (time / durationMs) % 1 > 0.04 && (time / durationMs) % 1 < 0.96);
+  }
 });

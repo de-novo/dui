@@ -118,6 +118,7 @@ pub(crate) use font_families::{generic_family, svg_font_family};
 pub use font_values::report_layout;
 pub(crate) use glyph_baseline::on_device_row;
 pub(crate) use glyph_ink::LARGEST_GLYPH;
+pub(crate) use image_paint::rounded_image;
 pub(crate) use images::Images;
 pub use layout::{
     LayoutEvidenceBox, SharedLayout, flatten_boxes, flatten_layout_evidence, layout_shared,

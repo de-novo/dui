@@ -61,6 +61,21 @@ impl<'a> Check<'a> {
                     }
                 }
             }
+            F::EdgeExtend {
+                top,
+                right,
+                bottom,
+                left,
+            } => {
+                for (name, length) in [
+                    ("top", top),
+                    ("right", right),
+                    ("bottom", bottom),
+                    ("left", left),
+                ] {
+                    self.absolute_length_sum(&format!("{pointer}/{name}"), length, true);
+                }
+            }
             F::DropShadow { x, y, blur, color } => {
                 for (name, length) in [("x", x), ("y", y), ("blur", blur)] {
                     self.absolute_length_sum(&format!("{pointer}/{name}"), length, name == "blur");

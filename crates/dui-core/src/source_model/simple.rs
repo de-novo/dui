@@ -761,7 +761,7 @@ simple_styles! {
         SimpleInitial::Keyword("normal"), SimpleValue::Keywords(&["normal", "most-width",
         "most-height", "most-block-size", "most-inline-size"]);
     TopLayer, "topLayer", false, true, SimpleInitial::Keyword("none"),
-        SimpleValue::Keywords(&["none", "auto"]);
+        SimpleValue::Keywords(&["none", "auto", "painted"]);
     BlendMode, "blendMode", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten",
         "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",
@@ -1295,6 +1295,8 @@ simple_styles! {
         SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
     ContentResistanceY, "contentResistanceY", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
+    TopLayerScope, "topLayerScope", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "painted"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

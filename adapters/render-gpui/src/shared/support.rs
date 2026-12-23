@@ -175,8 +175,8 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
         // last, but the `::backdrop` box behind them is not drawn.
-        "topLayer" => keyword(values, property) == Some("none"),
-        "overflowClipBox" | "overflowClipMargin" => true,
+        "topLayer" => keyword(values, property) != Some("auto"),
+        "overflowClipBox" | "overflowClipMargin" | "topLayerScope" => true,
         "wrap" => matches!(
             keyword(values, property),
             Some("wrap" | "nowrap" | "wrap-reverse" | "balance" | "balance-reverse")

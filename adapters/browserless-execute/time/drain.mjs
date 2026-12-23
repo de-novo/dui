@@ -4,6 +4,7 @@ import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { captureRequestedTimeSnapshot } from '../report/time-snapshot.mjs';
 import { advanceVirtualTime, lastMutationTime, virtualNow } from './clock.mjs';
+import { runFocusFixups } from './focus-fixup.mjs';
 import { attributeTimeMutations, timeObserver, timeObserverOptions } from './time-mutations.mjs';
 import {
   SETTLE_QUIET_MS, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
@@ -35,6 +36,14 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
       markTimeStateBeyondHorizon();
       break;
     }
+    if (runFocusFixups(chosen.timer.time)) {
+      // Its event handlers may have scheduled or cancelled work. A page that takes the focus
+      // back each time has the bound of recurring work.
+      fired += 1;
+      recurringFired += 1;
+      await hostTaskBoundary();
+      continue;
+    }
     virtualTimers.delete(chosen.id);
     if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
       settleAfterQuiet();
@@ -52,8 +61,8 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     beginVirtualTask(chosen.timer);
     timeObserver.observe(window.document, timeObserverOptions);
     try {
-      const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
-      chosen.timer.callback(...args);
+      const { callback, args, owner, animationFrame } = chosen.timer;
+      Reflect.apply(callback, owner, animationFrame ? [virtualNow] : args);
     } catch (error) {
       errors.push(serializeError(error, { type: 'timer-error' }));
     }
@@ -66,6 +75,7 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     }
     endVirtualTask();
   }
+  if (virtualTimers.size === 0) runFocusFixups(Infinity);
   if (virtualTimers.size === 0 && settleTime === null) {
     settleAfterQuiet();
     await captureRequestedTimeSnapshot('settle', settleTime);

@@ -45,8 +45,18 @@ final class Case {
       layOut(page);
     });
     clock.frame();
+    if (!spec.starting) move(session, clock, page, made[0]);
+    Facts[] facts = new Facts[1];
+    session.execute(() -> facts[0] = new Facts(made[0]));
+    write(session, made[0], picture);
+    if (picture.getName().endsWith(TWICE)) drawOnGrounds(session, page, made[0], picture);
+    return facts[0];
+  }
+
+  /** Lets the view come to the moment that the case shows. */
+  private void move(RenderSession session, Clock clock, View page, View view) {
     session.execute(() -> {
-      made[0].setPressed(states.contains("pressed"));
+      view.setPressed(states.contains("pressed"));
       layOut(page);
     });
     clock.frame();
@@ -57,11 +67,6 @@ final class Case {
       // What the focus started then only began to move.
       if (states.contains("focused")) clock.settle();
     }
-    Facts[] facts = new Facts[1];
-    session.execute(() -> facts[0] = new Facts(made[0]));
-    write(session, made[0], picture);
-    if (picture.getName().endsWith(TWICE)) drawOnGrounds(session, page, made[0], picture);
-    return facts[0];
   }
 
   private static void write(RenderSession session, View view, File picture) throws Exception {

@@ -8244,13 +8244,17 @@
     },
     {
       "cell": "style.verticalAlign=text-middle",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vertical.json#style.verticalAlign=text-middle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=text-middle"
     },
     {
       "cell": "style.verticalAlign=line-middle",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vertical.json#style.verticalAlign=line-middle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=line-middle"
     },
     {
       "cell": "style.verticalAlign=inherit",
@@ -8418,8 +8422,10 @@
     },
     {
       "cell": "style.wordBreak=auto-phrase",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wordBreak",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.word.json#style.wordBreak=auto-phrase",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=auto-phrase"
     },
     {
       "cell": "style.wordBreak=inherit",
@@ -8579,7 +8585,8 @@
     },
     {
       "cell": "style.backdropBlur=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
       "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:percent"
@@ -13039,7 +13046,8 @@
     },
     {
       "cell": "style.borderTopWidth=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:percent"
@@ -13420,7 +13428,8 @@
     },
     {
       "cell": "style.borderRightWidth=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:percent"
@@ -13801,7 +13810,8 @@
     },
     {
       "cell": "style.borderBottomWidth=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:percent"
@@ -14182,7 +14192,8 @@
     },
     {
       "cell": "style.borderLeftWidth=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:percent"
@@ -15310,13 +15321,17 @@
     },
     {
       "cell": "style.gridAutoFlow=row-lanes",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridAutoFlow=row-lanes",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=row-lanes"
     },
     {
       "cell": "style.gridAutoFlow=column-lanes",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridAutoFlow=column-lanes",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=column-lanes"
     },
     {
       "cell": "style.gridAutoFlow=inherit",
@@ -19158,8 +19173,10 @@
     },
     {
       "cell": "style.tableLayout=grow",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.table.json#style.tableLayout=grow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=grow"
     },
     {
       "cell": "style.tableLayout=inherit",
@@ -19249,13 +19266,17 @@
     },
     {
       "cell": "style.replacedContentFit=fit-width",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.replaced.json#style.replacedContentFit=fit-width",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=fit-width"
     },
     {
       "cell": "style.replacedContentFit=fit-height",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.replaced.json#style.replacedContentFit=fit-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=fit-height"
     },
     {
       "cell": "style.replacedContentFit=inherit",
@@ -33942,6 +33963,11 @@
     },
     {
       "cell": "style.topLayer=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayer=painted",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -55751,6 +55777,34 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.content.json#style.contentResistanceY=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.contentResistanceY=unresolved"
+    },
+    {
+      "cell": "style.topLayerScope=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayerScope=painted",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayerScope=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayerScope=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.topLayerScope=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.top.json#style.topLayerScope=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.topLayerScope=unresolved"
     },
     {
       "cell": "style.textDecorationThickness=auto",
