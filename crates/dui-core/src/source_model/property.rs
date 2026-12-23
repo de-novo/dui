@@ -1205,8 +1205,8 @@ pub enum StyleProperty {
     /// Clockwise quarter turns of a box that its parent sees: an odd number swaps the width and
     /// height it takes (Flutter `RotatedBox.quarterTurns`).
     LayoutQuarterTurns,
-    /// The largest part of the font size by which letters may move together before a line is
-    /// cut (`NSParagraphStyle.tighteningFactorForTruncation`).
+    /// How much longer than its line a text may be, as a part of the line, for its letters to
+    /// move together instead of being cut (`NSParagraphStyle.tighteningFactorForTruncation`).
     TruncationTighteningLimit,
     /// Where children aligned by baseline stand in a row that is higher than they need (GTK
     /// `Box.baseline-position`).

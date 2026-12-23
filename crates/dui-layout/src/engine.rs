@@ -42,6 +42,7 @@ mod hyphenation;
 mod image_crop;
 mod image_resolution;
 mod initial_letter;
+mod ink_width;
 mod inline;
 mod inline_align;
 mod intrinsic_limits;

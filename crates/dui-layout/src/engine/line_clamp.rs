@@ -8,7 +8,7 @@ use super::{
     inline::{block_layout::InlineBlockLayout, line_box::InlineLine},
     output::LayoutError,
     style_values::{keyword, number},
-    tightening,
+    tightening::Tightening,
     tree_build::{
         builder::Builder,
         record::{Record, block_ellipsis},
@@ -22,7 +22,7 @@ use taffy::{
 };
 
 /// How a record takes part in a line clamp.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Clamp {
     /// The limit of a box with block children, and whether an ellipsis marks the last line.
     pub children: Option<(usize, bool)>,
@@ -31,15 +31,15 @@ pub(super) struct Clamp {
     /// A clip hides the lines after the limit, so they are laid out like the ones before.
     /// Chrome shows them in the padding of the clamped box.
     pub clipped: bool,
-    /// Letters move closer before a line is truncated.
-    pub tightens: bool,
+    /// How far letters move closer before a line is truncated.
+    pub tightening: Tightening,
 }
 
 impl Clamp {
     pub fn of_leaf(style: &ComputedStyle) -> Self {
         Self {
             clipped: clips(keyword(&style.values, sm::StyleProperty::OverflowY)),
-            tightens: tightening::allowed(style),
+            tightening: Tightening::of(style),
             ..Self::default()
         }
     }

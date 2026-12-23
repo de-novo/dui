@@ -226,6 +226,8 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 pretty: false,
                 balance: false,
                 fit: token.fit.clone().filter(|_| chunk_index == 0),
+                overhang: Default::default(),
+                exclusion: token.exclusion.clone().filter(|_| chunk_index == 0),
                 unsupported_word_break: false,
                 unhyphenated: false,
                 keeps: 0.0,
@@ -525,6 +527,8 @@ pub(in crate::engine) fn measured_token(
         pretty: false,
         balance: false,
         fit: None,
+        exclusion: None,
+        overhang: Default::default(),
         keeps: 0.0,
         unhyphenated: chars.iter().any(|part| part.rules.unhyphenated),
         unsupported_word_break: chars

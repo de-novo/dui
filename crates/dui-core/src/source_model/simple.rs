@@ -350,6 +350,11 @@ pub fn layout_pending(property: StyleProperty) -> bool {
             P::TextAlignLast
                 | P::GlyphScaleX
                 | P::TextWidthBasis
+                | P::TruncationTighteningLimit
+                | P::TextFitStep
+                | P::TextFitSizes
+                | P::TextExclusion
+                | P::TextWidthMeasure
                 | P::FontExtentPadding
                 | P::SubtreeFit
                 | P::MinLines
