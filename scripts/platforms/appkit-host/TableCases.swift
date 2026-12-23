@@ -79,8 +79,8 @@ private func stage(_ one: TableCase, _ scene: Scene) -> Staged {
 
 /// A view with a size of its own, alone in a window that lays it out and never shows it, for
 /// Core Animation to draw. With `focus` that view takes the keys.
-func stagedLayers(_ view: NSView, in scene: Scene, focus: NSView? = nil) -> Staged {
-  let window = host(view, in: scene) { $0.frame.size }
+func stagedLayers(_ view: NSView, in scene: Scene, style: NSWindow.StyleMask = [.titled], focus: NSView? = nil) -> Staged {
+  let window = host(view, in: scene, style: style) { $0.frame.size }
   if let focus { window.makeFirstResponder(focus) }
   settle(window)
   window.displayIfNeeded()

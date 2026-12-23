@@ -1,5 +1,6 @@
 // One standard control, how to make it, and which sizes and states it has.
 import AppKit
+import SwiftUI
 
 struct Spec {
   /// The model's control kind, and the variant within it.
@@ -26,6 +27,8 @@ struct Spec {
   var given: Facts = [:]
   /// The numbers it is given that AppKit does not answer, such as the day a month begins on.
   var counts: Facts = [:]
+  /// The color the application chose in it, `#rrggbb` or `#rrggbbaa`.
+  var accent: String? = nil
   /// Where the texts stand in a control whose cell answers one title rect for all of itself.
   var words: ((NSView) -> [NSRect])? = nil
   /// How many of the texts it is given the control does not show, such as the steps of a path
@@ -85,6 +88,8 @@ func apply(_ state: String, to view: NSView) -> Bool {
   switch (state, view) {
   case ("disabled", let control as NSControl):
     control.isEnabled = false
+  case ("disabled", let host as NSHostingView<AnyView>):
+    host.rootView = AnyView(host.rootView.disabled(true))
   case ("pressed", let control as NSControl):
     control.cell?.isHighlighted = true
   case ("checked", let button as NSButton), ("expanded", let button as NSButton):

@@ -40,6 +40,8 @@
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
     "ruler": "https://developer.apple.com/documentation/appkit/nsrulerview",
     "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
+    "colorWell": "https://developer.apple.com/documentation/appkit/nscolorwell",
+    "statusItem": "https://developer.apple.com/documentation/appkit/nsstatusitem",
     "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
     "sheet": "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
     "splitView": "https://developer.apple.com/documentation/appkit/nssplitview",
@@ -1979,6 +1981,141 @@
       "light": "#dcdcdc",
       "dark": "#464646",
       "source": "colors"
+    },
+    "wellButton": {
+      "light": "#ececec",
+      "dark": "#2f2f2f",
+      "source": "measured"
+    },
+    "wellButtonDisabled": {
+      "light": "#f5f5f5",
+      "dark": "#262626",
+      "source": "measured"
+    },
+    "wellHueA": {
+      "light": "#dc56ff",
+      "dark": "#dc56ff",
+      "source": "measured"
+    },
+    "wellHueB": {
+      "light": "#f51eff",
+      "dark": "#f51eff",
+      "source": "measured"
+    },
+    "wellHueC": {
+      "light": "#fa1ddd",
+      "dark": "#fa1ddd",
+      "source": "measured"
+    },
+    "wellHueD": {
+      "light": "#fa2ab6",
+      "dark": "#fa2ab6",
+      "source": "measured"
+    },
+    "wellHueE": {
+      "light": "#fc2a86",
+      "dark": "#fc2a86",
+      "source": "measured"
+    },
+    "wellHueF": {
+      "light": "#fd2060",
+      "dark": "#fd2060",
+      "source": "measured"
+    },
+    "wellHueG": {
+      "light": "#ff1901",
+      "dark": "#ff1901",
+      "source": "measured"
+    },
+    "wellHueH": {
+      "light": "#ff6100",
+      "dark": "#ff6100",
+      "source": "measured"
+    },
+    "wellHueI": {
+      "light": "#ff8e01",
+      "dark": "#ff8e01",
+      "source": "measured"
+    },
+    "wellHueJ": {
+      "light": "#ffb301",
+      "dark": "#ffb301",
+      "source": "measured"
+    },
+    "wellHueK": {
+      "light": "#ffd601",
+      "dark": "#ffd601",
+      "source": "measured"
+    },
+    "wellHueL": {
+      "light": "#fbf501",
+      "dark": "#fbf501",
+      "source": "measured"
+    },
+    "wellHueM": {
+      "light": "#e0f803",
+      "dark": "#e0f803",
+      "source": "measured"
+    },
+    "wellHueN": {
+      "light": "#bdfb00",
+      "dark": "#bdfb00",
+      "source": "measured"
+    },
+    "wellHueO": {
+      "light": "#9ffd00",
+      "dark": "#9ffd00",
+      "source": "measured"
+    },
+    "wellHueP": {
+      "light": "#6dff00",
+      "dark": "#6dff00",
+      "source": "measured"
+    },
+    "wellHueQ": {
+      "light": "#3bfa45",
+      "dark": "#3bfa45",
+      "source": "measured"
+    },
+    "wellHueR": {
+      "light": "#21e989",
+      "dark": "#21e989",
+      "source": "measured"
+    },
+    "wellHueS": {
+      "light": "#00d8b0",
+      "dark": "#00d8b0",
+      "source": "measured"
+    },
+    "wellHueT": {
+      "light": "#00c1d9",
+      "dark": "#00c1d9",
+      "source": "measured"
+    },
+    "wellHueU": {
+      "light": "#00aff1",
+      "dark": "#00aff1",
+      "source": "measured"
+    },
+    "wellHueV": {
+      "light": "#5b9aff",
+      "dark": "#5b9aff",
+      "source": "measured"
+    },
+    "wellHueW": {
+      "light": "#9588ff",
+      "dark": "#9588ff",
+      "source": "measured"
+    },
+    "wellHueX": {
+      "light": "#b776ff",
+      "dark": "#b776ff",
+      "source": "measured"
+    },
+    "wellRim": {
+      "light": "#00000019",
+      "dark": "#ffffff19",
+      "source": "measured"
     },
     "window": {
       "light": "#ffffff",
@@ -13429,6 +13566,14 @@
         "origin": 0,
         "lift": 0
       },
+      "open": [
+        {
+          "if": [
+            "!has:location"
+          ],
+          "what": "The place of a marker unless the app gives one"
+        }
+      ],
       "root": {
         "name": "marker",
         "source": "measured",
@@ -13437,19 +13582,31 @@
           "bottom": {
             "times": "lift",
             "dp": -1
-          },
-          "left": {
-            "times": "location",
-            "dp": 1,
-            "plus": {
-              "times": "origin",
-              "by": -1
-            }
           }
         },
+        "when": [
+          {
+            "if": [
+              "has:location"
+            ],
+            "style": {
+              "left": {
+                "times": "location",
+                "dp": 1,
+                "plus": {
+                  "times": "origin",
+                  "by": -1
+                }
+              }
+            }
+          }
+        ],
         "parts": [
           {
             "name": "icon",
+            "only": [
+              "has:location"
+            ],
             "slot": "icon"
           }
         ]
@@ -19658,6 +19815,1011 @@
         ]
       }
     },
+    "status-item": {
+      "source": "statusItem",
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "The menu bar draws what stands behind the button while its menu is open, and no public API draws the menu bar"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "style": {
+          "height": 22,
+          "alignItems": "center",
+          "justifyContent": "center",
+          "paddingX": 5,
+          "color": "$label",
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "!slot:label"
+            ],
+            "style": {
+              "paddingX": 3
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label"
+            ],
+            "style": {
+              "paddingX": 7,
+              "gap": 2
+            }
+          },
+          {
+            "if": [
+              "slot:content"
+            ],
+            "style": {
+              "paddingX": 0
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$tertiaryLabel"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "slot": "icon",
+            "only": [
+              "!slot:content"
+            ]
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label",
+            "only": [
+              "!slot:content"
+            ]
+          },
+          {
+            "name": "view",
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "color-button": {
+      "source": "colorWell",
+      "open": [
+        {
+          "if": [
+            "!accent:any"
+          ],
+          "what": "The chosen color unless the app gives one"
+        }
+      ],
+      "root": {
+        "name": "row",
+        "style": {
+          "alignItems": "center",
+          "gap": 8,
+          "color": "$label"
+        },
+        "parts": [
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          },
+          {
+            "name": "well",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "shrink": 0,
+              "width": 48,
+              "height": 24,
+              "borderRadius": 12
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "width": 32,
+                  "height": 16,
+                  "borderRadius": 8
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "width": 40,
+                  "height": 20,
+                  "borderRadius": 10
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "width": 56,
+                  "height": 28,
+                  "borderRadius": 14
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "width": 72,
+                  "height": 36,
+                  "borderRadius": 18
+                }
+              },
+              {
+                "if": [
+                  "variant:expanded"
+                ],
+                "style": {
+                  "width": 72
+                }
+              },
+              {
+                "if": [
+                  "variant:expanded",
+                  "size:mini"
+                ],
+                "style": {
+                  "width": 48
+                }
+              },
+              {
+                "if": [
+                  "variant:expanded",
+                  "size:small"
+                ],
+                "style": {
+                  "width": 60
+                }
+              },
+              {
+                "if": [
+                  "variant:expanded",
+                  "size:large"
+                ],
+                "style": {
+                  "width": 84
+                }
+              },
+              {
+                "if": [
+                  "variant:expanded",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "width": 108
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "rim",
+                "source": "measured",
+                "only": [
+                  "!variant:minimal|expanded"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "borderRadius": "inherit",
+                  "background": "$wellRim"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "plain-color",
+                "source": "measured",
+                "only": [
+                  "!variant:minimal|expanded"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 3,
+                  "right": 3,
+                  "bottom": 3,
+                  "borderRadius": 9
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "borderRadius": 5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "borderRadius": 7
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "borderRadius": 11
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "borderRadius": 15
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "under",
+                    "source": "measured",
+                    "only": [
+                      "accent:clear"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": "inherit",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 153.43,
+                              "stops": [
+                                {
+                                  "color": "#000000",
+                                  "start": {
+                                    "value": 0,
+                                    "unit": "percent"
+                                  },
+                                  "end": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  }
+                                },
+                                {
+                                  "color": "#ffffff",
+                                  "start": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  },
+                                  "end": {
+                                    "value": 100,
+                                    "unit": "percent"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "color",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": "inherit",
+                      "background": {
+                        "author": "accentColor",
+                        "else": "#000000"
+                      },
+                      "border": 1,
+                      "borderColor": "#0000001a"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "minimal-color",
+                "source": "measured",
+                "only": [
+                  "variant:minimal"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "borderRadius": 12
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "borderRadius": 8
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "borderRadius": 10
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "borderRadius": 14
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "borderRadius": 18
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "under",
+                    "source": "measured",
+                    "only": [
+                      "accent:clear"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": "inherit",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 146.31,
+                              "stops": [
+                                {
+                                  "color": "#000000",
+                                  "start": {
+                                    "value": 0,
+                                    "unit": "percent"
+                                  },
+                                  "end": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  }
+                                },
+                                {
+                                  "color": "#ffffff",
+                                  "start": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  },
+                                  "end": {
+                                    "value": 100,
+                                    "unit": "percent"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "color",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": "inherit",
+                      "background": {
+                        "author": "accentColor",
+                        "else": "#000000"
+                      },
+                      "border": 1,
+                      "borderColor": "#0000001a"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "expanded-color",
+                "source": "measured",
+                "only": [
+                  "variant:expanded"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 47,
+                  "borderRadius": 6
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "width": 31,
+                      "borderRadius": 4
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "width": 39,
+                      "borderRadius": 5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "width": 55,
+                      "borderRadius": 7
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "width": 71,
+                      "borderRadius": 9
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "opacity": 0.5
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "under",
+                    "source": "measured",
+                    "only": [
+                      "accent:clear"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": "inherit",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 146.31,
+                              "stops": [
+                                {
+                                  "color": "#000000",
+                                  "start": {
+                                    "value": 0,
+                                    "unit": "percent"
+                                  },
+                                  "end": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  }
+                                },
+                                {
+                                  "color": "#ffffff",
+                                  "start": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  },
+                                  "end": {
+                                    "value": 100,
+                                    "unit": "percent"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "color",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": "inherit",
+                      "background": {
+                        "author": "accentColor",
+                        "else": "#000000"
+                      },
+                      "border": 1,
+                      "borderColor": "#0000001a"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "button",
+                "source": "measured",
+                "only": [
+                  "variant:expanded"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "right": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "background": "$wellButton",
+                  "width": 24,
+                  "borderRadius": 6
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "width": 16,
+                      "borderRadius": 4
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "width": 20,
+                      "borderRadius": 5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "width": 28,
+                      "borderRadius": 7
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "width": 36,
+                      "borderRadius": 9
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$wellButtonDisabled"
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "wheel",
+                    "source": "measured",
+                    "style": {
+                      "position": "relative",
+                      "width": 16,
+                      "height": 16,
+                      "borderRadius": 8
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "size:mini"
+                        ],
+                        "style": {
+                          "width": 10,
+                          "height": 10,
+                          "borderRadius": 5
+                        }
+                      },
+                      {
+                        "if": [
+                          "size:small"
+                        ],
+                        "style": {
+                          "width": 12,
+                          "height": 12,
+                          "borderRadius": 6
+                        }
+                      },
+                      {
+                        "if": [
+                          "size:large"
+                        ],
+                        "style": {
+                          "width": 18,
+                          "height": 18,
+                          "borderRadius": 9
+                        }
+                      },
+                      {
+                        "if": [
+                          "size:extra-large"
+                        ],
+                        "style": {
+                          "width": 24,
+                          "height": 24,
+                          "borderRadius": 12
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "hues",
+                        "source": "measured",
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "borderRadius": "inherit",
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "conicGradient",
+                                  "fromAngle": 0,
+                                  "center": {
+                                    "x": {
+                                      "alignment": 0.5
+                                    },
+                                    "y": {
+                                      "alignment": 0.5
+                                    }
+                                  },
+                                  "stops": [
+                                    {
+                                      "color": "$wellHueA",
+                                      "start": {
+                                        "value": 0,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueB",
+                                      "start": {
+                                        "value": 4.17,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueC",
+                                      "start": {
+                                        "value": 8.33,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueD",
+                                      "start": {
+                                        "value": 12.5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueE",
+                                      "start": {
+                                        "value": 16.67,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueF",
+                                      "start": {
+                                        "value": 20.83,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueG",
+                                      "start": {
+                                        "value": 25,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueH",
+                                      "start": {
+                                        "value": 29.17,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueI",
+                                      "start": {
+                                        "value": 33.33,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueJ",
+                                      "start": {
+                                        "value": 37.5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueK",
+                                      "start": {
+                                        "value": 41.67,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueL",
+                                      "start": {
+                                        "value": 45.83,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueM",
+                                      "start": {
+                                        "value": 50,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueN",
+                                      "start": {
+                                        "value": 54.17,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueO",
+                                      "start": {
+                                        "value": 58.33,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueP",
+                                      "start": {
+                                        "value": 62.5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueQ",
+                                      "start": {
+                                        "value": 66.67,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueR",
+                                      "start": {
+                                        "value": 70.83,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueS",
+                                      "start": {
+                                        "value": 75,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueT",
+                                      "start": {
+                                        "value": 79.17,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueU",
+                                      "start": {
+                                        "value": 83.33,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueV",
+                                      "start": {
+                                        "value": 87.5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueW",
+                                      "start": {
+                                        "value": 91.67,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueX",
+                                      "start": {
+                                        "value": 95.83,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "$wellHueA",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "disabled"
+                            ],
+                            "style": {
+                              "opacity": 0.5
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "name": "white",
+                        "source": "measured",
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "borderRadius": "inherit",
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "radialGradient",
+                                  "shape": "circle",
+                                  "extent": "closestSide",
+                                  "center": {
+                                    "x": {
+                                      "alignment": 0.5
+                                    },
+                                    "y": {
+                                      "alignment": 0.5
+                                    }
+                                  },
+                                  "stops": [
+                                    {
+                                      "color": "#ffffff",
+                                      "start": {
+                                        "value": 0,
+                                        "unit": "px"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ffffff00",
+                                      "start": {
+                                        "value": 8,
+                                        "unit": "px"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
     "touch-bar": {
       "source": "touchBar",
       "open": [
@@ -20096,37 +21258,6 @@
                     "layers": [
                       {
                         "paint": {
-                          "kind": "radialGradient",
-                          "shape": "circle",
-                          "extent": "closestSide",
-                          "center": {
-                            "x": {
-                              "alignment": 0.5
-                            },
-                            "y": {
-                              "alignment": 0.5
-                            }
-                          },
-                          "stops": [
-                            {
-                              "color": "$touchHueMiddle",
-                              "start": {
-                                "value": 0,
-                                "unit": "percent"
-                              }
-                            },
-                            {
-                              "color": "$touchHueMiddle/0",
-                              "start": {
-                                "value": 75,
-                                "unit": "percent"
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "paint": {
                           "kind": "conicGradient",
                           "fromAngle": 0,
                           "center": {
@@ -20226,6 +21357,37 @@
                               "color": "$touchHueA",
                               "start": {
                                 "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "closestSide",
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0.5
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "$touchHueMiddle",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "$touchHueMiddle/0",
+                              "start": {
+                                "value": 75,
                                 "unit": "percent"
                               }
                             }

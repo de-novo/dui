@@ -16,6 +16,7 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "password-field": return { view in field(view).merging(bullets(view)) { $1 } }
   case "autocomplete-field": return { view in field(view).merging(comboButton(view)) { $1 } }
   case "segmented-control": return segments
+  case "color-button": return wells
   case "split-button": return comboParts
   case "path-control": return pathParts
   case "date-picker": return dateField

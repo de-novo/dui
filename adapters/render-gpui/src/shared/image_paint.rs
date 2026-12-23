@@ -113,19 +113,32 @@ pub(super) fn paint_image_node(
     let Some((image, draw)) = found else {
         return;
     };
-    // GPUI rounds the visible intersection. For a letterboxed image, round
-    // only the content box, never the interior edges of the image itself.
+    rounded_image(
+        window,
+        (area, radii),
+        draw,
+        &crate::color_filter::image(image),
+    );
+}
+
+/// Paints an image into `draw`, cut to the rounded `area`. GPUI smooths circular corners, but
+/// rounds the visible intersection: an image that leaves part of the area free is cut to the
+/// area's shape instead, and never at its own edges.
+pub(crate) fn rounded_image(
+    window: &mut Window,
+    (area, radii): (Rect, EllipticalRadii),
+    draw: Rect,
+    image: &Image,
+) {
     if area.intersect(&draw) == area
         && let Some(corners) = circular_radii(area, radii)
     {
         crate::transform::with_mask(window, area, &mut |window| {
-            let image = crate::color_filter::image(image.clone());
-            crate::transform::image(window, area, draw, corners, image);
+            crate::transform::image(window, area, draw, corners, image.clone());
         });
     } else {
         with_clip(window, area, radii, |window| {
-            let image = crate::color_filter::image(image.clone());
-            crate::transform::image(window, area, draw, Corners::default(), image);
+            crate::transform::image(window, area, draw, Corners::default(), image.clone());
         });
     }
 }

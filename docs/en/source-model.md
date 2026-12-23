@@ -833,7 +833,7 @@ Conditions, with `!` for not:
 | `is:number=7` | The number has this value |
 | `above:0.5`, `above:number` | `value` lies above this fraction of the range, or above where another number of the control lies in it |
 | `less:number=other` | The first number is less than the second |
-| `accent:#3584e4\|#1c71d8` | The app gives the control one of these colors as its `accentColor`. `accent:any` holds for every color |
+| `accent:#3584e4\|#1c71d8` | The app gives the control one of these colors as its `accentColor`. `accent:any` holds for every color, `accent:clear` for one that lets something through |
 | `scheme:dark` | The control is drawn in the dark scheme |
 | `first`, `last` | Inside `repeat`: the first or last part. Elsewhere: the control is the first or last of its row, by its own `index` and `count` |
 | `current`, `filled` | Inside `repeat`: a part that `index` names, or `index-2`, `index-3` and so on when the control names several, or a part below `value` |

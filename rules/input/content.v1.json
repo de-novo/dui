@@ -723,14 +723,14 @@
         "AppKit.NSToolbarItemGroup": {"$bar":"group","subitems":{"slot":"content"},"titles":null,"images":null,"labels":null,"selectionMode":{"marks":{"selectOne":"variant select-one","selectAny":"variant select-one","momentary":"variant momentary"}},"selectedIndex":null,"controlRepresentation":null,"itemIdentifier":null},
         "AppKit.NSLevelIndicator": {"warningValue":{"amount":"warning"},"criticalValue":{"amount":"critical"},"ratingImage":{"slot":"filled-icon"},"ratingPlaceholderImage":{"slot":"empty-icon"},"cell":{"spread":true}},
         "AppKit.NSLevelIndicatorCell": {"warningValue":{"amount":"warning"},"criticalValue":{"amount":"critical"},"ratingImage":{"slot":"filled-icon"},"ratingPlaceholderImage":{"slot":"empty-icon"}},
-        "AppKit.NSStatusItem": {"alternateImage":{"slot":"icon","over":true,"when":{"isHighlighted":true}},"view":{"slot":"content"}},
+        "AppKit.NSStatusItem": {"button":{"spread":true},"attributedTitle":{"slot":"label","over":true},"alternateImage":{"slot":"icon","over":true,"when":{"isHighlighted":true}},"view":{"slot":"content"}},
         "AppKit.NSComboButton": {"menu":null},
         "AppKit.NSPathControl": {"pathItems":{"slot":"content"},"pathComponentCells":{"slot":"content"},"cell":{"spread":true}},
         "AppKit.NSPathCell": {"pathComponentCells":{"slot":"content"}},
         "AppKit.NSPathComponentCell": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"image":{"slot":"icon"},"url":null},
         "AppKit.NSPathControlItem": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"attributedTitle":{"slot":"label","over":true},"image":{"slot":"icon"}},
-        "SwiftUI.ColorPicker": {"_":{"as":"label"},"selection":{"color":"color"},"supportsOpacity":null},
-        "AppKit.NSColorWell": {"color":{"color":"color"},"image":{"slot":"icon"}}
+        "SwiftUI.ColorPicker": {"_":{"as":"label"},"selection":{"color":"accentColor"},"supportsOpacity":null},
+        "AppKit.NSColorWell": {"color":{"color":"accentColor"},"supportsAlpha":null,"image":null}
       },
       "calls": {
         "addButton(withTitle:)": {"list":"buttons","value":"withTitle"}
@@ -1163,6 +1163,7 @@
       {"verdict":"needs-control","where":"control swipe-action","inputs":["*NSTableViewRowAction*"]},
       {"verdict":"needs-control","where":"control menu","inputs":["*NSSuggestion*"]},
       {"verdict":"not-visual","note":"AppKit draws the picture at the end of a slider the same when nobody may press it","inputs":["*NSSliderAccessory.enabled"]},
+      {"verdict":"not-visual","note":"AppKit draws every style of a color well the same with a picture and without","inputs":["*NSColorWell.image"]},
       {"verdict":"needs-control","where":"control find-bar","inputs":["*NSTextFinder*"]},
       {"verdict":"needs-context","where":"child elements","note":"the rows come from calling the row content with each entry","inputs":["SwiftUI.List.init(*rowContent:)","SwiftUI.OutlineGroup.init(*"]},
       {"verdict":"needs-context","where":"slot text","note":"the format turns the value into text; it has to run","inputs":["SwiftUI.TextField.init(*value:format*","SwiftUI.LabeledContent.init(_:value:format:)"]},
