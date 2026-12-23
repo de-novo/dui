@@ -154,6 +154,89 @@ pub struct Session {
     receipts: HashMap<String, (Value, Reply)>,
 }
 
+/// The one archived cell of a state at a width.
+fn cell_row<'a>(report: &'a Value, state: &str, width: u32) -> Result<&'a Value, (u8, Value)> {
+    let mut rows = report["cells"]
+        .as_array()
+        .ok_or_else(|| invalid("invalid-report"))?
+        .iter()
+        .filter(|c| c["state"] == state && c["width"] == width);
+    let row = rows.next().ok_or_else(|| invalid("cell-not-found"))?;
+    if rows.next().is_some() {
+        return Err(invalid("ambiguous-cell"));
+    }
+    Ok(row)
+}
+
+/// The manifest that mounts the scenario of an archived web cell.
+fn cell_spec(bench: &Workbench, row: &Value) -> Result<Value, (u8, Value)> {
+    if row["scenario"] == "live" {
+        return Err(invalid("open-source-cell-for-live-editing"));
+    }
+    let mut spec = bench.spec.clone();
+    if let Some(index) = field(row, "scenario")?.strip_prefix("link-") {
+        let index = index
+            .parse::<usize>()
+            .map_err(|_| invalid("unknown-scenario"))?;
+        let path = bench.report["discoveredRoutes"][index]
+            .as_str()
+            .ok_or_else(|| invalid("unknown-route"))?;
+        spec = analysis::linked_spec(&spec, path);
+    } else if row["scenario"] != "default" {
+        let index = field(row, "scenario")?
+            .strip_prefix("case-")
+            .and_then(|s| s.parse::<usize>().ok())
+            .and_then(|n| n.checked_sub(1))
+            .ok_or_else(|| invalid("unknown-scenario"))?;
+        let overrides = spec["scenarios"][index]
+            .as_object()
+            .cloned()
+            .ok_or_else(|| invalid("unknown-scenario"))?;
+        for (k, v) in overrides {
+            spec[k] = v;
+        }
+    }
+    if spec["path"] != row["path"] || !row["input"].is_object() {
+        return Err(invalid("cell-manifest-mismatch"));
+    }
+    analysis::apply_generated(&mut spec, &bench.analysis["autoMocks"]);
+    // A live page is not evidence: no HTML snapshot or fidelity check on mount.
+    spec["htmlSnapshots"] = json!(false);
+    Ok(spec)
+}
+
+/// Builds the native fixture, starts it at the input of the cell, and states its environment.
+fn start_gpui(
+    project: &Path,
+    spec: &Value,
+    input: &Value,
+    width: u32,
+) -> Result<(Backend, Value), (u8, Value)> {
+    let toolchain = gpui::select_toolchain();
+    let binary = gpui::build_fixture(project, toolchain.as_deref())?;
+    let height = spec["height"].as_u64().unwrap_or(320) as u32;
+    let (process, init_reply) = GpuiProcess::spawn(
+        &binary,
+        &json!({
+            "width": width,
+            "height": height,
+            "input": input,
+        }),
+    )?;
+    let render_path = init_reply["renderPath"].as_str().unwrap_or("unknown");
+    let environment = json!({
+        "os": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+        "compiler": gpui::rustc_version(toolchain.as_deref()),
+        "versions": gpui::lockfile_versions(project),
+        "renderer": format!("gpui-kit/{render_path}"),
+        "resizeTargets":[],
+        "renderPath": render_path,
+        "elementTreeAvailable": init_reply["elementTreeAvailable"],
+    });
+    Ok((Backend::Gpui { process }, environment))
+}
+
 impl Session {
     /// Open a session. A web session reuses `bench` when given one and otherwise creates it;
     /// the caller keeps it for the next session of the same project, run and source state.
@@ -181,15 +264,7 @@ impl Session {
         }
         let provenance = json!({"archive":{"commit":archived["commit"],"dirty":archived["dirty"],"worktree":archived["worktree"]},"live":current});
         let report = read(&directory.join("report.json"))?;
-        let mut rows = report["cells"]
-            .as_array()
-            .ok_or_else(|| invalid("invalid-report"))?
-            .iter()
-            .filter(|c| c["state"] == state && c["width"] == width);
-        let row = rows.next().ok_or_else(|| invalid("cell-not-found"))?;
-        if rows.next().is_some() {
-            return Err(invalid("ambiguous-cell"));
-        }
+        let row = cell_row(&report, state, width)?;
         let profile = tempfile::tempdir().map_err(io)?;
         let generated = profile.path().join("map.json");
         let archived_manifest = directory.join("manifest.json");
@@ -217,30 +292,9 @@ impl Session {
             return Err(invalid("resize-unavailable"));
         }
         if gpui::is_gpui_manifest(&spec) {
-            let toolchain = gpui::select_toolchain();
-            let binary = gpui::build_fixture(project, toolchain.as_deref())?;
-            let height = spec["height"].as_u64().unwrap_or(320) as u32;
-            let (process, init_reply) = GpuiProcess::spawn(
-                &binary,
-                &json!({
-                    "width": width,
-                    "height": height,
-                    "input": row["input"],
-                }),
-            )?;
-            let render_path = init_reply["renderPath"].as_str().unwrap_or("unknown");
-            let environment = json!({
-                "os": std::env::consts::OS,
-                "arch": std::env::consts::ARCH,
-                "compiler": gpui::rustc_version(toolchain.as_deref()),
-                "versions": gpui::lockfile_versions(project),
-                "renderer": format!("gpui-kit/{render_path}"),
-                "resizeTargets":[],
-                "renderPath": render_path,
-                "elementTreeAvailable": init_reply["elementTreeAvailable"],
-            });
+            let (backend, environment) = start_gpui(project, &spec, &row["input"], width)?;
             return Ok(Self {
-                backend: Backend::Gpui { process },
+                backend,
                 profile,
                 environment,
                 source_run: archived["id"].clone(),
@@ -280,50 +334,8 @@ impl Session {
         width: u32,
         bench: Rc<Workbench>,
     ) -> Result<Self, (u8, Value)> {
-        let mut rows = bench.report["cells"]
-            .as_array()
-            .ok_or_else(|| invalid("invalid-report"))?
-            .iter()
-            .filter(|c| c["state"] == state && c["width"] == width);
-        let row = rows
-            .next()
-            .ok_or_else(|| invalid("cell-not-found"))?
-            .clone();
-        if rows.next().is_some() {
-            return Err(invalid("ambiguous-cell"));
-        }
-        if row["scenario"] == "live" {
-            return Err(invalid("open-source-cell-for-live-editing"));
-        }
-        let mut spec = bench.spec.clone();
-        if let Some(index) = field(&row, "scenario")?.strip_prefix("link-") {
-            let index = index
-                .parse::<usize>()
-                .map_err(|_| invalid("unknown-scenario"))?;
-            let path = bench.report["discoveredRoutes"][index]
-                .as_str()
-                .ok_or_else(|| invalid("unknown-route"))?;
-            spec = analysis::linked_spec(&spec, path);
-        } else if row["scenario"] != "default" {
-            let index = field(&row, "scenario")?
-                .strip_prefix("case-")
-                .and_then(|s| s.parse::<usize>().ok())
-                .and_then(|n| n.checked_sub(1))
-                .ok_or_else(|| invalid("unknown-scenario"))?;
-            let overrides = spec["scenarios"][index]
-                .as_object()
-                .cloned()
-                .ok_or_else(|| invalid("unknown-scenario"))?;
-            for (k, v) in overrides {
-                spec[k] = v;
-            }
-        }
-        if spec["path"] != row["path"] || !row["input"].is_object() {
-            return Err(invalid("cell-manifest-mismatch"));
-        }
-        analysis::apply_generated(&mut spec, &bench.analysis["autoMocks"]);
-        // A live page is not evidence: no HTML snapshot or fidelity check on mount.
-        spec["htmlSnapshots"] = json!(false);
+        let row = cell_row(&bench.report, state, width)?.clone();
+        let spec = cell_spec(&bench, &row)?;
 
         let profile = tempfile::tempdir().map_err(io)?;
         let (context, page, baseline) = bench
