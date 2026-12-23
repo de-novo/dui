@@ -51,6 +51,11 @@ const HOSTS = {
     windowColor: (one) => (one.look === "cupertino" ? "systemBackground" : "surface"),
     look: (one) => one.look,
     compared: () => true,
+    // A material widget sizes itself in the loose constraints of a column, and its frame
+    // holds the minimum interactive size around it: the frame is the room it stands in, not
+    // its size. Cupertino text draws in the test's placeholder font, whose widths no look
+    // knows, so a Cupertino widget takes the frame the host measured.
+    framesRoom: (one) => one.look === "material3",
   },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
@@ -129,8 +134,19 @@ function model(id, one, scene, width, height) {
   // a fitting size up to whole points, so a 64.5pt button is 65pt wide, and that rounding is
   // the window's layout, not the look.
   const { frame } = one.geometry;
-  element.style = [declare("width", px(frame.width)), declare("height", px(frame.height))];
+  const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
+  if (!host.framesRoom?.(one)) element.style = sized;
   if (children.length) element.children = children;
+  const room = host.framesRoom?.(one)
+    ? {
+        kind: "element",
+        id: "room",
+        tag: "div",
+        location,
+        style: [...sized, declare("direction", { kind: "keyword", value: "column" }), declare("alignItems", { kind: "keyword", value: "start" })],
+        children: [element],
+      }
+    : element;
   const background = windowOf(one, dark);
   const root = {
     kind: "element",
@@ -146,7 +162,7 @@ function model(id, one, scene, width, height) {
       declare("alignItems", { kind: "keyword", value: "start" }),
       ...["paddingTop", "paddingEnd", "paddingBottom", "paddingStart"].map((side) => declare(side, px(host.margin))),
     ],
-    children: [element],
+    children: [room],
   };
   return {
     schemaVersion: 1,
@@ -249,7 +265,8 @@ const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));
 const near = Number(option("--near", "2")) / 100;
 const rows = jobs.map((job) => {
-  const open = JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root.children[0].control.open ?? [];
+  const shown = JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root.children[0];
+  const open = (shown.control ?? shown.children[0].control).open ?? [];
   const found = compare(job, limit);
   const frame = job.case.geometry.frame;
   const verdict = job.case.captureLimit ? "limited" : found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height ? "near" : "different";
