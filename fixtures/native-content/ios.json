@@ -1418,8 +1418,13 @@
     },
     {
       "widget": {"type":"SwiftUI.TabView","arguments":{"content":[{"type":"SwiftUI.Tab","arguments":{"_":"Home","systemImage":"house","value":"a","content":{"type":"SwiftUICore.Text","arguments":{"_":"Home page"}}}},{"type":"SwiftUI.Tab","arguments":{"_":"Mail","systemImage":"envelope","value":"b","content":{"type":"SwiftUICore.Text","arguments":{"_":"Mail page"}}}}]},"modifiers":[{"name":"tabViewBottomAccessory","arguments":{"isEnabled":false,"content":{"type":"SwiftUICore.Text","arguments":{"_":"Playing"}}}}]},
-      "proves": {"modifiers/0/arguments/isEnabled":["SwiftUI.View.tabViewBottomAccessory(isEnabled:content:)"]},
+      "proves": {"modifiers/0":["SwiftUI.View.tabViewBottomAccessory(isEnabled:content:)"]},
       "gives": {"tag":"SwiftUI.TabView","control":{"kind":"page","look":"uikit"},"slots":{"tab-bar":[{"tag":"tab-bar","control":{"look":"uikit","kind":"tab-bar"},"content":[{"tag":"SwiftUI.Tab","control":{"kind":"tab-bar-item","look":"uikit","state":["selected"]},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"house","style":{"fontSize":17}}],"label":["Home"]}},{"tag":"SwiftUI.Tab","control":{"kind":"tab-bar-item","look":"uikit"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"envelope","style":{"fontSize":17}}],"label":["Mail"]}}]}]},"content":[{"tag":"SwiftUICore.Text","content":["Home page"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.TabView","arguments":{"content":[{"type":"SwiftUI.Tab","arguments":{"_":"Home","systemImage":"house","value":"a","content":{"type":"SwiftUICore.Text","arguments":{"_":"Home page"}}}},{"type":"SwiftUI.Tab","arguments":{"_":"Mail","systemImage":"envelope","value":"b","content":{"type":"SwiftUICore.Text","arguments":{"_":"Mail page"}}}}]},"modifiers":[{"name":"tabViewBottomAccessory","arguments":{"isEnabled":true,"content":{"type":"SwiftUICore.Text","arguments":{"_":"Playing"}}}}]},
+      "proves": {"modifiers/0":["SwiftUI.View.tabViewBottomAccessory(isEnabled:content:)"]},
+      "gives": {"tag":"SwiftUI.TabView","control":{"kind":"page","look":"uikit"},"slots":{"tab-bar":[{"tag":"tab-bar","control":{"look":"uikit","kind":"tab-bar"},"slots":{"accessory":[{"tag":"SwiftUICore.Text","content":["Playing"]}]},"content":[{"tag":"SwiftUI.Tab","control":{"kind":"tab-bar-item","look":"uikit","state":["selected"]},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"house","style":{"fontSize":17}}],"label":["Home"]}},{"tag":"SwiftUI.Tab","control":{"kind":"tab-bar-item","look":"uikit"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"envelope","style":{"fontSize":17}}],"label":["Mail"]}}]}]},"content":[{"tag":"SwiftUICore.Text","content":["Home page"]}]}
     }
   ]
 }
