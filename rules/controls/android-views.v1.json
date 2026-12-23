@@ -3241,8 +3241,16 @@
         "when": [{"if": ["selected"], "style": {"color": "$textPrimary"}}],
         "parts": [
           {"name": "icon", "style": {"square": 24}, "slot": "icon"},
-          {"name": "label", "style": {"maxWidth": 180, "textAlign": "start"}, "slot": "label"},
-          {"name": "content", "style": {"maxWidth": 180, "textAlign": "start"}, "slot": "content"},
+          {
+            "name": "label",
+            "style": {"maxWidth": 180, "textAlign": "start"},
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "style": {"maxWidth": 180, "textAlign": "start"},
+            "slot": "content"
+          },
           {
             "name": "line",
             "only": ["selected"],
