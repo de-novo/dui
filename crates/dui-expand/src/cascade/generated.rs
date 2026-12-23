@@ -477,76 +477,69 @@ fn box_content(
         .parent
         .map(|parent| ctx.tree.element(parent));
     counters.enter(ctx, &[], boxes(ctx, host_rendered).0);
-    let mut text = String::new();
+    let mut pieces = match content_pieces(items, ctx, host, counters) {
+        Ok(pieces) => pieces,
+        Err(reason) => return unproven(reason),
+    };
+    match pieces.as_mut_slice() {
+        [] => BoxContent::Text(String::new(), Some(from.location)),
+        [Piece::Text(text)] => BoxContent::Text(std::mem::take(text), Some(from.location)),
+        _ => BoxContent::Pieces(pieces, Some(from.location)),
+    }
+}
+
+/// The text and images of the content in order, neighbouring text joined, or why one of them
+/// is not proven.
+fn content_pieces(
+    items: Vec<dui_css::content::Item>,
+    ctx: ElementCascadeCtx<'_>,
+    host: Option<&super::element_tree::ElementRecord>,
+    counters: &mut Counters,
+) -> Result<Vec<Piece>, String> {
     let mut pieces = Vec::new();
     for item in items {
-        match item {
-            dui_css::content::Item::Text(part) => text.push_str(&part),
+        let part = match item {
+            dui_css::content::Item::Text(part) => part,
             dui_css::content::Item::Url(component) => {
-                match dui_css::fill::parse_image_paint(&component) {
-                    Some(sm::FillPaint::Image { reference }) => {
-                        if !text.is_empty() {
-                            pieces.push(Piece::Text(std::mem::take(&mut text)));
-                        }
-                        pieces.push(Piece::Image(reference));
-                    }
-                    _ => return unproven(format!("{component} is not a proven image")),
-                }
+                let Some(sm::FillPaint::Image { reference }) =
+                    dui_css::fill::parse_image_paint(&component)
+                else {
+                    return Err(format!("{component} is not a proven image"));
+                };
+                pieces.push(Piece::Image(reference));
+                continue;
             }
             dui_css::content::Item::Attribute { name, fallback } => {
-                let Some(host) = host else {
-                    return unproven("the originating element is missing".into());
-                };
+                let host = host.ok_or("the originating element is missing")?;
                 match host.attrs.get(&name) {
-                    Some(value) => text.push_str(value),
+                    Some(value) => value.clone(),
                     None if host.attrs_open || host.unknown_attrs.contains(&name) => {
-                        return unproven(format!("attribute {name} is not proven"));
+                        return Err(format!("attribute {name} is not proven"));
                     }
-                    None => text.push_str(fallback.as_deref().unwrap_or_default()),
+                    None => fallback.unwrap_or_default(),
                 }
             }
             dui_css::content::Item::Counter { name, style } => {
-                match counters.text(ctx, &name, None, &style) {
-                    Ok(value) => text.push_str(&value),
-                    Err(reason) => return unproven(reason),
-                }
+                counters.text(ctx, &name, None, &style)?
             }
             dui_css::content::Item::Counters {
                 name,
                 separator,
                 style,
-            } => match counters.text(ctx, &name, Some(&separator), &style) {
-                Ok(value) => text.push_str(&value),
-                Err(reason) => return unproven(reason),
-            },
-            dui_css::content::Item::Quote { open, drawn } => {
-                match counters.quote(ctx, open, drawn) {
-                    Ok(value) => text.push_str(&value),
-                    Err(reason) => return unproven(reason),
-                }
-            }
+            } => counters.text(ctx, &name, Some(&separator), &style)?,
+            dui_css::content::Item::Quote { open, drawn } => counters.quote(ctx, open, drawn)?,
             dui_css::content::Item::Unsupported(what) => {
-                return unproven(format!("{what} content is not modeled"));
+                return Err(format!("{what} content is not modeled"));
             }
+        };
+        let part = part.replace('\0', "\u{fffd}");
+        match pieces.last_mut() {
+            _ if part.is_empty() => {}
+            Some(Piece::Text(text)) => text.push_str(&part),
+            Some(Piece::Image(_)) | None => pieces.push(Piece::Text(part)),
         }
     }
-    if text.contains('\0') {
-        text = text.replace('\0', "\u{fffd}");
-    }
-    if pieces.is_empty() {
-        return BoxContent::Text(text, Some(from.location));
-    }
-    if !text.is_empty() {
-        pieces.push(Piece::Text(text));
-    }
-    for piece in &mut pieces {
-        if let Piece::Text(text) = piece
-            && text.contains('\0')
-        {
-            *text = text.replace('\0', "\u{fffd}");
-        }
-    }
-    BoxContent::Pieces(pieces, Some(from.location))
+    Ok(pieces)
 }
 
 /// Without an author rule only `q` has generated content: `q::before { content: open-quote }`
@@ -682,90 +675,7 @@ fn detach_boxes_in(node: &mut sm::Node, parent: Result<Option<&str>, ()>) {
             .iter()
             .any(|child| matches!(child, sm::Node::Element(child) if is_generated(&child.tag)))
     {
-        let mut boxes = sm::GeneratedBoxes::default();
-        let host_block = block_container(host, parent);
-        let mut unproven = Vec::new();
-        let mut highlights = Vec::new();
-        for child in std::mem::take(&mut host.children) {
-            let mut child = match child {
-                sm::Node::Element(generated) if generated.tag == super::selection_box::TAG => {
-                    highlights.push(generated);
-                    continue;
-                }
-                other => other,
-            };
-            let slot = match &mut child {
-                sm::Node::Element(generated) if is_generated(&generated.tag) => {
-                    // The computed content is the box's child text now.
-                    generated
-                        .unmodeled_style
-                        .retain(|style| style.css_property != "content");
-                    generated
-                        .unresolved_style
-                        .retain(|style| style.css_property.as_deref() != Some("content"));
-                    if typographic_tag(&generated.tag) {
-                        match host_block {
-                            Ok(true) => {}
-                            // Chrome draws no first letter or first line here either.
-                            Ok(false) => continue,
-                            Err(()) => {
-                                let pseudo = generated.tag.trim_start_matches("dui:");
-                                unproven.push(sm::UnresolvedStyle {
-                                    css_property: Some("display".into()),
-                                    syntax: sm::StyleSyntax::Stylesheet,
-                                    text: format!("::{pseudo}"),
-                                    reason: format!(
-                                        "::{pseudo} box is not drawn: whether the element is a block container is not proven"
-                                    ),
-                                    location: generated.location.clone(),
-                                });
-                                continue;
-                            }
-                        }
-                        generated.style.retain(|declaration| {
-                            typographic_property(&generated.tag, declaration.property)
-                        });
-                        // An unresolved value of a property that does not apply here is
-                        // not drawn either way, so it is not reported.
-                        let tag = generated.tag.clone();
-                        generated.unresolved_style.retain(|style| {
-                            style
-                                .css_property
-                                .as_deref()
-                                .is_none_or(|property| typographic_css(&tag, property))
-                        });
-                        // A box no rule styles does not exist.
-                        if generated.style.is_empty()
-                            && generated.unresolved_style.is_empty()
-                            && generated.unmodeled_style.is_empty()
-                        {
-                            continue;
-                        }
-                    }
-                    if generated.tag == TAGS[0] {
-                        &mut boxes.before
-                    } else if generated.tag == TAGS[1] {
-                        &mut boxes.after
-                    } else if generated.tag == TAGS[2] {
-                        &mut boxes.first_letter
-                    } else {
-                        &mut boxes.first_line
-                    }
-                }
-                _ => {
-                    host.children.push(child);
-                    continue;
-                }
-            };
-            *slot = Some(child);
-        }
-        if boxes != sm::GeneratedBoxes::default() {
-            host.generated_boxes = Some(Box::new(boxes));
-        }
-        host.unresolved_style.extend(unproven);
-        for highlight in highlights {
-            super::selection_box::fold(host, highlight);
-        }
+        detach_host_boxes(host, parent);
     }
     let display = match node {
         sm::Node::Element(element) => declared_keyword(element, sm::StyleProperty::Display)
@@ -781,6 +691,97 @@ fn detach_boxes_in(node: &mut sm::Node, parent: Result<Option<&str>, ()>) {
             },
         );
     }
+}
+
+fn detach_host_boxes(host: &mut sm::Element, parent: Result<Option<&str>, ()>) {
+    let mut boxes = sm::GeneratedBoxes::default();
+    let host_block = block_container(host, parent);
+    let mut unproven = Vec::new();
+    let mut highlights = Vec::new();
+    for child in std::mem::take(&mut host.children) {
+        let mut generated = match child {
+            sm::Node::Element(generated) if generated.tag == super::selection_box::TAG => {
+                highlights.push(generated);
+                continue;
+            }
+            sm::Node::Element(generated) if is_generated(&generated.tag) => generated,
+            other => {
+                host.children.push(other);
+                continue;
+            }
+        };
+        // The computed content is the box's child text now.
+        generated
+            .unmodeled_style
+            .retain(|style| style.css_property != "content");
+        generated
+            .unresolved_style
+            .retain(|style| style.css_property.as_deref() != Some("content"));
+        if typographic_tag(&generated.tag) {
+            match host_block {
+                Ok(true) => {}
+                // Chrome draws no first letter or first line here either.
+                Ok(false) => continue,
+                Err(()) => {
+                    unproven.push(undrawn_typographic_box(&generated));
+                    continue;
+                }
+            }
+            keep_typographic_style(&mut generated);
+            // A box no rule styles does not exist.
+            if generated.style.is_empty()
+                && generated.unresolved_style.is_empty()
+                && generated.unmodeled_style.is_empty()
+            {
+                continue;
+            }
+        }
+        let slot = if generated.tag == TAGS[0] {
+            &mut boxes.before
+        } else if generated.tag == TAGS[1] {
+            &mut boxes.after
+        } else if generated.tag == TAGS[2] {
+            &mut boxes.first_letter
+        } else {
+            &mut boxes.first_line
+        };
+        *slot = Some(sm::Node::Element(generated));
+    }
+    if boxes != sm::GeneratedBoxes::default() {
+        host.generated_boxes = Some(Box::new(boxes));
+    }
+    host.unresolved_style.extend(unproven);
+    for highlight in highlights {
+        super::selection_box::fold(host, highlight);
+    }
+}
+
+fn undrawn_typographic_box(generated: &sm::Element) -> sm::UnresolvedStyle {
+    let pseudo = generated.tag.trim_start_matches("dui:");
+    sm::UnresolvedStyle {
+        css_property: Some("display".into()),
+        syntax: sm::StyleSyntax::Stylesheet,
+        text: format!("::{pseudo}"),
+        reason: format!(
+            "::{pseudo} box is not drawn: whether the element is a block container is not proven"
+        ),
+        location: generated.location.clone(),
+    }
+}
+
+/// Keep what applies to a first letter or first line. An unresolved value of a property that
+/// does not apply is not drawn either way, so it is not reported.
+fn keep_typographic_style(generated: &mut sm::Element) {
+    let tag = generated.tag.as_str();
+    generated
+        .style
+        .retain(|declaration| typographic_property(tag, declaration.property));
+    generated.unresolved_style.retain(|style| {
+        style
+            .css_property
+            .as_deref()
+            .is_none_or(|property| typographic_css(tag, property))
+    });
 }
 
 /// Index by a required class in the subject. Icon fonts frequently ship
@@ -1074,13 +1075,7 @@ impl QuoteScan<'_> {
         if self.pseudo_custom_rules.is_empty() && self.unstrippable_pseudo_custom_props.is_empty() {
             return match super::custom_properties::substitute_vars(
                 raw,
-                super::element_ctx::ElementCascadeCtx {
-                    table: self.table,
-                    tree: self.tree,
-                    element,
-                    viewport: self.viewport,
-                    color_scheme: self.scheme,
-                },
+                self.element_ctx(element),
                 &mut BTreeSet::new(),
                 0,
             ) {
@@ -1104,72 +1099,17 @@ impl QuoteScan<'_> {
         {
             return QuoteUse::Unknown;
         }
-        if let Some(slot_rules) = self.pseudo_custom_rules.get(name).map(|slots| &slots[slot]) {
-            let prop_set = BTreeSet::from([name.to_owned()]);
-            let mut yes: Vec<(Rank, QuoteUse)> = Vec::new();
-            for candidate in slot_rules {
-                let i = candidate.rule_index;
-                let rule = &self.table.rules[i];
-                if subject_mismatch(&rule.selector_ast, self.tree, element, 0) {
-                    continue;
-                }
-                let Some(contribution) = contribution(rule, &prop_set, None) else {
-                    continue;
-                };
-                let Some((_, owner)) = candidate.owner.get().and_then(Option::as_ref) else {
-                    return QuoteUse::Unknown;
-                };
-                let state = rule_state_uncached(
-                    owner,
-                    self.table.rules.len() + i,
-                    ElementCascadeCtx {
-                        table: self.table,
-                        tree: self.tree,
-                        element,
-                        viewport: self.viewport,
-                        color_scheme: self.scheme,
-                    },
-                )
-                .0;
-                match state {
-                    Tri::No => {}
-                    Tri::Maybe => return QuoteUse::Unknown,
-                    Tri::Yes => {
-                        let value_use =
-                            super::value_text::custom_declaration_raw_text(&contribution.from.text)
-                                .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use);
-                        yes.push((rank(self.table, rule, &contribution), value_use));
-                    }
-                }
-            }
-            if !yes.is_empty() {
-                let Some(best) = yes.iter().map(|(priority, _)| *priority).max() else {
-                    return QuoteUse::Unknown;
-                };
-                let mut result = QuoteUse::No;
-                for (priority, value_use) in yes {
-                    if priority != best {
-                        continue;
-                    }
-                    match value_use {
-                        QuoteUse::Yes => return QuoteUse::Yes,
-                        QuoteUse::Unknown => result = QuoteUse::Unknown,
-                        QuoteUse::No => {}
-                    }
-                }
-                return result;
-            }
+        if let Some(own) = self
+            .pseudo_custom_rules
+            .get(name)
+            .and_then(|slots| self.pseudo_custom_declared(element, name, &slots[slot]))
+        {
+            return own;
         }
         // CSS Custom Properties 1 §2: no matching rule targets this pseudo-element for
         // `name`, so its value inherits directly from the originating element.
         match super::custom_properties::custom_property_value_for_substitution(
-            ElementCascadeCtx {
-                table: self.table,
-                tree: self.tree,
-                element,
-                viewport: self.viewport,
-                color_scheme: self.scheme,
-            },
+            self.element_ctx(element),
             name,
         ) {
             super::value_text::CustomEnvironmentValue::Value { raw: inherited, .. } => {
@@ -1185,6 +1125,63 @@ impl QuoteScan<'_> {
                 .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use),
             super::value_text::CustomEnvironmentValue::Unknown => QuoteUse::Unknown,
         }
+    }
+
+    fn element_ctx(&self, element: usize) -> ElementCascadeCtx<'_> {
+        ElementCascadeCtx {
+            table: self.table,
+            tree: self.tree,
+            element,
+            viewport: self.viewport,
+            color_scheme: self.scheme,
+        }
+    }
+
+    /// The quotes of the value the pseudo-element's own rules give the property, or `None`
+    /// when no rule declares it.
+    fn pseudo_custom_declared(
+        &self,
+        element: usize,
+        name: &str,
+        slot_rules: &[QuoteCandidate],
+    ) -> Option<QuoteUse> {
+        let prop_set = BTreeSet::from([name.to_owned()]);
+        let mut yes: Vec<(Rank, QuoteUse)> = Vec::new();
+        for candidate in slot_rules {
+            let i = candidate.rule_index;
+            let rule = &self.table.rules[i];
+            if subject_mismatch(&rule.selector_ast, self.tree, element, 0) {
+                continue;
+            }
+            let Some(contribution) = contribution(rule, &prop_set, None) else {
+                continue;
+            };
+            let Some((_, owner)) = candidate.owner.get().and_then(Option::as_ref) else {
+                return Some(QuoteUse::Unknown);
+            };
+            let state =
+                rule_state_uncached(owner, self.table.rules.len() + i, self.element_ctx(element)).0;
+            match state {
+                Tri::No => {}
+                Tri::Maybe => return Some(QuoteUse::Unknown),
+                Tri::Yes => {
+                    let value_use =
+                        super::value_text::custom_declaration_raw_text(&contribution.from.text)
+                            .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use);
+                    yes.push((rank(self.table, rule, &contribution), value_use));
+                }
+            }
+        }
+        let best = yes.iter().map(|(priority, _)| *priority).max()?;
+        let mut result = QuoteUse::No;
+        for (_, value_use) in yes.iter().filter(|(priority, _)| *priority == best) {
+            match value_use {
+                QuoteUse::Yes => return Some(QuoteUse::Yes),
+                QuoteUse::Unknown => result = QuoteUse::Unknown,
+                QuoteUse::No => {}
+            }
+        }
+        Some(result)
     }
 
     fn resolved_quote_content_use(

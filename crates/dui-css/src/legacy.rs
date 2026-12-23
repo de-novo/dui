@@ -225,75 +225,18 @@ fn legacy_value<'a>(name: &str, value: &'a str) -> LegacyValue<'a> {
             _ => same,
         },
         "-webkit-background-origin" | "-webkit-mask-origin" | "-webkit-mask-clip" => {
-            let mut changed = false;
-            let boxes: Vec<&str> = lower
-                .split(',')
-                .map(|item| {
-                    let item = item.trim();
-                    let mapped = match item {
-                        "border" => "border-box",
-                        "padding" => "padding-box",
-                        "content" => "content-box",
-                        other => other,
-                    };
-                    changed |= mapped != item;
-                    mapped
-                })
-                .collect();
-            // Engines clip a mask to glyphs under the old name only; `mask-clip` has no
-            // such keyword.
-            if boxes.contains(&"text") {
-                return Unsupported(NO_STANDARD);
-            }
-            if changed {
-                Standard(Cow::Owned(boxes.join(", ")))
-            } else {
-                same
-            }
+            legacy_boxes(&lower).unwrap_or(same)
         }
-        "-webkit-mask-composite" => {
-            if pending {
-                return Unsupported(PENDING);
-            }
-            let mut out = Vec::new();
-            for item in lower.split(',') {
-                out.push(match item.trim() {
-                    "source-over" => "add",
-                    "source-out" => "subtract",
-                    "source-in" => "intersect",
-                    "xor" => "exclude",
-                    "clear" | "copy" | "source-atop" | "destination-over" | "destination-in"
-                    | "destination-out" | "destination-atop" | "plus-lighter" => {
-                        return Unsupported(NO_STANDARD);
-                    }
-                    _ => return Invalid,
-                });
-            }
-            Standard(Cow::Owned(out.join(", ")))
-        }
+        "-webkit-mask-composite" if pending => Unsupported(PENDING),
+        "-webkit-mask-composite" => legacy_composite(&lower),
         "-webkit-perspective" if unitless(&lower) => Standard(Cow::Owned(format!("{lower}px"))),
         "-webkit-transform" => match unitless_perspective(value) {
             Some(rewritten) => Standard(Cow::Owned(rewritten)),
             None => same,
         },
-        // The legacy shorthand always paints the middle slice.
-        "-webkit-border-image" => {
-            if pending {
-                return Unsupported(PENDING);
-            }
-            let words = words();
-            if lower == "none" || words.iter().any(|word| word.eq_ignore_ascii_case("fill")) {
-                return same;
-            }
-            let slice = |word: &&str| unitless(word.strip_suffix('%').unwrap_or(word));
-            let Some(first) = words.iter().position(slice) else {
-                return Unsupported(NO_STANDARD);
-            };
-            let count = words[first..].iter().take_while(|word| slice(word)).count();
-            let mut out = words.clone();
-            out.insert(first + count, "fill");
-            Standard(Cow::Owned(out.join(" ")))
-        }
+        "-webkit-border-image" if pending => Unsupported(PENDING),
+        "-webkit-border-image" if lower == "none" => same,
+        "-webkit-border-image" => legacy_border_image(words()).unwrap_or(same),
         "-webkit-column-break-after" | "-webkit-column-break-before" => {
             keywords(&[("auto", "auto"), ("always", "column"), ("avoid", "avoid")])
         }
@@ -315,6 +258,63 @@ fn legacy_value<'a>(name: &str, value: &'a str) -> LegacyValue<'a> {
         "-webkit-line-break" if lower == "after-white-space" => Unsupported(NO_STANDARD),
         _ => same,
     }
+}
+
+/// The box names without the `-box` ending. `None` when the value has none of them.
+fn legacy_boxes<'a>(lower: &str) -> Option<LegacyValue<'a>> {
+    let mut changed = false;
+    let boxes: Vec<&str> = lower
+        .split(',')
+        .map(|item| {
+            let item = item.trim();
+            let mapped = match item {
+                "border" => "border-box",
+                "padding" => "padding-box",
+                "content" => "content-box",
+                other => other,
+            };
+            changed |= mapped != item;
+            mapped
+        })
+        .collect();
+    // Engines clip a mask to glyphs under the old name only; `mask-clip` has no
+    // such keyword.
+    if boxes.contains(&"text") {
+        return Some(LegacyValue::Unsupported(NO_STANDARD));
+    }
+    changed.then(|| LegacyValue::Standard(Cow::Owned(boxes.join(", "))))
+}
+
+fn legacy_composite<'a>(lower: &str) -> LegacyValue<'a> {
+    let mut out = Vec::new();
+    for item in lower.split(',') {
+        out.push(match item.trim() {
+            "source-over" => "add",
+            "source-out" => "subtract",
+            "source-in" => "intersect",
+            "xor" => "exclude",
+            "clear" | "copy" | "source-atop" | "destination-over" | "destination-in"
+            | "destination-out" | "destination-atop" | "plus-lighter" => {
+                return LegacyValue::Unsupported(NO_STANDARD);
+            }
+            _ => return LegacyValue::Invalid,
+        });
+    }
+    LegacyValue::Standard(Cow::Owned(out.join(", ")))
+}
+
+/// The legacy shorthand always paints the middle slice. `None` when the value says so itself.
+fn legacy_border_image<'a>(mut words: Vec<&str>) -> Option<LegacyValue<'a>> {
+    if words.iter().any(|word| word.eq_ignore_ascii_case("fill")) {
+        return None;
+    }
+    let slice = |word: &&str| unitless(word.strip_suffix('%').unwrap_or(word));
+    let Some(first) = words.iter().position(slice) else {
+        return Some(LegacyValue::Unsupported(NO_STANDARD));
+    };
+    let count = words[first..].iter().take_while(|word| slice(word)).count();
+    words.insert(first + count, "fill");
+    Some(LegacyValue::Standard(Cow::Owned(words.join(" "))))
 }
 
 fn unitless(token: &str) -> bool {

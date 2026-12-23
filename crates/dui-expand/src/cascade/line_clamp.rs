@@ -163,20 +163,7 @@ fn map_element(element: &mut sm::Element, writing_mode_unproven: bool) {
     let max_lines = if writing_mode_unproven {
         unresolved(&clamp.text, LEGACY_CLAMP_WRITING_MODE)
     } else {
-        let mut overflow = element.style.iter().filter(|d| d.property == P::OverflowY);
-        match (overflow.next(), overflow.next()) {
-            (None, _) => unresolved(&clamp.text, LEGACY_CLAMP_VISIBLE_OVERFLOW),
-            (Some(declaration), None) if declaration.when.is_none() => match &declaration.value {
-                V::Keyword { value } if matches!(value.as_str(), "hidden" | "clip") => V::Number {
-                    value: f64::from(lines),
-                },
-                V::Keyword { value } if matches!(value.as_str(), "visible" | "auto" | "scroll") => {
-                    unresolved(&clamp.text, LEGACY_CLAMP_VISIBLE_OVERFLOW)
-                }
-                _ => unresolved(&clamp.text, LEGACY_CLAMP_OVERFLOW_UNKNOWN),
-            },
-            _ => unresolved(&clamp.text, LEGACY_CLAMP_OVERFLOW_UNKNOWN),
-        }
+        max_lines(&element.style, lines, &clamp.text)
     };
     for declaration in &mut element.style {
         if declaration.property == P::Display {
@@ -214,6 +201,24 @@ fn map_element(element: &mut sm::Element, writing_mode_unproven: bool) {
             .split_once(':')
             .is_none_or(|(name, _)| !CONSUMED.contains(&name.trim().to_ascii_lowercase().as_str()))
     });
+}
+
+/// The clamp cuts the text only where the block axis hides what is over.
+fn max_lines(style: &[sm::StyleDeclaration], lines: u32, clamp: &str) -> sm::StyleValue {
+    let mut overflow = style.iter().filter(|d| d.property == P::OverflowY);
+    match (overflow.next(), overflow.next()) {
+        (None, _) => unresolved(clamp, LEGACY_CLAMP_VISIBLE_OVERFLOW),
+        (Some(declaration), None) if declaration.when.is_none() => match &declaration.value {
+            V::Keyword { value } if matches!(value.as_str(), "hidden" | "clip") => V::Number {
+                value: f64::from(lines),
+            },
+            V::Keyword { value } if matches!(value.as_str(), "visible" | "auto" | "scroll") => {
+                unresolved(clamp, LEGACY_CLAMP_VISIBLE_OVERFLOW)
+            }
+            _ => unresolved(clamp, LEGACY_CLAMP_OVERFLOW_UNKNOWN),
+        },
+        _ => unresolved(clamp, LEGACY_CLAMP_OVERFLOW_UNKNOWN),
+    }
 }
 
 fn unresolved(text: &str, reason: &str) -> V {

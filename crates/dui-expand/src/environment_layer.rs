@@ -5,6 +5,7 @@ use crate::environment;
 use crate::options::{ExpandError, InputEnvironment, ResourceAvailability, error};
 use dui_core::source_model as sm;
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
 /// Select Chromium's measured default font-size minimums for one host platform and
 /// browser UI language. The values and their applicability live in the versioned
@@ -96,79 +97,11 @@ pub(crate) fn layer_environment(
             }
         }
     }
-    if let Some(raw_minimums) = object.get("fontMinimums") {
-        let minimums = raw_minimums.as_object().ok_or_else(|| {
-            error(format!(
-                "sourceInputs state {selected:?}.environment.fontMinimums must be an object"
-            ))
-        })?;
-        for key in minimums.keys() {
-            if key != "hardPx" && key != "logicalPx" {
-                return Err(error(format!(
-                    "sourceInputs state {selected:?}.environment.fontMinimums has unknown field {key:?}"
-                )));
-            }
-        }
-        let integer = |key: &str| -> Result<u32, ExpandError> {
-            minimums
-                .get(key)
-                .and_then(Value::as_u64)
-                .and_then(|value| u32::try_from(value).ok())
-                .ok_or_else(|| {
-                    error(format!(
-                        "sourceInputs state {selected:?}.environment.fontMinimums.{key} must be a non-negative integer"
-                    ))
-                })
-        };
-        environment.font_minimums = Some(sm::FontSizeMinimums {
-            hard_px: integer("hardPx")?,
-            logical_px: integer("logicalPx")?,
-        });
+    if let Some(minimums) = object.get("fontMinimums") {
+        environment.font_minimums = Some(font_minimums(minimums, selected)?);
     }
-    if let Some(raw_scrollbar) = object.get("scrollbar") {
-        let scrollbar = raw_scrollbar.as_object().ok_or_else(|| {
-            error(format!(
-                "sourceInputs state {selected:?}.environment.scrollbar must be an object"
-            ))
-        })?;
-        for key in scrollbar.keys() {
-            if key != "type" && key != "autoThickness" && key != "thinThickness" {
-                return Err(error(format!(
-                    "sourceInputs state {selected:?}.environment.scrollbar has unknown field {key:?}"
-                )));
-            }
-        }
-        let Some(kind) = scrollbar.get("type").and_then(Value::as_str) else {
-            return Err(error(format!(
-                "sourceInputs state {selected:?}.environment.scrollbar.type must be \"classic\" or \"overlay\""
-            )));
-        };
-        let kind = match kind {
-            "classic" => sm::ScrollbarType::Classic,
-            "overlay" => sm::ScrollbarType::Overlay,
-            _ => {
-                return Err(error(format!(
-                    "sourceInputs state {selected:?}.environment.scrollbar.type must be \"classic\" or \"overlay\""
-                )));
-            }
-        };
-        let thickness = |key: &str| -> Result<Option<f64>, ExpandError> {
-            scrollbar
-                .get(key)
-                .map(|value| {
-                    value.as_f64().filter(|number| number.is_finite() && *number > 0.0).ok_or_else(|| {
-                        error(format!(
-                            "sourceInputs state {selected:?}.environment.scrollbar.{key} must be a positive finite number"
-                        ))
-                    })
-                })
-                .transpose()
-        };
-        environment.scrollbar = Some(sm::ScrollbarEnvironment {
-            kind,
-            auto_thickness: thickness("autoThickness")?,
-            thin_thickness: thickness("thinThickness")?,
-        });
+    if let Some(scrollbar) = object.get("scrollbar") {
+        environment.scrollbar = Some(scrollbar_environment(scrollbar, selected)?);
     }
     if let Some(raw) = object.get("safeArea") {
         environment.safe_area = Some(environment::safe_area_input(raw).map_err(|problem| {
@@ -178,25 +111,115 @@ pub(crate) fn layer_environment(
         })?);
     }
     if let Some(resources) = object.get("resources") {
-        let resources = resources.as_object().ok_or_else(|| {
-            error(format!(
-                "sourceInputs state {selected:?}.environment.resources must be an object"
-            ))
-        })?;
-        for (resource, availability) in resources {
-            if resource.is_empty() {
-                return Err(error(format!(
-                    "sourceInputs state {selected:?}.environment.resources has an empty resource key"
-                )));
-            }
-            let Some(availability) = availability.as_str().and_then(ResourceAvailability::parse)
-            else {
-                return Err(error(format!(
-                    "sourceInputs state {selected:?}.environment.resources.{resource} must be loaded, failed, or unknown"
-                )));
-            };
-            environment.resources.insert(resource.clone(), availability);
+        layer_resources(resources, selected, &mut environment.resources)?;
+    }
+    Ok(())
+}
+
+fn font_minimums(
+    raw_minimums: &Value,
+    selected: &str,
+) -> Result<sm::FontSizeMinimums, ExpandError> {
+    let minimums = raw_minimums.as_object().ok_or_else(|| {
+        error(format!(
+            "sourceInputs state {selected:?}.environment.fontMinimums must be an object"
+        ))
+    })?;
+    for key in minimums.keys() {
+        if key != "hardPx" && key != "logicalPx" {
+            return Err(error(format!(
+                "sourceInputs state {selected:?}.environment.fontMinimums has unknown field {key:?}"
+            )));
         }
+    }
+    let integer = |key: &str| -> Result<u32, ExpandError> {
+        minimums
+            .get(key)
+            .and_then(Value::as_u64)
+            .and_then(|value| u32::try_from(value).ok())
+            .ok_or_else(|| {
+                error(format!(
+                    "sourceInputs state {selected:?}.environment.fontMinimums.{key} must be a non-negative integer"
+                ))
+            })
+    };
+    Ok(sm::FontSizeMinimums {
+        hard_px: integer("hardPx")?,
+        logical_px: integer("logicalPx")?,
+    })
+}
+
+fn scrollbar_environment(
+    raw_scrollbar: &Value,
+    selected: &str,
+) -> Result<sm::ScrollbarEnvironment, ExpandError> {
+    let scrollbar = raw_scrollbar.as_object().ok_or_else(|| {
+        error(format!(
+            "sourceInputs state {selected:?}.environment.scrollbar must be an object"
+        ))
+    })?;
+    for key in scrollbar.keys() {
+        if key != "type" && key != "autoThickness" && key != "thinThickness" {
+            return Err(error(format!(
+                "sourceInputs state {selected:?}.environment.scrollbar has unknown field {key:?}"
+            )));
+        }
+    }
+    let Some(kind) = scrollbar.get("type").and_then(Value::as_str) else {
+        return Err(error(format!(
+            "sourceInputs state {selected:?}.environment.scrollbar.type must be \"classic\" or \"overlay\""
+        )));
+    };
+    let kind = match kind {
+        "classic" => sm::ScrollbarType::Classic,
+        "overlay" => sm::ScrollbarType::Overlay,
+        _ => {
+            return Err(error(format!(
+                "sourceInputs state {selected:?}.environment.scrollbar.type must be \"classic\" or \"overlay\""
+            )));
+        }
+    };
+    let thickness = |key: &str| -> Result<Option<f64>, ExpandError> {
+        scrollbar
+            .get(key)
+            .map(|value| {
+                value.as_f64().filter(|number| number.is_finite() && *number > 0.0).ok_or_else(|| {
+                    error(format!(
+                        "sourceInputs state {selected:?}.environment.scrollbar.{key} must be a positive finite number"
+                    ))
+                })
+            })
+            .transpose()
+    };
+    Ok(sm::ScrollbarEnvironment {
+        kind,
+        auto_thickness: thickness("autoThickness")?,
+        thin_thickness: thickness("thinThickness")?,
+    })
+}
+
+fn layer_resources(
+    resources: &Value,
+    selected: &str,
+    known: &mut BTreeMap<String, ResourceAvailability>,
+) -> Result<(), ExpandError> {
+    let resources = resources.as_object().ok_or_else(|| {
+        error(format!(
+            "sourceInputs state {selected:?}.environment.resources must be an object"
+        ))
+    })?;
+    for (resource, availability) in resources {
+        if resource.is_empty() {
+            return Err(error(format!(
+                "sourceInputs state {selected:?}.environment.resources has an empty resource key"
+            )));
+        }
+        let Some(availability) = availability.as_str().and_then(ResourceAvailability::parse) else {
+            return Err(error(format!(
+                "sourceInputs state {selected:?}.environment.resources.{resource} must be loaded, failed, or unknown"
+            )));
+        };
+        known.insert(resource.clone(), availability);
     }
     Ok(())
 }

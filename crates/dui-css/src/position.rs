@@ -24,21 +24,6 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
         .into_iter()
         .map(|word| word.to_ascii_lowercase())
         .collect::<Vec<_>>();
-    let keyword_axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
-        let alignment = match (word, horizontal) {
-            ("left", true) | ("top", false) => 0.0,
-            ("right", true) | ("bottom", false) => 1.0,
-            ("center", _) => 0.5,
-            _ => return None,
-        };
-        Some(m::FillAxisPosition {
-            alignment,
-            offset: None,
-        })
-    };
-    let axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
-        keyword_axis(word, horizontal).or_else(|| percentage_and_length(word))
-    };
     let center = || m::FillAxisPosition {
         alignment: 0.5,
         offset: None,
@@ -57,7 +42,7 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
                 })
             } else {
                 Some(m::FillPosition {
-                    x: axis(one, true)?,
+                    x: position_axis(one, true)?,
                     y: center(),
                 })
             }
@@ -86,42 +71,16 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
                 return None;
             }
             Some(m::FillPosition {
-                x: axis(first, true)?,
-                y: axis(second, false)?,
+                x: position_axis(first, true)?,
+                y: position_axis(second, false)?,
             })
         }
         // Edge-offset forms such as `right 10px bottom 20px` are normalized into
         // alignment+offset. Generic `<position>` accepts the two axis pairs in either order
         // and explicitly rejects the three-value background-position legacy form.
         [a, b, c, d] => {
-            let edge_axis = |edge: &str, offset: &str, horizontal: bool| {
-                let positive = if horizontal {
-                    edge == "right"
-                } else {
-                    edge == "bottom"
-                };
-                if horizontal {
-                    if !matches!(edge, "left" | "right") {
-                        return None;
-                    }
-                } else if !matches!(edge, "top" | "bottom") {
-                    return None;
-                }
-                let mut axis = percentage_and_length(offset)?;
-                if positive {
-                    // Measured from the far edge: the complement of the same position.
-                    axis.alignment = 1.0 - axis.alignment;
-                    axis.offset = (axis.offset).map(|offset| offset.map(|value| -value));
-                }
-                Some(axis)
-            };
-            let pair = |edge: &str, offset: &str| {
-                edge_axis(edge, offset, true)
-                    .map(|axis| (true, axis))
-                    .or_else(|| edge_axis(edge, offset, false).map(|axis| (false, axis)))
-            };
-            let (first_horizontal, first) = pair(a, b)?;
-            let (second_horizontal, second) = pair(c, d)?;
+            let (first_horizontal, first) = edge_offset(a, b)?;
+            let (second_horizontal, second) = edge_offset(c, d)?;
             if first_horizontal == second_horizontal {
                 return None;
             }
@@ -134,6 +93,41 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
         }
         _ => None,
     }
+}
+
+fn keyword_axis(word: &str, horizontal: bool) -> Option<m::FillAxisPosition> {
+    let alignment = match (word, horizontal) {
+        ("left", true) | ("top", false) => 0.0,
+        ("right", true) | ("bottom", false) => 1.0,
+        ("center", _) => 0.5,
+        _ => return None,
+    };
+    Some(m::FillAxisPosition {
+        alignment,
+        offset: None,
+    })
+}
+
+fn position_axis(word: &str, horizontal: bool) -> Option<m::FillAxisPosition> {
+    keyword_axis(word, horizontal).or_else(|| percentage_and_length(word))
+}
+
+/// An offset from a named edge, with whether the edge is on the horizontal axis.
+fn edge_offset(edge: &str, offset: &str) -> Option<(bool, m::FillAxisPosition)> {
+    let (horizontal, far) = match edge {
+        "left" => (true, false),
+        "right" => (true, true),
+        "top" => (false, false),
+        "bottom" => (false, true),
+        _ => return None,
+    };
+    let mut axis = percentage_and_length(offset)?;
+    if far {
+        // Measured from the far edge: the complement of the same position.
+        axis.alignment = 1.0 - axis.alignment;
+        axis.offset = (axis.offset).map(|offset| offset.map(|value| -value));
+    }
+    Some((horizontal, axis))
 }
 
 /// The percentage of a length is an alignment, the rest of it an offset.
