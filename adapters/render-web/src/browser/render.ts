@@ -11,6 +11,8 @@ import {
   serveItemsInOrder,
   raisePaintedTopLayers,
   magnifyLensRows,
+  clearInteractiveFrames,
+  frameInteractiveAreas,
   clearGlyphRounding,
   roundGlyphAdvances,
   clearDecorationLayers,
@@ -168,6 +170,7 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
   const reapply = () => {
     clearDecorationLayers(mount);
     clearGlyphRounding(mount);
+    clearInteractiveFrames(mount);
     if (rootElement) carryRootStyle(rootElement);
     for (const entry of rendered) {
       const computed = computeStyleValues(
@@ -227,6 +230,7 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
     }
+    frameInteractiveAreas(mount);
     if (!input.nativeColumns) layoutMulticolContainers(mount);
     drawStrokesApart(mount);
     stackLaneGrids(mount);
