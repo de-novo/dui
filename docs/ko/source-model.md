@@ -81,6 +81,8 @@
 > 2026-12-22: 영어판에 `anchorName`, `anchorScope`, `placementAnchor`, `placementArea`, `placementFallbacks`, `placementFallbackOrder` 속성과 `anchor` 계산 노드, `alignSelf`·`justifySelf`의 `anchorCenter` 값이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `initialScrollTarget`, `initialScrollPosition`, `scrollSnapType`, `scrollSnapAlign`, `scrollPadding*`, `scrollMargin*`, `scrollMarkerGroup` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `willChange` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 글꼴 소스 `unavailable`(아카이브에 싣지 않은 프로젝트 글꼴 파일)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
 > 2026-12-23: 영어판에 스타일 속성 `shadowBlurStyle`, `grainTexture`, `materialUnion`, `surfaceLighting`, `shaderEffect`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 문서 루트 `html`의 필터 예외, `backdrop-filter`와 읽지 못한 필터의 포함 블록 규칙, 변환·필터 조상 안 fixed 상자의 미해결 기록, `-webkit-box-reflect` 무효 값 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 마스크 테두리 `maskBorder`(`-webkit-mask-box-image`)와 반사 `reflection`(`-webkit-box-reflect`) 속성 및 `reflection` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.

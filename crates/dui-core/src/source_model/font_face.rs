@@ -279,6 +279,21 @@ pub enum FontSource {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         license: Option<String>,
     },
+    /// A font file inside the measured project whose bytes this archive does not ship, for
+    /// example because the font's licence is not the project's. It keeps where the page takes
+    /// the font from; a renderer names it as missing and never asks for the file.
+    Unavailable {
+        /// Project-relative path with `/` separators.
+        path: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        format: Option<String>,
+        /// The `tech()` keywords of the entry, in source order.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tech: Vec<String>,
+        /// License fact read from the font bytes when present; omission means unknown.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        license: Option<String>,
+    },
     /// A remote font URL declared by the source. When the bounded build-stage intake could
     /// materialize public bytes, the content-addressed archive fields are present; otherwise
     /// this remains evidence only and archive rendering must not fetch it.
@@ -313,7 +328,9 @@ impl FontSource {
     pub fn set_tech(&mut self, keywords: Vec<String>) {
         match self {
             Self::Local { .. } => {}
-            Self::Asset { tech, .. } | Self::External { tech, .. } => *tech = keywords,
+            Self::Asset { tech, .. }
+            | Self::Unavailable { tech, .. }
+            | Self::External { tech, .. } => *tech = keywords,
         }
     }
 }

@@ -74,7 +74,9 @@ pub(crate) fn copy_font_assets(
                         })?;
                     (asset, sha256, bytes, data, url.clone())
                 }
-                FontSource::External { .. } | FontSource::Local { .. } => continue,
+                FontSource::External { .. }
+                | FontSource::Unavailable { .. }
+                | FontSource::Local { .. } => continue,
             };
             if copied.insert(asset.clone(), ()).is_some() {
                 continue;
