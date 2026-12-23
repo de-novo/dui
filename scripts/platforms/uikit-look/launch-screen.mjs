@@ -7,7 +7,7 @@ import { round } from "../look-facts.mjs";
 import { magnifier } from "../shapes.mjs";
 import { more } from "./file-panel.mjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";
-import { bent, floats, rim, sheetCorners, words } from "./sheets.mjs";
+import { bent, floats, sheetCorners, words } from "./sheets.mjs";
 
 const ID = "document-launch-screen";
 /// The top of the page, of the one behind it, and how far they stand from the sides.
