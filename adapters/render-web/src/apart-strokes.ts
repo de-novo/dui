@@ -7,7 +7,8 @@
  *   (the construction the SVG Strokes draft gives for `stroke-alignment`);
  * - `strokeWaveAmplitude` and `strokeWaveLength`: every point of the outline moved along
  *   its normal by `amplitude · sin(2π s / wavelength)`, `s` the distance along the outline
- *   the browser measures (`getTotalLength`, `getPointAtLength`).
+ *   the browser measures (`getTotalLength`, `getPointAtLength`), at 96 points a period.
+ *   The lengths come as CSS text in any unit and are resolved on the element.
  *
  * The renderer marks the element with `data-dui-stroke-align`, `data-dui-wave-amplitude`
  * and `data-dui-wave-length`; this pass hides the element's own stroke with a page rule
@@ -18,6 +19,16 @@
  */
 export function drawStrokesApart(root: ParentNode): void {
   const SVG = "http://www.w3.org/2000/svg";
+  // A CSS length in pixels on the element: `text-indent` computes any length absolute and,
+  // unlike `outline-offset`, keeps its fraction of a pixel.
+  const pixels = (element: SVGElement, css: string | undefined): number => {
+    if (css === undefined) return Number.NaN;
+    const before = element.style.getPropertyValue("text-indent");
+    element.style.setProperty("text-indent", css);
+    const out = Number.parseFloat(getComputedStyle(element).textIndent);
+    element.style.setProperty("text-indent", before);
+    return out;
+  };
   // How far the outside mask reaches past the outline, in user units.
   const REACH = 10000;
   if (!document.getElementById("dui-apart-strokes")) {
@@ -45,8 +56,8 @@ export function drawStrokesApart(root: ParentNode): void {
     const group = document.createElementNS(SVG, "g");
     group.setAttribute("data-dui-apart-stroke", "");
     const side = element.dataset.duiStrokeAlign;
-    const amplitude = Number(element.dataset.duiWaveAmplitude);
-    const wavelength = Number(element.dataset.duiWaveLength);
+    const amplitude = pixels(element, element.dataset.duiWaveAmplitude);
+    const wavelength = pixels(element, element.dataset.duiWaveLength);
     if (side === "inside" || side === "outside") {
       const id = `dui-apart-stroke-${next++}`;
       const holder = document.createElementNS(SVG, side === "inside" ? "clipPath" : "mask");
@@ -85,12 +96,15 @@ export function drawStrokesApart(root: ParentNode): void {
       stroke.setAttribute(side === "inside" ? "clip-path" : "mask", `url(#${id})`);
       group.append(holder, stroke);
     } else if (amplitude > 0 && wavelength > 0) {
+      // 96 straight segments a period: their chords stay within 0.0005 amplitudes of the
+      // sine at any wavelength, and the points are where a period's 96ths fall.
       const length = element.getTotalLength();
-      const step = Math.min(wavelength / 32, 0.5);
-      const steps = Math.max(1, Math.ceil(length / step));
+      const step = wavelength / 96;
+      const steps = Math.ceil(length / step);
+      if (steps > 100000) continue;
       const points: string[] = [];
       for (let index = 0; index <= steps; index++) {
-        const s = (index / steps) * length;
+        const s = Math.min(index * step, length);
         const at = element.getPointAtLength(s);
         const before = element.getPointAtLength(Math.max(0, s - 0.01));
         const after = element.getPointAtLength(Math.min(length, s + 0.01));

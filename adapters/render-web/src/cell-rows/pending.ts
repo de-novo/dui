@@ -21,14 +21,8 @@ const PENDING: { group: string; properties: string[] }[] = [
     properties: ["lineStrutFontFamily"],
   },
   {
-    group: "Strokes and edge cutouts",
+    group: "Edge cutouts",
     properties: [
-      "pathTrimStart",
-      "pathTrimEnd",
-      "pathTrimOffset",
-      "strokeAlignment",
-      "strokeWaveAmplitude",
-      "strokeWaveLength",
       "edgeCutoutEdge",
       "edgeCutoutCenter",
       "edgeCutoutRadius",

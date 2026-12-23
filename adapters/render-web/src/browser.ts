@@ -2448,15 +2448,78 @@ function markStrokeApart(
         reason: "a stroke between centred and one side has no plain SVG equivalent",
       });
   }
-  const length = (value: Json | undefined): number | undefined => {
-    const css = scalarCss(value, input);
-    return css?.endsWith("px") ? Number.parseFloat(css) : undefined;
+  // The lengths stay CSS text: `drawStrokesApart` resolves them on the element in every unit.
+  const amplitude = values.strokeWaveAmplitude;
+  const wavelength = values.strokeWaveLength;
+  if (amplitude === undefined || wavelength === undefined) return;
+  const amplitudeCss = scalarCss(amplitude, input);
+  const wavelengthCss = scalarCss(wavelength, input);
+  for (const [property, value, css] of [
+    ["strokeWaveAmplitude", amplitude, amplitudeCss],
+    ["strokeWaveLength", wavelength, wavelengthCss],
+  ] as const)
+    if (css === undefined)
+      unresolved.push({
+        property,
+        text: `${property}: ${JSON.stringify(value.value ?? value.kind)}`,
+        reason: "render-web cannot serialize this length as CSS",
+      });
+  if (amplitudeCss !== undefined && wavelengthCss !== undefined) {
+    data.duiWaveAmplitude = amplitudeCss;
+    data.duiWaveLength = wavelengthCss;
+  }
+}
+
+/**
+ * `pathTrimStart`, `pathTrimEnd` and `pathTrimOffset` (Core Animation `strokeStart` and
+ * `strokeEnd`, Android `trimPath*`): only the part of the outline between the two fractions
+ * of its length, moved by the offset, is stroked. With a path length of 1 (SVG 2 §9.4) one
+ * dash covers that part, and its gap is longer than the whole outline. Platforms agree only
+ * where nothing fills the outline, the offset does not wrap the part past an end, no dash
+ * pattern is set and the outline is one subpath; anything else is reported.
+ */
+function applyPathTrim(element: HTMLElement, values: StyleValues, unresolved: UnresolvedIssue[]) {
+  if (element.dataset.duiTrim !== undefined) {
+    element.removeAttribute("pathLength");
+    delete element.dataset.duiTrim;
+  }
+  const properties = ["pathTrimStart", "pathTrimEnd", "pathTrimOffset"] as const;
+  const declared = properties.find((property) => values[property] !== undefined);
+  if (!declared || !(element instanceof SVGGeometryElement)) return;
+  const fraction = (property: (typeof properties)[number], absent: number) => {
+    const value = values[property];
+    if (value === undefined) return absent;
+    return value.kind === "number" ? Number(value.value) : Number.NaN;
   };
-  const amplitude = length(values.strokeWaveAmplitude);
-  const wavelength = length(values.strokeWaveLength);
-  if (amplitude && wavelength) {
-    data.duiWaveAmplitude = String(amplitude);
-    data.duiWaveLength = String(wavelength);
+  const start = fraction("pathTrimStart", 0);
+  const end = fraction("pathTrimEnd", 1);
+  const offset = fraction("pathTrimOffset", 0);
+  if (start <= 0 && end >= 1 && offset === 0) return;
+  const report = (reason: string) =>
+    unresolved.push({
+      property: declared,
+      text: `${declared}: ${JSON.stringify(values[declared]?.value)}`,
+      reason,
+    });
+  const fill = values.fillPaint;
+  const dashes = values.strokeDashArray;
+  const data = element.style.getPropertyValue("d") || element.getAttribute("d") || "";
+  if (![start, end, offset].every(Number.isFinite)) report("the outline trim is unresolved");
+  else if (start + offset < 0 || end + offset > 1)
+    report("platforms wrap an offset trim past an end of the outline differently");
+  else if (!(fill?.kind === "keyword" && fill.value === "none"))
+    report("platforms trim a filled outline differently");
+  else if (dashes !== undefined && !(dashes.kind === "keyword" && dashes.value === "none"))
+    report("a trim cannot combine with a dash pattern");
+  else if (element.hasAttribute("pathLength")) report("the outline has a path length of its own");
+  else if ((data.match(/[Mm]/g)?.length ?? 0) > 1)
+    report("a dash pattern restarts on every subpath");
+  else if (end <= start) element.style.setProperty("stroke", "none");
+  else {
+    element.setAttribute("pathLength", "1");
+    element.dataset.duiTrim = "";
+    element.style.setProperty("stroke-dasharray", `${end - start} 2`);
+    element.style.setProperty("stroke-dashoffset", String(-(start + offset)));
   }
 }
 
@@ -3856,6 +3919,7 @@ function applyResolvedStyle(
     style.position = "relative";
   applyVectorPaint(style, values, input, unresolved);
   markStrokeApart(element, values, input, unresolved);
+  applyPathTrim(element, values, unresolved);
   applyLineClamp(element, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
 }
