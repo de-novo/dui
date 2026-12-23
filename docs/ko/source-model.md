@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 격자 그라데이션 `smoothLevel`에 점 옆의 작은 걸음의 세 배를 넘지 않는 기울기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`), 시스템 재질 `surfaceMaterial`과 `materialActivity`의 측정값, 유리 재질(`glass`, `glass-clear`)과 그 색조·이어짐의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 배경 그림 층의 `resolution`·`filter`와 크기 `scaleDown`, 격자 그라데이션 `meshGradient`, `boxShape`의 상자 경로, 늘어나는 글리프 `stretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
