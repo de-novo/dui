@@ -1,9 +1,8 @@
 //! Root font size, scrollbars and layout effects that can change a container's content width.
 
 use super::size::{container_horizontal_side_decision, container_side_decision};
-use crate::cascade::animation_override::{animation_override_evidence, css_animation_may_override};
+use crate::cascade::animation_override::css_animation_may_override;
 use crate::cascade::candidates::Candidates;
-use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
 use crate::cascade::evidence::{AnimationLookup, AnimationOverrideEvidence, Decision};
@@ -34,7 +33,7 @@ pub(super) fn proven_root_font_size(
         .iter()
         .position(|element| element.parent.is_none())?;
     let record = tree.element(root);
-    if record.inline_style_possible
+    if record.inline_possible.style
         || record.attrs_open
         || css_animation_may_override(
             ElementCascadeCtx {
@@ -228,13 +227,11 @@ fn animation_control_css_property(css_property: &str) -> bool {
 /// properties are excluded here because every substitution consumer applies its own
 /// animated-custom-property guard.
 pub(super) fn container_unmodeled_animation_layout_uncertain(ctx: ElementCascadeCtx<'_>) -> bool {
-    match animation_override_evidence(
-        ctx,
-        AnimationLookup::Property {
+    match ctx
+        .animation_override_evidence(AnimationLookup::Property {
             settled_execution: false,
-        },
-    )
-    .as_ref()
+        })
+        .as_ref()
     {
         AnimationOverrideEvidence::None => false,
         AnimationOverrideEvidence::All => true,
@@ -275,7 +272,7 @@ pub(super) fn container_unmodeled_layout_uncertain(ctx: ElementCascadeCtx<'_>) -
             }
             let properties = singleton_cached(&css_property);
             !matches!(
-                decide_simple(ctx, Candidates::interned(&rule_ids, &properties)),
+                ctx.decide_simple(Candidates::interned(&rule_ids, &properties)),
                 Decision::Absent
             )
         })

@@ -22,6 +22,16 @@ impl DomNode {
             n => format!("{}~{n}", self.location.start),
         }
     }
+
+    /// Whether a `<link>` names `stylesheet` among its relations.
+    pub(crate) fn links_stylesheet(&self) -> bool {
+        self.attrs
+            .get("rel")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .split_ascii_whitespace()
+            .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+    }
 }
 
 pub(super) struct Dom {

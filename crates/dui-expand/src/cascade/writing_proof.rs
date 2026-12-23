@@ -2,7 +2,6 @@
 
 use super::cache::WRITING_PROOF_CACHE;
 use super::candidates::Candidates;
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::{Decision, InheritedKeyword, SelectorDirectionality, Tri, WritingProof};
@@ -104,7 +103,7 @@ fn computed_axis_keyword(
         };
         if strict
             && (record.attrs_open
-                || (record.inline_axis_possible && *inline == directionality::InlineAxis::Absent)
+                || (record.inline_possible.axis && *inline == directionality::InlineAxis::Absent)
                 || (property == "writing-mode"
                     && unmodeled_inherited_property_may_apply(
                         ctx.table,
@@ -115,7 +114,9 @@ fn computed_axis_keyword(
         {
             return InheritedKeyword::Unknown;
         }
-        let decision = decide_simple(ctx.at(current), Candidates::listed(&ids, &properties));
+        let decision = ctx
+            .at(current)
+            .decide_simple(Candidates::listed(&ids, &properties));
         let keyword = match inline {
             directionality::InlineAxis::Unknown => return InheritedKeyword::Unknown,
             directionality::InlineAxis::Value { keyword, important } => {

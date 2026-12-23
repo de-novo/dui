@@ -40596,6 +40596,27 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.lineHeight(_:)",
+  "value": {
+   "api": "Foundation.AttributedString.LineHeight.multiple(factor:)",
+   "args": {
+    "factor": {
+     "value": 1.5
+    }
+   }
+  },
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.lineLimit(_:)",
   "value": null,
   "style": [
@@ -49363,6 +49384,27 @@
     {
      "kind": "number",
      "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.lineHeight(_:)",
+  "value": {
+   "api": "Foundation.AttributedString.LineHeight.multiple(factor:)",
+   "args": {
+    "factor": {
+     "value": 1.5
+    }
+   }
+  },
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],

@@ -1,6 +1,6 @@
-//! Style properties dui-layout applies when it places boxes. The painter reads only the
-//! placed tree, so it draws them by drawing the boxes where layout put them; what layout
-//! cannot place it reports on the box.
+//! Style properties dui-layout applies when it places boxes and text lines. The painter reads
+//! only the placed tree, so it draws them by drawing the boxes where layout put them; what
+//! layout cannot place it reports on the box.
 
 pub(super) const PROPERTIES: &[&str] = &[
     // dui-layout sizes contained boxes and reports the containment it cannot lay out.
@@ -55,6 +55,93 @@ pub(super) const PROPERTIES: &[&str] = &[
     "repeatedCopyBlueStep",
     "repeatedCopyOpacityStep",
     "repeatedCopyColor",
+    // dui-layout already placed the boxes and text lines these styles move.
+    "borderCollapse",
+    "borderSpacing",
+    "captionSide",
+    "tableLayout",
+    "textAlignLast",
+    "minLines",
+    "minLineBoxHeight",
+    "maxLineBoxHeight",
+    "balancedLineCount",
+    "containedIntrinsicWidth",
+    "containedIntrinsicHeight",
+    // Layout and paint order apply the containing blocks and stacking contexts it makes.
+    "willChange",
+    // dui-layout gives scroll containers their initial offset and places sticky boxes.
+    "initialScrollTarget",
+    "initialScrollPosition",
+    "scrollSnapType",
+    "scrollSnapAlign",
+    "scrollPaddingTop",
+    "scrollPaddingRight",
+    "scrollPaddingBottom",
+    "scrollPaddingLeft",
+    "scrollMarginTop",
+    "scrollMarginRight",
+    "scrollMarginBottom",
+    "scrollMarginLeft",
+    // dui-layout places anchored boxes against their anchors.
+    "anchorName",
+    "anchorScope",
+    "placementAnchor",
+    "placementArea",
+    "placementFallbacks",
+    "placementFallbackOrder",
+    "textMask",
+    // Layout picks the hyphens and the line breaks of the language.
+    "contentLanguage",
+    "hyphenation",
+    "hyphenationCharacter",
+    "hyphenationLimits",
+    "lineBreakStrictness",
+    "rubyAlign",
+    "textFit",
+    "textFitMinimumSize",
+    "textFitMaximumSize",
+    "rubyOverhang",
+    "fontExtentPadding",
+    "textWidthBasis",
+    "truncationTightening",
+    "leadingDistribution",
+    "lineSpacing",
+    "paragraphSpacing",
+    "textBoxTrim",
+    "textSpacingTrim",
+    // Fragmentation and float shapes: dui-layout splits the boxes and lines over the
+    // columns and shortens the lines beside a float shape. What it cannot place is
+    // reported as unresolved on the box.
+    "breakBefore",
+    "breakAfter",
+    "breakInside",
+    "columnSpan",
+    "columnHeight",
+    "columnWrap",
+    "minimumLinesBeforeBreak",
+    "minimumLinesAfterBreak",
+    "wrapShape",
+    "wrapShapeMargin",
+    // dui-layout crops the natural size of an img and gives the view box to the image
+    // painter; on other elements it reports the crop as unresolved.
+    "imageCrop",
+    // The text lines hold these too. What layout cannot place it reports on the box.
+    "firstBaselineOffset",
+    "lastBaselineOffset",
+    "tabSize",
+    "tabStops",
+    "maxLines",
+    "blockEllipsis",
+    "baselineSource",
+    "textIndent",
+    "truncationPosition",
+    "whiteSpace",
+    "writingDirection",
+    "writingMode",
+    "verticalGlyphOrientation",
+    "combinedUprightText",
+    "listMarkerGap",
+    "listMarkerSize",
     // dui-layout grows the frame to the minimum interactive size and centers the control.
     "minInteractiveSize",
 ];

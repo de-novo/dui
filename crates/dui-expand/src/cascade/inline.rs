@@ -16,7 +16,6 @@ use super::css_wide::{Declared, css_initial_decision, explicit_inherit_decision}
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
-use super::substitution::resolve_custom_properties;
 use super::transform::{
     compose_transform_decisions, independent_transform_property_decision,
     initial_transform_none_decision, motion_path_present,
@@ -234,7 +233,9 @@ fn decide(
     }
     let winner = match sheets {
         Some(sheets) => {
-            resolve_custom_properties(winner, property, &singleton(css_property), sheets.ctx)
+            sheets
+                .ctx
+                .resolve_custom_properties(winner, property, &singleton(css_property))
         }
         None => winner,
     };

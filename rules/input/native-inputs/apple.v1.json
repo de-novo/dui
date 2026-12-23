@@ -2227,6 +2227,13 @@
      "inputs": [
       "SwiftUI.ScrollView.showsIndicators"
      ]
+    },
+    {
+     "as": "SwiftUICore.View.lineHeight(_:)",
+     "inputs": [
+      "SwiftUICore.AttributeScopes.SwiftUIAttributes.lineHeight",
+      "SwiftUICore.EnvironmentValues.lineHeight"
+     ]
     }
    ],
    "bundles": [
@@ -3986,9 +3993,6 @@
      "reason": "no-model-property",
      "needs": "lineHeightMultiple: line height as a multiple of the font's own line",
      "inputs": [
-      "SwiftUICore.AttributeScopes.SwiftUIAttributes.lineHeight",
-      "SwiftUICore.EnvironmentValues.lineHeight",
-      "SwiftUICore.View.lineHeight(_:)",
       "UIKit.NSMutableParagraphStyle.lineHeightMultiple",
       "UIKit.NSParagraphStyle.lineHeightMultiple"
      ]
@@ -6741,6 +6745,13 @@
       "SwiftUICore._HSpacer.minWidth",
       "SwiftUICore._VSpacer.minHeight"
      ]
+    },
+    {
+     "as": "SwiftUICore.View.lineHeight(_:)",
+     "inputs": [
+      "SwiftUICore.EnvironmentValues.lineHeight",
+      "SwiftUICore.Foundation.AttributeScopes.lineHeight"
+     ]
     }
    ],
    "bundles": [
@@ -7844,10 +7855,7 @@
      "needs": "lineHeightMultiple: line height as a multiple of the font's own line",
      "inputs": [
       "AppKit.NSMutableParagraphStyle.lineHeightMultiple",
-      "AppKit.NSParagraphStyle.lineHeightMultiple",
-      "SwiftUICore.EnvironmentValues.lineHeight",
-      "SwiftUICore.Foundation.AttributeScopes.lineHeight",
-      "SwiftUICore.View.lineHeight(_:)"
+      "AppKit.NSParagraphStyle.lineHeightMultiple"
      ]
     },
     {

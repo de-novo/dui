@@ -3714,68 +3714,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "clipShape path in box fractions",
-     "inputs": [
-      "androidx.compose.foundation.shape.CornerRounding.Companion.Unrounded",
-      "androidx.compose.foundation.shape.CornerRounding.Companion.fraction",
-      "androidx.compose.foundation.shape.MorphPolygonShapeKt.MorphPolygonShape",
-      "androidx.compose.foundation.shape.PolygonShape.Companion.absoluteRectangle",
-      "androidx.compose.foundation.shape.PolygonShape.Companion.circle",
-      "androidx.compose.foundation.shape.PolygonShape.Companion.pill",
-      "androidx.compose.foundation.shape.PolygonShape.Companion.pillStar",
-      "androidx.compose.foundation.shape.PolygonShape.Companion.rectangle",
-      "androidx.compose.foundation.shape.PolygonShape.Companion.regularPolygon",
-      "androidx.compose.foundation.shape.PolygonShape.Companion.star",
-      "androidx.compose.foundation.shape.PolygonShapeGeometry.perVertexRounding",
-      "androidx.compose.foundation.shape.PolygonShapeGeometry.rounding",
-      "androidx.compose.foundation.shape.PolygonShapeGeometry.vertices",
-      "androidx.compose.foundation.shape.PolygonShapeKt.PolygonShape",
-      "androidx.compose.foundation.shape.PolygonShapeKt.toPolygonShape",
-      "androidx.compose.foundation.shape.PolygonShapeScope.polygon",
-      "androidx.compose.foundation.shape.PolygonShapeTransformScope.scale",
-      "androidx.compose.foundation.shape.PolygonShapeTransformScope.scaleToFit",
-      "androidx.compose.material3.LoadingIndicatorDefaults.DeterminateIndicatorPolygons",
-      "androidx.compose.material3.LoadingIndicatorDefaults.IndeterminateIndicatorPolygons",
-      "androidx.compose.material3.MaterialShapes.Companion.Arch",
-      "androidx.compose.material3.MaterialShapes.Companion.Arrow",
-      "androidx.compose.material3.MaterialShapes.Companion.Boom",
-      "androidx.compose.material3.MaterialShapes.Companion.Bun",
-      "androidx.compose.material3.MaterialShapes.Companion.Burst",
-      "androidx.compose.material3.MaterialShapes.Companion.Circle",
-      "androidx.compose.material3.MaterialShapes.Companion.ClamShell",
-      "androidx.compose.material3.MaterialShapes.Companion.Clover4Leaf",
-      "androidx.compose.material3.MaterialShapes.Companion.Clover8Leaf",
-      "androidx.compose.material3.MaterialShapes.Companion.Cookie12Sided",
-      "androidx.compose.material3.MaterialShapes.Companion.Cookie4Sided",
-      "androidx.compose.material3.MaterialShapes.Companion.Cookie6Sided",
-      "androidx.compose.material3.MaterialShapes.Companion.Cookie7Sided",
-      "androidx.compose.material3.MaterialShapes.Companion.Cookie9Sided",
-      "androidx.compose.material3.MaterialShapes.Companion.Diamond",
-      "androidx.compose.material3.MaterialShapes.Companion.Fan",
-      "androidx.compose.material3.MaterialShapes.Companion.Flower",
-      "androidx.compose.material3.MaterialShapes.Companion.Gem",
-      "androidx.compose.material3.MaterialShapes.Companion.Ghostish",
-      "androidx.compose.material3.MaterialShapes.Companion.Heart",
-      "androidx.compose.material3.MaterialShapes.Companion.Oval",
-      "androidx.compose.material3.MaterialShapes.Companion.Pentagon",
-      "androidx.compose.material3.MaterialShapes.Companion.Pill",
-      "androidx.compose.material3.MaterialShapes.Companion.PixelCircle",
-      "androidx.compose.material3.MaterialShapes.Companion.PixelTriangle",
-      "androidx.compose.material3.MaterialShapes.Companion.Puffy",
-      "androidx.compose.material3.MaterialShapes.Companion.PuffyDiamond",
-      "androidx.compose.material3.MaterialShapes.Companion.SemiCircle",
-      "androidx.compose.material3.MaterialShapes.Companion.Slanted",
-      "androidx.compose.material3.MaterialShapes.Companion.SoftBoom",
-      "androidx.compose.material3.MaterialShapes.Companion.SoftBurst",
-      "androidx.compose.material3.MaterialShapes.Companion.Square",
-      "androidx.compose.material3.MaterialShapes.Companion.Sunny",
-      "androidx.compose.material3.MaterialShapes.Companion.Triangle",
-      "androidx.compose.material3.MaterialShapes.Companion.VerySunny",
-      "androidx.compose.material3.MaterialShapesKt.toShape"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "foregroundLayers",
      "inputs": [
       "androidx.compose.foundation.style.AppearanceScope.foreground"
@@ -4218,6 +4156,86 @@
      "needs": "the origin of the menu's opening animation",
      "inputs": [
       "androidx.compose.material3.DropdownMenuPopupPositionProvider.transformOrigin"
+     ]
+    },
+    {
+     "reason": "no-recipe",
+     "needs": "PolygonShape inscribed in the smaller side: the reference gives no first-vertex angle or circle rounding, and the outline follows the laid-out aspect",
+     "inputs": [
+      "androidx.compose.foundation.shape.PolygonShape.Companion.circle",
+      "androidx.compose.foundation.shape.PolygonShape.Companion.pillStar",
+      "androidx.compose.foundation.shape.PolygonShape.Companion.regularPolygon",
+      "androidx.compose.foundation.shape.PolygonShape.Companion.star"
+     ]
+    },
+    {
+     "reason": "no-recipe",
+     "needs": "PolygonShape geometry the reference leaves open: morph vertex matching, toPolygonShape approximations (not pixel-identical), fraction rounding base, transform pivots and fits in layout pixels",
+     "inputs": [
+      "androidx.compose.foundation.shape.CornerRounding.Companion.fraction",
+      "androidx.compose.foundation.shape.MorphPolygonShapeKt.MorphPolygonShape",
+      "androidx.compose.foundation.shape.PolygonShapeKt.toPolygonShape",
+      "androidx.compose.foundation.shape.PolygonShapeTransformScope.scale",
+      "androidx.compose.foundation.shape.PolygonShapeTransformScope.scaleToFit"
+     ]
+    },
+    {
+     "reason": "no-recipe",
+     "needs": "MaterialShapes vertex geometry is not published in the API reference",
+     "inputs": [
+      "androidx.compose.material3.LoadingIndicatorDefaults.DeterminateIndicatorPolygons",
+      "androidx.compose.material3.LoadingIndicatorDefaults.IndeterminateIndicatorPolygons",
+      "androidx.compose.material3.MaterialShapes.Companion.Arch",
+      "androidx.compose.material3.MaterialShapes.Companion.Arrow",
+      "androidx.compose.material3.MaterialShapes.Companion.Boom",
+      "androidx.compose.material3.MaterialShapes.Companion.Bun",
+      "androidx.compose.material3.MaterialShapes.Companion.Burst",
+      "androidx.compose.material3.MaterialShapes.Companion.Circle",
+      "androidx.compose.material3.MaterialShapes.Companion.ClamShell",
+      "androidx.compose.material3.MaterialShapes.Companion.Clover4Leaf",
+      "androidx.compose.material3.MaterialShapes.Companion.Clover8Leaf",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie12Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie4Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie6Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie7Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Cookie9Sided",
+      "androidx.compose.material3.MaterialShapes.Companion.Diamond",
+      "androidx.compose.material3.MaterialShapes.Companion.Fan",
+      "androidx.compose.material3.MaterialShapes.Companion.Flower",
+      "androidx.compose.material3.MaterialShapes.Companion.Gem",
+      "androidx.compose.material3.MaterialShapes.Companion.Ghostish",
+      "androidx.compose.material3.MaterialShapes.Companion.Heart",
+      "androidx.compose.material3.MaterialShapes.Companion.Oval",
+      "androidx.compose.material3.MaterialShapes.Companion.Pentagon",
+      "androidx.compose.material3.MaterialShapes.Companion.Pill",
+      "androidx.compose.material3.MaterialShapes.Companion.PixelCircle",
+      "androidx.compose.material3.MaterialShapes.Companion.PixelTriangle",
+      "androidx.compose.material3.MaterialShapes.Companion.Puffy",
+      "androidx.compose.material3.MaterialShapes.Companion.PuffyDiamond",
+      "androidx.compose.material3.MaterialShapes.Companion.SemiCircle",
+      "androidx.compose.material3.MaterialShapes.Companion.Slanted",
+      "androidx.compose.material3.MaterialShapes.Companion.SoftBoom",
+      "androidx.compose.material3.MaterialShapes.Companion.SoftBurst",
+      "androidx.compose.material3.MaterialShapes.Companion.Square",
+      "androidx.compose.material3.MaterialShapes.Companion.Sunny",
+      "androidx.compose.material3.MaterialShapes.Companion.Triangle",
+      "androidx.compose.material3.MaterialShapes.Companion.VerySunny",
+      "androidx.compose.material3.MaterialShapesKt.toShape"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "PolygonShapeScope.polygon",
+     "inputs": [
+      "androidx.compose.foundation.shape.PolygonShapeGeometry.vertices"
+     ]
+    },
+    {
+     "reason": "no-model-property",
+     "needs": "rounded polygon vertices (CornerRounding radius and smoothing on a polygon outline)",
+     "inputs": [
+      "androidx.compose.foundation.shape.PolygonShapeGeometry.perVertexRounding",
+      "androidx.compose.foundation.shape.PolygonShapeGeometry.rounding"
      ]
     }
    ]

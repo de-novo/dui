@@ -3,16 +3,18 @@
 use super::{context::SharedPaintContext, image_content, image_view_box};
 use crate::{RenderEnv, serialized_inline_svg_in_box, vector_image::Vector};
 use serde_json::Value;
-use std::{collections::BTreeMap, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
 pub(super) type Image = Arc<gpui::RenderImage>;
 
 /// The columns and rows of a drawing, the bits of its unit and opacity, and the bits of
 /// the content box it was laid out in.
 type DrawnSize = (u32, u32, u32, u32, (u32, u32));
+/// Inline SVG drawings by node id, at the last zoom level each was drawn at.
+pub(super) type InlineSvgDrawings = BTreeMap<String, (DrawnSize, Option<Image>)>;
 
 #[derive(Default)]
-pub(super) struct Images {
+pub(crate) struct Images {
     pub(super) assets: BTreeMap<String, Arc<[u8]>>,
     decoded: BTreeMap<(String, u32), Option<Image>>,
     /// SVG files of content images, by source.
@@ -21,13 +23,50 @@ pub(super) struct Images {
     drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
     /// Pictures of icon sets, likewise.
     pub(super) symbols: BTreeMap<String, ((u32, u32), Option<Image>)>,
-    // Keep only the last zoom level of each inline SVG.
-    svg: BTreeMap<String, (DrawnSize, Option<Image>)>,
     /// The visible texels of cropped images: see [`image_view_box`].
     pub(super) parts: image_view_box::Parts,
 }
 
+impl Images {
+    /// A picture with `columns` by `rows` device pixels and its adjustments.
+    fn vector_pixels(
+        &mut self,
+        (key, vector): (String, Rc<Vector>),
+        (columns, rows): (u32, u32),
+        opacity: f32,
+        adjust: image_content::Adjust,
+    ) -> Option<Image> {
+        let key = (format!("{key}\u{0}{}", adjust.key()), opacity.to_bits());
+        if let Some((width, height, image)) = self.drawn.get(&key)
+            && (*width, *height) == (columns, rows)
+        {
+            return image.clone();
+        }
+        // A quarter turn swaps the sides after the drawing is made.
+        let (width, height) = adjust.upright((columns, rows));
+        let image = vector
+            .pixels(width, height)
+            .and_then(|pixels| image::RgbaImage::from_raw(width, height, pixels))
+            .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
+            .and_then(|image| crate::image_with_opacity(image, opacity));
+        if let Some((_, _, Some(old))) = self.drawn.insert(key, (columns, rows, image.clone())) {
+            crate::raster::discard(old);
+        }
+        image
+    }
+}
+
 impl SharedPaintContext {
+    /// The store of this context's content images, to hand to other cards of the folder.
+    pub(crate) fn image_store(&self) -> Rc<RefCell<Images>> {
+        self.images.clone()
+    }
+
+    /// Draw content images from `store`, shared with other cards of the same folder.
+    pub(crate) fn use_image_store(&mut self, store: Rc<RefCell<Images>>) {
+        self.images = store;
+    }
+
     /// Register archive bytes by assetSrc or src. Clones share this model's cache.
     pub fn insert_image_asset(&self, key: String, bytes: Arc<[u8]>) {
         let mut images = self.images.borrow_mut();
@@ -83,29 +122,33 @@ impl SharedPaintContext {
     /// An SVG content image with `columns` by `rows` device pixels and its adjustments.
     pub(super) fn vector_pixels(
         &self,
-        (key, vector): (String, Rc<Vector>),
-        (columns, rows): (u32, u32),
+        vector: (String, Rc<Vector>),
+        size: (u32, u32),
         opacity: f32,
         adjust: image_content::Adjust,
     ) -> Option<Image> {
-        let mut images = self.images.borrow_mut();
-        let key = (format!("{key}\u{0}{}", adjust.key()), opacity.to_bits());
-        if let Some((width, height, image)) = images.drawn.get(&key)
-            && (*width, *height) == (columns, rows)
-        {
-            return image.clone();
-        }
-        // A quarter turn swaps the sides after the drawing is made.
-        let (width, height) = adjust.upright((columns, rows));
-        let image = vector
-            .pixels(width, height)
-            .and_then(|pixels| image::RgbaImage::from_raw(width, height, pixels))
-            .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
-            .and_then(|image| crate::image_with_opacity(image, opacity));
-        if let Some((_, _, Some(old))) = images.drawn.insert(key, (columns, rows, image.clone())) {
-            crate::raster::discard(old);
-        }
-        image
+        self.images
+            .borrow_mut()
+            .vector_pixels(vector, size, opacity, adjust)
+    }
+
+    /// The pixels of the drawing of node `id`, which `write` gives as a picture. Ids are of
+    /// one model, so these never meet the drawings of other cards.
+    pub(super) fn drawing_pixels(
+        &self,
+        id: &str,
+        write: impl FnOnce() -> Option<Vector>,
+        size: (u32, u32),
+        opacity: f32,
+        adjust: image_content::Adjust,
+    ) -> Option<Image> {
+        let mut own = self.own_drawings.borrow_mut();
+        let vector = own
+            .vectors
+            .entry(id.to_owned())
+            .or_insert_with(|| write().map(Rc::new))
+            .clone()?;
+        own.vector_pixels((id.to_owned(), vector), size, opacity, adjust)
     }
 
     #[cfg(test)]
@@ -149,7 +192,8 @@ impl SharedPaintContext {
         (color, family): (Option<u32>, Option<String>),
         opacity: f32,
     ) -> Option<Image> {
-        let mut images = self.images.borrow_mut();
+        // Inline drawings are this model's own, so they stay out of the shared store.
+        let mut drawings = self.inline_svg.borrow_mut();
         let id = node.get("id")?.as_str()?;
         let size = (
             columns,
@@ -158,7 +202,7 @@ impl SharedPaintContext {
             opacity.to_bits(),
             (content.0.to_bits(), content.1.to_bits()),
         );
-        if let Some((drawn, image)) = images.svg.get(id)
+        if let Some((drawn, image)) = drawings.get(id)
             && *drawn == size
         {
             return image.clone();
@@ -168,7 +212,7 @@ impl SharedPaintContext {
             .ok()
             .and_then(|svg| Vector::read(svg.as_bytes())?.drawing(columns, rows, unit))
             .and_then(|image| crate::image_with_opacity(image, opacity));
-        if let Some((_, Some(old))) = images.svg.insert(id.into(), (size, loaded.clone())) {
+        if let Some((_, Some(old))) = drawings.insert(id.into(), (size, loaded.clone())) {
             crate::raster::discard(old);
         }
         loaded
@@ -238,6 +282,25 @@ mod tests {
             &*data_bytes("data:image/png,%89PNG").expect("URL escapes"),
             b"\x89PNG"
         );
+    }
+
+    #[test]
+    fn drawings_of_equal_ids_stay_with_their_own_card() {
+        let filled = |color: &str| {
+            let svg = format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="{color}"/></svg>"#
+            );
+            Vector::read(svg.as_bytes())
+        };
+        let first = SharedPaintContext::default();
+        let mut second = SharedPaintContext::default();
+        second.use_image_store(first.image_store());
+        let pixel = |card: &SharedPaintContext, color: &str| {
+            card.drawing_pixels("a", || filled(color), (1, 1), 1., image_content::FROM_IMAGE)
+                .and_then(|image| Some(image.as_bytes(0)?.to_vec()))
+        };
+        assert_eq!(pixel(&first, "#ff0000"), Some(vec![0, 0, 255, 255]));
+        assert_eq!(pixel(&second, "#0000ff"), Some(vec![255, 0, 0, 255]));
     }
 
     #[test]

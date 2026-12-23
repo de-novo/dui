@@ -3,55 +3,22 @@
 //! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`. The report goes to `OUT.png.json`.
 //! One pixel of the picture is one logical pixel.
 
-use dui_render_gpui::{
-    RenderEnv, SharedLayout, SharedPaintContext, analyze_model, canvas_background, layout_shared,
-    register_text_system, render_env_for_model, render_shared_tree, report_layout,
-    resolve_document_color_scheme,
-};
+use dui_render_gpui::{Card, begin_frame, card_env, register_text_system};
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, env, fs, path::Path, process, rc::Rc, sync::Arc};
 
-struct Drawing {
-    layout: SharedLayout,
-    context: SharedPaintContext,
-    env: RenderEnv,
-    background: u32,
-}
-
 #[derive(Default)]
-struct Sheet(Option<Drawing>);
+struct Sheet(Option<Rc<Card>>);
 
 impl Render for Sheet {
-    fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
-        div().size_full().children(self.0.as_ref().map(|drawing| {
-            render_shared_tree(
-                &drawing.layout.tree,
-                &drawing.context,
-                &drawing.env,
-                drawing.layout.coverage.clone(),
-                drawing.background,
-            )
-        }))
+    fn render(&mut self, window: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+        begin_frame(window);
+        div()
+            .size_full()
+            .children(self.0.clone().map(Card::element))
     }
-}
-
-fn drawing(
-    model: &Value,
-    env: RenderEnv,
-    text: Rc<gpui::WindowTextSystem>,
-) -> Result<Drawing, String> {
-    let layout = layout_shared(model, &env, None, text).map_err(|error| error.to_string())?;
-    let context = layout
-        .paint_context(model, &env)
-        .ok_or("the model has no component to paint")?;
-    Ok(Drawing {
-        background: canvas_background(model, &env),
-        layout,
-        context,
-        env,
-    })
 }
 
 fn draw(
@@ -65,40 +32,23 @@ fn draw(
     let model: Value = fs::read_to_string(model)
         .map_err(|error| error.to_string())
         .and_then(|text| serde_json::from_str(&text).map_err(|error| error.to_string()))?;
-    let (color_scheme, color_scheme_unproven) = resolve_document_color_scheme(&model, None);
-    let env = render_env_for_model(
-        &model,
-        &RenderEnv {
-            width,
-            height,
-            font_scale: 1.0,
-            root_font_size: 16.0,
-            color_scheme,
-            color_scheme_unproven,
-            unresolved_labels: false,
-            asset_dir,
-        },
-    );
-    let mut report = analyze_model(&model, &env);
-    cx.update_window(window.into(), |view, window, cx| {
-        let drawing = drawing(&model, env, window.text_system().clone())?;
-        drawing
-            .context
-            .report_unloaded_images(&drawing.env, &mut report);
-        report_layout(&mut report, &drawing.layout.tree);
-        drawing.layout.report_page_fonts(&mut report);
-        let view = view
-            .downcast::<Sheet>()
-            .map_err(|_| "the window has another view".to_owned())?;
-        view.update(cx, |sheet, cx| {
-            sheet.0 = Some(drawing);
-            cx.notify();
-        });
-        window.refresh();
-        window.draw(cx).clear(cx);
-        Ok::<_, String>(())
-    })
-    .map_err(|error| error.to_string())??;
+    let env = card_env(&model, width, height, asset_dir);
+    let report = cx
+        .update_window(window.into(), |view, window, cx| {
+            let card = Card::lay_out(&model, &env, None, window.text_system().clone())?;
+            let report = card.report.clone();
+            let view = view
+                .downcast::<Sheet>()
+                .map_err(|_| "the window has another view".to_owned())?;
+            view.update(cx, |sheet, cx| {
+                sheet.0 = Some(Rc::new(card));
+                cx.notify();
+            });
+            window.refresh();
+            window.draw(cx).clear(cx);
+            Ok::<_, String>(report)
+        })
+        .map_err(|error| error.to_string())??;
     let picture = cx
         .capture_screenshot(window.into())
         .map_err(|error| error.to_string())?;

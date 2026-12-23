@@ -1,6 +1,6 @@
 //! The `display` grammar and its canonical pairs.
 
-use super::keyword::css_wide_keyword;
+use crate::css_text::css_wide_keyword;
 use dui_core::source_model::StyleValue as V;
 
 fn display_comments_as_whitespace(raw: &str) -> String {
@@ -190,7 +190,9 @@ fn display_keyword(raw: &str) -> Option<String> {
 
 pub(super) fn display_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     if let Some(keyword) = display_keyword(raw) {
         return V::Keyword { value: keyword };

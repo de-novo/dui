@@ -204,161 +204,58 @@ pub(super) fn area_in(
     env: &RenderEnv,
     scale: f32,
 ) -> Option<Area> {
-    let (left, top) = (
-        f64::from(f32::from(rect.origin.x)),
-        f64::from(f32::from(rect.origin.y)),
-    );
-    let (w, h) = (
-        f64::from(f32::from(rect.size.width)),
-        f64::from(f32::from(rect.size.height)),
-    );
-    let scale = f64::from(scale);
-    let font_size = length_px_value(values, "fontSize")
-        .map_or(f64::from(env.root_font_size), |size| {
-            f64::from(size) / scale
-        });
-    let term = |length: &sm::Length, basis: f64| {
-        if length.unit == sm::LengthUnit::Percent {
-            return Some(length.value * basis / 100.0);
-        }
-        dui_layout::paint_length_px(
-            length,
-            dui_layout::Size2 {
-                width: env.width.into(),
-                height: env.height.into(),
-            },
-            env.root_font_size.into(),
-            env.font_scale.into(),
-            Some(font_size),
-        )
-        .map(|px| px * scale)
-    };
-    let length = |length: &sm::LengthSum, basis: f64| length.resolve(|length| term(length, basis));
-    let corners = |round: Option<&sm::ClipShapeCorners>| {
-        let Some(round) = round else {
-            return Some(EllipticalRadii::default());
-        };
-        let corner = |radius: &sm::ClipShapeCornerRadius| {
-            Some(EllipticalRadius {
-                horizontal: length(&radius.x, w)?.max(0.0) as f32,
-                vertical: length(&radius.y, h)?.max(0.0) as f32,
-                curve: None,
-                beyond: (0.0, 0.0),
-            })
-        };
-        Some(EllipticalRadii {
-            top_left: corner(&round.top_left)?,
-            top_right: corner(&round.top_right)?,
-            bottom_right: corner(&round.bottom_right)?,
-            bottom_left: corner(&round.bottom_left)?,
-        })
-    };
-    let rounded = |x: f64, y: f64, width: f64, height: f64, radii: EllipticalRadii| {
-        let (width, height) = (width.max(0.0) as f32, height.max(0.0) as f32);
-        Area::Rounded(
-            Bounds {
-                origin: point(px((left + x) as f32), px((top + y) as f32)),
-                size: size(px(width), px(height)),
-            },
-            scale_radii(radii, width, height),
-        )
-    };
-    let center = |center: Option<&sm::ClipShapeCenter>| {
-        let axis = |axis: &sm::ClipShapeCenterAxis, basis: f64| {
-            let offset = match &axis.offset {
-                Some(offset) => length(offset, basis)?,
-                None => 0.0,
-            };
-            Some(axis.alignment * basis + offset)
-        };
-        match center {
-            Some(center) => Some((axis(&center.x, w)?, axis(&center.y, h)?)),
-            None => Some((w / 2.0, h / 2.0)),
-        }
-    };
-    let oval = |(x, y): Point, rx: f64, ry: f64| {
-        let radius = EllipticalRadius {
-            horizontal: rx as f32,
-            vertical: ry as f32,
-            curve: None,
-            beyond: (0.0, 0.0),
-        };
-        let radii = EllipticalRadii {
-            top_left: radius,
-            top_right: radius,
-            bottom_right: radius,
-            bottom_left: radius,
-        };
-        rounded(x - rx, y - ry, rx * 2.0, ry * 2.0, radii)
-    };
-    // The distances from the centre to the two sides of one axis.
-    let extent = |given: Option<&sm::ClipShapeRadius>, at: f64, basis: f64| {
-        let (near, far) = (at.abs(), (basis - at).abs());
-        match given {
-            None | Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::ClosestSide)) => {
-                Some(near.min(far))
-            }
-            Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::FarthestSide)) => {
-                Some(near.max(far))
-            }
-            Some(sm::ClipShapeRadius::Length(given)) => length(given, basis).map(|r| r.max(0.0)),
-        }
-    };
+    let within = ReferenceArea::new(rect, values, env, scale);
+    let (w, h) = (within.width, within.height);
     Some(match &clip.shape {
         ClipShape::Inset(shape) => {
             let i = &shape.inset;
-            let (x, y) = (length(&i.left, w)?, length(&i.top, h)?);
-            let (right, bottom) = (length(&i.right, w)?, length(&i.bottom, h)?);
-            rounded(
+            let (x, y) = (within.length(&i.left, w)?, within.length(&i.top, h)?);
+            let (right, bottom) = (within.length(&i.right, w)?, within.length(&i.bottom, h)?);
+            within.rounded(
                 x,
                 y,
                 w - x - right,
                 h - y - bottom,
-                corners(i.round.as_ref())?,
+                within.corners(i.round.as_ref())?,
             )
         }
         ClipShape::Rect(shape) => {
             let r = &shape.rect;
             let edge = |edge: &sm::ClipShapeRectEdge, basis: f64, auto: f64| match edge {
                 sm::ClipShapeRectEdge::Auto(_) => Some(auto),
-                sm::ClipShapeRectEdge::Length(given) => length(given, basis),
+                sm::ClipShapeRectEdge::Length(given) => within.length(given, basis),
             };
             let (x, y) = (edge(&r.left, w, 0.0)?, edge(&r.top, h, 0.0)?);
             let (right, bottom) = (edge(&r.right, w, w)?, edge(&r.bottom, h, h)?);
-            rounded(x, y, right - x, bottom - y, corners(r.round.as_ref())?)
+            within.rounded(
+                x,
+                y,
+                right - x,
+                bottom - y,
+                within.corners(r.round.as_ref())?,
+            )
         }
         ClipShape::Xywh(shape) => {
             let r = &shape.xywh;
-            rounded(
-                length(&r.x, w)?,
-                length(&r.y, h)?,
-                length(&r.width, w)?,
-                length(&r.height, h)?,
-                corners(r.round.as_ref())?,
+            within.rounded(
+                within.length(&r.x, w)?,
+                within.length(&r.y, h)?,
+                within.length(&r.width, w)?,
+                within.length(&r.height, h)?,
+                within.corners(r.round.as_ref())?,
             )
         }
         ClipShape::Circle(shape) => {
-            let at = center(shape.circle.center.as_ref())?;
-            let given = shape.circle.radius.as_ref();
-            let radius = match given {
-                // A percentage counts from the box's diagonal over the square root of two.
-                Some(sm::ClipShapeRadius::Length(given)) => {
-                    length(given, w.hypot(h) / std::f64::consts::SQRT_2)?.max(0.0)
-                }
-                Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::FarthestSide)) => {
-                    extent(given, at.0, w)?.max(extent(given, at.1, h)?)
-                }
-                Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::ClosestSide))
-                | None => extent(given, at.0, w)?.min(extent(given, at.1, h)?),
-            };
-            oval(at, radius, radius)
+            let at = within.center(shape.circle.center.as_ref())?;
+            let radius = within.circle_radius(shape.circle.radius.as_ref(), at)?;
+            within.oval(at, radius, radius)
         }
         ClipShape::Ellipse(shape) => {
-            let at = center(shape.ellipse.center.as_ref())?;
-            oval(
+            let at = within.center(shape.ellipse.center.as_ref())?;
+            within.oval(
                 at,
-                extent(shape.ellipse.radius_x.as_ref(), at.0, w)?,
-                extent(shape.ellipse.radius_y.as_ref(), at.1, h)?,
+                within.extent(shape.ellipse.radius_x.as_ref(), at.0, w)?,
+                within.extent(shape.ellipse.radius_y.as_ref(), at.1, h)?,
             )
         }
         ClipShape::Polygon(shape) => {
@@ -369,7 +266,12 @@ pub(super) fn area_in(
             let points = polygon
                 .points
                 .iter()
-                .map(|at| Some((left + length(&at.x, w)?, top + length(&at.y, h)?)))
+                .map(|at| {
+                    Some((
+                        within.left + within.length(&at.x, w)?,
+                        within.top + within.length(&at.y, h)?,
+                    ))
+                })
                 .collect::<Option<Vec<_>>>()?;
             Area::Shape {
                 contours: vec![points],
@@ -382,15 +284,187 @@ pub(super) fn area_in(
                 .map(|contour| {
                     contour
                         .into_iter()
-                        .map(|(x, y)| (left + x * scale, top + y * scale))
+                        .map(|(x, y)| {
+                            (
+                                within.left + x * within.scale,
+                                within.top + y * within.scale,
+                            )
+                        })
                         .collect()
                 })
                 .collect(),
             even_odd: shape.path.fill_rule == Some(sm::ClipShapeFillRule::Evenodd),
         },
+        // `within.length` already gives painter units, so the resolved path is not scaled again.
+        ClipShape::BoxPath(shape) => Area::Shape {
+            contours: flatten(
+                &shape
+                    .box_path
+                    .resolve(w, h, |given, basis| within.length(given, basis))?,
+            )
+            .into_iter()
+            .map(|contour| {
+                contour
+                    .into_iter()
+                    .map(|(x, y)| (within.left + x, within.top + y))
+                    .collect()
+            })
+            .collect(),
+            even_odd: shape.box_path.fill_rule == Some(sm::ClipShapeFillRule::Evenodd),
+        },
         // A bare box has no shape of its own; `area` takes it from the box.
         ClipShape::Box(_) | ClipShape::Ray(_) => return None,
     })
+}
+
+/// The rectangle a shape is measured in, with what its lengths resolve against.
+struct ReferenceArea<'a> {
+    left: f64,
+    top: f64,
+    width: f64,
+    height: f64,
+    env: &'a RenderEnv,
+    font_size: f64,
+    /// The painted size of one CSS px.
+    scale: f64,
+}
+
+impl<'a> ReferenceArea<'a> {
+    fn new(rect: Rect, values: &Values, env: &'a RenderEnv, scale: f32) -> Self {
+        let scale = f64::from(scale);
+        Self {
+            left: f64::from(f32::from(rect.origin.x)),
+            top: f64::from(f32::from(rect.origin.y)),
+            width: f64::from(f32::from(rect.size.width)),
+            height: f64::from(f32::from(rect.size.height)),
+            env,
+            font_size: length_px_value(values, "fontSize")
+                .map_or(f64::from(env.root_font_size), |size| {
+                    f64::from(size) / scale
+                }),
+            scale,
+        }
+    }
+
+    fn term(&self, length: &sm::Length, basis: f64) -> Option<f64> {
+        if length.unit == sm::LengthUnit::Percent {
+            return Some(length.value * basis / 100.0);
+        }
+        dui_layout::paint_length_px(
+            length,
+            dui_layout::Size2 {
+                width: self.env.width.into(),
+                height: self.env.height.into(),
+            },
+            self.env.root_font_size.into(),
+            self.env.font_scale.into(),
+            Some(self.font_size),
+        )
+        .map(|px| px * self.scale)
+    }
+
+    fn length(&self, length: &sm::LengthSum, basis: f64) -> Option<f64> {
+        length.resolve(|length| self.term(length, basis))
+    }
+
+    fn corners(&self, round: Option<&sm::ClipShapeCorners>) -> Option<EllipticalRadii> {
+        let Some(round) = round else {
+            return Some(EllipticalRadii::default());
+        };
+        let corner = |radius: &sm::ClipShapeCornerRadius| {
+            Some(EllipticalRadius {
+                horizontal: self.length(&radius.x, self.width)?.max(0.0) as f32,
+                vertical: self.length(&radius.y, self.height)?.max(0.0) as f32,
+                curve: None,
+                beyond: (0.0, 0.0),
+            })
+        };
+        Some(EllipticalRadii {
+            top_left: corner(&round.top_left)?,
+            top_right: corner(&round.top_right)?,
+            bottom_right: corner(&round.bottom_right)?,
+            bottom_left: corner(&round.bottom_left)?,
+        })
+    }
+
+    fn rounded(&self, x: f64, y: f64, width: f64, height: f64, radii: EllipticalRadii) -> Area {
+        let (width, height) = (width.max(0.0) as f32, height.max(0.0) as f32);
+        Area::Rounded(
+            Bounds {
+                origin: point(px((self.left + x) as f32), px((self.top + y) as f32)),
+                size: size(px(width), px(height)),
+            },
+            scale_radii(radii, width, height),
+        )
+    }
+
+    fn oval(&self, (x, y): Point, rx: f64, ry: f64) -> Area {
+        let radius = EllipticalRadius {
+            horizontal: rx as f32,
+            vertical: ry as f32,
+            curve: None,
+            beyond: (0.0, 0.0),
+        };
+        let radii = EllipticalRadii {
+            top_left: radius,
+            top_right: radius,
+            bottom_right: radius,
+            bottom_left: radius,
+        };
+        self.rounded(x - rx, y - ry, rx * 2.0, ry * 2.0, radii)
+    }
+
+    fn center(&self, center: Option<&sm::ClipShapeCenter>) -> Option<Point> {
+        let axis = |axis: &sm::ClipShapeCenterAxis, basis: f64| {
+            let offset = match &axis.offset {
+                Some(offset) => self.length(offset, basis)?,
+                None => 0.0,
+            };
+            Some(axis.alignment * basis + offset)
+        };
+        match center {
+            Some(center) => Some((axis(&center.x, self.width)?, axis(&center.y, self.height)?)),
+            None => Some((self.width / 2.0, self.height / 2.0)),
+        }
+    }
+
+    /// The radius on one axis, which can count from the distances between the centre and the
+    /// two sides.
+    fn extent(&self, given: Option<&sm::ClipShapeRadius>, at: f64, basis: f64) -> Option<f64> {
+        let (near, far) = (at.abs(), (basis - at).abs());
+        match given {
+            None | Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::ClosestSide)) => {
+                Some(near.min(far))
+            }
+            Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::FarthestSide)) => {
+                Some(near.max(far))
+            }
+            Some(sm::ClipShapeRadius::Length(given)) => {
+                self.length(given, basis).map(|r| r.max(0.0))
+            }
+        }
+    }
+
+    fn circle_radius(&self, given: Option<&sm::ClipShapeRadius>, at: Point) -> Option<f64> {
+        let (w, h) = (self.width, self.height);
+        match given {
+            // A percentage counts from the box's diagonal over the square root of two.
+            Some(sm::ClipShapeRadius::Length(given)) => Some(
+                self.length(given, w.hypot(h) / std::f64::consts::SQRT_2)?
+                    .max(0.0),
+            ),
+            Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::FarthestSide)) => Some(
+                self.extent(given, at.0, w)?
+                    .max(self.extent(given, at.1, h)?),
+            ),
+            Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::ClosestSide)) | None => {
+                Some(
+                    self.extent(given, at.0, w)?
+                        .min(self.extent(given, at.1, h)?),
+                )
+            }
+        }
+    }
 }
 
 const STEPS: usize = 32;
@@ -751,8 +825,8 @@ mod tests {
         // A circle of radius 10 around 10,10 as two arcs.
         let circle: Vec<sm::PathSegment> = serde_json::from_value(json!([
             {"kind":"move","x":0,"y":10},
-            {"kind":"arc","rx":10,"ry":10,"rotation":0,"large_arc":false,"sweep":true,"x":20,"y":10},
-            {"kind":"arc","rx":10,"ry":10,"rotation":0,"large_arc":false,"sweep":true,"x":0,"y":10},
+            {"kind":"arc","rx":10,"ry":10,"rotation":0,"largeArc":false,"sweep":true,"x":20,"y":10},
+            {"kind":"arc","rx":10,"ry":10,"rotation":0,"largeArc":false,"sweep":true,"x":0,"y":10},
             {"kind":"close"}]))
         .expect("path");
         let contours = flatten(&circle);
@@ -769,5 +843,27 @@ mod tests {
             (20.0, 0.0),
             (10.0, 20.0)
         ]]));
+    }
+
+    #[test]
+    fn a_box_path_stretches_with_its_reference_box() {
+        // `shape(from 50% 0%, line to 100% 100%, line to 0% 100%, close)` on the border box,
+        // 100 by 50 at 10,20.
+        let percent = |value: f64| json!({"value":value,"unit":"percent"});
+        let triangle = json!({"shape":{"boxPath":{"segments":[
+            {"kind":"move","x":percent(50.0),"y":percent(0.0)},
+            {"kind":"line","x":percent(100.0),"y":percent(100.0)},
+            {"kind":"line","x":percent(0.0),"y":percent(100.0)},
+            {"kind":"close"}]}}});
+        let Area::Shape { contours, even_odd } = area_of(triangle, &Values::new()) else {
+            unreachable!("a shape")
+        };
+        assert!(!even_odd);
+        // Lines are walked in short steps, through each vertex.
+        assert_eq!(contours.len(), 1);
+        let contour = &contours[0];
+        assert_eq!(contour.first(), Some(&(60.0, 20.0)));
+        assert!(contour.contains(&(110.0, 70.0)));
+        assert_eq!(contour.last(), Some(&(10.0, 70.0)));
     }
 }
