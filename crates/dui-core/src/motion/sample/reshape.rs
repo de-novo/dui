@@ -1,6 +1,6 @@
 //! The changes of the laid-out box of one node.
 
-use super::{Frame, Write, source};
+use super::{Frame, Stage, Write, source};
 use crate::motion::moment::{BoxChange, LaidOutBox};
 use crate::motion::placement::Placement;
 use crate::motion::running::Running;
@@ -44,9 +44,12 @@ impl<'a> Frame<'a> {
                 continue;
             };
             let changed = self.change(node, transition).and_then(|change| {
-                let laid = self.moment.laid.get(node);
+                let laid = match self.stage {
+                    Stage::Draft(_) => None,
+                    Stage::Drawn(places) => places.get(node),
+                };
                 let progress = running.progress.value;
-                let sized = self.size(transition, running, &change, laid, &value)?;
+                let sized = self.size(node, transition, running, &change, &value)?;
                 let origin = geometry::origin(transition, &change, laid, progress, value)?;
                 let drawn = geometry::placement(transition, &change, laid, progress);
                 Ok((sized, origin, drawn))
@@ -105,19 +108,19 @@ impl<'a> Frame<'a> {
 
     fn size(
         &self,
+        node: &str,
         transition: &GeometryTransition,
         running: &Running,
         change: &BoxChange,
-        laid: Option<&LaidOutBox>,
         own: &impl Fn(StyleProperty) -> Option<StyleValue>,
     ) -> Result<Styles, &'static str> {
         if !transition.holds {
             return geometry::size(transition, change, &running.progress, own);
         }
-        match transition.changes {
-            GeometryChange::Position => Ok(Vec::new()),
-            _ if self.is_draft => Ok(held::draft_size(change, own)),
-            GeometryChange::Size | GeometryChange::Both => held::size(change, laid, own),
+        match (transition.changes, self.stage) {
+            (GeometryChange::Position, _) => Ok(Vec::new()),
+            (_, Stage::Draft(taken)) => Ok(held::draft_size(change, taken.get(node), own)),
+            (_, Stage::Drawn(places)) => held::size(change, places.get(node), own),
         }
     }
 }

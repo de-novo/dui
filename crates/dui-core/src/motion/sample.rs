@@ -3,8 +3,9 @@
 use crate::motion::defaults;
 use crate::motion::effect;
 use crate::motion::interpolate::Blend;
-use crate::motion::moment::Moment;
+use crate::motion::moment::{Moment, Places};
 use crate::motion::placement::Placement;
+use crate::motion::room::{self, Taken};
 use crate::motion::running::{Running, running, token_values, without_token};
 use crate::source_model::animation::{Animation, AnimationTrack, TransformPart};
 use crate::source_model::{
@@ -41,18 +42,31 @@ pub enum MotionNoteKind {
 }
 
 /// The screen of `model` at `moment`. The result goes through layout and painters like any
-/// other model.
-pub fn sample(model: &SourceModel, moment: &Moment) -> Sample {
-    screen(model, moment, false)
+/// other model. Where boxes move or resize, `layout` lays out a screen first and tells where
+/// its nodes lie. A node it leaves out counts as being at its final place.
+pub fn sample(
+    model: &SourceModel,
+    moment: &Moment,
+    mut layout: impl FnMut(&SourceModel) -> Places,
+) -> Sample {
+    let places = if moment.boxes.is_empty() {
+        Places::new()
+    } else {
+        room::places(model, moment, &mut layout)
+    };
+    screen(model, moment, Stage::Drawn(&places))
 }
 
-/// The screen to lay out for [`Moment::laid`], before [`sample`] gives the one to draw. In it
-/// every box has the size that the boxes around it see.
-pub fn draft(model: &SourceModel, moment: &Moment) -> SourceModel {
-    screen(model, moment, true).model
+/// What a screen is made for.
+#[derive(Clone, Copy)]
+pub(super) enum Stage<'a> {
+    /// To be laid out: every box has the size that the boxes around it see.
+    Draft(&'a BTreeMap<String, Taken>),
+    /// To be drawn, with the boxes from the layout of the draft.
+    Drawn(&'a Places),
 }
 
-fn screen(model: &SourceModel, moment: &Moment, is_draft: bool) -> Sample {
+pub(super) fn screen(model: &SourceModel, moment: &Moment, stage: Stage<'_>) -> Sample {
     let mut notes = Vec::new();
     let tokens = token_values(model);
     let running = running(model, moment, &tokens, &mut notes);
@@ -63,7 +77,7 @@ fn screen(model: &SourceModel, moment: &Moment, is_draft: bool) -> Sample {
     }
     let mut frame = Frame {
         moment,
-        is_draft,
+        stage,
         tokens,
         targets,
         writes: BTreeMap::new(),
@@ -94,7 +108,7 @@ struct Write {
 
 struct Frame<'a> {
     moment: &'a Moment,
-    is_draft: bool,
+    stage: Stage<'a>,
     tokens: BTreeMap<String, StyleValue>,
     targets: BTreeMap<&'a str, Vec<&'a Running>>,
     writes: BTreeMap<String, Vec<Write>>,
@@ -315,7 +329,7 @@ fn source(
         )
 }
 
-fn own_style(node: &Node) -> &[StyleDeclaration] {
+pub(super) fn own_style(node: &Node) -> &[StyleDeclaration] {
     if let Node::Element(element) = node {
         return &element.style;
     }

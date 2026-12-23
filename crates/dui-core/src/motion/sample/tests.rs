@@ -2,6 +2,11 @@ use super::*;
 use crate::motion::{BoxChange, LaidOutBox};
 use serde_json::{Value, json};
 
+/// Every node lies at its final place.
+fn sample(model: &SourceModel, moment: &Moment) -> Sample {
+    super::sample(model, moment, |_| Places::new())
+}
+
 fn location() -> Value {
     json!({ "file": "a.css", "line": 1, "column": 1, "start": 0, "end": 1 })
 }

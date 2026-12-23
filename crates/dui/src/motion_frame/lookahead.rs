@@ -147,7 +147,7 @@ fn boxes_are_drawn_where_compose_draws_them_among_others() {
         };
         for (time, expected) in &row.at {
             moment.time_ms = *time;
-            let sample = sampled(&mut fonts, &after, &mut moment, &options);
+            let sample = sampled(&mut fonts, &after, &moment, &options);
             assert_eq!(sample.notes, Vec::<MotionNote>::new(), "{}", row.name);
             let laid = boxes::laid_out(&mut fonts, &sample.model, &options);
             for (id, expected) in expected {

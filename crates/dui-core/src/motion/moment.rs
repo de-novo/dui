@@ -15,12 +15,12 @@ pub struct Moment {
     pub progress: BTreeMap<String, f64>,
     /// The boxes of the nodes that change place or size, by node id.
     pub boxes: BTreeMap<String, BoxChange>,
-    /// The boxes that layout gives the nodes of `boxes` in the screen of
-    /// [`draft`](crate::motion::draft). Without an entry, a node lies at its final place.
-    pub laid: BTreeMap<String, LaidOutBox>,
     /// The person asked for less motion.
     pub reduced_motion: bool,
 }
+
+/// Where a layout puts the nodes of a screen, by id, without their transforms.
+pub type Places = BTreeMap<String, LaidOutBox>;
 
 /// The laid-out box of one node in the two states of a change, in one coordinate space.
 #[derive(Clone, Copy, Debug, PartialEq)]
