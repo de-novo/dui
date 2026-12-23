@@ -24,7 +24,7 @@ test("a widget takes from the theme of the app what it does not say itself", () 
   const theme = data({ visualDensity: "VisualDensity.compact", listTileTheme: widget("ListTileThemeData", { dense: true }) });
   assert.deepEqual(shown(app(theme, widget("ListTile", { title: "One" }))), { size: "dense", numbers: density(-2), open: [] });
   const said = widget("ListTile", { title: "One", dense: false, visualDensity: widget("VisualDensity", { horizontal: 0, vertical: 1 }) });
-  assert.deepEqual(shown(app(theme, said)), { size: undefined, numbers: { "density-vertical": 1 }, open: [] });
+  assert.deepEqual(shown(app(theme, said)), { size: undefined, numbers: { "density-horizontal": 0, "density-vertical": 1 }, open: [] });
 });
 
 test("the nearest theme wins, and a copy keeps what it does not change", () => {

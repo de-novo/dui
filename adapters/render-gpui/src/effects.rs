@@ -831,9 +831,15 @@ mod tests {
             json!({"rotate":{"degrees":30}}),
         ] {
             let transform = json!({"kind":"transforms","operations":[operation]});
-            assert!(!group_refusal(&with(style("transform", transform)), &values));
+            assert!(!group_refusal(
+                &with(style("transform", transform)),
+                &values
+            ));
         }
-        let shared = style("transformStyle", json!({"kind":"keyword","value":"preserve-3d"}));
+        let shared = style(
+            "transformStyle",
+            json!({"kind":"keyword","value":"preserve-3d"}),
+        );
         assert!(group_refusal(&with(shared), &values));
         let item = json!({"kind":"element","tag":"li","children":[]});
         assert!(group_refusal(&with(item), &values));
