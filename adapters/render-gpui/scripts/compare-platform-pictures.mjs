@@ -56,6 +56,10 @@ const HOSTS = {
     // its size. Cupertino text draws in the test's placeholder font, whose widths no look
     // knows, so a Cupertino widget takes the frame the host measured.
     framesRoom: (one) => one.look === "material3",
+    // The Roboto faces of the Flutter SDK that the host test loads.
+    fonts: () =>
+      process.env.DUI_FLUTTER &&
+      path.join(path.dirname(process.env.DUI_FLUTTER), "cache/artifacts/material_fonts"),
   },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
@@ -259,6 +263,9 @@ if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its scri
 await run(path.join(repoRoot, "target/debug/examples/expand_controls"), jobs.flatMap((job) => [job.model, job.expanded]));
 const list = path.join(out, "dui.tsv");
 fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, job.width, job.height].join("\t")).join("\n"));
+// The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
+const fonts = host.fonts?.();
+if (fonts) process.env.DUI_DRAW_FONTS = fonts;
 await run(path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models"))), [list]);
 
 const limit = Number(option("--color", "24"));

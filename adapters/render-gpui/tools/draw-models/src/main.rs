@@ -4,8 +4,8 @@
 //! One pixel of the picture is one logical pixel.
 
 use dui_render_gpui::{
-    RenderEnv, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
-    layout_shared, register_text_system, render_env_for_model, render_shared_tree, report_layout,
+    RenderEnv, SharedLayout, SharedPaintContext, analyze_model, canvas_background, layout_shared,
+    register_text_system, render_env_for_model, render_shared_tree, report_layout,
     resolve_document_color_scheme,
 };
 use gpui::prelude::*;
@@ -106,6 +106,31 @@ fn draw(
     serde_json::to_value(&report).map_err(|error| error.to_string())
 }
 
+/// Gives the text system the font files of `dir`, such as the faces a toolkit's own test
+/// draws with, so that the pictures compare the same faces.
+fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
+    let mut files: Vec<_> = fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|entry| entry.path())
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    for file in files {
+        let face = matches!(
+            file.extension().and_then(|extension| extension.to_str()),
+            Some("ttf" | "otf")
+        );
+        if let (true, Ok(bytes)) = (face, fs::read(&file))
+            && let Err(error) = fonts.add_fonts(vec![std::borrow::Cow::Owned(bytes)])
+        {
+            eprintln!("draw-models: {} was not taken: {error}", file.display());
+        }
+    }
+}
+
 fn main() {
     let list = env::args().nth(1).unwrap_or_else(|| {
         eprintln!("usage: draw-models LIST");
@@ -116,6 +141,9 @@ fn main() {
         process::exit(2);
     });
     let fonts = gpui_platform::current_platform(true).text_system();
+    if let Ok(dir) = env::var("DUI_DRAW_FONTS") {
+        add_fonts(fonts.as_ref(), Path::new(&dir));
+    }
     let mut cx = HeadlessAppContext::with_platform(
         fonts.clone(),
         Arc::new(()),
