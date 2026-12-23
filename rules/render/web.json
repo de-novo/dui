@@ -19039,6 +19039,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=right"
     },
     {
+      "cell": "style.textUnderlinePosition=under right",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textUnderlinePosition=under right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=under right"
+    },
+    {
+      "cell": "style.textUnderlinePosition=under left",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textUnderlinePosition=under left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=under left"
+    },
+    {
       "cell": "style.textUnderlinePosition=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
@@ -20841,6 +20855,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.reflection=unresolved"
     },
     {
+      "cell": "style.fillRule=nonzero",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS fill-rule of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.fill.json#style.fillRule=nonzero",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fillRule=nonzero"
+    },
+    {
+      "cell": "style.fillRule=evenodd",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS fill-rule of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.fill.json#style.fillRule=evenodd",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fillRule=evenodd"
+    },
+    {
       "cell": "style.fillRule=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS fill-rule of the same meaning",
@@ -20861,6 +20889,20 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.fill.json#style.fillRule=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fillRule=unresolved"
+    },
+    {
+      "cell": "style.clipFillRule=nonzero",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS clip-rule of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.clip.json#style.clipFillRule=nonzero",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipFillRule=nonzero"
+    },
+    {
+      "cell": "style.clipFillRule=evenodd",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS clip-rule of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.clip.json#style.clipFillRule=evenodd",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipFillRule=evenodd"
     },
     {
       "cell": "style.clipFillRule=inherit",
@@ -20993,6 +21035,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textAnchor=unresolved"
     },
     {
+      "cell": "style.paintOrder=fill stroke markers",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS paint-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=fill stroke markers",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paintOrder=fill stroke markers"
+    },
+    {
+      "cell": "style.paintOrder=fill markers stroke",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS paint-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=fill markers stroke",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paintOrder=fill markers stroke"
+    },
+    {
+      "cell": "style.paintOrder=stroke fill markers",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS paint-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=stroke fill markers",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paintOrder=stroke fill markers"
+    },
+    {
+      "cell": "style.paintOrder=stroke markers fill",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS paint-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=stroke markers fill",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paintOrder=stroke markers fill"
+    },
+    {
+      "cell": "style.paintOrder=markers fill stroke",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS paint-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=markers fill stroke",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paintOrder=markers fill stroke"
+    },
+    {
+      "cell": "style.paintOrder=markers stroke fill",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS paint-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=markers stroke fill",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paintOrder=markers stroke fill"
+    },
+    {
       "cell": "style.paintOrder=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS paint-order of the same meaning",
@@ -21022,6 +21106,27 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.edgeRendering=auto"
     },
     {
+      "cell": "style.edgeRendering=speed",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-rendering of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeRendering=speed",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeRendering=speed"
+    },
+    {
+      "cell": "style.edgeRendering=crisp",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-rendering of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeRendering=crisp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeRendering=crisp"
+    },
+    {
+      "cell": "style.edgeRendering=precise",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-rendering of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.edge.json#style.edgeRendering=precise",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.edgeRendering=precise"
+    },
+    {
       "cell": "style.edgeRendering=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS shape-rendering of the same meaning",
@@ -21049,6 +21154,13 @@
       "mapping": "adapter writes the model value as the CSS vector-effect of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeScaling=fixed",
       "check": "npm --prefix adapters/render-web run check -- --cell style.strokeScaling=fixed"
+    },
+    {
+      "cell": "style.strokeScaling=scaled",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS vector-effect of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeScaling=scaled",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeScaling=scaled"
     },
     {
       "cell": "style.strokeScaling=inherit",
@@ -21119,6 +21231,16 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.glyphSmoothing=grayscale",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphSmoothing=subpixel",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.glyphSmoothing=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -21163,6 +21285,41 @@
       "mapping": "adapter writes the model value as the CSS dominant-baseline of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.dominant.json#style.dominantBaseline=text-bottom",
       "check": "npm --prefix adapters/render-web run check -- --cell style.dominantBaseline=text-bottom"
+    },
+    {
+      "cell": "style.dominantBaseline=alphabetic",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dominant-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.dominant.json#style.dominantBaseline=alphabetic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dominantBaseline=alphabetic"
+    },
+    {
+      "cell": "style.dominantBaseline=ideographic",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dominant-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.dominant.json#style.dominantBaseline=ideographic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dominantBaseline=ideographic"
+    },
+    {
+      "cell": "style.dominantBaseline=central",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dominant-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.dominant.json#style.dominantBaseline=central",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dominantBaseline=central"
+    },
+    {
+      "cell": "style.dominantBaseline=mathematical",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dominant-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.dominant.json#style.dominantBaseline=mathematical",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dominantBaseline=mathematical"
+    },
+    {
+      "cell": "style.dominantBaseline=hanging",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dominant-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.dominant.json#style.dominantBaseline=hanging",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dominantBaseline=hanging"
     },
     {
       "cell": "style.dominantBaseline=inherit",
@@ -21215,6 +21372,41 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.alignmentBaseline=text-bottom"
     },
     {
+      "cell": "style.alignmentBaseline=alphabetic",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS alignment-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.alignment.json#style.alignmentBaseline=alphabetic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignmentBaseline=alphabetic"
+    },
+    {
+      "cell": "style.alignmentBaseline=ideographic",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS alignment-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.alignment.json#style.alignmentBaseline=ideographic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignmentBaseline=ideographic"
+    },
+    {
+      "cell": "style.alignmentBaseline=central",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS alignment-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.alignment.json#style.alignmentBaseline=central",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignmentBaseline=central"
+    },
+    {
+      "cell": "style.alignmentBaseline=mathematical",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS alignment-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.alignment.json#style.alignmentBaseline=mathematical",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignmentBaseline=mathematical"
+    },
+    {
+      "cell": "style.alignmentBaseline=hanging",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS alignment-baseline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.alignment.json#style.alignmentBaseline=hanging",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignmentBaseline=hanging"
+    },
+    {
       "cell": "style.alignmentBaseline=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS alignment-baseline of the same meaning",
@@ -21235,6 +21427,20 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.alignment.json#style.alignmentBaseline=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.alignmentBaseline=unresolved"
+    },
+    {
+      "cell": "style.maskChannel=luminance",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mask-type of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.mask.json#style.maskChannel=luminance",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maskChannel=luminance"
+    },
+    {
+      "cell": "style.maskChannel=alpha",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mask-type of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.mask.json#style.maskChannel=alpha",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maskChannel=alpha"
     },
     {
       "cell": "style.maskChannel=inherit",
@@ -21266,6 +21472,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.vectorColorInterpolation=auto"
     },
     {
+      "cell": "style.vectorColorInterpolation=srgb",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS color-interpolation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vector.json#style.vectorColorInterpolation=srgb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.vectorColorInterpolation=srgb"
+    },
+    {
+      "cell": "style.vectorColorInterpolation=linear-rgb",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS color-interpolation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vector.json#style.vectorColorInterpolation=linear-rgb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.vectorColorInterpolation=linear-rgb"
+    },
+    {
       "cell": "style.vectorColorInterpolation=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS color-interpolation of the same meaning",
@@ -21293,6 +21513,20 @@
       "mapping": "adapter writes the model value as the CSS color-interpolation-filters of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filterColorSpace=auto",
       "check": "npm --prefix adapters/render-web run check -- --cell style.filterColorSpace=auto"
+    },
+    {
+      "cell": "style.filterColorSpace=srgb",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS color-interpolation-filters of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filterColorSpace=srgb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filterColorSpace=srgb"
+    },
+    {
+      "cell": "style.filterColorSpace=linear-srgb",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS color-interpolation-filters of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filterColorSpace=linear-srgb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filterColorSpace=linear-srgb"
     },
     {
       "cell": "style.filterColorSpace=inherit",
@@ -23252,6 +23486,41 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.shapeRadiusY=unresolved"
     },
     {
+      "cell": "style.transformReferenceBox=contentBox",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-box of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transformReferenceBox=contentBox",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformReferenceBox=contentBox"
+    },
+    {
+      "cell": "style.transformReferenceBox=borderBox",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-box of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transformReferenceBox=borderBox",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformReferenceBox=borderBox"
+    },
+    {
+      "cell": "style.transformReferenceBox=fillBox",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-box of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transformReferenceBox=fillBox",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformReferenceBox=fillBox"
+    },
+    {
+      "cell": "style.transformReferenceBox=strokeBox",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-box of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transformReferenceBox=strokeBox",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformReferenceBox=strokeBox"
+    },
+    {
+      "cell": "style.transformReferenceBox=viewBox",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-box of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transformReferenceBox=viewBox",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformReferenceBox=viewBox"
+    },
+    {
       "cell": "style.transformReferenceBox=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS transform-box of the same meaning",
@@ -23448,6 +23717,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.pathMarkerEnd=unresolved"
     },
     {
+      "cell": "style.boxDecorationBreak=slice",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS box-decoration-break of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.box.json#style.boxDecorationBreak=slice",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.boxDecorationBreak=slice"
+    },
+    {
+      "cell": "style.boxDecorationBreak=clone",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS box-decoration-break of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.box.json#style.boxDecorationBreak=clone",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.boxDecorationBreak=clone"
+    },
+    {
       "cell": "style.boxDecorationBreak=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS box-decoration-break of the same meaning",
@@ -23482,6 +23765,21 @@
       "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerTopLeftShape=square",
       "check": "npm --prefix adapters/render-web run check -- --cell style.cornerTopLeftShape=square"
+    },
+    {
+      "cell": "style.cornerTopLeftShape=notch",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerTopLeftShape=notch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.cornerTopLeftShape=notch"
+    },
+    {
+      "cell": "style.cornerTopLeftShape=continuous",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerTopLeftShape=continuous",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.cornerTopLeftShape=continuous"
     },
     {
       "cell": "style.cornerTopLeftShape=inherit",
@@ -23520,6 +23818,21 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.cornerTopRightShape=square"
     },
     {
+      "cell": "style.cornerTopRightShape=notch",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerTopRightShape=notch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.cornerTopRightShape=notch"
+    },
+    {
+      "cell": "style.cornerTopRightShape=continuous",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerTopRightShape=continuous",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.cornerTopRightShape=continuous"
+    },
+    {
       "cell": "style.cornerTopRightShape=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
@@ -23556,6 +23869,21 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.cornerBottomRightShape=square"
     },
     {
+      "cell": "style.cornerBottomRightShape=notch",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerBottomRightShape=notch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.cornerBottomRightShape=notch"
+    },
+    {
+      "cell": "style.cornerBottomRightShape=continuous",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerBottomRightShape=continuous",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.cornerBottomRightShape=continuous"
+    },
+    {
       "cell": "style.cornerBottomRightShape=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
@@ -23590,6 +23918,21 @@
       "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerBottomLeftShape=square",
       "check": "npm --prefix adapters/render-web run check -- --cell style.cornerBottomLeftShape=square"
+    },
+    {
+      "cell": "style.cornerBottomLeftShape=notch",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerBottomLeftShape=notch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.cornerBottomLeftShape=notch"
+    },
+    {
+      "cell": "style.cornerBottomLeftShape=continuous",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS corner shape of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.corner.json#style.cornerBottomLeftShape=continuous",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.cornerBottomLeftShape=continuous"
     },
     {
       "cell": "style.cornerBottomLeftShape=inherit",
@@ -24615,6 +24958,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetCapStart=clamp"
     },
     {
+      "cell": "style.columnDividerInsetCapStart=overlap-join",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-rule-inset-cap-start of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetCapStart=overlap-join",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetCapStart=overlap-join"
+    },
+    {
       "cell": "style.columnDividerInsetCapStart=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS column-rule-inset-cap-start of the same meaning",
@@ -24874,6 +25224,13 @@
       "mapping": "adapter writes the model value as the CSS column-rule-inset-cap-end of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetCapEnd=clamp",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetCapEnd=clamp"
+    },
+    {
+      "cell": "style.columnDividerInsetCapEnd=overlap-join",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-rule-inset-cap-end of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetCapEnd=overlap-join",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetCapEnd=overlap-join"
     },
     {
       "cell": "style.columnDividerInsetCapEnd=inherit",
@@ -25136,6 +25493,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetJunctionStart=clamp"
     },
     {
+      "cell": "style.columnDividerInsetJunctionStart=overlap-join",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-rule-inset-junction-start of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetJunctionStart=overlap-join",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetJunctionStart=overlap-join"
+    },
+    {
       "cell": "style.columnDividerInsetJunctionStart=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS column-rule-inset-junction-start of the same meaning",
@@ -25394,6 +25758,13 @@
       "mapping": "adapter writes the model value as the CSS column-rule-inset-junction-end of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetJunctionEnd=clamp",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetJunctionEnd=clamp"
+    },
+    {
+      "cell": "style.columnDividerInsetJunctionEnd=overlap-join",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-rule-inset-junction-end of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerInsetJunctionEnd=overlap-join",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerInsetJunctionEnd=overlap-join"
     },
     {
       "cell": "style.columnDividerInsetJunctionEnd=inherit",
@@ -25657,6 +26028,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetCapStart=clamp"
     },
     {
+      "cell": "style.rowDividerInsetCapStart=overlap-join",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS row-rule-inset-cap-start of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetCapStart=overlap-join",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetCapStart=overlap-join"
+    },
+    {
       "cell": "style.rowDividerInsetCapStart=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS row-rule-inset-cap-start of the same meaning",
@@ -25916,6 +26294,13 @@
       "mapping": "adapter writes the model value as the CSS row-rule-inset-cap-end of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetCapEnd=clamp",
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetCapEnd=clamp"
+    },
+    {
+      "cell": "style.rowDividerInsetCapEnd=overlap-join",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS row-rule-inset-cap-end of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetCapEnd=overlap-join",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetCapEnd=overlap-join"
     },
     {
       "cell": "style.rowDividerInsetCapEnd=inherit",
@@ -26178,6 +26563,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetJunctionStart=clamp"
     },
     {
+      "cell": "style.rowDividerInsetJunctionStart=overlap-join",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS row-rule-inset-junction-start of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetJunctionStart=overlap-join",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetJunctionStart=overlap-join"
+    },
+    {
       "cell": "style.rowDividerInsetJunctionStart=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS row-rule-inset-junction-start of the same meaning",
@@ -26438,6 +26830,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetJunctionEnd=clamp"
     },
     {
+      "cell": "style.rowDividerInsetJunctionEnd=overlap-join",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS row-rule-inset-junction-end of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerInsetJunctionEnd=overlap-join",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerInsetJunctionEnd=overlap-join"
+    },
+    {
       "cell": "style.rowDividerInsetJunctionEnd=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS row-rule-inset-junction-end of the same meaning",
@@ -26472,6 +26871,13 @@
       "mapping": "adapter writes the model value as the CSS column-rule-break of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerBreak=normal",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerBreak=normal"
+    },
+    {
+      "cell": "style.columnDividerBreak=intersection",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-rule-break of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerBreak=intersection",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerBreak=intersection"
     },
     {
       "cell": "style.columnDividerBreak=inherit",
@@ -26510,6 +26916,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerBreak=normal"
     },
     {
+      "cell": "style.rowDividerBreak=intersection",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS row-rule-break of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerBreak=intersection",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerBreak=intersection"
+    },
+    {
       "cell": "style.rowDividerBreak=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS row-rule-break of the same meaning",
@@ -26544,6 +26957,20 @@
       "mapping": "adapter writes the model value as the CSS column-rule-visibility-items of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerVisibility=all",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerVisibility=all"
+    },
+    {
+      "cell": "style.columnDividerVisibility=around",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-rule-visibility-items of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerVisibility=around",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerVisibility=around"
+    },
+    {
+      "cell": "style.columnDividerVisibility=between",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-rule-visibility-items of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.column.json#style.columnDividerVisibility=between",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerVisibility=between"
     },
     {
       "cell": "style.columnDividerVisibility=inherit",
@@ -26582,6 +27009,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerVisibility=all"
     },
     {
+      "cell": "style.rowDividerVisibility=around",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS row-rule-visibility-items of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerVisibility=around",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerVisibility=around"
+    },
+    {
+      "cell": "style.rowDividerVisibility=between",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS row-rule-visibility-items of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.row.json#style.rowDividerVisibility=between",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerVisibility=between"
+    },
+    {
       "cell": "style.rowDividerVisibility=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS row-rule-visibility-items of the same meaning",
@@ -26604,6 +27045,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerVisibility=unresolved"
     },
     {
+      "cell": "style.dividerOverlap=row-over-column",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS rule-overlap of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.divider.json#style.dividerOverlap=row-over-column",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dividerOverlap=row-over-column"
+    },
+    {
+      "cell": "style.dividerOverlap=column-over-row",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS rule-overlap of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.divider.json#style.dividerOverlap=column-over-row",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dividerOverlap=column-over-row"
+    },
+    {
       "cell": "style.dividerOverlap=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS rule-overlap of the same meaning",
@@ -26624,6 +27079,20 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.divider.json#style.dividerOverlap=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.dividerOverlap=unresolved"
+    },
+    {
+      "cell": "style.emptyCells=show",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS empty-cells of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.empty.json#style.emptyCells=show",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.emptyCells=show"
+    },
+    {
+      "cell": "style.emptyCells=hide",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS empty-cells of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.empty.json#style.emptyCells=hide",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.emptyCells=hide"
     },
     {
       "cell": "style.emptyCells=inherit",
@@ -26956,6 +27425,20 @@
       "mapping": "adapter writes the model value as the CSS resize of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.resize.json#style.resizeHandle=both",
       "check": "npm --prefix adapters/render-web run check -- --cell style.resizeHandle=both"
+    },
+    {
+      "cell": "style.resizeHandle=horizontal",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS resize of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.resize.json#style.resizeHandle=horizontal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.resizeHandle=horizontal"
+    },
+    {
+      "cell": "style.resizeHandle=vertical",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS resize of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.resize.json#style.resizeHandle=vertical",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.resizeHandle=vertical"
     },
     {
       "cell": "style.resizeHandle=inherit",
@@ -27760,6 +28243,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=unresolved"
     },
     {
+      "cell": "style.transformDepthMode=flat",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transformDepthMode=flat",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformDepthMode=flat"
+    },
+    {
+      "cell": "style.transformDepthMode=shared",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transformDepthMode=shared",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformDepthMode=shared"
+    },
+    {
       "cell": "style.transformDepthMode=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS transform-style of the same meaning",
@@ -28071,6 +28568,27 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=unresolved"
     },
     {
+      "cell": "style.verticalGlyphOrientation=mixed",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vertical.json#style.verticalGlyphOrientation=mixed",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalGlyphOrientation=mixed"
+    },
+    {
+      "cell": "style.verticalGlyphOrientation=upright",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vertical.json#style.verticalGlyphOrientation=upright",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalGlyphOrientation=upright"
+    },
+    {
+      "cell": "style.verticalGlyphOrientation=sideways",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vertical.json#style.verticalGlyphOrientation=sideways",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalGlyphOrientation=sideways"
+    },
+    {
       "cell": "style.verticalGlyphOrientation=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS text-orientation of the same meaning",
@@ -28105,6 +28623,30 @@
       "mapping": "adapter writes the model value as the CSS text-combine-upright of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.combined.json#style.combinedUprightText=all",
       "check": "npm --prefix adapters/render-web run check -- --cell style.combinedUprightText=all"
+    },
+    {
+      "cell": "style.combinedUprightText=digits 2",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-combine-upright of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.combined.json#style.combinedUprightText=digits 2",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.combinedUprightText=digits 2"
+    },
+    {
+      "cell": "style.combinedUprightText=digits 3",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-combine-upright of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.combined.json#style.combinedUprightText=digits 3",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.combinedUprightText=digits 3"
+    },
+    {
+      "cell": "style.combinedUprightText=digits 4",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-combine-upright of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.combined.json#style.combinedUprightText=digits 4",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.combinedUprightText=digits 4"
     },
     {
       "cell": "style.combinedUprightText=inherit",
@@ -28143,6 +28685,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.bidiMode=isolate"
     },
     {
+      "cell": "style.bidiMode=embed",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS unicode-bidi of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.bidi.json#style.bidiMode=embed",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bidiMode=embed"
+    },
+    {
+      "cell": "style.bidiMode=bidi-override",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS unicode-bidi of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.bidi.json#style.bidiMode=bidi-override",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bidiMode=bidi-override"
+    },
+    {
+      "cell": "style.bidiMode=isolate-override",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS unicode-bidi of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.bidi.json#style.bidiMode=isolate-override",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bidiMode=isolate-override"
+    },
+    {
+      "cell": "style.bidiMode=plaintext",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS unicode-bidi of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.bidi.json#style.bidiMode=plaintext",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bidiMode=plaintext"
+    },
+    {
       "cell": "style.bidiMode=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS unicode-bidi of the same meaning",
@@ -28170,6 +28740,45 @@
       "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=under",
       "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=under"
+    },
+    {
+      "cell": "style.rubyPosition=alternate",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=alternate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=alternate"
+    },
+    {
+      "cell": "style.rubyPosition=over",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=over",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=over"
+    },
+    {
+      "cell": "style.rubyPosition=alternate over",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=alternate over",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=alternate over"
+    },
+    {
+      "cell": "style.rubyPosition=alternate under",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=alternate under",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=alternate under"
+    },
+    {
+      "cell": "style.rubyPosition=inter-character",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=inter-character",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=inter-character"
     },
     {
       "cell": "style.rubyPosition=inherit",
@@ -28208,6 +28817,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rubyAlign=center"
     },
     {
+      "cell": "style.rubyAlign=space-between",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyAlign=space-between",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyAlign=space-between"
+    },
+    {
+      "cell": "style.rubyAlign=space-around",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyAlign=space-around",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyAlign=space-around"
+    },
+    {
       "cell": "style.rubyAlign=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS ruby-align of the same meaning",
@@ -28242,6 +28865,13 @@
       "mapping": "adapter writes the model value as the CSS ruby-overhang of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyOverhang=auto",
       "check": "npm --prefix adapters/render-web run check -- --cell style.rubyOverhang=auto"
+    },
+    {
+      "cell": "style.rubyOverhang=spaces",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-overhang of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyOverhang=spaces",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyOverhang=spaces"
     },
     {
       "cell": "style.rubyOverhang=inherit",
@@ -28331,6 +28961,43 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=column"
     },
     {
+      "cell": "style.breakBefore=always",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakBefore=always",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=always"
+    },
+    {
+      "cell": "style.breakBefore=page",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakBefore=page",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=page"
+    },
+    {
+      "cell": "style.breakBefore=recto",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakBefore=recto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=recto"
+    },
+    {
+      "cell": "style.breakBefore=verso",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakBefore=verso",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=verso"
+    },
+    {
+      "cell": "style.breakBefore=region",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakBefore=region",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=region"
+    },
+    {
       "cell": "style.breakBefore=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
@@ -28416,6 +29083,43 @@
       "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakAfter=column",
       "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=column"
+    },
+    {
+      "cell": "style.breakAfter=always",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakAfter=always",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=always"
+    },
+    {
+      "cell": "style.breakAfter=page",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakAfter=page",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=page"
+    },
+    {
+      "cell": "style.breakAfter=recto",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakAfter=recto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=recto"
+    },
+    {
+      "cell": "style.breakAfter=verso",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakAfter=verso",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=verso"
+    },
+    {
+      "cell": "style.breakAfter=region",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.break.json#style.breakAfter=region",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=region"
     },
     {
       "cell": "style.breakAfter=inherit",
@@ -28785,6 +29489,27 @@
       "mapping": "adapter writes the model value as the CSS contain of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.containment.json#style.containment=inline-size",
       "check": "npm --prefix adapters/render-web run check -- --cell style.containment=inline-size"
+    },
+    {
+      "cell": "style.containment=layout",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.containment.json#style.containment=layout",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containment=layout"
+    },
+    {
+      "cell": "style.containment=style",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.containment.json#style.containment=style",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containment=style"
+    },
+    {
+      "cell": "style.containment=paint",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.containment.json#style.containment=paint",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containment=paint"
     },
     {
       "cell": "style.containment=inherit",
@@ -29377,6 +30102,26 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.embeddedContentSizing=content-width",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.embeddedContentSizing=content-height",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.embeddedContentSizing=content-block-size",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.embeddedContentSizing=content-inline-size",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.embeddedContentSizing=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -29396,6 +30141,16 @@
     },
     {
       "cell": "style.marginTrim=none",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginTrim=block-start",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginTrim=block-end",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -29986,6 +30741,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.boxShape=unresolved"
     },
     {
+      "cell": "style.placementVisibility=always",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementVisibility=always",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementVisibility=always"
+    },
+    {
+      "cell": "style.placementVisibility=anchor-valid",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementVisibility=anchor-valid",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementVisibility=anchor-valid"
+    },
+    {
+      "cell": "style.placementVisibility=anchor-visible",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementVisibility=anchor-visible",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementVisibility=anchor-visible"
+    },
+    {
+      "cell": "style.placementVisibility=no-overflow",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementVisibility=no-overflow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementVisibility=no-overflow"
+    },
+    {
       "cell": "style.placementVisibility=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS position-visibility of the same meaning",
@@ -30022,6 +30805,125 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=contain"
     },
     {
+      "cell": "style.willChange=transform",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=transform",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=transform"
+    },
+    {
+      "cell": "style.willChange=translate",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=translate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=translate"
+    },
+    {
+      "cell": "style.willChange=rotate",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=rotate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=rotate"
+    },
+    {
+      "cell": "style.willChange=scale",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=scale",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=scale"
+    },
+    {
+      "cell": "style.willChange=perspective",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=perspective",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=perspective"
+    },
+    {
+      "cell": "style.willChange=transform-style",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=transform-style",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=transform-style"
+    },
+    {
+      "cell": "style.willChange=offset-path",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=offset-path",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=offset-path"
+    },
+    {
+      "cell": "style.willChange=filter",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=filter",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=filter"
+    },
+    {
+      "cell": "style.willChange=backdrop-filter",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=backdrop-filter",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=backdrop-filter"
+    },
+    {
+      "cell": "style.willChange=position",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=position",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=position"
+    },
+    {
+      "cell": "style.willChange=view-transition-name",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=view-transition-name",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=view-transition-name"
+    },
+    {
+      "cell": "style.willChange=opacity",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=opacity",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=opacity"
+    },
+    {
+      "cell": "style.willChange=isolation",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=isolation",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=isolation"
+    },
+    {
+      "cell": "style.willChange=mix-blend-mode",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=mix-blend-mode",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=mix-blend-mode"
+    },
+    {
+      "cell": "style.willChange=clip-path",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=clip-path",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=clip-path"
+    },
+    {
+      "cell": "style.willChange=mask",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=mask",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=mask"
+    },
+    {
+      "cell": "style.willChange=z-index",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=z-index",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=z-index"
+    },
+    {
       "cell": "style.willChange=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
@@ -30051,6 +30953,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.initialScrollTarget=none"
     },
     {
+      "cell": "style.initialScrollTarget=nearest",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-initial-target of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialScrollTarget=nearest",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialScrollTarget=nearest"
+    },
+    {
       "cell": "style.initialScrollTarget=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS scroll-initial-target of the same meaning",
@@ -30071,6 +30980,51 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialScrollTarget=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.initialScrollTarget=unresolved"
+    },
+    {
+      "cell": "style.initialScrollPosition=start start",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollPosition=start center",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollPosition=start end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollPosition=center start",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollPosition=center center",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollPosition=center end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollPosition=end start",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollPosition=end center",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.initialScrollPosition=end end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.initialScrollPosition=inherit",
@@ -30119,6 +31073,36 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapType=both"
     },
     {
+      "cell": "style.scrollSnapType=x",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-type of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapType=x",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapType=x"
+    },
+    {
+      "cell": "style.scrollSnapType=y",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-type of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapType=y",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapType=y"
+    },
+    {
+      "cell": "style.scrollSnapType=mandatory",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-type of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapType=mandatory",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapType=mandatory"
+    },
+    {
+      "cell": "style.scrollSnapType=proximity",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-type of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapType=proximity",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapType=proximity"
+    },
+    {
       "cell": "style.scrollSnapType=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS scroll-snap-type of the same meaning",
@@ -30139,6 +31123,118 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapType=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapType=unresolved"
+    },
+    {
+      "cell": "style.scrollSnapAlign=start start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=start start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=start start"
+    },
+    {
+      "cell": "style.scrollSnapAlign=start center",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=start center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=start center"
+    },
+    {
+      "cell": "style.scrollSnapAlign=start end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=start end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=start end"
+    },
+    {
+      "cell": "style.scrollSnapAlign=center start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=center start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=center start"
+    },
+    {
+      "cell": "style.scrollSnapAlign=center center",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=center center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=center center"
+    },
+    {
+      "cell": "style.scrollSnapAlign=center end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=center end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=center end"
+    },
+    {
+      "cell": "style.scrollSnapAlign=end start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=end start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=end start"
+    },
+    {
+      "cell": "style.scrollSnapAlign=end center",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=end center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=end center"
+    },
+    {
+      "cell": "style.scrollSnapAlign=end end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=end end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=end end"
+    },
+    {
+      "cell": "style.scrollSnapAlign=none none",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=none none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=none none"
+    },
+    {
+      "cell": "style.scrollSnapAlign=none start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=none start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=none start"
+    },
+    {
+      "cell": "style.scrollSnapAlign=none end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=none end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=none end"
+    },
+    {
+      "cell": "style.scrollSnapAlign=none center",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=none center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=none center"
+    },
+    {
+      "cell": "style.scrollSnapAlign=start none",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=start none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=start none"
+    },
+    {
+      "cell": "style.scrollSnapAlign=end none",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=end none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=end none"
+    },
+    {
+      "cell": "style.scrollSnapAlign=center none",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS scroll-snap-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=center none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollSnapAlign=center none"
     },
     {
       "cell": "style.scrollSnapAlign=inherit",
@@ -32248,6 +33344,16 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.scrollMarkerGroup=before",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.scrollMarkerGroup=after",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.scrollMarkerGroup=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -32430,6 +33536,90 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=inline-end"
     },
     {
+      "cell": "style.placementArea=block-start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=block-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=block-start"
+    },
+    {
+      "cell": "style.placementArea=block-end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=block-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=block-end"
+    },
+    {
+      "cell": "style.placementArea=span-top",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-top",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-top"
+    },
+    {
+      "cell": "style.placementArea=span-bottom",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-bottom",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-bottom"
+    },
+    {
+      "cell": "style.placementArea=span-all",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-all",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-all"
+    },
+    {
+      "cell": "style.placementArea=span-block-start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-block-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-block-start"
+    },
+    {
+      "cell": "style.placementArea=span-block-end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-block-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-block-end"
+    },
+    {
+      "cell": "style.placementArea=span-left",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-left"
+    },
+    {
+      "cell": "style.placementArea=span-right",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-right"
+    },
+    {
+      "cell": "style.placementArea=span-inline-start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-inline-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-inline-start"
+    },
+    {
+      "cell": "style.placementArea=span-inline-end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=span-inline-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=span-inline-end"
+    },
+    {
+      "cell": "style.placementArea=center center",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=center center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=center center"
+    },
+    {
       "cell": "style.placementArea=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
@@ -32508,6 +33698,125 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=inline-end"
     },
     {
+      "cell": "style.placementFallbacks=block-start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=block-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=block-start"
+    },
+    {
+      "cell": "style.placementFallbacks=block-end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=block-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=block-end"
+    },
+    {
+      "cell": "style.placementFallbacks=span-top",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-top",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-top"
+    },
+    {
+      "cell": "style.placementFallbacks=span-bottom",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-bottom",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-bottom"
+    },
+    {
+      "cell": "style.placementFallbacks=span-all",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-all",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-all"
+    },
+    {
+      "cell": "style.placementFallbacks=span-block-start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-block-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-block-start"
+    },
+    {
+      "cell": "style.placementFallbacks=span-block-end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-block-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-block-end"
+    },
+    {
+      "cell": "style.placementFallbacks=span-left",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-left"
+    },
+    {
+      "cell": "style.placementFallbacks=span-right",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-right"
+    },
+    {
+      "cell": "style.placementFallbacks=span-inline-start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-inline-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-inline-start"
+    },
+    {
+      "cell": "style.placementFallbacks=span-inline-end",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=span-inline-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=span-inline-end"
+    },
+    {
+      "cell": "style.placementFallbacks=flip-block",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=flip-block",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=flip-block"
+    },
+    {
+      "cell": "style.placementFallbacks=flip-inline",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=flip-inline",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=flip-inline"
+    },
+    {
+      "cell": "style.placementFallbacks=flip-start",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=flip-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=flip-start"
+    },
+    {
+      "cell": "style.placementFallbacks=flip-x",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=flip-x",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=flip-x"
+    },
+    {
+      "cell": "style.placementFallbacks=flip-y",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=flip-y",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=flip-y"
+    },
+    {
+      "cell": "style.placementFallbacks=center center",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=center center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=center center"
+    },
+    {
       "cell": "style.placementFallbacks=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
@@ -32535,6 +33844,34 @@
       "mapping": "adapter writes the model value as the CSS position-try-order of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbackOrder=normal",
       "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbackOrder=normal"
+    },
+    {
+      "cell": "style.placementFallbackOrder=most-width",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbackOrder=most-width",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbackOrder=most-width"
+    },
+    {
+      "cell": "style.placementFallbackOrder=most-height",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbackOrder=most-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbackOrder=most-height"
+    },
+    {
+      "cell": "style.placementFallbackOrder=most-block-size",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbackOrder=most-block-size",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbackOrder=most-block-size"
+    },
+    {
+      "cell": "style.placementFallbackOrder=most-inline-size",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbackOrder=most-inline-size",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbackOrder=most-inline-size"
     },
     {
       "cell": "style.placementFallbackOrder=inherit",
@@ -32601,6 +33938,223 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=overlay"
     },
     {
+      "cell": "style.blendMode=multiply",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=multiply",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=multiply"
+    },
+    {
+      "cell": "style.blendMode=screen",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=screen",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=screen"
+    },
+    {
+      "cell": "style.blendMode=darken",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=darken",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=darken"
+    },
+    {
+      "cell": "style.blendMode=lighten",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=lighten",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=lighten"
+    },
+    {
+      "cell": "style.blendMode=color-dodge",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=color-dodge",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=color-dodge"
+    },
+    {
+      "cell": "style.blendMode=color-burn",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=color-burn",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=color-burn"
+    },
+    {
+      "cell": "style.blendMode=hard-light",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=hard-light",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=hard-light"
+    },
+    {
+      "cell": "style.blendMode=soft-light",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=soft-light",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=soft-light"
+    },
+    {
+      "cell": "style.blendMode=difference",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=difference",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=difference"
+    },
+    {
+      "cell": "style.blendMode=exclusion",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=exclusion",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=exclusion"
+    },
+    {
+      "cell": "style.blendMode=hue",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=hue",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=hue"
+    },
+    {
+      "cell": "style.blendMode=saturation",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=saturation",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=saturation"
+    },
+    {
+      "cell": "style.blendMode=color",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=color",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=color"
+    },
+    {
+      "cell": "style.blendMode=luminosity",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=luminosity",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=luminosity"
+    },
+    {
+      "cell": "style.blendMode=plus-lighter",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=plus-lighter",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=plus-lighter"
+    },
+    {
+      "cell": "style.blendMode=plus-darker",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=plus-darker",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=plus-darker"
+    },
+    {
+      "cell": "style.blendMode=plus",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=plus",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=plus"
+    },
+    {
+      "cell": "style.blendMode=modulate",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=modulate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=modulate"
+    },
+    {
+      "cell": "style.blendMode=clear",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=clear",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=clear"
+    },
+    {
+      "cell": "style.blendMode=source",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=source",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=source"
+    },
+    {
+      "cell": "style.blendMode=destination",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=destination",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=destination"
+    },
+    {
+      "cell": "style.blendMode=source-in",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=source-in",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=source-in"
+    },
+    {
+      "cell": "style.blendMode=source-out",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=source-out",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=source-out"
+    },
+    {
+      "cell": "style.blendMode=source-atop",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=source-atop",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=source-atop"
+    },
+    {
+      "cell": "style.blendMode=destination-over",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=destination-over",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=destination-over"
+    },
+    {
+      "cell": "style.blendMode=destination-in",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=destination-in",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=destination-in"
+    },
+    {
+      "cell": "style.blendMode=destination-out",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=destination-out",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=destination-out"
+    },
+    {
+      "cell": "style.blendMode=destination-atop",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=destination-atop",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=destination-atop"
+    },
+    {
+      "cell": "style.blendMode=xor",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.blend.json#style.blendMode=xor",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=xor"
+    },
+    {
       "cell": "style.blendMode=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
@@ -32630,6 +34184,36 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageSampling=auto"
     },
     {
+      "cell": "style.imageSampling=smooth",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-rendering of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageSampling=smooth",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageSampling=smooth"
+    },
+    {
+      "cell": "style.imageSampling=high-quality",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-rendering of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageSampling=high-quality",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageSampling=high-quality"
+    },
+    {
+      "cell": "style.imageSampling=crisp-edges",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS image-rendering of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageSampling=crisp-edges",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageSampling=crisp-edges"
+    },
+    {
+      "cell": "style.imageSampling=pixelated",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS image-rendering of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageSampling=pixelated",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageSampling=pixelated"
+    },
+    {
       "cell": "style.imageSampling=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS image-rendering of the same meaning",
@@ -32657,6 +34241,69 @@
       "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=none",
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=none"
+    },
+    {
+      "cell": "style.imageOrientation=from-image",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=from-image",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=from-image"
+    },
+    {
+      "cell": "style.imageOrientation=rotate-90",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=rotate-90",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=rotate-90"
+    },
+    {
+      "cell": "style.imageOrientation=rotate-180",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=rotate-180",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=rotate-180"
+    },
+    {
+      "cell": "style.imageOrientation=rotate-270",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=rotate-270",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=rotate-270"
+    },
+    {
+      "cell": "style.imageOrientation=flip",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=flip",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=flip"
+    },
+    {
+      "cell": "style.imageOrientation=flip-rotate-90",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=flip-rotate-90",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=flip-rotate-90"
+    },
+    {
+      "cell": "style.imageOrientation=flip-rotate-180",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=flip-rotate-180",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=flip-rotate-180"
+    },
+    {
+      "cell": "style.imageOrientation=flip-rotate-270",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS image-orientation of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.image.json#style.imageOrientation=flip-rotate-270",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.imageOrientation=flip-rotate-270"
     },
     {
       "cell": "style.imageOrientation=inherit",
@@ -32704,6 +34351,21 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.imageResolution=unresolved"
     },
     {
+      "cell": "style.dynamicRangeLimit=standard",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.dynamicRangeLimit=constrained",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.dynamicRangeLimit=no-limit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.dynamicRangeLimit=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -32728,6 +34390,11 @@
     },
     {
       "cell": "style.systemColorOverride=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.systemColorOverride=preserve-parent-color",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -33103,6 +34770,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textMask=square"
     },
     {
+      "cell": "style.textMask=disc",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS -webkit-text-security of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textMask=disc",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textMask=disc"
+    },
+    {
       "cell": "style.textMask=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS -webkit-text-security of the same meaning",
@@ -33137,6 +34811,13 @@
       "mapping": "adapter writes the model value as the CSS hyphens of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.hyphenation.json#style.hyphenation=auto",
       "check": "npm --prefix adapters/render-web run check -- --cell style.hyphenation=auto"
+    },
+    {
+      "cell": "style.hyphenation=manual",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS hyphens of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.hyphenation.json#style.hyphenation=manual",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.hyphenation=manual"
     },
     {
       "cell": "style.hyphenation=inherit",
@@ -33209,6 +34890,20 @@
       "mapping": "adapter writes the model value as the CSS line-break of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineBreakStrictness=anywhere",
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrictness=anywhere"
+    },
+    {
+      "cell": "style.lineBreakStrictness=loose",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS line-break of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineBreakStrictness=loose",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrictness=loose"
+    },
+    {
+      "cell": "style.lineBreakStrictness=strict",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS line-break of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineBreakStrictness=strict",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrictness=strict"
     },
     {
       "cell": "style.lineBreakStrictness=inherit",
@@ -33296,6 +34991,11 @@
     },
     {
       "cell": "style.fontSynthesisStyle=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontSynthesisStyle=oblique-only",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -33450,6 +35150,41 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSizeAdjust=unresolved"
     },
     {
+      "cell": "style.fontSizeAdjustMetric=ex-height",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS font-size-adjust of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSizeAdjustMetric=ex-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSizeAdjustMetric=ex-height"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=cap-height",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS font-size-adjust of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSizeAdjustMetric=cap-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSizeAdjustMetric=cap-height"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=ch-width",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS font-size-adjust of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSizeAdjustMetric=ch-width",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSizeAdjustMetric=ch-width"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=ic-width",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS font-size-adjust of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSizeAdjustMetric=ic-width",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSizeAdjustMetric=ic-width"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=ic-height",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS font-size-adjust of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSizeAdjustMetric=ic-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSizeAdjustMetric=ic-height"
+    },
+    {
       "cell": "style.fontSizeAdjustMetric=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS font-size-adjust of the same meaning",
@@ -33590,6 +35325,36 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textJustify=auto"
     },
     {
+      "cell": "style.textJustify=inter-character",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-justify of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textJustify=inter-character",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textJustify=inter-character"
+    },
+    {
+      "cell": "style.textJustify=inter-word",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-justify of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textJustify=inter-word",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textJustify=inter-word"
+    },
+    {
+      "cell": "style.textJustify=ruby",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-justify of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textJustify=ruby",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textJustify=ruby"
+    },
+    {
+      "cell": "style.textJustify=no-compress",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-justify of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textJustify=no-compress",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textJustify=no-compress"
+    },
+    {
       "cell": "style.textJustify=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS text-justify of the same meaning",
@@ -33617,6 +35382,52 @@
       "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=none",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=none"
+    },
+    {
+      "cell": "style.textFit=grow",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=grow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=grow"
+    },
+    {
+      "cell": "style.textFit=shrink",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=shrink",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=shrink"
+    },
+    {
+      "cell": "style.textFit=grow-shrink",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=grow-shrink",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=grow-shrink"
+    },
+    {
+      "cell": "style.textFit=consistent",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=consistent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=consistent"
+    },
+    {
+      "cell": "style.textFit=per-line",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=per-line",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=per-line"
+    },
+    {
+      "cell": "style.textFit=per-line-all",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=per-line-all",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=per-line-all"
     },
     {
       "cell": "style.textFit=inherit",
@@ -34296,6 +36107,160 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=auto"
     },
     {
+      "cell": "style.textBoxEdge=text text",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=text text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=text text"
+    },
+    {
+      "cell": "style.textBoxEdge=text ideographic",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=text ideographic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=text ideographic"
+    },
+    {
+      "cell": "style.textBoxEdge=text ideographic-ink",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=text ideographic-ink",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=text ideographic-ink"
+    },
+    {
+      "cell": "style.textBoxEdge=text alphabetic",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=text alphabetic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=text alphabetic"
+    },
+    {
+      "cell": "style.textBoxEdge=ideographic text",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ideographic text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ideographic text"
+    },
+    {
+      "cell": "style.textBoxEdge=ideographic ideographic",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ideographic ideographic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ideographic ideographic"
+    },
+    {
+      "cell": "style.textBoxEdge=ideographic ideographic-ink",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ideographic ideographic-ink",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ideographic ideographic-ink"
+    },
+    {
+      "cell": "style.textBoxEdge=ideographic alphabetic",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ideographic alphabetic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ideographic alphabetic"
+    },
+    {
+      "cell": "style.textBoxEdge=ideographic-ink text",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ideographic-ink text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ideographic-ink text"
+    },
+    {
+      "cell": "style.textBoxEdge=ideographic-ink ideographic",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ideographic-ink ideographic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ideographic-ink ideographic"
+    },
+    {
+      "cell": "style.textBoxEdge=ideographic-ink ideographic-ink",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ideographic-ink ideographic-ink",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ideographic-ink ideographic-ink"
+    },
+    {
+      "cell": "style.textBoxEdge=ideographic-ink alphabetic",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ideographic-ink alphabetic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ideographic-ink alphabetic"
+    },
+    {
+      "cell": "style.textBoxEdge=cap text",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=cap text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=cap text"
+    },
+    {
+      "cell": "style.textBoxEdge=cap ideographic",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=cap ideographic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=cap ideographic"
+    },
+    {
+      "cell": "style.textBoxEdge=cap ideographic-ink",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=cap ideographic-ink",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=cap ideographic-ink"
+    },
+    {
+      "cell": "style.textBoxEdge=cap alphabetic",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=cap alphabetic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=cap alphabetic"
+    },
+    {
+      "cell": "style.textBoxEdge=ex text",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ex text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ex text"
+    },
+    {
+      "cell": "style.textBoxEdge=ex ideographic",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ex ideographic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ex ideographic"
+    },
+    {
+      "cell": "style.textBoxEdge=ex ideographic-ink",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ex ideographic-ink",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ex ideographic-ink"
+    },
+    {
+      "cell": "style.textBoxEdge=ex alphabetic",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ex alphabetic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=ex alphabetic"
+    },
+    {
       "cell": "style.textBoxEdge=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS text-box-edge of the same meaning",
@@ -34323,6 +36288,76 @@
       "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=none",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=none"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled dot",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled dot",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=filled dot"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled circle",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled circle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=filled circle"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled double-circle",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled double-circle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=filled double-circle"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled triangle",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled triangle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=filled triangle"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled sesame",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled sesame",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=filled sesame"
+    },
+    {
+      "cell": "style.textEmphasisMark=open dot",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open dot",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=open dot"
+    },
+    {
+      "cell": "style.textEmphasisMark=open circle",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open circle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=open circle"
+    },
+    {
+      "cell": "style.textEmphasisMark=open double-circle",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open double-circle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=open double-circle"
+    },
+    {
+      "cell": "style.textEmphasisMark=open triangle",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open triangle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=open triangle"
+    },
+    {
+      "cell": "style.textEmphasisMark=open sesame",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open sesame",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=open sesame"
     },
     {
       "cell": "style.textEmphasisMark=inherit",
@@ -34381,6 +36416,34 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisColor=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisColor=unresolved"
+    },
+    {
+      "cell": "style.textEmphasisPosition=over right",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisPosition=over right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisPosition=over right"
+    },
+    {
+      "cell": "style.textEmphasisPosition=over left",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisPosition=over left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisPosition=over left"
+    },
+    {
+      "cell": "style.textEmphasisPosition=under right",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisPosition=under right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisPosition=under right"
+    },
+    {
+      "cell": "style.textEmphasisPosition=under left",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisPosition=under left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisPosition=under left"
     },
     {
       "cell": "style.textEmphasisPosition=inherit",
@@ -34806,6 +36869,53 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textAutospace=normal"
     },
     {
+      "cell": "style.textAutospace=no-autospace",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-autospace of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAutospace=no-autospace",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAutospace=no-autospace"
+    },
+    {
+      "cell": "style.textAutospace=ideograph-alpha",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-autospace of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAutospace=ideograph-alpha",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAutospace=ideograph-alpha"
+    },
+    {
+      "cell": "style.textAutospace=ideograph-numeric",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-autospace of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAutospace=ideograph-numeric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAutospace=ideograph-numeric"
+    },
+    {
+      "cell": "style.textAutospace=punctuation",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-autospace of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAutospace=punctuation",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAutospace=punctuation"
+    },
+    {
+      "cell": "style.textAutospace=insert",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-autospace of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAutospace=insert",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAutospace=insert"
+    },
+    {
+      "cell": "style.textAutospace=replace",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-autospace of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAutospace=replace",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAutospace=replace"
+    },
+    {
       "cell": "style.textAutospace=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS text-autospace of the same meaning",
@@ -34834,6 +36944,61 @@
     },
     {
       "cell": "style.textSpacingTrim=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=space-all",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=trim-both",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=trim-all",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=trim-start",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=space-start",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=space-first",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=trim-adjacent",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=space-adjacent",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=trim-end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=space-end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textSpacingTrim=allow-end",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -34928,6 +37093,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.baselineSource=auto"
     },
     {
+      "cell": "style.baselineSource=first",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS baseline-source of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.baseline.json#style.baselineSource=first",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.baselineSource=first"
+    },
+    {
+      "cell": "style.baselineSource=last",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS baseline-source of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.baseline.json#style.baselineSource=last",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.baselineSource=last"
+    },
+    {
       "cell": "style.baselineSource=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS baseline-source of the same meaning",
@@ -35015,6 +37194,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathStyle=normal"
     },
     {
+      "cell": "style.mathStyle=compact",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=compact",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathStyle=compact"
+    },
+    {
       "cell": "style.mathStyle=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
@@ -35043,6 +37229,14 @@
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=normal",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=normal"
+    },
+    {
+      "cell": "style.mathShift=compact",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=compact",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=compact"
     },
     {
       "cell": "style.mathShift=inherit",
@@ -35411,6 +37605,29 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.elevationSpotColor=unresolved"
     },
     {
+      "cell": "style.elevationLight=levels",
+      "status": "supported",
+      "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevationLight=levels",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.elevationLight=levels"
+    },
+    {
+      "cell": "style.elevationLight=window",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevationLight=window",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.elevationLight=window"
+    },
+    {
+      "cell": "style.elevationLight=overhead",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevationLight=overhead",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.elevationLight=overhead"
+    },
+    {
       "cell": "style.elevationLight=inherit",
       "status": "supported",
       "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
@@ -35466,6 +37683,36 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.contentTintColor=unresolved"
     },
     {
+      "cell": "style.contentTintMode=multiply",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentTintMode=screen",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentTintMode=plus",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentTintMode=source-in",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentTintMode=source-atop",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentTintMode=source-over",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.contentTintMode=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -35495,6 +37742,41 @@
     },
     {
       "cell": "style.surfaceMaterial=thick",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterial=ultra-thin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterial=regular",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterial=ultra-thick",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterial=bar",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterial=chrome",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterial=glass",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceMaterial=glass-clear",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -35555,6 +37837,41 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.contentVibrancy=label",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentVibrancy=secondary-label",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentVibrancy=tertiary-label",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentVibrancy=quaternary-label",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentVibrancy=secondary-fill",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentVibrancy=tertiary-fill",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentVibrancy=separator",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.contentVibrancy=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -35578,6 +37895,14 @@
       "mapping": "adapter writes the model value as the CSS construction of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.leading.json#style.leadingDistribution=number",
       "check": "npm --prefix adapters/render-web run check -- --cell style.leadingDistribution=number"
+    },
+    {
+      "cell": "style.leadingDistribution=proportional",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.leading.json#style.leadingDistribution=proportional",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.leadingDistribution=proportional"
     },
     {
       "cell": "style.leadingDistribution=inherit",
@@ -36155,6 +38480,11 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.lineStrutFontFamily=system-ui",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.lineStrutFontFamily=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -36545,6 +38875,14 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeading=number"
     },
     {
+      "cell": "style.lineStrutLeading=font",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeading=font",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeading=font"
+    },
+    {
       "cell": "style.lineStrutLeading=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
@@ -36581,6 +38919,14 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeadingDistribution=auto"
     },
     {
+      "cell": "style.lineStrutLeadingDistribution=proportional",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeadingDistribution=proportional",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeadingDistribution=proportional"
+    },
+    {
       "cell": "style.lineStrutLeadingDistribution=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
@@ -36601,6 +38947,20 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutLeadingDistribution=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeadingDistribution=unresolved"
+    },
+    {
+      "cell": "style.lineStrutMode=minimum",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutMode=minimum",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutMode=minimum"
+    },
+    {
+      "cell": "style.lineStrutMode=exact",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutMode=exact",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutMode=exact"
     },
     {
       "cell": "style.lineStrutMode=inherit",
@@ -36626,6 +38986,11 @@
     },
     {
       "cell": "style.fontExtentPadding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fontExtentPadding=font-extents",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -36679,6 +39044,20 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.truncation.json#style.truncationPosition=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.truncationPosition=unresolved"
+    },
+    {
+      "cell": "style.textWidthBasis=available",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthBasis=available",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthBasis=available"
+    },
+    {
+      "cell": "style.textWidthBasis=longest-line",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthBasis=longest-line",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthBasis=longest-line"
     },
     {
       "cell": "style.textWidthBasis=inherit",
@@ -37019,6 +39398,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.truncationTightening=allow",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.truncationTightening=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -37079,6 +39463,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=scale-down"
     },
     {
+      "cell": "style.subtreeFit=fit-width",
+      "status": "supported",
+      "mapping": "adapter scales the one child into the box with a transform from the declared pixel sizes",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.subtree.json#style.subtreeFit=fit-width",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=fit-width"
+    },
+    {
+      "cell": "style.subtreeFit=fit-height",
+      "status": "supported",
+      "mapping": "adapter scales the one child into the box with a transform from the declared pixel sizes",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.subtree.json#style.subtreeFit=fit-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=fit-height"
+    },
+    {
       "cell": "style.subtreeFit=inherit",
       "status": "supported",
       "mapping": "adapter scales the one child into the box with a transform from the declared pixel sizes",
@@ -37099,6 +39497,20 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.subtree.json#style.subtreeFit=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=unresolved"
+    },
+    {
+      "cell": "style.opacityCompositing=group",
+      "status": "supported",
+      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=group",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=group"
+    },
+    {
+      "cell": "style.opacityCompositing=per-draw",
+      "status": "supported",
+      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=per-draw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=per-draw"
     },
     {
       "cell": "style.opacityCompositing=inherit",
@@ -37124,6 +39536,16 @@
     },
     {
       "cell": "style.scrollEdgeEffect=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.scrollEdgeEffect=soft",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.scrollEdgeEffect=hard",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -37334,6 +39756,31 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.scrollEdgeEffectLength=unresolved"
     },
     {
+      "cell": "style.symbolRenderingMode=automatic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.symbolRenderingMode=monochrome",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.symbolRenderingMode=hierarchical",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.symbolRenderingMode=palette",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.symbolRenderingMode=multicolor",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.symbolRenderingMode=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -37447,6 +39894,21 @@
     },
     {
       "cell": "style.controlSize=large",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.controlSize=regular",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.controlSize=mini",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.controlSize=extra-large",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -38182,6 +40644,16 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.contentRedaction=placeholder",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.contentRedaction=privacy",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.contentRedaction=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -38201,6 +40673,11 @@
     },
     {
       "cell": "style.backgroundExtension=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.backgroundExtension=mirror-blur",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -38822,6 +41299,13 @@
       "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateMode=fixed",
       "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateMode=fixed"
+    },
+    {
+      "cell": "style.offsetRotateMode=reverse",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateMode=reverse",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateMode=reverse"
     },
     {
       "cell": "style.offsetRotateMode=inherit",
@@ -39969,6 +42453,16 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.shadowBlurStyle=outer",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shadowBlurStyle=inner",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.shadowBlurStyle=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -40038,6 +42532,26 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.surfaceLighting=ambient",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceLighting=distant",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceLighting=point",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.surfaceLighting=spot",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.surfaceLighting=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -40057,6 +42571,21 @@
     },
     {
       "cell": "style.shaderEffect=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shaderEffect=color",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shaderEffect=distortion",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shaderEffect=layer",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -40110,6 +42639,11 @@
     },
     {
       "cell": "style.anchorPlacement=bottom",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.anchorPlacement=over",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -40185,6 +42719,21 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.safeAreaInsets=container",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.safeAreaInsets=keyboard",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.safeAreaInsets=start end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.safeAreaInsets=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -40228,6 +42777,21 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.slotPlacement=keyboard",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.slotPlacement=overflow",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.slotPlacement=status",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.slotPlacement=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -40247,6 +42811,16 @@
     },
     {
       "cell": "style.depthAlignment=center",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.depthAlignment=front",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.depthAlignment=back",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -40275,6 +42849,16 @@
     },
     {
       "cell": "style.fittingAlternative=both",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fittingAlternative=horizontal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fittingAlternative=vertical",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -42164,6 +44748,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.masonryTolerance=infinite",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.masonryTolerance=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -42228,6 +44817,41 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=unresolved"
     },
     {
+      "cell": "style.writingMode=horizontal-tb",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS writing-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.writing.json#style.writingMode=horizontal-tb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.writingMode=horizontal-tb"
+    },
+    {
+      "cell": "style.writingMode=vertical-rl",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS writing-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.writing.json#style.writingMode=vertical-rl",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.writingMode=vertical-rl"
+    },
+    {
+      "cell": "style.writingMode=vertical-lr",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS writing-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.writing.json#style.writingMode=vertical-lr",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.writingMode=vertical-lr"
+    },
+    {
+      "cell": "style.writingMode=sideways-rl",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS writing-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.writing.json#style.writingMode=sideways-rl",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.writingMode=sideways-rl"
+    },
+    {
+      "cell": "style.writingMode=sideways-lr",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS writing-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.writing.json#style.writingMode=sideways-lr",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.writingMode=sideways-lr"
+    },
+    {
       "cell": "style.writingMode=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS writing-mode of the same meaning",
@@ -42251,6 +44875,26 @@
     },
     {
       "cell": "style.hangingPunctuation=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.hangingPunctuation=allow-end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.hangingPunctuation=first",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.hangingPunctuation=last",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.hangingPunctuation=force-end",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -42738,6 +45382,26 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.invisibleCharacterMarks=spaces",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.invisibleCharacterMarks=tabs",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.invisibleCharacterMarks=line-breaks",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.invisibleCharacterMarks=controls",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.invisibleCharacterMarks=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -42772,6 +45436,16 @@
     },
     {
       "cell": "style.symbolVariant=square",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.symbolVariant=rectangle",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.symbolVariant=slash",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -42851,6 +45525,11 @@
     },
     {
       "cell": "style.textLetterpress=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textLetterpress=letterpress",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -43089,6 +45768,16 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.tallScriptGlyphVariant=compact",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.tallScriptGlyphVariant=tall",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.tallScriptGlyphVariant=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -43123,6 +45812,11 @@
     },
     {
       "cell": "style.textDecorationSkipSpaces=all",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textDecorationSkipSpaces=start end",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -43184,6 +45878,16 @@
     },
     {
       "cell": "style.caretShape=block",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.caretShape=bar",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.caretShape=underscore",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -43770,6 +46474,36 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.selectionHighlightHeight=glyphs",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHighlightHeight=tallest-glyph",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHighlightHeight=line",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHighlightHeight=line-from-top",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHighlightHeight=line-to-bottom",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHighlightHeight=strut",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.selectionHighlightHeight=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -43789,6 +46523,16 @@
     },
     {
       "cell": "style.selectionHighlightWidth=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHighlightWidth=glyphs",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.selectionHighlightWidth=widest-line",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -43845,6 +46589,16 @@
     },
     {
       "cell": "style.tickMarkSide=both",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.tickMarkSide=before",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.tickMarkSide=after",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },

@@ -93,6 +93,8 @@ export function anchorRows(): Record<string, CellRow> {
     placementFallbackOrder: simple("position-try-order", {
       value: "most-height",
       contrast: "normal",
+      // In horizontal writing the block size is the height.
+      keywordContrast: { "most-block-size": "normal" },
       scene: anchored(
         "placed",
         { height: "30px" },
