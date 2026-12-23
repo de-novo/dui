@@ -7,12 +7,12 @@ import {
   stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
-import { installClocks } from '../time/clock.mjs';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mjs';
+import { fixRealms } from './realms.mjs';
 
 installSvgFontSizes();
-installClocks();
+fixRealms();
 
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way

@@ -1,5 +1,15 @@
 // Standard global objects the DOM engine lacks, taken from Node.
+import { createDeterministicCrypto } from '../determinism.mjs';
+import { noteRandomRead, seededUint32 } from '../time/randomness.mjs';
 import { define, window } from './sandbox.mjs';
+
+export function installCrypto() {
+  define('crypto', createDeterministicCrypto(globalThis.crypto, seededUint32, {
+    TypeErrorCtor: window.TypeError,
+    DOMExceptionCtor: window.DOMException,
+    onRandom: noteRandomRead,
+  }));
+}
 
 // jsdom does not implement the SVG anchor subclass used by framework runtime checks.
 // Elements still come from jsdom; this only supplies the missing standard interface identity.

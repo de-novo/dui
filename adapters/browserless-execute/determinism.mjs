@@ -9,8 +9,6 @@ export const defaultLocale = 'en-US';
 export const defaultTimezone = 'UTC';
 export const determinismSchemaVersion = 1;
 
-const HEX_BYTES = Array.from({ length: 256 }, (_, index) => index.toString(16).padStart(2, '0'));
-
 export const INTEGER_TYPED_ARRAY_TAGS = new Set([
   '[object Int8Array]',
   '[object Uint8Array]',
@@ -39,6 +37,27 @@ export function createSeededPrng(seed = defaultSeed, { onRandom } = {}) {
   return { nextUint32, random };
 }
 
+/** The text form of 16 bytes (RFC 9562 §4). */
+export function formatUuid(bytes) {
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
+/** Fills a view with the next words of a seeded generator, low byte first. */
+export function fillSeededBytes(view, nextUint32) {
+  const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  let index = 0;
+  while (index < bytes.length) {
+    let word = nextUint32();
+    for (let shift = 0; shift < 4 && index < bytes.length; shift += 1) {
+      bytes[index] = word & 0xff;
+      word >>>= 8;
+      index += 1;
+    }
+  }
+  return view;
+}
+
 export function createDeterministicCrypto(
   baseCrypto,
   nextUint32,
@@ -62,30 +81,14 @@ export function createDeterministicCrypto(
       );
     }
     if (typeof onRandom === 'function') onRandom();
-    const bytes = new Uint8Array(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength);
-    let index = 0;
-    while (index < bytes.length) {
-      let word = nextUint32();
-      for (let shift = 0; shift < 4 && index < bytes.length; shift += 1) {
-        bytes[index] = word & 0xff;
-        word >>>= 8;
-        index += 1;
-      }
-    }
-    return typedArray;
+    return fillSeededBytes(typedArray, nextUint32);
   }
 
   function randomUUID() {
     const bytes = getRandomValues(new Uint8Array(16));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    return (
-      HEX_BYTES[bytes[0]] + HEX_BYTES[bytes[1]] + HEX_BYTES[bytes[2]] + HEX_BYTES[bytes[3]] + '-' +
-      HEX_BYTES[bytes[4]] + HEX_BYTES[bytes[5]] + '-' +
-      HEX_BYTES[bytes[6]] + HEX_BYTES[bytes[7]] + '-' +
-      HEX_BYTES[bytes[8]] + HEX_BYTES[bytes[9]] + '-' +
-      HEX_BYTES[bytes[10]] + HEX_BYTES[bytes[11]] + HEX_BYTES[bytes[12]] + HEX_BYTES[bytes[13]] + HEX_BYTES[bytes[14]] + HEX_BYTES[bytes[15]]
-    );
+    return formatUuid(bytes);
   }
 
   return {

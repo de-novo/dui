@@ -58,3 +58,15 @@ test('a replaced Date keeps the behavior of the native one', () => {
       Object.prototype.toString.call(new Date()), Date.UTC(1970, 0, 1), Date.parse('1970-01-01T00:00:00Z')];`),
   [true, true, 'Date', 7, 1, true, true, true, '[object Date]', 0, 0]);
 });
+
+test('every random source gives the same values on each run', () => {
+  const draw = () => evaluateInDocument(`
+    const frame = document.body.appendChild(document.createElement('iframe')).contentWindow;
+    return {
+      math: [Math.random(), Object.getPrototypeOf(Math).random?.(), frame.Math.random()],
+      frame: [frame.crypto.randomUUID(), [...frame.crypto.getRandomValues(new frame.Uint8Array(4))]],
+    };`);
+  const first = draw();
+  assert.deepEqual(draw(), first);
+  assert.notEqual(first.math[0], first.math[2]);
+});
