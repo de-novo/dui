@@ -71,7 +71,8 @@ export function stripTestCode(source: string): Array<{ line: number; text: strin
     if (inTest) {
       if (opens > 0) seenBrace = true;
       braceDepth += opens - closes;
-      if (seenBrace && braceDepth <= testStartDepth) {
+      const itemWithoutBlock = !seenBrace && /;\s*(?:\/\/.*)?$/.test(text);
+      if (itemWithoutBlock || (seenBrace && braceDepth <= testStartDepth)) {
         inTest = false;
       }
       continue;
@@ -175,6 +176,21 @@ export function checkIndependence(
     hits.map((item) => item.line),
     [1, 6],
     "scanner must flag product lines before and after #[cfg(test)] while skipping test code",
+  );
+  const declared = [
+    "#[cfg(test)]",
+    "mod tests;",
+    "fn after_declaration() { let _ = acme_widget(); }",
+    "#[cfg(test)]",
+    "use acme_widget::{",
+    "    One,",
+    "};",
+    "fn after_import() { let _ = acme_widget(); }",
+  ].join("\n");
+  assert.deepEqual(
+    scanProductSource("src/example.rs", declared, syntheticPatterns).map((item) => item.line),
+    [3, 8],
+    "scanner must resume after a #[cfg(test)] item that ends with a semicolon",
   );
   const blocked = checkIndependence(
     [{ path: "src/example.rs", source: sample }],
