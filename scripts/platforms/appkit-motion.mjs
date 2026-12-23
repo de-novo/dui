@@ -13,7 +13,7 @@ import { toolchain } from "./uikit-controls.mjs";
 const FIXTURE = path("fixtures/native-motion/appkit-motion.json");
 const TARGET = path("target/appkit-motion-host/");
 /** The groups of UIKit's cases that run here as they are, with their fixtures. */
-const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", scrolls: "swiftui-scrolls" };
+const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", customs: "swiftui-customs", scrolls: "swiftui-scrolls" };
 const NEAR = 1e-4;
 
 function build() {
