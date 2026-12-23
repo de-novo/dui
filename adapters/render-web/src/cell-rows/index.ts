@@ -4,6 +4,8 @@
 // the scene helpers of `fixturelib.ts`, which imports this module.
 import type { CellRow } from "./kit.js";
 import { boxRows } from "./boxes.js";
+import { depthRows } from "./depth.js";
+import { layoutRows } from "./layout.js";
 import { effectRows } from "./effects.js";
 import { textRows } from "./text.js";
 import { vectorRows } from "./vector.js";
@@ -12,7 +14,14 @@ let rows: Map<string, CellRow> | undefined;
 
 function build(): Map<string, CellRow> {
   const out = new Map<string, CellRow>();
-  for (const table of [textRows(), vectorRows(), effectRows(), boxRows()]) {
+  for (const table of [
+    textRows(),
+    vectorRows(),
+    effectRows(),
+    boxRows(),
+    layoutRows(),
+    depthRows(),
+  ]) {
     for (const [property, entry] of Object.entries(table)) {
       if (out.has(property)) throw new Error(`two cell rows for ${property}`);
       out.set(property, entry);

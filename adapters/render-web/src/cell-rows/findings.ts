@@ -18,6 +18,10 @@ export const FINDINGS: Finding[] = [
     cells: /^style\.textAutospace=auto$/,
   },
   {
+    why: "Chrome does not parse break-before and break-after: all or avoid-region (CSS Fragmentation 3), so the adapter reports them and breaks as auto does",
+    cells: /^style\.break(Before|After)=(all|avoid-region)$/,
+  },
+  {
     why: "Chrome does not parse break-inside: avoid-region (CSS Fragmentation 3), so the adapter reports it and breaks the column as auto does",
     cells: /^style\.breakInside=avoid-region$/,
   },

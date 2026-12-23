@@ -26963,183 +26963,255 @@
     },
     {
       "cell": "style.perspectiveDistance=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:px"
     },
     {
       "cell": "style.perspectiveDistance=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:rem"
     },
     {
       "cell": "style.perspectiveDistance=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:em"
     },
     {
       "cell": "style.perspectiveDistance=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:ch"
     },
     {
       "cell": "style.perspectiveDistance=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:ex"
     },
     {
       "cell": "style.perspectiveDistance=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:cap"
     },
     {
       "cell": "style.perspectiveDistance=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:ic"
     },
     {
       "cell": "style.perspectiveDistance=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:lh"
     },
     {
       "cell": "style.perspectiveDistance=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:rlh"
     },
     {
       "cell": "style.perspectiveDistance=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@rex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:rex"
     },
     {
       "cell": "style.perspectiveDistance=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@rch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:rch"
     },
     {
       "cell": "style.perspectiveDistance=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@rcap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:rcap"
     },
     {
       "cell": "style.perspectiveDistance=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@ric.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:ric"
     },
     {
       "cell": "style.perspectiveDistance=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:pt"
     },
     {
       "cell": "style.perspectiveDistance=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:dp"
     },
     {
       "cell": "style.perspectiveDistance=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:vw"
     },
     {
       "cell": "style.perspectiveDistance=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:vh"
     },
     {
       "cell": "style.perspectiveDistance=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:svw"
     },
     {
       "cell": "style.perspectiveDistance=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:svh"
     },
     {
       "cell": "style.perspectiveDistance=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:lvw"
     },
     {
       "cell": "style.perspectiveDistance=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:lvh"
     },
     {
       "cell": "style.perspectiveDistance=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:dvw"
     },
     {
       "cell": "style.perspectiveDistance=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:dvh"
     },
     {
       "cell": "style.perspectiveDistance=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:vmin"
     },
     {
       "cell": "style.perspectiveDistance=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:vmax"
     },
     {
       "cell": "style.perspectiveDistance=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:cqw"
     },
     {
       "cell": "style.perspectiveDistance=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:cqh"
     },
     {
       "cell": "style.perspectiveDistance=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:cqi"
     },
     {
       "cell": "style.perspectiveDistance=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:cqb"
     },
     {
       "cell": "style.perspectiveDistance=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:cqmin"
     },
     {
       "cell": "style.perspectiveDistance=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:cqmax"
     },
     {
       "cell": "style.perspectiveDistance=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=length:sp"
     },
     {
       "cell": "style.perspectiveDistance=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=clamp"
     },
     {
       "cell": "style.perspectiveDistance=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=none"
     },
     {
       "cell": "style.perspectiveDistance=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=inherit"
     },
     {
       "cell": "style.perspectiveDistance=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS perspective of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveDistance--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveDistance=token"
     },
     {
       "cell": "style.perspectiveDistance=unresolved",
@@ -27151,183 +27223,255 @@
     },
     {
       "cell": "style.perspectiveOriginX=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:px"
     },
     {
       "cell": "style.perspectiveOriginX=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:rem"
     },
     {
       "cell": "style.perspectiveOriginX=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:em"
     },
     {
       "cell": "style.perspectiveOriginX=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:ch"
     },
     {
       "cell": "style.perspectiveOriginX=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:ex"
     },
     {
       "cell": "style.perspectiveOriginX=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:cap"
     },
     {
       "cell": "style.perspectiveOriginX=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:ic"
     },
     {
       "cell": "style.perspectiveOriginX=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:lh"
     },
     {
       "cell": "style.perspectiveOriginX=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:rlh"
     },
     {
       "cell": "style.perspectiveOriginX=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@rex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:rex"
     },
     {
       "cell": "style.perspectiveOriginX=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@rch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:rch"
     },
     {
       "cell": "style.perspectiveOriginX=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@rcap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:rcap"
     },
     {
       "cell": "style.perspectiveOriginX=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@ric.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:ric"
     },
     {
       "cell": "style.perspectiveOriginX=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@percent.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:percent"
     },
     {
       "cell": "style.perspectiveOriginX=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:pt"
     },
     {
       "cell": "style.perspectiveOriginX=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:dp"
     },
     {
       "cell": "style.perspectiveOriginX=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:vw"
     },
     {
       "cell": "style.perspectiveOriginX=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:vh"
     },
     {
       "cell": "style.perspectiveOriginX=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:svw"
     },
     {
       "cell": "style.perspectiveOriginX=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:svh"
     },
     {
       "cell": "style.perspectiveOriginX=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:lvw"
     },
     {
       "cell": "style.perspectiveOriginX=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:lvh"
     },
     {
       "cell": "style.perspectiveOriginX=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:dvw"
     },
     {
       "cell": "style.perspectiveOriginX=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:dvh"
     },
     {
       "cell": "style.perspectiveOriginX=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:vmin"
     },
     {
       "cell": "style.perspectiveOriginX=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:vmax"
     },
     {
       "cell": "style.perspectiveOriginX=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:cqw"
     },
     {
       "cell": "style.perspectiveOriginX=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:cqh"
     },
     {
       "cell": "style.perspectiveOriginX=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:cqi"
     },
     {
       "cell": "style.perspectiveOriginX=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:cqb"
     },
     {
       "cell": "style.perspectiveOriginX=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:cqmin"
     },
     {
       "cell": "style.perspectiveOriginX=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:cqmax"
     },
     {
       "cell": "style.perspectiveOriginX=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=length:sp"
     },
     {
       "cell": "style.perspectiveOriginX=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=clamp"
     },
     {
       "cell": "style.perspectiveOriginX=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=inherit"
     },
     {
       "cell": "style.perspectiveOriginX=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginX--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginX=token"
     },
     {
       "cell": "style.perspectiveOriginX=unresolved",
@@ -27339,183 +27483,255 @@
     },
     {
       "cell": "style.perspectiveOriginY=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:px"
     },
     {
       "cell": "style.perspectiveOriginY=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:rem"
     },
     {
       "cell": "style.perspectiveOriginY=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:em"
     },
     {
       "cell": "style.perspectiveOriginY=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:ch"
     },
     {
       "cell": "style.perspectiveOriginY=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:ex"
     },
     {
       "cell": "style.perspectiveOriginY=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:cap"
     },
     {
       "cell": "style.perspectiveOriginY=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:ic"
     },
     {
       "cell": "style.perspectiveOriginY=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:lh"
     },
     {
       "cell": "style.perspectiveOriginY=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:rlh"
     },
     {
       "cell": "style.perspectiveOriginY=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@rex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:rex"
     },
     {
       "cell": "style.perspectiveOriginY=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@rch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:rch"
     },
     {
       "cell": "style.perspectiveOriginY=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@rcap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:rcap"
     },
     {
       "cell": "style.perspectiveOriginY=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@ric.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:ric"
     },
     {
       "cell": "style.perspectiveOriginY=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@percent.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:percent"
     },
     {
       "cell": "style.perspectiveOriginY=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:pt"
     },
     {
       "cell": "style.perspectiveOriginY=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:dp"
     },
     {
       "cell": "style.perspectiveOriginY=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:vw"
     },
     {
       "cell": "style.perspectiveOriginY=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:vh"
     },
     {
       "cell": "style.perspectiveOriginY=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:svw"
     },
     {
       "cell": "style.perspectiveOriginY=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:svh"
     },
     {
       "cell": "style.perspectiveOriginY=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:lvw"
     },
     {
       "cell": "style.perspectiveOriginY=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:lvh"
     },
     {
       "cell": "style.perspectiveOriginY=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:dvw"
     },
     {
       "cell": "style.perspectiveOriginY=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:dvh"
     },
     {
       "cell": "style.perspectiveOriginY=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:vmin"
     },
     {
       "cell": "style.perspectiveOriginY=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:vmax"
     },
     {
       "cell": "style.perspectiveOriginY=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:cqw"
     },
     {
       "cell": "style.perspectiveOriginY=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:cqh"
     },
     {
       "cell": "style.perspectiveOriginY=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:cqi"
     },
     {
       "cell": "style.perspectiveOriginY=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:cqb"
     },
     {
       "cell": "style.perspectiveOriginY=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:cqmin"
     },
     {
       "cell": "style.perspectiveOriginY=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:cqmax"
     },
     {
       "cell": "style.perspectiveOriginY=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=length:sp"
     },
     {
       "cell": "style.perspectiveOriginY=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=clamp"
     },
     {
       "cell": "style.perspectiveOriginY=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=inherit"
     },
     {
       "cell": "style.perspectiveOriginY=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.perspectiveOriginY--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.perspectiveOriginY=token"
     },
     {
       "cell": "style.perspectiveOriginY=unresolved",
@@ -27527,13 +27743,17 @@
     },
     {
       "cell": "style.transformDepthMode=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformDepthMode--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformDepthMode=inherit"
     },
     {
       "cell": "style.transformDepthMode=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS transform-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformDepthMode--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformDepthMode=token"
     },
     {
       "cell": "style.transformDepthMode=unresolved",
@@ -27545,23 +27765,31 @@
     },
     {
       "cell": "style.backFaceVisibility=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS backface-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.backFaceVisibility--hidden.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backFaceVisibility=hidden"
     },
     {
       "cell": "style.backFaceVisibility=visible",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS backface-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.backFaceVisibility--visible.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backFaceVisibility=visible"
     },
     {
       "cell": "style.backFaceVisibility=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS backface-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.backFaceVisibility--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backFaceVisibility=inherit"
     },
     {
       "cell": "style.backFaceVisibility=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS backface-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.backFaceVisibility--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backFaceVisibility=token"
     },
     {
       "cell": "style.backFaceVisibility=unresolved",
@@ -27573,178 +27801,248 @@
     },
     {
       "cell": "style.transformOriginZ=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:px"
     },
     {
       "cell": "style.transformOriginZ=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:rem"
     },
     {
       "cell": "style.transformOriginZ=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:em"
     },
     {
       "cell": "style.transformOriginZ=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:ch"
     },
     {
       "cell": "style.transformOriginZ=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:ex"
     },
     {
       "cell": "style.transformOriginZ=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:cap"
     },
     {
       "cell": "style.transformOriginZ=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:ic"
     },
     {
       "cell": "style.transformOriginZ=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:lh"
     },
     {
       "cell": "style.transformOriginZ=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:rlh"
     },
     {
       "cell": "style.transformOriginZ=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@rex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:rex"
     },
     {
       "cell": "style.transformOriginZ=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@rch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:rch"
     },
     {
       "cell": "style.transformOriginZ=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@rcap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:rcap"
     },
     {
       "cell": "style.transformOriginZ=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@ric.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:ric"
     },
     {
       "cell": "style.transformOriginZ=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:pt"
     },
     {
       "cell": "style.transformOriginZ=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:dp"
     },
     {
       "cell": "style.transformOriginZ=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:vw"
     },
     {
       "cell": "style.transformOriginZ=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:vh"
     },
     {
       "cell": "style.transformOriginZ=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:svw"
     },
     {
       "cell": "style.transformOriginZ=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:svh"
     },
     {
       "cell": "style.transformOriginZ=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:lvw"
     },
     {
       "cell": "style.transformOriginZ=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:lvh"
     },
     {
       "cell": "style.transformOriginZ=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:dvw"
     },
     {
       "cell": "style.transformOriginZ=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:dvh"
     },
     {
       "cell": "style.transformOriginZ=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:vmin"
     },
     {
       "cell": "style.transformOriginZ=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:vmax"
     },
     {
       "cell": "style.transformOriginZ=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:cqw"
     },
     {
       "cell": "style.transformOriginZ=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:cqh"
     },
     {
       "cell": "style.transformOriginZ=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:cqi"
     },
     {
       "cell": "style.transformOriginZ=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:cqb"
     },
     {
       "cell": "style.transformOriginZ=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:cqmin"
     },
     {
       "cell": "style.transformOriginZ=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:cqmax"
     },
     {
       "cell": "style.transformOriginZ=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=length:sp"
     },
     {
       "cell": "style.transformOriginZ=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=clamp"
     },
     {
       "cell": "style.transformOriginZ=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=inherit"
     },
     {
       "cell": "style.transformOriginZ=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginZ--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginZ=token"
     },
     {
       "cell": "style.transformOriginZ=unresolved",
@@ -27929,58 +28227,82 @@
     },
     {
       "cell": "style.breakBefore=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=auto"
     },
     {
       "cell": "style.breakBefore=left",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--left.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=left"
     },
     {
       "cell": "style.breakBefore=right",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--right.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=right"
     },
     {
       "cell": "style.breakBefore=avoid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--avoid.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=avoid"
     },
     {
       "cell": "style.breakBefore=avoid-page",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--avoid-page.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=avoid-page"
     },
     {
       "cell": "style.breakBefore=avoid-column",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--avoid-column.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=avoid-column"
     },
     {
       "cell": "style.breakBefore=avoid-region",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--avoid-region.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=avoid-region"
     },
     {
       "cell": "style.breakBefore=all",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--all.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=all"
     },
     {
       "cell": "style.breakBefore=column",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--column.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=column"
     },
     {
       "cell": "style.breakBefore=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=inherit"
     },
     {
       "cell": "style.breakBefore=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-before of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakBefore--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakBefore=token"
     },
     {
       "cell": "style.breakBefore=unresolved",
@@ -27992,58 +28314,82 @@
     },
     {
       "cell": "style.breakAfter=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=auto"
     },
     {
       "cell": "style.breakAfter=left",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--left.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=left"
     },
     {
       "cell": "style.breakAfter=right",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--right.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=right"
     },
     {
       "cell": "style.breakAfter=avoid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--avoid.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=avoid"
     },
     {
       "cell": "style.breakAfter=avoid-page",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--avoid-page.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=avoid-page"
     },
     {
       "cell": "style.breakAfter=avoid-column",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--avoid-column.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=avoid-column"
     },
     {
       "cell": "style.breakAfter=avoid-region",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--avoid-region.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=avoid-region"
     },
     {
       "cell": "style.breakAfter=all",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--all.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=all"
     },
     {
       "cell": "style.breakAfter=column",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--column.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=column"
     },
     {
       "cell": "style.breakAfter=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=inherit"
     },
     {
       "cell": "style.breakAfter=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS break-after of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakAfter--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakAfter=token"
     },
     {
       "cell": "style.breakAfter=unresolved",
@@ -28055,183 +28401,255 @@
     },
     {
       "cell": "style.columnHeight=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:px"
     },
     {
       "cell": "style.columnHeight=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:rem"
     },
     {
       "cell": "style.columnHeight=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:em"
     },
     {
       "cell": "style.columnHeight=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:ch"
     },
     {
       "cell": "style.columnHeight=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:ex"
     },
     {
       "cell": "style.columnHeight=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:cap"
     },
     {
       "cell": "style.columnHeight=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:ic"
     },
     {
       "cell": "style.columnHeight=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:lh"
     },
     {
       "cell": "style.columnHeight=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:rlh"
     },
     {
       "cell": "style.columnHeight=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@rex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:rex"
     },
     {
       "cell": "style.columnHeight=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@rch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:rch"
     },
     {
       "cell": "style.columnHeight=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@rcap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:rcap"
     },
     {
       "cell": "style.columnHeight=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@ric.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:ric"
     },
     {
       "cell": "style.columnHeight=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:pt"
     },
     {
       "cell": "style.columnHeight=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:dp"
     },
     {
       "cell": "style.columnHeight=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:vw"
     },
     {
       "cell": "style.columnHeight=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:vh"
     },
     {
       "cell": "style.columnHeight=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:svw"
     },
     {
       "cell": "style.columnHeight=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:svh"
     },
     {
       "cell": "style.columnHeight=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:lvw"
     },
     {
       "cell": "style.columnHeight=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:lvh"
     },
     {
       "cell": "style.columnHeight=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:dvw"
     },
     {
       "cell": "style.columnHeight=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:dvh"
     },
     {
       "cell": "style.columnHeight=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:vmin"
     },
     {
       "cell": "style.columnHeight=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:vmax"
     },
     {
       "cell": "style.columnHeight=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:cqw"
     },
     {
       "cell": "style.columnHeight=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:cqh"
     },
     {
       "cell": "style.columnHeight=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:cqi"
     },
     {
       "cell": "style.columnHeight=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:cqb"
     },
     {
       "cell": "style.columnHeight=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:cqmin"
     },
     {
       "cell": "style.columnHeight=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:cqmax"
     },
     {
       "cell": "style.columnHeight=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=length:sp"
     },
     {
       "cell": "style.columnHeight=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=clamp"
     },
     {
       "cell": "style.columnHeight=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=auto"
     },
     {
       "cell": "style.columnHeight=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=inherit"
     },
     {
       "cell": "style.columnHeight=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnHeight--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnHeight=token"
     },
     {
       "cell": "style.columnHeight=unresolved",
@@ -28243,28 +28661,38 @@
     },
     {
       "cell": "style.columnWrap=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-wrap of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWrap--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWrap=auto"
     },
     {
       "cell": "style.columnWrap=wrap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-wrap of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWrap--wrap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWrap=wrap"
     },
     {
       "cell": "style.columnWrap=nowrap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-wrap of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWrap--nowrap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWrap=nowrap"
     },
     {
       "cell": "style.columnWrap=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-wrap of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWrap--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWrap=inherit"
     },
     {
       "cell": "style.columnWrap=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-wrap of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWrap--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWrap=token"
     },
     {
       "cell": "style.columnWrap=unresolved",
@@ -28299,28 +28727,38 @@
     },
     {
       "cell": "style.containment=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containment--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containment=none"
     },
     {
       "cell": "style.containment=size",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containment--size.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containment=size"
     },
     {
       "cell": "style.containment=inline-size",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containment--inline-size.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containment=inline-size"
     },
     {
       "cell": "style.containment=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containment--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containment=inherit"
     },
     {
       "cell": "style.containment=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containment--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containment=token"
     },
     {
       "cell": "style.containment=unresolved",
@@ -28332,183 +28770,255 @@
     },
     {
       "cell": "style.containedIntrinsicWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:px"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:rem"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:em"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:ch"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:ex"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:cap"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:ic"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:lh"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:rlh"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@rex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:rex"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@rch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:rch"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@rcap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:rcap"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@ric.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:ric"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:pt"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:dp"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:vw"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:vh"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:svw"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:svh"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:lvw"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:lvh"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:dvw"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:dvh"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:vmin"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:vmax"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:cqw"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:cqh"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:cqi"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:cqb"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:cqmin"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:cqmax"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=length:sp"
     },
     {
       "cell": "style.containedIntrinsicWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=clamp"
     },
     {
       "cell": "style.containedIntrinsicWidth=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=none"
     },
     {
       "cell": "style.containedIntrinsicWidth=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=inherit"
     },
     {
       "cell": "style.containedIntrinsicWidth=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-width of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicWidth--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicWidth=token"
     },
     {
       "cell": "style.containedIntrinsicWidth=unresolved",
@@ -28520,183 +29030,255 @@
     },
     {
       "cell": "style.containedIntrinsicHeight=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:px"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:rem"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:em"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:ch"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:ex"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:cap"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:ic"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:lh"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:rlh"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@rex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:rex"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@rch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:rch"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@rcap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:rcap"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@ric.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:ric"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:pt"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:dp"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:vw"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:vh"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:svw"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:svh"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:lvw"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:lvh"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:dvw"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:dvh"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:vmin"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:vmax"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:cqw"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:cqh"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:cqi"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:cqb"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:cqmin"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:cqmax"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=length:sp"
     },
     {
       "cell": "style.containedIntrinsicHeight=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=clamp"
     },
     {
       "cell": "style.containedIntrinsicHeight=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=none"
     },
     {
       "cell": "style.containedIntrinsicHeight=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=inherit"
     },
     {
       "cell": "style.containedIntrinsicHeight=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS contain-intrinsic-height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.containedIntrinsicHeight--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.containedIntrinsicHeight=token"
     },
     {
       "cell": "style.containedIntrinsicHeight=unresolved",
@@ -28708,28 +29290,38 @@
     },
     {
       "cell": "style.contentVisibility=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS content-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.contentVisibility--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.contentVisibility=auto"
     },
     {
       "cell": "style.contentVisibility=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS content-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.contentVisibility--hidden.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.contentVisibility=hidden"
     },
     {
       "cell": "style.contentVisibility=visible",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS content-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.contentVisibility--visible.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.contentVisibility=visible"
     },
     {
       "cell": "style.contentVisibility=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS content-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.contentVisibility--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.contentVisibility=inherit"
     },
     {
       "cell": "style.contentVisibility=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS content-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.contentVisibility--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.contentVisibility=token"
     },
     {
       "cell": "style.contentVisibility=unresolved",
@@ -28787,183 +29379,255 @@
     },
     {
       "cell": "style.wrapShapeMargin=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:px"
     },
     {
       "cell": "style.wrapShapeMargin=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:rem"
     },
     {
       "cell": "style.wrapShapeMargin=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:em"
     },
     {
       "cell": "style.wrapShapeMargin=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:ch"
     },
     {
       "cell": "style.wrapShapeMargin=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:ex"
     },
     {
       "cell": "style.wrapShapeMargin=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:cap"
     },
     {
       "cell": "style.wrapShapeMargin=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:ic"
     },
     {
       "cell": "style.wrapShapeMargin=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:lh"
     },
     {
       "cell": "style.wrapShapeMargin=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:rlh"
     },
     {
       "cell": "style.wrapShapeMargin=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@rex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:rex"
     },
     {
       "cell": "style.wrapShapeMargin=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@rch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:rch"
     },
     {
       "cell": "style.wrapShapeMargin=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@rcap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:rcap"
     },
     {
       "cell": "style.wrapShapeMargin=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@ric.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:ric"
     },
     {
       "cell": "style.wrapShapeMargin=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@percent.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:percent"
     },
     {
       "cell": "style.wrapShapeMargin=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:pt"
     },
     {
       "cell": "style.wrapShapeMargin=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:dp"
     },
     {
       "cell": "style.wrapShapeMargin=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:vw"
     },
     {
       "cell": "style.wrapShapeMargin=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:vh"
     },
     {
       "cell": "style.wrapShapeMargin=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:svw"
     },
     {
       "cell": "style.wrapShapeMargin=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:svh"
     },
     {
       "cell": "style.wrapShapeMargin=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:lvw"
     },
     {
       "cell": "style.wrapShapeMargin=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:lvh"
     },
     {
       "cell": "style.wrapShapeMargin=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:dvw"
     },
     {
       "cell": "style.wrapShapeMargin=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:dvh"
     },
     {
       "cell": "style.wrapShapeMargin=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:vmin"
     },
     {
       "cell": "style.wrapShapeMargin=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:vmax"
     },
     {
       "cell": "style.wrapShapeMargin=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:cqw"
     },
     {
       "cell": "style.wrapShapeMargin=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:cqh"
     },
     {
       "cell": "style.wrapShapeMargin=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:cqi"
     },
     {
       "cell": "style.wrapShapeMargin=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:cqb"
     },
     {
       "cell": "style.wrapShapeMargin=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:cqmin"
     },
     {
       "cell": "style.wrapShapeMargin=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:cqmax"
     },
     {
       "cell": "style.wrapShapeMargin=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=length:sp"
     },
     {
       "cell": "style.wrapShapeMargin=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=clamp"
     },
     {
       "cell": "style.wrapShapeMargin=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=inherit"
     },
     {
       "cell": "style.wrapShapeMargin=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShapeMargin--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeMargin=token"
     },
     {
       "cell": "style.wrapShapeMargin=unresolved",
@@ -28998,58 +29662,80 @@
     },
     {
       "cell": "style.wrapShape=clipShape",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--clipShape.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape"
     },
     {
       "cell": "style.wrapShape=clipShape:inset",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--clipShape@inset.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:inset"
     },
     {
       "cell": "style.wrapShape=clipShape:xywh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--clipShape@xywh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:xywh"
     },
     {
       "cell": "style.wrapShape=clipShape:rect",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--clipShape@rect.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:rect"
     },
     {
       "cell": "style.wrapShape=clipShape:circle",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--clipShape@circle.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:circle"
     },
     {
       "cell": "style.wrapShape=clipShape:ellipse",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--clipShape@ellipse.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:ellipse"
     },
     {
       "cell": "style.wrapShape=clipShape:polygon",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--clipShape@polygon.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:polygon"
     },
     {
       "cell": "style.wrapShape=clipShape:box",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--clipShape@box.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:box"
     },
     {
       "cell": "style.wrapShape=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=none"
     },
     {
       "cell": "style.wrapShape=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=inherit"
     },
     {
       "cell": "style.wrapShape=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrapShape--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=token"
     },
     {
       "cell": "style.wrapShape=unresolved",
@@ -33321,18 +34007,24 @@
     },
     {
       "cell": "style.minimumLinesBeforeBreak=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS orphans of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.minimumLinesBeforeBreak--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minimumLinesBeforeBreak=number"
     },
     {
       "cell": "style.minimumLinesBeforeBreak=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS orphans of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.minimumLinesBeforeBreak--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minimumLinesBeforeBreak=inherit"
     },
     {
       "cell": "style.minimumLinesBeforeBreak=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS orphans of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.minimumLinesBeforeBreak--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minimumLinesBeforeBreak=token"
     },
     {
       "cell": "style.minimumLinesBeforeBreak=unresolved",
@@ -33344,18 +34036,24 @@
     },
     {
       "cell": "style.minimumLinesAfterBreak=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS widows of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.minimumLinesAfterBreak--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minimumLinesAfterBreak=number"
     },
     {
       "cell": "style.minimumLinesAfterBreak=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS widows of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.minimumLinesAfterBreak--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minimumLinesAfterBreak=inherit"
     },
     {
       "cell": "style.minimumLinesAfterBreak=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS widows of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.minimumLinesAfterBreak--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minimumLinesAfterBreak=token"
     },
     {
       "cell": "style.minimumLinesAfterBreak=unresolved",

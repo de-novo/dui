@@ -3752,7 +3752,11 @@ function applyResolvedStyle(
     style.rotate = "none";
     style.scale = "none";
   }
-  if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
+  // A depth alone also needs the declaration, with the planar axes at their center initial.
+  if (
+    (values.transformOriginX || values.transformOriginY || values.transformOriginZ) &&
+    originIsKnown
+  ) {
     const z = scalarCss(values.transformOriginZ, input);
     style.transformOrigin = z ? `${x} ${y} ${z}` : `${x} ${y}`;
   }

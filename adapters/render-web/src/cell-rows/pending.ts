@@ -6,35 +6,12 @@ const PENDING: { group: string; properties: string[] }[] = [
   {
     group: "Layout: containment, fragmentation, multi-column, margin trim, embedded content",
     properties: [
-      "containment",
-      "containedIntrinsicWidth",
-      "containedIntrinsicHeight",
-      "contentVisibility",
       "embeddedContentSizing",
       "marginTrim",
-      "breakBefore",
-      "breakAfter",
-      "columnHeight",
-      "columnWrap",
       "balancedLineCount",
-      "minimumLinesBeforeBreak",
-      "minimumLinesAfterBreak",
-      "wrapShape",
-      "wrapShapeMargin",
       "wrapShapeImageThreshold",
       // CSS writes it as the margins that grow a control's frame; the adapter does not yet.
       "minInteractiveSize",
-    ],
-  },
-  {
-    group: "3D transforms",
-    properties: [
-      "perspectiveDistance",
-      "perspectiveOriginX",
-      "perspectiveOriginY",
-      "transformDepthMode",
-      "backFaceVisibility",
-      "transformOriginZ",
     ],
   },
   {
