@@ -2,7 +2,7 @@
 // compact capsules. The texts and rows are UIKit's answers, the fills come from the pictures.
 import { round } from "../look-facts.mjs";
 import { day, header, rowHeight, weekdays } from "./calendar.mjs";
-import { font, ink, label, text, type, unmeasured } from "./shared.mjs";
+import { ink, label, text, type, unmeasured } from "./shared.mjs";
 import { SIDE, place, wheelsOf } from "./wheels.mjs";
 
 const INLINE = "variant:inline";
