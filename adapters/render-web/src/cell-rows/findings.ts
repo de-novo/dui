@@ -34,10 +34,6 @@ export const FINDINGS: Finding[] = [
     cells: /^style\.offsetPosition[XY]=auto$/,
   },
   {
-    why: "CSS text-fit takes its limit only as a percentage of the font size, so the adapter reports any other length",
-    cells: /^style\.textFit(Minimum|Maximum)Size=(length:(?!percent$|em$)|clamp$)/,
-  },
-  {
     why: "a normal strut line height with a leading in font sizes has no CSS line height, which takes normal only with the font's own leading, so the adapter reports it",
     cells: /^style\.lineStrutLineHeight=normal$/,
   },

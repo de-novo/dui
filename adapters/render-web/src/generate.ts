@@ -53,7 +53,7 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
     cell.value?.kind === "inherit" && !acceptance.get(cell.property ?? "")?.inherit;
   // The web adapter does not emit color-scheme yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
-  const unimplementedProperties = new Set(["colorScheme"]);
+  const unimplementedProperties = new Set<string>();
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&
