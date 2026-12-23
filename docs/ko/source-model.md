@@ -58,6 +58,7 @@
 > 2026-12-23: 영어판에 `subtreeFit`, `opacityCompositing`, `contentMirroring`을 레이아웃과 그리기에서 적용하는 규칙 문단이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 플랫폼 컨트롤에 `appkit` 룩과 비활성 창 상태 `inactive`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 경로 바깥으로 자르는 클립(`ClipOp.Difference`, SwiftUI `inverse`)을 모델의 클립으로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판 룩 표에 조건의 `or`, 길이의 `most`·`least` 한계, 지금 상태에서 보이지 않는 슬롯을 숨긴 부분으로 남기는 규칙, `density-horizontal`·`density-vertical` 숫자가 추가되었습니다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 그라디언트가 끝을 지나 이어지는 방식(`spread`: `pad`, `repeat`, `reflect`)과 그 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 레이어 필터(`blur`, `offset`, `colorMatrix`)와 그 변환 규칙, 칠의 흐림 마스크 필터 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 웹 캔버스 기록기가 `globalCompositeOperation`과 그림자 속성을 기록하고, 그리기로 바꾸지 못한 프레임은 `data-dui-canvas-reason`에 이유를 남긴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.

@@ -1410,6 +1410,20 @@
         "helperText": {"slot": "supporting-text"},
         "errorText": {"slot": "supporting-text", "state": "error"},
         "header": {"slot": "header"},
+        "dense": {"size": {"true": "dense", "false": null}},
+        "isDense": {"size": {"true": "dense", "false": null}},
+        "isCollapsed": {"size": {"true": "collapsed", "false": null}},
+        "isThreeLine": {"numberWhen": ["three-line", true]},
+        "floatingLabelBehavior": {"named": {"always": {"label-raised": 1}, "never": {"label-raised": 0}, "auto": null}},
+        "materialTapTargetSize": {"size": {"shrinkWrap": "shrink-wrap", "padded": null}},
+        "visualDensity": {
+          "fields": {"horizontal": "density-horizontal", "vertical": "density-vertical"},
+          "named": {
+            "comfortable": {"density-horizontal": -1, "density-vertical": -1},
+            "compact": {"density-horizontal": -2, "density-vertical": -2},
+            "standard": null
+          }
+        },
         "values": {"range": ["start", "value"]}
       }
     },

@@ -58,6 +58,7 @@
 > 2026-12-23：英文版的绘图（Drawings）一节新增了渐变在两端之外的延续方式（`spread`：`pad`、`repeat`、`reflect`）及其转换规则。本译文尚未同步。
 > 2026-12-23：英文版新增了在一条边上切出圆形缺口的 `edgeCutoutEdge`、`edgeCutoutCenter`、`edgeCutoutRadius`、`edgeCutoutMargin`、`edgeCutoutFilletRadius`、`edgeCutoutOffset` 及布局结果 `edgeCutout` 的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了 `scrollEdgeEffect: soft`（Android 渐隐边缘）及布局结果 `edgeFade` 的说明。本译文尚未同步。
+> 2026-12-24：英文版的外观表新增了条件中的 `or`、长度的 `most` 与 `least` 上下限、把当前状态不显示的插槽保留为隐藏部分的规则，以及数字 `density-horizontal` 与 `density-vertical`。
 > 2026-12-23：英文版新增了布局与绘制如何应用 `subtreeFit`、`opacityCompositing`、`contentMirroring` 的段落。本译文尚未同步。
 > 2026-12-23：英文版平台控件新增 `appkit` 外观和非活动窗口状态 `inactive`。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了用模型的裁剪写出路径外侧裁剪（`ClipOp.Difference`、SwiftUI `inverse`）的规则。本译文尚未同步。

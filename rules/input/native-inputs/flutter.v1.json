@@ -6174,6 +6174,60 @@
       ],
       "unconverted": [
         {
+          "reason": "element",
+          "inputs": [
+            "material.AboutListTile.dense",
+            "material.ActionChip.visualDensity",
+            "material.ButtonStyle.visualDensity",
+            "material.Checkbox.visualDensity",
+            "material.CheckboxListTile.dense",
+            "material.CheckboxListTile.isThreeLine",
+            "material.CheckboxListTile.visualDensity",
+            "material.CheckboxThemeData.visualDensity",
+            "material.Chip.visualDensity",
+            "material.ChipAttributes.visualDensity",
+            "material.ChoiceChip.visualDensity",
+            "material.ExpansionTile.dense",
+            "material.ExpansionTile.visualDensity",
+            "material.FilterChip.visualDensity",
+            "material.IconButton.visualDensity",
+            "material.InputChip.visualDensity",
+            "material.InputDecoration.floatingLabelBehavior",
+            "material.InputDecoration.isCollapsed",
+            "material.InputDecoration.isDense",
+            "material.InputDecoration.visualDensity",
+            "material.InputDecorationTheme.floatingLabelBehavior",
+            "material.InputDecorationTheme.isCollapsed",
+            "material.InputDecorationTheme.isDense",
+            "material.InputDecorationTheme.visualDensity",
+            "material.InputDecorationThemeData.floatingLabelBehavior",
+            "material.InputDecorationThemeData.isCollapsed",
+            "material.InputDecorationThemeData.isDense",
+            "material.InputDecorationThemeData.visualDensity",
+            "material.ListTile.dense",
+            "material.ListTile.isThreeLine",
+            "material.ListTile.visualDensity",
+            "material.ListTileTheme.dense",
+            "material.ListTileThemeData.dense",
+            "material.ListTileThemeData.isThreeLine",
+            "material.ListTileThemeData.visualDensity",
+            "material.Radio.visualDensity",
+            "material.RadioListTile.dense",
+            "material.RadioListTile.isThreeLine",
+            "material.RadioListTile.visualDensity",
+            "material.RadioThemeData.visualDensity",
+            "material.Switch.materialTapTargetSize",
+            "material.SwitchListTile.dense",
+            "material.SwitchListTile.isThreeLine",
+            "material.SwitchListTile.materialTapTargetSize",
+            "material.SwitchListTile.visualDensity",
+            "material.SwitchThemeData.materialTapTargetSize",
+            "material.ThemeData.visualDensity",
+            "material.VisualDensity.horizontal",
+            "material.VisualDensity.vertical"
+          ]
+        },
+        {
           "reason": "component",
           "needs": "material.InputDecoration.border",
           "inputs": [
@@ -6466,34 +6520,10 @@
           "reason": "context",
           "needs": "the base minimum size and padding of the widget; one unit adds 4 dp",
           "inputs": [
-            "material.ActionChip.visualDensity",
-            "material.ButtonStyle.visualDensity",
-            "material.Checkbox.visualDensity",
-            "material.CheckboxListTile.visualDensity",
-            "material.CheckboxThemeData.visualDensity",
-            "material.Chip.visualDensity",
-            "material.ChipAttributes.visualDensity",
-            "material.ChoiceChip.visualDensity",
-            "material.ExpansionTile.visualDensity",
-            "material.FilterChip.visualDensity",
-            "material.IconButton.visualDensity",
-            "material.InputChip.visualDensity",
-            "material.InputDecoration.visualDensity",
-            "material.InputDecorationTheme.visualDensity",
-            "material.InputDecorationThemeData.visualDensity",
-            "material.ListTile.visualDensity",
-            "material.ListTileThemeData.visualDensity",
             "material.MaterialButton.visualDensity",
             "material.MenuStyle.visualDensity",
-            "material.Radio.visualDensity",
-            "material.RadioListTile.visualDensity",
-            "material.RadioThemeData.visualDensity",
             "material.RawChip.visualDensity",
-            "material.RawMaterialButton.visualDensity",
-            "material.SwitchListTile.visualDensity",
-            "material.ThemeData.visualDensity",
-            "material.VisualDensity.horizontal",
-            "material.VisualDensity.vertical"
+            "material.RawMaterialButton.visualDensity"
           ]
         },
         {
@@ -6601,15 +6631,6 @@
           "inputs": [
             "rendering.RenderConstrainedOverflowBox.fit",
             "widgets.OverflowBox.fit"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the content padding and minimum height the decoration drops",
-          "inputs": [
-            "material.InputDecoration.isCollapsed",
-            "material.InputDecorationTheme.isCollapsed",
-            "material.InputDecorationThemeData.isCollapsed"
           ]
         },
         {
@@ -7199,15 +7220,6 @@
         },
         {
           "reason": "context",
-          "needs": "the switch track size and padding the target adds to",
-          "inputs": [
-            "material.Switch.materialTapTargetSize",
-            "material.SwitchListTile.materialTapTargetSize",
-            "material.SwitchThemeData.materialTapTargetSize"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the system bar icons, which the operating system draws",
           "inputs": [
             "cupertino.CupertinoNavigationBar.brightness",
@@ -7334,35 +7346,19 @@
           "reason": "context",
           "needs": "the widget metrics this switch selects",
           "inputs": [
-            "material.AboutListTile.dense",
             "material.ButtonBar.buttonAlignedDropdown",
             "material.ButtonBarThemeData.buttonAlignedDropdown",
             "material.ButtonThemeData.alignedDropdown",
             "material.CarouselView.consumeMaxWeight",
-            "material.CheckboxListTile.dense",
-            "material.CheckboxListTile.isThreeLine",
             "material.DropdownButton.isDense",
-            "material.ExpansionTile.dense",
             "material.FloatingActionButton.mini",
             "material.InputDecoration.alignLabelWithHint",
-            "material.InputDecoration.isDense",
             "material.InputDecoration.maintainHintHeight",
             "material.InputDecoration.maintainHintSize",
             "material.InputDecoration.maintainLabelSize",
             "material.InputDecorationTheme.alignLabelWithHint",
-            "material.InputDecorationTheme.isDense",
             "material.InputDecorationThemeData.alignLabelWithHint",
-            "material.InputDecorationThemeData.isDense",
-            "material.ListTile.dense",
-            "material.ListTile.isThreeLine",
-            "material.ListTileTheme.dense",
-            "material.ListTileThemeData.dense",
-            "material.ListTileThemeData.isThreeLine",
             "material.MaterialBanner.forceActionsBelow",
-            "material.RadioListTile.dense",
-            "material.RadioListTile.isThreeLine",
-            "material.SwitchListTile.dense",
-            "material.SwitchListTile.isThreeLine",
             "rendering.RenderEditable.forceLine",
             "widgets.EditableText.forceLine",
             "widgets.InteractiveViewer.constrained",
@@ -7406,15 +7402,6 @@
             "material.ButtonBar.layoutBehavior",
             "material.ButtonBarThemeData.layoutBehavior",
             "material.ButtonThemeData.layoutBehavior"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "whether the field is empty and unfocused",
-          "inputs": [
-            "material.InputDecoration.floatingLabelBehavior",
-            "material.InputDecorationTheme.floatingLabelBehavior",
-            "material.InputDecorationThemeData.floatingLabelBehavior"
           ]
         },
         {

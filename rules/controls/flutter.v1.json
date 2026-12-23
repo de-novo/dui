@@ -14,7 +14,7 @@
     "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
     "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be; Compose draws the 2024 slider",
     "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp",
-    "flutterTextField": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/InputDecoration-class.html: Flutter's default decoration is an underline without a fill, 12dp above and below a 24dp line and no inset at the sides, and the field is as wide as its parent; Compose's TextField is filled and 56dp tall",
+    "flutterTextField": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/InputDecoration-class.html: Flutter's default decoration is an underline without a fill, 8dp above and below a 24dp line, at least 48dp tall and with no inset at the sides, and the field is as wide as its parent; Compose's TextField is filled and 56dp tall. A dense field has 4dp around the line, or 12dp in an outline, and no minimum, a collapsed one no room at all, and one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html adds 4dp",
     "flutterColors": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ColorScheme-class.html: the text colors of Flutter's tinted containers are the lighter ones of the 2024 palette",
     "flutterCalendar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CalendarDatePicker-class.html, https://api.flutter.dev/flutter/material/YearPicker-class.html: seven columns of 48dp rows inside 12dp, the chosen day filled, today outlined, and three columns of years between two lines",
     "flutterDatePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DatePickerDialog-class.html, https://api.flutter.dev/flutter/material/DateRangePickerDialog-class.html: the dialog in portrait, the entry mode with a field, and the range that covers the screen",
@@ -24,9 +24,21 @@
     "flutterIndicator": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/NavigationIndicator-class.html: the pill behind a chosen destination, in the secondary color unless the app gives one",
     "flutterToolbar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TextSelectionToolbar-class.html, https://api.flutter.dev/flutter/material/DesktopTextSelectionToolbar-class.html, https://api.flutter.dev/flutter/material/SpellCheckSuggestionsToolbar-class.html",
     "flutterIcons": "drawn here to the size and place of the icons Flutter shows; no icon data is copied",
-    "flutterLogo": "https://api.flutter.dev/flutter/widgets/FlutterLogo-class.html, https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/painting/flutter_logo.dart: a square of `size`, 24 without an icon theme; the mark and the name fit into it at 820 by 232 (horizontal) or 252 by 306 (stacked)"
+    "flutterLogo": "https://api.flutter.dev/flutter/widgets/FlutterLogo-class.html, https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/painting/flutter_logo.dart: a square of `size`, 24 without an icon theme; the mark and the name fit into it at 820 by 232 (horizontal) or 252 by 306 (stacked)",
+    "flutterButton": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ButtonStyle-class.html: at least 64 by 40dp in a target of 48dp; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp, which makes the sides wider and never narrower",
+    "flutterIconButton": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/IconButton-class.html: a 24dp icon with 8dp around it, at least 40dp, in a target of 48dp; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
+    "flutterChip": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/RawChip-class.html: a label of 20dp with 8dp and the outline of 1dp around it, 38dp tall, and sides of 20dp, in a target of 48dp; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp, half of which the chip itself takes",
+    "flutterToggle": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Checkbox-class.html, https://api.flutter.dev/flutter/material/Radio-class.html: the target of 48dp around the box or the ring; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
+    "flutterMenuItem": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MenuItemButton-class.html: at least 48dp with 12dp at the sides; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
+    "flutterListTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ListTile-class.html: 56, 72 or 88dp for one, two or three lines and 48, 64 or 76dp when dense, with the baselines of the two texts at fixed heights while they fit, and 8dp above and below the texts when they do not; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
+    "flutterExpansionTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ExpansionTile-class.html: a list tile with an arrow, and a line of 1dp above and below that has a color while it is open"
   },
   "colors": {
+    "disabledColor": {
+      "light": "#00000061",
+      "dark": "#ffffff61",
+      "source": "flutterListTile"
+    },
     "onPrimaryContainer": {
       "light": "#4f378b",
       "dark": "#eaddff",
@@ -81,6 +93,7 @@
     }
   },
   "glyphs": {
+    "chipCheck": {"viewBox": "0 0 24 24", "d": "M5.7 11.1L10.2 15.6L18.3 7.5", "source": "flutterChip", "stroke": 2},
     "keyboard": {
       "viewBox": "0 0 24 24",
       "d": "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM4 7v10h16v-10zM5 8h2v2h-2zM8 8h2v2h-2zM11 8h2v2h-2zM14 8h2v2h-2zM17 8h2v2h-2zM5 11h2v2h-2zM8 11h2v2h-2zM11 11h2v2h-2zM14 11h2v2h-2zM17 11h2v2h-2zM8 14h8v2h-8z",
@@ -121,30 +134,13 @@
       "source": "flutterSwitch",
       "root": {
         "name": "target",
-        "style": {
-          "alignItems": "center",
-          "minHeight": 48,
-          "paddingX": 4,
-          "gap": 16
-        },
+        "style": {"alignItems": "center", "minHeight": 48, "paddingX": 4, "gap": 16},
         "parts": [
           {
             "name": "label",
             "type": "bodyLarge",
-            "style": {
-              "whiteSpace": "nowrap",
-              "color": "$onSurface"
-            },
-            "when": [
-              {
-                "if": [
-                  "disabled"
-                ],
-                "style": {
-                  "color": "$onSurface/0.38"
-                }
-              }
-            ],
+            "style": {"whiteSpace": "nowrap", "color": "$onSurface"},
+            "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
             "slot": "label"
           },
           {
@@ -158,33 +154,17 @@
               "borderColor": "$outline"
             },
             "when": [
+              {"if": ["checked"], "style": {"background": "$primary", "borderColor": "$primary"}},
               {
-                "if": [
-                  "checked"
-                ],
-                "style": {
-                  "background": "$primary",
-                  "borderColor": "$primary"
-                }
-              },
-              {
-                "if": [
-                  "disabled"
-                ],
+                "if": ["disabled"],
                 "style": {
                   "borderColor": "$onSurface/0.12",
                   "background": "$surfaceContainerHighest/0.12"
                 }
               },
               {
-                "if": [
-                  "disabled",
-                  "checked"
-                ],
-                "style": {
-                  "background": "$onSurface/0.12",
-                  "borderColor": "#00000000"
-                }
+                "if": ["disabled", "checked"],
+                "style": {"background": "$onSurface/0.12", "borderColor": "#00000000"}
               }
             ],
             "parts": [
@@ -202,20 +182,9 @@
                   "color": "$surfaceContainerHighest"
                 },
                 "when": [
+                  {"if": ["slot:icon"], "style": {"top": 2, "left": 2, "square": 24}},
                   {
-                    "if": [
-                      "slot:icon"
-                    ],
-                    "style": {
-                      "top": 2,
-                      "left": 2,
-                      "square": 24
-                    }
-                  },
-                  {
-                    "if": [
-                      "checked"
-                    ],
+                    "if": ["checked"],
                     "style": {
                       "top": 2,
                       "left": 22,
@@ -224,59 +193,29 @@
                       "color": "$onPrimaryContainer"
                     }
                   },
+                  {"if": ["pressed"], "style": {"top": 0, "left": 0, "square": 28}},
                   {
-                    "if": [
-                      "pressed"
-                    ],
-                    "style": {
-                      "top": 0,
-                      "left": 0,
-                      "square": 28
-                    }
+                    "if": ["pressed", "checked"],
+                    "style": {"left": 20, "background": "$primaryContainer"}
                   },
                   {
-                    "if": [
-                      "pressed",
-                      "checked"
-                    ],
-                    "style": {
-                      "left": 20,
-                      "background": "$primaryContainer"
-                    }
-                  },
-                  {
-                    "if": [
-                      "disabled"
-                    ],
+                    "if": ["disabled"],
                     "style": {
                       "background": "$onSurface/0.38",
                       "color": "$surfaceContainerHighest/0.38"
                     }
                   },
                   {
-                    "if": [
-                      "disabled",
-                      "checked"
-                    ],
-                    "style": {
-                      "background": "$surface",
-                      "color": "$onSurface/0.38"
-                    }
+                    "if": ["disabled", "checked"],
+                    "style": {"background": "$surface", "color": "$onSurface/0.38"}
                   }
                 ],
-                "parts": [
-                  {
-                    "name": "icon",
-                    "style": {
-                      "square": 16
-                    },
-                    "slot": "icon"
-                  }
-                ]
+                "parts": [{"name": "icon", "style": {"square": 16}, "slot": "icon"}]
               }
             ]
           }
-        ]
+        ],
+        "when": [{"if": ["size:shrink-wrap"], "style": {"minHeight": 40}}]
       }
     },
     "slider": {
@@ -463,99 +402,71 @@
     },
     "text-field": {
       "source": "flutterTextField",
+      "defaults": {"density-horizontal": 0, "density-vertical": 0},
       "root": {
         "name": "field",
-        "style": {
-          "width": "fill",
-          "gap": 16
-        },
+        "style": {"width": "fill", "gap": 16},
         "parts": [
           {
             "name": "outside-icon",
-            "style": {
-              "square": 24,
-              "marginTop": 12,
-              "color": "$onSurfaceVariant"
-            },
+            "style": {"square": 24, "marginTop": 12, "color": "$onSurfaceVariant"},
             "when": [
-              {
-                "if": [
-                  "variant:outlined"
-                ],
-                "style": {
-                  "marginTop": 16
-                }
-              },
-              {
-                "if": [
-                  "error"
-                ],
-                "style": {
-                  "color": "$error"
-                }
-              }
+              {"if": ["variant:outlined"], "style": {"marginTop": 16}},
+              {"if": ["error"], "style": {"color": "$error"}}
             ],
             "slot": "outside-icon"
           },
           {
             "name": "column",
-            "style": {
-              "direction": "column",
-              "grow": 1,
-              "shrink": 1,
-              "minWidth": 0,
-              "gap": 4
-            },
+            "style": {"direction": "column", "grow": 1, "shrink": 1, "minWidth": 0, "gap": 4},
             "parts": [
               {
                 "name": "container",
                 "style": {
                   "alignItems": "center",
-                  "minHeight": 48,
+                  "minHeight": {"times": "density-vertical", "dp": 4, "plus": 40, "least": 48},
                   "gap": 16,
                   "color": "$onSurface"
                 },
                 "when": [
                   {
-                    "if": [
-                      "slot:label"
-                    ],
+                    "if": ["slot:label"],
                     "style": {
-                      "minHeight": 56
+                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 56, "least": 48}
                     }
                   },
                   {
-                    "if": [
-                      "variant:outlined"
-                    ],
+                    "if": ["variant:outlined"],
                     "style": {
-                      "minHeight": 56,
+                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 56, "least": 48},
                       "paddingX": 16
                     }
                   },
                   {
-                    "if": [
-                      "slot:leading-icon"
-                    ],
+                    "if": ["size:dense"],
                     "style": {
-                      "paddingStart": 12
+                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 32, "least": 24}
                     }
                   },
                   {
-                    "if": [
-                      "slot:trailing-icon"
-                    ],
+                    "if": ["size:dense", "slot:label or variant:outlined"],
                     "style": {
-                      "paddingEnd": 12
+                      "minHeight": {"times": "density-vertical", "dp": 4, "plus": 48, "least": 24}
                     }
-                  }
+                  },
+                  {"if": ["size:collapsed"], "style": {"minHeight": 24}},
+                  {
+                    "if": ["size:collapsed", "slot:label", "!variant:outlined"],
+                    "style": {"minHeight": 40}
+                  },
+                  {"if": ["size:collapsed", "variant:outlined"], "style": {"paddingX": 4}},
+                  {"if": ["slot:leading-icon"], "style": {"paddingStart": 12}},
+                  {"if": ["slot:trailing-icon"], "style": {"paddingEnd": 12}}
                 ],
                 "parts": [
                   {
                     "name": "outline",
-                    "style": {
-                      "inset": 0
-                    },
+                    "style": {"inset": 0},
                     "parts": [
                       {
                         "name": "start",
@@ -566,99 +477,26 @@
                           "height": "fill"
                         },
                         "when": [
+                          {"if": [], "style": {"border": [1, 0, 1, 1], "borderColor": "$outline"}},
                           {
-                            "if": [],
-                            "style": {
-                              "border": [
-                                1,
-                                0,
-                                1,
-                                1
-                              ],
-                              "borderColor": "$outline"
-                            }
+                            "if": ["focused"],
+                            "style": {"border": [2, 0, 2, 2], "borderColor": "$primary"}
                           },
-                          {
-                            "if": [
-                              "focused"
-                            ],
-                            "style": {
-                              "border": [
-                                2,
-                                0,
-                                2,
-                                2
-                              ],
-                              "borderColor": "$primary"
-                            }
-                          },
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "borderColor": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "borderColor": "$onSurface/0.12"
-                            }
-                          }
+                          {"if": ["error"], "style": {"borderColor": "$error"}},
+                          {"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}
                         ]
                       },
                       {
                         "name": "gap",
-                        "style": {
-                          "paddingX": 4,
-                          "height": "fill"
-                        },
+                        "style": {"paddingX": 4, "height": "fill"},
                         "when": [
+                          {"if": [], "style": {"border": [0, 0, 1, 0], "borderColor": "$outline"}},
                           {
-                            "if": [],
-                            "style": {
-                              "border": [
-                                0,
-                                0,
-                                1,
-                                0
-                              ],
-                              "borderColor": "$outline"
-                            }
+                            "if": ["focused"],
+                            "style": {"border": [0, 0, 2, 0], "borderColor": "$primary"}
                           },
-                          {
-                            "if": [
-                              "focused"
-                            ],
-                            "style": {
-                              "border": [
-                                0,
-                                0,
-                                2,
-                                0
-                              ],
-                              "borderColor": "$primary"
-                            }
-                          },
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "borderColor": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "borderColor": "$onSurface/0.12"
-                            }
-                          }
+                          {"if": ["error"], "style": {"borderColor": "$error"}},
+                          {"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}
                         ],
                         "parts": [
                           {
@@ -672,30 +510,9 @@
                               "marginTop": -7.5
                             },
                             "when": [
-                              {
-                                "if": [
-                                  "focused"
-                                ],
-                                "style": {
-                                  "color": "$primary"
-                                }
-                              },
-                              {
-                                "if": [
-                                  "error"
-                                ],
-                                "style": {
-                                  "color": "$error"
-                                }
-                              },
-                              {
-                                "if": [
-                                  "disabled"
-                                ],
-                                "style": {
-                                  "color": "$onSurface/0.38"
-                                }
-                              }
+                              {"if": ["focused"], "style": {"color": "$primary"}},
+                              {"if": ["error"], "style": {"color": "$error"}},
+                              {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                             ],
                             "slot": "label"
                           }
@@ -710,266 +527,21 @@
                           "height": "fill"
                         },
                         "when": [
+                          {"if": [], "style": {"border": [1, 1, 1, 0], "borderColor": "$outline"}},
                           {
-                            "if": [],
-                            "style": {
-                              "border": [
-                                1,
-                                1,
-                                1,
-                                0
-                              ],
-                              "borderColor": "$outline"
-                            }
+                            "if": ["focused"],
+                            "style": {"border": [2, 2, 2, 0], "borderColor": "$primary"}
                           },
-                          {
-                            "if": [
-                              "focused"
-                            ],
-                            "style": {
-                              "border": [
-                                2,
-                                2,
-                                2,
-                                0
-                              ],
-                              "borderColor": "$primary"
-                            }
-                          },
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "borderColor": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "borderColor": "$onSurface/0.12"
-                            }
-                          }
+                          {"if": ["error"], "style": {"borderColor": "$error"}},
+                          {"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}
                         ]
                       }
                     ],
                     "only": [
                       "variant:outlined",
                       "slot:label",
-                      "slot:text"
-                    ]
-                  },
-                  {
-                    "name": "outline",
-                    "style": {
-                      "inset": 0
-                    },
-                    "parts": [
-                      {
-                        "name": "start",
-                        "style": {
-                          "width": 12,
-                          "borderTopLeftRadius": 4,
-                          "borderBottomLeftRadius": 4,
-                          "height": "fill"
-                        },
-                        "when": [
-                          {
-                            "if": [],
-                            "style": {
-                              "border": [
-                                1,
-                                0,
-                                1,
-                                1
-                              ],
-                              "borderColor": "$outline"
-                            }
-                          },
-                          {
-                            "if": [
-                              "focused"
-                            ],
-                            "style": {
-                              "border": [
-                                2,
-                                0,
-                                2,
-                                2
-                              ],
-                              "borderColor": "$primary"
-                            }
-                          },
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "borderColor": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "borderColor": "$onSurface/0.12"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "name": "gap",
-                        "style": {
-                          "paddingX": 4,
-                          "height": "fill"
-                        },
-                        "when": [
-                          {
-                            "if": [],
-                            "style": {
-                              "border": [
-                                0,
-                                0,
-                                1,
-                                0
-                              ],
-                              "borderColor": "$outline"
-                            }
-                          },
-                          {
-                            "if": [
-                              "focused"
-                            ],
-                            "style": {
-                              "border": [
-                                0,
-                                0,
-                                2,
-                                0
-                              ],
-                              "borderColor": "$primary"
-                            }
-                          },
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "borderColor": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "borderColor": "$onSurface/0.12"
-                            }
-                          }
-                        ],
-                        "parts": [
-                          {
-                            "name": "outline-label",
-                            "type": "bodySmall",
-                            "style": {
-                              "whiteSpace": "nowrap",
-                              "paddingX": 0,
-                              "color": "$onSurfaceVariant",
-                              "height": 16,
-                              "marginTop": -7.5
-                            },
-                            "when": [
-                              {
-                                "if": [
-                                  "focused"
-                                ],
-                                "style": {
-                                  "color": "$primary"
-                                }
-                              },
-                              {
-                                "if": [
-                                  "error"
-                                ],
-                                "style": {
-                                  "color": "$error"
-                                }
-                              },
-                              {
-                                "if": [
-                                  "disabled"
-                                ],
-                                "style": {
-                                  "color": "$onSurface/0.38"
-                                }
-                              }
-                            ],
-                            "slot": "label"
-                          }
-                        ]
-                      },
-                      {
-                        "name": "end",
-                        "style": {
-                          "grow": 1,
-                          "borderTopRightRadius": 4,
-                          "borderBottomRightRadius": 4,
-                          "height": "fill"
-                        },
-                        "when": [
-                          {
-                            "if": [],
-                            "style": {
-                              "border": [
-                                1,
-                                1,
-                                1,
-                                0
-                              ],
-                              "borderColor": "$outline"
-                            }
-                          },
-                          {
-                            "if": [
-                              "focused"
-                            ],
-                            "style": {
-                              "border": [
-                                2,
-                                2,
-                                2,
-                                0
-                              ],
-                              "borderColor": "$primary"
-                            }
-                          },
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "borderColor": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "borderColor": "$onSurface/0.12"
-                            }
-                          }
-                        ]
-                      }
-                    ],
-                    "only": [
-                      "variant:outlined",
-                      "slot:label",
-                      "!slot:text",
-                      "focused"
+                      "slot:text or focused or is:label-raised=1",
+                      "!is:label-raised=0"
                     ]
                   },
                   {
@@ -981,36 +553,11 @@
                       "borderRadius": 4
                     },
                     "when": [
-                      {
-                        "if": [
-                          "focused"
-                        ],
-                        "style": {
-                          "border": 2,
-                          "borderColor": "$primary"
-                        }
-                      },
-                      {
-                        "if": [
-                          "error"
-                        ],
-                        "style": {
-                          "borderColor": "$error"
-                        }
-                      },
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "borderColor": "$onSurface/0.12"
-                        }
-                      }
+                      {"if": ["focused"], "style": {"border": 2, "borderColor": "$primary"}},
+                      {"if": ["error"], "style": {"borderColor": "$error"}},
+                      {"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}
                     ],
-                    "only": [
-                      "variant:outlined",
-                      "!slot:label"
-                    ]
+                    "only": ["variant:outlined", "!slot:label or is:label-raised=0"]
                   },
                   {
                     "name": "outline",
@@ -1021,224 +568,77 @@
                       "borderRadius": 4
                     },
                     "when": [
-                      {
-                        "if": [
-                          "focused"
-                        ],
-                        "style": {
-                          "border": 2,
-                          "borderColor": "$primary"
-                        }
-                      },
-                      {
-                        "if": [
-                          "error"
-                        ],
-                        "style": {
-                          "borderColor": "$error"
-                        }
-                      },
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "borderColor": "$onSurface/0.12"
-                        }
-                      }
+                      {"if": ["focused"], "style": {"border": 2, "borderColor": "$primary"}},
+                      {"if": ["error"], "style": {"borderColor": "$error"}},
+                      {"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}
                     ],
                     "only": [
                       "variant:outlined",
                       "slot:label",
+                      "!is:label-raised=0",
                       "!slot:text",
-                      "!focused"
+                      "!focused",
+                      "!is:label-raised=1"
                     ]
                   },
                   {
                     "name": "leading-icon",
-                    "style": {
-                      "square": 24,
-                      "color": "$onSurfaceVariant"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
-                    ],
+                    "style": {"square": 24, "color": "$onSurfaceVariant"},
+                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                     "slot": "leading-icon"
                   },
                   {
                     "name": "texts",
-                    "style": {
-                      "direction": "column",
-                      "grow": 1,
-                      "shrink": 1,
-                      "minWidth": 0
-                    },
+                    "style": {"direction": "column", "grow": 1, "shrink": 1, "minWidth": 0},
                     "parts": [
                       {
                         "name": "small-label",
                         "type": "bodySmall",
-                        "only": [
-                          "!variant:outlined",
-                          "slot:text"
-                        ],
+                        "only": ["!variant:outlined", "slot:text or focused or is:label-raised=1"],
                         "style": {
                           "whiteSpace": "nowrap",
                           "color": "$onSurfaceVariant",
                           "marginBottom": 2
                         },
                         "when": [
-                          {
-                            "if": [
-                              "focused"
-                            ],
-                            "style": {
-                              "color": "$primary"
-                            }
-                          },
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "color": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "color": "$onSurface/0.38"
-                            }
-                          }
-                        ],
-                        "slot": "label"
-                      },
-                      {
-                        "name": "small-label",
-                        "type": "bodySmall",
-                        "only": [
-                          "!variant:outlined",
-                          "!slot:text",
-                          "focused"
-                        ],
-                        "style": {
-                          "whiteSpace": "nowrap",
-                          "color": "$onSurfaceVariant",
-                          "marginBottom": 2
-                        },
-                        "when": [
-                          {
-                            "if": [
-                              "focused"
-                            ],
-                            "style": {
-                              "color": "$primary"
-                            }
-                          },
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "color": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "color": "$onSurface/0.38"
-                            }
-                          }
+                          {"if": ["focused"], "style": {"color": "$primary"}},
+                          {"if": ["error"], "style": {"color": "$error"}},
+                          {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}},
+                          {"if": ["is:label-raised=0"], "style": {"visibility": "hidden"}}
                         ],
                         "slot": "label"
                       },
                       {
                         "name": "label",
                         "type": "bodyLarge",
-                        "style": {
-                          "whiteSpace": "nowrap",
-                          "color": "$onSurfaceVariant"
-                        },
+                        "style": {"whiteSpace": "nowrap", "color": "$onSurfaceVariant"},
                         "when": [
-                          {
-                            "if": [
-                              "error"
-                            ],
-                            "style": {
-                              "color": "$error"
-                            }
-                          },
-                          {
-                            "if": [
-                              "disabled"
-                            ],
-                            "style": {
-                              "color": "$onSurface/0.38"
-                            }
-                          }
+                          {"if": ["error"], "style": {"color": "$error"}},
+                          {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                         ],
                         "slot": "label",
-                        "only": [
-                          "!slot:text",
-                          "!focused"
-                        ]
+                        "only": ["!slot:text", "!focused", "!is:label-raised=1"]
                       },
                       {
                         "name": "line",
-                        "style": {
-                          "alignItems": "center"
-                        },
+                        "style": {"alignItems": "center"},
                         "parts": [
                           {
                             "name": "prefix",
                             "type": "bodyLarge",
-                            "style": {
-                              "whiteSpace": "nowrap",
-                              "color": "$onSurfaceVariant"
-                            },
-                            "when": [
-                              {
-                                "if": [
-                                  "disabled"
-                                ],
-                                "style": {
-                                  "color": "$onSurface/0.38"
-                                }
-                              }
-                            ],
+                            "style": {"whiteSpace": "nowrap", "color": "$onSurfaceVariant"},
+                            "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                             "slot": "prefix"
                           },
                           {
                             "name": "input",
-                            "style": {
-                              "direction": "column",
-                              "grow": 1,
-                              "shrink": 1,
-                              "minWidth": 0
-                            },
+                            "style": {"direction": "column", "grow": 1, "shrink": 1, "minWidth": 0},
                             "parts": [
                               {
                                 "name": "text",
                                 "type": "bodyLarge",
                                 "when": [
-                                  {
-                                    "if": [
-                                      "disabled"
-                                    ],
-                                    "style": {
-                                      "color": "$onSurface/0.38"
-                                    }
-                                  }
+                                  {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                                 ],
                                 "slot": "text"
                               },
@@ -1247,70 +647,22 @@
                                 "type": "bodyLarge",
                                 "only": [
                                   "!slot:text",
-                                  "!slot:label"
+                                  "!slot:label or focused or is:label-raised=1"
                                 ],
-                                "style": {
-                                  "color": "$onSurfaceVariant"
-                                },
+                                "style": {"color": "$onSurfaceVariant"},
                                 "when": [
-                                  {
-                                    "if": [
-                                      "disabled"
-                                    ],
-                                    "style": {
-                                      "color": "$onSurface/0.38"
-                                    }
-                                  }
+                                  {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                                 ],
                                 "slot": "placeholder"
                               },
-                              {
-                                "name": "placeholder",
-                                "type": "bodyLarge",
-                                "only": [
-                                  "!slot:text",
-                                  "slot:label",
-                                  "focused"
-                                ],
-                                "style": {
-                                  "color": "$onSurfaceVariant"
-                                },
-                                "when": [
-                                  {
-                                    "if": [
-                                      "disabled"
-                                    ],
-                                    "style": {
-                                      "color": "$onSurface/0.38"
-                                    }
-                                  }
-                                ],
-                                "slot": "placeholder"
-                              },
-                              {
-                                "name": "content",
-                                "type": "bodyLarge",
-                                "slot": "content"
-                              }
+                              {"name": "content", "type": "bodyLarge", "slot": "content"}
                             ]
                           },
                           {
                             "name": "suffix",
                             "type": "bodyLarge",
-                            "style": {
-                              "whiteSpace": "nowrap",
-                              "color": "$onSurfaceVariant"
-                            },
-                            "when": [
-                              {
-                                "if": [
-                                  "disabled"
-                                ],
-                                "style": {
-                                  "color": "$onSurface/0.38"
-                                }
-                              }
-                            ],
+                            "style": {"whiteSpace": "nowrap", "color": "$onSurfaceVariant"},
+                            "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                             "slot": "suffix"
                           }
                         ]
@@ -1321,56 +673,24 @@
                         "if": [
                           "!variant:outlined",
                           "slot:label",
-                          "slot:text"
+                          "slot:text or focused or is:label-raised=1"
                         ],
-                        "style": {
-                          "paddingBottom": 2
-                        }
-                      },
-                      {
-                        "if": [
-                          "!variant:outlined",
-                          "slot:label",
-                          "!slot:text",
-                          "focused"
-                        ],
-                        "style": {
-                          "paddingBottom": 2
-                        }
+                        "style": {"paddingBottom": 2}
                       }
                     ]
                   },
                   {
                     "name": "trailing-icon",
-                    "style": {
-                      "square": 24,
-                      "color": "$onSurfaceVariant"
-                    },
+                    "style": {"square": 24, "color": "$onSurfaceVariant"},
                     "when": [
-                      {
-                        "if": [
-                          "error"
-                        ],
-                        "style": {
-                          "color": "$error"
-                        }
-                      },
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
+                      {"if": ["error"], "style": {"color": "$error"}},
+                      {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                     ],
                     "slot": "trailing-icon"
                   },
                   {
                     "name": "underline",
-                    "only": [
-                      "!variant:outlined"
-                    ],
+                    "only": ["!variant:outlined"],
                     "style": {
                       "position": "absolute",
                       "left": 0,
@@ -1380,101 +700,34 @@
                       "background": "$outline"
                     },
                     "when": [
-                      {
-                        "if": [
-                          "focused"
-                        ],
-                        "style": {
-                          "height": 2,
-                          "background": "$primary"
-                        }
-                      },
-                      {
-                        "if": [
-                          "error"
-                        ],
-                        "style": {
-                          "background": "$error"
-                        }
-                      },
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "background": "$onSurface/0.12"
-                        }
-                      }
+                      {"if": ["focused"], "style": {"height": 2, "background": "$primary"}},
+                      {"if": ["error"], "style": {"background": "$error"}},
+                      {"if": ["disabled"], "style": {"background": "$onSurface/0.12"}}
                     ]
                   }
                 ]
               },
               {
                 "name": "below",
-                "only": [
-                  "slot:supporting-text|counter"
-                ],
-                "style": {
-                  "alignItems": "start",
-                  "justifyContent": "end"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "variant:outlined"
-                    ],
-                    "style": {
-                      "paddingX": 16
-                    }
-                  }
-                ],
+                "only": ["slot:supporting-text|counter"],
+                "style": {"alignItems": "start", "justifyContent": "end"},
+                "when": [{"if": ["variant:outlined"], "style": {"paddingX": 16}}],
                 "parts": [
                   {
                     "name": "supporting-text",
                     "type": "bodySmall",
-                    "style": {
-                      "grow": 1,
-                      "shrink": 1,
-                      "minWidth": 0,
-                      "color": "$onSurfaceVariant"
-                    },
+                    "style": {"grow": 1, "shrink": 1, "minWidth": 0, "color": "$onSurfaceVariant"},
                     "when": [
-                      {
-                        "if": [
-                          "error"
-                        ],
-                        "style": {
-                          "color": "$error"
-                        }
-                      },
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
+                      {"if": ["error"], "style": {"color": "$error"}},
+                      {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
                     ],
                     "slot": "supporting-text"
                   },
                   {
                     "name": "counter",
                     "type": "bodySmall",
-                    "style": {
-                      "whiteSpace": "nowrap",
-                      "color": "$onSurfaceVariant"
-                    },
-                    "when": [
-                      {
-                        "if": [
-                          "disabled"
-                        ],
-                        "style": {
-                          "color": "$onSurface/0.38"
-                        }
-                      }
-                    ],
+                    "style": {"whiteSpace": "nowrap", "color": "$onSurfaceVariant"},
+                    "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
                     "slot": "counter"
                   }
                 ]
@@ -4020,6 +3273,886 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    "button": {
+      "source": "flutterButton",
+      "defaults": {"density-horizontal": 0, "density-vertical": 0},
+      "root": {
+        "name": "container",
+        "type": "labelLarge",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": {"times": "density-vertical", "dp": 4, "plus": 40},
+          "minWidth": {"times": "density-horizontal", "dp": 4, "plus": 64},
+          "minInteractiveSize": {"times": "density-vertical", "dp": 4, "plus": 48},
+          "paddingX": {"times": "density-horizontal", "dp": 4, "plus": 24, "least": 24},
+          "borderRadius": 9999,
+          "gap": 8,
+          "background": "$primary",
+          "color": "$onPrimary"
+        },
+        "when": [
+          {
+            "if": ["slot:icon"],
+            "style": {
+              "paddingStart": {"times": "density-horizontal", "dp": 4, "plus": 16, "least": 16}
+            }
+          },
+          {
+            "if": ["variant:tonal"],
+            "style": {"background": "$secondaryContainer", "color": "$onSecondaryContainer"}
+          },
+          {
+            "if": ["variant:elevated"],
+            "style": {"background": "$surfaceContainerLow", "color": "$primary", "elevation": 1}
+          },
+          {
+            "if": ["variant:outlined"],
+            "style": {
+              "background": "#00000000",
+              "color": "$primary",
+              "border": 1,
+              "borderColor": "$outline",
+              "paddingX": {"times": "density-horizontal", "dp": 4, "plus": 23, "least": 23}
+            }
+          },
+          {
+            "if": ["variant:text"],
+            "style": {
+              "background": "#00000000",
+              "color": "$primary",
+              "paddingX": {"times": "density-horizontal", "dp": 4, "plus": 12, "least": 12}
+            }
+          },
+          {
+            "if": ["variant:text", "slot:icon"],
+            "style": {
+              "paddingEnd": {"times": "density-horizontal", "dp": 4, "plus": 16, "least": 16}
+            }
+          },
+          {
+            "if": ["focused", "!disabled", "variant:outlined"],
+            "style": {"borderColor": "$primary"}
+          },
+          {
+            "if": ["hovered", "!pressed", "!variant:elevated|outlined|text"],
+            "style": {"elevation": 1}
+          },
+          {"if": ["hovered", "!pressed", "variant:elevated"], "style": {"elevation": 3}},
+          {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "elevation": 0}},
+          {
+            "if": ["disabled", "!variant:text|outlined"],
+            "style": {"background": "$onSurface/0.12"}
+          },
+          {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
+        ],
+        "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed"],
+            "style": {"inset": 0, "borderRadius": 9999, "background": "$onPrimary/0.08"}
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled"],
+            "style": {"inset": 0, "borderRadius": 9999, "background": "$onPrimary/0.1"}
+          },
+          {
+            "name": "focus",
+            "only": ["focused", "!disabled", "!pressed", "!hovered"],
+            "style": {"inset": 0, "borderRadius": 9999, "background": "$onPrimary/0.1"}
+          },
+          {"name": "icon", "style": {"square": 18}, "slot": "icon"},
+          {
+            "name": "content",
+            "type": "labelLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "type": "labelLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "icon-button": {
+      "source": "flutterIconButton",
+      "defaults": {"density-horizontal": 0, "density-vertical": 0},
+      "root": {
+        "name": "target",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "width": {"times": "density-horizontal", "dp": 4, "plus": 48},
+          "height": {"times": "density-vertical", "dp": 4, "plus": 48}
+        },
+        "parts": [
+          {
+            "name": "container",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": {"times": "density-horizontal", "dp": 8, "plus": 40, "least": 40},
+              "height": {"times": "density-vertical", "dp": 4, "plus": 40},
+              "borderRadius": 9999,
+              "color": "$onSurfaceVariant"
+            },
+            "when": [
+              {
+                "if": ["!less:density-vertical=0"],
+                "style": {"height": {"times": "density-vertical", "dp": 8, "plus": 40}}
+              },
+              {
+                "if": ["variant:filled"],
+                "style": {"background": "$primary", "color": "$onPrimary"}
+              },
+              {
+                "if": ["variant:tonal"],
+                "style": {"background": "$secondaryContainer", "color": "$onSecondaryContainer"}
+              },
+              {"if": ["variant:outlined"], "style": {"border": 1, "borderColor": "$outline"}},
+              {
+                "if": ["selected", "!variant:filled|tonal|outlined"],
+                "style": {"color": "$primary"}
+              },
+              {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}},
+              {
+                "if": ["disabled", "variant:filled|tonal"],
+                "style": {"background": "$onSurface/0.12"}
+              },
+              {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
+            ],
+            "parts": [
+              {
+                "name": "hover",
+                "only": ["hovered", "!disabled", "!pressed"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$onSurfaceVariant/0.08"}
+              },
+              {
+                "name": "press",
+                "only": ["pressed", "!disabled"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$onSurfaceVariant/0.1"}
+              },
+              {
+                "name": "focus",
+                "only": ["focused", "!disabled", "!pressed", "!hovered"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$onSurfaceVariant/0.1"}
+              },
+              {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+              {"name": "content", "style": {"square": 24}, "slot": "content"}
+            ]
+          }
+        ]
+      }
+    },
+    "chip": {
+      "source": "flutterChip",
+      "defaults": {"density-horizontal": 0, "density-vertical": 0},
+      "root": {
+        "name": "container",
+        "type": "labelLarge",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": {"times": "density-vertical", "dp": 2, "plus": 38},
+          "paddingX": 16,
+          "minInteractiveSize": {"times": "density-vertical", "dp": 4, "plus": 48},
+          "gap": 8,
+          "borderRadius": 8,
+          "border": 1,
+          "borderColor": "$outlineVariant",
+          "color": "$onSurfaceVariant"
+        },
+        "when": [
+          {"if": ["slot:avatar|icon"], "style": {"paddingStart": 8}},
+          {
+            "if": ["selected", "!variant:assist"],
+            "style": {
+              "paddingStart": 8,
+              "background": "$secondaryContainer",
+              "color": "$onSecondaryContainer",
+              "borderColor": "#00000000"
+            }
+          },
+          {"if": ["slot:trailing-icon"], "style": {"paddingEnd": 8}},
+          {"if": ["is:removable=1"], "style": {"paddingEnd": 8}},
+          {"if": ["variant:assist"], "style": {"color": "$onSurface"}},
+          {
+            "if": ["disabled"],
+            "style": {"color": "$onSurface/0.38", "borderColor": "$onSurface/0.2256"}
+          },
+          {
+            "if": ["disabled", "selected"],
+            "style": {"background": "$onSurface/0.12", "borderColor": "#00000000"}
+          }
+        ],
+        "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed"],
+            "style": {"inset": 0, "borderRadius": 7, "background": "$onSurfaceVariant/0.08"}
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled"],
+            "style": {"inset": 0, "borderRadius": 7, "background": "$onSurfaceVariant/0.1"}
+          },
+          {
+            "name": "focus",
+            "only": ["focused", "!disabled", "!pressed", "!hovered"],
+            "style": {"inset": 0, "borderRadius": 7, "background": "$onSurfaceVariant/0.1"}
+          },
+          {
+            "name": "avatar",
+            "only": ["slot:avatar"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 20,
+              "overflow": "hidden",
+              "color": "$primary"
+            },
+            "when": [
+              {"if": ["variant:input"], "style": {"color": "$onSurfaceVariant"}},
+              {"if": ["selected", "!variant:input"], "style": {"color": "$onSecondaryContainer"}},
+              {"if": ["selected", "variant:input"], "style": {"color": "$primary"}},
+              {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}}
+            ],
+            "parts": [
+              {"name": "avatar-content", "slot": "avatar"},
+              {
+                "name": "scrim",
+                "only": ["selected"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "#19191960"}
+              },
+              {
+                "name": "check",
+                "only": ["selected"],
+                "style": {"inset": 0, "color": "$onSecondaryContainer"},
+                "when": [
+                  {"if": ["variant:input"], "style": {"color": "$primary"}},
+                  {"if": ["disabled"], "style": {"color": "$onSurface"}}
+                ],
+                "glyph": "chipCheck"
+              }
+            ]
+          },
+          {
+            "name": "icon",
+            "only": ["slot:icon"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 20,
+              "overflow": "hidden",
+              "color": "$primary"
+            },
+            "when": [
+              {"if": ["variant:input"], "style": {"color": "$onSurfaceVariant"}},
+              {"if": ["selected", "!variant:input"], "style": {"color": "$onSecondaryContainer"}},
+              {"if": ["selected", "variant:input"], "style": {"color": "$primary"}},
+              {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}}
+            ],
+            "parts": [
+              {"name": "icon-content", "slot": "icon"},
+              {
+                "name": "scrim",
+                "only": ["selected"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "#19191960"}
+              },
+              {
+                "name": "check",
+                "only": ["selected"],
+                "style": {"inset": 0, "color": "$onSecondaryContainer"},
+                "when": [
+                  {"if": ["variant:input"], "style": {"color": "$primary"}},
+                  {"if": ["disabled"], "style": {"color": "$onSurface"}}
+                ],
+                "glyph": "chipCheck"
+              }
+            ]
+          },
+          {
+            "name": "check",
+            "only": ["selected", "!slot:avatar|icon"],
+            "style": {"square": 20, "color": "$onSecondaryContainer"},
+            "when": [
+              {"if": ["variant:input"], "style": {"color": "$primary"}},
+              {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}}
+            ],
+            "glyph": "chipCheck"
+          },
+          {
+            "name": "content",
+            "type": "labelLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "type": "labelLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "label"
+          },
+          {
+            "name": "trailing-icon",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 20,
+              "overflow": "hidden"
+            },
+            "slot": "trailing-icon"
+          },
+          {
+            "name": "remove",
+            "only": ["is:removable=1", "!slot:trailing-icon"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 20,
+              "overflow": "hidden"
+            },
+            "parts": [{"name": "cross", "style": {"square": 18}, "glyph": "close"}]
+          }
+        ]
+      }
+    },
+    "checkbox": {
+      "source": "flutterToggle",
+      "defaults": {"density-horizontal": 0, "density-vertical": 0},
+      "root": {
+        "name": "target",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": {"times": "density-vertical", "dp": 4, "plus": 48},
+          "minWidth": {"times": "density-horizontal", "dp": 4, "plus": 48}
+        },
+        "parts": [
+          {
+            "name": "touch",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 40,
+              "borderRadius": 9999
+            },
+            "parts": [
+              {
+                "name": "hover",
+                "only": ["hovered", "!disabled", "!pressed"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$primary/0.08"}
+              },
+              {
+                "name": "press",
+                "only": ["pressed", "!disabled"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$primary/0.1"}
+              },
+              {
+                "name": "focus",
+                "only": ["focused", "!disabled", "!pressed", "!hovered"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$primary/0.1"}
+              },
+              {
+                "name": "box",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 18,
+                  "borderRadius": 2,
+                  "border": 2,
+                  "borderColor": "$onSurfaceVariant",
+                  "color": "$onPrimary"
+                },
+                "when": [
+                  {
+                    "if": ["checked"],
+                    "style": {"background": "$primary", "borderColor": "$primary"}
+                  },
+                  {"if": ["mixed"], "style": {"background": "$primary", "borderColor": "$primary"}},
+                  {"if": ["error"], "style": {"borderColor": "$error"}},
+                  {"if": ["error", "checked"], "style": {"background": "$error"}},
+                  {"if": ["error", "mixed"], "style": {"background": "$error"}},
+                  {
+                    "if": ["disabled", "!checked", "!mixed"],
+                    "style": {"borderColor": "$onSurface/0.38"}
+                  },
+                  {
+                    "if": ["disabled", "checked"],
+                    "style": {
+                      "background": "$onSurface/0.38",
+                      "borderColor": "#00000000",
+                      "border": 0
+                    }
+                  },
+                  {
+                    "if": ["disabled", "mixed"],
+                    "style": {"background": "$onSurface/0.38", "border": 0}
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "mark",
+                    "only": ["checked", "!mixed"],
+                    "style": {"inset": -2, "color": "$onPrimary"},
+                    "when": [
+                      {"if": ["disabled"], "style": {"color": "$surface"}},
+                      {"if": ["disabled"], "style": {"inset": 0}},
+                      {"if": ["error", "!disabled"], "style": {"color": "$onError"}}
+                    ],
+                    "glyph": "boxCheck"
+                  },
+                  {
+                    "name": "dash",
+                    "only": ["mixed"],
+                    "style": {"inset": -2, "color": "$onPrimary"},
+                    "when": [
+                      {"if": ["disabled"], "style": {"color": "$surface"}},
+                      {"if": ["disabled"], "style": {"inset": 0}},
+                      {"if": ["error", "!disabled"], "style": {"color": "$onError"}}
+                    ],
+                    "glyph": "boxDash"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "label",
+            "type": "bodyLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "label"
+          }
+        ],
+        "when": [
+          {
+            "if": ["size:shrink-wrap"],
+            "style": {
+              "minHeight": {"times": "density-vertical", "dp": 4, "plus": 40},
+              "minWidth": {"times": "density-horizontal", "dp": 4, "plus": 40}
+            }
+          }
+        ]
+      }
+    },
+    "radio-button": {
+      "source": "flutterToggle",
+      "defaults": {"density-horizontal": 0, "density-vertical": 0},
+      "root": {
+        "name": "target",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": {"times": "density-vertical", "dp": 4, "plus": 48},
+          "minWidth": {"times": "density-horizontal", "dp": 4, "plus": 48}
+        },
+        "parts": [
+          {
+            "name": "touch",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 40,
+              "borderRadius": 9999
+            },
+            "parts": [
+              {
+                "name": "hover",
+                "only": ["hovered", "!disabled", "!pressed"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$primary/0.08"}
+              },
+              {
+                "name": "press",
+                "only": ["pressed", "!disabled"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$primary/0.1"}
+              },
+              {
+                "name": "focus",
+                "only": ["focused", "!disabled", "!pressed", "!hovered"],
+                "style": {"inset": 0, "borderRadius": 9999, "background": "$primary/0.1"}
+              },
+              {
+                "name": "ring",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 20,
+                  "borderRadius": 9999,
+                  "border": 2,
+                  "borderColor": "$onSurfaceVariant"
+                },
+                "when": [
+                  {"if": ["checked"], "style": {"borderColor": "$primary"}},
+                  {"if": ["disabled"], "style": {"borderColor": "$onSurface/0.38"}}
+                ],
+                "parts": [
+                  {
+                    "name": "dot",
+                    "only": ["checked"],
+                    "style": {"square": 10, "borderRadius": 9999, "background": "$primary"},
+                    "when": [{"if": ["disabled"], "style": {"background": "$onSurface/0.38"}}]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "label",
+            "type": "bodyLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "label"
+          }
+        ],
+        "when": [
+          {
+            "if": ["size:shrink-wrap"],
+            "style": {
+              "minHeight": {"times": "density-vertical", "dp": 4, "plus": 40},
+              "minWidth": {"times": "density-horizontal", "dp": 4, "plus": 40}
+            }
+          }
+        ]
+      }
+    },
+    "menu-item": {
+      "source": "flutterMenuItem",
+      "defaults": {"density-horizontal": 0, "density-vertical": 0},
+      "root": {
+        "name": "container",
+        "style": {
+          "alignItems": "center",
+          "minHeight": {"times": "density-vertical", "dp": 4, "plus": 48},
+          "width": "fill",
+          "paddingX": {"times": "density-horizontal", "dp": 4, "plus": 12, "least": 12},
+          "gap": {"times": "density-horizontal", "dp": 2, "plus": 12},
+          "color": "$onSurface"
+        },
+        "when": [
+          {
+            "if": ["selected"],
+            "style": {"background": "$secondaryContainer", "color": "$onSecondaryContainer"}
+          },
+          {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
+        ],
+        "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed"],
+            "style": {"inset": 0, "borderRadius": 0, "background": "$onSurface/0.08"}
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled"],
+            "style": {"inset": 0, "borderRadius": 0, "background": "$onSurface/0.1"}
+          },
+          {
+            "name": "focus",
+            "only": ["focused", "!disabled", "!pressed", "!hovered"],
+            "style": {"inset": 0, "borderRadius": 0, "background": "$onSurface/0.1"}
+          },
+          {"name": "icon", "style": {"square": 24, "color": "$onSurfaceVariant"}, "slot": "icon"},
+          {
+            "name": "check",
+            "only": ["checked"],
+            "style": {"square": 24, "color": "$onSurfaceVariant"},
+            "glyph": "check"
+          },
+          {
+            "name": "label",
+            "type": "labelLarge",
+            "style": {"grow": 1, "whiteSpace": "nowrap"},
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "type": "labelLarge",
+            "style": {"grow": 1, "whiteSpace": "nowrap"},
+            "slot": "content"
+          },
+          {
+            "name": "shortcut",
+            "type": "labelLarge",
+            "style": {"color": "$onSurfaceVariant"},
+            "slot": "shortcut"
+          },
+          {
+            "name": "trailing-icon",
+            "style": {"square": 24, "color": "$onSurfaceVariant"},
+            "slot": "trailing-icon"
+          }
+        ]
+      }
+    },
+    "list-row": {
+      "source": "flutterListTile",
+      "defaults": {"density-horizontal": 0, "density-vertical": 0, "three-line": 0, "expander": 0},
+      "root": {
+        "name": "container",
+        "style": {
+          "alignItems": "center",
+          "minHeight": {"times": "density-vertical", "dp": 4, "plus": 56},
+          "width": "fill",
+          "paddingStart": 16,
+          "paddingEnd": 24,
+          "paddingY": 8,
+          "gap": {"times": "density-horizontal", "dp": 2, "plus": 16},
+          "color": "$onSurface"
+        },
+        "when": [
+          {
+            "if": ["size:dense"],
+            "style": {"minHeight": {"times": "density-vertical", "dp": 4, "plus": 48}}
+          },
+          {
+            "if": ["slot:supporting-text"],
+            "style": {"minHeight": {"times": "density-vertical", "dp": 4, "plus": 72}}
+          },
+          {
+            "if": ["slot:supporting-text", "size:dense"],
+            "style": {"minHeight": {"times": "density-vertical", "dp": 4, "plus": 64}}
+          },
+          {
+            "if": ["slot:supporting-text", "size:dense", "less:density-vertical=-1"],
+            "style": {"minHeight": 0}
+          },
+          {
+            "if": ["is:three-line=1"],
+            "style": {
+              "minHeight": {"times": "density-vertical", "dp": 4, "plus": 88},
+              "alignItems": "start"
+            }
+          },
+          {
+            "if": ["is:three-line=1", "size:dense"],
+            "style": {"minHeight": {"times": "density-vertical", "dp": 4, "plus": 76}}
+          },
+          {
+            "if": ["is:three-line=1", "size:dense", "slot:supporting-text"],
+            "style": {"minHeight": 0}
+          },
+          {"if": ["selected"], "style": {"color": "$primary"}},
+          {"if": ["disabled"], "style": {"color": "$disabledColor"}}
+        ],
+        "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed"],
+            "style": {"inset": 0, "borderRadius": 0, "background": "$onSurface/0.08"}
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled"],
+            "style": {"inset": 0, "borderRadius": 0, "background": "$onSurface/0.1"}
+          },
+          {
+            "name": "focus",
+            "only": ["focused", "!disabled", "!pressed", "!hovered"],
+            "style": {"inset": 0, "borderRadius": 0, "background": "$onSurface/0.1"}
+          },
+          {
+            "name": "leading",
+            "type": "labelSmall",
+            "style": {"color": "$onSurfaceVariant", "minWidth": 24},
+            "when": [
+              {"if": ["is:expander=1", "expanded"], "style": {"color": "$primary"}},
+              {"if": ["selected"], "style": {"color": "$primary"}},
+              {"if": ["disabled"], "style": {"color": "$disabledColor"}}
+            ],
+            "slot": "leading"
+          },
+          {
+            "name": "texts",
+            "style": {
+              "direction": "column",
+              "alignSelf": "stretch",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "parts": [
+              {"name": "above", "only": ["!slot:supporting-text"], "style": {"grow": 1}},
+              {
+                "name": "above-title",
+                "only": ["slot:supporting-text", "!is:three-line=1", "!size:dense"],
+                "style": {
+                  "grow": 1000,
+                  "shrink": 1,
+                  "maxHeight": {
+                    "times": "density-vertical",
+                    "dp": 1,
+                    "plus": 5.868,
+                    "most": 6.5313
+                  }
+                }
+              },
+              {
+                "name": "above-title",
+                "only": ["slot:supporting-text", "!is:three-line=1", "size:dense"],
+                "style": {
+                  "grow": 1000,
+                  "shrink": 1,
+                  "maxHeight": {
+                    "times": "density-vertical",
+                    "dp": 1,
+                    "plus": 6.5625,
+                    "most": 5.8066
+                  }
+                }
+              },
+              {
+                "name": "above-title",
+                "only": ["slot:supporting-text", "is:three-line=1", "!size:dense"],
+                "style": {
+                  "grow": 1000,
+                  "shrink": 1,
+                  "maxHeight": {
+                    "times": "density-vertical",
+                    "dp": 1,
+                    "plus": 1.868,
+                    "most": 2.5313,
+                    "least": 0
+                  }
+                }
+              },
+              {
+                "name": "title",
+                "type": "bodyLarge",
+                "when": [{"if": ["size:dense"], "style": {"fontSize": 13, "lineHeight": 20}}],
+                "slot": "title"
+              },
+              {"name": "content", "type": "bodyLarge", "slot": "content"},
+              {
+                "name": "between",
+                "only": ["slot:supporting-text", "!size:dense"],
+                "style": {
+                  "grow": 1000,
+                  "shrink": 1,
+                  "maxHeight": {"times": "density-vertical", "dp": 2, "plus": -1.3264, "least": 0}
+                }
+              },
+              {
+                "name": "between",
+                "only": ["slot:supporting-text", "size:dense", "!is:three-line=1"],
+                "style": {
+                  "grow": 1000,
+                  "shrink": 1,
+                  "maxHeight": {"times": "density-vertical", "dp": 2, "plus": 1.5118, "least": 0}
+                }
+              },
+              {
+                "name": "supporting-text",
+                "type": "bodyMedium",
+                "style": {"color": "$onSurfaceVariant"},
+                "when": [
+                  {"if": ["size:dense"], "style": {"fontSize": 12, "lineHeight": 17}},
+                  {"if": ["selected"], "style": {"color": "$primary"}},
+                  {"if": ["disabled"], "style": {"color": "$disabledColor"}}
+                ],
+                "slot": "supporting-text"
+              },
+              {"name": "below", "style": {"grow": 1}}
+            ]
+          },
+          {
+            "name": "trailing",
+            "type": "labelSmall",
+            "style": {
+              "justifyContent": "end",
+              "minWidth": {"times": "density-horizontal", "dp": -2, "plus": 16},
+              "color": "$onSurfaceVariant"
+            },
+            "when": [
+              {"if": ["selected"], "style": {"color": "$primary"}},
+              {"if": ["disabled"], "style": {"color": "$disabledColor"}}
+            ],
+            "slot": "trailing"
+          },
+          {
+            "name": "closed",
+            "only": ["is:expander=1", "!expanded"],
+            "style": {"square": 24, "color": "$onSurfaceVariant"},
+            "glyph": "expandMore"
+          },
+          {
+            "name": "open",
+            "only": ["is:expander=1", "expanded"],
+            "style": {"square": 24, "color": "$primary"},
+            "glyph": "expandLess"
+          }
+        ]
+      }
+    },
+    "expander": {
+      "source": "flutterExpansionTile",
+      "root": {
+        "name": "tile",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "borderTop": 1,
+          "borderBottom": 1,
+          "borderTopColor": "#00000000",
+          "borderBottomColor": "#00000000"
+        },
+        "when": [
+          {
+            "if": ["expanded"],
+            "style": {
+              "borderTop": 1,
+              "borderBottom": 1,
+              "borderTopColor": "$outline",
+              "borderBottomColor": "$outline"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "header",
+            "only": ["!size:dense"],
+            "use": {
+              "kind": "list-row",
+              "inherit": ["expanded", "disabled"],
+              "numbers": {"expander": 1},
+              "shared": ["density-horizontal", "density-vertical"],
+              "slots": {
+                "leading": "leading",
+                "title": "title",
+                "supporting-text": "supporting-text",
+                "trailing": "trailing"
+              }
+            }
+          },
+          {
+            "name": "header",
+            "only": ["size:dense"],
+            "use": {
+              "kind": "list-row",
+              "size": "dense",
+              "inherit": ["expanded", "disabled"],
+              "numbers": {"expander": 1},
+              "shared": ["density-horizontal", "density-vertical"],
+              "slots": {
+                "leading": "leading",
+                "title": "title",
+                "supporting-text": "supporting-text",
+                "trailing": "trailing"
+              }
+            }
+          },
+          {
+            "name": "body",
+            "type": "bodyMedium",
+            "style": {"direction": "column", "alignItems": "center"},
+            "when": [{"if": ["!expanded"], "style": {"display": "none"}}],
+            "slot": "content"
           }
         ]
       }

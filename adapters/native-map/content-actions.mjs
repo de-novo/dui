@@ -347,8 +347,9 @@ export const ACTIONS = {
   },
   // A number of the control, such as the buffered part of a slider. A part that is there or
   // not, such as a close button, counts as one or none. With `among` it is the place of the
-  // entry that carries the value.
+  // entry that carries the value. A `callback` counts when there is one.
   amount(found, value, { rule, given }) {
+    if (rule.callback) return value === null || (found.numbers[rule.amount] = 1);
     const place = rule.among && [given[rule.among] ?? []].flat().findIndex((entry) => rule.by.some((name) => entry?.arguments?.[name] === value));
     const number = place ?? (typeof value === "boolean" ? Number(value) : value);
     if (place === -1) return false;

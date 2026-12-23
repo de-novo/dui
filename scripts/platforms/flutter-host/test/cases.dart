@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'decorated.dart';
 import 'entries.dart';
+import 'options.dart';
 import 'wheels.dart';
 
 /// The look a case is compared with: Flutter's Material 3 or Cupertino widgets.
@@ -20,6 +21,7 @@ class Spec {
   const Spec({
     required this.kind,
     this.variant,
+    this.size,
     this.name,
     required this.look,
     required this.source,
@@ -36,6 +38,9 @@ class Spec {
 
   final String kind;
   final String? variant;
+
+  /// The size of the model that the arguments give.
+  final String? size;
 
   /// What sets this case apart from others of the same kind and variant.
   final String? name;
@@ -109,6 +114,7 @@ final List<Spec> specs = [
   ...entrySpecs,
   ...decoratedSpecs,
   ...wheelSpecs,
+  ...optionSpecs,
   // Material 3.
   materialButton(null, 'FilledButton',
       (onPressed, states, child) => FilledButton(onPressed: onPressed, statesController: states, child: child)),

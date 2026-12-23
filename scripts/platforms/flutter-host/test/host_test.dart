@@ -149,6 +149,7 @@ void main() {
         cases[id] = {
           'kind': spec.kind,
           if (spec.variant != null) 'variant': spec.variant!,
+          if (spec.size != null) 'size': spec.size!,
           'look': spec.look.name,
           'source': spec.source,
           'states': states,
