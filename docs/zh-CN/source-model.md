@@ -2,6 +2,8 @@
 > 2026-12-23：英文版外观表的颜色值新增将一种颜色叠在另一种之上的 `over`。本译文尚未同步。
 > 2026-12-23：英文版外观列表新增扩展 `material3` 的 `flutter` 外观。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增控件的最小交互尺寸 `minInteractiveSize`。本译文尚未同步。
+> 2026-12-23：英文版新增了 Flutter `StrutStyle` 的行支柱（line strut）属性 `lineStrutFontFamily`、`lineStrutFontSize`、`lineStrutFontWeight`、`lineStrutFontStyle`、`lineStrutLineHeight`、`lineStrutLeading`、`lineStrutLeadingDistribution` 和 `lineStrutMode`。本译文尚未同步。
+> 2026-12-23：英文版新增了按字体自身常规行高倍数计算的 `lineHeightMultiple`（`NSParagraphStyle.lineHeightMultiple`）。本译文尚未同步。
 > 2026-12-23：英文版的 `clipShape` 新增了按盒子比例的路径 `boxPath`（CSS `shape()`）。本译文尚未同步。
 > 2026-12-23：英文版新增了 SwiftUI `lineHeight(_:)` 的行高映射（“Platform mapping for line heights”）。本译文尚未同步。
 > 2026-12-23：英文版改为规定：图标字形的 `families` 只有在 `asset` 携带字体文件时才可以为空。本译文尚未同步。

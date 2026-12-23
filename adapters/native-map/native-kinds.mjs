@@ -6,10 +6,11 @@ import { hasOnly, hex, isColor } from "./native-shapes.mjs";
 import { typeOf } from "./value-types.mjs";
 import { replicatorStep } from "./repeated-copies.mjs";
 import { unitRect } from "./unit-rect.mjs";
-import { appleLineHeight } from "./line-height.mjs";
+import { appleLineHeight, lineHeightFactor } from "./line-height.mjs";
 import { safeAreaIgnore } from "./safe-area.mjs";
 
-const finite = (arg) => (arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined);
+const finite = (arg) =>
+  arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined;
 const points = (arg) => {
   if (!arg || !Number.isFinite(arg.value)) return;
   return arg.unit === "dp" || (arg.unit === undefined && arg.value === 0) ? arg.value : undefined;
@@ -29,11 +30,15 @@ function filterAmount(value, unit, { filter, min = 0, max = Infinity }) {
   return filters({ kind: filter, amount: value });
 }
 const filterHue = (value, unit) =>
-  unit === undefined && Number.isFinite(value) ? filters({ kind: "hueRotate", degrees: value }) : undefined;
+  unit === undefined && Number.isFinite(value)
+    ? filters({ kind: "hueRotate", degrees: value })
+    : undefined;
 // The SDK's blur radius is the standard deviation of the Gaussian, as is the model's.
 const filterBlur = (value, unit) => {
   const radius = points({ value, unit });
-  return radius === undefined || radius < 0 ? undefined : filters({ kind: "blur", radius: dp(radius) });
+  return radius === undefined || radius < 0
+    ? undefined
+    : filters({ kind: "blur", radius: dp(radius) });
 };
 // SwiftUI adds the amount to every channel, where the model's brightness multiplies. A
 // contrast about the middle grey and a multiplication together add a constant `b`: with
@@ -56,7 +61,8 @@ function filterAdd(value, unit) {
 // in CSS, is twice that. An offset left out is zero.
 function dropShadow({ color, radius, x = { value: 0 }, y = { value: 0 }, opacity = { value: 1 } }) {
   const [dx, dy, sigma, share] = [points(x), points(y), points(radius), finite(opacity)];
-  if (![dx, dy, sigma, share].every((n) => n !== undefined) || sigma < 0 || share < 0 || share > 1) return;
+  if (![dx, dy, sigma, share].every((n) => n !== undefined) || sigma < 0 || share < 0 || share > 1)
+    return;
   if (!isColor(color?.value) || color.unit !== undefined) return;
   const ink = [...color.value.slice(0, 3), Math.round(color.value[3] * share)];
   return { kind: "dropShadow", x: dp(dx), y: dp(dy), blur: dp(2 * sigma), color: hex(ink) };
@@ -73,7 +79,9 @@ function matrixTransform(value, unit) {
   if (unit !== undefined || !Array.isArray(value) || !value.every(Number.isFinite)) return;
   const items = value.map(short);
   if (items.length === 6)
-    return operations({ matrix: Object.fromEntries([..."abcdef"].map((name, i) => [name, items[i]])) });
+    return operations({
+      matrix: Object.fromEntries([..."abcdef"].map((name, i) => [name, items[i]])),
+    });
   // `ProjectionTransform` is 3 by 3: it moves points of the plane, with a perspective.
   if (items.length === 9) {
     const [a, b, p, c, d, q, x, y, w] = items;
@@ -110,7 +118,9 @@ const exponent = (value, unit) =>
 // `NSAttributedString.Key.strokeWidth` is a percentage of the font size. A negative width
 // strokes the outline of filled glyphs, a positive one draws only the outline.
 const strokePercent = (value, unit) =>
-  unit === undefined && Number.isFinite(value) ? length({ value: short(Math.abs(value) / 100), unit: "em" }) : undefined;
+  unit === undefined && Number.isFinite(value)
+    ? length({ value: short(Math.abs(value) / 100), unit: "em" })
+    : undefined;
 const strokeOnly = (value, unit) =>
   unit === undefined && Number.isFinite(value)
     ? value > 0
@@ -131,11 +141,15 @@ function underline(value, unit) {
   if (unit !== undefined || new Set(names).size !== names.length) return;
   const lines = names.filter((name) => Object.hasOwn(LINES, name));
   const patterns = names.filter((name) => Object.hasOwn(PATTERNS, name));
-  if (lines.length + patterns.length !== names.length || lines.length > 1 || patterns.length > 1) return;
+  if (lines.length + patterns.length !== names.length || lines.length > 1 || patterns.length > 1)
+    return;
   // A pattern without a line draws nothing.
   if (!lines.length) return { none: true };
   if (patterns.length && lines[0] === "double") return;
-  return { style: patterns.length ? PATTERNS[patterns[0]] : LINES[lines[0]], thick: lines[0] === "thick" };
+  return {
+    style: patterns.length ? PATTERNS[patterns[0]] : LINES[lines[0]],
+    thick: lines[0] === "thick",
+  };
 }
 const underlineLine = (value, unit, { line }) => {
   const set = underline(value, unit);
@@ -150,10 +164,16 @@ const underlineStyle = (value, unit) => {
 
 function stopsAlong(line, at) {
   const { colors, stops } = line;
-  if (!Array.isArray(colors) || colors.length < 2 || !colors.every((c) => isColor(c) && c[3] === 255)) return;
+  if (
+    !Array.isArray(colors) ||
+    colors.length < 2 ||
+    !colors.every((c) => isColor(c) && c[3] === 255)
+  )
+    return;
   if (stops !== null && (!Array.isArray(stops) || stops.length !== colors.length)) return;
   const places = stops ?? colors.map((_, k) => k / (colors.length - 1));
-  if (!places.every((t, k) => Number.isFinite(t) && t >= 0 && t <= 1 && (!k || t >= places[k - 1]))) return;
+  if (!places.every((t, k) => Number.isFinite(t) && t >= 0 && t <= 1 && (!k || t >= places[k - 1])))
+    return;
   return colors.map((color, k) => ({ color: hex(color), start: at(places[k]) }));
 }
 const centerOf = ({ x, y }) => ({ x: { alignment: x }, y: { alignment: y } });
@@ -164,26 +184,58 @@ const GRADIENTS = {
     if (!(startRadius >= 0) || !(endRadius > startRadius)) return;
     const stops = stopsAlong(g, (t) => dp(short(startRadius + t * (endRadius - startRadius))));
     const radius = { x: dp(endRadius), y: dp(endRadius) };
-    return stops && layer({ kind: "radialGradient", shape: "circle", extent: "farthestSide", radius, center: centerOf(g.center), stops });
+    return (
+      stops &&
+      layer({
+        kind: "radialGradient",
+        shape: "circle",
+        extent: "farthestSide",
+        radius,
+        center: centerOf(g.center),
+        stops,
+      })
+    );
   },
   ellipticalGradient: (g) => {
     const { startFraction, endFraction } = g;
     if (!(startFraction >= 0) || !(endFraction > startFraction)) return;
-    const stops = stopsAlong(g, (t) => percent((startFraction + t * (endFraction - startFraction)) / endFraction));
+    const stops = stopsAlong(g, (t) =>
+      percent((startFraction + t * (endFraction - startFraction)) / endFraction),
+    );
     const radius = { x: percent(endFraction), y: percent(endFraction) };
-    return stops && layer({ kind: "radialGradient", shape: "ellipse", extent: "farthestSide", radius, center: centerOf(g.center), stops });
+    return (
+      stops &&
+      layer({
+        kind: "radialGradient",
+        shape: "ellipse",
+        extent: "farthestSide",
+        radius,
+        center: centerOf(g.center),
+        stops,
+      })
+    );
   },
   // Angles count clockwise from the right edge; the model counts from the top. Only a full
   // turn has one meaning for the colors outside the given angles.
   angularGradient: (g) => {
     if (Math.abs(g.endAngle - g.startAngle - 360) > 1e-6) return;
     const stops = stopsAlong(g, percent);
-    return stops && layer({ kind: "conicGradient", fromAngle: short(g.startAngle + 90), center: centerOf(g.center), stops });
+    return (
+      stops &&
+      layer({
+        kind: "conicGradient",
+        fromAngle: short(g.startAngle + 90),
+        center: centerOf(g.center),
+        stops,
+      })
+    );
   },
 };
 const gradientFill = (value, unit) => {
   const type = typeOf(value);
-  return unit === undefined && Object.hasOwn(GRADIENTS, type ?? "") ? GRADIENTS[type](value) : undefined;
+  return unit === undefined && Object.hasOwn(GRADIENTS, type ?? "")
+    ? GRADIENTS[type](value)
+    : undefined;
 };
 
 // `[GridItem]`: a fixed size, or a flexible one between two bounds.
@@ -205,7 +257,9 @@ function gridItems(value, unit) {
 function gridItemGap(value, unit) {
   if (unit !== undefined || !Array.isArray(value) || !value.length) return;
   const gaps = value.slice(0, Math.max(1, value.length - 1)).map((item) => points(item?.spacing));
-  return gaps.includes(undefined) || new Set(gaps).size > 1 || gaps[0] < 0 ? undefined : length(dp(gaps[0]));
+  return gaps.includes(undefined) || new Set(gaps).size > 1 || gaps[0] < 0
+    ? undefined
+    : length(dp(gaps[0]));
 }
 
 // --- Shapes ---
@@ -215,9 +269,15 @@ function gridItemGap(value, unit) {
 const RADII = {
   rectangle: () => dp(0),
   capsule: () => dp(9999),
-  roundedRectangle: ({ cornerRadius }) => (points(cornerRadius) >= 0 ? dp(points(cornerRadius)) : undefined),
+  roundedRectangle: ({ cornerRadius }) =>
+    points(cornerRadius) >= 0 ? dp(points(cornerRadius)) : undefined,
 };
-const CORNERS = { topLeft: "topLeading", topRight: "topTrailing", bottomRight: "bottomTrailing", bottomLeft: "bottomLeading" };
+const CORNERS = {
+  topLeft: "topLeading",
+  topRight: "topTrailing",
+  bottomRight: "bottomTrailing",
+  bottomLeft: "bottomLeading",
+};
 function cornerRadii(shape, direction) {
   if (typeOf(shape) !== "box") return;
   const kind = shape.kind.value;
@@ -231,7 +291,9 @@ function cornerRadii(shape, direction) {
   const output = {};
   for (const [corner, name] of Object.entries(CORNERS)) {
     // The leading side is the left one from left to right. Equal sides need no direction.
-    const other = name.replace(/Leading|Trailing/, (side) => (side === "Leading" ? "Trailing" : "Leading"));
+    const other = name.replace(/Leading|Trailing/, (side) =>
+      side === "Leading" ? "Trailing" : "Leading",
+    );
     if (!physical && !["ltr", "rtl"].includes(direction) && read(name) !== read(other)) return;
     const radius = read(physical ? corner : direction === "rtl" ? other : name);
     if (radius === undefined || radius < 0) return;
@@ -245,30 +307,45 @@ const shapeRadius = (value, unit, { corner, direction }) => {
 };
 const shapeCorner = (value, unit) => {
   if (unit !== undefined || !cornerRadii(value, "ltr")) return;
-  const style = value.style?.value ?? (value.kind.value === "rectangle" ? "circular" : "continuous");
+  const style =
+    value.style?.value ?? (value.kind.value === "rectangle" ? "circular" : "continuous");
   return { circular: { kind: "number", value: 1 }, continuous: keyword("continuous") }[style];
 };
-const shapeOverflow = (value, unit) => (unit === undefined && cornerRadii(value, "ltr") ? keyword("clip") : undefined);
+const shapeOverflow = (value, unit) =>
+  unit === undefined && cornerRadii(value, "ltr") ? keyword("clip") : undefined;
 const concentricMinimum = (value, unit) =>
-  unit === undefined && typeOf(value) === "concentricShape" ? length(dp(points(value.minimum))) : undefined;
+  unit === undefined && typeOf(value) === "concentricShape"
+    ? length(dp(points(value.minimum)))
+    : undefined;
 const clip = (shape) => ({ kind: "clipShape", clips: [{ shape }] });
 const shapeClip = (value, unit) => {
   if (unit !== undefined || typeOf(value) !== "inscribed") return;
   if (value.kind.value === "circle") return clip({ circle: { radius: "closestSide" } });
-  if (value.kind.value === "ellipse") return clip({ ellipse: { radiusX: "closestSide", radiusY: "closestSide" } });
+  if (value.kind.value === "ellipse")
+    return clip({ ellipse: { radiusX: "closestSide", radiusY: "closestSide" } });
 };
 const shapeSquare = (value, unit) =>
-  unit === undefined && typeOf(value) === "inscribed" && value.kind.value === "circle" ? { kind: "length", ...percent(0.5) } : undefined;
+  unit === undefined && typeOf(value) === "inscribed" && value.kind.value === "circle"
+    ? { kind: "length", ...percent(0.5) }
+    : undefined;
 
 // CALayer.h: `maskedCorners` names the corners that receive the corner radius. The names
 // count along the layer's axes, whose y axis points down in UIKit.
-const MASKED = { TopLeft: "MinXMinY", TopRight: "MaxXMinY", BottomLeft: "MinXMaxY", BottomRight: "MaxXMaxY" };
+const MASKED = {
+  TopLeft: "MinXMinY",
+  TopRight: "MaxXMinY",
+  BottomLeft: "MinXMaxY",
+  BottomRight: "MaxXMaxY",
+};
 function maskedRadius(value, unit, { corner, radius, siblings, yAxis }) {
   const names = Array.isArray(value) ? value : [value];
   const known = Object.values(MASKED).map((name) => "layer" + name + "Corner");
-  if (unit !== undefined || yAxis !== "down" || !names.every((name) => known.includes(name))) return;
+  if (unit !== undefined || yAxis !== "down" || !names.every((name) => known.includes(name)))
+    return;
   const set = names.includes("layer" + MASKED[corner] + "Corner");
-  const given = [radius, radius.replace(/^iOS/, "macOS")].map((input) => siblings?.(input)).find(Boolean);
+  const given = [radius, radius.replace(/^iOS/, "macOS")]
+    .map((input) => siblings?.(input))
+    .find(Boolean);
   if (!set || !given) return length(dp(0));
   const own = points(given);
   return own === undefined || own < 0 ? undefined : length(dp(own));
@@ -304,6 +381,7 @@ const KINDS = {
   safeAreaIgnore,
   unitRect,
   appleLineHeight,
+  lineHeightFactor,
 };
 export const NATIVE_KINDS = new Set(Object.keys(KINDS));
 export const convertKind = (kind, value, unit, options) => KINDS[kind](value, unit, options);
@@ -326,13 +404,30 @@ const part = (parts, name, read, fallback) => {
 // its bounds hides it. The offset's axis points down in UIKit; elsewhere the fact says so.
 function layerShadow(entries) {
   const parts = lastParts(entries);
-  const flipped = [...parts.values()].every((fact) => fact.platform === "iOS" || fact.yAxis === "down");
-  const size = (fact) => (hasOnly(fact.value, ["width", "height"]) && fact.unit === undefined ? fact.value : undefined);
-  const opacity = part(parts, "opacity", (f) => (finite(f) === undefined ? undefined : { value: f.value }), { value: 0 });
-  const radius = part(parts, "radius", (f) => (points(f) === undefined ? undefined : dp(f.value)), dp(3));
+  const flipped = [...parts.values()].every(
+    (fact) => fact.platform === "iOS" || fact.yAxis === "down",
+  );
+  const size = (fact) =>
+    hasOnly(fact.value, ["width", "height"]) && fact.unit === undefined ? fact.value : undefined;
+  const opacity = part(
+    parts,
+    "opacity",
+    (f) => (finite(f) === undefined ? undefined : { value: f.value }),
+    { value: 0 },
+  );
+  const radius = part(
+    parts,
+    "radius",
+    (f) => (points(f) === undefined ? undefined : dp(f.value)),
+    dp(3),
+  );
   const offset = part(parts, "offset", size, { width: dp(0), height: dp(-3) });
-  const color = part(parts, "color", (f) => (isColor(f.value) ? { value: f.value } : undefined), { value: [0, 0, 0, 255] });
-  const clips = part(parts, "clips", (f) => (typeof f.value === "boolean" ? f : undefined), { value: false });
+  const color = part(parts, "color", (f) => (isColor(f.value) ? { value: f.value } : undefined), {
+    value: [0, 0, 0, 255],
+  });
+  const clips = part(parts, "clips", (f) => (typeof f.value === "boolean" ? f : undefined), {
+    value: false,
+  });
   if ([opacity, radius, offset, color, clips].includes(absent)) return;
   if (clips.value || opacity.value === 0) return [{ property: "filter", value: filters() }];
   if (!flipped && points(offset.height) !== 0) return;
@@ -345,13 +440,19 @@ function layerShadow(entries) {
 // sets both (CALayer.h). They apply in assignment order.
 function layerFrame(entries) {
   const anchor = { x: 0.5, y: 0.5 };
-  let size, position, moved, anchored, flipped = true;
+  let size,
+    position,
+    moved,
+    anchored,
+    flipped = true;
   const point = (value) =>
     hasOnly(value, ["x", "y"]) && points(value.x) !== undefined && points(value.y) !== undefined
       ? { x: points(value.x), y: points(value.y) }
       : undefined;
   const extent = (value) =>
-    points(value?.width) >= 0 && points(value?.height) >= 0 ? { width: points(value.width), height: points(value.height) } : undefined;
+    points(value?.width) >= 0 && points(value?.height) >= 0
+      ? { width: points(value.width), height: points(value.height) }
+      : undefined;
   for (const { fact, rule } of entries) {
     const { value, unit } = fact;
     if (unit !== undefined) return;
@@ -377,7 +478,12 @@ function layerFrame(entries) {
       moved = true;
       flipped &&= fact.platform === "iOS" || fact.yAxis === "down";
     } else if (rule.part === "anchor") {
-      if (!hasOnly(value, ["x", "y"]) || finite(value.x) === undefined || finite(value.y) === undefined) return;
+      if (
+        !hasOnly(value, ["x", "y"]) ||
+        finite(value.x) === undefined ||
+        finite(value.y) === undefined
+      )
+        return;
       anchor.x = value.x.value;
       anchor.y = value.y.value;
       anchored = true;
@@ -423,11 +529,23 @@ function paragraphIndent(entries) {
 function layerGradient(entries, axisGradient) {
   const parts = lastParts(entries);
   const point = (f) =>
-    hasOnly(f.value, ["x", "y"]) && finite(f.value.x) !== undefined && finite(f.value.y) !== undefined
+    hasOnly(f.value, ["x", "y"]) &&
+    finite(f.value.x) !== undefined &&
+    finite(f.value.y) !== undefined
       ? { x: f.value.x.value, y: f.value.y.value }
       : undefined;
-  const colors = part(parts, "colors", (f) => (Array.isArray(f.value) ? f.value : undefined), absent);
-  const stops = part(parts, "locations", (f) => (f.value === null || Array.isArray(f.value) ? { list: f.value } : undefined), { list: null });
+  const colors = part(
+    parts,
+    "colors",
+    (f) => (Array.isArray(f.value) ? f.value : undefined),
+    absent,
+  );
+  const stops = part(
+    parts,
+    "locations",
+    (f) => (f.value === null || Array.isArray(f.value) ? { list: f.value } : undefined),
+    { list: null },
+  );
   const begin = part(parts, "startPoint", point, { x: 0.5, y: 0 });
   const end = part(parts, "endPoint", point, { x: 0.5, y: 1 });
   const type = part(parts, "type", (f) => (f.value === "axial" ? f : undefined), {});
@@ -437,8 +555,17 @@ function layerGradient(entries, axisGradient) {
 }
 
 export const NATIVE_GROUPS = {
-  layerShadow: [layerShadow, "Layer shadow properties are invalid, or the direction of the y axis is not known"],
-  layerFrame: [layerFrame, "A view position needs its size, and the direction of the superview's y axis"],
-  paragraphIndent: [paragraphIndent, "A paragraph indent is invalid or needs the width of the text container"],
+  layerShadow: [
+    layerShadow,
+    "Layer shadow properties are invalid, or the direction of the y axis is not known",
+  ],
+  layerFrame: [
+    layerFrame,
+    "A view position needs its size, and the direction of the superview's y axis",
+  ],
+  paragraphIndent: [
+    paragraphIndent,
+    "A paragraph indent is invalid or needs the width of the text container",
+  ],
   layerGradient: [layerGradient, "The layer gradient is incomplete, slanted or not opaque"],
 };

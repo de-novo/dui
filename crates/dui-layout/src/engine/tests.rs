@@ -39,6 +39,8 @@ mod inline_box_layout;
 mod interactive_area_layout;
 mod length_layout;
 mod line_height_layout;
+mod line_height_multiple_layout;
+mod line_strut_layout;
 mod list_marker_layout;
 mod margin_trim_layout;
 mod max_items_layout;
