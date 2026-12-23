@@ -5471,7 +5471,7 @@
           "total": 11
         },
         "web": {
-          "supported": 45,
+          "supported": 47,
           "total": 48
         }
       },
@@ -5672,7 +5672,7 @@
           "total": 0
         },
         "web": {
-          "supported": 6,
+          "supported": 7,
           "total": 8
         }
       },
@@ -5818,7 +5818,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -8678,7 +8678,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -9429,7 +9429,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -10216,7 +10216,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -10967,7 +10967,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -12753,7 +12753,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 6,
           "total": 7
         }
       },
@@ -16390,7 +16390,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 5,
           "total": 6
         }
       },
@@ -16544,7 +16544,7 @@
           "total": 0
         },
         "web": {
-          "supported": 7,
+          "supported": 9,
           "total": 10
         }
       },
@@ -42301,7 +42301,7 @@
         "total": 1552
       },
       "web": {
-        "supported": 5385,
+        "supported": 5388,
         "total": 8577
       }
     },
