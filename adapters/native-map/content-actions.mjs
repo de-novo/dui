@@ -4,12 +4,15 @@ import { acceleratorKeys, acceleratorOf } from "./accelerators.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
-import { isAnchored, overlay } from "./overlays.mjs";
+import { beside, isAnchored, overlay } from "./overlays.mjs";
+import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
+import { panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
-import { rows, table } from "./table-rows.mjs";
+import { columns, rows, table } from "./table-rows.mjs";
+import { hosted, windowTabs } from "./window-tabs.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -79,6 +82,11 @@ export const ACTIONS = {
   stack,
   buttons,
   table,
+  columns,
+  panes,
+  grid,
+  windowTabs,
+  hosted,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
@@ -93,6 +101,20 @@ export const ACTIONS = {
     const held = rule.draws ? [{ control: { kind: rule.draws }, content: items }] : items;
     found.children.push(overlay(rule.overlay, held));
     if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
+  },
+  // A view that fills the widget behind all that it shows.
+  behind(found, value) {
+    if (!isNode(value)) return false;
+    found.children = [overlay("behind", [value]), { type: "content", declares: [["position", "relative"]], children: found.children }];
+    found.style.push(["position", "relative"]);
+  },
+  // A bar that takes room from what the widget shows, at the edge that another argument names.
+  barAt(found, value, { rule, given }) {
+    if (!isNode(value)) return false;
+    const edge = own(rule.barAt, lastName(given[rule.by]) ?? "default");
+    if (!edge) return false;
+    const shown = found.children.length === 1 ? found.children[0] : { type: "content", children: found.children };
+    found.children = [beside(shown, [value], { edge, alignment: "fill", gap: 0 })];
   },
   // Several children in one object, such as a list delegate.
   inline(found, value, { platform, read }) {
