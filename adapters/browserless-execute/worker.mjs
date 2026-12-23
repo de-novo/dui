@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
-import { height, liveResizeEnabled, probeGlobalName } from './host/options.mjs';
+import { probeGlobalName } from './host/options.mjs';
 import { state } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint } from './host/memory.mjs';
@@ -23,7 +23,6 @@ import { installConnections } from './network/connections.mjs';
 import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
 import { installExternalResources } from './images/svg-image-resources.mjs';
-import { xpath } from './dom/xpath.mjs';
 import { installEventHandlerAttributes } from './dom/event-handler-attributes.mjs';
 import { installDialogClose, mappedDialogActivation } from './dom/dialog.mjs';
 import { installClipboard, installEditingCommandProbe, installSecureContext } from './dom/clipboard.mjs';
@@ -45,20 +44,17 @@ import { installControlStateTracking, installCssomWriteTracking } from './style/
 import { captureInitialStyles } from './style/stylesheets.mjs';
 import { installPopovers } from './dom/popover-host.mjs';
 import { installScriptAnimations } from './time/script-animations.mjs';
-import { movedIntersections } from './layout/reused-layouts.mjs';
-import { currentRectangle } from './layout/live-rectangles.mjs';
 import { installMeasuredGeometry } from './layout/measured-geometry.mjs';
 import { installResizeObserver } from './layout/resize-observer.mjs';
-import { installIntersectionObserver, intersectionObservers } from './layout/intersection-observer.mjs';
-import {
-  installElementScrolling, installViewportScrolling, pageScrollExtent, sweepViewportTo,
-} from './layout/scrolling.mjs';
+import { installIntersectionObserver } from './layout/intersection-observer.mjs';
+import { installElementScrolling, installViewportScrolling } from './layout/scrolling.mjs';
 import { installInnerOuterText } from './dom/inner-text.mjs';
 import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { executionResult, writeResult } from './report/result.mjs';
 import { drainVirtualTimers } from './time/drain.mjs';
+import { scrollViewportThrough } from './layout/viewport-sweep.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -98,34 +94,6 @@ installCanvasContexts();
 installCanvasElements();
 installElementScrolling();
 installViewportScrolling();
-
-async function scrollViewportThrough() {
-  if (!intersectionObservers.size) return { scrolled: false, positions: 0, scrollHeight: 0 };
-  // Late timers can make the final document lose the boxes that caused
-  // those timers. Plan the sweep from the pre-scroll document instead.
-  const root = window.document.documentElement;
-  const checkpoint = liveResizeEnabled && movedIntersections.size && root
-    ? currentRectangle(root, xpath(root), 'extent') : null;
-  const scrollHeight = checkpoint ?? pageScrollExtent('y', 'height');
-  const maximum = Math.max(0, scrollHeight - height);
-  if (maximum <= 0) return { scrolled: false, positions: 0, scrollHeight };
-  const step = Math.max(200, Math.floor(height / 2));
-  let positions = 0;
-  for (let y = 0; y < maximum; y += step) {
-    sweepViewportTo(y);
-    positions += 1;
-    await drainVirtualTimers(64);
-    await hostTaskBoundary();
-  }
-  sweepViewportTo(maximum);
-  positions += 1;
-  await drainVirtualTimers(64);
-  await hostTaskBoundary();
-  sweepViewportTo(0);
-  await drainVirtualTimers(64);
-  await hostTaskBoundary();
-  return { scrolled: true, positions, scrollHeight };
-}
 reportAbsentWindowApi('getComputedStyle');
 seedStorage();
 installStorageReads();
