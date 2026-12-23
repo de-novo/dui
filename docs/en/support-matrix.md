@@ -23,7 +23,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 536
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 185
+- Model properties with zero supported renderer cells anywhere: 184
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5589/8634 |
+| `web` | 5593/8634 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -371,7 +371,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `minimumLinesBeforeBreak` | `all`, `orphans` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
-| `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `elevation` | — | — | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 4/36 | 0/32 |
 | `elevationAmbientColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
 | `elevationSpotColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |

@@ -37371,32 +37371,28 @@
     },
     {
       "cell": "style.mathShift=normal",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=normal",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=normal"
     },
     {
       "cell": "style.mathShift=compact",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=compact",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=compact"
     },
     {
       "cell": "style.mathShift=inherit",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=inherit",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=inherit"
     },
     {
       "cell": "style.mathShift=token",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=token",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=token"

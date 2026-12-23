@@ -2,6 +2,7 @@
 // (MathML Core), text fitted to its line (CSS Text 5) and drop caps (CSS Inline 3). The
 // scenes are those of the pictures in `src/pictures.ts`.
 import type { Json } from "../cells.js";
+import { cellFont } from "../cell-fonts.js";
 import type { SceneNode, View } from "../fixturelib.js";
 import {
   cssValue,
@@ -85,14 +86,18 @@ export function typesettingRows(): Record<string, CellRow> {
         span({}, "yy"),
       ]),
     ]);
-  const formula = (inner: string) => () =>
-    stage([
+  // A formula in a face with a MATH table of its own (cell-math.ttf), whose superscript
+  // shifts differ by 0.4em between normal and cramped, whatever fonts the machine has.
+  const formula = (inner: string) => () => ({
+    ...stage([
       target(
-        el("math", { fontSize: "28px" }, [
+        el("math", { fontSize: "28px", fontFamily: "DuiCellMath" }, [
           el(inner, {}, [el("mi", {}, "x"), el(inner === "mfrac" ? "mi" : "mn", {}, "2")]),
         ]),
       ),
-    ]);
+    ]),
+    fonts: [cellFont("cell-math.ttf", "DuiCellMath")],
+  });
   const fitted = (fit: string, wide: boolean) => () =>
     stage([
       target(
