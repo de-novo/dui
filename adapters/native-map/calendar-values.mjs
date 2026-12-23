@@ -3,6 +3,7 @@
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { readFileSync } from "node:fs";
 import { daysAround, daysOf, following, weekdayNames, weekStartOf } from "./calendar-weeks.mjs";
+import { dateWheels } from "./date-wheels.mjs";
 import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
@@ -108,7 +109,7 @@ function textOf(rule, values, locale) {
   // A range is written once, with what both ends share left out.
   const written = () => (of === "selected" && values.end ? writer.formatRange(date, values.end) : writer.format(date));
   const text = join === undefined && space === undefined ? written() : byFields(writer.formatToParts(date), rule);
-  const spaced = text.replaceAll("\u202f", " ");
+  const spaced = rule.narrow ? text : text.replaceAll("\u202f", " ");
   return capital ? spaced.charAt(0).toLocaleUpperCase(locale) + spaced.slice(1) : spaced;
 }
 
@@ -140,10 +141,11 @@ function timerOf(names, seconds, columns = "hms") {
 }
 
 /** The rule of a control in its mode. A control that shows several parts at once has a list of
- * modes, whose formats join in one text. */
+ * modes, whose formats join in one text, or a mode of its own for them (`together`). */
 function ruleOf(control, mode) {
   if (!control?.modes) return control;
-  const rules = [mode ?? control.mode].flat().map((name) => own(control.modes, name));
+  const named = [mode ?? control.mode].flat();
+  const rules = (named.length > 1 && control.together ? [control.together] : named).map((name) => own(control.modes, name));
   if (rules.length < 2 || rules.includes(undefined)) return rules[0] && !rules.includes(undefined) ? { ...control, ...rules[0] } : undefined;
   const texts = {};
   for (const [slot, text] of rules.flatMap((rule) => Object.entries(rule.texts ?? {}))) {
@@ -190,6 +192,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   const parts = [];
   if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});
   if (rule.clock && time.hour !== undefined) parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
+  if (rule.wheels) parts.push(dateWheels(rule.wheels, values, locale));
   if (rule.timer && values.seconds !== undefined) parts.push(timerOf(rule.timer, values.seconds, values.columns));
   for (const { slots, numbers, variant } of parts) {
     Object.assign(found.slots, slots);

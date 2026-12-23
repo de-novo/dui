@@ -49,57 +49,57 @@
     {
       "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Day","selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"wheel"}},
       "proves": {"":["SwiftUI.DatePicker.init(_:selection:displayedComponents:)"]},
-      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit"},"slots":{"day":["17"],"label":["Day"],"month":["August"],"year":["2023"]}}
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels"},"slots":{"day-wheel":["13","14","15","16","17","18","19","20","21"],"label":["Day"],"month-wheel":["April","May","June","July","August","September","October","November","December"],"year-wheel":["2019","2020","2021","2022","2023","2024","2025","2026","2027"]}}
     },
     {
       "widget": {"type":"SwiftUI.DatePicker","arguments":{"selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"wheel","label":{"type":"SwiftUICore.Text","arguments":{"_":"Day"}}}},
       "proves": {"":["SwiftUI.DatePicker.init(selection:displayedComponents:label:)"]},
-      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit"},"slots":{"day":["17"],"label":[{"tag":"SwiftUICore.Text","content":["Day"]}],"month":["August"],"year":["2023"]}}
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels"},"slots":{"day-wheel":["13","14","15","16","17","18","19","20","21"],"label":[{"tag":"SwiftUICore.Text","content":["Day"]}],"month-wheel":["April","May","June","July","August","September","October","November","December"],"year-wheel":["2019","2020","2021","2022","2023","2024","2025","2026","2027"]}}
     },
     {
-      "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Day","selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"wheel","in":["2023-01-01","2023-12-31"]}},
+      "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Day","selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"graphical","in":["2023-08-03","2023-08-25"]}},
       "proves": {"":["SwiftUI.DatePicker.init(_:selection:in:displayedComponents:)"]},
-      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit"},"slots":{"day":["17"],"label":["Day"],"month":["August"],"year":["2023"]}}
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":2,"rows":5,"index":16,"first-enabled":2,"last-enabled":24}},"slots":{"label":["Day"],"month":["August 2023"]}}
     },
     {
-      "widget": {"type":"SwiftUI.DatePicker","arguments":{"selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"wheel","in":["2023-01-01","2023-12-31"],"label":{"type":"SwiftUICore.Text","arguments":{"_":"Day"}}}},
+      "widget": {"type":"SwiftUI.DatePicker","arguments":{"selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"graphical","in":["2023-08-03","2023-08-25"],"label":{"type":"SwiftUICore.Text","arguments":{"_":"Day"}}}},
       "proves": {"":["SwiftUI.DatePicker.init(selection:in:displayedComponents:label:)"]},
-      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit"},"slots":{"day":["17"],"label":[{"tag":"SwiftUICore.Text","content":["Day"]}],"month":["August"],"year":["2023"]}}
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":2,"rows":5,"index":16,"first-enabled":2,"last-enabled":24}},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Day"]}],"month":["August 2023"]}}
     },
     {
       "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"wheels","date":"2023-08-17T19:05:00","datePickerMode":"date"}},
       "proves": {"arguments/date":["UIKit.UIDatePicker.date"],"arguments/datePickerMode":["UIKit.UIDatePicker.datePickerMode"]},
-      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit"},"slots":{"day":["17"],"month":["August"],"year":["2023"]}}
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels"},"slots":{"day-wheel":["13","14","15","16","17","18","19","20","21"],"month-wheel":["April","May","June","July","August","September","October","November","December"],"year-wheel":["2019","2020","2021","2022","2023","2024","2025","2026","2027"]}}
     },
     {
       "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"wheels","date":"2023-08-17T19:05:00Z","timeZone":"Asia/Seoul"}},
       "proves": {"arguments/timeZone":["UIKit.UIDatePicker.timeZone"]},
-      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","numbers":{"hour":4}},"slots":{"day":["Fri Aug 18"],"hour":["4"],"minute":["05"],"period":["AM"]}}
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels","numbers":{"period":0}},"slots":{"date-wheel":["Aug 14","Aug 15","Aug 16","Aug 17","Aug 18","Aug 19","Aug 20","Aug 21","Aug 22"],"hour-wheel":["12","1","2","3","4","5","6","7","8"],"minute-wheel":["01","02","03","04","05","06","07","08","09"],"period-wheel":["AM","PM"],"weekday-wheel":["Mon","Tue","Wed","Thu","Fri","Sat","Sun","Mon","Tue"]}}
     },
     {
       "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"wheels","date":"2023-08-17T19:05:00Z","calendar":{"type":"Foundation.Calendar","arguments":{"identifier":"gregorian","timeZone":"Asia/Seoul","locale":"de_DE"}}}},
       "proves": {"arguments/calendar":["UIKit.UIDatePicker.calendar"]},
-      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","numbers":{"hour":4}},"slots":{"day":["Fr. 18 Aug."],"hour":["4"],"minute":["05"],"period":["AM"]}}
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels"},"slots":{"date-wheel":["14. Aug.","15. Aug.","16. Aug.","17. Aug.","18. Aug.","19. Aug.","20. Aug.","21. Aug.","22. Aug."],"hour-wheel":["00","01","02","03","04","05","06","07","08"],"minute-wheel":["01","02","03","04","05","06","07","08","09"],"weekday-wheel":["Mo","Di","Mi","Do","Fr","Sa","So","Mo","Di"]}}
     },
     {
       "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"wheels","datePickerMode":"countDownTimer","countDownDuration":3900}},
       "proves": {"arguments/countDownDuration":["UIKit.UIDatePicker.countDownDuration"]},
-      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit"},"slots":{"hour":["1 hour"],"minute":["5 min"],"second":["0 sec"]}}
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels"},"slots":{"hour-unit":["hour"],"hour-wheel":["21","22","23","0","1","2","3","4","5"],"minute-unit":["min"],"minute-wheel":["1","2","3","4","5","6","7","8","9"]}}
     },
     {
-      "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"wheels","date":"2023-08-17T19:05:00","minimumDate":"2023-08-03","maximumDate":"2023-09-03"}},
+      "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"inline","date":"2023-08-17T19:05:00","minimumDate":"2023-08-03","maximumDate":"2023-08-25"}},
       "proves": {"arguments/minimumDate":["UIKit.UIDatePicker.minimumDate"],"arguments/maximumDate":["UIKit.UIDatePicker.maximumDate"]},
-      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","numbers":{"hour":7}},"slots":{"day":["Thu Aug 17"],"hour":["7"],"minute":["05"],"period":["PM"]}}
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":2,"rows":5,"index":16,"first-enabled":2,"last-enabled":24}},"slots":{"month":["August 2023"],"time":["7:05 PM"]}}
     },
     {
       "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"wheels"},"calls":[{"name":"setDate(_:animated:)","arguments":{"_":"2023-08-17T19:05:00","animated":false}}]},
       "proves": {"calls/0":["UIKit.UIDatePicker.setDate(_:animated:)"]},
-      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","numbers":{"hour":7}},"slots":{"day":["Thu Aug 17"],"hour":["7"],"minute":["05"],"period":["PM"]}}
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels","numbers":{"period":1}},"slots":{"date-wheel":["Aug 13","Aug 14","Aug 15","Aug 16","Aug 17","Aug 18","Aug 19","Aug 20","Aug 21"],"hour-wheel":["3","4","5","6","7","8","9","10","11"],"minute-wheel":["01","02","03","04","05","06","07","08","09"],"period-wheel":["AM","PM"],"weekday-wheel":["Sun","Mon","Tue","Wed","Thu","Fri","Sat","Sun","Mon"]}}
     },
     {
       "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"wheels","date":"2023-08-17T19:05:00","locale":"de_DE"}},
       "proves": {"arguments/locale":["UIKit.UIDatePicker.locale"]},
-      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","numbers":{"hour":7}},"slots":{"day":["Do. 17 Aug."],"hour":["7"],"minute":["05"],"period":["PM"]}}
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels"},"slots":{"date-wheel":["13. Aug.","14. Aug.","15. Aug.","16. Aug.","17. Aug.","18. Aug.","19. Aug.","20. Aug.","21. Aug."],"hour-wheel":["15","16","17","18","19","20","21","22","23"],"minute-wheel":["01","02","03","04","05","06","07","08","09"],"weekday-wheel":["So","Mo","Di","Mi","Do","Fr","Sa","So","Mo"]}}
     },
     {
       "widget": {"type":"UIKit.UIAction","arguments":{"title":"Copy","state":"on"}},
@@ -1024,7 +1024,7 @@
     {
       "widget": {"type":"SwiftUI.DatePicker","arguments":{"selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"wheel"}},
       "proves": {"":["SwiftUI.DatePicker"]},
-      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit"},"slots":{"day":["17"],"month":["August"],"year":["2023"]}}
+      "gives": {"tag":"SwiftUI.DatePicker","control":{"kind":"date-picker","look":"uikit","variant":"wheels"},"slots":{"day-wheel":["13","14","15","16","17","18","19","20","21"],"month-wheel":["April","May","June","July","August","September","October","November","December"],"year-wheel":["2019","2020","2021","2022","2023","2024","2025","2026","2027"]}}
     },
     {
       "widget": {"type":"SwiftUI.DefaultToolbarItem","arguments":{}},
