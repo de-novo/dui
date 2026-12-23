@@ -69,7 +69,7 @@ Widget scene(Spec spec, Set<String> states, bool dark, GlobalKey picture, Global
       ),
     Look.cupertino => CupertinoApp(
         debugShowCheckedModeBanner: false,
-        theme: CupertinoThemeData(brightness: brightness),
+        theme: cupertinoTheme(brightness),
         home: content,
       ),
   };

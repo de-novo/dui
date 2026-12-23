@@ -13,10 +13,17 @@ import 'cases.dart';
 /// The theme of the app around a Material widget. DUI_FLUTTER_SEED asks for the color scheme
 /// that Flutter makes from a color such as #2e7d32, in place of the usual one.
 ThemeData materialTheme(Brightness brightness) {
-  final seed = Platform.environment['DUI_FLUTTER_SEED'];
-  if (seed == null) return ThemeData(brightness: brightness);
-  final color = Color(0xff000000 | int.parse(seed.substring(1), radix: 16));
+  final color = _seed;
+  if (color == null) return ThemeData(brightness: brightness);
   return ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: color, brightness: brightness));
+}
+
+/// The theme of the app around a Cupertino widget, whose primary color is that color itself.
+CupertinoThemeData cupertinoTheme(Brightness brightness) => CupertinoThemeData(brightness: brightness, primaryColor: _seed);
+
+Color? get _seed {
+  final seed = Platform.environment['DUI_FLUTTER_SEED'];
+  return seed == null ? null : Color(0xff000000 | int.parse(seed.substring(1), radix: 16));
 }
 
 Color windowColor(Look look, bool dark) => switch (look) {

@@ -16,6 +16,13 @@ function tablesOf(look) {
   return tables.get(look);
 }
 
+/** A color of a look in a scheme, or `undefined` when it has none of that name. */
+export function colorIn(look, name, scheme) {
+  const entry = tablesOf(look).map((table) => own(table.colors, name)).find(Boolean);
+  const value = entry && ((scheme === "dark" ? entry.dark : undefined) ?? entry.light);
+  return value?.startsWith("$") ? colorIn(look, value.slice(1), scheme) : value;
+}
+
 /** Every text style and every control that a description names. */
 function* namedIn(value) {
   if (Array.isArray(value)) for (const inner of value) yield* namedIn(inner);

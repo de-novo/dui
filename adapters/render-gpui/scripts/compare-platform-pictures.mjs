@@ -200,7 +200,8 @@ const look = option("--host", "appkit");
 // makes from that color (`--seed` of the host's own script).
 const seed = option("--seed");
 const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
-const seeds = seed && { colors: seedColors(look, seed) };
+/// A Cupertino app has the color itself as its primary color.
+const seeds = seed && { colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } };
 /// Gives every control of a tree the colors of the app's theme.
 function dressed(node) {
   if (node.control && seeds) node.control = withThemeColors(node.control, seeds);

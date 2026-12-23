@@ -10,7 +10,8 @@ import { dialogSlots } from "./dialog-buttons.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { themed } from "./theme-arguments.mjs";
-import { themeColors, withThemeColors } from "./theme-colors.mjs";
+import { colorReaders, withThemeColors } from "./theme-colors.mjs";
+import { constructed } from "./named-constructors.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 
@@ -50,6 +51,8 @@ const endsOf = (value) => (isNode(value) ? [value.arguments?.start, value.argume
 export function bindingFor(platform, type) {
   const table = own(platforms, platform);
   if (!table || !isText(type)) return;
+  const made = constructed(platform, type);
+  if (made && !Object.hasOwn(table.classes, type)) return { ...bindingFor(platform, made.type), ...made.said };
   const names = [type, ...(table.prefixes ?? []).map((prefix) => prefix + type)];
   // A full name of a package whose classes the table lists by their short name.
   for (const prefix of table.prefixes ?? []) if (type.startsWith(prefix)) names.push(type.slice(prefix.length));
@@ -298,7 +301,7 @@ export function controlTree(root, convert) {
   const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), {
     compose,
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
-    colors: (theme, type, around) => themeColors(root.platform, theme, type, around),
+    colors: colorReaders(root.platform),
   });
   return build(ready, root.id ?? "root", root);
 }

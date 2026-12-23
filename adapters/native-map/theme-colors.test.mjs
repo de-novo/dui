@@ -121,3 +121,77 @@ test("a Compose theme changes the baseline colors, and the nearest one wins", ()
   assert.equal(wallpaper.controls[0].colors, undefined);
   assert.deepEqual(wallpaper.open, ["What colorScheme does to MaterialTheme is not converted"]);
 });
+
+const cupertino = (type, given) => ({ type: `cupertino.${type}`, arguments: given });
+const cupertinoData = (given) => cupertino("CupertinoThemeData", given);
+const slider = cupertino("CupertinoSlider", { value: 0.5 });
+const inCupertino = (theme, child = slider) => cupertino("CupertinoApp", { ...(theme ? { theme: cupertinoData(theme) } : {}), home: child });
+
+test("a Cupertino widget has the colors of the CupertinoTheme around it", () => {
+  const { controls: [plain] } = shown(inCupertino());
+  assert.equal(plain.colors, undefined);
+  assert.equal(plain.scheme, undefined);
+  const { controls: [own], open } = shown(inCupertino({ primaryColor: "#2e7d32" }));
+  assert.deepEqual([own.colors, own.scheme, open], [{ tint: { light: "#2e7d32", dark: "#2e7d32" } }, undefined, []]);
+  // A named color of iOS is another one in each scheme.
+  assert.deepEqual(first(inCupertino({ primaryColor: "CupertinoColors.activeGreen" })).colors.tint, { light: "#34c759", dark: "#30d158" });
+  const dynamic = cupertino("CupertinoDynamicColor.withBrightness", { color: "#112233", darkColor: "#445566" });
+  const dark = first(inCupertino({ brightness: "Brightness.dark", primaryColor: dynamic }));
+  assert.deepEqual([dark.scheme, dark.colors.tint], ["dark", { dark: "#445566" }]);
+  // The nearest theme counts, and one without a color goes back to the usual one.
+  const nested = (data) => first(inCupertino({ primaryColor: "#2e7d32" }, cupertino("CupertinoTheme", { data, child: slider })));
+  assert.equal(nested(cupertinoData({})).colors, undefined);
+  assert.equal(nested(cupertino("CupertinoThemeData.copyWith", { barBackgroundColor: "#ffffff" })).colors.tint.light, "#2e7d32");
+});
+
+test("what a theme says that cannot be read stays open", () => {
+  const { controls, open } = shown(inCupertino({ primaryColor: "someColor()", textTheme: cupertino("CupertinoTextThemeData", {}) }));
+  assert.equal(controls[0].colors, undefined);
+  assert.ok(open.some((reason) => reason.includes("primaryColor")) && open.some((reason) => reason.includes("textTheme")), open.join("; "));
+});
+
+test("a Cupertino widget in a Material app takes the colors of that app", () => {
+  // api.flutter.dev MaterialBasedCupertinoThemeData: what the override leaves out comes from the ThemeData.
+  assert.deepEqual(first(app({}, slider)).colors.tint, { light: "#6750a4" });
+  const theme = (more) => data({ colorScheme: widget("ColorScheme.dark", { primary: "#80ff80" }), ...more });
+  assert.deepEqual(first(app({ theme: theme() }, slider)).colors.tint, { dark: "#80ff80" });
+  const override = theme({ cupertinoOverrideTheme: cupertinoData({ primaryColor: "#aa0000" }) });
+  const { controls: [found], open } = shown(app({ theme: override }, slider));
+  assert.deepEqual([found.colors.tint, open], [{ dark: "#aa0000" }, []]);
+  // A second Theme keeps the Cupertino theme that is around it.
+  assert.deepEqual(first(app({ theme: theme() }, widget("Theme", { data: data({}), child: slider }))).colors.tint, { dark: "#80ff80" });
+  // A scheme that cannot be read is no reason to take the usual one.
+  assert.equal(first(app({ theme: data({ colorScheme: widget("ColorScheme.of", {}) }) }, slider)).colors, undefined);
+});
+
+test("a Material widget in a Cupertino app takes its colors from the primary color", () => {
+  const button = widget("FilledButton", { child: "Go" });
+  const { colors, scheme } = first(inCupertino({ primaryColor: "#2e7d32" }, button));
+  assert.deepEqual([scheme, colors.primary, colors.onPrimary], ["light", { light: "#2e7d32" }, { light: "#ffffff" }]);
+  const themed = widget("Theme", { data: data({ colorScheme: widget("ColorScheme.light", { primary: "#c00000" }) }), child: button });
+  assert.deepEqual(first(inCupertino({ primaryColor: "#2e7d32" }, themed)).colors.primary, { light: "#c00000" });
+});
+
+test("a Cupertino switch is green unless it or its theme asks for the primary color", () => {
+  const flip = (given) => cupertino("CupertinoSwitch", { value: true, ...given });
+  const at = (given, theme) => first(inCupertino({ primaryColor: "#2e7d32", ...theme }, flip(given))).variant;
+  assert.equal(at({}), undefined);
+  assert.equal(at({ applyTheme: true }), "themed");
+  assert.equal(at({}, { applyThemeToAll: true }), "themed");
+  assert.equal(at({ applyTheme: false }, { applyThemeToAll: true }), undefined);
+});
+
+test("an adaptive widget is the Cupertino one where the theme names an Apple platform", () => {
+  const on = (platform, home) => shown(app({ theme: data({ platform }) }, home));
+  const radio = widget("Radio.adaptive", { value: 1, groupValue: 1, useCupertinoCheckmarkStyle: true });
+  const { controls: [mark], open } = on("TargetPlatform.iOS", radio);
+  assert.deepEqual([mark.look, mark.variant, open], ["cupertino", "checkmark", []]);
+  const material = on("TargetPlatform.android", radio);
+  assert.deepEqual([material.controls[0].look, material.controls[0].variant, material.open], ["flutter", undefined, []]);
+  // Without a platform nobody knows which of the two it is.
+  assert.ok(shown(app({}, radio)).open.some((reason) => reason.includes("useCupertinoCheckmarkStyle")));
+  const flip = on("TargetPlatform.macOS", widget("Switch.adaptive", { value: true, applyCupertinoTheme: true }));
+  assert.deepEqual([flip.controls[0].variant, flip.controls[0].colors.tint, flip.open], ["themed", { light: "#6750a4" }, []]);
+  const tile = on("TargetPlatform.iOS", widget("SwitchListTile.adaptive", { title: "Wi-Fi", value: true, applyCupertinoTheme: true }));
+  assert.deepEqual(tile.controls.map(({ look, kind, variant }) => [look, kind, variant]), [["flutter", "list-row", undefined], ["cupertino", "switch", "themed"]]);
+});

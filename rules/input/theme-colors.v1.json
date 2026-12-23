@@ -3,7 +3,8 @@
   "sources": {
     "tonal": "https://github.com/material-foundation/material-color-utilities (Apache-2.0), version 0.13.0: scheme_*.dart for the palettes and material_dynamic_colors.dart for the tones at contrast 0",
     "compose": "https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#lightColorScheme: every color that is left out is the baseline one, and surfaceTint is primary",
-    "flutter": "https://api.flutter.dev/flutter/material/ColorScheme-class.html: the constructors and what each getter gives when a color is left out; https://api.flutter.dev/flutter/material/ThemeData/ThemeData.html"
+    "flutter": "https://api.flutter.dev/flutter/material/ColorScheme-class.html: the constructors and what each getter gives when a color is left out; https://api.flutter.dev/flutter/material/ThemeData/ThemeData.html",
+    "cupertino": "https://api.flutter.dev/flutter/cupertino/CupertinoThemeData-class.html, https://api.flutter.dev/flutter/material/MaterialBasedCupertinoThemeData-class.html (what a Cupertino widget takes from a Material theme) and https://api.flutter.dev/flutter/material/CupertinoBasedMaterialThemeData-class.html (what a Material widget takes from a Cupertino theme); a Theme keeps the CupertinoTheme that is already around it"
   },
   "tonal": {
     "usual": {
@@ -279,6 +280,18 @@
           "style": "dynamicSchemeVariant",
           "contrast": "contrastLevel"
         }
+      },
+      "beside": {
+        "look": "cupertino",
+        "source": "cupertino",
+        "names": {"primaryColor": "tint", "primaryContrastingColor": "onTint", "barBackgroundColor": "bar"},
+        "constants": {"of": "CupertinoColors", "same": {"activeBlue": "systemBlue", "activeGreen": "systemGreen", "activeOrange": "systemOrange", "destructiveRed": "systemRed"}},
+        "dynamic": {
+          "cupertino.CupertinoDynamicColor.withBrightness": {"light": "color", "dark": "darkColor"},
+          "cupertino.CupertinoDynamicColor.withBrightnessAndContrast": {"light": "color", "dark": "darkColor"}
+        },
+        "inside": {"argument": "cupertinoOverrideTheme", "look": "material3", "takes": {"tint": "primary", "onTint": "onPrimary"}},
+        "outside": {"seed": "tint", "takes": {"primary": "tint", "onPrimary": "onTint"}}
       }
     },
     "compose": {

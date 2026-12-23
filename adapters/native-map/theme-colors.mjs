@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { color } from "./color-values.mjs";
 import { nameIn } from "./content-rules.mjs";
-import { colorsOf } from "./look-colors.mjs";
+import { colorIn, colorsOf } from "./look-colors.mjs";
 import { tonalScheme } from "./tonal-colors.mjs";
 
 const { platforms, tonal } = JSON.parse(readFileSync(new URL("../../rules/input/theme-colors.v1.json", import.meta.url), "utf8"));
@@ -71,6 +71,66 @@ export function themeColors(platform, theme, type, around) {
   return { scheme: brightness ?? made?.scheme, colors, read: [...read, ...alone.map(([name]) => name)] };
 }
 
+/** The rules of the second design of a platform, which has a theme of its own: Cupertino. */
+const besideOf = (platform) => own(platforms, platform)?.beside;
+
+/** A color that can be another one in each scheme. */
+function colorFor({ look, constants, dynamic }, value, scheme) {
+  if (isNode(value)) return written(value.arguments?.[own(dynamic, value.type)?.[scheme]]);
+  if (typeof value !== "string" || !value.startsWith(`${constants.of}.`)) return written(value);
+  const name = lastName(value);
+  return written(colorIn(look, own(constants.same, name) ?? name, scheme));
+}
+
+/** What a theme of the second design says: `{ looks, read }`. `around` is the look that a copy
+ * changes, or what the first design decides. Without a brightness the system has the word. */
+function besideColors(platform, theme, around = []) {
+  const rules = besideOf(platform);
+  const named = lastName(theme.brightness ?? undefined);
+  const schemes = named ? [named] : around.length ? around.map(({ scheme }) => scheme) : ["light", "dark"];
+  const given = Object.entries(rules.names).filter(([name]) => isGiven([name, theme[name]]));
+  const known = given.filter(([name]) => schemes.every((scheme) => colorFor(rules, theme[name], scheme)));
+  const looks = schemes.map((scheme) => ({
+    scheme,
+    colors: { ...around.find((one) => one.scheme === scheme)?.colors, ...Object.fromEntries(known.map(([name, token]) => [token, colorFor(rules, theme[name], scheme)])) },
+  }));
+  return { looks, read: ["brightness", ...known.map(([name]) => name)] };
+}
+
+/** The theme of the second design that a theme of the first one brings with it. */
+function besideInside(platform, theme, looks) {
+  const { argument, look, takes } = besideOf(platform)?.inside ?? {};
+  if (!argument) return;
+  // A scheme that cannot be read decides these colors too, so they are not known either.
+  const from = looks.map(({ scheme, colors, read }) => ({
+    scheme,
+    colors: read.includes(platforms[platform].scheme) ? Object.fromEntries(Object.entries(takes).map(([token, name]) => [token, colors[name] ?? colorIn(look, name, scheme)])) : {},
+  }));
+  const data = isNode(theme[argument]) ? (theme[argument].arguments ?? {}) : {};
+  const { looks: found, read } = besideColors(platform, data, from);
+  return { theme: data, looks: found, unread: Object.keys(data).filter((name) => !read.includes(name)), argument };
+}
+
+/** The colors of the first design in an app that has only a theme of the second. */
+function besideOutside(platform, theme, looks) {
+  const { look, outside } = besideOf(platform);
+  const scheme = lastName(theme.brightness ?? undefined) ?? "light";
+  const colors = looks.find((one) => one.scheme === scheme)?.colors ?? {};
+  const of = (token) => colors[token] ?? colorIn(look, token, scheme);
+  const taken = Object.fromEntries(Object.entries(outside.takes).map(([name, token]) => [name, of(token)]));
+  return [{ scheme, colors: followed({ ...seeded(of(outside.seed), { scheme }), ...taken }, platforms[platform]) }];
+}
+
+/** What reads the colors of a theme on a platform: `of` those of its first design, `beside`
+ * those of its second, and `inside` and `outside` what each one brings to the other. */
+export const colorReaders = (platform) => ({
+  look: besideOf(platform)?.look,
+  of: (theme, type, around) => themeColors(platform, theme, type, around),
+  beside: (theme, around) => besideColors(platform, theme, around),
+  inside: (theme, looks) => besideInside(platform, theme, looks),
+  outside: (theme, looks) => besideOutside(platform, theme, looks),
+});
+
 /** The colors of the themes for each scheme, by name, as a control has them. */
 export function colorPairs(themes) {
   const pairs = {};
@@ -83,7 +143,8 @@ export const seedColors = (platform, seed) =>
   colorPairs(["light", "dark"].map((scheme) => ({ scheme, colors: followed(seeded(seed, { scheme }), platforms[platform]) })));
 
 /** A control with the colors of its theme that its look draws it with. */
-export function withThemeColors(control, theme) {
+export function withThemeColors(control, around) {
+  const theme = around?.beside?.look === control.look ? around.beside : around;
   if (!theme) return control;
   const used = colorsOf(control.look, control.kind);
   const colors = Object.entries(theme.colors).filter(([name]) => used.has(name));
