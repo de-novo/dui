@@ -34,6 +34,7 @@
     "groupBox": "https://developer.apple.com/documentation/swiftui/groupbox",
     "pageControl": "https://developer.apple.com/documentation/uikit/uipagecontrol",
     "calendar": "https://developer.apple.com/documentation/uikit/uicalendarview",
+    "datePicker": "https://developer.apple.com/documentation/uikit/uidatepicker",
     "empty": "https://developer.apple.com/documentation/uikit/uicontentunavailableview",
     "listCell": "https://developer.apple.com/documentation/uikit/uilistcontentconfiguration",
     "navigation": "https://developer.apple.com/documentation/uikit/uinavigationbar",
@@ -2518,6 +2519,1052 @@
         ]
       }
     },
+    "date-picker": {
+      "source": "datePicker",
+      "defaults": {
+        "firstWeekday": 0,
+        "rows": 5,
+        "period": 0
+      },
+      "open": [
+        {
+          "if": [
+            "!slot:month|time|date|month-wheel|hour-wheel"
+          ],
+          "what": "The date to show is not known"
+        },
+        {
+          "if": [
+            "variant:compact"
+          ],
+          "what": "Mac Catalyst draws the compact style as a Mac's text field: the date and the time have the capsule the inline style has around its time, and the space between them is the system's spacing"
+        },
+        {
+          "if": [
+            "variant:wheels"
+          ],
+          "what": "UIKit places the wheels by the widths of their texts, which are measured in English"
+        },
+        {
+          "if": [
+            "variant:inline"
+          ],
+          "what": "Today's number, which UIKit draws in the tint color: the model does not say which day it is"
+        },
+        {
+          "if": [
+            "variant:wheels"
+          ],
+          "what": "The paler ink of the values outside the limits, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "picker",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "slot:label"
+            ],
+            "style": {
+              "width": "fill",
+              "justifyContent": "spaceBetween",
+              "gap": 8
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "label",
+            "only": [
+              "!variant:inline"
+            ],
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          },
+          {
+            "name": "month",
+            "only": [
+              "variant:inline",
+              "slot:month"
+            ],
+            "style": {
+              "direction": "column",
+              "width": 320
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:label"
+                ],
+                "style": {
+                  "width": "fill"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "header",
+                "style": {
+                  "height": 69.5
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "style": {
+                      "position": "absolute",
+                      "left": 12,
+                      "top": 20,
+                      "height": 29.5,
+                      "alignItems": "center",
+                      "gap": 6.5
+                    },
+                    "parts": [
+                      {
+                        "name": "month",
+                        "style": {
+                          "letterSpacing": 0.3071,
+                          "whiteSpace": "nowrap",
+                          "fontSize": 17,
+                          "fontWeight": 600,
+                          "color": "$label"
+                        },
+                        "slot": "month"
+                      },
+                      {
+                        "name": "menu",
+                        "glyph": "calendarMenu",
+                        "style": {
+                          "width": 7,
+                          "height": 11.5,
+                          "color": "$tint"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "inactive"
+                            ],
+                            "style": {
+                              "color": "$tintInactive"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "calendar-previous",
+                    "glyph": "calendar-previous",
+                    "style": {
+                      "position": "absolute",
+                      "top": 26.5,
+                      "width": 10,
+                      "height": 17.5,
+                      "right": 56,
+                      "color": "$tint"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "color": "$tintInactive"
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:first-enabled"
+                        ],
+                        "style": {
+                          "color": "$tertiaryLabel"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "calendar-next",
+                    "glyph": "calendar-next",
+                    "style": {
+                      "position": "absolute",
+                      "top": 26.5,
+                      "width": 10,
+                      "height": 17.5,
+                      "right": 9.5,
+                      "color": "$tint"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "color": "$tintInactive"
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:last-enabled"
+                        ],
+                        "style": {
+                          "color": "$tertiaryLabel"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "weekdays",
+                "style": {
+                  "height": 17,
+                  "alignItems": "start",
+                  "justifyContent": "spaceBetween",
+                  "paddingX": 8.25
+                },
+                "parts": [
+                  {
+                    "name": "weekday",
+                    "style": {
+                      "letterSpacing": 0.2603,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 32.5,
+                      "height": 16,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 13,
+                      "fontWeight": 600,
+                      "color": "$secondaryLabel"
+                    },
+                    "only": [
+                      "!slot:weekdays"
+                    ],
+                    "repeat": 7,
+                    "texts": [
+                      "SUN",
+                      "MON",
+                      "TUE",
+                      "WED",
+                      "THU",
+                      "FRI",
+                      "SAT"
+                    ]
+                  },
+                  {
+                    "name": "weekday",
+                    "style": {
+                      "letterSpacing": 0.2603,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 32.5,
+                      "height": 16,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 13,
+                      "fontWeight": 600,
+                      "color": "$secondaryLabel"
+                    },
+                    "only": [
+                      "slot:weekdays"
+                    ],
+                    "repeat": "slot:weekdays",
+                    "slot": "item"
+                  }
+                ],
+                "when": [
+                  {
+                    "if": [
+                      "slot:label"
+                    ],
+                    "style": {
+                      "paddingX": 11.86
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "days",
+                "style": {
+                  "wrap": "wrap",
+                  "width": "fill",
+                  "aspectRatio": 1.4,
+                  "marginBottom": 10,
+                  "alignContent": "start"
+                },
+                "parts": [
+                  {
+                    "name": "day",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": "14.21%",
+                      "height": "20%"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "is:rows=6"
+                        ],
+                        "style": {
+                          "height": "16.66%"
+                        }
+                      },
+                      {
+                        "if": [
+                          "first"
+                        ],
+                        "style": {
+                          "marginStart": {
+                            "times": "firstWeekday",
+                            "percent": 14.21
+                          }
+                        }
+                      }
+                    ],
+                    "repeat": "days",
+                    "parts": [
+                      {
+                        "name": "disc",
+                        "style": {
+                          "letterSpacing": 0,
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "width": 44,
+                          "height": 44,
+                          "borderRadius": 22,
+                          "fontSize": 20,
+                          "fontWeight": 400,
+                          "color": "$label"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "before:first-enabled"
+                            ],
+                            "style": {
+                              "color": "$separator"
+                            }
+                          },
+                          {
+                            "if": [
+                              "after:last-enabled"
+                            ],
+                            "style": {
+                              "color": "$separator"
+                            }
+                          },
+                          {
+                            "if": [
+                              "current"
+                            ],
+                            "style": {
+                              "letterSpacing": 0,
+                              "fontSize": 20,
+                              "fontWeight": 600,
+                              "color": "$calendarChosen",
+                              "background": "$calendarDisc"
+                            }
+                          }
+                        ],
+                        "text": "{n}",
+                        "only": [
+                          "!is:rows=6"
+                        ]
+                      },
+                      {
+                        "name": "disc-small",
+                        "style": {
+                          "letterSpacing": 0,
+                          "alignItems": "center",
+                          "justifyContent": "center",
+                          "width": 37.5,
+                          "height": 37.5,
+                          "borderRadius": 18.75,
+                          "fontSize": 20,
+                          "fontWeight": 400,
+                          "color": "$label"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "before:first-enabled"
+                            ],
+                            "style": {
+                              "color": "$separator"
+                            }
+                          },
+                          {
+                            "if": [
+                              "after:last-enabled"
+                            ],
+                            "style": {
+                              "color": "$separator"
+                            }
+                          },
+                          {
+                            "if": [
+                              "current"
+                            ],
+                            "style": {
+                              "letterSpacing": 0,
+                              "fontSize": 20,
+                              "fontWeight": 600,
+                              "color": "$calendarChosen",
+                              "background": "$calendarDisc"
+                            }
+                          }
+                        ],
+                        "text": "{n}",
+                        "only": [
+                          "is:rows=6"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "time-row",
+                "only": [
+                  "slot:month",
+                  "slot:time"
+                ],
+                "style": {
+                  "height": 42.5,
+                  "alignItems": "start",
+                  "justifyContent": "spaceBetween",
+                  "marginTop": 0,
+                  "paddingStart": 8,
+                  "paddingEnd": 7.5,
+                  "marginBottom": 0
+                },
+                "parts": [
+                  {
+                    "name": "time-word",
+                    "style": {
+                      "letterSpacing": 0.3071,
+                      "fontSize": 17,
+                      "fontWeight": 600,
+                      "color": "$label",
+                      "lineHeight": 20.5,
+                      "marginTop": 4,
+                      "whiteSpace": "nowrap"
+                    },
+                    "text": "Time"
+                  },
+                  {
+                    "name": "time-place",
+                    "style": {
+                      "marginTop": -4
+                    },
+                    "parts": [
+                      {
+                        "name": "time",
+                        "style": {
+                          "letterSpacing": 0.3071,
+                          "height": 36.5,
+                          "borderRadius": 18.25,
+                          "paddingX": 12,
+                          "alignItems": "center",
+                          "whiteSpace": "nowrap",
+                          "shrink": 0,
+                          "fontSize": 17,
+                          "fontWeight": 400,
+                          "color": "$label",
+                          "background": "$tertiarySystemFill"
+                        },
+                        "slot": "time"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "time-alone",
+            "only": [
+              "variant:inline",
+              "!slot:month"
+            ],
+            "style": {
+              "width": 320,
+              "height": 52.5,
+              "justifyContent": "end",
+              "alignItems": "start",
+              "paddingTop": 8,
+              "paddingEnd": 7.5
+            },
+            "parts": [
+              {
+                "name": "time",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "height": 36.5,
+                  "borderRadius": 18.25,
+                  "paddingX": 12,
+                  "alignItems": "center",
+                  "whiteSpace": "nowrap",
+                  "shrink": 0,
+                  "fontSize": 17,
+                  "fontWeight": 400,
+                  "color": "$label",
+                  "background": "$tertiarySystemFill"
+                },
+                "slot": "time"
+              }
+            ]
+          },
+          {
+            "name": "wheels",
+            "only": [
+              "variant:wheels"
+            ],
+            "style": {
+              "position": "relative",
+              "width": 320,
+              "height": 216,
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "band",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "width": 320,
+                  "height": 216
+                },
+                "use": {
+                  "kind": "picker-wheel"
+                }
+              },
+              {
+                "name": "mode",
+                "only": [
+                  "slot:day-wheel"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "width": 320,
+                  "height": 216
+                },
+                "parts": [
+                  {
+                    "name": "month-wheel",
+                    "only": [
+                      "slot:month-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "month-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "before": 33.65,
+                        "chosenBefore": 27
+                      }
+                    }
+                  },
+                  {
+                    "name": "day-wheel",
+                    "only": [
+                      "slot:day-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "day-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "after": 129.5,
+                        "chosenAfter": 126
+                      }
+                    }
+                  },
+                  {
+                    "name": "year-wheel",
+                    "only": [
+                      "slot:year-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "year-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "before": 193.5,
+                        "after": 0,
+                        "chosenBefore": 194,
+                        "chosenAfter": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "mode-year-month",
+                "only": [
+                  "slot:month-wheel",
+                  "!slot:day-wheel"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "width": 320,
+                  "height": 216
+                },
+                "parts": [
+                  {
+                    "name": "month-wheel",
+                    "only": [
+                      "slot:month-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "month-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "before": 57.95,
+                        "chosenBefore": 54
+                      }
+                    }
+                  },
+                  {
+                    "name": "year-wheel",
+                    "only": [
+                      "slot:year-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "year-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "before": 139.5,
+                        "after": 0,
+                        "chosenBefore": 140,
+                        "chosenAfter": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "mode-time",
+                "only": [
+                  "slot:hour-wheel",
+                  "!slot:date-wheel|hour-unit"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "width": 320,
+                  "height": 216
+                },
+                "parts": [
+                  {
+                    "name": "hour-wheel",
+                    "only": [
+                      "slot:hour-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "hour-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "after": 224.5,
+                        "chosenAfter": 221
+                      }
+                    }
+                  },
+                  {
+                    "name": "minute-wheel",
+                    "only": [
+                      "slot:minute-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "minute-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "before": 0,
+                        "after": 10.5,
+                        "chosenBefore": 0,
+                        "chosenAfter": 9
+                      }
+                    }
+                  },
+                  {
+                    "name": "period-wheel",
+                    "only": [
+                      "slot:period-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "period-wheel"
+                      },
+                      "numbers": {
+                        "index": {
+                          "times": "period"
+                        },
+                        "before": 115.5,
+                        "after": 0,
+                        "chosenBefore": 115,
+                        "chosenAfter": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "mode-date-time",
+                "only": [
+                  "slot:date-wheel"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "width": 320,
+                  "height": 216
+                },
+                "parts": [
+                  {
+                    "name": "weekday-wheel",
+                    "only": [
+                      "slot:weekday-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "weekday-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "after": 249.95,
+                        "chosenAfter": 258
+                      }
+                    }
+                  },
+                  {
+                    "name": "date-wheel",
+                    "only": [
+                      "slot:date-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "date-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "before": 75.05,
+                        "chosenBefore": 67
+                      }
+                    }
+                  },
+                  {
+                    "name": "hour-wheel",
+                    "only": [
+                      "slot:hour-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "hour-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "after": 143.5,
+                        "chosenAfter": 140
+                      }
+                    }
+                  },
+                  {
+                    "name": "minute-wheel",
+                    "only": [
+                      "slot:minute-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "minute-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "before": 131.5,
+                        "after": 0,
+                        "chosenBefore": 133,
+                        "chosenAfter": 0
+                      }
+                    }
+                  },
+                  {
+                    "name": "period-wheel",
+                    "only": [
+                      "slot:period-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "period-wheel"
+                      },
+                      "numbers": {
+                        "index": {
+                          "times": "period"
+                        },
+                        "before": 243.5,
+                        "after": 0,
+                        "chosenBefore": 243,
+                        "chosenAfter": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "mode-timer",
+                "only": [
+                  "slot:hour-unit"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "width": 320,
+                  "height": 216
+                },
+                "parts": [
+                  {
+                    "name": "hour-wheel",
+                    "only": [
+                      "slot:hour-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "hour-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "after": 219.5,
+                        "chosenAfter": 216
+                      }
+                    }
+                  },
+                  {
+                    "name": "minute-wheel",
+                    "only": [
+                      "slot:minute-wheel"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0
+                    },
+                    "use": {
+                      "kind": "picker-wheel",
+                      "variant": "column",
+                      "slots": {
+                        "content": "minute-wheel"
+                      },
+                      "numbers": {
+                        "index": 4,
+                        "after": 132.5,
+                        "chosenAfter": 129
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "hour-unit",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "whiteSpace": "nowrap",
+                  "position": "absolute",
+                  "left": 110,
+                  "top": 99.5,
+                  "lineHeight": 21,
+                  "fontSize": 17,
+                  "fontWeight": 700,
+                  "color": "$label"
+                },
+                "slot": "hour-unit"
+              },
+              {
+                "name": "minute-unit",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "whiteSpace": "nowrap",
+                  "position": "absolute",
+                  "left": 197,
+                  "top": 99.5,
+                  "lineHeight": 21,
+                  "fontSize": 17,
+                  "fontWeight": 700,
+                  "color": "$label"
+                },
+                "slot": "minute-unit"
+              }
+            ]
+          },
+          {
+            "name": "compact",
+            "only": [
+              "!variant:inline",
+              "!variant:wheels"
+            ],
+            "style": {
+              "gap": 8,
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "date",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "height": 36.5,
+                  "borderRadius": 18.25,
+                  "paddingX": 12,
+                  "alignItems": "center",
+                  "whiteSpace": "nowrap",
+                  "shrink": 0,
+                  "fontSize": 17,
+                  "fontWeight": 400,
+                  "color": "$label",
+                  "background": "$tertiarySystemFill"
+                },
+                "slot": "date"
+              },
+              {
+                "name": "time",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "height": 36.5,
+                  "borderRadius": 18.25,
+                  "paddingX": 12,
+                  "alignItems": "center",
+                  "whiteSpace": "nowrap",
+                  "shrink": 0,
+                  "fontSize": 17,
+                  "fontWeight": 400,
+                  "color": "$label",
+                  "background": "$tertiarySystemFill"
+                },
+                "slot": "time"
+              }
+            ]
+          }
+        ]
+      }
+    },
     "dialog-action": {
       "source": "alert",
       "root": {
@@ -3957,6 +5004,419 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    "picker-wheel": {
+      "source": "picker",
+      "defaults": {
+        "index": 0,
+        "before": 0,
+        "after": 0,
+        "chosenBefore": 0,
+        "chosenAfter": 0
+      },
+      "open": [
+        {
+          "what": "The rows fade towards both ends of the wheel without steps; each row has the ink of its middle"
+        },
+        {
+          "if": [
+            "!has:index"
+          ],
+          "what": "The selected row is not known"
+        }
+      ],
+      "root": {
+        "name": "wheel",
+        "source": "measured",
+        "style": {
+          "height": 216,
+          "width": "fill",
+          "overflow": "hidden"
+        },
+        "parts": [
+          {
+            "name": "band",
+            "only": [
+              "!variant:column"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 9,
+              "right": 9,
+              "top": 91,
+              "height": 34,
+              "borderRadius": 17,
+              "background": "$quaternarySystemFill"
+            }
+          },
+          {
+            "name": "rows",
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "left": "50%",
+              "marginStart": -160,
+              "width": 320,
+              "height": 216
+            },
+            "parts": [
+              {
+                "name": "row",
+                "style": {
+                  "letterSpacing": 0,
+                  "display": "none",
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "width": 320,
+                  "height": 32,
+                  "alignItems": "start",
+                  "justifyContent": "center",
+                  "whiteSpace": "nowrap",
+                  "color": "$label",
+                  "paddingStart": {
+                    "times": "before"
+                  },
+                  "paddingEnd": {
+                    "times": "after"
+                  },
+                  "paddingTop": 2.5,
+                  "lineHeight": 26.5,
+                  "fontSize": 21,
+                  "transformOriginX": 0,
+                  "transformOriginY": 0
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:before",
+                      "!has:after"
+                    ],
+                    "style": {
+                      "justifyContent": "start"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:after",
+                      "!has:before"
+                    ],
+                    "style": {
+                      "justifyContent": "end"
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=-4"
+                    ],
+                    "style": {
+                      "display": "flex",
+                      "opacity": 0.09,
+                      "transform": {
+                        "kind": "transforms",
+                        "operations": [
+                          {
+                            "matrix3d": [
+                              0.9101075,
+                              0,
+                              0,
+                              0,
+                              -0.1568448,
+                              0.117549,
+                              0,
+                              -0.00098028,
+                              0,
+                              0,
+                              1,
+                              0,
+                              14.38278,
+                              18.6172,
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=-3"
+                    ],
+                    "style": {
+                      "display": "flex",
+                      "opacity": 0.17,
+                      "transform": {
+                        "kind": "transforms",
+                        "operations": [
+                          {
+                            "matrix3d": [
+                              0.9399887,
+                              0,
+                              0,
+                              0,
+                              -0.1398976,
+                              0.4196937,
+                              0,
+                              -0.0008743728,
+                              0,
+                              0,
+                              1,
+                              0,
+                              9.60178,
+                              23.2378,
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=-2"
+                    ],
+                    "style": {
+                      "display": "flex",
+                      "opacity": 0.32,
+                      "transform": {
+                        "kind": "transforms",
+                        "operations": [
+                          {
+                            "matrix3d": [
+                              0.9673932,
+                              0,
+                              0,
+                              0,
+                              -0.1056311,
+                              0.6921064,
+                              0,
+                              -0.0006601867,
+                              0,
+                              0,
+                              1,
+                              0,
+                              5.217118,
+                              37.9953,
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=-1"
+                    ],
+                    "style": {
+                      "display": "flex",
+                      "opacity": 0.35,
+                      "transform": {
+                        "kind": "transforms",
+                        "operations": [
+                          {
+                            "matrix3d": [
+                              0.988506,
+                              0,
+                              0,
+                              0,
+                              -0.05705988,
+                              0.8964322,
+                              0,
+                              -0.0003566087,
+                              0,
+                              0,
+                              1,
+                              0,
+                              1.839073,
+                              61.8237,
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=1"
+                    ],
+                    "style": {
+                      "display": "flex",
+                      "opacity": 0.35,
+                      "transform": {
+                        "kind": "transforms",
+                        "operations": [
+                          {
+                            "matrix3d": [
+                              0.9999165,
+                              -4.472443e-16,
+                              0,
+                              -3.593891e-18,
+                              0.05771853,
+                              0.9846965,
+                              0,
+                              0.0003607251,
+                              0,
+                              0,
+                              1,
+                              0,
+                              0.01330838,
+                              124.4457,
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=2"
+                    ],
+                    "style": {
+                      "display": "flex",
+                      "opacity": 0.32,
+                      "transform": {
+                        "kind": "transforms",
+                        "operations": [
+                          {
+                            "matrix3d": [
+                              0.9882714,
+                              0,
+                              0,
+                              0,
+                              0.1079108,
+                              0.8527213,
+                              0,
+                              0.0006744347,
+                              0,
+                              0,
+                              1,
+                              0,
+                              1.876566,
+                              154.5593,
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=3"
+                    ],
+                    "style": {
+                      "display": "flex",
+                      "opacity": 0.18,
+                      "transform": {
+                        "kind": "transforms",
+                        "operations": [
+                          {
+                            "matrix3d": [
+                              0.9670466,
+                              0,
+                              0,
+                              0,
+                              0.1439246,
+                              0.6260758,
+                              0,
+                              0.0008995419,
+                              0,
+                              0,
+                              1,
+                              0,
+                              5.272581,
+                              178.2765,
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=4"
+                    ],
+                    "style": {
+                      "display": "flex",
+                      "opacity": 0.1,
+                      "transform": {
+                        "kind": "transforms",
+                        "operations": [
+                          {
+                            "matrix3d": [
+                              0.9395812,
+                              0,
+                              0,
+                              0,
+                              0.1619242,
+                              0.3399534,
+                              0,
+                              0.001012026,
+                              0,
+                              0,
+                              1,
+                              0,
+                              9.666993,
+                              192.8965,
+                              0,
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "from:index=0"
+                    ],
+                    "style": {
+                      "letterSpacing": 0,
+                      "display": "flex",
+                      "opacity": 0.77,
+                      "top": 92,
+                      "paddingStart": {
+                        "times": "chosenBefore"
+                      },
+                      "paddingEnd": {
+                        "times": "chosenAfter"
+                      },
+                      "paddingTop": 0.5,
+                      "lineHeight": 29.5,
+                      "fontSize": 23.5
+                    }
+                  }
+                ],
+                "repeat": "slot:content",
+                "slot": "item"
+              }
+            ]
+          },
+          {
+            "name": "selection",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 91,
+              "height": 34
+            },
+            "slot": "selection",
+            "stretch": true
           }
         ]
       }

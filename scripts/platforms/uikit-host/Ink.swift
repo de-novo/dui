@@ -113,6 +113,8 @@ enum Probe {
   case segments(CGFloat)
   /// A mark drawn in one ink inside a rect, on the color at a point.
   case mark(CGRect, background: CGPoint)
+  /// The same for ink that differs from the color by only a few steps.
+  case faintMark(CGRect, background: CGPoint)
   /// A filled shape inside a rect on the color at a point: its box, covered area and fill.
   case fill(CGRect, background: CGPoint)
   /// A mark on a filled shape inside a rect, on the rect's most frequent color.
@@ -134,6 +136,8 @@ func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
     case .segments(let y): facts[name] = segments(pixels, y: y)
     case .mark(let rect, let background):
       facts[name] = mark(pixels, in: rect, on: (background.x, background.y))
+    case .faintMark(let rect, let background):
+      facts[name] = mark(pixels, in: rect, on: (background.x, background.y), least: 6)
     case .fill(let rect, let background):
       facts[name] = mark(pixels, in: rect, on: (background.x, background.y), filled: true)
     case .markOnFill(let rect):

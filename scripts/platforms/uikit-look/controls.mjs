@@ -5,6 +5,7 @@ import { alertAction, alertDialog } from "./alert.mjs";
 import { backButton, navigationBar, toolbar, toolbarButton } from "./bars.mjs";
 import { button } from "./buttons.mjs";
 import { calendar } from "./calendar.mjs";
+import { datePicker } from "./dates.mjs";
 import { emptyState } from "./empty.mjs";
 import { field } from "./fields.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker, splitView } from "./layout.mjs";
@@ -21,6 +22,7 @@ import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
 import { tabBar, tabBarItem } from "./tabs.mjs";
 import { table, tableRow } from "./table.mjs";
 import { progress, toggle } from "./values.mjs";
+import { pickerWheel } from "./wheels.mjs";
 
 export const CONTROLS = {
   "alert-dialog": alertDialog,
@@ -30,6 +32,7 @@ export const CONTROLS = {
   calendar,
   chip: token,
   "color-button": colorButton,
+  "date-picker": datePicker,
   "dialog-action": alertAction,
   "drop-down-list": menuPicker,
   "empty-state": emptyState,
@@ -41,6 +44,7 @@ export const CONTROLS = {
   "navigation-bar": navigationBar,
   page,
   "page-indicator": pageIndicator,
+  "picker-wheel": pickerWheel,
   "progress-bar": progress,
   "progress-ring": progressRing,
   "search-field": search,

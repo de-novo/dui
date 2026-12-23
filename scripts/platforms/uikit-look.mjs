@@ -45,6 +45,7 @@ export const SOURCES = {
   groupBox: `${DOCS}swiftui/groupbox`,
   pageControl: `${DOCS}uikit/uipagecontrol`,
   calendar: `${DOCS}uikit/uicalendarview`,
+  datePicker: `${DOCS}uikit/uidatepicker`,
   empty: `${DOCS}uikit/uicontentunavailableview`,
   listCell: `${DOCS}uikit/uilistcontentconfiguration`,
   navigation: `${DOCS}uikit/uinavigationbar`,

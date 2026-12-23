@@ -65,6 +65,9 @@ func parts(_ view: UIView) -> Facts {
     return ["platter": platterFrame(bar).map(rect) ?? [:]]
   case is UINavigationBar, is UIToolbar:
     return ["glass": glassFrames(in: view).map(rect)]
+  case is UIDatePicker, is UIPickerView:
+    let wheels = wheelFacts(view)
+    return wheels.isEmpty ? [:] : ["wheels": wheels]
   case let ring as UIActivityIndicatorView:
     return ["color": schemes(ring.color)]
   case let control as UISegmentedControl:

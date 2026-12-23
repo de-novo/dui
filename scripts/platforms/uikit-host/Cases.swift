@@ -59,16 +59,6 @@ let controlSpecs: [Spec] = [
   Spec(kind: "search-field", variant: nil, source: "UISearchTextField()",
        frame: CGSize(width: 160, height: 0),
        make: { let field = UISearchTextField(); field.placeholder = "Search"; return field }),
-  Spec(kind: "date-picker", variant: nil, source: "UIDatePicker.Style.compact",
-       make: {
-         let picker = UIDatePicker()
-         picker.preferredDatePickerStyle = .compact
-         picker.datePickerMode = .date
-         picker.locale = Locale(identifier: "en_US_POSIX")
-         picker.timeZone = TimeZone(identifier: "UTC")
-         picker.date = fixedDate
-         return picker
-       }),
 ]
 
 /// A SwiftUI view in a hosting controller's view, as large as it wants to be, or `size`.
@@ -119,7 +109,7 @@ let spacingSpecs: [Spec] = [
        }),
 ]
 
-let newSpecs = listSpecs + calendarSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs
+let newSpecs = listSpecs + calendarSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs
   + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs
 
 let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in

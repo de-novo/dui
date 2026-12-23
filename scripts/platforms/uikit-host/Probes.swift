@@ -18,6 +18,7 @@ func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   case "search-field": return spec.variant == "bar" ? searchBarProbes : searchProbes
   case "list-row": return listRowProbes
   case "calendar": return calendarProbes
+  case "date-picker", "picker-wheel": return datePickerProbes
   case "empty-state": return emptyProbes
   case "alert-dialog": return alertProbes
   case "tab-bar": return spec.example == "accessory" ? accessoryProbes : tabProbes
