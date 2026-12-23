@@ -286,7 +286,12 @@ pub(crate) fn resolve_style_value(
         "clipShape"
             if matches!(
                 property,
-                "offsetPath" | "clipShape" | "wrapShape" | "imageCrop" | "boxShape"
+                "offsetPath"
+                    | "clipShape"
+                    | "wrapShape"
+                    | "imageCrop"
+                    | "boxShape"
+                    | "shadowOutline"
             ) =>
         {
             Ok(RValue::Transforms(value.clone()))
