@@ -1,7 +1,7 @@
 //! Owns saving, loading and listing runs with their screens, states, cells and edges.
 
 use super::{
-    SqliteStore,
+    SqliteStore, UnreadableRun,
     query::{column, db_err, exists, id_column, json_column, optional_row, rows},
 };
 use dui_core::{
@@ -18,6 +18,77 @@ use std::collections::BTreeSet;
 impl SqliteStore {
     pub fn has_run(&self, id: &RunId) -> StoreResult<bool> {
         run_exists(&self.conn, id)
+    }
+
+    /// Lists runs as `list_runs` does, and apart from them those whose records cannot be read.
+    pub fn list_readable_runs(
+        &self,
+        filter: &RunFilter,
+    ) -> StoreResult<(Vec<RunSummary>, Vec<UnreadableRun>)> {
+        let mut summaries = Vec::new();
+        let mut unreadable = Vec::new();
+        self.each_run(filter, |row, summary| {
+            match summary {
+                Ok(summary) => summaries.push(summary),
+                Err(error) => unreadable.push(UnreadableRun {
+                    project_id: column(row, 1)?,
+                    id: column(row, 0)?,
+                    reason: error.to_string(),
+                }),
+            }
+            Ok(filter.limit.is_none_or(|limit| summaries.len() < limit))
+        })?;
+        Ok((summaries, unreadable))
+    }
+
+    /// Calls `visit` with each run of the filter, newest first, until it answers `false`.
+    fn each_run(
+        &self,
+        filter: &RunFilter,
+        mut visit: impl FnMut(&Row<'_>, StoreResult<RunSummary>) -> StoreResult<bool>,
+    ) -> StoreResult<()> {
+        let mut statement = self
+            .conn
+            .prepare(
+                "SELECT r.id, r.project_id, r.worktree_id, r.commit_id, r.kind_json,
+                        r.created_at_ms, r.environment_json, r.source_files_json,
+                        p.display_name, COALESCE(r.branch, w.branch), c.git_sha, c.dirty
+                 FROM runs r
+                 INNER JOIN projects p ON p.id = r.project_id
+                 INNER JOIN worktrees w ON w.id = r.worktree_id
+                 INNER JOIN commits c ON c.id = r.commit_id
+                 WHERE (?1 IS NULL OR r.project_id = ?1)
+                   AND (?2 IS NULL OR r.worktree_id = ?2)
+                   AND (?3 IS NULL OR COALESCE(r.branch, w.branch) = ?3)
+                 ORDER BY r.created_at_ms DESC, r.id DESC",
+            )
+            .map_err(db_err)?;
+        let mut found = statement
+            .query(params![
+                filter.project_id.as_ref().map(ProjectId::as_str),
+                filter.worktree_id.as_ref().map(WorktreeId::as_str),
+                filter.branch.as_deref(),
+            ])
+            .map_err(db_err)?;
+
+        while let Some(row) = found.next().map_err(db_err)? {
+            if !visit(row, self.run_summary(row))? {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    fn run_summary(&self, row: &Row<'_>) -> StoreResult<RunSummary> {
+        let run = decode_run(row)?;
+        Ok(RunSummary {
+            coverage: self.coverage_for_run(run.id())?,
+            run,
+            project_name: column(row, 8)?,
+            branch: column(row, 9)?,
+            commit_sha: column(row, 10)?,
+            dirty: column::<i64>(row, 11)? != 0,
+        })
     }
 
     fn coverage_for_run(&self, run_id: &RunId) -> StoreResult<CoverageSummary> {
@@ -109,47 +180,11 @@ impl RunRepository for SqliteStore {
     }
 
     fn list_runs(&self, filter: &RunFilter) -> StoreResult<Vec<RunSummary>> {
-        let mut statement = self
-            .conn
-            .prepare(
-                "SELECT r.id, r.project_id, r.worktree_id, r.commit_id, r.kind_json,
-                        r.created_at_ms, r.environment_json, r.source_files_json,
-                        p.display_name, COALESCE(r.branch, w.branch), c.git_sha, c.dirty
-                 FROM runs r
-                 INNER JOIN projects p ON p.id = r.project_id
-                 INNER JOIN worktrees w ON w.id = r.worktree_id
-                 INNER JOIN commits c ON c.id = r.commit_id
-                 WHERE (?1 IS NULL OR r.project_id = ?1)
-                   AND (?2 IS NULL OR r.worktree_id = ?2)
-                   AND (?3 IS NULL OR COALESCE(r.branch, w.branch) = ?3)
-                 ORDER BY r.created_at_ms DESC, r.id DESC",
-            )
-            .map_err(db_err)?;
-        let mut found = statement
-            .query(params![
-                filter.project_id.as_ref().map(ProjectId::as_str),
-                filter.worktree_id.as_ref().map(WorktreeId::as_str),
-                filter.branch.as_deref(),
-            ])
-            .map_err(db_err)?;
-
         let mut summaries = Vec::new();
-        while let Some(row) = found.next().map_err(db_err)? {
-            let run = decode_run(row)?;
-            summaries.push(RunSummary {
-                coverage: self.coverage_for_run(run.id())?,
-                run,
-                project_name: column(row, 8)?,
-                branch: column(row, 9)?,
-                commit_sha: column(row, 10)?,
-                dirty: column::<i64>(row, 11)? != 0,
-            });
-            if let Some(limit) = filter.limit
-                && summaries.len() >= limit
-            {
-                break;
-            }
-        }
+        self.each_run(filter, |_, summary| {
+            summaries.push(summary?);
+            Ok(filter.limit.is_none_or(|limit| summaries.len() < limit))
+        })?;
         Ok(summaries)
     }
 }
