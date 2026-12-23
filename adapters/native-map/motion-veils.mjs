@@ -19,12 +19,19 @@ function placeOf({ place = "inside", places }, values) {
   return own(places.names, String(values[places.of])) ?? gap("A motion value is not known", places.of);
 }
 
+/** The argument with the color, or the one that chooses among the colors of the platform. */
+function colorOf({ veil }, values) {
+  if (typeof veil === "string") return values[veil];
+  return own(veil.names, String(values[veil.of])) ?? gap("A motion value is not known", veil.of);
+}
+
 /** The color comes or goes in one phase of the transition, with `shares` of its opacity. */
 export function veilEffect(rule, values, phase) {
   const place = placeOf(rule, values);
   if (!PLACES.includes(place)) gap("The motion table has an unknown place", place);
   const shares = rule.shares ?? (phase === "enter" ? [1, 0] : [0, 1]);
-  const keyframes = shares.map((share, offset) => ({ offset, value: { kind: "color", value: faded(values[rule.veil], share, rule.veil) } }));
+  const color = colorOf(rule, values);
+  const keyframes = shares.map((share, offset) => ({ offset, value: { kind: "color", value: faded(color, share, "color") } }));
   return {
     part: { id: `veil-${place}`, place, style: COVERING },
     ...(rule.fill ? { fill: rule.fill } : {}),

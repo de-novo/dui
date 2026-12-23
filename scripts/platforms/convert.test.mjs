@@ -451,16 +451,16 @@ test("Android XML ranks shorthand attributes by documented precedence, not sourc
   assert.deepEqual(winner(text, "transform"), {
     kind: "transforms",
     operations: [
-      { translate: { x: { value: 4, unit: "dp" }, y: { value: 0, unit: "px" } } },
-      { rotate: { degrees: 15 } },
       { scale: { x: 2, y: 2 } },
+      { rotate: { degrees: 15 } },
+      { translate: { x: { value: 4, unit: "dp" }, y: { value: 0, unit: "px" } } },
     ],
   });
   assert(text.unresolvedStyle.some((u) => u.text === 'a:layout_marginStart="1dp"'));
   // An unresolved `padding` outranks paddingTop. A view scales before it rotates, as
   // `RenderProperties` documents, so a non-uniform scale is exact too.
   assert.equal(winner(gap, "paddingTop"), undefined);
-  assert.deepEqual(winner(gap, "transform").operations, [{ rotate: { degrees: 15 } }, { scale: { x: 2, y: 1 } }]);
+  assert.deepEqual(winner(gap, "transform").operations, [{ scale: { x: 2, y: 1 } }, { rotate: { degrees: 15 } }]);
   assert.equal(gap.unresolvedStyle.length, 2);
 });
 
@@ -585,7 +585,7 @@ test("view transform parts from separate declarations combine into one list", ()
     {
       property: "transform",
       from: second,
-      value: { kind: "transforms", operations: [{ rotate: { degrees: 45 } }, { scale: { x: 2, y: 2 } }] },
+      value: { kind: "transforms", operations: [{ scale: { x: 2, y: 2 } }, { rotate: { degrees: 45 } }] },
     },
   ]);
 });

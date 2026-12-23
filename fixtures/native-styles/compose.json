@@ -861,14 +861,14 @@
       "kind": "transforms",
       "operations": [
        {
-        "rotate": {
-         "degrees": 30
-        }
-       },
-       {
         "scale": {
          "x": 1.2,
          "y": 1.2
+        }
+       },
+       {
+        "rotate": {
+         "degrees": 30
         }
        }
       ]
