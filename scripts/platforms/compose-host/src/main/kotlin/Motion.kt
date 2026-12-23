@@ -180,5 +180,5 @@ fun main(args: Array<String>) {
         mapOf("mode" to "above", "easing" to "standard", "to" to listOf(200, 100), "samples" to point(ArcMode.ArcAbove, easings.getValue("standard"), Offset(200f, 100f)))
     val (from, to) = Rect(0f, 0f, 100f, 50f) to Rect(200f, 100f, 260f, 220f)
     val boxes = modes.map { (name, mode) -> mapOf("mode" to name, "from" to listOf(0, 0, 100, 50), "to" to listOf(200, 100, 260, 220), "samples" to box(mode, from, to)) }
-    File(args[0]).writeText(json(mapOf("points" to points, "boxes" to boxes, "veils" to veils(), "slides" to slides(), "shared" to sharedElements(), "sharedOverlays" to sharedOverlays(), "marquees" to mapOf("ltr" to marquee(LayoutDirection.Ltr, 200), "rtl" to marquee(LayoutDirection.Rtl, 200), "back" to marquee(LayoutDirection.Ltr, -200)))))
+    File(args[0]).writeText(json(mapOf("points" to points, "boxes" to boxes, "veils" to veils(), "slides" to slides(), "shared" to sharedElements(), "sharedOverlays" to sharedOverlays(), "lookahead" to lookahead(), "marquees" to mapOf("ltr" to marquee(LayoutDirection.Ltr, 200), "rtl" to marquee(LayoutDirection.Rtl, 200), "back" to marquee(LayoutDirection.Ltr, -200)))))
 }

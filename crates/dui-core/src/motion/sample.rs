@@ -2,7 +2,6 @@
 
 use crate::motion::defaults;
 use crate::motion::effect;
-use crate::motion::geometry;
 use crate::motion::interpolate::Blend;
 use crate::motion::moment::Moment;
 use crate::motion::placement::Placement;
@@ -44,6 +43,16 @@ pub enum MotionNoteKind {
 /// The screen of `model` at `moment`. The result goes through layout and painters like any
 /// other model.
 pub fn sample(model: &SourceModel, moment: &Moment) -> Sample {
+    screen(model, moment, false)
+}
+
+/// The screen to lay out for [`Moment::laid`], before [`sample`] gives the one to draw. In it
+/// every box has the size that the boxes around it see.
+pub fn draft(model: &SourceModel, moment: &Moment) -> SourceModel {
+    screen(model, moment, true).model
+}
+
+fn screen(model: &SourceModel, moment: &Moment, is_draft: bool) -> Sample {
     let mut notes = Vec::new();
     let tokens = token_values(model);
     let running = running(model, moment, &tokens, &mut notes);
@@ -54,6 +63,7 @@ pub fn sample(model: &SourceModel, moment: &Moment) -> Sample {
     }
     let mut frame = Frame {
         moment,
+        is_draft,
         tokens,
         targets,
         writes: BTreeMap::new(),
@@ -84,6 +94,7 @@ struct Write {
 
 struct Frame<'a> {
     moment: &'a Moment,
+    is_draft: bool,
     tokens: BTreeMap<String, StyleValue>,
     targets: BTreeMap<&'a str, Vec<&'a Running>>,
     writes: BTreeMap<String, Vec<Write>>,
@@ -237,86 +248,16 @@ impl<'a> Frame<'a> {
         writes
     }
 
-    /// Applies the changes of the laid-out box and returns where the node is drawn.
-    fn reshape(
+    fn note(
         &mut self,
-        node: &str,
-        running: &[&'a Running],
-        styles: &[&[StyleDeclaration]],
-        parent: Placement,
-        writes: &mut Vec<Write>,
-    ) -> Placement {
-        // The transforms of the ancestors do not reach a node that is painted over the screen.
-        let raised = writes.iter().any(|write| {
-            write.property == StyleProperty::TopLayer
-                && matches!(&write.value, Some(StyleValue::Keyword { value }) if value != "none")
-        });
-        let parent = if raised { Placement::default() } else { parent };
-        let mut place = parent;
-        for running in running {
-            let animation = &running.animation;
-            let Some(transition) = &animation.geometry else {
-                continue;
-            };
-            let Some(change) = self.moment.boxes.get(node) else {
-                self.notes.push(MotionNote {
-                    animation: animation.id.clone(),
-                    target: animation.target.clone(),
-                    property: None,
-                    kind: MotionNoteKind::Open("the boxes of its two states are not given"),
-                });
-                continue;
-            };
-            let progress = running.progress.value;
-            place = geometry::placement(transition, change, progress);
-            let value = |property| defaults::value(property, styles);
-            let sized =
-                geometry::size(transition, change, &running.progress, value).and_then(|sized| {
-                    let property = StyleProperty::Transform;
-                    let own = place.within(parent);
-                    if own == Placement::default() {
-                        return Ok((sized, None));
-                    }
-                    let origin = geometry::origin(transition, change, progress, value)?;
-                    let under = (writes.iter().find(|write| write.property == property))
-                        .and_then(|write| write.value.clone())
-                        .or_else(|| value(property));
-                    Ok((
-                        sized,
-                        under.map(|under| (property, own.over(under, origin))),
-                    ))
-                });
-            let changed = match sized {
-                Ok((sized, moved)) => sized.into_iter().chain(moved),
-                Err(reason) => {
-                    self.notes.push(MotionNote {
-                        animation: animation.id.clone(),
-                        target: animation.target.clone(),
-                        property: None,
-                        kind: MotionNoteKind::Open(reason),
-                    });
-                    continue;
-                }
-            };
-            for (property, value) in changed {
-                writes.retain(|write| write.property != property);
-                let own = styles.last().copied().unwrap_or_default();
-                let from = source(own, property, animation, node);
-                writes.push(Write {
-                    property,
-                    value: Some(value),
-                    from,
-                });
-            }
-        }
-        place
-    }
-
-    fn note(&mut self, animation: &Animation, property: StyleProperty, reason: &'static str) {
+        animation: &Animation,
+        property: impl Into<Option<StyleProperty>>,
+        reason: &'static str,
+    ) {
         self.notes.push(MotionNote {
             animation: animation.id.clone(),
             target: animation.target.clone(),
-            property: Some(property),
+            property: property.into(),
             kind: MotionNoteKind::Open(reason),
         });
     }
@@ -438,5 +379,6 @@ fn write(style: &mut Vec<StyleDeclaration>, writes: &[Write]) {
     }
 }
 
+mod reshape;
 #[cfg(test)]
 mod tests;

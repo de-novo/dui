@@ -98,9 +98,29 @@ impl<'a> Check<'a> {
                 self.finite(format!("{at}/width"), Some(end.width), true);
                 self.finite(format!("{at}/height"), Some(end.height), true);
             }
+            self.held_box(pointer, geometry);
             self.geometry_path(pointer, geometry);
         }
         self.tracks(pointer, animation);
+    }
+
+    fn held_box(&mut self, pointer: &str, geometry: &GeometryTransition) {
+        let more = geometry.from.is_some()
+            || geometry.to.is_some()
+            || geometry.anchor.is_some()
+            || geometry.scaled.is_some()
+            || geometry.keeps_place
+            || geometry.clip
+            || geometry.path.is_some()
+            || geometry.moves_with.is_some();
+        if geometry.holds && more {
+            let at = format!("{pointer}/geometry/holds");
+            self.error(at, "a box that is held has no other way to its place");
+        }
+        if geometry.moves_with.is_some() && geometry.changes == GeometryChange::Size {
+            let at = format!("{pointer}/geometry/movesWith");
+            self.error(at, "a box that only changes its size moves with its parent");
+        }
     }
 
     fn clip_radii(&mut self, pointer: String, radii: &[Length; 4], clips: bool) {

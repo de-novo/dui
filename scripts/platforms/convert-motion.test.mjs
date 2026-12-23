@@ -46,6 +46,12 @@ test("each spec has the timing the sampler is checked with", () => {
 
 test("each fact has the animations the sampler is checked with", () => {
   const rows = ["frames", "shared"].flatMap((file) => read(`fixtures/native-motion/${file}.json`));
+  // The boxes of one screen, each with facts of its own.
+  for (const { name, platform, facts, animations: expected } of read("fixtures/native-motion/lookahead.json")) {
+    const converted = Object.entries(facts).map(([target, own]) => convertMotion(own.map((fact) => ({ from, platform, ...fact })), { target }));
+    assert.deepEqual(converted.flatMap(({ unresolved }) => unresolved), [], name);
+    close(converted.flatMap(({ animations }) => animations), expected, name);
+  }
   for (const { name, platform, facts, animations: expected, parts: added = [], options } of rows) {
     const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card", ...options });
     assert.deepEqual(unresolved, [], name);
@@ -217,6 +223,15 @@ test("shared elements and moved items change their box", () => {
   assert.deepEqual(cut({ shape: "RoundedCornerShape", corners }).clipRadii.map(({ value }) => value), [0, 1, 2, 3]);
   const [bar] = animations({ platform: "Compose", motion: "widget", type: "renderInSharedTransitionScopeOverlay", arguments: { zIndexInOverlay: 1 } });
   assert.deepEqual([bar.tracks.length, bar.timing.easing.stiffness], [2, 400]);
+  // Within the shared elements a node can have its final place or size from the start.
+  const kept = (type, given, more) => animations({ platform: "Compose", motion: "widget", type, arguments: given, ...more })[0];
+  const [size, place] = ["skipToLookaheadSize", "skipToLookaheadPosition"].map((type) => kept(type, {}, { spec: call("tween") }));
+  assert.deepEqual([size.geometry, size.timing.durationMs, size.timing.fill], [{ changes: "size", holds: true }, 300, undefined]);
+  assert.deepEqual([place.geometry, kept("skipToLookaheadPosition", {}).timing.easing.stiffness], [{ changes: "position", holds: true }, 400]);
+  assert.throws(() => kept("skipToLookaheadSize", { enabled: false }), /final place or size/);
+  const bounded = (given, more) => kept("animateBounds", given, more).geometry;
+  assert.deepEqual(bounded({}, { carrier: "list" }), { changes: "both", movesWith: "list" });
+  assert.deepEqual(bounded({ animateMotionFrameOfReference: true }, { carrier: "list" }), { changes: "both" });
   const item = animations({ platform: "Compose", motion: "widget", type: "animateItem", arguments: {} });
   assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
   const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });

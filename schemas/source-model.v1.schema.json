@@ -6717,6 +6717,12 @@
         "keepsPlace": {
           "type": "boolean"
         },
+        "holds": {
+          "type": "boolean"
+        },
+        "movesWith": {
+          "type": "string"
+        },
         "clip": {
           "type": "boolean"
         },

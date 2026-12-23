@@ -11,11 +11,23 @@ use crate::source_model::animation::{
 };
 use crate::source_model::{LengthUnit, StyleProperty as P, StyleValue as V};
 
-/// Where the node of `change` is drawn `p` of the way.
-pub fn placement(transition: &GeometryTransition, change: &BoxChange, p: f64) -> Placement {
-    let to = &change.to;
+/// Where the node of `change` is drawn `p` of the way. `laid` is the box that layout gives it
+/// in this moment.
+pub fn placement(
+    transition: &GeometryTransition,
+    change: &BoxChange,
+    laid: Option<&LaidOutBox>,
+    p: f64,
+) -> Placement {
+    let base = &base(transition, change, laid, p);
+    let to = match transition.changes {
+        // A box that only resizes stays where its parent lays it out.
+        GeometryChange::Size => base,
+        GeometryChange::Position | GeometryChange::Both => &change.to,
+    };
     let from = match transition.changes {
         GeometryChange::Size => *to,
+        _ if transition.holds => *to,
         // A box that only moves has its final size all the way.
         GeometryChange::Position => LaidOutBox {
             width: to.width,
@@ -26,11 +38,32 @@ pub fn placement(transition: &GeometryTransition, change: &BoxChange, p: f64) ->
     };
     let at = frame(transition, &from, to, p);
     let Some(scaled) = &transition.scaled else {
-        return Placement::onto(to, (1.0, 1.0), (at.x, at.y));
+        return Placement::onto(base, (1.0, 1.0), (at.x, at.y));
     };
     let into = extent(transition, change, p);
     let (scale, rest) = fitted(scaled, (to.width, to.height), into);
-    Placement::onto(to, scale, (at.x + rest.0, at.y + rest.1))
+    Placement::onto(base, scale, (at.x + rest.0, at.y + rest.1))
+}
+
+/// The final box of the node, moved to where layout puts it in this moment.
+fn base(
+    transition: &GeometryTransition,
+    change: &BoxChange,
+    laid: Option<&LaidOutBox>,
+    p: f64,
+) -> LaidOutBox {
+    let Some(laid) = laid else { return change.to };
+    // Margins that show the boxes around it less of the node have moved the node itself.
+    let (left, top) = transition.anchor.map_or((0.0, 0.0), |anchor| {
+        let size = extent(transition, change, p);
+        let hidden = (change.to.width - size.0, change.to.height - size.1);
+        (hidden.0 * anchor.x, hidden.1 * anchor.y)
+    });
+    LaidOutBox {
+        x: laid.x + left,
+        y: laid.y + top,
+        ..change.to
+    }
 }
 
 /// The box between two others, `p` of the way.
@@ -91,11 +124,7 @@ pub fn size(
         if transition.keeps_place {
             styles = margins([0.0, size.0 - full.0, size.1 - full.1, 0.0], &own)?;
         }
-        styles.extend([
-            (P::Width, px(size.0)),
-            (P::Height, px(size.1)),
-            (P::BoxSizing, keyword("border-box")),
-        ]);
+        styles.extend(sized(size, &own));
     }
     if clips && transition.clip_radii.is_some() {
         let size = match transition.changes {
@@ -111,6 +140,28 @@ pub fn size(
         ]);
     }
     Ok(styles)
+}
+
+/// The styles that give a box exactly this size, whatever the boxes around it leave for it.
+pub fn sized(size: (f64, f64), own: &impl Fn(P) -> Option<V>) -> Vec<(P, V)> {
+    let mut styles = vec![
+        (P::Width, px(size.0)),
+        (P::Height, px(size.1)),
+        (P::BoxSizing, keyword("border-box")),
+    ];
+    let none = V::Number { value: 0.0 };
+    let free = [
+        (P::Grow, none.clone()),
+        (P::Shrink, none),
+        (P::FlexBasis, keyword("auto")),
+        (P::MinWidth, keyword("auto")),
+        (P::MinHeight, keyword("auto")),
+        (P::MaxWidth, keyword("none")),
+        (P::MaxHeight, keyword("none")),
+    ];
+    let differs = |(property, value): &(P, V)| own(*property).is_some_and(|own| own != *value);
+    styles.extend(free.into_iter().filter(differs));
+    styles
 }
 
 /// The full box, with margins that let the boxes around it see only the changing one.
@@ -161,7 +212,7 @@ fn drawn_at_scale(
 
 /// The margins of a box that is `cuts` smaller for the boxes around it: at the top, the right,
 /// the bottom and the left.
-fn margins(
+pub fn margins(
     [top, right, bottom, left]: [f64; 4],
     own: &impl Fn(P) -> Option<V>,
 ) -> Result<Vec<(P, V)>, &'static str> {
@@ -215,11 +266,13 @@ fn cut(
 pub fn origin(
     transition: &GeometryTransition,
     change: &BoxChange,
+    laid: Option<&LaidOutBox>,
     p: f64,
     own: impl Fn(P) -> Option<V>,
 ) -> Result<(f64, f64), &'static str> {
-    let place = &change.to;
-    let full = transition.changes == GeometryChange::Position
+    let place = base(transition, change, laid, p);
+    let full = transition.holds
+        || transition.changes == GeometryChange::Position
         || transition.anchor.is_some()
         || transition.scaled.is_some();
     let size = if full {
@@ -245,14 +298,14 @@ pub fn origin(
     ))
 }
 
-fn px(value: f64) -> V {
+pub fn px(value: f64) -> V {
     V::Length {
         value,
         unit: LengthUnit::Px,
     }
 }
 
-fn keyword(value: &str) -> V {
+pub fn keyword(value: &str) -> V {
     V::Keyword {
         value: value.into(),
     }

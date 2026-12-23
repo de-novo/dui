@@ -16,8 +16,9 @@ export function bent(platform, geometry, { timing, path: along }, named, options
 /** The way of the first argument that names one. */
 const wayOf = ({ path = [] }, values) => [path].flat().map((name) => values[name]).find((way) => way !== undefined && way !== null);
 
-/** The box change of a rule with a `timing`, `changes` and maybe an `anchor`. */
-export function boxChange(platform, rule, values, spec, { rtl, matched, backwards = false, ...options } = {}) {
+/** The box change of a rule with a `timing`, `changes` and maybe an `anchor`. `carrier` is the
+ * node whose own moves take the box along. */
+export function boxChange(platform, rule, values, spec, { rtl, matched, carrier, backwards = false, ...options } = {}) {
   const named = String(values[rule.changes] ?? rule.changes).replace(/^.*\./, "");
   const changes = rule.names ? own(rule.names, named) ?? gap("The part of the box that moves is not known", named) : named;
   const geometry = { changes, ...(matched ? { matched } : {}) };
@@ -26,6 +27,8 @@ export function boxChange(platform, rule, values, spec, { rtl, matched, backward
     const [x, y] = pointOf(values[rule.anchor] ?? rule.anchor, rtl);
     geometry.anchor = { x, y };
   }
+  // A parent that takes the box along at once, as a scroller does, is not animated.
+  if (carrier && rule.carried && values[rule.carried] !== true) geometry.movesWith = carrier;
   if (rule.clip === true || values[rule.clip] === true) geometry.clip = true;
   return { trigger: { kind: "change" }, ...bent(platform, geometry, changeTiming(platform, spec, backwards), wayOf(rule, values), options) };
 }
@@ -65,6 +68,14 @@ export function sharedElement({ platform, type, arguments: given, matched, spec,
   const cut = above && rule.cut ? overlayCut(values[rule.cut], rtl) : {};
   const geometry = { ...change.geometry, ...fitting(platform, rule, values, rtl), ...cut };
   return { values, rule, change: { ...change, geometry }, above: above ? [raised(change.timing, values[rule.order])] : [] };
+}
+
+/** An element that has its final place or size as long as the shared elements around it move by
+ * `spec`. */
+export function heldMotion(platform, rule, given, { spec }) {
+  argumentsOf(rule, given);
+  const { fill: _, ...timing } = changeTiming(platform, spec ?? rule.during).timing;
+  return [{ trigger: { kind: "change" }, timing, geometry: { changes: rule.holds, holds: true } }];
 }
 
 /** An element that stays in place, above the shared elements, as long as they move by `spec`. */

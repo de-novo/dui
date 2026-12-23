@@ -12,7 +12,7 @@
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
-import { bent, boxChange, raisedMotion, sharedElement } from "./motion-shared.mjs";
+import { bent, boxChange, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { framesAlong } from "./motion-along.mjs";
@@ -165,6 +165,7 @@ function widget(fact, options) {
   if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
   if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
   if (rule.raises) return raisedMotion(platform, rule, given, fact);
+  if (rule.holds) return heldMotion(platform, rule, given, fact);
   if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
@@ -172,7 +173,7 @@ function widget(fact, options) {
   const found = phases(fact, way, values, options);
   if (!way.resize || takesSizeAtOnce(way.resize, values)) return found;
   const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
-  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options) }))];
+  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options), carrier: fact.carrier }))];
 }
 
 /** A number or percentage of an Android animation resource. */

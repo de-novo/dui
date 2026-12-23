@@ -450,6 +450,14 @@ pub struct GeometryTransition {
     /// see the changing size.
     #[serde(default, skip_serializing_if = "is_false")]
     pub keeps_place: bool,
+    /// What the change names has its final value all the way, while the boxes around the node
+    /// still change: the place on the screen, or the size that the content is laid out at.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub holds: bool,
+    /// The node that takes the box along at once when it moves itself, as a scroller moves its
+    /// content. Only the way within that node is animated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moves_with: Option<String>,
     /// The content is cut at the changing box.
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,

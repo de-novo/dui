@@ -32,6 +32,19 @@ impl Placement {
         }
     }
 
+    /// The place of a node that is drawn like this in a parent drawn at `parent`.
+    pub fn carried(self, parent: Self) -> Self {
+        let one = |scale: f64, offset: f64, outer: f64, moved: f64| {
+            (scale * outer, offset * outer + moved)
+        };
+        let x = one(self.scale.0, self.offset.0, parent.scale.0, parent.offset.0);
+        let y = one(self.scale.1, self.offset.1, parent.scale.1, parent.offset.1);
+        Self {
+            scale: (x.0, y.0),
+            offset: (x.1, y.1),
+        }
+    }
+
     /// The same place seen from a parent that is drawn elsewhere itself. A parent without a
     /// size shows nothing, whatever its content does.
     pub fn within(self, parent: Self) -> Self {
@@ -132,6 +145,7 @@ mod tests {
         assert_eq!(across(parent, across(seen, 80.0)), 7.0);
         assert_eq!(across(parent, across(seen, 180.0)), 157.0);
         assert_eq!(parent.within(parent), Placement::default());
+        assert_eq!(seen.carried(parent), own);
         let hidden = Placement::onto(&FULL, (0.0, 1.0), (0.0, 0.0));
         assert_eq!(own.within(hidden).scale.0, 1.0);
     }
