@@ -120,6 +120,8 @@ for (const axis of ["X", "Y"]) {
 const rotate3d = (axis, angle) =>
   degrees(angle) === undefined ? undefined : { rotate3d: { ...axis, degrees: degrees(angle) } };
 
+// The toolkits write the outermost transform first, as CSS does. The model lists the first one
+// to apply first.
 function transforms(value, unit) {
   if (unit !== undefined) return;
   const operations = every(list(value), (item) => {
@@ -132,13 +134,13 @@ function transforms(value, unit) {
   return (
     operations && {
       kind: "transforms",
-      operations: operations.length ? operations : [{ translate: { x: zero, y: zero } }],
+      operations: operations.length ? operations.reverse() : [{ translate: { x: zero, y: zero } }],
     }
   );
 }
 
 // Transform objects that carry their own pivot, in units of the layout. The toolkits apply
-// the first object of a list first, and the model lists the outermost operation first. Qt:
+// the first object of a list first, as the model does. Qt:
 // `QQuickItemPrivate::itemToParentTransform`; XAML: `TransformGroup.Children`, and
 // `CompositeTransform` scales, skews, rotates and then moves.
 const px = (value) => ({ value, unit: "dp" });
@@ -150,7 +152,7 @@ const all = (v, names, defaults = {}) => {
 const about = (x, y, operations) =>
   x === 0 && y === 0
     ? operations
-    : [{ translate: { x: px(x), y: px(y) } }, ...operations, { translate: { x: px(-x), y: px(-y) } }];
+    : [{ translate: { x: px(-x), y: px(-y) } }, ...operations, { translate: { x: px(x), y: px(y) } }];
 const OBJECTS = {
   qt: {
     Translate: (v) => {
@@ -179,13 +181,13 @@ const OBJECTS = {
       if (!n) return;
       const [cx, cy, sx, sy, kx, ky, angle, tx, ty] = n;
       const operations = [
-        ...(angle ? [{ rotate: { degrees: angle } }] : []),
-        ...(kx || ky ? [{ skew: { x: kx, y: ky } }] : []),
         ...(sx !== 1 || sy !== 1 ? [{ scale: { x: sx, y: sy } }] : []),
+        ...(kx || ky ? [{ skew: { x: kx, y: ky } }] : []),
+        ...(angle ? [{ rotate: { degrees: angle } }] : []),
       ];
       return [
-        ...(tx || ty ? [{ translate: { x: px(tx), y: px(ty) } }] : []),
         ...(operations.length ? about(cx, cy, operations) : []),
+        ...(tx || ty ? [{ translate: { x: px(tx), y: px(ty) } }] : []),
       ];
     },
     MatrixTransform: (v) => {
@@ -201,7 +203,7 @@ function chain(value, objects) {
     const { type, ...members } = item ?? {};
     return Object.hasOwn(objects, type) ? objects[type](members) : undefined;
   });
-  return lists?.reverse().flat();
+  return lists?.flat();
 }
 function objectTransforms(value, unit, { sdk }) {
   if (unit !== undefined) return;

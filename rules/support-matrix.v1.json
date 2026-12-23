@@ -6955,7 +6955,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -7032,7 +7032,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -7109,7 +7109,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -7186,7 +7186,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -42427,7 +42427,7 @@
         "total": 1552
       },
       "web": {
-        "supported": 5388,
+        "supported": 5384,
         "total": 8594
       }
     },

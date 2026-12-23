@@ -86,7 +86,7 @@ function ring(facts, id, dial, from, names) {
 }
 
 /// The hand of the dial and the disc under the chosen number, turned to `degrees`.
-function selector(paint, only, dial, box, rotate) {
+export function selector(paint, only, dial, box, rotate) {
   const [hand, centre] = [2, 8];
   const middle = dial / 2;
   const color = { background: paint("selector") };

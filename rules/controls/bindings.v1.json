@@ -171,6 +171,7 @@
             "CardView.Filled": {"variant": "filled"}
           }
         },
+        "com.google.android.material.carousel.CarouselLayoutManager": {"kind": "carousel", "look": "android-material"},
         "com.google.android.material.checkbox.MaterialCheckBox": {
           "kind": "checkbox",
           "look": "android-material",
@@ -191,6 +192,7 @@
             "Chip.Suggestion": {"variant": "suggestion"}
           }
         },
+        "com.google.android.material.datepicker.MaterialDatePicker": {"kind": "date-picker", "look": "android-material"},
         "com.google.android.material.dialog.MaterialAlertDialogBuilder": {"kind": "alert-dialog", "look": "android-material"},
         "com.google.android.material.divider.MaterialDivider": {"kind": "divider", "look": "android-material"},
         "com.google.android.material.dockedtoolbar.DockedToolbarLayout": {
@@ -291,6 +293,7 @@
         "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}},
         "com.google.android.material.radiobutton.MaterialRadioButton": {"kind": "radio-button", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
         "com.google.android.material.search.SearchBar": {"kind": "search-field", "look": "android-material"},
+        "com.google.android.material.search.SearchView": {"kind": "search-view", "look": "android-material", "variant": "full-screen"},
         "com.google.android.material.slider.RangeSlider": {
           "kind": "range-slider",
           "look": "android-material",
@@ -333,7 +336,8 @@
             "textInputFilledStyle": {"variant": "filled"},
             "TextInputLayout.FilledBox": {"variant": "filled"}
           }
-        }
+        },
+        "com.google.android.material.timepicker.MaterialTimePicker": {"kind": "time-picker", "look": "android-material"}
       },
       "arguments": {
         "enabled": {"state": "disabled", "when": false},
@@ -353,6 +357,121 @@
         "title": {"slot": "title"},
         "subtitle": {"slot": "subtitle"},
         "queryHint": {"slot": "placeholder"}
+      }
+    },
+    "android-material2": {
+      "look": "android-material2",
+      "prefixes": ["com.google.android.material."],
+      "extends": "android",
+      "classes": {
+        "appbar.MaterialToolbar": {"kind": "navigation-bar", "styles": {"Toolbar.Primary": {"variant": "primary"}}},
+        "badge.BadgeDrawable": {"kind": "badge"},
+        "bottomnavigation.BottomNavigationView": {
+          "kind": "tab-bar",
+          "styles": {"BottomNavigationView.Colored": {"variant": "primary"}}
+        },
+        "bottomsheet.BottomSheetDialog": {"kind": "bottom-sheet", "variant": "plain"},
+        "bottomsheet.BottomSheetDialogFragment": {"kind": "bottom-sheet", "variant": "plain"},
+        "button.MaterialButton": {
+          "kind": "button",
+          "arguments": {"text": {"slot": "content"}, "checked": {"state": "selected"}},
+          "styles": {
+            "Button.UnelevatedButton": {"variant": "unelevated"},
+            "Button.UnelevatedButton.Icon": {"variant": "unelevated"},
+            "materialButtonOutlinedStyle": {"variant": "outlined"},
+            "Button.OutlinedButton": {"variant": "outlined"},
+            "Button.OutlinedButton.Icon": {"variant": "outlined"},
+            "borderlessButtonStyle": {"variant": "text"},
+            "Button.TextButton": {"variant": "text"},
+            "Button.TextButton.Icon": {"variant": "text"},
+            "buttonBarButtonStyle": {"variant": "button-bar"},
+            "buttonBarNegativeButtonStyle": {"variant": "button-bar"},
+            "buttonBarNeutralButtonStyle": {"variant": "button-bar"},
+            "buttonBarPositiveButtonStyle": {"variant": "button-bar"},
+            "Button.TextButton.Dialog": {"variant": "button-bar"},
+            "Button.TextButton.Dialog.Icon": {"variant": "button-bar"},
+            "Button.TextButton.Dialog.Flush": {"variant": "button-bar"}
+          }
+        },
+        "button.MaterialButtonToggleGroup": {"kind": "segmented-control"},
+        "card.MaterialCardView": {"kind": "card"},
+        "checkbox.MaterialCheckBox": {
+          "kind": "checkbox",
+          "arguments": {
+            "text": {"slot": "label"},
+            "checkedState": {"states": {"checked": "checked", "indeterminate": "mixed"}}
+          }
+        },
+        "chip.Chip": {
+          "kind": "chip",
+          "variant": "assist",
+          "arguments": {"text": {"slot": "label"}, "checked": {"state": "selected"}},
+          "styles": {
+            "Chip.Choice": {"variant": "choice"},
+            "Chip.Filter": {"variant": "filter"},
+            "chipStandaloneStyle": {"variant": "input"},
+            "Chip.Entry": {"variant": "input"}
+          }
+        },
+        "datepicker.MaterialDatePicker": {"kind": "date-picker"},
+        "dialog.MaterialAlertDialogBuilder": {"kind": "alert-dialog"},
+        "divider.MaterialDivider": {"kind": "divider"},
+        "floatingactionbutton.ExtendedFloatingActionButton": {
+          "kind": "floating-action-button",
+          "variant": "extended",
+          "arguments": {"text": {"slot": "label"}}
+        },
+        "floatingactionbutton.FloatingActionButton": {
+          "kind": "floating-action-button",
+          "arguments": {"fabSize": {"size": {"mini": "small"}}}
+        },
+        "navigation.NavigationView": {"kind": "navigation-drawer", "variant": "permanent"},
+        "navigationrail.NavigationRailView": {
+          "kind": "navigation-rail",
+          "styles": {"NavigationRailView.Colored": {"variant": "primary"}}
+        },
+        "progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "numbers": {"maximum": 100}},
+        "progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "numbers": {"maximum": 100}},
+        "radiobutton.MaterialRadioButton": {"kind": "radio-button", "arguments": {"text": {"slot": "label"}}},
+        "slider.RangeSlider": {
+          "kind": "range-slider",
+          "arguments": {
+            "valueFrom": {"number": "minimum"},
+            "valueTo": {"number": "maximum"},
+            "values": {"range": ["start", "value"]}
+          }
+        },
+        "slider.Slider": {
+          "kind": "slider",
+          "arguments": {
+            "value": {"number": "value"},
+            "valueFrom": {"number": "minimum"},
+            "valueTo": {"number": "maximum"}
+          }
+        },
+        "snackbar.Snackbar": {"kind": "snack-bar"},
+        "switchmaterial.SwitchMaterial": {"kind": "switch", "arguments": {"text": {"slot": "label"}}},
+        "tabs.TabItem": {"kind": "tab", "arguments": {"text": {"slot": "label"}}},
+        "tabs.TabLayout": {"kind": "tab-strip", "styles": {"TabLayout.Colored": {"variant": "primary"}}},
+        "textfield.TextInputEditText": {"kind": "text-field"},
+        "textfield.TextInputLayout": {
+          "kind": "text-field",
+          "variant": "filled",
+          "arguments": {
+            "hint": {"slot": "label"},
+            "placeholderText": {"slot": "placeholder"},
+            "helperText": {"slot": "supporting-text"}
+          },
+          "styles": {
+            "textInputFilledDenseStyle": {"size": "dense"},
+            "TextInputLayout.FilledBox.Dense": {"size": "dense"},
+            "textInputOutlinedStyle": {"variant": "outlined"},
+            "TextInputLayout.OutlinedBox": {"variant": "outlined"},
+            "textInputOutlinedDenseStyle": {"variant": "outlined", "size": "dense"},
+            "TextInputLayout.OutlinedBox.Dense": {"variant": "outlined", "size": "dense"}
+          }
+        },
+        "timepicker.MaterialTimePicker": {"kind": "time-picker"}
       }
     },
     "compose": {

@@ -5,13 +5,10 @@ import { extend, part, rule } from "./shared.mjs";
 /// one keeps the color of its line.
 export function button({ base, facts }) {
   return extend(base.button, ({ root }) => {
-    const [cancel, ok] = [0, 1].map((at) =>
-      facts.view("alert-dialog", "MaterialButton", at),
-    );
+    const [cancel, ok] = [0, 1].map((at) => facts.view("alert-dialog", "MaterialButton", at));
     root.style.minWidth = facts.size("button.text").width;
     root.when = root.when.filter(
-      (one) =>
-        !(one.if.includes("focused") && one.if.includes("variant:outlined")),
+      (one) => !(one.if.includes("focused") && one.if.includes("variant:outlined")),
     );
     for (const one of root.when)
       one.if = one.if.map((condition) =>
@@ -31,19 +28,14 @@ export function button({ base, facts }) {
 
 export function iconButton({ base, facts }) {
   return extend(base["icon-button"], ({ root }) => {
-    const [, square] = facts
-      .probe("icon-button", "row")
-      .find(([, , paint]) => paint === "#3366cc");
-    for (const name of ["icon", "content"])
-      part(root, name).style.square = square;
+    const [, square] = facts.probe("icon-button", "row").find(([, , paint]) => paint === "#3366cc");
+    for (const name of ["icon", "content"]) part(root, name).style.square = square;
     // A toolbar has its own style for the buttons in it, with a larger picture.
     const [, larger] = facts
       .probe("toolbar.floating", "row")
       .find(([, , paint]) => paint === "#3366cc");
     for (const name of ["icon", "content"])
-      (part(root, name).when ??= []).push(
-        rule(["variant:toolbar"], { square: larger }),
-      );
+      (part(root, name).when ??= []).push(rule(["variant:toolbar"], { square: larger }));
   });
 }
 
@@ -64,9 +56,7 @@ function colored(root, facts) {
     for (const layer of ["hover", "press", "focus"]) {
       const found = part(root, layer);
       const share = found.style.background.split("/")[1];
-      (found.when ??= []).push(
-        rule([variants], { background: `${content}/${share}` }),
-      );
+      (found.when ??= []).push(rule([variants], { background: `${content}/${share}` }));
     }
   }
 }
@@ -74,8 +64,7 @@ function colored(root, facts) {
 /// The newer sizes, which Compose has too.
 function sized(root, facts, compose) {
   const added = (one) =>
-    one.if.length === 1 &&
-    /^size:(medium|(small|medium|large)-extended)$/.test(one.if[0]);
+    one.if.length === 1 && /^size:(medium|(small|medium|large)-extended)$/.test(one.if[0]);
   const newer = compose["floating-action-button"].root;
   root.when.push(...newer.when.filter(added));
   const { width } = facts.drawable(
@@ -98,11 +87,10 @@ export function floatingButton({ base, compose, facts }) {
       "image",
     );
     for (const name of ["icon", "content"])
-      (part(root, name).when ??= []).push(
-        rule(["size:large"], { square: width }),
-      );
-    root.when.find((one) => one.if.includes("slot:label")).style.minWidth =
-      facts.size("floating-action-button.extended").width;
+      (part(root, name).when ??= []).push(rule(["size:large"], { square: width }));
+    root.when.find((one) => one.if.includes("slot:label")).style.minWidth = facts.size(
+      "floating-action-button.extended",
+    ).width;
     root.when.push(rule(["slot:label", "!slot:icon"], { paddingStart: 20 }));
     sized(root, facts, compose);
     colored(root, facts);

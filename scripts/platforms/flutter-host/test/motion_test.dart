@@ -11,7 +11,9 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'bars.dart';
 import 'heroes.dart';
+import 'sheets.dart';
 
 const steps = 20;
 
@@ -578,6 +580,14 @@ void main() {
 
   testWidgets('heroes', (tester) async {
     facts['shared'] = await heroes(tester);
+  });
+
+  testWidgets('pages below a sheet', (tester) async {
+    facts['sheets'] = await sheets(tester);
+  });
+
+  testWidgets('flying navigation bars', (tester) async {
+    facts['bars'] = await bars(tester);
   });
 
   testWidgets('tab indicators', (tester) async {

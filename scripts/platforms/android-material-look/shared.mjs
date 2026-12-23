@@ -23,8 +23,7 @@ export const halo = (name, only, background, at) => ({
 
 /// `value`, once the host's own number is within a device pixel of it.
 export function agrees(value, measured, what) {
-  if (!near(value, measured))
-    throw new Error(`${what} is ${measured}, not ${value}`);
+  if (!near(value, measured)) throw new Error(`${what} is ${measured}, not ${value}`);
   return value;
 }
 

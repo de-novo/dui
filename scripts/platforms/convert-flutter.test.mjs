@@ -340,8 +340,8 @@ test("Qt anchors with margins place an item, and transforms apply the first one 
   assert.deepEqual([placed.top, placed.right, placed.bottom, placed.left], [8, 8, 8, 2].map((v) => length(v, "dp")));
   assert.deepEqual(placed.position, word("absolute"));
   const { transform } = resolved("Qt", [["Item.transform", [{ type: "Rotation", angle: 90 }, { type: "Translate", x: 10, y: 0 }]]]);
-  assert.deepEqual(Object.keys(transform.operations[0]), ["translate"]);
-  assert.deepEqual(transform.operations[1], { rotate: { degrees: 90 } });
+  assert.deepEqual(transform.operations[0], { rotate: { degrees: 90 } });
+  assert.deepEqual(Object.keys(transform.operations[1]), ["translate"]);
 });
 
 test("WinUI transforms keep the pivot that the reference states", () => {
@@ -354,7 +354,7 @@ test("WinUI transforms keep the pivot that the reference states", () => {
     ["UIElement.Rotation", 45],
     ["UIElement.CenterPoint", { x: 5, y: 5, z: 0 }],
   ]);
-  assert.deepEqual(facade.transform.operations.map((o) => Object.keys(o)[0]), ["translate", "translate", "rotate", "translate"]);
+  assert.deepEqual(facade.transform.operations.map((o) => Object.keys(o)[0]), ["translate", "rotate", "translate", "translate"]);
   // The order of a rotation and an uneven scale is not documented.
   open("WinUI", [["UIElement.Rotation", 45], ["UIElement.Scale", { x: 2, y: 1, z: 1 }]]);
   // A ThemeShadow is as deep as the element is raised.

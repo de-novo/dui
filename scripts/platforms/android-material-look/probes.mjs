@@ -1,14 +1,12 @@
 // Where the pictures of Material Components for Android are read, by kind of view, for what no
 // view answers: the parts of a track, the lines of a field and the highlight around a mark.
 const row = (shot, one, y) => shot.runs("x", y, 0, one.geometry.frame.width);
-const column = (shot, one, x) =>
-  shot.runs("y", x, 0, one.geometry.frame.height);
+const column = (shot, one, x) => shot.runs("y", x, 0, one.geometry.frame.height);
 const middle = ({ geometry: { frame } }) => ({
   x: frame.width / 2,
   y: frame.height / 2,
 });
-const has = (one, ...states) =>
-  states.some((state) => one.states.includes(state));
+const has = (one, ...states) => states.some((state) => one.states.includes(state));
 
 const across = (shot, one) => ({ row: row(shot, one, middle(one).y) });
 const track = (shot, one) => ({
@@ -74,16 +72,48 @@ const loading = (shot, one) => ({
   row: row(shot, one, middle(one).y),
 });
 
+/// A chosen day stands in the sixth column of the second week, whose middle is `y`.
+const dates = (shot, one) => {
+  const y = one.variant === "range" ? 297 : 296;
+  return one.variant?.includes("input")
+    ? surface(shot, one)
+    : {
+        ...surface(shot, one),
+        row: row(shot, one, y),
+        column: column(shot, one, 276),
+      };
+};
+
+/// The hand points at the nine of the dial or at the thirty, so a row or a column cuts it.
+const clock = (shot, one) => ({
+  ...surface(shot, one),
+  hourBox: shot.paint({ x: one.variant === "twenty-four" ? 50 : 30, y: 65 }),
+  minuteBox: shot.paint({ x: 170, y: 65 }),
+  chosenHalf: shot.paint({ x: 260, y: one.variant === "pm" ? 120 : 65 }),
+  halves: column(shot, one, 260),
+  ...(one.kind === "time-picker" && {
+    dial: row(shot, one, 298),
+    hand: column(shot, one, one.variant ? 150 : 120),
+  }),
+});
+
+const search = (shot, one) => ({
+  ground: shot.paint({ x: 180, y: 200 }),
+  column: column(shot, one, 200),
+});
+
 export const PROBES = {
   "bottom-sheet": (shot, one) => ({
     ...surface(shot, one),
     column: column(shot, one, 180),
   }),
   checkbox: highlighted((one) => (one.texts?.title ? 16 : 24)),
+  carousel: (shot, one) => ({ row: row(shot, one, 80) }),
   chip: (shot, one) => ({
     ...across(shot, one),
     column: column(shot, one, 10),
   }),
+  "date-picker": dates,
   "floating-action-button": surface,
   "icon-button": across,
   "list-row": surface,
@@ -95,17 +125,17 @@ export const PROBES = {
       : { column: column(shot, one, middle(one).x) },
   "radio-button": highlighted(() => 16),
   "range-slider": track,
+  "search-view": search,
   slider: track,
   "split-button": splitButton,
   switch: highlighted(
-    (one) =>
-      one.geometry.frame.width -
-      52 +
-      (one.states.includes("checked") ? 36 : 16),
+    (one) => one.geometry.frame.width - 52 + (one.states.includes("checked") ? 36 : 16),
     16.5,
   ),
   "tab-strip": tabs,
   "text-field": field,
+  "time-input": clock,
+  "time-picker": clock,
   toolbar: (shot, one) => ({
     ...surface(shot, one),
     row: row(shot, one, 32),

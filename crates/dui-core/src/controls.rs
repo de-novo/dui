@@ -85,6 +85,7 @@ impl Looks {
                     include_str!("../../../rules/controls/material3.v1.json"),
                     include_str!("../../../rules/controls/android-views.v1.json"),
                     include_str!("../../../rules/controls/android-material.v1.json"),
+                    include_str!("../../../rules/controls/android-material2.v1.json"),
                     include_str!("../../../rules/controls/winui.v1.json"),
                     include_str!("../../../rules/controls/adwaita.v1.json"),
                     include_str!("../../../rules/controls/gtk.v1.json"),

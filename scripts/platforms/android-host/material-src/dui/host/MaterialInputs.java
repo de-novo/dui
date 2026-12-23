@@ -22,7 +22,7 @@ final class MaterialInputs {
 
   private MaterialInputs() {}
 
-  private static Spec choice(String kind, String type, String text) {
+  static Spec choice(String kind, String type, String text) {
     Spec plain = Markup.spec(kind, PLACE + type, text == null ? "" : text(text));
     Spec spec = new Spec(kind, plain.source, (context, states) -> {
       CompoundButton view = (CompoundButton) plain.build.in(context, states);
@@ -33,7 +33,7 @@ final class MaterialInputs {
     return text == null ? spec : spec.form("label").text("title", text);
   }
 
-  private static Spec chip(String variant, String name, String... states) {
+  static Spec chip(String variant, String name, String... states) {
     Spec plain = Markup.spec("chip", PLACE + "chip.Chip", style("Chip." + name) + text("Chip"));
     return new Spec(plain.kind, plain.source, (context, all) -> {
       Chip chip = (Chip) plain.build.in(context, all);
@@ -42,11 +42,11 @@ final class MaterialInputs {
     }).variant(variant).slot("label", "Chip").states(states);
   }
 
-  private static Spec slider(String kind, String type, String values) {
+  static Spec slider(String kind, String type, String values) {
     return Markup.spec(kind, PLACE + "slider." + type, "android:valueFrom=\"0\" android:valueTo=\"100\" app:labelBehavior=\"gone\" " + values).number("minimum", 0).number("maximum", 100).given(WIDTH, null);
   }
 
-  private static Spec range() {
+  static Spec range() {
     Spec plain = slider("range-slider", "RangeSlider", "");
     return new Spec(plain.kind, plain.source, (context, states) -> {
       RangeSlider view = (RangeSlider) plain.build.in(context, states);
@@ -65,7 +65,7 @@ final class MaterialInputs {
     return box;
   }
 
-  private static Spec field(String variant, String name, String hint, String text) {
+  static Spec field(String variant, String name, String hint, String text) {
     Spec spec = new Spec("text-field", PLACE + "textfield.TextInputLayout " + style("TextInputLayout." + name).replace('"', '\''), (context, states) -> field(context, name, hint, text, states))
         .variant(variant).given(FIELD, null);
     if (hint != null) spec.slot("label", hint);
@@ -74,7 +74,7 @@ final class MaterialInputs {
   }
 
   /** A field with an error, whose text stands below it. */
-  private static Spec failed(String variant, String name, String text) {
+  static Spec failed(String variant, String name, String text) {
     return field(variant, name, "Label", text).slot("supporting-text", "Error").states("error");
   }
 

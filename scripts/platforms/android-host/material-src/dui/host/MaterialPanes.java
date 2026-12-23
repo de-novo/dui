@@ -43,8 +43,8 @@ final class MaterialPanes {
     }).toArray();
   }
 
-  private static Spec card(String variant, String name) {
-    Spec plain = Markup.spec("card", PLACE + "card.MaterialCardView", style("CardView." + name));
+  static Spec card(String variant, String name) {
+    Spec plain = Markup.spec("card", PLACE + "card.MaterialCardView", style("CardView" + (name == null ? "" : "." + name)));
     return new Spec(plain.kind, plain.source, (context, states) -> {
       MaterialCardView card = (MaterialCardView) plain.build.in(context, states);
       View content = new View(context);
@@ -54,7 +54,7 @@ final class MaterialPanes {
     }).variant(variant).given(160, 60);
   }
 
-  private static Spec tabs(String variant, String name, boolean icons) {
+  static Spec tabs(String variant, String name, boolean icons) {
     Spec plain = Markup.spec("tab-strip", PLACE + "tabs.TabLayout", name == null ? "" : style("TabLayout." + name));
     Map<String, Object> icon = icons ? Map.of("icon", List.of(Piece.icon(ICON))) : Map.of();
     Object[] pieces = chosen("tab", icon);
@@ -68,23 +68,33 @@ final class MaterialPanes {
   }
 
   /** A bar of destinations with a picture and a label each. */
-  private static Spec places(String kind, String item, String type, Integer width, Integer height) {
+  static Spec places(String kind, String item, String type, Integer width, Integer height) {
+    return places(kind, item, type, null, "", width, height);
+  }
+
+  static Spec places(String kind, String item, String type, String variant, String style, Integer width, Integer height) {
+    Object[] pieces = chosen(item, Map.of("icon", List.of(Piece.icon(ICON))));
+    if (variant != null) for (Object piece : pieces) ((Map<String, Object>) piece).put("variant", variant);
     return new Spec(kind, PLACE + type, (context, states) -> {
-      NavigationBarView bar = (NavigationBarView) Markup.view(context, PLACE + type, "app:labelVisibilityMode=\"labeled\"");
+      NavigationBarView bar = (NavigationBarView) Markup.view(context, PLACE + type, style + " app:labelVisibilityMode=\"labeled\"");
       bar.setItemIconTintList(null);
       for (int at = 0; at < WORDS.length; at++) bar.getMenu().add(Menu.NONE, at + 1, at, WORDS[at]).setIcon(Piece.icon(context, ICON));
       return bar;
-    }).slot("content", chosen(item, Map.of("icon", List.of(Piece.icon(ICON))))).number("index", 0).given(width, height);
+    }).variant(variant).slot("content", pieces).number("index", 0).given(width, height);
   }
 
-  private static Spec toolbar(String subtitle, boolean icon) {
-    Spec plain = Markup.spec("navigation-bar", PLACE + "appbar.MaterialToolbar", "app:title=\"Title\"");
+  static Spec toolbar(String subtitle, boolean icon) {
+    return toolbar(null, "", subtitle, icon);
+  }
+
+  static Spec toolbar(String variant, String style, String subtitle, boolean icon) {
+    Spec plain = Markup.spec("navigation-bar", PLACE + "appbar.MaterialToolbar", style + " app:title=\"Title\"");
     Spec spec = new Spec(plain.kind, plain.source, (context, states) -> {
       MaterialToolbar bar = (MaterialToolbar) plain.build.in(context, states);
       bar.setSubtitle(subtitle);
       if (icon) bar.setNavigationIcon(Piece.icon(context, ICON));
       return bar;
-    }).form(icon ? "leading" : subtitle == null ? null : "subtitle").slot("title", "Title").given(WIDTH, null);
+    }).variant(variant).form(icon ? "leading" : subtitle == null ? null : "subtitle").slot("title", "Title").given(WIDTH, null);
     if (icon) spec.slot("leading", Piece.icon(ICON));
     return subtitle == null ? spec : spec.slot("subtitle", subtitle);
   }
@@ -101,7 +111,7 @@ final class MaterialPanes {
   }
 
   /** A mark, which the library draws over the corner of another view: here it has a view of its own. */
-  private static Spec badge(String number) {
+  static Spec badge(String number) {
     Spec spec = new Spec("badge", PLACE + "badge.BadgeDrawable", (context, states) -> {
       BadgeDrawable badge = BadgeDrawable.create(context);
       if (number != null) badge.setNumber(Integer.parseInt(number));

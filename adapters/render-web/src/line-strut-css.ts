@@ -17,7 +17,7 @@ type Issue = { property?: string; text: string; reason: string };
 export function lineStrut(
   element: HTMLElement,
   values: Record<string, Json | undefined>,
-  scalar: (value: Json) => string | undefined,
+  ownLength: (value: Json) => number | undefined,
   unresolved: Issue[],
 ): void {
   const report = (property: string, reason: string) =>
@@ -87,10 +87,15 @@ export function lineStrut(
   css.fontStyle = own.fontStyle;
   css.lineHeight = exact ? "0" : own.lineHeight;
   const style = element.style;
+  // A strut font size counts font units from the element's own font, not its parent's.
+  const size = values.lineStrutFontSize;
+  if (!auto("lineStrutFontSize") && size) {
+    const px = ownLength(size);
+    if (px === undefined) report("lineStrutFontSize", "the length is not resolved on the element");
+    else style.fontSize = `${px}px`;
+  }
   const family = values.lineStrutFontFamily;
   if (!auto("lineStrutFontFamily") && family) style.fontFamily = String(family.value);
-  const size = values.lineStrutFontSize;
-  if (!auto("lineStrutFontSize") && size) style.fontSize = scalar(size) ?? style.fontSize;
   const weight = values.lineStrutFontWeight;
   if (weight?.kind === "number") style.fontWeight = String(weight.value);
   const italic = values.lineStrutFontStyle;

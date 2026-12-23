@@ -10,9 +10,7 @@ const GAP = 6;
 /// The rail of `compose` without steps, on the library's measures.
 function rail(compose, facts, id, handles) {
   const { root, ...entry } = clone(compose);
-  const own = root.parts.find(
-    (one) => one.name === "rail" && one.only.includes("is:steps=0"),
-  );
+  const own = root.parts.find((one) => one.name === "rail" && one.only.includes("is:steps=0"));
   const [first] = facts.probe(id, "row").filter(([start]) => start >= 14);
   agrees(SIDE - CORNER, first[0], "the start of the track");
   own.style = { ...own.style, left: SIDE, right: SIDE };
@@ -35,9 +33,7 @@ const stop = (one, side) => ({
 });
 
 export function slider({ compose, facts }) {
-  const { entry, root, own } = rail(compose.slider, facts, "slider", [
-    "handle",
-  ]);
+  const { entry, root, own } = rail(compose.slider, facts, "slider", ["handle"]);
   Object.assign(part(own, "active").style, {
     left: -CORNER,
     right: amount("rest", GAP),
@@ -46,19 +42,15 @@ export function slider({ compose, facts }) {
     left: amount("value", GAP),
     right: -CORNER,
   });
-  own.parts = own.parts.map((one) =>
-    one.name === "stop" ? stop(one, "right") : one,
-  );
+  own.parts = own.parts.map((one) => (one.name === "stop" ? stop(one, "right") : one));
   return { ...entry, root };
 }
 
 export function rangeSlider({ compose, facts }) {
-  const { entry, root, own } = rail(
-    compose["range-slider"],
-    facts,
-    "range-slider",
-    ["start-handle", "end-handle"],
-  );
+  const { entry, root, own } = rail(compose["range-slider"], facts, "range-slider", [
+    "start-handle",
+    "end-handle",
+  ]);
   Object.assign(part(own, "before").style, {
     left: -CORNER,
     width: amount("start", CORNER - GAP),
@@ -72,11 +64,7 @@ export function rangeSlider({ compose, facts }) {
     right: -CORNER,
   });
   own.parts = own.parts.map((one) =>
-    one.name === "stop"
-      ? stop(one, "right")
-      : one.name === "start"
-        ? stop(one, "left")
-        : one,
+    one.name === "stop" ? stop(one, "right") : one.name === "start" ? stop(one, "left") : one,
   );
   return { ...entry, root };
 }
@@ -84,19 +72,12 @@ export function rangeSlider({ compose, facts }) {
 /// The bar ends at its value, ends included.
 export function progressBar({ compose, facts }) {
   const entry = clone(compose["progress-bar"]);
-  const [filled, , rest] = facts
-    .probe("progress-bar", "row")
-    .filter(([, length]) => length > 2);
+  const [filled, , rest] = facts.probe("progress-bar", "row").filter(([, length]) => length > 2);
   const { width } = facts.size("progress-bar");
-  const [indicator, track] = ["indicator", "track"].map((name) =>
-    part(entry.root, name),
-  );
+  const [indicator, track] = ["indicator", "track"].map((name) => part(entry.root, name));
   agrees(0.4 * width, filled[0] + filled[1], "the end of the bar");
   indicator.style.width = amount("value", 0);
-  track.style.left = amount(
-    "value",
-    agrees(4, rest[0] - 0.4 * width, "the gap after the bar"),
-  );
+  track.style.left = amount("value", agrees(4, rest[0] - 0.4 * width, "the gap after the bar"));
   return entry;
 }
 
@@ -123,8 +104,7 @@ export function progressRing({ compose, facts }) {
   const room = agrees(4, first[0], "the room around the ring");
   // The round ends of an arc count to its length, so its middle line starts and ends earlier.
   const { size, stroke } = part(entry.root, "indicator").arc;
-  const share = (length) =>
-    Math.round((length / (Math.PI * (size - stroke))) * 1e4) / 1e4;
+  const share = (length) => Math.round((length / (Math.PI * (size - stroke))) * 1e4) / 1e4;
   const plain = (one) =>
     ["track", "indicator"].includes(one.name) &&
     one.only.includes("!variant:wavy|morphing|morphing-contained");

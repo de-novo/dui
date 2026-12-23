@@ -7,7 +7,6 @@
     "symbolWay": "The symbol itself says which way it moves, and the fact does not name one",
     "symbolLayers": "The effect goes through the layers of the symbol, and the fact does not name their nodes",
     "symbolCount": "The times of this effect were measured for symbols of 3, 4 and 6 layers",
-    "symbolContinuous": "The continuous form of the effect was measured for symbols that move as a whole",
     "symbolGroups": "The symbol says which of its layers turn together and around which point",
     "symbolDraw": "The symbol holds the lines along which it is drawn, which no public API gives",
     "symbolMagic": "The symbols say which of their parts stay and which are redrawn",
@@ -1484,6 +1483,7 @@
           "open": "noNumber"
         }
       },
+      "symbolViews": {"repeats": {"pulse": "periodic", "variableColor": "periodic"}, "goesBack": true},
       "symbols": {
         "bounce": {
           "ways": ["up", "down"],
@@ -1554,11 +1554,10 @@
           }
         },
         "pulse": {
-          "repeats": true,
           "once": {"layers": "together", "tracks": [{"property": "opacity", "frames": [0, 60, 120], "values": [1, 0.3, 1], "curves": [[0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]}
         },
         "variableColor": {
-          "ways": ["cumulative", "iterative"], "wave": {"dimInactiveLayers": 0.3, "hideInactiveLayers": 0}, "repeats": true, "fade": 20, "spread": 40, "pause": 20, "ending": 25,
+          "ways": ["cumulative", "iterative"], "wave": {"dimInactiveLayers": 0.3, "hideInactiveLayers": 0}, "fade": 20, "spread": 40, "pause": 20, "ending": 25,
           "iterative": {"share": 80, "trails": {"3": 1, "4": 4, "6": 5}},
           "reversing": {"halves": {"3": 40, "4": 75, "6": 75}, "trails": {"3": 1, "4": 4, "6": 5}}
         },
@@ -1622,6 +1621,7 @@
     },
     "macos": {
       "extends": "ios",
+      "symbolViews": {"repeats": {"pulse": 3}, "goesBack": false},
       "transitions": {
         "CATransition.push": {
           "phase": "both",
@@ -2519,6 +2519,28 @@
           "fill": "none",
           "timing": "timing"
         },
+        "$sheetShadeIn": {
+          "phase": "enter",
+          "veil": {"of": "brightness", "names": {"Brightness.light": "#000000", "Brightness.dark": "#c8c8c8"}},
+          "shares": [0.1, 0],
+          "timing": "timing"
+        },
+        "$sheetShadeOut": {
+          "phase": "exit",
+          "veil": {"of": "brightness", "names": {"Brightness.light": "#000000", "Brightness.dark": "#c8c8c8"}},
+          "shares": [0, 0.1],
+          "timing": "timing"
+        },
+        "$roundsIn": {
+          "phase": "enter",
+          "rounds": {"device": {"room": "topViewPadding", "share": 0.9, "over": 20}, "to": 12},
+          "timing": "timing"
+        },
+        "$roundsOut": {
+          "phase": "exit",
+          "rounds": {"device": {"room": "topViewPadding", "share": 0.9, "over": 20}, "to": 12},
+          "timing": "timing"
+        },
         "$scaleIn": {
           "phase": "enter",
           "part": "scale",
@@ -2639,6 +2661,16 @@
           "ignore": ["notificationPredicate", "child"],
           "defaults": {"showLeading": true, "showTrailing": true}
         },
+        "CupertinoNavigationBar.transitionBetweenRoutes": {
+          "flies": "transitionBetweenRoutes",
+          "duration": "duration",
+          "curves": {
+            "flight": "Curves.fastOutSlowIn", "screen": "Curves.fastEaseInToSlowEaseOut", "in": "Curves.easeIn", "out": "Curves.easeOut",
+            "headerBelow": [0.05, 0.9, 0.9, 0.95], "headerAbove": [0, 0.45, 0.45, 0.98]
+          },
+          "defaults": {"transitionBetweenRoutes": true, "duration": 500}
+        },
+        "CupertinoSliverNavigationBar.transitionBetweenRoutes": {"same": "CupertinoNavigationBar.transitionBetweenRoutes"},
         "SliverAppBar": {"pulled": {"bar": {"grow": true}}, "modes": "stretch", "defaults": {"stretch": false}},
         "CupertinoSliverNavigationBar": {"pulled": {"bar": {"grow": true}, "title": {"magnify": true}}, "modes": "stretch", "defaults": {"stretch": false}},
         "FlexibleSpaceBar": {
@@ -2868,6 +2900,26 @@
           "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$slideIn", "arguments": {"offset": [0, -0.005], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}}}}}, {"type": "$scaleIn", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}}}}}]}},
           "ignore": ["primaryRouteAnimation", "secondaryRouteAnimation", "child", "linearTransition", "topGap"],
           "defaults": {"duration": 500}
+        },
+        "CupertinoSheetRoute.delegatedTransition": {
+          "exit": {"type": "$all", "arguments": {"transitions": [
+            {"type": "$slideOut", "arguments": {"offset": [0, 0.07], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$scaleOut", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$sheetShadeOut", "arguments": {"brightness": "$brightness", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$roundsOut", "arguments": {"topViewPadding": "$topViewPadding", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}}
+          ]}},
+          "enter": {"type": "$all", "arguments": {"transitions": [
+            {"type": "$slideIn", "arguments": {"offset": [0, 0.07], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$scaleIn", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$sheetShadeIn", "arguments": {"brightness": "$brightness", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$roundsIn", "arguments": {"topViewPadding": "$topViewPadding", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}}
+          ]}},
+          "ignore": ["animation", "secondaryAnimation", "allowSnapshotting", "child"],
+          "defaults": {"duration": 500, "curve": "Curves.linearToEaseOut", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}},
+          "switches": {"linearTransition": {"curve": "Curves.linear", "reverseCurve": "Curves.linear"}}
+        },
+        "CupertinoSheetTransition.delegateTransition": {
+          "same": "CupertinoSheetRoute.delegatedTransition"
         },
         "CupertinoDialogRoute": {
           "builds": {"enter": {"builder": "transitionBuilder", "timing": "moves"}, "exit": {"builder": "transitionBuilder", "timing": "moves"}},

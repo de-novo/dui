@@ -16763,23 +16763,14 @@
      "kind": "transforms",
      "operations": [
       {
-       "translate": {
-        "x": {
-         "value": 4,
-         "unit": "px"
-        },
-        "y": {
-         "value": 0,
-         "unit": "px"
-        }
+       "scale": {
+        "x": 2,
+        "y": 1
        }
       },
       {
-       "perspective": {
-        "distance": {
-         "value": 576,
-         "unit": "px"
-        }
+       "rotate": {
+        "degrees": 15
        }
       },
       {
@@ -16791,14 +16782,23 @@
        }
       },
       {
-       "rotate": {
-        "degrees": 15
+       "perspective": {
+        "distance": {
+         "value": 576,
+         "unit": "px"
+        }
        }
       },
       {
-       "scale": {
-        "x": 2,
-        "y": 1
+       "translate": {
+        "x": {
+         "value": 4,
+         "unit": "px"
+        },
+        "y": {
+         "value": 0,
+         "unit": "px"
+        }
        }
       }
      ]
@@ -33681,11 +33681,6 @@
      "kind": "transforms",
      "operations": [
       {
-       "rotate": {
-        "degrees": 90
-       }
-      },
-      {
        "translate": {
         "x": {
          "value": 1,
@@ -33695,6 +33690,11 @@
          "value": 2,
          "unit": "dp"
         }
+       }
+      },
+      {
+       "rotate": {
+        "degrees": 90
        }
       }
      ]
@@ -34010,11 +34010,6 @@
      "kind": "transforms",
      "operations": [
       {
-       "rotate": {
-        "degrees": 90
-       }
-      },
-      {
        "translate": {
         "x": {
          "value": 1,
@@ -34024,6 +34019,11 @@
          "value": 2,
          "unit": "dp"
         }
+       }
+      },
+      {
+       "rotate": {
+        "degrees": 90
        }
       }
      ]
@@ -34946,11 +34946,6 @@
      "kind": "transforms",
      "operations": [
       {
-       "rotate": {
-        "degrees": 90
-       }
-      },
-      {
        "translate": {
         "x": {
          "value": 1,
@@ -34960,6 +34955,11 @@
          "value": 2,
          "unit": "dp"
         }
+       }
+      },
+      {
+       "rotate": {
+        "degrees": 90
        }
       }
      ]
@@ -37636,13 +37636,18 @@
       {
        "translate": {
         "x": {
-         "value": 1,
+         "value": -4,
          "unit": "dp"
         },
         "y": {
-         "value": 2,
+         "value": -5,
          "unit": "dp"
         }
+       }
+      },
+      {
+       "rotate": {
+        "degrees": 90
        }
       },
       {
@@ -37658,18 +37663,13 @@
        }
       },
       {
-       "rotate": {
-        "degrees": 90
-       }
-      },
-      {
        "translate": {
         "x": {
-         "value": -4,
+         "value": 1,
          "unit": "dp"
         },
         "y": {
-         "value": -5,
+         "value": 2,
          "unit": "dp"
         }
        }
@@ -40619,11 +40619,6 @@
      "kind": "transforms",
      "operations": [
       {
-       "rotate": {
-        "degrees": 90
-       }
-      },
-      {
        "translate": {
         "x": {
          "value": 1,
@@ -40633,6 +40628,11 @@
          "value": 2,
          "unit": "dp"
         }
+       }
+      },
+      {
+       "rotate": {
+        "degrees": 90
        }
       }
      ]
@@ -40834,13 +40834,18 @@
       {
        "translate": {
         "x": {
-         "value": 1,
+         "value": -4,
          "unit": "dp"
         },
         "y": {
-         "value": 0,
+         "value": -5,
          "unit": "dp"
         }
+       }
+      },
+      {
+       "rotate": {
+        "degrees": 90
        }
       },
       {
@@ -40856,18 +40861,13 @@
        }
       },
       {
-       "rotate": {
-        "degrees": 90
-       }
-      },
-      {
        "translate": {
         "x": {
-         "value": -4,
+         "value": 1,
          "unit": "dp"
         },
         "y": {
-         "value": -5,
+         "value": 0,
          "unit": "dp"
         }
        }
