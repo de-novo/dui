@@ -9,6 +9,8 @@ const RING = "accessory-circular-capacity";
 const WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 };
 /// The font of the numbers beside the bar: the rounded one that every Apple system has installed.
 const ROUNDED = ".SF NS Rounded, ui-rounded, system-ui";
+/// What SwiftUI leaves between two views without being told. The bar begins that far from its number.
+const SPACE = 8;
 const WHOLE = { position: "absolute", left: 0, top: 0, square: "100%" };
 
 const id = (style) => `gauge.${style}`;
@@ -78,7 +80,7 @@ function capacity(facts, { color, second, fill, rest }) {
   return {
     name: "capacity",
     only: [`variant:${CAPACITY}`],
-    style: { alignItems: "center", width: "fill", gap: round(filled.x - number.x - number.width - number.bearing), color },
+    style: { alignItems: "center", width: "fill", gap: SPACE, color },
     parts: [
       text("minimum-label", [], typeOf(number)),
       {

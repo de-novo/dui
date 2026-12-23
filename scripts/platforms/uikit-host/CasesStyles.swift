@@ -20,13 +20,12 @@ private func title(_ role: ButtonRole? = nil) -> AnyView { AnyView(Button("Butto
 private func styleProbes(_ view: UIView) -> [String: Probe] {
   var probes = surfaceProbes(view, clearX: 6)
   probes["shape"] = .fill(view.bounds, background: around)
-  probes["title"] = .markOnFill(view.bounds.insetBy(dx: view.bounds.height > 21 ? 11 : 0, dy: view.bounds.height > 21 ? 5 : 0), least: 6)
+  probes["words.label"] = .markOnFill(view.bounds.insetBy(dx: view.bounds.height > 21 ? 11 : 0, dy: view.bounds.height > 21 ? 5 : 0), least: 6)
   return probes
 }
 
 private let styledButtons: [Spec] = buttonStyles.flatMap { style -> [Spec] in
-  let sized = style.name == "undecorated" || style.name == "borderless" ? [controlSizes[1]] : controlSizes
-  return sized.flatMap { name, size in
+  controlSizes.flatMap { name, size in
     [false, true].map { isOff in
       Spec(kind: "button", variant: style.name, example: name == "medium" ? nil : name, source: "SwiftUI.\(style.source)", size: name,
            states: [isOff ? ["disabled"] : []], ownProbes: styleProbes, slots: ["label": ["Button"]],
@@ -36,9 +35,11 @@ private let styledButtons: [Spec] = buttonStyles.flatMap { style -> [Spec] in
 }
 
 /// A button that destroys something.
-private let destructiveButtons: [Spec] = buttonStyles.map { style in
-  Spec(kind: "button", variant: style.name, example: "destructive", source: "SwiftUI.ButtonRole.destructive", size: "medium", ownProbes: styleProbes,
-       slots: ["label": ["Button"]], numbers: ["destructive": 1], make: { hosted(style.view(title(.destructive))) })
+private let destructiveButtons: [Spec] = buttonStyles.flatMap { style in
+  [false, true].map { isOff in
+    Spec(kind: "button", variant: style.name, example: "destructive", source: "SwiftUI.ButtonRole.destructive", size: "medium", states: [isOff ? ["disabled"] : []],
+         ownProbes: styleProbes, slots: ["label": ["Button"]], numbers: ["destructive": 1], make: { hosted(style.view(title(.destructive)).disabled(isOff)) })
+  }
 }
 
 /// The outlines that an application can give a bordered button instead of the capsule.
