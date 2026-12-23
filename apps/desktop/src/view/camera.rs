@@ -24,11 +24,6 @@ impl DuiDesktopView {
         self.viewport_w > 0.0 && self.viewport_w < NARROW_WINDOW_PX
     }
 
-    /// Width the inspector takes beside the 1:1 preview.
-    pub(super) fn full_1x_inspector_width(&self) -> f32 {
-        if self.narrow() { 0.0 } else { INSPECTOR_WIDTH }
-    }
-
     pub(super) fn inspector_width(&self) -> f32 {
         if self.view_mode == ViewMode::Detail && !self.full_1x_detail {
             INSPECTOR_WIDTH

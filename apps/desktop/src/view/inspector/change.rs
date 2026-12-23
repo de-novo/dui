@@ -12,7 +12,7 @@ use crate::{
 use gpui_kit::{
     Div, Hsla, ImageSource, RenderImage, Stateful, base::StyledExt, div, img, prelude::*, px,
 };
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 /// The most changed elements the box names.
 const MOST_ELEMENTS: usize = 6;
@@ -38,10 +38,7 @@ impl DuiDesktopView {
             .diff_percent
             .filter(|percent| *percent > 0.0)
             .map(|percent| small(format!("{percent:.1}% px"), p.foreground).font_semibold());
-        let picture = |blob: &Option<_>| {
-            blob.as_deref()
-                .and_then(|path| decode_png_to_render_image(path))
-        };
+        let picture = |blob: &Option<PathBuf>| decode_png_to_render_image(blob.as_deref()?);
         let before = picture(&change.before_blob);
         let after = picture(&change.after_blob);
         let overlay = change.overlay.clone();

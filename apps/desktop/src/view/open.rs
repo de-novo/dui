@@ -77,7 +77,6 @@ impl DuiDesktopView {
             hovered_screen: None,
             selected_width,
             selected_cell: 0,
-            neighbor_page: 0,
             full_1x_detail: opts.full_1x && opts.view == ViewMode::Detail,
             view_mode: opts.view,
             rail_collapsed: false,

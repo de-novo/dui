@@ -68,7 +68,6 @@ impl DuiDesktopView {
         self.ensure_render_trees();
         self.selected_screen = 0;
         self.selected_cell = 0;
-        self.neighbor_page = 0;
         self.full_1x_detail = false;
         self.picker_open = false;
         self.comment_target = CommentTargetChoice::Screen;
@@ -264,7 +263,6 @@ impl DuiDesktopView {
     pub(super) fn show_screen(&mut self, index: usize) {
         self.selected_screen = index;
         self.sync_cell_to_width();
-        self.neighbor_page = 0;
         self.comment_target = CommentTargetChoice::Screen;
     }
 
