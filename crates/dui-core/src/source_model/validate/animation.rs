@@ -4,7 +4,7 @@ use super::check::Check;
 use super::scope::Scope;
 use crate::source_model::animation::{
     Animation, AnimationIterations, AnimationTimeline, AnimationTiming, AnimationTrigger, Easing,
-    StepPosition,
+    GeometryChange, GeometryTransition, PathCurve, StepPosition,
 };
 use crate::source_model::property::StyleProperty;
 use crate::source_model::reader::ReaderFeature;
@@ -70,8 +70,36 @@ impl<'a> Check<'a> {
                 self.finite(format!("{at}/width"), Some(end.width), true);
                 self.finite(format!("{at}/height"), Some(end.height), true);
             }
+            self.geometry_path(pointer, geometry);
         }
         self.tracks(pointer, animation);
+    }
+
+    fn geometry_path(&mut self, pointer: &str, geometry: &GeometryTransition) {
+        let Some(path) = &geometry.path else { return };
+        let reason = if geometry.changes == GeometryChange::Size {
+            Some("a path needs a box that moves")
+        } else {
+            match &path.curve {
+                PathCurve::QuarterEllipse { .. } | PathCurve::CircleArc => None,
+                PathCurve::LimitedArc {
+                    min_across,
+                    min_down,
+                    max,
+                } => (![min_across, min_down, max]
+                    .iter()
+                    .all(|angle| (0.0..=90.0).contains(*angle)))
+                .then_some("an arc has at most 90 degrees"),
+                PathCurve::Pattern { segments } => {
+                    let finite = segments.iter().flatten().all(|value| value.is_finite());
+                    let ends = segments.last().is_some_and(|end| end[4..] == [1.0, 0.0]);
+                    (!finite || !ends).then_some("a pattern runs from (0, 0) to (1, 0)")
+                }
+            }
+        };
+        if let Some(reason) = reason {
+            self.error(format!("{pointer}/geometry/path"), reason);
+        }
     }
 
     fn timing(&mut self, pointer: &str, timing: &AnimationTiming) {

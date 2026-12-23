@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { nativeMotion } from "../../adapters/native-map/motion-facts.mjs";
 import { convertElement } from "./convert.mjs";
+import { pathDataSegments } from "./path-data.mjs";
 
 const schema = JSON.parse(readFileSync(new URL("../../schemas/source-model.v1.schema.json", import.meta.url), "utf8"));
 const ajv = new Ajv2020({ strict: false });
@@ -14,7 +15,7 @@ const isAnimation = ajv.getSchema(schema.$id + "#/$defs/animation");
 
 /** The animations of one element, each checked against the schema of the model. */
 export function convertMotion(facts, options) {
-  const result = nativeMotion(facts, { convert: convertElement, ...options });
+  const result = nativeMotion(facts, { convert: convertElement, segments: (data) => pathDataSegments(data), ...options });
   for (const animation of result.animations) if (!isAnimation(animation)) throw new Error(ajv.errorsText(isAnimation.errors));
   return result;
 }

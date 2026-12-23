@@ -2,6 +2,7 @@
 
 use crate::motion::interpolate::mix;
 use crate::motion::moment::{BoxChange, LaidOutBox};
+use crate::motion::path;
 use crate::source_model::animation::{
     GeometryAnchor, GeometryChange, GeometryFraction, GeometryTransition,
 };
@@ -19,21 +20,53 @@ pub fn shift(transition: &GeometryTransition, change: &BoxChange, p: f64) -> Shi
     if transition.changes == GeometryChange::Size {
         return (0.0, 0.0);
     }
-    let (from, to) = (&change.from, &change.to);
-    let left = |start: f64, end: f64| mix(start - end, 0.0, p);
-    (left(from.x, to.x), left(from.y, to.y))
+    let to = &change.to;
+    // A box that only moves has its final size all the way.
+    let from = LaidOutBox {
+        width: to.width,
+        height: to.height,
+        ..change.from
+    };
+    let from = match transition.changes {
+        GeometryChange::Position => from,
+        GeometryChange::Both | GeometryChange::Size => change.from,
+    };
+    let at = frame(transition, &from, to, p);
+    (at.x - to.x, at.y - to.y)
+}
+
+/// The box between two others, `p` of the way.
+fn frame(
+    transition: &GeometryTransition,
+    from: &LaidOutBox,
+    to: &LaidOutBox,
+    p: f64,
+) -> LaidOutBox {
+    if let Some(way) = &transition.path {
+        return path::frame(way, from, to, p);
+    }
+    LaidOutBox {
+        x: mix(from.x, to.x, p),
+        y: mix(from.y, to.y, p),
+        width: mix(from.width, to.width, p),
+        height: mix(from.height, to.height, p),
+    }
 }
 
 /// The width and height of the changing box `p` of the way.
 fn extent(transition: &GeometryTransition, change: &BoxChange, p: f64) -> (f64, f64) {
     let part = |fraction: Option<GeometryFraction>, other: &LaidOutBox| match fraction {
-        Some(part) => (change.to.width * part.width, change.to.height * part.height),
-        None => (other.width, other.height),
+        Some(part) => LaidOutBox {
+            width: change.to.width * part.width,
+            height: change.to.height * part.height,
+            ..*other
+        },
+        None => *other,
     };
     let from = part(transition.from, &change.from);
     let to = part(transition.to, &change.to);
-    let along = |from: f64, to: f64| mix(from, to, p).max(0.0);
-    (along(from.0, to.0), along(from.1, to.1))
+    let at = frame(transition, &from, &to, p);
+    (at.width.max(0.0), at.height.max(0.0))
 }
 
 /// The style that gives the node its size `p` of the way. `own` are the values the node has

@@ -6661,8 +6661,115 @@
         },
         "clip": {
           "type": "boolean"
+        },
+        "path": {
+          "$ref": "#/$defs/geometryPath"
         }
       }
+    },
+    "geometryPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "curve"
+      ],
+      "properties": {
+        "points": {
+          "enum": [
+            "corners",
+            "facingCorners",
+            "center"
+          ],
+          "default": "corners"
+        },
+        "curve": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "bend"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "quarterEllipse"
+                },
+                "bend": {
+                  "enum": [
+                    "above",
+                    "below"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "circleArc"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "max"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "limitedArc"
+                },
+                "minAcross": {
+                  "$ref": "#/$defs/arcAngle"
+                },
+                "minDown": {
+                  "$ref": "#/$defs/arcAngle"
+                },
+                "max": {
+                  "$ref": "#/$defs/arcAngle"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "segments"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "pattern"
+                },
+                "segments": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "array",
+                    "minItems": 6,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "arcAngle": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90
     },
     "geometryAnchor": {
       "type": "object",

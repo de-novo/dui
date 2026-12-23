@@ -3,7 +3,7 @@
 // A fact has `platform`, `from`, where the platform tells the way back from the way there
 // `backwards`, and one `motion`:
 // - `change`: values of `inputs`, or the `box` (`position`, `size` or `both`), move by
-//   `spec` when the application changes them;
+//   `spec` when the application changes them; the box may take a `path`;
 // - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`;
 // - `transition`: `transition` says how the element appears and goes away;
 // - `widget`: a widget of the platform animates its content by itself;
@@ -11,7 +11,8 @@
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`.
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
-import { boxChange, sharedElement } from "./motion-shared.mjs";
+import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
 import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
@@ -36,12 +37,13 @@ function endpoints(values, frames = []) {
   ];
 }
 
-function change({ platform, inputs = [], box, spec, backwards }) {
-  const { timing, frames } = changeTiming(platform, spec, backwards);
+function change({ platform, inputs = [], box, path, spec, backwards }, options = {}) {
+  const { timing, frames, path: along } = changeTiming(platform, spec, backwards);
+  if (along && inputs.length) gap("curvedPath");
   if (frames) gap("Keyframes with values of their own need the input they are for");
   const tracks = changedProperties(platform, inputs).map((property) => ({ property }));
   const moved = { trigger: { kind: "change" }, timing: held(platform, timing) };
-  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, geometry: { changes: box } }] : [])];
+  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, ...bent(platform, { changes: box }, { timing: moved.timing, path: along }, path, options) }] : [])];
 }
 
 // Core Animation can name the distance instead of one of the ends.
@@ -53,7 +55,8 @@ function ends({ from, by, to } = {}) {
 }
 
 function animate(fact, options) {
-  const { timing, frames, smooth, distance: by } = timingOf(fact.platform, fact.spec);
+  const { timing, frames, smooth, path, distance: by } = isSimulation(fact.platform, fact.spec) ? simulated(fact.platform, fact.spec) : timingOf(fact.platform, fact.spec);
+  if (path) gap("curvedPath");
   const values = ends(by === undefined ? fact.values : { by, ...fact.values });
   if ([values.from, values.to].some(Number.isNaN)) gap("Only a number has a distance");
   const all = endpoints(values, frames);
@@ -93,7 +96,7 @@ const isRtl = ({ direction }) => direction === "rtl";
 /** An element shared by two screens, with the transitions of its own content. */
 function shared(fact, options) {
   const { platform } = fact;
-  const { rule, values, change: moved } = sharedElement(fact, isRtl(options), filled);
+  const { rule, values, change: moved } = sharedElement(fact, isRtl(options), filled, options);
   return [holding(platform, moved), ...phases(fact, rule, values, options)];
 }
 
@@ -121,7 +124,7 @@ function widget(fact, options) {
   // A null timing says that the box takes its new size at once.
   if (!way.resize || values[way.resize.timing] === null) return found;
   const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
-  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { rtl: isRtl(options) }))];
+  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options) }))];
 }
 
 /** A number or percentage of an Android animation resource. */

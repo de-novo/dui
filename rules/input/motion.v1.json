@@ -7,7 +7,6 @@
     "noCurve": "The reference gives the duration and the direction, but not the curve",
     "depth": "A change of depth shows only with a perspective, which the animation does not give",
     "spline": "The reference names the spline, but not the tangents or the parametrization that decide the values between its points",
-    "decayRate": "The reference says that friction slows the movement, but gives no rate",
     "dampedDuration": "Neither the reference nor a measurement says which spring the damping ratio gives here",
     "absolutePlace": "The value is a place in the parent; the model moves a node relative to its laid-out place",
     "veil": "A veil over the content needs a node of its own",
@@ -27,7 +26,7 @@
     "mixedTransform": "The node has a transform of its own that this animation replaces in part",
     "direction": "The way back differs from the way there, and the fact does not say which one runs",
     "noUnit": "The length is given without a unit",
-    "curvedPath": "The node moves along an arc, and the model moves a node along straight lines",
+    "curvedPath": "A value of the node itself moves along an arc; the model has the arc for the place of a box",
     "flingSpeed": "The length and distance of a fling follow from its speed at the start, which only the movement of the finger gives"
   },
   "platforms": {
@@ -264,7 +263,13 @@
           "same": "infiniteRepeatable"
         },
         "ArcAnimationSpec": {
-          "open": "curvedPath"
+          "kind": "tween",
+          "unit": "ms",
+          "duration": "durationMillis",
+          "delay": "delayMillis",
+          "easing": "easing",
+          "path": "mode",
+          "defaults": {"mode": "ArcMode.ArcBelow", "durationMillis": 300, "delayMillis": 0, "easing": "FastOutSlowInEasing"}
         },
         "keyframesWithSpline": {
           "same": "keyframes",
@@ -670,6 +675,15 @@
           "enter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 210, "delayMillis": 90, "easing": "LinearEasing"}}}}, {"type": "scaleIn", "arguments": {"initialScale": 0.8}}]}},
           "exit": {"type": "plus", "arguments": {"transitions": [{"type": "fadeOut", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90, "easing": "LinearEasing"}}}}, {"type": "scaleOut", "arguments": {"targetScale": 1.05}}]}}
         }
+      },
+      "paths": {
+        "ArcMode.ArcAbove": {
+          "curve": {"kind": "quarterEllipse", "bend": "above"}
+        },
+        "ArcMode.ArcBelow": {
+          "curve": {"kind": "quarterEllipse", "bend": "below"}
+        },
+        "ArcMode.ArcLinear": {"straight": true}
       },
       "shared": {
         "sharedElement": {
@@ -1547,6 +1561,18 @@
           "all": []
         }
       },
+      "paths": {
+        "arcMotion": {
+          "curve": {"kind": "limitedArc", "minAcross": "$minimumHorizontalAngle", "minDown": "$minimumVerticalAngle", "max": "$maximumAngle"},
+          "defaults": {"minimumHorizontalAngle": 0, "minimumVerticalAngle": 0, "maximumAngle": 70}
+        },
+        "patternPathMotion": {
+          "curve": {"kind": "pattern"},
+          "data": "patternPathData",
+          "defaults": {"patternPathData": "M0 0L1 0"}
+        },
+        "pathMotion": {"open": "custom"}
+      },
       "widgets": {
         "fade": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
@@ -1948,9 +1974,6 @@
           "ignore": ["position", "tolerance"],
           "defaults": {"friction": 0.015}
         },
-        "BouncingScrollSimulation": {
-          "open": "decayRate"
-        },
         "Material": {
           "same": "ImplicitlyAnimatedWidget",
           "defaults": {"duration": 200, "curve": "Curves.fastOutSlowIn"},
@@ -2288,13 +2311,48 @@
           "defaults": {"duration": 250, "reverseDuration": 200, "curve": "Easing.legacyDecelerate", "reverseCurve": "Easing.legacyDecelerate"}
         }
       },
+      "paths": {
+        "RectTween": {"straight": true, "ignore": ["begin", "end"]},
+        "MaterialRectArcTween": {
+          "curve": {"kind": "circleArc"},
+          "points": "facingCorners",
+          "ignore": ["begin", "end"]
+        },
+        "MaterialRectCenterArcTween": {
+          "curve": {"kind": "circleArc"},
+          "points": "center",
+          "ignore": ["begin", "end"]
+        },
+        "MaterialPointArcTween": {"same": "MaterialRectCenterArcTween"}
+      },
+      "simulations": {
+        "FrictionSimulation": {
+          "movement": "friction",
+          "ignore": ["drag", "position", "velocity", "constantDeceleration", "tolerance"]
+        },
+        "SpringSimulation": {
+          "movement": "spring",
+          "ignore": ["spring", "start", "end", "velocity", "tolerance", "snapToEnd"]
+        },
+        "BouncingScrollSimulation": {
+          "movement": "bouncing",
+          "ignore": ["position", "velocity", "leadingExtent", "trailingExtent", "spring", "constantDeceleration", "tolerance"],
+          "defaults": {"drag": 0.135}
+        },
+        "ClampedSimulation": {
+          "movement": "clamped",
+          "ignore": ["simulation", "xMin", "xMax", "dxMin", "dxMax"],
+          "defaults": {"xMin": "-infinite", "xMax": "infinite"}
+        }
+      },
       "shared": {
         "Hero": {
           "timing": {"type": "$route", "arguments": {"duration": "$duration", "curve": "$curve", "reverseCurve": "$reverseCurve"}},
           "changes": "both",
           "ignore": ["tag", "reverseCurve", "transitionOnUserGestures"],
-          "open": {"createRectTween": "custom", "flightShuttleBuilder": "custom", "placeholderBuilder": "custom"},
-          "defaults": {"duration": 300, "curve": "Curves.fastOutSlowIn", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "$curve"}}}
+          "path": "createRectTween",
+          "open": {"flightShuttleBuilder": "custom", "placeholderBuilder": "custom"},
+          "defaults": {"createRectTween": "MaterialRectArcTween", "duration": 300, "curve": "Curves.fastOutSlowIn", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "$curve"}}}
         }
       }
     },

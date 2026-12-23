@@ -188,7 +188,9 @@ test("UIKit fits a spring to a duration, or keeps the length of its own", () => 
 test("shared elements and moved items change their box", () => {
   const shared = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more })[0];
   const hero = shared("Flutter", "Hero", { tag: "a" });
-  assert.deepEqual(hero.geometry, { changes: "both", matched: "other" });
+  // An application with Material heroes bends their way; a linear one says so.
+  assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" } });
+  assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other" });
   assert.deepEqual([hero.timing.durationMs, hero.timing.easing.points], [300, [0.4, 0, 0.2, 1]]);
   assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1, properties: ".position" }, { spec: "smooth" }).geometry, { changes: "position", matched: "other" });
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
@@ -197,6 +199,47 @@ test("shared elements and moved items change their box", () => {
   assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
   const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });
   assert.deepEqual([tile.geometry, tile.timing.durationMs], [{ changes: "size" }, 200]);
+});
+
+test("a box takes the way its spec or its change names", () => {
+  const path = (platform, more) => animations({ platform, motion: "change", box: "both", ...more })[0].geometry.path;
+  const arc = (given) => call("ArcAnimationSpec", given);
+  assert.deepEqual(path("Compose", { spec: arc({ mode: "ArcMode.ArcAbove" }) }), { curve: { kind: "quarterEllipse", bend: "above" } });
+  assert.deepEqual(path("Compose", { spec: arc({}) }), { curve: { kind: "quarterEllipse", bend: "below" } });
+  assert.equal(path("Compose", { spec: arc({ mode: "ArcMode.ArcLinear" }) }), undefined);
+  const [size] = animations({ platform: "Compose", motion: "change", box: "size", spec: arc({ durationMillis: 500, delayMillis: 20, easing: "LinearEasing" }) });
+  assert.deepEqual([size.geometry, size.timing.durationMs, size.timing.delayMs], [{ changes: "size" }, 500, 20]);
+  assert.match(reason({ platform: "Compose", motion: "change", inputs: ["Modifier.alpha"], spec: arc({}) }), /moves along an arc/);
+  const flutter = (type) => path("Flutter", { path: call(type), spec: call("ImplicitlyAnimatedWidget", { duration: 100 }) });
+  assert.deepEqual(flutter("MaterialRectCenterArcTween"), { curve: { kind: "circleArc" }, points: "center" });
+  const android = (way) => ({ platform: "Android", motion: "change", box: "both", path: way, spec: call("animation", { duration: 300 }) });
+  assert.deepEqual(path("Android", android(call("arcMotion", { minimumHorizontalAngle: 15 }))), { curve: { kind: "limitedArc", minAcross: 15, minDown: 0, max: 70 } });
+  close(path("Android", android(call("patternPathMotion", { patternPathData: "M10 10 L10 30 Q20 30 30 10" }))), {
+    curve: { kind: "pattern", segments: [[0, 1 / 3, 0, 2 / 3, 0, 1], [1 / 3, 1, 2 / 3, 2 / 3, 1, 0]] },
+  });
+  for (const [data, why] of [["M0 0 L10 0 L0 0", /end where it starts/], ["M0 0 A5 5 0 0 1 10 0", /no form in the model/], ["L", /./]])
+    assert.match(reason(android(call("patternPathMotion", { patternPathData: data }))), why);
+  assert.match(reason(android("pathMotion")), /builds the transition itself/);
+});
+
+test("a simulation is where Flutter's own class is at each tenth of a second", () => {
+  const { bouncing, clamped } = read("fixtures/native-motion/samples.json").flutter;
+  const spring = call("SpringDescription", { mass: 0.5, stiffness: 100, ratio: 1.1 });
+  const places = (type, given) => {
+    const [{ timing, tracks }] = animations({ platform: "Flutter", motion: "animate", input: "widgets.Positioned.top", unit: "dp", spec: call(type, given) });
+    const frames = tracks[0].keyframes.map(({ offset, value }) => [offset * timing.durationMs, value.value]);
+    return (time) => {
+      const next = frames.findIndex(([at]) => at > time);
+      if (next < 0) return frames.at(-1)[1];
+      const [[t0, from], [t1, to]] = [frames[next - 1], frames[next]];
+      return from + ((to - from) * (time - t0)) / (t1 - t0);
+    };
+  };
+  const same = (at, samples) => samples.forEach(([place], tenth) => assert.ok(Math.abs(at(tenth * 100) - place) < 0.06, `${at(tenth * 100)}, not ${place}`));
+  for (const { position, velocity, samples } of bouncing) same(places("BouncingScrollSimulation", { position, velocity, leadingExtent: 0, trailingExtent: 1000, spring }), samples);
+  for (const { friction, xMin, xMax, dxMin, dxMax, samples } of clamped) same(places("ClampedSimulation", { simulation: call("FrictionSimulation", friction), xMin, xMax, dxMin, dxMax }), samples);
+  const steady = { position: 0, velocity: 9, leadingExtent: 0, trailingExtent: 10, spring, constantDeceleration: 5 };
+  assert.match(reason({ platform: "Flutter", motion: "animate", input: "widgets.Positioned.top", unit: "dp", spec: call("BouncingScrollSimulation", steady) }), /steady loss/);
 });
 
 test("the way back has its own length and reads its curve from the end", () => {

@@ -444,6 +444,67 @@ pub struct GeometryTransition {
     /// The content is cut at the changing box.
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,
+    /// The way of the box from one place to the other. Absent means straight lines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<GeometryPath>,
+}
+
+/// A curved way at a constant speed. Both ends come from the layout, so the curve is given by
+/// how it follows from them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeometryPath {
+    pub curve: PathCurve,
+    #[serde(default)]
+    pub points: PathPoints,
+}
+
+/// Which points of the box take the way. The rest of the box follows from them.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PathPoints {
+    /// The top left and the bottom right corner, each on a curve of its own.
+    #[default]
+    Corners,
+    /// The two opposite corners whose diagonal points most in the direction of the way.
+    FacingCorners,
+    /// The centre; the size changes evenly.
+    Center,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum PathCurve {
+    /// A quarter of an ellipse with its axes across and down.
+    QuarterEllipse { bend: ArcBend },
+    /// The part of a circle that leaves along a wide way, or arrives along a tall one.
+    CircleArc,
+    /// A curve below the way, as steep as the part of that circle but within these angles in
+    /// degrees. Its handles reach half way to where the tangents at both ends meet.
+    LimitedArc {
+        /// The least angle of a way that is wider than tall.
+        #[serde(default, serialize_with = "number")]
+        min_across: f64,
+        #[serde(default, serialize_with = "number")]
+        min_down: f64,
+        #[serde(serialize_with = "number")]
+        max: f64,
+    },
+    /// Joined Bézier curves from (0, 0) to (1, 0), turned and scaled onto the way.
+    Pattern { segments: Vec<[f64; 6]> },
+}
+
+/// Which side of the straight line a curve goes along.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ArcBend {
+    Above,
+    Below,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
