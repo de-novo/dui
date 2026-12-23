@@ -57,7 +57,7 @@ pub(super) fn initial(
     if states.is_empty() {
         return None;
     }
-    let input_values = hook_input_values(file, owner, call, target, function, component_id, slots);
+    let input_values = hook_input_values(file, call, target, function, component_id, slots);
     let mut fields = BTreeMap::new();
     for property in children(record) {
         let (key, value) = match property.kind() {
@@ -135,105 +135,95 @@ fn slot_read(file: &File, slots: &[m::Slot], component_id: &str, node: Ast<'_>) 
 /// references to already declared slots of the calling component are evidence.
 fn hook_input_values(
     file: &File,
-    owner: Ast<'_>,
     call: Ast<'_>,
     target: &File,
     function: Ast<'_>,
     component_id: &str,
     slots: &[m::Slot],
 ) -> BTreeMap<String, m::Expr> {
-    let mut out = BTreeMap::new();
     let Some(input) = parameter_name(target, function, 0) else {
-        return out;
+        return BTreeMap::new();
     };
+    let arguments: BTreeMap<String, m::Expr> = object_argument(file, call)
+        .into_iter()
+        .filter_map(|(key, value)| Some((key, slot_read(file, slots, component_id, value)?)))
+        .collect();
+    if arguments.is_empty() {
+        return BTreeMap::new();
+    }
+    destructured_names(target, function, input)
+        .into_iter()
+        .filter_map(|(key, local)| Some((local, arguments.get(&key)?.clone())))
+        .collect()
+}
+
+/// The properties of a call's only argument when that is an object literal.
+fn object_argument<'a>(file: &File, call: Ast<'a>) -> Vec<(String, Ast<'a>)> {
     let args = children(field(call, "arguments").unwrap_or(call));
     let [argument] = args.as_slice() else {
-        return out;
+        return Vec::new();
     };
     let argument = unwrap_expr(*argument);
     if argument.kind() != "object" {
-        return out;
+        return Vec::new();
     }
-    let mut arguments = BTreeMap::new();
-    for property in children(argument) {
-        let (key, value) = match property.kind() {
-            "shorthand_property_identifier" => (file.text(property).to_owned(), property),
-            "pair" => {
-                let Some(key) =
-                    field(property, "key").and_then(|key| crate::render::object_key(file, key))
-                else {
-                    continue;
-                };
-                let Some(value) = field(property, "value") else {
-                    continue;
-                };
-                (key, unwrap_expr(value))
-            }
-            _ => continue,
-        };
-        if let Some(value) = slot_read(file, slots, component_id, value) {
-            arguments.insert(key, value);
-        }
-    }
-    if arguments.is_empty() {
-        return out;
-    }
-    // The customary first hook statement destructure (`const { a, b: c } = input`) is
-    // lexical dataflow. Later reassignment or nested patterns stay unsupported.
-    for statement in children(field(function, "body").unwrap_or(function)) {
-        if !matches!(
-            statement.kind(),
-            "lexical_declaration" | "variable_declaration"
-        ) {
-            continue;
-        }
-        for declarator in children(statement) {
-            if declarator.kind() != "variable_declarator"
-                || field(declarator, "value")
+    children(argument)
+        .into_iter()
+        .filter_map(|property| match property.kind() {
+            "shorthand_property_identifier" => Some((file.text(property).to_owned(), property)),
+            "pair" => Some((
+                crate::render::object_key(file, field(property, "key")?)?,
+                unwrap_expr(field(property, "value")?),
+            )),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The key and local name of every binding in the customary first hook statement destructure
+/// (`const { a, b: c } = input`). It is lexical dataflow; later reassignment or nested
+/// patterns stay unsupported.
+fn destructured_names(file: &File, function: Ast<'_>, input: &str) -> Vec<(String, String)> {
+    let is_input = |value: Ast<'_>| value.kind() == "identifier" && file.text(value) == input;
+    children(field(function, "body").unwrap_or(function))
+        .into_iter()
+        .filter(|statement| {
+            matches!(
+                statement.kind(),
+                "lexical_declaration" | "variable_declaration"
+            )
+        })
+        .flat_map(children)
+        .filter(|declarator| {
+            declarator.kind() == "variable_declarator"
+                && field(*declarator, "value")
                     .map(unwrap_expr)
-                    .is_none_or(|value| value.kind() != "identifier" || target.text(value) != input)
-            {
-                continue;
-            }
-            let Some(pattern) = field(declarator, "name") else {
-                continue;
-            };
-            if pattern.kind() != "object_pattern" {
-                continue;
-            }
-            for binding in children(pattern) {
-                let (key, local) = match binding.kind() {
-                    "shorthand_property_identifier_pattern" => (
-                        target.text(binding).to_owned(),
-                        target.text(binding).to_owned(),
-                    ),
-                    "pair_pattern" => {
-                        let Some(key) = field(binding, "key")
-                            .and_then(|key| crate::render::object_key(target, key))
-                        else {
-                            continue;
-                        };
-                        let Some(value) = field(binding, "value") else {
-                            continue;
-                        };
-                        if !matches!(
-                            value.kind(),
-                            "identifier" | "shorthand_property_identifier_pattern"
-                        ) {
-                            continue;
-                        }
-                        (key, target.text(value).to_owned())
-                    }
-                    _ => continue,
-                };
-                if let Some(value) = arguments.get(&key) {
-                    out.insert(local, value.clone());
-                }
-            }
+                    .is_some_and(is_input)
+        })
+        .filter_map(|declarator| field(declarator, "name"))
+        .filter(|pattern| pattern.kind() == "object_pattern")
+        .flat_map(children)
+        .filter_map(|binding| destructured_name(file, binding))
+        .collect()
+}
+
+fn destructured_name(file: &File, binding: Ast<'_>) -> Option<(String, String)> {
+    match binding.kind() {
+        "shorthand_property_identifier_pattern" => {
+            let name = file.text(binding);
+            Some((name.to_owned(), name.to_owned()))
         }
+        "pair_pattern" => {
+            let key = crate::render::object_key(file, field(binding, "key")?)?;
+            let value = field(binding, "value")?;
+            matches!(
+                value.kind(),
+                "identifier" | "shorthand_property_identifier_pattern"
+            )
+            .then(|| (key, file.text(value).to_owned()))
+        }
+        _ => None,
     }
-    let _ = owner;
-    out
 }
 
 fn state_value<'a>(
