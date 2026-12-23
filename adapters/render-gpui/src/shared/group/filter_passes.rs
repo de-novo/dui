@@ -59,6 +59,13 @@ impl Drawer<'_, '_> {
     }
 }
 
+/// The place of `index` in a row of `length` that goes on outside as its mirror image, again
+/// and again.
+fn mirrored(index: i32, length: i32) -> i32 {
+    let index = index.rem_euclid(2 * length);
+    index.min(2 * length - 1 - index)
+}
+
 /// Fills `layer` with the backdrop in `out` behind `border_box`, filtered by the
 /// `steps` in their order and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
 /// inside the border box is read; its edges are mirrored outward for the blur, so no
@@ -80,15 +87,6 @@ pub(super) fn backdrop(
         .fold(0.0, f32::max);
     let pad = (reach * scale).ceil().max(0.0) as i32;
     let (width, height) = (inside.width, inside.height);
-    let mirror = |index: i32, length: i32| -> i32 {
-        let index = if index < 0 { -index - 1 } else { index };
-        let index = if index >= length {
-            2 * length - index - 1
-        } else {
-            index
-        };
-        index.clamp(0, length - 1)
-    };
     let mut padded = Raster {
         left: inside.left - pad,
         top: inside.top - pad,
@@ -100,10 +98,10 @@ pub(super) fn backdrop(
     };
     padded.pixels = (0..padded.height)
         .flat_map(|row| {
-            let from_row = mirror(row - pad, height);
+            let from_row = mirrored(row - pad, height);
             let inside = &inside;
             (0..padded.width).map(move |column| {
-                let from_column = mirror(column - pad, width);
+                let from_column = mirrored(column - pad, width);
                 inside.pixels[(from_row * width + from_column) as usize]
             })
         })
@@ -121,4 +119,15 @@ pub(super) fn backdrop(
         border_box,
         elliptical_radii(values, border_box),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mirrored;
+
+    #[test]
+    fn a_blur_wider_than_the_box_mirrors_it_again_and_again() {
+        let row: Vec<i32> = (-7..8).map(|index| mirrored(index, 3)).collect();
+        assert_eq!(row, [0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 0, 1]);
+    }
 }
