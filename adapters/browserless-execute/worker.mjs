@@ -56,7 +56,7 @@ import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { executionResult, writeResult } from './report/result.mjs';
-import { driveRouteProbe, progress, settleDocument } from './run/settle.mjs';
+import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -121,6 +121,7 @@ installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 
 await runDocument(mappedDialog);
+const progress = settlingProgress();
 await settleDocument(progress);
 await memoryCheckpoint('settled');
 await driveRouteProbe(progress);

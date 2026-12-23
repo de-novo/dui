@@ -7,7 +7,7 @@ import { scrollViewportThrough } from '../layout/viewport-sweep.mjs';
 import { drainVirtualTimers } from '../time/drain.mjs';
 
 // What the settling phases reached. A phase that throws leaves its last completed step here.
-function settlingProgress() {
+export function settlingProgress() {
   return {
     timerDrain: { fired: 0, remaining: 0, virtualNow: 0 },
     viewportScrollThrough: { scrolled: false, positions: 0, scrollHeight: 0 },
@@ -34,8 +34,6 @@ async function drainRounds(reached, rounds) {
     await hostTaskBoundary();
   }
 }
-
-export const progress = settlingProgress();
 
 // A route probe drives the application one action at a time; each action settles before the next.
 export async function driveRouteProbe(reached) {
