@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 
 # 平台清单
+> 2026-12-23：英文版新增了对比脚本逐个检查文字的方法、新的判定 `textMissing` 与 `textColor`、更新后的 AppKit 与 UIKit 计数，以及未记录位置的文字数量。本译文尚未同步。
 > 2026-12-23：英文版新增了 Compose 与 Flutter 对比表的最新计数、把未命名字体设为 Roboto 的 Compose 宿主、所选文字的菜单与悬浮导航栏项目的来源、Flutter 宿主加载的 San Francisco，以及取自 Android 公开资源的时钟、缩放按钮和键盘。本译文尚未同步。
 > 2026-12-23：英文版新增了 Flutter 主机测得的日历与年份列表、日期和时间对话框及其输入方式、排序的表格、输入框的前缀、后缀与字数、选中文字上方的工具栏、Material 颜色名称以及更新后的对比表。本译文尚未同步。
 > 2026-12-23：英文版的图标与内容一节新增了控件自身包含的控件（`composes`）、平台自有名称列表（`entries`）及其与 UIKit 的比较脚本、放在旁边的修饰符（`beside`），以及 Pango 标记。本译文尚未同步。
