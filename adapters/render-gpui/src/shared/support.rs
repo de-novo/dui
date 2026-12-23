@@ -6,7 +6,7 @@ use super::{
     image_slice, invisible_marks, layout_placed, line_rules, line_style, marker_image,
     native_paint, platform_effects,
     style_values::{Values, keyword},
-    symbol_image, tick_marks,
+    symbol_image, text_background, tick_marks,
 };
 use crate::RenderEnv;
 use serde_json::Value;
@@ -127,6 +127,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         // Layout places the highlight of the selected text by these ([`text_selection`]).
         "selectionHighlightHeight" | "selectionHighlightWidth" => true,
         property if tick_marks::PROPERTIES.contains(&property) => true,
+        property if text_background::PROPERTIES.contains(&property) => true,
         "trackGap" => true,
         "boxShadow" => box_shadow::paints(values),
         property if box_shadow::PARTS.contains(&property) => true,

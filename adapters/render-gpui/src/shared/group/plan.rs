@@ -3,6 +3,7 @@
 
 use super::{
     super::{box_shadow, clip_coverage, clip_path, edge_cutout, light_shadow, projected_layer},
+    behind::Behind,
     isolation,
     masks::{mask_border, mirror, mirrored, reflection},
 };
@@ -128,7 +129,7 @@ pub(in crate::shared) fn clip_areas(
 /// layer of its own inside that group.
 pub(in crate::shared) fn layer(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
     own(painter, node).is_some_and(|values| {
-        isolation::blend_mode(values).is_some() || isolation::backdrop_blur(values) != Ok(None)
+        isolation::blend_mode(values).is_some() || Behind::of(values) != Ok(None)
     })
 }
 

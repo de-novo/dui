@@ -106,6 +106,10 @@ impl Archive {
             }
             return;
         }
+        let env = &RenderEnv {
+            device_scale: window.scale_factor(),
+            ..env.clone()
+        };
         for (i, card) in self.cards.iter_mut().enumerate() {
             if !card.component.is_null() && only.is_none_or(|n| n == i) {
                 card.frame = card

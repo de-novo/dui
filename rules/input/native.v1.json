@@ -9288,12 +9288,21 @@
     },
     {
       "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.mergeLines",
-      "property": "textBackgroundJoin",
-      "kind": "keyword",
-      "values": {
-        "true": "merged",
-        "false": "separate"
-      }
+      "writes": [
+        {
+          "property": "textBackgroundJoin",
+          "kind": "keyword",
+          "values": {
+            "true": "merged",
+            "false": "separate"
+          }
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line"
+        }
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.spread",
@@ -9321,6 +9330,11 @@
           "field": "right",
           "equal": "left",
           "mirrored": true
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line"
         }
       ]
     },
@@ -9351,20 +9365,20 @@
       "input": "Compose/androidx.compose.ui.text.ParagraphStyle.textMotion",
       "writes": [
         {
-          "property": "glyphHinting",
-          "kind": "keyword",
-          "values": {
-            "Static": "full",
-            "Animated": "none"
-          },
-          "unset": true
-        },
-        {
           "property": "glyphPlacement",
           "kind": "keyword",
           "values": {
             "Static": "pixel",
             "Animated": "subpixel"
+          },
+          "unset": true
+        },
+        {
+          "property": "glyphAdvanceRounding",
+          "kind": "keyword",
+          "values": {
+            "Static": "device-pixel",
+            "Animated": "none"
           },
           "unset": true
         }
@@ -9889,20 +9903,20 @@
       "input": "Compose/androidx.compose.ui.text.TextStyle.textMotion",
       "writes": [
         {
-          "property": "glyphHinting",
-          "kind": "keyword",
-          "values": {
-            "Static": "full",
-            "Animated": "none"
-          },
-          "unset": true
-        },
-        {
           "property": "glyphPlacement",
           "kind": "keyword",
           "values": {
             "Static": "pixel",
             "Animated": "subpixel"
+          },
+          "unset": true
+        },
+        {
+          "property": "glyphAdvanceRounding",
+          "kind": "keyword",
+          "values": {
+            "Static": "device-pixel",
+            "Animated": "none"
           },
           "unset": true
         }
@@ -18470,6 +18484,14 @@
           "kind": "keyword",
           "values": {
             "true": "pixel"
+          },
+          "partial": true
+        },
+        {
+          "property": "glyphAdvanceRounding",
+          "kind": "keyword",
+          "values": {
+            "true": "device-pixel"
           },
           "partial": true
         }

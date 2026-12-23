@@ -12,6 +12,8 @@ pub struct RenderEnv {
     pub height: f32,
     pub font_scale: f32,
     pub root_font_size: f32,
+    /// Device pixels in a CSS pixel, for text whose advances are whole device pixels.
+    pub device_scale: f32,
     pub color_scheme: String,
     pub color_scheme_unproven: bool,
     pub unresolved_labels: bool,
@@ -25,6 +27,7 @@ impl Default for RenderEnv {
             height: 844.0,
             font_scale: 1.0,
             root_font_size: 16.0,
+            device_scale: 1.0,
             color_scheme: "light".to_owned(),
             color_scheme_unproven: false,
             unresolved_labels: true,

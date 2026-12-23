@@ -1,7 +1,7 @@
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 
-fn is_zero(value: &f64) -> bool {
+pub(crate) fn is_zero(value: &f64) -> bool {
     *value == 0.0
 }
 
@@ -58,7 +58,9 @@ pub struct TextFont {
     pub palette: Option<String>,
 }
 
-/// What `glyphScaleX`, `glyphSkewX` and `fixedGlyphAdvance` do to every glyph.
+/// What `glyphScaleX`, `glyphSkewX`, `fixedGlyphAdvance`, `glyphPlacement`,
+/// `glyphAdvanceRounding` and `fontLeading` do
+/// to the glyphs and their lines.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlyphShape {
@@ -72,6 +74,16 @@ pub struct GlyphShape {
     /// the font does not have. The metrics of the line stay those of the font size.
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub size: f64,
+    /// Glyphs stand on whole device pixels (`glyphPlacement: pixel`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole_places: bool,
+    /// Glyphs advance by whole device pixels (`glyphAdvanceRounding: device-pixel`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole_advances: bool,
+    /// The lines are as high as the ascent and the descent of their fonts, without the line gap
+    /// (`fontLeading: none`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub without_line_gap: bool,
 }
 
 fn one() -> f64 {
@@ -89,6 +101,9 @@ impl Default for GlyphShape {
             skew_x: 0.0,
             fixed_advance: None,
             size: 1.0,
+            whole_places: false,
+            whole_advances: false,
+            without_line_gap: false,
         }
     }
 }
@@ -197,6 +212,11 @@ pub trait TextMeasurer {
             Some(inner) => inner.central_baseline(),
             None => false,
         }
+    }
+
+    /// The device pixels of the screen along one CSS pixel.
+    fn device_scale(&mut self) -> f64 {
+        self.inner().map_or(1.0, TextMeasurer::device_scale)
     }
 
     /// Whether the font draws a character in another way with an OpenType feature.

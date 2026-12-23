@@ -77,6 +77,8 @@ impl Ellipsis<'_> {
             pretty: false,
             balance: false,
             fit: None,
+            exclusion: None,
+            overhang: Default::default(),
             unsupported_word_break: false,
             unhyphenated: false,
             keeps: 0.0,

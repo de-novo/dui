@@ -201,10 +201,15 @@ test("Compose bullets, text backgrounds and text motion", () => {
   const behind = drawn([T + "BackgroundAnnotation.spread", spread, undefined, { direction: "rtl" }]);
   assert.deepEqual([behind.textBackgroundSpreadStart, behind.textBackgroundSpreadEnd], ["4dp", "2dp"]);
   open([T + "BackgroundAnnotation.spread", spread]);
-  // `TextMotion.android.kt`: Static hints glyphs on whole pixels, Animated does neither.
+  // `TextMotion.android.kt`: Static puts glyphs on whole pixels, Animated between them. The
+  // hinting that Static turns on rounds the advances and changes no picture (measured).
   assert.deepEqual(drawn([T + "TextStyle.textMotion", "Static"]), {
-    glyphHinting: "full",
     glyphPlacement: "pixel",
+    glyphAdvanceRounding: "device-pixel",
+  });
+  assert.deepEqual(drawn([T + "TextStyle.textMotion", "Animated"]), {
+    glyphPlacement: "subpixel",
+    glyphAdvanceRounding: "none",
   });
 });
 

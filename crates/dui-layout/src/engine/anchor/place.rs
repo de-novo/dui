@@ -49,11 +49,22 @@ pub(super) fn place(
 fn grid_areas(frame: &Frame<'_>, anchor: Option<Bounds>, tracks: Option<[Track; 2]>) -> [Span; 2] {
     [0, 1].map(|axis| match (tracks, anchor) {
         (Some(tracks), Some(bounds)) => {
+            let limits = frame.limits(axis);
+            // Only an anchor that sticks out of the whole containing block widens the grid.
+            let [before, after] = frame.placed.keep[axis];
             let lines = [
-                bounds[axis].start.min(0.0),
+                if before > 0.0 {
+                    limits.start
+                } else {
+                    bounds[axis].start.min(0.0)
+                },
                 bounds[axis].start,
                 bounds[axis].end,
-                bounds[axis].end.max(frame.extent[axis]),
+                if after > 0.0 {
+                    limits.end
+                } else {
+                    bounds[axis].end.max(limits.end)
+                },
             ];
             let (from, to) = tracks[axis].lines();
             Span {
@@ -120,7 +131,7 @@ impl Placer<'_, '_> {
         let imcb = Span {
             start: grid.start + edges.start.unwrap_or(0.0),
             end: match (track, edges.end) {
-                (None, None) => self.frame.extent[axis],
+                (None, None) => self.frame.limits(axis).end,
                 (Some(_), _) | (None, Some(_)) => grid.end - edges.end.unwrap_or(0.0),
             },
         };
@@ -276,8 +287,9 @@ impl Placer<'_, '_> {
                 center - outer / 2.0
             }
         };
-        let low = imcb.start.min(0.0);
-        let high = imcb.end.max(self.frame.extent[axis]);
+        let limits = self.frame.limits(axis);
+        let low = imcb.start.min(limits.start);
+        let high = imcb.end.max(limits.end);
         let kept = |start: f64| {
             if outer > high - low {
                 low

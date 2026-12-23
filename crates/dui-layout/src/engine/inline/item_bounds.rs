@@ -113,8 +113,11 @@ fn join_line_rects(rects: &mut Vec<InlineBoxFragment>, line: usize, reordered: b
         };
         let right = (last.x + last.width).max(piece.x + piece.width);
         let bottom = (last.y + last.height).max(piece.y + piece.height);
+        let line_bottom = last.y + last.height + last.line_below;
+        let line_top = last.y - last.line_above;
         last.x = last.x.min(piece.x);
         last.y = last.y.min(piece.y);
+        (last.line_above, last.line_below) = (last.y - line_top, line_bottom - bottom);
         last.width = right - last.x;
         last.height = bottom - last.y;
     }
@@ -276,6 +279,8 @@ impl ItemRects<'_> {
                 cut_right: false,
                 cut_top: false,
                 cut_bottom: false,
+                line_above: y - placed.line.y,
+                line_below: placed.line.y + placed.line.line_height - bottom,
             });
         }
         self.bounds[index] = Some(match (self.bounds[index], fixed_width) {
