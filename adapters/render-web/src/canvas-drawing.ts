@@ -1,13 +1,12 @@
 // Also embedded as a standalone function in render-page's classic script.
-import { drawingFilter } from "./drawing-filter.js";
-import { drawingPainted, drawingPath, type DrawingTools } from "./drawing-paint.js";
 import {
-  drawingPictureKey,
-  drawingPictureRect,
-  drawingSmoothing,
-  type DrawingPicture,
-} from "./drawing-picture.js";
-import { projectLayer, projectionArea } from "./drawing-projection.js";
+  beginDrawingLayer,
+  endDrawingLayer,
+  type DrawingContext,
+  type DrawingLayer,
+} from "./drawing-layers.js";
+import { drawingImage, drawingPainted, drawingPath, type DrawingTools } from "./drawing-paint.js";
+import { drawingPictureKey, drawnScale, type DrawingPicture } from "./drawing-picture.js";
 
 type Json = Record<string, any>;
 
@@ -21,14 +20,6 @@ export function paintDrawing(
   pictures?: Map<string, DrawingPicture>,
   onto?: HTMLCanvasElement,
 ): HTMLCanvasElement | undefined {
-  type Layer = {
-    ctx: CanvasRenderingContext2D;
-    look?: Json;
-    /// Drawing units to pixels, before any transform of the commands.
-    base: DOMMatrix;
-    density: number;
-    area: number[];
-  };
   const finite = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);
   function draw(
@@ -39,7 +30,7 @@ export function paintDrawing(
   ): HTMLCanvasElement | undefined {
     if (!data || !finite(data.width) || !finite(data.height) || depth > 4) return;
     const linear = data.colorSpace === "srgb-linear";
-    const context = (width: number, height: number, canvas = doc.createElement("canvas")) => {
+    const context: DrawingContext = (width, height, canvas = doc.createElement("canvas")) => {
       canvas.width = width;
       canvas.height = height;
       // Linear light needs more than 8 bits for the dark colors.
@@ -53,7 +44,7 @@ export function paintDrawing(
     ) as [number, number];
     const whole = new DOMMatrix([density, 0, 0, density, 0, 0]);
     const area = [0, 0, data.width, data.height];
-    const layers: Layer[] = [
+    const layers: DrawingLayer[] = [
       { ctx: context(...size, linear ? undefined : target), base: whole, density, area },
     ];
     const top = () => layers[layers.length - 1]!;
@@ -78,49 +69,6 @@ export function paintDrawing(
         return out.canvas;
       },
     };
-    const endLayer = () => {
-      const { ctx: inner, look, density: from, area: part } = layers.pop()!;
-      const { ctx, density: to } = top();
-      let bitmap = inner.canvas;
-      if (look!.filters?.length) {
-        const filtered = context(bitmap.width, bitmap.height);
-        filtered.filter = drawingFilter(doc, look!, bitmap, from);
-        filtered.drawImage(bitmap, 0, 0);
-        bitmap = filtered.canvas;
-      }
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = look!.opacity;
-      ctx.globalCompositeOperation = look!.blend;
-      ctx.shadowColor = "transparent";
-      if (look!.projection) {
-        // The matrix maps units; the pixels of the outer bitmap are `to` of them each.
-        const matrix = (look!.projection as number[]).map((value, at) =>
-          at < 6 ? value * to : value,
-        );
-        bitmap = projectLayer(bitmap, { area: part, density: from }, matrix, ctx.canvas);
-      }
-      ctx.drawImage(bitmap, 0, 0);
-      ctx.restore();
-    };
-    const beginLayer = (look: Json) => {
-      const outer = top();
-      const { canvas } = outer.ctx;
-      let next: Layer;
-      if (look.projection) {
-        const shown = projectionArea(look.projection, data.width, data.height);
-        const [left, up, width, height] = shown.area as [number, number, number, number];
-        next = {
-          ctx: context(Math.round(width * shown.density), Math.round(height * shown.density)),
-          base: new DOMMatrix().scale(shown.density).translate(-left, -up),
-          ...shown,
-        };
-      } else next = { ...outer, ctx: context(canvas.width, canvas.height) };
-      // The transform of the moment stays, over the pixels of the new bitmap.
-      const moved = outer.base.inverse().multiply(outer.ctx.getTransform());
-      next.ctx.setTransform(next.base.multiply(moved));
-      layers.push({ ...next, look });
-    };
     for (const c of (data.commands ?? []) as Json[]) {
       const { ctx, base } = top();
       if (c.op === "save") ctx.save();
@@ -131,35 +79,18 @@ export function paintDrawing(
       else if (c.op === "clear") ctx.clearRect(c.x, c.y, c.width, c.height);
       else if (/^(fill|stroke|text|textBox)$/.test(c.op))
         drawingPainted(ctx, c, tools, top().density);
-      else if (c.op === "beginLayer") beginLayer(c);
+      else if (c.op === "beginLayer") beginDrawingLayer(layers, context, data, c);
       else if (c.op === "endLayer") {
-        if (layers.length > 1) endLayer();
+        if (layers.length > 1) endDrawingLayer(doc, layers, context);
       } else if (c.op === "image" || c.op === "content") {
         const m = ctx.getTransform();
         const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
         const image = c.op === "image" ? c.image : { kind: "content" };
         const from = picture(image, c.op === "image" ? drawnScale(c, image, scale) : scale);
-        if (!from) continue;
-        const place = c.op === "image" ? c : { x: 0, y: 0 };
-        const [x, y, width, height] = drawingPictureRect(place, from) as [0, 0, 0, 0];
-        ctx.globalAlpha = c.opacity ?? 1;
-        ctx.globalCompositeOperation = c.blend ?? "source-over";
-        ctx.shadowColor = "transparent";
-        drawingSmoothing(ctx, c.interpolation);
-        // The source rectangle is in the bitmap's own pixels.
-        const pixels = (from.image as HTMLCanvasElement).width / from.width || 1;
-        if (c.sourceRect) {
-          const [sx, sy, sw, sh] = (c.sourceRect as number[]).map((side) => side * pixels) as [
-            number,
-            number,
-            number,
-            number,
-          ];
-          ctx.drawImage(from.image, sx, sy, sw, sh, x, y, width, height);
-        } else ctx.drawImage(from.image, x, y, width, height);
+        if (from) drawingImage(ctx, c, from);
       }
     }
-    while (layers.length > 1) endLayer();
+    while (layers.length > 1) endDrawingLayer(doc, layers, context);
     const drawn = layers[0]!.ctx.canvas;
     if (!linear || depth) return drawn;
     // Chrome shows the numbers of a canvas in linear light as if they were sRGB; drawing it
@@ -168,14 +99,6 @@ export function paintDrawing(
     [shown.width, shown.height] = size;
     shown.getContext("2d")?.drawImage(drawn, 0, 0);
     return shown;
-  }
-  // The pixels a unit of a nested drawing takes when an image command draws it.
-  function drawnScale(c: Json, image: Json, scale: number): number {
-    if (image.kind !== "drawing") return scale;
-    const own = { image: undefined!, width: image.drawing.width, height: image.drawing.height };
-    const [, , width, height] = drawingPictureRect(c, own) as [0, 0, 0, 0];
-    const [, , w, h] = c.sourceRect ?? [0, 0, own.width, own.height];
-    return scale * Math.max(width / w, height / h);
   }
   try {
     return draw(drawing as Json, 0, 1, onto);

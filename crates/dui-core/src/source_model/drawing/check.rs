@@ -11,6 +11,7 @@ impl DrawFilter {
             Self::Blur {
                 std_deviation_x,
                 std_deviation_y,
+                ..
             } => (*std_deviation_x < 0.0 || *std_deviation_y < 0.0)
                 .then_some("a blur's standard deviation cannot be negative"),
             Self::Offset { .. } => None,

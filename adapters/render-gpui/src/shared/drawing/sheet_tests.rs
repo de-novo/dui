@@ -210,15 +210,39 @@ fn filters_without_words_in_svg_work_on_the_pixels() {
         [2, 7, 12].map(|x| at(&raster, x, 4)),
         [NOTHING, BLUE, NOTHING]
     );
-    // A sharp shadow of the outside, two units to the right, falls inside the shape alone.
+    // A sharp shadow of what is empty, two units down, falls around the shape and in it.
     let raster = layer(
         json!({"kind": "shadow", "color": "#0000ffff", "stdDeviation": 0.0,
         "dx": 0.0, "dy": 2.0, "above": true, "inverted": true}),
     );
     assert_eq!(
         [1, 3, 5, 8].map(|y| at(&raster, 12, y)),
-        [NOTHING, BLUE, RED, NOTHING]
+        [BLUE, BLUE, RED, NOTHING]
     );
+}
+
+#[test]
+fn a_blur_reads_past_the_edges_what_its_tiles_say() {
+    let edges = |past: &str| {
+        let filter = json!({"kind": "blur", "stdDeviationX": 1.0, "stdDeviationY": 1.0,
+            "past": past});
+        let raster = drawn(
+            json!([
+                {"op": "beginLayer", "opacity": 1.0, "blend": "source-over", "filters": [filter]},
+                fill(rect(0.0, 0.0, 10.0, 10.0), color("#ff0000ff"), json!({})),
+                {"op": "endLayer"}
+            ]),
+            "srgb",
+        );
+        [0, 19].map(|x| i32::from(at(&raster, x, 4)[3]))
+    };
+    // The drawing is 20 wide and filled up to 10: half of the pixels past the left edge
+    // are the fill's own, half of those past the right edge are the fill again.
+    assert_eq!(edges("pad"), [255, 0]);
+    assert_eq!(edges("reflect"), [255, 0]);
+    assert_eq!(edges("repeat")[0], edges("decal")[0]);
+    assert!(edges("decal")[0] < 200 && edges("decal")[1] == 0);
+    assert_eq!(edges("repeat")[1] + edges("repeat")[0], 255);
 }
 
 #[test]

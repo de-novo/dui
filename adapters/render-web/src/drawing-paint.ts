@@ -1,6 +1,11 @@
 // Also embedded as standalone functions in render-page's classic script.
 import { drawingGradient } from "./drawing-gradient.js";
-import { drawingPattern, drawingSmoothing, type DrawingPicture } from "./drawing-picture.js";
+import {
+  drawingPattern,
+  drawingPictureRect,
+  drawingSmoothing,
+  type DrawingPicture,
+} from "./drawing-picture.js";
 import { drawingLine, drawingTextBox } from "./drawing-text.js";
 
 type Json = Record<string, any>;
@@ -75,8 +80,7 @@ export function drawingStyle(
       one.setTransform(ctx.getTransform());
       one.fillStyle = drawingStyle(one, source, tools);
       drawingFlood(one);
-      mixed.globalCompositeOperation = blend;
-      mixed.drawImage(one.canvas, 0, 0);
+      drawingBlended(mixed, blend, (onto) => onto.drawImage(one.canvas, 0, 0));
     }
     return inPlace(mixed.canvas);
   }
@@ -144,6 +148,41 @@ export function drawingHardShape(
   return mask.canvas;
 }
 
+/// Draws with a blend of the model. Canvas has no `modulate`: what `draw` paints is multiplied
+/// into the pixels of the canvas, inside its clip.
+export function drawingBlended(
+  ctx: CanvasRenderingContext2D,
+  blend: string,
+  draw: (onto: CanvasRenderingContext2D) => void,
+): void {
+  if (blend !== "modulate") {
+    ctx.globalCompositeOperation = blend as GlobalCompositeOperation;
+    draw(ctx);
+    return;
+  }
+  const { width, height } = ctx.canvas;
+  const canvas = ctx.canvas.ownerDocument.createElement("canvas");
+  [canvas.width, canvas.height] = [width, height];
+  const one = canvas.getContext("2d", ctx.getContextAttributes());
+  if (!one) throw new Error("no canvas");
+  one.setTransform(ctx.getTransform());
+  one.globalAlpha = ctx.globalAlpha;
+  draw(one);
+  const [by, pixels] = [one, ctx].map((from) => from.getImageData(0, 0, width, height)) as [
+    ImageData,
+    ImageData,
+  ];
+  for (let at = 0; at < by.data.length; at += 1)
+    by.data[at] = (by.data[at]! * pixels.data[at]!) / 255;
+  one.putImageData(by, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "copy";
+  ctx.drawImage(canvas, 0, 0);
+  ctx.restore();
+}
+
 /// Paints a fill, stroke or text command. `scale` is the pixels of a unit: a shadow does not
 /// follow the transform.
 export function drawingPainted(
@@ -154,22 +193,41 @@ export function drawingPainted(
 ): void {
   const { source, opacity, blend, shadow, antialias } = c.paint;
   ctx.globalAlpha = opacity;
-  ctx.globalCompositeOperation = blend;
-  ctx.shadowColor = shadow?.color ?? "transparent";
-  // The HTML Standard: the blur's standard deviation is half of `shadowBlur`.
-  ctx.shadowBlur = shadow ? shadow.blur * 2 * scale : 0;
-  ctx.shadowOffsetX = (shadow?.offsetX ?? 0) * scale;
-  ctx.shadowOffsetY = (shadow?.offsetY ?? 0) * scale;
-  if (antialias !== false) {
-    const style = drawingStyle(ctx, source, tools);
-    if (c.stroke) ctx.strokeStyle = style;
-    else ctx.fillStyle = style;
-    drawingShape(ctx, c, tools);
-    return;
-  }
-  const shape = drawingHardShape(ctx, c, tools);
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(shape, 0, 0);
-  ctx.restore();
+  drawingBlended(ctx, blend, (onto) => {
+    onto.shadowColor = shadow?.color ?? "transparent";
+    // The HTML Standard: the blur's standard deviation is half of `shadowBlur`.
+    onto.shadowBlur = shadow ? shadow.blur * 2 * scale : 0;
+    onto.shadowOffsetX = (shadow?.offsetX ?? 0) * scale;
+    onto.shadowOffsetY = (shadow?.offsetY ?? 0) * scale;
+    if (antialias !== false) {
+      const style = drawingStyle(onto, source, tools);
+      if (c.stroke) onto.strokeStyle = style;
+      else onto.fillStyle = style;
+      drawingShape(onto, c, tools);
+      return;
+    }
+    const shape = drawingHardShape(onto, c, tools);
+    onto.save();
+    onto.setTransform(1, 0, 0, 1, 0, 0);
+    onto.drawImage(shape, 0, 0);
+    onto.restore();
+  });
+}
+
+/// Paints the picture of an `image` or `content` command.
+export function drawingImage(ctx: CanvasRenderingContext2D, c: Json, from: DrawingPicture): void {
+  const place = c.op === "image" ? c : { x: 0, y: 0 };
+  const [x, y, width, height] = drawingPictureRect(place, from) as [0, 0, 0, 0];
+  ctx.globalAlpha = c.opacity ?? 1;
+  ctx.shadowColor = "transparent";
+  // The source rectangle is in the bitmap's own pixels.
+  const pixels = (from.image as HTMLCanvasElement).width / from.width || 1;
+  const [sx, sy, sw, sh] = ((c.sourceRect as number[]) ?? [0, 0, from.width, from.height]).map(
+    (side) => side * pixels,
+  ) as [number, number, number, number];
+  drawingBlended(ctx, c.blend ?? "source-over", (onto) => {
+    drawingSmoothing(onto, c.interpolation);
+    if (c.sourceRect) onto.drawImage(from.image, sx, sy, sw, sh, x, y, width, height);
+    else onto.drawImage(from.image, x, y, width, height);
+  });
 }

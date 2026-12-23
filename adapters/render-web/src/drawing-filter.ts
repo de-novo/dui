@@ -42,22 +42,14 @@ export function drawingFilterPrimitives(
     return [alpha(`discrete ${table.join(" ")}`, from, `${to}-in`), ...flood(`${to}-in`, to)];
   }
   // A shadow.
-  const shape = f.inverted ? `${to}-out` : from;
-  const cast = f.inverted ? `${to}-cast` : `${to}-shadow`;
+  const cast = f.inverted ? `${to}-out` : `${to}-moved`;
   const under = f.above ? [from, `${to}-shadow`] : [`${to}-shadow`, from];
   return [
-    ...(f.inverted ? [alpha("table 1 0", from, shape)] : []),
-    ["feGaussianBlur", { in: shape, stdDeviation: f.stdDeviation * scale, result: `${to}-soft` }],
+    ["feGaussianBlur", { in: from, stdDeviation: f.stdDeviation * scale, result: `${to}-soft` }],
     ["feOffset", { in: `${to}-soft`, dx: f.dx * scale, dy: f.dy * scale, result: `${to}-moved` }],
-    ...flood(`${to}-moved`, cast),
-    ...(f.inverted
-      ? [
-          ["feComposite", { in: cast, in2: from, operator: "in", result: `${to}-shadow` }] as [
-            string,
-            Json,
-          ],
-        ]
-      : []),
+    // What the shadow of the layer leaves is the shadow of what the layer leaves empty.
+    ...(f.inverted ? [alpha("table 1 0", `${to}-moved`, cast)] : []),
+    ...flood(cast, `${to}-shadow`),
     f.only
       ? ["feOffset", { in: `${to}-shadow`, dx: 0, dy: 0, result: to }]
       : ["feComposite", { in: under[1], in2: under[0], operator: "over", result: to }],
@@ -65,12 +57,13 @@ export function drawingFilterPrimitives(
 }
 
 /// The canvas `filter` of a layer: an SVG filter in the document with the layer's filters
-/// in order, over the whole bitmap, as the HTML Standard lets a canvas filter name one.
+/// in order, over the whole bitmap (which starts `margin` before the canvas), as the HTML Standard lets a canvas filter name one.
 export function drawingFilter(
   doc: Document,
   layer: Json,
   bitmap: HTMLCanvasElement,
   scale: number,
+  margin = 0,
 ): string {
   if (!layer.filters?.length) return "none";
   const ns = "http://www.w3.org/2000/svg";
@@ -82,19 +75,14 @@ export function drawingFilter(
   };
   const svg = create(doc.body, "svg", { width: 0, height: 0, style: "position:absolute" });
   const id = `dui-layer-filter-${doc.querySelectorAll("filter").length + 1}`;
-  // What a shadow of the outside of the shapes takes from beyond the bitmap.
-  const reach = (layer.filters as Json[]).reduce(
-    (sum, f) => sum + (f.inverted ? 3 * f.stdDeviation + Math.hypot(f.dx, f.dy) : 0) * scale,
-    0,
-  );
   const filter = create(svg, "filter", {
     id,
     filterUnits: "userSpaceOnUse",
     primitiveUnits: "userSpaceOnUse",
-    x: -reach,
-    y: -reach,
-    width: bitmap.width + 2 * reach,
-    height: bitmap.height + 2 * reach,
+    x: -margin,
+    y: -margin,
+    width: bitmap.width,
+    height: bitmap.height,
     "color-interpolation-filters": layer.filterColorSpace === "srgb-linear" ? "linearRGB" : "sRGB",
   });
   let from = "SourceGraphic";
@@ -110,4 +98,48 @@ export function drawingFilter(
     from = to;
   });
   return `url(#${id})`;
+}
+
+/// The bitmap with `margin` pixels more on each side, filled as `past` says.
+export function drawingContinued(
+  doc: Document,
+  bitmap: HTMLCanvasElement,
+  margin: number,
+  past: string,
+): HTMLCanvasElement {
+  const out = doc.createElement("canvas");
+  const { width, height } = bitmap;
+  [out.width, out.height] = [width + 2 * margin, height + 2 * margin];
+  const ctx = out.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  ctx.imageSmoothingEnabled = false;
+  if (past === "pad") {
+    const spans = (length: number): [number, number, number, number][] => [
+      [0, 1, 0, margin],
+      [0, length, margin, length],
+      [length - 1, 1, margin + length, margin],
+    ];
+    for (const [x, w, left, across] of spans(width))
+      for (const [y, h, top, down] of spans(height))
+        ctx.drawImage(bitmap, x, y, w, h, left, top, across, down);
+    return out;
+  }
+  const [columns, rows] = [Math.ceil(margin / width), Math.ceil(margin / height)];
+  for (let row = -rows; row <= rows; row += 1)
+    for (let column = -columns; column <= columns; column += 1) {
+      const [x, y] = [column, row].map((at) => past === "reflect" && at % 2 !== 0) as [
+        boolean,
+        boolean,
+      ];
+      ctx.setTransform(
+        x ? -1 : 1,
+        0,
+        0,
+        y ? -1 : 1,
+        margin + (column + (x ? 1 : 0)) * width,
+        margin + (row + (y ? 1 : 0)) * height,
+      );
+      ctx.drawImage(bitmap, 0, 0);
+    }
+  return out;
 }

@@ -45,13 +45,20 @@ pub struct DrawImagePaint {
 
 /// How an image paint continues past its rectangle on one axis: with its edge pixels
 /// (`pad`), again (`repeat`), again in turn mirrored (`reflect`) or not at all (`decal`).
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DrawTile {
     Pad,
     Repeat,
     Reflect,
+    #[default]
     Decal,
+}
+
+impl DrawTile {
+    pub fn is_decal(&self) -> bool {
+        *self == Self::Decal
+    }
 }
 
 /// How a picture is read between its pixels: the nearest one (`none`), mixed from the

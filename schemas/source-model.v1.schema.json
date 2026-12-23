@@ -11862,7 +11862,8 @@
         "hue",
         "saturation",
         "color",
-        "luminosity"
+        "luminosity",
+        "modulate"
       ]
     },
     "drawShadow": {
@@ -12033,6 +12034,10 @@
             "stdDeviationY": {
               "type": "number",
               "minimum": 0
+            },
+            "past": {
+              "description": "How the layer goes on past the drawing's edges for the blur and in its result; not at all when absent.",
+              "$ref": "#/$defs/drawTile"
             }
           }
         },
@@ -12079,7 +12084,7 @@
           }
         },
         {
-          "description": "A copy of the layer in one color, blurred and moved, under the layer or above it; only leaves the layer out, inverted shades what the layer leaves empty, inside it.",
+          "description": "A copy of the layer in one color, blurred and moved, under the layer or above it; only leaves the layer out, inverted shades what the layer leaves empty, inside the layer and around it.",
           "type": "object",
           "additionalProperties": false,
           "required": [

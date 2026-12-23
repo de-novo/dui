@@ -283,6 +283,13 @@ function layers(): Named[] {
         ...layer({ projection: [1.2, 0.2, -30, 0, 1.2, -10, 0.001, 0.001, 1] }, shapes),
       ],
     ],
+    ...["pad", "repeat", "reflect"].map((past): [string, Json[]] => [
+      `filter-blur-past-the-edges-${past}`,
+      layer({ filters: [{ kind: "blur", stdDeviationX: 8, stdDeviationY: 4, past }] }, [
+        fill(rect(0, 0, 90, 70), color("#2060d0ff")),
+        fill(rect(150, 40, 50, 80), color("#e04040c0")),
+      ]),
+    ]),
     ["filter-shadow", layer({ filters: [shadow()] }, shapes)],
     ["filter-shadow-above", layer({ filters: [shadow({ above: true })] }, shapes)],
     ["filter-shadow-alone", layer({ filters: [shadow({ only: true })] }, shapes)],

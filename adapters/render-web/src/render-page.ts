@@ -2,11 +2,13 @@ import { replayCanvasFrame } from "./canvas-frame.js";
 import { paintDrawing } from "./canvas-drawing.js";
 import { drawingGradient } from "./drawing-gradient.js";
 import { drawingFont, drawingLine, drawingLines, drawingTextBox } from "./drawing-text.js";
-import { drawingFilterPrimitives, drawingFilter } from "./drawing-filter.js";
+import { beginDrawingLayer, drawingFiltered, endDrawingLayer } from "./drawing-layers.js";
+import { drawingContinued, drawingFilterPrimitives, drawingFilter } from "./drawing-filter.js";
 import {
   drawingPictureKey,
   eachDrawingPicture,
   drawingPictureRect,
+  drawnScale,
   drawingPattern,
   drawingSmoothing,
 } from "./drawing-picture.js";
@@ -23,6 +25,8 @@ import {
   drawingPen,
   drawingShape,
   drawingHardShape,
+  drawingBlended,
+  drawingImage,
   drawingPainted,
 } from "./drawing-paint.js";
 import {
@@ -67,10 +71,16 @@ const drawingLine = ${drawingLine.toString()};
 const drawingLines = ${drawingLines.toString()};
 const drawingTextBox = ${drawingTextBox.toString()};
 const drawingFilterPrimitives = ${drawingFilterPrimitives.toString()};
+const drawingContinued = ${drawingContinued.toString()};
 const drawingFilter = ${drawingFilter.toString()};
 const drawingPictureKey = ${drawingPictureKey.toString()};
 const eachDrawingPicture = ${eachDrawingPicture.toString()};
 const drawingPictureRect = ${drawingPictureRect.toString()};
+const drawnScale = ${drawnScale.toString()};
+const drawingImage = ${drawingImage.toString()};
+const drawingFiltered = ${drawingFiltered.toString()};
+const beginDrawingLayer = ${beginDrawingLayer.toString()};
+const endDrawingLayer = ${endDrawingLayer.toString()};
 const drawingPattern = ${drawingPattern.toString()};
 const drawingSmoothing = ${drawingSmoothing.toString()};
 const projectPoint = ${projectPoint.toString()};
@@ -83,6 +93,7 @@ const drawingStyle = ${drawingStyle.toString()};
 const drawingPen = ${drawingPen.toString()};
 const drawingShape = ${drawingShape.toString()};
 const drawingHardShape = ${drawingHardShape.toString()};
+const drawingBlended = ${drawingBlended.toString()};
 const drawingPainted = ${drawingPainted.toString()};
 const drawsChildren = ${drawsChildren.toString()};
 const drawingSides = ${drawingSides.toString()};

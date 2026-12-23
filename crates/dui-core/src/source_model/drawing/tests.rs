@@ -87,7 +87,8 @@ fn out_of_range_values_are_found_with_their_pointer() {
     assert!(
         layer(DrawFilter::Blur {
             std_deviation_x: -1.0,
-            std_deviation_y: 1.0
+            std_deviation_y: 1.0,
+            past: DrawTile::Decal,
         })
         .is_some()
     );

@@ -212,6 +212,7 @@ pub(super) fn blend_mode(blend: sm::DrawBlend) -> Result<Option<&'static str>, &
         B::Xor => return Err("xor"),
         B::Lighter => return Err("lighter"),
         B::Clear => return Err("clear"),
+        B::Modulate => return Err("modulate"),
     }))
 }
 

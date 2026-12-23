@@ -288,6 +288,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       "xor",
       "source-atop",
       "destination-atop",
+      "modulate",
     ] as const
   ).map((blend): [string, Json[]] => [
     `composite-${blend}`,
@@ -310,7 +311,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       { op: "restore" },
     ],
   ],
-  ...(["lighter", "xor", "source-atop"] as const).map((blend): [string, Json[]] => [
+  ...(["lighter", "xor", "source-atop", "modulate"] as const).map((blend): [string, Json[]] => [
     `composite-${blend}-in-a-clip`,
     [
       fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0c0")),

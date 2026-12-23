@@ -27,6 +27,9 @@ pub(super) fn composite(blend: DrawBlend, destination: Pixel, source: Pixel) -> 
         B::Xor => return weigh(1.0 - onto, 1.0 - from),
         B::Lighter => return weigh(1.0, 1.0),
         B::Clear => return [0.0; 4],
+        B::Modulate => {
+            return std::array::from_fn(|channel| source[channel] * destination[channel]);
+        }
         B::Multiply => "multiply",
         B::Screen => "screen",
         B::Overlay => "overlay",
@@ -74,6 +77,7 @@ mod tests {
         assert_eq!(on(DrawBlend::Xor), [0.0, 0.0, 0.5, 0.5]);
         assert_eq!(on(DrawBlend::Lighter), [0.5, 0.0, 1.0, 1.0]);
         assert_eq!(on(DrawBlend::Clear), [0.0; 4]);
+        assert_eq!(on(DrawBlend::Modulate), [0.0, 0.0, 0.0, 0.5]);
         // Half inside a clip, half of what was there stays.
         assert_eq!(
             clipped(DrawBlend::Copy, red, blue, 0.5),

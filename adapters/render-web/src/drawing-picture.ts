@@ -111,3 +111,12 @@ export function drawingSmoothing(ctx: CanvasRenderingContext2D, interpolation = 
   ctx.imageSmoothingEnabled = interpolation !== "none";
   if (interpolation !== "none") ctx.imageSmoothingQuality = interpolation as ImageSmoothingQuality;
 }
+
+/// The pixels a unit of a nested drawing takes when an image command draws it at `scale`.
+export function drawnScale(c: Json, image: Json, scale: number): number {
+  if (image.kind !== "drawing") return scale;
+  const own = { image: undefined!, width: image.drawing.width, height: image.drawing.height };
+  const [, , width, height] = drawingPictureRect(c, own) as [number, number, number, number];
+  const [, , w, h] = c.sourceRect ?? [0, 0, own.width, own.height];
+  return scale * Math.max(width / w, height / h);
+}

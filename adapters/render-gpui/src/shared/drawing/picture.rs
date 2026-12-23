@@ -135,7 +135,7 @@ pub(super) struct Reader {
 }
 
 /// The index of a picture's pixel that lies at `at`, or `None` where nothing is.
-fn tiled(tile: DrawTile, at: i32, length: i32) -> Option<i32> {
+pub(super) fn tiled(tile: DrawTile, at: i32, length: i32) -> Option<i32> {
     match tile {
         DrawTile::Pad => Some(at.clamp(0, length - 1)),
         DrawTile::Repeat => Some(at.rem_euclid(length)),

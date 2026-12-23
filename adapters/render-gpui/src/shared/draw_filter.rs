@@ -50,9 +50,8 @@ pub(super) fn filtered(
 /// Whether `filtered` writes the filter; the drawing's own raster applies the others.
 pub(super) fn writes(filter: &sm::DrawFilter) -> bool {
     match filter {
-        sm::DrawFilter::Blur { .. }
-        | sm::DrawFilter::Offset { .. }
-        | sm::DrawFilter::ColorMatrix { .. } => true,
+        sm::DrawFilter::Blur { past, .. } => past.is_decal(),
+        sm::DrawFilter::Offset { .. } | sm::DrawFilter::ColorMatrix { .. } => true,
         sm::DrawFilter::Shadow { .. } | sm::DrawFilter::AlphaThreshold { .. } => false,
     }
 }
@@ -63,6 +62,7 @@ pub(super) fn reach(filter: &sm::DrawFilter) -> f64 {
         sm::DrawFilter::Blur {
             std_deviation_x,
             std_deviation_y,
+            ..
         } => REACH * std_deviation_x.max(*std_deviation_y),
         sm::DrawFilter::Offset { dx, dy } => dx.abs().max(dy.abs()),
         sm::DrawFilter::Shadow {
@@ -81,6 +81,7 @@ fn primitive(defs: &mut String, filter: &sm::DrawFilter) {
         sm::DrawFilter::Blur {
             std_deviation_x,
             std_deviation_y,
+            ..
         } => write!(
             defs,
             "<feGaussianBlur stdDeviation=\"{std_deviation_x} {std_deviation_y}\"/>"
@@ -117,6 +118,7 @@ mod tests {
             sm::DrawFilter::Blur {
                 std_deviation_x: 2.0,
                 std_deviation_y: 1.0,
+                past: sm::DrawTile::Decal,
             },
             sm::DrawFilter::Offset { dx: 3.0, dy: -4.0 },
         ];

@@ -15,13 +15,43 @@ pub(super) fn applied(
     (mixed_in, space): (sm::DrawColorSpace, sm::DrawColorSpace),
 ) -> Raster {
     let reach: f64 = filters.iter().map(draw_filter::reach).sum();
-    let mut out = grown(layer, (reach * density).ceil() as i32);
+    // What goes on past the edges must still do so where the last pixels read it.
+    let goes_on = filters.iter().any(continues);
+    let margin = (reach * density).ceil() as i32 * if goes_on { 2 } else { 1 };
+    let mut out = grown(layer, margin);
     convert(&mut out, space, mixed_in);
     for filter in filters {
+        if let sm::DrawFilter::Blur { past, .. } = filter {
+            continue_past(&mut out, margin, *past);
+        }
         apply(&mut out, filter, density, mixed_in);
     }
     convert(&mut out, mixed_in, space);
     out
+}
+
+fn continues(filter: &sm::DrawFilter) -> bool {
+    matches!(filter, sm::DrawFilter::Blur { past, .. } if !past.is_decal())
+}
+
+/// Fills the `margin` around the layer with what its edges, copies or mirrored copies say.
+fn continue_past(raster: &mut Raster, margin: i32, past: sm::DrawTile) {
+    if past.is_decal() {
+        return;
+    }
+    let (width, height) = (raster.width, raster.height);
+    let (across, down) = (width - 2 * margin, height - 2 * margin);
+    let within = raster.pixels.clone();
+    for (index, pixel) in raster.pixels.iter_mut().enumerate() {
+        let (column, row) = (index as i32 % width - margin, index as i32 / width - margin);
+        if (0..across).contains(&column) && (0..down).contains(&row) {
+            continue;
+        }
+        let from = super::picture::tiled(past, column, across)
+            .zip(super::picture::tiled(past, row, down))
+            .map(|(column, row)| (row + margin) * width + column + margin);
+        *pixel = from.map_or([0.0; 4], |from| within[from as usize]);
+    }
 }
 
 fn convert(raster: &mut Raster, from: sm::DrawColorSpace, to: sm::DrawColorSpace) {
@@ -58,6 +88,7 @@ fn apply(raster: &mut Raster, filter: &sm::DrawFilter, density: f64, space: sm::
         sm::DrawFilter::Blur {
             std_deviation_x,
             std_deviation_y,
+            ..
         } => crate::effect_group::blur(
             raster,
             [
@@ -151,18 +182,15 @@ fn shadow(raster: &mut Raster, filter: &sm::DrawFilter, density: f64, space: sm:
     let ink = premultiply(light::color(color, space));
     let mut cast = raster.empty_like();
     for (out, pixel) in cast.pixels.iter_mut().zip(&raster.pixels) {
-        let alpha = if *inverted { 1.0 - pixel[3] } else { pixel[3] };
-        *out = [alpha; 4];
+        *out = [pixel[3]; 4];
     }
     let deviation = (std_deviation * density) as f32;
     crate::effect_group::blur(&mut cast, [deviation; 2]);
     cast.pixels = moved(&cast, (dx * density, dy * density));
     for (pixel, alpha) in raster.pixels.iter_mut().zip(cast.pixels) {
-        let alpha = if *inverted {
-            alpha[3] * pixel[3]
-        } else {
-            alpha[3]
-        };
+        // What lies outside the raster is empty too, so the shadow of what is empty is
+        // what the shadow of the layer leaves.
+        let alpha = if *inverted { 1.0 - alpha[3] } else { alpha[3] };
         let shade = ink.map(|value| value * alpha);
         *pixel = match (*only, *above) {
             (true, _) => shade,

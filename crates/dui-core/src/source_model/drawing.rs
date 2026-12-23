@@ -484,6 +484,9 @@ pub enum DrawBlend {
     Saturation,
     Color,
     Luminosity,
+    /// Every premultiplied component of the source times that of the destination, alpha
+    /// too, with nothing where either has nothing (Compose, Android and Flutter `modulate`).
+    Modulate,
 }
 
 /// A filter of a layer. Its lengths are in the drawing's own space, which the transform
@@ -497,6 +500,10 @@ pub enum DrawFilter {
     Blur {
         std_deviation_x: f64,
         std_deviation_y: f64,
+        /// How the layer goes on past the drawing's edges for the blur, and in its result
+        /// (Compose `TileMode`, Flutter `ImageFilter.blur`); not at all by default.
+        #[serde(default, skip_serializing_if = "DrawTile::is_decal")]
+        past: DrawTile,
     },
     /// Moves the pixels by `dx`, `dy` (`feOffset`).
     Offset { dx: f64, dy: f64 },
@@ -517,7 +524,8 @@ pub enum DrawFilter {
         /// The layer itself is not drawn.
         #[serde(default, skip_serializing_if = "is_false")]
         only: bool,
-        /// The shadow of what the layer leaves empty, inside the layer: an inner shadow.
+        /// The shadow of what the layer leaves empty, inside the layer and around it. Above a
+        /// layer and clipped to it, an inner shadow.
         #[serde(default, skip_serializing_if = "is_false")]
         inverted: bool,
     },
