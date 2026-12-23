@@ -2,7 +2,7 @@
 // `variant outlined`, `size small`. A fact of a control without a place in its look reaches
 // the model but changes no picture, so it is not converted.
 
-const STATES_OF_REPEATS = { first: [], last: [], current: ["number index"], filled: ["number value"] };
+const STATES_OF_REPEATS = { first: [], last: [], odd: [], current: ["number index"], filled: ["number value"] };
 
 function ofCondition(condition) {
   const [field, names] = condition.replace(/^!/, "").split(/:(.*)/);
@@ -10,6 +10,7 @@ function ofCondition(condition) {
   if (field === "has") return [`number ${names}`];
   if (field === "more") return [`slot ${names.split("=")[0]}`];
   if (field === "is") return [`number ${names.split("=")[0]}`];
+  if (field === "odd") return [`slot ${names}`];
   if (field === "above") return ["number value"];
   if (field === "below") return names.split("=").map((name) => `number ${name}`);
   if (field === "reaches") return numberPlaces(names.split("=")[0]);

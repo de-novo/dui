@@ -102,6 +102,15 @@ impl Scene<'_> {
                     .and_then(|at| self.selected.get(at))
                     .is_some_and(|one| *one)
             }),
+            Some(("next", "selected")) => {
+                item(&|index, _| self.selected.get(index + 1).is_some_and(|one| *one))
+            }
+            // Every second repetition, and a slot that holds an odd number of nodes.
+            None if condition == "odd" => item(&|index, _| index % 2 == 1),
+            Some(("odd", slot)) => {
+                let count = slots.present.get(slot);
+                count.is_some_and(|count| count % 2 == 1)
+            }
             // `is:hour=7`: a number of the control has this value.
             Some(("is", test)) => {
                 let (name, wanted) = test

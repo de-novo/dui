@@ -11,13 +11,22 @@ pub(super) fn hand_down(element: &mut Element, looks: &Looks) -> Result<(), Stri
     let Some((_, look)) = chain.control(&control.kind) else {
         return Ok(());
     };
-    let mut states = Vec::new();
+    let (mut states, mut numbers) = (Vec::new(), Vec::new());
     let own = |field: &str| look.hands.iter().any(|name| name == field);
     for name in look
         .hands
         .iter()
         .filter(|name| !matches!(name.as_str(), "size" | "variant"))
     {
+        if let Some(name) = name.strip_prefix("number:") {
+            numbers.extend(
+                control
+                    .numbers
+                    .get_key_value(name)
+                    .map(|(name, value)| (name.clone(), *value)),
+            );
+            continue;
+        }
         let state =
             ControlState::named(name).ok_or_else(|| format!("no control hands down {name}"))?;
         states.extend(control.state.get(&state).copied());
@@ -29,6 +38,9 @@ pub(super) fn hand_down(element: &mut Element, looks: &Looks) -> Result<(), Stri
             && let Some(inner) = &mut child.control
         {
             inner.state.extend(&states);
+            for (name, value) in &numbers {
+                inner.numbers.entry(name.clone()).or_insert(*value);
+            }
             inner.size = inner.size.take().or_else(|| size.clone());
             inner.variant = inner.variant.take().or_else(|| variant.clone());
         }

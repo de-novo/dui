@@ -25,6 +25,7 @@ func parts(_ view: NSView) -> Facts {
     // where its text is drawn, so that a comparison places the row's content there.
     guard let label = row.subviews.compactMap({ $0 as? NSTextField }).first else { return [:] }
     return ["contentFrame": rect(label.alignmentRect(forFrame: label.frame))]
+  case let scroll as NSScrollView: return tableParts(scroll)
   case let gauge as NSLevelIndicator:
     guard let cell = gauge.cell as? NSLevelIndicatorCell, gauge.numberOfTickMarks > 0 else {
       return [:]

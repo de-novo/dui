@@ -218,7 +218,13 @@ function givenNode(value, id, { control: outer, state }) {
     const style = [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })];
     return { kind: "element", id, tag: "div", location, style };
   }
+  // A text in a place that the app made this wide, such as the cell of a column.
+  if (value.text) {
+    const text = { kind: "text", id: `${id}/text`, location, parts: [{ kind: "literal", value: value.text }] };
+    return { kind: "element", id, tag: "div", location, style: [declare("width", px(value.width))], children: [text] };
+  }
   const control = { kind: value.kind, look: outer.look, scheme: outer.scheme };
+  if (value.numbers) control.numbers = value.numbers;
   if (value.variant) control.variant = value.variant;
   if (value.size) control.size = sizeName(value.size);
   const own = [...(value.state ?? []), ...(state.includes("inactive") ? ["inactive"] : [])];
@@ -226,7 +232,8 @@ function givenNode(value, id, { control: outer, state }) {
   const [slots, children] = [{}, []];
   addGiven(value.slots ?? { label: [value.label] }, { control, state }, slots, children, `${id}/`);
   if (Object.keys(slots).length) control.slots = slots;
-  return { kind: "element", id, tag: "Control", location, control, children };
+  const style = value.width === undefined ? [] : [declare("width", px(value.width))];
+  return { kind: "element", id, tag: "Control", location, style, control, children };
 }
 
 /// A square in the color of the text around it, as an icon is.

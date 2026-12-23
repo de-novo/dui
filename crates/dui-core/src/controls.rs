@@ -13,6 +13,8 @@ mod table;
 mod value;
 
 #[cfg(test)]
+mod row_tests;
+#[cfg(test)]
 mod tests;
 
 use crate::source_model::{ColorScheme, Node, SourceModel};

@@ -72,7 +72,8 @@ pub(super) struct Look {
     pub plain: Vec<String>,
     #[serde(default)]
     pub open: Vec<Open>,
-    /// What the controls inside take from this one unless they state it: `size`, `variant` and states.
+    /// What the controls inside take from this one unless they state it: `size`, `variant`,
+    /// states, and numbers such as `number:column-lines`.
     #[serde(default)]
     pub hands: Vec<String>,
     pub root: Part,
