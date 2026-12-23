@@ -28,6 +28,8 @@ class Spec:
     numbers: Optional[dict] = None
     texts: Optional[dict] = None
     content: Optional[list] = None
+    # Keywords of the model that the app's own arguments stand for, by style property.
+    style: Optional[dict] = None
     width: Optional[int] = None
     height: Optional[int] = None
     # `inline` stands in the window, `popover` opens over it, `window` is one of its own.

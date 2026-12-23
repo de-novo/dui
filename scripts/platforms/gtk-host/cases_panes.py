@@ -73,6 +73,12 @@ def inscription(overflow):
     return Gtk.Inscription(text="A text that is longer than its room", text_overflow=overflow, xalign=0)
 
 
+def cut(overflow):
+    """The style that the converter gives an inscription with this `text-overflow`."""
+    style = {"overflowX": "hidden", "overflowY": "hidden", "whiteSpace": "nowrap"}
+    return {**style, "inlineTruncation": "clip"} if overflow == "clip" else {**style, "inlineTruncation": "ellipsis", "truncationPosition": overflow}
+
+
 def message(kind):
     return Gtk.MessageDialog(message_type=kind, text="Title", secondary_text="Text", buttons=Gtk.ButtonsType.OK_CANCEL)
 
@@ -107,7 +113,7 @@ PANES = [
     Spec("divider", "Gtk.Separator", lambda states: Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), width=WIDTH),
     Spec("divider", "Gtk.Separator:orientation", lambda states: Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), variant="vertical", height=40),
     Spec("text-label", "Gtk.Label", lambda states: dress(Gtk.Label(label="Label"), states), states=[(), ("disabled",)], texts={"string": "Label"}),
-    *[Spec("text-label", "Gtk.Inscription:text-overflow", lambda _, overflow=overflow: inscription(overflow), name=f"overflow-{name}",
+    *[Spec("text-label", "Gtk.Inscription:text-overflow", lambda _, overflow=overflow: inscription(overflow), name=f"overflow-{name}", style=cut(name),
            texts={"string": "A text that is longer than its room"}, width=120) for name, overflow in OVERFLOWS.items()],
     Spec("icon", "Gtk.Image", lambda states: dress(Gtk.Image(icon_name=ICON), states), states=[(), ("disabled",)], content=[{"block": SIZE}]),
     *[Spec("alert-dialog", "Gtk.MessageDialog:message-type", lambda _, kind=kind: message(kind), variant=name, stage="window",
