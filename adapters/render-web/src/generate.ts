@@ -820,6 +820,13 @@ function differentValue(
     (test.kind === "token" || (test.kind === "keyword" && test.value === "inherit"))
   )
     return positionCellValue("percentage");
+  // `auto` and `none` both leave a largest size unlimited; a length limits the box.
+  if (
+    (property === "maxWidth" || property === "maxHeight") &&
+    test.kind === "keyword" &&
+    (test.value === "auto" || test.value === "none")
+  )
+    return length(30);
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
   if (property === "listStyleType")

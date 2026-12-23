@@ -789,7 +789,9 @@ export function referenceCssFor(
     case "minHeight":
     case "maxHeight": {
       const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-      push(css, name, sizeCss(value, view));
+      // A largest size of `auto` sets no limit, as `none` does.
+      const unlimited = property.startsWith("max") && keywordValue === "auto";
+      push(css, name, unlimited ? "none" : sizeCss(value, view));
       break;
     }
     case "color":

@@ -2622,12 +2622,12 @@ function shapeCss(
 }
 
 /**
- * The optical size of a length, in pixels: the length as the browser resolves it on the
- * element, so font units come from the element's own font and line height, root units from
- * the root, and a clamp from its least, preferred and largest lengths. A percentage is of
+ * A length in pixels as dui resolves it for the element's own text: the browser resolves it
+ * on the element, so font units come from the element's own font and line height, root units
+ * from the root, and a clamp from its least, preferred and largest lengths. A percentage is of
  * the element's font size.
  */
-function fontOpticalSizeNumber(
+function ownLengthPx(
   value: Json,
   input: Required<RenderInput>,
   element: HTMLElement,
@@ -2637,12 +2637,13 @@ function fontOpticalSizeNumber(
     length?.unit === "percent"
       ? `${(Number(length.value) / 100) * fontSize}px`
       : lengthCss(length, input);
-  return elementLengthPx(
-    element,
+  const text =
     value.kind === "clamp"
       ? `clamp(${css(value.min)}, ${css(value.preferred)}, ${css(value.max)})`
-      : css(value),
-  );
+      : value.kind === "length"
+        ? css(value)
+        : scalarCss(value, input);
+  return text === undefined ? undefined : elementLengthPx(element, text);
 }
 
 /** A CSS length resolved on the element, through a registered custom property. */
@@ -3469,7 +3470,9 @@ function applyResolvedStyle(
     if (css !== undefined && LENGTH_PROPERTIES.has(property)) write(cssProperty, css, property);
   };
   const setSize = (cssProperty: string, property: string) => {
-    const css = sizeCss(values[property], input);
+    // A largest size of `auto` sets no limit, as `none` does.
+    const unlimited = cssProperty.startsWith("max-") && keywordCss(values[property]) === "auto";
+    const css = unlimited ? "none" : sizeCss(values[property], input);
     if (css !== undefined) write(cssProperty, css, property);
   };
   const setNumber = (cssProperty: string, property: string) => {
@@ -3560,9 +3563,10 @@ function applyResolvedStyle(
     const css = alignmentCss(property, flexEdges);
     if (css) style.setProperty(cssProperty, css);
   }
-  setKeyword("flex-wrap", "wrap");
   // CSS Flexbox 2 writes the direction and the balancing as two words.
-  if (keywordCss(values.wrap) === "balance-reverse") style.flexWrap = "wrap-reverse balance";
+  if (keywordCss(values.wrap) === "balance-reverse")
+    write("flex-wrap", "wrap-reverse balance", "wrap");
+  else setKeyword("flex-wrap", "wrap");
   setNumber("flex-grow", "grow");
   setNumber("flex-shrink", "shrink");
   const basis = flexBasisCss(values.flexBasis, input);
@@ -3734,7 +3738,7 @@ function applyResolvedStyle(
     if (keywordCss(optical) === "auto") {
       style.fontOpticalSizing = "auto";
     } else if (optical.kind === "length" || optical.kind === "clamp") {
-      const size = fontOpticalSizeNumber(optical, input, element);
+      const size = ownLengthPx(optical, input, element);
       if (size === undefined)
         unresolved.push({
           property: "fontOpticalSize",
@@ -3842,7 +3846,19 @@ function applyResolvedStyle(
     values.shadowColor
   ) {
     const part = (value: Json | undefined, fallback: string) => scalarCss(value, input) ?? fallback;
-    style.boxShadow = `${part(values.shadowX, "0px")} ${part(values.shadowY, "0px")} ${part(values.shadowBlur, "0px")} ${part(values.shadowSpread, "0px")} ${part(values.shadowColor, "#000000")}`;
+    const shadow = `${part(values.shadowX, "0px")} ${part(values.shadowY, "0px")} ${part(values.shadowBlur, "0px")} ${part(values.shadowSpread, "0px")} ${part(values.shadowColor, "#000000")}`;
+    // CSS box-shadow lengths take no percentage: the shadow is reported, named by its lengths
+    // in percent.
+    const percent = ["shadowX", "shadowY", "shadowBlur", "shadowSpread"].filter(
+      (property) => values[property]?.kind === "length" && values[property]?.unit === "percent",
+    );
+    write("box-shadow", shadow, percent[0] ?? "shadowBlur");
+    for (const property of percent.slice(1))
+      unresolved.push({
+        property,
+        text: `box-shadow: ${shadow}`,
+        reason: "this browser has no such box-shadow value",
+      });
   }
   // The elevation's shadows lie under the box's own.
   const light = keywordCss(values.elevationLight) ?? "levels";
@@ -3989,7 +4005,7 @@ function applyResolvedStyle(
       });
   }
   nativeText(element, values, (value) => scalarCss(value, input), unresolved);
-  lineStrut(element, values, (value) => scalarCss(value, input), unresolved);
+  lineStrut(element, values, (value) => ownLengthPx(value, input, element), unresolved);
   nativeBox(element, values, unresolved);
   edgeCutout(element, values, unresolved);
   applyMaskLayers(style, values.maskLayers, input, unresolved);

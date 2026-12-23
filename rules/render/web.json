@@ -10816,7 +10816,8 @@
     },
     {
       "cell": "style.shadowX=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowX--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:percent"
@@ -11076,7 +11077,8 @@
     },
     {
       "cell": "style.shadowY=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:percent"
@@ -11336,7 +11338,8 @@
     },
     {
       "cell": "style.shadowBlur=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:percent"
@@ -11596,7 +11599,8 @@
     },
     {
       "cell": "style.shadowSpread=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:percent"
