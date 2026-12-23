@@ -114,6 +114,13 @@ impl Scene<'_> {
             ("current", _) => against(&|item, number| item.place() == number),
             ("before", _) => against(&|item, number| item.place() < number),
             ("after", _) => against(&|item, number| item.place() > number),
+            // `from:index=-2`: this repetition is the second before the one the number names.
+            ("from", _) => {
+                let (name, wanted) = sides::<f64>(test)?;
+                let number = self.number(name)?;
+                self.item
+                    .is_some_and(|item| item.place() - number == wanted)
+            }
             // `reaches:level=0.5`: the number covers this share of the repetition.
             ("reaches", _) => {
                 let (name, share) = sides::<f64>(test)?;
