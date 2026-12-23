@@ -43,8 +43,8 @@ final class MaterialPanes {
     }).toArray();
   }
 
-  private static Spec card(String variant, String name) {
-    Spec plain = Markup.spec("card", PLACE + "card.MaterialCardView", style("CardView." + name));
+  static Spec card(String variant, String name) {
+    Spec plain = Markup.spec("card", PLACE + "card.MaterialCardView", style("CardView" + (name == null ? "" : "." + name)));
     return new Spec(plain.kind, plain.source, (context, states) -> {
       MaterialCardView card = (MaterialCardView) plain.build.in(context, states);
       View content = new View(context);
@@ -54,7 +54,7 @@ final class MaterialPanes {
     }).variant(variant).given(160, 60);
   }
 
-  private static Spec tabs(String variant, String name, boolean icons) {
+  static Spec tabs(String variant, String name, boolean icons) {
     Spec plain = Markup.spec("tab-strip", PLACE + "tabs.TabLayout", name == null ? "" : style("TabLayout." + name));
     Map<String, Object> icon = icons ? Map.of("icon", List.of(Piece.icon(ICON))) : Map.of();
     Object[] pieces = chosen("tab", icon);
@@ -68,7 +68,7 @@ final class MaterialPanes {
   }
 
   /** A bar of destinations with a picture and a label each. */
-  private static Spec places(String kind, String item, String type, Integer width, Integer height) {
+  static Spec places(String kind, String item, String type, Integer width, Integer height) {
     return new Spec(kind, PLACE + type, (context, states) -> {
       NavigationBarView bar = (NavigationBarView) Markup.view(context, PLACE + type, "app:labelVisibilityMode=\"labeled\"");
       bar.setItemIconTintList(null);
@@ -77,7 +77,7 @@ final class MaterialPanes {
     }).slot("content", chosen(item, Map.of("icon", List.of(Piece.icon(ICON))))).number("index", 0).given(width, height);
   }
 
-  private static Spec toolbar(String subtitle, boolean icon) {
+  static Spec toolbar(String subtitle, boolean icon) {
     Spec plain = Markup.spec("navigation-bar", PLACE + "appbar.MaterialToolbar", "app:title=\"Title\"");
     Spec spec = new Spec(plain.kind, plain.source, (context, states) -> {
       MaterialToolbar bar = (MaterialToolbar) plain.build.in(context, states);
@@ -101,7 +101,7 @@ final class MaterialPanes {
   }
 
   /** A mark, which the library draws over the corner of another view: here it has a view of its own. */
-  private static Spec badge(String number) {
+  static Spec badge(String number) {
     Spec spec = new Spec("badge", PLACE + "badge.BadgeDrawable", (context, states) -> {
       BadgeDrawable badge = BadgeDrawable.create(context);
       if (number != null) badge.setNumber(Integer.parseInt(number));

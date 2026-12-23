@@ -45,7 +45,7 @@ final class Markup {
   }
 
   static String style(String name) {
-    return "style=\"@style/Widget.Material3." + name + "\"";
+    return "style=\"@style/" + Design.DRAWN.styles + name + "\"";
   }
 
   static String text(String text) {

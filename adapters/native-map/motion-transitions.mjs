@@ -5,6 +5,7 @@ import { coverEffect } from "./motion-covers.mjs";
 import { flipEffects } from "./motion-flips.mjs";
 import { throughContainer, toContainerEdge } from "./motion-container.mjs";
 import { pointOf } from "./motion-places.mjs";
+import { roundsEffect } from "./motion-rounds.mjs";
 import { partTrack, transform } from "./motion-tracks.mjs";
 import { partway } from "./motion-partway.mjs";
 import { veilEffect } from "./motion-veils.mjs";
@@ -86,6 +87,7 @@ function effectOf(rule, values, phase, context) {
   if (rule.veil) return veilEffect(rule, values, phase);
   const cover = coverEffect(rule, phase, context);
   if (cover) return cover;
+  if (rule.rounds) return roundsEffect(rule, values, phase, context);
   if (rule.still === phase) return { tracks: [{ property: "opacity", keyframes: fading(phase, rule.fades) }] };
   const moves = rule.through ? throughContainer(rule.through, values, phase, context) : rule.toEdge && toContainerEdge(rule.toEdge, values, context);
   if (moves) return { tracks: [partTrack(platform, rule, both(phase, moves))] };

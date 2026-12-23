@@ -171,6 +171,7 @@
             "CardView.Filled": {"variant": "filled"}
           }
         },
+        "com.google.android.material.carousel.CarouselLayoutManager": {"kind": "carousel", "look": "android-material"},
         "com.google.android.material.checkbox.MaterialCheckBox": {
           "kind": "checkbox",
           "look": "android-material",
@@ -191,6 +192,7 @@
             "Chip.Suggestion": {"variant": "suggestion"}
           }
         },
+        "com.google.android.material.datepicker.MaterialDatePicker": {"kind": "date-picker", "look": "android-material"},
         "com.google.android.material.dialog.MaterialAlertDialogBuilder": {"kind": "alert-dialog", "look": "android-material"},
         "com.google.android.material.divider.MaterialDivider": {"kind": "divider", "look": "android-material"},
         "com.google.android.material.dockedtoolbar.DockedToolbarLayout": {
@@ -291,6 +293,7 @@
         "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}},
         "com.google.android.material.radiobutton.MaterialRadioButton": {"kind": "radio-button", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
         "com.google.android.material.search.SearchBar": {"kind": "search-field", "look": "android-material"},
+        "com.google.android.material.search.SearchView": {"kind": "search-view", "look": "android-material", "variant": "full-screen"},
         "com.google.android.material.slider.RangeSlider": {
           "kind": "range-slider",
           "look": "android-material",
@@ -333,7 +336,8 @@
             "textInputFilledStyle": {"variant": "filled"},
             "TextInputLayout.FilledBox": {"variant": "filled"}
           }
-        }
+        },
+        "com.google.android.material.timepicker.MaterialTimePicker": {"kind": "time-picker", "look": "android-material"}
       },
       "arguments": {
         "enabled": {"state": "disabled", "when": false},
@@ -1916,6 +1920,7 @@
           "kind": "date-picker",
           "arguments": {"datePickerStyle": {"kindWhen": {"clockAndCalendar": "calendar"}, "variant": {"textField": "field"}}}
         },
+        "AppKit.NSDrawer": {"kind": "drawer"},
         "AppKit.NSFontPanel": {"kind": "font-picker"},
         "AppKit.NSFormCell": {"kind": "text-field"},
         "AppKit.NSLevelIndicator": {

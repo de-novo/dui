@@ -732,6 +732,7 @@
         "SwiftUI.ColorPicker": {"_":{"as":"label"},"selection":{"color":"accentColor"},"supportsOpacity":null},
         "AppKit.NSColorWell": {"color":{"color":"accentColor"},"supportsAlpha":null,"image":null},
         "AppKit.NSColorPanel": {"color":{"color":"accentColor"},"accessoryView":{"slot":"accessory"},"showsAlpha":{"marks":{"true":null,"false":"number opaque"}}},
+        "AppKit.NSDrawer": {"contentView":{"slot":"content"},"state":{"marks":{"openState":null,"openingState":null,"closingState":null,"closedState":"number closed"}},"preferredEdge":{"marks":{"maxX":null,"minX":"variant left","maxY":"variant top","minY":"variant bottom"}}},
         "AppKit.NSFontPanel": {"accessoryView":{"slot":"accessory"},"isEnabled":null}
       },
       "calls": {

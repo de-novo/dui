@@ -1,0 +1,115 @@
+// What the pickers of the library share: texts, pictures and buttons at the places the host has
+// them in the window of the dialog.
+export { rule } from "./shared.mjs";
+
+export const CENTRED = { alignItems: "center", justifyContent: "center" };
+const round = (value) => Math.round(value * 100) / 100;
+
+/// The measured case of a picker, asked for its texts by their words.
+export class Window {
+  constructor(facts, id) {
+    this.facts = facts;
+    this.id = id;
+    this.frame = facts.size(id);
+  }
+
+  view(name, at) {
+    return this.facts.view(this.id, name, at);
+  }
+
+  named(id, name) {
+    const found = this.facts.case(this.id).parts.nodes.find((one) => one.id === id);
+    if (!found) throw new Error(`${this.id} has no view ${id}`);
+    return name ? found.drawables[name] : found.frame;
+  }
+
+  words(text, after = 0) {
+    const { labels } = this.facts.case(this.id).parts;
+    const at = labels.findIndex((one, index) => index >= after && one.text === text);
+    if (at < 0) throw new Error(`${this.id} has no text ${text}`);
+    return { ...labels[at], at };
+  }
+
+  /// The style of a text in a color that the picture shows it in.
+  font(text, color, after) {
+    const { font, at } = this.words(text, after);
+    this.facts.textColor(this.id, color, at);
+    const spacing = font.letterSpacing ?? 0;
+    return {
+      fontSize: font.size,
+      fontWeight: font.weight,
+      letterSpacing: round(font.size * spacing),
+      fontExtentPadding: "font-extents",
+      whiteSpace: "nowrap",
+      color,
+    };
+  }
+
+  /// A text at its place in the window.
+  text(text, color, part) {
+    const { frame } = this.words(text);
+    const style = { position: "absolute", left: frame.x, top: frame.y, ...this.font(text, color) };
+    return { name: "text", style, ...part };
+  }
+
+  /// A picture in the middle of a button that has no ground, at its place from the `edge`.
+  picture(name, frame, glyph, color, edge = "left") {
+    const from = edge === "left" ? frame.x : this.frame.width - frame.x - frame.width;
+    return {
+      name,
+      style: {
+        ...CENTRED,
+        position: "absolute",
+        [edge]: from,
+        top: frame.y,
+        width: frame.width,
+        height: frame.height,
+        color,
+      },
+      parts: [{ name: "i", style: { square: 24 }, glyph }],
+    };
+  }
+
+  /// A button with a text at its place from the right side. `ready` says when it can be used.
+  action(name, id, label, ready) {
+    const { x, y, width, height } = this.named(id);
+    const placed = (state) => ({
+      kind: "button",
+      variant: "button-bar",
+      texts: { label },
+      ...(state && { state: [state] }),
+    });
+    const place = {
+      ...CENTRED,
+      position: "absolute",
+      right: this.frame.width - x - width,
+      top: y,
+      width,
+      height,
+    };
+    if (!ready) return [{ name, style: place, parts: [{ name: "button", use: placed() }] }];
+    return [
+      { name, only: [ready], style: place, parts: [{ name: "button", use: placed() }] },
+      {
+        name,
+        only: [`!${ready}`],
+        style: place,
+        parts: [{ name: "button", use: placed("disabled") }],
+      },
+    ];
+  }
+}
+
+/// The window of a dialog: a high surface with large corners over the page.
+export function ground(facts, id) {
+  return {
+    borderRadius: facts.corner(id),
+    background: facts.paint(id, "fill", "$surfaceContainerHigh"),
+    color: "$onSurface",
+    elevation: facts.elevation(id),
+  };
+}
+
+/// The parts of one form of a picker.
+export const formed = (only, parts) =>
+  parts.map((one) => ({ ...one, only: [...only, ...(one.only ?? [])] }));

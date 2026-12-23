@@ -32,7 +32,7 @@ final class MaterialWindows {
 
   private MaterialWindows() {}
 
-  private static Spec snackBar(String action) {
+  static Spec snackBar(String action) {
     Spec spec = new Spec("snack-bar", PLACE + "snackbar.Snackbar", (context, states) -> {
       Snackbar bar = Snackbar.make(context, new FrameLayout(context), "Message", Snackbar.LENGTH_INDEFINITE);
       if (action != null) bar.setAction(action, view -> {});
@@ -56,12 +56,12 @@ final class MaterialWindows {
     return view;
   }
 
-  private static Spec item(String... states) {
+  static Spec item(String... states) {
     return new Spec("menu-item", "androidx.appcompat.widget.PopupMenu item", (context, all) -> item(context, new MenuBuilder(context), "Item", all))
         .slot("label", "Item").given(MENU_WIDTH, null).states(states);
   }
 
-  private static Spec menu() {
+  static Spec menu() {
     return new Spec("menu", "androidx.appcompat.widget.PopupMenu", (context, states) -> {
       LinearLayout list = new LinearLayout(context);
       list.setOrientation(LinearLayout.VERTICAL);
@@ -84,9 +84,9 @@ final class MaterialWindows {
    * The layout of an alert dialog, filled as appcompat's own controller fills it. The builder
    * would find its theme in the page's by a value that the bridge leaves out, so it is named here.
    */
-  private static Spec alert() {
+  static Spec alert() {
     return new Spec("alert-dialog", PLACE + "dialog.MaterialAlertDialogBuilder", (context, states) -> {
-      MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_Material3_MaterialAlertDialog);
+      MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context, Design.DRAWN == Design.OLDER ? R.style.ThemeOverlay_MaterialComponents_MaterialAlertDialog : R.style.ThemeOverlay_Material3_MaterialAlertDialog);
       Context themed = builder.getContext();
       TypedArray style = themed.obtainStyledAttributes(null, new int[] {android.R.attr.layout}, androidx.appcompat.R.attr.alertDialogStyle, 0);
       ViewGroup dialog = (ViewGroup) LayoutInflater.from(themed).inflate(style.getResourceId(0, 0), new FrameLayout(themed), false);
@@ -106,7 +106,7 @@ final class MaterialWindows {
     }).slot("title", "Title").slot("text", "Text").slot("actions", button("Cancel"), button("OK")).given(DIALOG_WIDTH, null);
   }
 
-  private static Spec progress(String kind, String type, Integer width) {
+  static Spec progress(String kind, String type, Integer width) {
     return Markup.spec(kind, PLACE + "progressindicator." + type, "android:progress=\"40\"").number("value", 0.4).number("minimum", 0).number("maximum", 1).given(width, null);
   }
 

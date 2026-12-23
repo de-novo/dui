@@ -293,6 +293,10 @@ test("a view of Material Components is read with the place it stands in", () => 
   ]);
   assert.deepEqual(layout(`<${material}loadingindicator.LoadingIndicator/>`), [{ kind: "progress-ring", look, variant: "morphing", state: ["indeterminate"] }]);
   assert.deepEqual(layout(`<${material}listitem.ListItemCardView style="?attr/listItemCardViewSegmentedStyle" android:checked="true"/>`), [{ kind: "list-row", look, variant: "segmented", state: ["selected"] }]);
+  const list = (manager) => `<androidx.recyclerview.widget.RecyclerView xmlns:app="http://schemas.android.com/apk/res-auto" app:layoutManager="${manager}"/>`;
+  assert.deepEqual(layout(list(`${material}carousel.CarouselLayoutManager`)), [{ kind: "carousel", look }]);
+  assert.deepEqual(layout(list("LinearLayoutManager")), [undefined]);
+  assert.deepEqual(layout(`<${material}search.SearchView android:hint="Search"/>`), [{ kind: "search-view", look, variant: "full-screen" }]);
   assert.deepEqual(layout(`<${material}floatingactionbutton.FloatingActionButton style="@style/Widget.Material3.FloatingActionButton.Small.Tertiary"/>`), [{ kind: "floating-action-button", look, variant: "tertiary", size: "small" }]);
 });
 

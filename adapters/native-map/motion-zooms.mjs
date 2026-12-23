@@ -125,7 +125,7 @@ const fading = (moments) => framed(moments, ({ shown }) => number(shown));
  * screen, and cut it there. */
 function placedIn(moments, name, size, [across, down]) {
   const moved = ({ [name]: { x, y, scale } }) =>
-    transform({ translate: { x: px(x - across * size.width * (1 - scale)), y: px(y - down * size.height * (1 - scale)) } }, { scale: { x: scale, y: scale } });
+    transform({ scale: { x: scale, y: scale } }, { translate: { x: px(x - across * size.width * (1 - scale)), y: px(y - down * size.height * (1 - scale)) } });
   const cut = (moment) => {
     const { x, y, width, height, radius } = seenFrom(moment[name], moment);
     const corner = { x: px(radius), y: px(radius) };

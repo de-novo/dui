@@ -24,6 +24,7 @@ load $android/layoutlib/layoutlib-runtime/$layoutlib/layoutlib-runtime-$layoutli
 load $android/layoutlib/layoutlib-api/$tools/layoutlib-api-$tools.jar 24d9d0877a956ebd6e586640147bc6bd52ce904f0e6ab740be0899271e354543
 load $android/sdk-common/$tools/sdk-common-$tools.jar 1c31ae4dad5fd22d6cabc938cbd24a4842c133cd2452f9daf8ca32489c909b09
 load $android/common/$tools/common-$tools.jar 5afc610d5f939fd47204da82a45974c38c6c72ce697059c1418ec65077236aea
+load $android/ninepatch/$tools/ninepatch-$tools.jar 7d1681592cef8603d8eae1606907a3285a502b0b47f85f366d5a95a09ed7244f
 load $central/net/sf/kxml/kxml2/2.3.0/kxml2-2.3.0.jar f264dd9f79a1fde10ce5ecc53221eff24be4c9331c830b7d52f2f08a7b633de2
 load $central/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar b918c98a7e44dbe94ebd9fe3e40cddaadb5a93e6a78eb6008b42df237241e538
 load $central/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar 8a8f81cf9b359e3f6dfa691a1e776985c061ef2f223c9b2c80753e1b458e8064

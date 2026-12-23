@@ -155,7 +155,8 @@ export function arrangeModifiers(results, facts) {
       else swap(inner, undefined);
     }
   }
-  // Repeated opacity multiplies. Transforms nest in the order of the chain.
+  // Repeated opacity multiplies. Transforms nest in the order of the chain, so the last one
+  // applies first.
   const opacity = of("opacity");
   if (opacity.length > 1)
     joined(opacity, {
@@ -174,7 +175,7 @@ export function arrangeModifiers(results, facts) {
   )
     joined(transforms, {
       kind: "transforms",
-      operations: transforms.flatMap((r) => r.style.value.operations),
+      operations: transforms.toReversed().flatMap((r) => r.style.value.operations),
     });
   // The same outline said twice, as by a clip, a background and a border.
   for (const property of new Set(chain.map((r) => r.style.property).filter((p) => RADII.test(p)))) {

@@ -62,8 +62,7 @@ export function textsOf({ cases }, base) {
     const { size, weight, letterSpacing = 0 } = cases[id].parts.labels[at].font;
     const spacing = round(size * letterSpacing);
     const { style } = base.text[name];
-    if (style.fontSize !== size)
-      throw new Error(`${name} is ${size}sp in ${id}`);
+    if (style.fontSize !== size) throw new Error(`${name} is ${size}sp in ${id}`);
     return [
       name,
       {
@@ -71,9 +70,7 @@ export function textsOf({ cases }, base) {
           fontSize: size,
           fontWeight: weight,
           letterSpacing:
-            Math.abs(spacing - style.letterSpacing) < 0.01
-              ? style.letterSpacing
-              : spacing,
+            Math.abs(spacing - style.letterSpacing) < 0.01 ? style.letterSpacing : spacing,
           fontExtentPadding: "font-extents",
         },
         source: "measured",
