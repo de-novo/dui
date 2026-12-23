@@ -68,112 +68,111 @@ export function installSecureContext() {
   }
 }
 
-export function installClipboard() {
-  if (secureContext) {
-    const clipboardToken = Symbol('dui.clipboard');
-    const ClipboardBase = window.EventTarget ?? class {};
-    class Clipboard extends ClipboardBase {
-      constructor(token) {
-        if (token !== clipboardToken) {
-          throw new window.TypeError('Illegal constructor');
-        }
-        super();
-      }
-      get [Symbol.toStringTag]() {
-        return 'Clipboard';
-      }
-      writeText(data) {
-        if (arguments.length < 1) {
-          return window.Promise.reject(
-            new window.TypeError("Failed to execute 'writeText' on 'Clipboard': 1 argument required, but only 0 present."),
-          );
-        }
-        try {
-          const text = String(data);
-          clipboard.writes.push({ method: 'writeText', text });
-          return window.Promise.resolve(undefined);
-        } catch (error) {
-          return window.Promise.reject(error);
-        }
-      }
-      write(data) {
-        if (arguments.length < 1) {
-          return window.Promise.reject(
-            new window.TypeError("Failed to execute 'write' on 'Clipboard': 1 argument required, but only 0 present."),
-          );
-        }
-        if (data == null || typeof data[Symbol.iterator] !== 'function') {
-          return window.Promise.reject(
-            new window.TypeError("Failed to execute 'write' on 'Clipboard': The provided value cannot be converted to a sequence."),
-          );
-        }
-        try {
-          const items = [];
-          for (const item of data) {
-            const types = Array.isArray(item?.types) ? item.types.map(String) : [];
-            items.push({ types });
-          }
-          clipboard.writes.push({ method: 'write', items });
-          return window.Promise.resolve(undefined);
-        } catch (error) {
-          return window.Promise.reject(error);
-        }
-      }
-      readText() {
-        clipboard.reads.push({ method: 'readText', status: 'denied', error: 'NotAllowedError' });
-        return window.Promise.reject(
-          new window.DOMException('Read permission denied.', 'NotAllowedError'),
-        );
-      }
-      read() {
-        clipboard.reads.push({ method: 'read', status: 'denied', error: 'NotAllowedError' });
-        return window.Promise.reject(
-          new window.DOMException('Read permission denied.', 'NotAllowedError'),
-        );
-      }
+const clipboardToken = Symbol('dui.clipboard');
+const ClipboardBase = window.EventTarget ?? class {};
+class Clipboard extends ClipboardBase {
+  constructor(token) {
+    if (token !== clipboardToken) {
+      throw new window.TypeError('Illegal constructor');
     }
-    class ClipboardItem {
-      constructor(items, options = {}) {
-        if (!items || typeof items !== 'object') {
-          throw new window.TypeError('ClipboardItem requires an items record');
-        }
-        const entries = Object.entries(items);
-        if (entries.length === 0) {
-          throw new window.TypeError('ClipboardItem requires at least one entry');
-        }
-        this.__duiItems = new Map(entries);
-        this.presentationStyle = options?.presentationStyle ?? 'unspecified';
-      }
-      get [Symbol.toStringTag]() {
-        return 'ClipboardItem';
-      }
-      get types() {
-        return Object.freeze([...this.__duiItems.keys()]);
-      }
-      getType(type) {
-        if (!this.__duiItems.has(type)) {
-          return window.Promise.reject(
-            new window.DOMException(`The type '${type}' was not found`, 'NotFoundError'),
-          );
-        }
-        return window.Promise.resolve(this.__duiItems.get(type));
-      }
-      static supports(type) {
-        return ['text/plain', 'text/html', 'image/png'].includes(String(type));
-      }
-    }
-    define('Clipboard', Clipboard);
-    define('ClipboardItem', ClipboardItem);
-    const clipboardInstance = new Clipboard(clipboardToken);
-    try {
-      const navigatorTarget = window.Navigator?.prototype ?? window.navigator;
-      Object.defineProperty(navigatorTarget, 'clipboard', {
-        configurable: true,
-        enumerable: true,
-        get() {
-          return clipboardInstance;
-        },
-      });
-    } catch { /* navigator remains unknown rather than fabricated */ }
+    super();
   }
+  get [Symbol.toStringTag]() {
+    return 'Clipboard';
+  }
+  writeText(data) {
+    if (arguments.length < 1) {
+      return window.Promise.reject(
+        new window.TypeError("Failed to execute 'writeText' on 'Clipboard': 1 argument required, but only 0 present."),
+      );
+    }
+    try {
+      const text = String(data);
+      clipboard.writes.push({ method: 'writeText', text });
+      return window.Promise.resolve(undefined);
+    } catch (error) {
+      return window.Promise.reject(error);
+    }
+  }
+  write(data) {
+    if (arguments.length < 1) {
+      return window.Promise.reject(
+        new window.TypeError("Failed to execute 'write' on 'Clipboard': 1 argument required, but only 0 present."),
+      );
+    }
+    if (data == null || typeof data[Symbol.iterator] !== 'function') {
+      return window.Promise.reject(
+        new window.TypeError("Failed to execute 'write' on 'Clipboard': The provided value cannot be converted to a sequence."),
+      );
+    }
+    try {
+      const items = [];
+      for (const item of data) {
+        const types = Array.isArray(item?.types) ? item.types.map(String) : [];
+        items.push({ types });
+      }
+      clipboard.writes.push({ method: 'write', items });
+      return window.Promise.resolve(undefined);
+    } catch (error) {
+      return window.Promise.reject(error);
+    }
+  }
+  readText() {
+    clipboard.reads.push({ method: 'readText', status: 'denied', error: 'NotAllowedError' });
+    return window.Promise.reject(
+      new window.DOMException('Read permission denied.', 'NotAllowedError'),
+    );
+  }
+  read() {
+    clipboard.reads.push({ method: 'read', status: 'denied', error: 'NotAllowedError' });
+    return window.Promise.reject(
+      new window.DOMException('Read permission denied.', 'NotAllowedError'),
+    );
+  }
+}
+class ClipboardItem {
+  constructor(items, options = {}) {
+    if (!items || typeof items !== 'object') {
+      throw new window.TypeError('ClipboardItem requires an items record');
+    }
+    const entries = Object.entries(items);
+    if (entries.length === 0) {
+      throw new window.TypeError('ClipboardItem requires at least one entry');
+    }
+    this.__duiItems = new Map(entries);
+    this.presentationStyle = options?.presentationStyle ?? 'unspecified';
+  }
+  get [Symbol.toStringTag]() {
+    return 'ClipboardItem';
+  }
+  get types() {
+    return Object.freeze([...this.__duiItems.keys()]);
+  }
+  getType(type) {
+    if (!this.__duiItems.has(type)) {
+      return window.Promise.reject(
+        new window.DOMException(`The type '${type}' was not found`, 'NotFoundError'),
+      );
+    }
+    return window.Promise.resolve(this.__duiItems.get(type));
+  }
+  static supports(type) {
+    return ['text/plain', 'text/html', 'image/png'].includes(String(type));
+  }
+}
+export function installClipboard() {
+  if (!secureContext) return;
+  define('Clipboard', Clipboard);
+  define('ClipboardItem', ClipboardItem);
+  const clipboardInstance = new Clipboard(clipboardToken);
+  try {
+    const navigatorTarget = window.Navigator?.prototype ?? window.navigator;
+    Object.defineProperty(navigatorTarget, 'clipboard', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return clipboardInstance;
+      },
+    });
+  } catch { /* navigator remains unknown rather than fabricated */ }
 }
