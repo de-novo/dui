@@ -335,6 +335,50 @@ fn embedded(element: &Element, tag: &str, out: &mut Hints) {
     }
 }
 
+fn body_margins(body: &Element<'_>, out: &mut Hints) {
+    for (names, sides) in [
+        (
+            ["marginheight", "topmargin"],
+            ["margin-top", "margin-bottom"],
+        ),
+        (
+            ["marginwidth", "leftmargin"],
+            ["margin-left", "margin-right"],
+        ),
+    ] {
+        let value = names
+            .iter()
+            .find_map(|name| body.attr(name).and_then(integer));
+        if let Some(value) = value {
+            out.extend(sides.map(|side| (side, format!("{value}px"))));
+        }
+    }
+}
+
+fn in_table_ruled_by_groups(element: &Element<'_>) -> bool {
+    element
+        .table()
+        .is_some_and(|table| table.word("rules") == "groups")
+}
+
+/// The line `rules=groups` draws on one side of a row or column group.
+fn group_rule(out: &mut Hints, width: &'static str, style: &'static str) {
+    out.push((width, "1px".into()));
+    out.push((style, "solid".into()));
+}
+
+fn font(element: &Element<'_>, out: &mut Hints) {
+    if let Some(color) = element.attr("color").and_then(legacy_color) {
+        out.push(("color", color));
+    }
+    if let Some(size) = element.attr("size").and_then(legacy_font_size) {
+        out.push(("font-size", size.into()));
+    }
+    if let Some(face) = element.attr("face").filter(|face| !face.trim().is_empty()) {
+        out.push(("font-family", face.to_owned()));
+    }
+}
+
 /// The declarations the attributes of an element stand for, except `align` as text
 /// alignment. A repeated property is given by its last entry.
 pub(super) fn declarations(elements: &[ElementRecord], at: usize) -> Hints {
@@ -352,23 +396,7 @@ pub(super) fn declarations(elements: &[ElementRecord], at: usize) -> Hints {
             if let Some(color) = element.attr("text").and_then(legacy_color) {
                 out.push(("color", color));
             }
-            for (names, sides) in [
-                (
-                    ["marginheight", "topmargin"],
-                    ["margin-top", "margin-bottom"],
-                ),
-                (
-                    ["marginwidth", "leftmargin"],
-                    ["margin-left", "margin-right"],
-                ),
-            ] {
-                let value = names
-                    .iter()
-                    .find_map(|name| element.attr(name).and_then(integer));
-                if let Some(value) = value {
-                    out.extend(sides.map(|side| (side, format!("{value}px"))));
-                }
-            }
+            body_margins(&element, &mut out);
         }
         "table" => {
             background(&mut out);
@@ -383,50 +411,22 @@ pub(super) fn declarations(elements: &[ElementRecord], at: usize) -> Hints {
             if let Some(height) = element.attr("height").and_then(dimension) {
                 out.push(("height", height));
             }
-            if tag != "tr"
-                && element
-                    .table()
-                    .is_some_and(|table| table.word("rules") == "groups")
-            {
-                for side in ["top", "bottom"] {
-                    let property = |part| match (side, part) {
-                        ("top", "width") => "border-top-width",
-                        ("top", _) => "border-top-style",
-                        (_, "width") => "border-bottom-width",
-                        _ => "border-bottom-style",
-                    };
-                    out.push((property("width"), "1px".into()));
-                    out.push((property("style"), "solid".into()));
-                }
+            if tag != "tr" && in_table_ruled_by_groups(&element) {
+                group_rule(&mut out, "border-top-width", "border-top-style");
+                group_rule(&mut out, "border-bottom-width", "border-bottom-style");
             }
         }
         "col" | "colgroup" => {
             if let Some(width) = element.attr("width").and_then(dimension) {
                 out.push(("width", width));
             }
-            if tag == "colgroup"
-                && element
-                    .table()
-                    .is_some_and(|table| table.word("rules") == "groups")
-            {
-                out.push(("border-left-width", "1px".into()));
-                out.push(("border-left-style", "solid".into()));
-                out.push(("border-right-width", "1px".into()));
-                out.push(("border-right-style", "solid".into()));
+            if tag == "colgroup" && in_table_ruled_by_groups(&element) {
+                group_rule(&mut out, "border-left-width", "border-left-style");
+                group_rule(&mut out, "border-right-width", "border-right-style");
             }
         }
         "hr" => rule_line(&element, &mut out),
-        "font" => {
-            if let Some(color) = element.attr("color").and_then(legacy_color) {
-                out.push(("color", color));
-            }
-            if let Some(size) = element.attr("size").and_then(legacy_font_size) {
-                out.push(("font-size", size.into()));
-            }
-            if let Some(face) = element.attr("face").filter(|face| !face.trim().is_empty()) {
-                out.push(("font-family", face.to_owned()));
-            }
-        }
+        "font" => font(&element, &mut out),
         "marquee" => {
             background(&mut out);
             sized(&element, &mut out, dimension);

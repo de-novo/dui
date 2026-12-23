@@ -47,12 +47,12 @@
     "snap": "Under Mac Catalyst UIKit does not move an item that snaps, so its movement was not measured",
     "noise": "The field pushes by a noise whose formula neither the reference nor a measurement gives",
     "endlessMovement": "The item never comes to rest, and the fact does not say how long to show it",
-    "turnedContact": "An item that turns meets another item or a boundary, whose contact points are not converted",
+    "turnedContact": "An item that has turned, or that touches with a corner, meets another item or a boundary; its contact points are not converted",
     "offCenterContact": "The item meets the other one or the boundary beside its middle, which turns it; that contact is not converted",
-    "stackedContact": "Items press on each other in a stack, which UIKit settles in several rounds that were not measured",
+    "stackedContact": "More than one pair of moving items press on each other among three or more contacts; the order in which UIKit settles them was not measured",
     "stoppedSlide": "A rough item stops its slide in a bounce; the part of the slide that UIKit leaves was not measured",
     "overlapAtStart": "The item starts across a boundary or another item, and how UIKit pushes it out was not measured",
-    "dynamicShape": "The item has a round or free shape; the contacts were measured for boxes"
+    "dynamicShape": "A group with an item that is not a box touches another item or a boundary, which was not measured"
   },
   "platforms": {
     "compose": {
@@ -1597,6 +1597,7 @@
         "drawOff": {"open": "symbolDraw"}
       },
       "widgets": {
+        "CATiledLayer.fadeDuration": {"enter": {"type": "animation", "arguments": {"transition": "opacity", "animation": {"type": "linear", "arguments": {"duration": "$fadeDuration"}}}}, "defaults": {"fadeDuration": 0.25}},
         "UITextCursorView": {"mark": "cursor", "color": "tintColor", "mode": "isBlinking", "periodMs": 1000, "blink": {"true": [[0, 1], [0.5375, 0.75], [0.575, 0.5], [0.6125, 0.25], [0.65, 0], [0.8875, 0.25], [0.925, 0.5], [0.9625, 0.75]], "false": [[0, 1]]}, "defaults": {"isBlinking": true}},
         "UIPageControlTimerProgress": {"progress": {"property": "width", "from": 8, "to": 26, "duration": "preferredDuration", "at": "currentProgress"}, "reads": ["isRunning"]},
         "UIPageControlProgress": {"progress": {"property": "width", "from": 8, "to": 26, "at": "currentProgress"}}
@@ -2841,9 +2842,9 @@
         "AnimatedCrossFade": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$secondCurve"}}}},
           "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$firstCurve"}}}},
-          "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$sizeCurve"}}, "changes": "size", "anchor": [0.5, 0], "clip": true},
-          "back": {"enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$firstCurve"}}}}}}, "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$secondCurve"}}}}}}, "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$sizeCurve"}}}}, "changes": "size", "anchor": [0.5, 0], "clip": true}},
-          "defaults": {"reverseDuration": "$duration", "firstCurve": "Curves.linear", "secondCurve": "Curves.linear", "sizeCurve": "Curves.linear"}
+          "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$sizeCurve"}}, "changes": "size", "anchor": "alignment", "clip": true},
+          "back": {"enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$firstCurve"}}}}}}, "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$secondCurve"}}}}}}, "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$sizeCurve"}}}}, "changes": "size", "anchor": "alignment", "clip": true}},
+          "defaults": {"reverseDuration": "$duration", "firstCurve": "Curves.linear", "secondCurve": "Curves.linear", "sizeCurve": "Curves.linear", "alignment": "topCenter"}
         },
         "FadeInImage": {
           "open": {"$transition": "custom"},

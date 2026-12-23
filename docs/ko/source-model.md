@@ -1,5 +1,11 @@
 # dui 소스 모델
 > 2026-12-24: 영어판의 상자 변화(`geometry`)에, 투명해지는 동안 바뀌는 상자에서 내용을 자르는 `clipsFading`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `wrapShape` 그림 알파에 JPEG(전체가 불투명)가 추가되고, GIF·WebP·SVG 그림이 알파 없이 보고되는 이유가 적혔다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `embeddedContentSizing`(frame-sizing)은 배치에 영향을 주지 않는다는 설명이 추가되었다. Chrome 161은 이 값으로 프레임 크기를 바꾸지 않는다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `wrapShape`에 그림이나 그라디언트의 알파로 만드는 `image` 값과, 생산자가 `asset` 참조에 적는 `alpha`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판 유리 절에 밝기만 바꾸고 색은 그대로 두는 계산(Display P3), 큰 유리에 더해지는 주변의 넓은 흐림, 새로 잰 그림자 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 Apple의 연속 모서리(`continuous`)를 SwiftUI가 주는 곡선 그대로 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 가까운 유리 조각이 이어지는 거리의 각도 규칙과 그 측정 범위가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 격자 그라데이션 `smoothLevel`에 점 옆의 작은 걸음의 세 배를 넘지 않는 기울기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`), 시스템 재질 `surfaceMaterial`과 `materialActivity`의 측정값, 유리 재질(`glass`, `glass-clear`)과 그 색조·이어짐의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 배경 그림 층의 `resolution`·`filter`와 크기 `scaleDown`, 격자 그라데이션 `meshGradient`, `boxShape`의 상자 경로, 늘어나는 글리프 `stretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -10,6 +16,7 @@
 
 > 2026-12-24: 영어판의 `executedDocument.determinism`에 `unseeded`가 추가되었다. 시드가 닿지 않아 결과가 무작위로 남는 작업(페이지와 서버 렌더)의 이름이며, 있으면 `random-values-unseeded` 진단이 붙고 화면은 미검증으로 남는다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-24: 영어판에 수식 안의 단계를 나타내는 `mathDepth`와, `fontSize`의 `math`, `textTransform`의 `math-auto`, `display`의 `math`와 `block math`가 추가되고, 수식을 배치하지 않는다는 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+
 > 2026-12-24: 영어판의 `opacityCompositing`에 그림자만 따로 옅어지는 `shadow-apart`가, §6 표에 내용이 잘리는 가장자리의 모서리를 정하는 `overflowClipRadius`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 눌린 곳에서 퍼지는 빛과 그 가장자리의 반짝임을 그리는 채우기 `ripple`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `topLayerScope`에 웹 렌더러가 그 상자를 격리하고 안의 `painted` 상자를 맨 위로 올려 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -58,12 +65,11 @@
 > 2026-12-23: 영어판에 `scrollEdgeEffect: soft`(Android 페이딩 에지)와 레이아웃 결과 `edgeFade` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `subtreeFit`, `opacityCompositing`, `contentMirroring`을 레이아웃과 그리기에서 적용하는 규칙 문단이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 플랫폼 컨트롤에 `appkit` 룩과 비활성 창 상태 `inactive`가 추가되었다. 이 번역은 아직 반영하지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 경로 바깥으로 자르는 클립(`ClipOp.Difference`, SwiftUI `inverse`)을 모델의 클립으로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판의 그리기(Drawings) 절에 그라디언트가 끝을 지나 이어지는 방식(`spread`: `pad`, `repeat`, `reflect`)과 그 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 레이어 필터(`blur`, `offset`, `colorMatrix`)와 그 변환 규칙, 칠의 흐림 마스크 필터 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 웹 캔버스 기록기가 `globalCompositeOperation`과 그림자 속성을 기록하고, 그리기로 바꾸지 못한 프레임은 `data-dui-canvas-reason`에 이유를 남긴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 칠의 그림자를 HTML 캔버스 그림자 규칙대로 그리는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 점 모드로 그리는 점(`points`)과 다시 그리는 Compose 그래픽 레이어(`drawLayer`)의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 `repeatedCopies`의 사본마다 움직임이 늦어지는 시간 `repeatedCopyDelay`와 내용이 다른 사본을 담는 요소 `dui:copy`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 `repeatedCopies`의 모든 사본에 곱하는 색 `repeatedCopyColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.
@@ -173,6 +179,8 @@
 > 2026-12-23: 영어판에 애니메이션 `composition`의 `intersect` 값과 스타일 속성 `decorationArea`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 2026-12-24: 영어판에 스타일 속성 `shrinkOrder`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
+> 2026-12-24: 영어판의 `fontExtentPadding` 설명이 화면 픽셀 단위로 바깥쪽 반올림하는 것으로 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-19: 영어판에 `:has()` 상대 선택자를 확장된 구체 렌더 트리에서 평가하는 규칙이 추가되었다. descendant 기본형과 leading child 외에 leading next-sibling/subsequent-sibling과 그 뒤의 상대 복합 선택자 체인을 지원하며, 열린 sibling 위치·opaque attribute·미증명 class evidence는 불확실로 남는다(#1586). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 글꼴 셰이핑 입력(`font-feature-settings`, `font-kerning`, `font-variant-*` longhand와 shorthand, `font-variation-settings`, `font-optical-sizing`, `font-width`/`font-stretch`)이 CSS Fonts 4 §6–7의 두 union 개념 `fontFeatures`/`fontVariationAxes` 모델 속성으로 요소별 합성된다는 규칙이 추가되었다(#1583). 기능 map은 §7.2 우선순위 순서를 따르고(0이 아닌 `letter-spacing`은 ligature를 끄고 low-level 설정이 마지막에 적용), 축 map은 `font-weight`→`wght`(font-matching), italic→`ital`, `font-optical-sizing: auto`→계산된 글자 크기의 `opsz`(optical-sizing), 명시적 `font-variation-settings`(explicit)을 마지막에 적용한다. 두 모델 속성은 상속되고, 해석할 수 없는 입력은 정확한 이유와 부분 map refinement로 unresolved로 남는다. 아카이브 측정기는 해석된 기능과 축으로 셰이핑하고(`wght`는 §7.4로 클램프, 알 수 없는 축은 브라우저처럼 무시), 기능 없는 fallback에 대한 guard 근거가 갱신되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 container query와 container-query unit이 unscaled CSS pixel로 평가된다는 규칙이 추가되었다: unit 기준과 layout이 증명한 query width는 query container의 effective zoom으로 나눈 zoomed-space content box이고, 소비하는 요소의 effective zoom은 used length가 만들어질 때 정확히 한 번 적용된다(#1575). 이 번역은 아직 반영하지 않았다.

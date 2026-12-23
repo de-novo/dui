@@ -126,20 +126,7 @@ pub(super) fn retry_document_rectangles(
         && measured == sites
         && live_rectangles_confirmed(output, &sites)
     {
-        // Successful live reads can reach new sites after the original throw.
-        // Carry their paths, never their coordinates, into final verification.
-        let mut required = sites.clone();
-        required.extend(
-            output
-                .pointer("/measurementReads/lookups")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter(|entry| {
-                    entry["measuredAtRead"] == true && entry.get("metricAtRead").is_none()
-                })
-                .filter_map(|entry| entry["xpath"].as_str().map(str::to_owned)),
-        );
+        let required = required_rectangles(output, &sites);
         if required.len() <= 256 && live_size_reads(output).is_some() {
             return result.ok().map(|(output, model)| (output, model, required));
         }
@@ -151,12 +138,8 @@ pub(super) fn retry_document_rectangles(
         Err(failure) => failure.output.as_ref(),
     };
     let confirmed = retry
-        .and_then(|output| output.pointer("/measurementReads/lookups"))
-        .and_then(Value::as_array)
         .into_iter()
-        .flatten()
-        .filter(|entry| entry["measuredAtRead"] == true && entry.get("metricAtRead").is_none())
-        .filter_map(|entry| entry["xpath"].as_str())
+        .flat_map(rectangles_measured_at_read)
         .filter(|path| sites.contains(*path))
         .collect::<BTreeSet<_>>()
         .len();
@@ -176,6 +159,25 @@ pub(super) fn retry_document_rectangles(
         "nonFiniteAnswers": retry.and_then(|output| output.pointer("/measurementReads/nonFiniteAnswers/count")).and_then(Value::as_u64),
     });
     None
+}
+
+/// The elements whose rectangle was answered while the script read it.
+fn rectangles_measured_at_read(output: &Value) -> impl Iterator<Item = &str> {
+    output
+        .pointer("/measurementReads/lookups")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["measuredAtRead"] == true && entry.get("metricAtRead").is_none())
+        .filter_map(|entry| entry["xpath"].as_str())
+}
+
+// Successful live reads can reach new sites after the original throw.
+// Carry their paths, never their coordinates, into final verification.
+fn required_rectangles(output: &Value, sites: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut required = sites.clone();
+    required.extend(rectangles_measured_at_read(output).map(str::to_owned));
+    required
 }
 
 // A path alone does not distinguish an offset read from a client read or

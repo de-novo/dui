@@ -242,7 +242,54 @@ const CLEAR: &[&str] = &[
     "inline-end",
 ];
 
+const NONE: &[&str] = &["none", "inherit"];
+const AUTO: &[&str] = &["auto", "inherit"];
+const INHERIT: &[&str] = &["inherit"];
+const BACKGROUND_CLIP: &[&str] = &[
+    "border-box",
+    "padding-box",
+    "content-box",
+    "text",
+    "inherit",
+];
+
 impl ValueType {
+    /// The keywords the type takes as a whole value. A scalar takes `inherit` too, and any
+    /// keyword when its set is open.
+    pub(super) fn keywords(self) -> &'static [&'static str] {
+        match self {
+            Self::Scalar(scalar) => scalar.keywords.unwrap_or_default(),
+            Self::GridLineStart | Self::GridLineEnd | Self::ScrollbarColor => AUTO,
+            Self::GridAreas
+            | Self::ForegroundLayers
+            | Self::ListImage
+            | Self::BorderShape
+            | Self::OffsetPath
+            | Self::WrapShape
+            | Self::Rectangle
+            | Self::ImageSlice
+            | Self::NineSlice
+            | Self::Reflection
+            | Self::DashPattern
+            | Self::TextDecorationLine => NONE,
+            Self::GridSpan
+            | Self::ClipShape
+            | Self::FontFeatures
+            | Self::FontVariationAxes
+            | Self::TextShadows
+            | Self::BorderSpacing
+            | Self::Position
+            | Self::UnderlinePosition => INHERIT,
+            Self::BackgroundClip => BACKGROUND_CLIP,
+            Self::Tracks
+            | Self::Transforms
+            | Self::FillLayers
+            | Self::MaskLayers
+            | Self::Filters
+            | Self::BackdropFilters => &[],
+        }
+    }
+
     /// The type of every property that is not a simple style, one row each.
     pub(super) fn of(property: StyleProperty) -> Self {
         use StyleProperty as P;

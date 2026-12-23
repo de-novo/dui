@@ -1,6 +1,6 @@
 // What the pickers of the library share: texts, pictures and buttons at the places the host has
 // them in the window of the dialog.
-import { rule } from "./shared.mjs";
+import { paddingOf, rule } from "./shared.mjs";
 
 export { rule };
 
@@ -41,14 +41,14 @@ export class Window {
 
   /// The style of a text in a color that the picture shows it in. `upper` is a text in capitals.
   font(text, color, { after, upper } = {}) {
-    const { font, at } = this.words(text, after);
+    const { font, frame, at } = this.words(text, after);
     this.facts.textColor(this.id, color, at);
     const spacing = font.letterSpacing ?? 0;
     return {
       fontSize: font.size,
       fontWeight: font.weight,
       letterSpacing: round(font.size * spacing),
-      fontExtentPadding: "font-extents",
+      fontExtentPadding: paddingOf({ frame, font }),
       whiteSpace: "nowrap",
       ...(upper && { textTransform: "uppercase" }),
       color,

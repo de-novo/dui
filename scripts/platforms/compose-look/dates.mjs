@@ -21,6 +21,8 @@ const LINE = 1;
 const SIDE = 12;
 const MONTH = "January 2025";
 const NEXT_MONTH = "February 2025";
+/// How an empty field with the focus says a date is written, in the host's American English.
+const DATE_PATTERN = "MM/DD/YYYY";
 /// The room over the arrows to the other months, under the line of the head.
 const ABOVE = 8;
 
@@ -164,12 +166,16 @@ function months(paint, text, place, headHeight) {
   ].map((one) => ({ ...one, only: ["variant:range"] }));
 }
 
-/// The outlined fields to type the dates into.
+/// The outlined fields to type the dates into. The first takes the focus as soon as the picker
+/// is there, and an empty one with the focus says how to write a date.
 function fields(place, headHeight, only, names) {
   const boxes = names.map(({ words }) => place.text(words));
-  const field = ({ label, slot }) => ({
+  const field = ({ label, slot }, at) => ({
     name: slot, style: { grow: 1, flexBasis: 0, minWidth: 0 },
-    use: { kind: "text-field", variant: "outlined", slots: { text: slot }, texts: { label } },
+    use: {
+      kind: "text-field", variant: "outlined", slots: { text: slot },
+      ...(at === 0 ? { state: ["focused"], texts: { label, placeholder: DATE_PATTERN } } : { texts: { label } }),
+    },
   });
   const [first] = boxes;
   const last = boxes.at(-1);

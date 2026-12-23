@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 538
+- Model properties: 539
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 175
+- Model properties with zero supported renderer cells anywhere: 173
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,14 +34,14 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5680/8681 |
+| `web` | 5701/8693 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 297
 - Paint only: 34
 - Unsupported gpui style cells and no geometry consumption: 98
-- Recorded by neither source: 109
+- Recorded by neither source: 110
 
 ## Table 1: model style properties
 
@@ -174,7 +174,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
 | `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
-| `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/4 |
 | `listStylePosition` | `all`, `list-style`, `list-style-position` | conservative, list | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
@@ -299,11 +299,11 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `containedIntrinsicWidth` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
 | `containedIntrinsicHeight` | `all`, `contain-intrinsic-block-size`, `contain-intrinsic-height`, `contain-intrinsic-inline-size`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 1/33 |
 | `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 1/6 |
-| `embeddedContentSizing` | `all`, `frame-sizing` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
+| `embeddedContentSizing` | `all`, `frame-sizing` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/8 |
 | `marginTrim` | `all`, `margin-trim` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
-| `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
-| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout |
+| `wrapShapeImageThreshold` | `-webkit-shape-image-threshold`, `all`, `shape-image-threshold` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
+| `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 15/16 | layout |
 | `imageCrop` | `all`, `object-view-box` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout |
 | `imageSlice` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
 | `foregroundLayers` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | — |
@@ -512,6 +512,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `borderBottomRightRadiusY` | `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-right`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-right`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | — |
 | `borderBottomLeftRadiusY` | `-webkit-border-bottom-left-radius`, `-webkit-border-radius`, `border-bottom-left-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `corner`, `corner-block-end`, `corner-block-start`, `corner-bottom`, `corner-bottom-left`, `corner-end-end`, `corner-end-start`, `corner-inline-end`, `corner-inline-start`, `corner-left`, `corner-start-end`, `corner-start-start` | conservative | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | — |
 | `repeatedCopyColor` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `repeatedCopyDelay` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
 | `surfaceReflection` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
 | `surfaceRelief` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
 | `surfaceLightingBlend` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/20 | — |

@@ -3,7 +3,7 @@
 use super::super::*;
 use super::readers::additive_v1_document;
 use super::{reference, rust_errors};
-use serde_json::json;
+use serde_json::{Value, json};
 
 #[test]
 fn border_spacing_rejects_percentage_axes() {
@@ -378,5 +378,39 @@ fn grid_template_areas_and_grid_line_round_trip_and_validate_rectangles() {
             !rust_errors(&invalid).is_empty(),
             "invalid gridLine {bad_line} must be rejected"
         );
+    }
+}
+
+#[test]
+fn the_words_of_a_property_hold_every_word_of_the_model_it_takes() {
+    let schema: Value = serde_json::from_str(include_str!(
+        "../../../../../schemas/source-model.v1.schema.json"
+    ))
+    .expect("v1 schema");
+    let properties: Vec<StyleProperty> =
+        serde_json::from_value(schema["$defs"]["styleProperty"]["enum"].clone())
+            .expect("style properties");
+    let accepts = |property: StyleProperty, word: &str| {
+        let value = StyleValue::Keyword {
+            value: word.to_owned(),
+        };
+        accepts_style_value(property, &value)
+    };
+    let words: std::collections::BTreeSet<_> = (properties.iter().copied())
+        .flat_map(style_keywords)
+        .collect();
+    for property in properties {
+        if accepts(property, "zz-any-word") {
+            continue;
+        }
+        let own = style_keywords(property);
+        for word in &words {
+            // A value may also be made of several of the property's own words.
+            let named = own.contains(word) || word.split(' ').all(|part| own.contains(&part));
+            assert!(
+                named || !accepts(property, word),
+                "{property:?} takes {word}, which its words do not name"
+            );
+        }
     }
 }

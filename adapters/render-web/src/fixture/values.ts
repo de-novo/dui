@@ -24,6 +24,12 @@ export type SceneNode = {
   generatedBoxes?: Record<string, SceneNode>;
   target?: boolean;
   cellTarget?: boolean;
+  /**
+   * Declarations only the baseline draws, for a value Chrome draws as every other: the
+   * baseline shows what an effect would look like, so that the cell still proves its scene
+   * shows the effect.
+   */
+  baselineStyle?: SceneDecl[];
   symbol?: Json;
   /** On the root: the test fonts of fixtures/cell-fonts the scene draws with. */
   fonts?: CellFont[];

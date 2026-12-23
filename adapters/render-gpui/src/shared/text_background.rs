@@ -13,6 +13,7 @@ use super::{
     borders::fill_polygons,
     box_shape::mitred,
     clip_path::{self, Area},
+    continuous_corner,
     painter::SharedPainter,
     radii::elliptical_radii,
     style_values::{Values, color_value, frame, keyword, length_px_value, with_opacity},
@@ -264,7 +265,7 @@ fn shape(node: &BoxNode, values: &Values) -> (Vec<Outline>, Point) {
     let spread = spread(values);
     let whole = keyword(values, "textBackgroundHeight") == Some("line");
     let joined = keyword(values, "textBackgroundJoin") == Some("merged");
-    let corner = elliptical_radii(values, frame(node)).top_left;
+    let corner = continuous_corner::plain(elliptical_radii(values, frame(node)).top_left);
     let radii = (f64::from(corner.horizontal), f64::from(corner.vertical));
     let lines = lines(node, whole, spread);
     (outlines(&lines, joined, spread), radii)

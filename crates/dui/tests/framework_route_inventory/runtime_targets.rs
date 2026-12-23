@@ -4,8 +4,15 @@ use super::fixture_dir;
 use dui_core::source_model as m;
 use serde_json::Value;
 use std::fs;
+use std::io::{Read, Write};
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+use std::thread;
 
 fn copy_dir_recursive(src: &Path, dst: &Path) {
     fs::create_dir_all(dst).expect("create target dir");
@@ -71,39 +78,72 @@ fn cell_paths(report: &Value) -> Vec<String> {
     paths
 }
 
-#[test]
-fn sveltekit_runtime_web_targets_and_capture_reuse_route_inventory_instead_of_root_only_crawl() {
-    use std::io::{Read, Write};
-    use std::net::TcpListener;
-    use std::sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    };
-    use std::thread;
+/// A server that answers `/users` and every other path with a page that has no links.
+struct RootOnlyServer {
+    port: u16,
+    stop: Arc<AtomicBool>,
+    thread: Option<thread::JoinHandle<()>>,
+}
 
-    let (_dir, project) = temp_fixture_copy("sveltekit", "sveltekit-runtime-");
-    fs::write(
-        project.join("src/routes/(app)/+page.svelte"),
-        "<h1>Home</h1><a href=\"/users\">Users</a><a href={`/users/${id}`}>Dyn</a>\n",
-    )
-    .expect("write page");
-    // Built static HTML intentionally omits all links on `/` so a root-only link crawl
-    // would never discover `/users`.
-    fs::create_dir_all(project.join("dist/users")).expect("dist users");
-    fs::write(
-        project.join("dist/index.html"),
-        "<!doctype html><html><body><h1>Root Shell Only</h1></body></html>",
-    )
-    .expect("dist index");
-    fs::write(
-        project.join("dist/users/index.html"),
-        "<!doctype html><html><body><h1>Users Built</h1></body></html>",
-    )
-    .expect("dist users index");
+impl RootOnlyServer {
+    fn start() -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind http");
+        let port = listener.local_addr().expect("addr").port();
+        listener.set_nonblocking(true).expect("nonblocking");
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_flag = Arc::clone(&stop);
+        let thread = thread::spawn(move || {
+            while !stop_flag.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        let mut buf = [0u8; 2048];
+                        let n = stream.read(&mut buf).unwrap_or(0);
+                        let req = String::from_utf8_lossy(&buf[..n]);
+                        let path = req
+                            .lines()
+                            .next()
+                            .and_then(|line| line.split_whitespace().nth(1))
+                            .unwrap_or("/");
+                        let body = if path == "/users" {
+                            "<!doctype html><html><body><h1>Live Users</h1></body></html>"
+                        } else {
+                            "<!doctype html><html><body><h1>Live Root No Links</h1></body></html>"
+                        };
+                        let resp = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                            body.len(),
+                            body
+                        );
+                        let _ = stream.write_all(resp.as_bytes());
+                    }
+                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+        Self {
+            port,
+            stop,
+            thread: Some(thread),
+        }
+    }
+}
 
+impl Drop for RootOnlyServer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+fn assert_build_dir_reuses_the_inventory(project: &Path) {
     // 1. `--build-dir` plan-only (browserless): reuses SvelteKit route inventory.
     let home = tempfile::tempdir().expect("home");
-    let out = map_with_args(&project, home.path(), &["--build-dir", "dist"]);
+    let out = map_with_args(project, home.path(), &["--build-dir", "dist"]);
     assert!(
         out.status.success(),
         "build-dir map failed: status={:?}\nstderr={}\nstdout={}",
@@ -155,49 +195,15 @@ fn sveltekit_runtime_web_targets_and_capture_reuse_route_inventory_instead_of_ro
             .len(),
         1
     );
+}
 
+fn assert_url_reuses_the_inventory(project: &Path) {
     // 2. `--url` plan-only (browserless) against a server returning root-only HTML with no links.
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind http");
-    let port = listener.local_addr().expect("addr").port();
-    listener.set_nonblocking(true).expect("nonblocking");
-    let stop = Arc::new(AtomicBool::new(false));
-    let stop_flag = Arc::clone(&stop);
-    let server = thread::spawn(move || {
-        while !stop_flag.load(Ordering::SeqCst) {
-            match listener.accept() {
-                Ok((mut stream, _)) => {
-                    let mut buf = [0u8; 2048];
-                    let n = stream.read(&mut buf).unwrap_or(0);
-                    let req = String::from_utf8_lossy(&buf[..n]);
-                    let path = req
-                        .lines()
-                        .next()
-                        .and_then(|line| line.split_whitespace().nth(1))
-                        .unwrap_or("/");
-                    let body = if path == "/users" {
-                        "<!doctype html><html><body><h1>Live Users</h1></body></html>"
-                    } else {
-                        "<!doctype html><html><body><h1>Live Root No Links</h1></body></html>"
-                    };
-                    let resp = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                        body.len(),
-                        body
-                    );
-                    let _ = stream.write_all(resp.as_bytes());
-                }
-                Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                    thread::sleep(std::time::Duration::from_millis(10));
-                }
-                Err(_) => break,
-            }
-        }
-    });
-    let url = format!("http://127.0.0.1:{port}");
+    let server = RootOnlyServer::start();
+    let url = format!("http://127.0.0.1:{}", server.port);
     let url_home = tempfile::tempdir().expect("url home");
-    let url_out = map_with_args(&project, url_home.path(), &["--url", &url]);
-    stop.store(true, Ordering::SeqCst);
-    let _ = server.join();
+    let url_out = map_with_args(project, url_home.path(), &["--url", &url]);
+    drop(server);
     assert!(
         url_out.status.success(),
         "url map failed: status={:?}\nstderr={}\nstdout={}",
@@ -223,12 +229,14 @@ fn sveltekit_runtime_web_targets_and_capture_reuse_route_inventory_instead_of_ro
                     && edge["target"] == "route:/users"
             })
     );
+}
 
+fn assert_capture_needs_a_browser(project: &Path) {
     // 3. Explicit `--build-dir dist --capture` without a Chromium binary fails cleanly at the
     //    environment preflight with `no-browser` instead of crashing on missing graph files.
     let cap_home = tempfile::tempdir().expect("capture home");
     let cap_out = map_with_args(
-        &project,
+        project,
         cap_home.path(),
         &["--build-dir", "dist", "--capture"],
     );
@@ -243,6 +251,33 @@ fn sveltekit_runtime_web_targets_and_capture_reuse_route_inventory_instead_of_ro
     let cap_report: Value = serde_json::from_slice(&cap_out.stdout).expect("cap report json");
     assert_eq!(cap_report["status"], "unrenderable");
     assert_eq!(cap_report["reason"], "no-browser");
+}
+
+#[test]
+fn sveltekit_runtime_web_targets_and_capture_reuse_route_inventory_instead_of_root_only_crawl() {
+    let (_dir, project) = temp_fixture_copy("sveltekit", "sveltekit-runtime-");
+    fs::write(
+        project.join("src/routes/(app)/+page.svelte"),
+        "<h1>Home</h1><a href=\"/users\">Users</a><a href={`/users/${id}`}>Dyn</a>\n",
+    )
+    .expect("write page");
+    // Built static HTML intentionally omits all links on `/` so a root-only link crawl
+    // would never discover `/users`.
+    fs::create_dir_all(project.join("dist/users")).expect("dist users");
+    fs::write(
+        project.join("dist/index.html"),
+        "<!doctype html><html><body><h1>Root Shell Only</h1></body></html>",
+    )
+    .expect("dist index");
+    fs::write(
+        project.join("dist/users/index.html"),
+        "<!doctype html><html><body><h1>Users Built</h1></body></html>",
+    )
+    .expect("dist users index");
+
+    assert_build_dir_reuses_the_inventory(&project);
+    assert_url_reuses_the_inventory(&project);
+    assert_capture_needs_a_browser(&project);
 
     // 4. Backward compatibility: removing generated `.svelte-kit` output does NOT break explicit `--build-dir`.
     fs::remove_dir_all(project.join(".svelte-kit")).expect("remove .svelte-kit");

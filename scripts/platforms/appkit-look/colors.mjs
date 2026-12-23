@@ -5,6 +5,11 @@ import { text } from "./shared.mjs";
 
 export const percent = (value) => ({ value, unit: "percent" });
 const px = (value) => ({ value, unit: "px" });
+/// A part that covers the one it stands in.
+export const FULL = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
+export const layers = (...paints) => ({ kind: "fillLayers", layers: paints.map((paint) => ({ paint })) });
+/// Colors in even steps along a line.
+export const line = (angle, ...colors) => ({ kind: "linearGradient", angle, stops: colors.map((color, at) => ({ color, start: percent((at * 100) / (colors.length - 1)) })) });
 export const MIDDLE = { x: { alignment: 0.5 }, y: { alignment: 0.5 } };
 
 /// The hues of a wheel, clockwise from the top, read from the probes `hue0`, `hue1` and so on.
@@ -18,7 +23,6 @@ export function wheel(around) {
 }
 
 const id = (variant, size) => ["color-button", variant].filter(Boolean).join(".") + `-${size}`;
-const FILL = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
 /// How far the rim of the plain well reaches in.
 const RIM = 3;
 /// How far from the middle of the wheel its white reaches, in a well of any size.
@@ -39,7 +43,7 @@ export function seeThrough(across) {
     { color: "#ffffff", start: percent(50), end: percent(100) },
   ];
   const angle = round(180 - (Math.atan(1 / across) * 180) / Math.PI);
-  return { name: "under", source: "measured", only: ["accent:clear"], style: { ...FILL, borderRadius: "inherit", fillLayers: { kind: "fillLayers", layers: [{ paint: { kind: "linearGradient", angle, stops } }] } } };
+  return { name: "under", source: "measured", only: ["accent:clear"], style: { ...FULL, borderRadius: "inherit", fillLayers: { kind: "fillLayers", layers: [{ paint: { kind: "linearGradient", angle, stops } }] } } };
 }
 
 /// The color that the application chose.
@@ -53,7 +57,7 @@ function swatch(variant, conditions, across, place) {
     when: [...when, ...FADED],
     parts: [
       seeThrough(across),
-      { name: "color", source: "measured", style: { ...FILL, borderRadius: "inherit", background: { author: "accentColor", else: "#000000" }, border: 1, borderColor: "#0000001a" } },
+      { name: "color", source: "measured", style: { ...FULL, borderRadius: "inherit", background: { author: "accentColor", else: "#000000" }, border: 1, borderColor: "#0000001a" } },
     ],
   };
 }
@@ -83,8 +87,8 @@ function opener(facts, height, corner) {
         style: { position: "relative", ...disc.style },
         when: disc.when,
         parts: [
-          { name: "hues", source: "measured", style: { ...FILL, borderRadius: "inherit", fillLayers: { kind: "fillLayers", layers: [wheel(around)] } }, when: FADED },
-          { name: "white", source: "measured", style: { ...FILL, borderRadius: "inherit", fillLayers: { kind: "fillLayers", layers: [{ paint: white }] } } },
+          { name: "hues", source: "measured", style: { ...FULL, borderRadius: "inherit", fillLayers: { kind: "fillLayers", layers: [wheel(around)] } }, when: FADED },
+          { name: "white", source: "measured", style: { ...FULL, borderRadius: "inherit", fillLayers: { kind: "fillLayers", layers: [{ paint: white }] } } },
         ],
       },
     ],
@@ -111,7 +115,7 @@ export function colorWell(facts) {
           style: { position: "relative", shrink: 0, ...whole.style },
           when: [...whole.when, { if: ["variant:expanded"], style: wide.style }, ...wide.when],
           parts: [
-            { name: "rim", source: "measured", only: ["!variant:minimal|expanded"], style: { ...FILL, borderRadius: "inherit", background: "$wellRim" }, when: FADED },
+            { name: "rim", source: "measured", only: ["!variant:minimal|expanded"], style: { ...FULL, borderRadius: "inherit", background: "$wellRim" }, when: FADED },
             swatch("plain", ["!variant:minimal|expanded"], 2, (size) => ({ left: RIM, top: RIM, right: RIM, bottom: RIM, borderRadius: height(size) / 2 - RIM })),
             swatch("minimal", ["variant:minimal"], 1.5, (size) => ({ left: 0, top: 0, right: 0, bottom: 0, borderRadius: height(size) / 2 })),
             // A point stands between the color and the button.

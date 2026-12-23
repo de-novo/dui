@@ -400,48 +400,27 @@ pub(super) fn annotate_screen_font_face_evidence(
         .any(|s| s["kind"] == "style" && s["usesDocumentUrl"] == true)
         .then(|| InlineFontDocument::verified(model, execution, project_root, html))
         .flatten();
-    type FontSheetEvidence = (
-        FontSheetApplicability,
-        Option<String>,
-        BTreeSet<String>,
-        BTreeSet<String>,
-        Vec<ExecutedFontRule>,
-    );
-    let evidence: Vec<FontSheetEvidence> = sheets
+    let color_scheme = match execution["preferredColorScheme"].as_str() {
+        Some("dark") => Some(sm::ColorScheme::Dark),
+        Some("light") => Some(sm::ColorScheme::Light),
+        _ => None,
+    };
+    let evidence: Vec<SheetFontEvidence> = sheets
         .iter()
-        .map(|sheet| {
-            let mut hashes = BTreeSet::new();
-            for key in ["sheetSha256", "cssSha256", "sha256"] {
-                if let Some(value) = sheet.get(key).and_then(Value::as_str) {
-                    hashes.insert(value.to_owned());
-                }
-            }
-            for key in ["initialCssText", "initialText", "cssText"] {
-                if let Some(value) = sheet.get(key).and_then(Value::as_str)
-                    && !value.is_empty()
-                {
-                    hashes.insert(sha256_hex(value.as_bytes()));
-                }
-            }
-            (
-                font_sheet_applicability(
-                    sheet,
-                    viewport_width,
-                    viewport_height,
-                    match execution["preferredColorScheme"].as_str() {
-                        Some("dark") => Some(sm::ColorScheme::Dark),
-                        Some("light") => Some(sm::ColorScheme::Light),
-                        _ => None,
-                    },
-                ),
-                sheet
-                    .get("media")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned),
-                stylesheet_identity_candidates(sheet, project_root),
-                hashes,
-                executed_font_face_proofs(sheet, project_root, inline.as_ref(), mount),
-            )
+        .map(|sheet| SheetFontEvidence {
+            applicability: font_sheet_applicability(
+                sheet,
+                viewport_width,
+                viewport_height,
+                color_scheme,
+            ),
+            media: sheet
+                .get("media")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            identities: stylesheet_identity_candidates(sheet, project_root),
+            hashes: sheet_hashes(sheet),
+            rules: executed_font_face_proofs(sheet, project_root, inline.as_ref(), mount),
         })
         .collect();
     let Some(document) = model.document_style.as_mut() else {
@@ -449,85 +428,32 @@ pub(super) fn annotate_screen_font_face_evidence(
     };
     let mut unknown = Vec::new();
     for face in &mut document.font_faces {
-        let model_proof = model_font_face_proof(face);
-        let matches: Vec<(FontSheetApplicability, Option<String>)> = evidence
+        let proof = model_font_face_proof(face);
+        let sheets: Vec<&SheetFontEvidence> = evidence
             .iter()
-            .filter(|(_, _, identities, hashes, font_proofs)| {
-                (mount.is_none()
-                    && (face
-                        .stylesheet
+            .filter(|sheet| {
+                (mount.is_none() && sheet.is_source_of(face, &document.stylesheet_containers))
+                    || proof
                         .as_ref()
-                        .is_some_and(|stylesheet| identities.contains(stylesheet))
-                        || face
-                            .stylesheet_sha256
-                            .as_ref()
-                            .is_some_and(|sha| hashes.contains(sha))
-                        || face.stylesheet.as_ref().is_some_and(|stylesheet| {
-                            document.stylesheet_containers.iter().any(|proof| {
-                                proof.stylesheet == *stylesheet
-                                    && (identities.contains(&proof.artifact)
-                                        || hashes.contains(&proof.artifact_sha256))
-                            })
-                        })))
-                    || model_proof.as_ref().is_some_and(|proof| {
-                        font_proofs.iter().any(|rule| {
-                            rule.proof == *proof
-                                && rule.owner.as_ref().is_none_or(|(file, start, end)| {
-                                    face.stylesheet.as_ref() == Some(file)
-                                        && face.location.file == *file
-                                        && face.location.start == *start
-                                        && face.location.end == *end
-                                })
-                        })
-                    })
+                        .is_some_and(|proof| sheet.declares(face, proof))
             })
-            .map(|(state, media, _, _, _)| (*state, media.clone()))
             .collect();
-        if mount.is_none() && matches.is_empty() && face.screen_evidence.is_some() {
+        if mount.is_none() && sheets.is_empty() && face.screen_evidence.is_some() {
             // An explicit deployment changes the asset namespace and requires fresh proof.
             // Static extraction may already prove the owner (for example an unconditional
             // inline stylesheet). An executed document that does not represent that proof
             // cannot revoke it; it can only strengthen an unknown face below.
             continue;
         }
-        let applicable = matches
-            .iter()
-            .find(|(state, _)| *state == FontSheetApplicability::Applies);
-        let (status, media, reason) = if let Some((_, media)) = applicable {
-            (
-                sm::FontFaceScreenApplicability::Applies,
-                media.clone(),
-                None,
-            )
-        } else if !matches.is_empty()
-            && matches
-                .iter()
-                .all(|(state, _)| *state == FontSheetApplicability::DoesNotApply)
-        {
-            (
-                sm::FontFaceScreenApplicability::DoesNotApply,
-                matches.first().and_then(|(_, media)| media.clone()),
-                Some("the settled sheet does not apply to the screen medium".to_owned()),
-            )
-        } else {
-            let reason = if matches.is_empty() {
-                "its sheet is not represented in the executed document".to_owned()
-            } else {
-                "its sheet's settled screen applicability is unknown".to_owned()
-            };
-            unknown.push(format!("{} ({reason})", face.family));
-            (
-                sm::FontFaceScreenApplicability::Unknown,
-                matches.first().and_then(|(_, media)| media.clone()),
-                Some(reason),
-            )
-        };
-        face.screen_evidence = Some(sm::FontFaceScreenEvidence {
-            status,
-            media,
-            owner_has_event_handler: None,
-            reason,
-        });
+        let evidence = screen_evidence_of(&sheets);
+        if evidence.status == sm::FontFaceScreenApplicability::Unknown {
+            unknown.push(format!(
+                "{} ({})",
+                face.family,
+                evidence.reason.as_deref().unwrap_or_default()
+            ));
+        }
+        face.screen_evidence = Some(evidence);
     }
     if !unknown.is_empty() {
         model.diagnostics.push(sm::Diagnostic {
@@ -539,6 +465,111 @@ pub(super) fn annotate_screen_font_face_evidence(
             ),
             location: None,
         });
+    }
+}
+
+/// What one sheet of the executed document says about the font faces of the model.
+struct SheetFontEvidence {
+    applicability: FontSheetApplicability,
+    media: Option<String>,
+    identities: BTreeSet<String>,
+    hashes: BTreeSet<String>,
+    rules: Vec<ExecutedFontRule>,
+}
+
+impl SheetFontEvidence {
+    /// Whether the face was read from this sheet, by its name or by its bytes.
+    fn is_source_of(
+        &self,
+        face: &sm::FontFace,
+        containers: &[sm::StylesheetContainerProof],
+    ) -> bool {
+        let named = |stylesheet: &String| {
+            self.identities.contains(stylesheet)
+                || containers.iter().any(|proof| {
+                    proof.stylesheet == *stylesheet
+                        && (self.identities.contains(&proof.artifact)
+                            || self.hashes.contains(&proof.artifact_sha256))
+                })
+        };
+        face.stylesheet.as_ref().is_some_and(named)
+            || face
+                .stylesheet_sha256
+                .as_ref()
+                .is_some_and(|sha| self.hashes.contains(sha))
+    }
+
+    /// Whether a rule of this sheet is the face, at the same place when the rule has one.
+    fn declares(&self, face: &sm::FontFace, proof: &ExecutedFontFaceProof) -> bool {
+        self.rules.iter().any(|rule| {
+            rule.proof == *proof
+                && rule.owner.as_ref().is_none_or(|(file, start, end)| {
+                    face.stylesheet.as_ref() == Some(file)
+                        && face.location.file == *file
+                        && face.location.start == *start
+                        && face.location.end == *end
+                })
+        })
+    }
+}
+
+fn sheet_hashes(sheet: &Value) -> BTreeSet<String> {
+    let mut hashes = BTreeSet::new();
+    for key in ["sheetSha256", "cssSha256", "sha256"] {
+        if let Some(value) = sheet.get(key).and_then(Value::as_str) {
+            hashes.insert(value.to_owned());
+        }
+    }
+    for key in ["initialCssText", "initialText", "cssText"] {
+        if let Some(value) = sheet.get(key).and_then(Value::as_str)
+            && !value.is_empty()
+        {
+            hashes.insert(sha256_hex(value.as_bytes()));
+        }
+    }
+    hashes
+}
+
+/// The screen evidence of a face from the sheets it is in. One sheet that applies is enough;
+/// all of them must be ruled out before the face is.
+fn screen_evidence_of(sheets: &[&SheetFontEvidence]) -> sm::FontFaceScreenEvidence {
+    let applicable = sheets
+        .iter()
+        .find(|sheet| sheet.applicability == FontSheetApplicability::Applies);
+    let first_media = || sheets.first().and_then(|sheet| sheet.media.clone());
+    let (status, media, reason) = if let Some(sheet) = applicable {
+        (
+            sm::FontFaceScreenApplicability::Applies,
+            sheet.media.clone(),
+            None,
+        )
+    } else if sheets.is_empty() {
+        (
+            sm::FontFaceScreenApplicability::Unknown,
+            None,
+            Some("its sheet is not represented in the executed document"),
+        )
+    } else if sheets
+        .iter()
+        .all(|sheet| sheet.applicability == FontSheetApplicability::DoesNotApply)
+    {
+        (
+            sm::FontFaceScreenApplicability::DoesNotApply,
+            first_media(),
+            Some("the settled sheet does not apply to the screen medium"),
+        )
+    } else {
+        (
+            sm::FontFaceScreenApplicability::Unknown,
+            first_media(),
+            Some("its sheet's settled screen applicability is unknown"),
+        )
+    };
+    sm::FontFaceScreenEvidence {
+        status,
+        media,
+        owner_has_event_handler: None,
+        reason: reason.map(str::to_owned),
     }
 }
 

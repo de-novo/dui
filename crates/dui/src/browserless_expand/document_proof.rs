@@ -44,6 +44,12 @@ pub(super) fn validate_static_document_execution(
         .ok_or_else(|| {
             "execution-output-invalid: missing static document script evidence".to_owned()
         })?;
+    check_scripts_ran(execution, scripts)?;
+    check_lifecycle(execution)?;
+    check_script_mutations(execution, mount, scripts)
+}
+
+fn check_scripts_ran(execution: &Value, scripts: &Map<String, Value>) -> Result<(), String> {
     if scripts
         .get("failures")
         .and_then(Value::as_array)
@@ -66,6 +72,10 @@ pub(super) fn validate_static_document_execution(
             "execution-failed: a static document script reported a runtime error".to_owned(),
         );
     }
+    Ok(())
+}
+
+fn check_lifecycle(execution: &Value) -> Result<(), String> {
     // The worker runs one document lifecycle in HTML Standard order. Without
     // that evidence the events a script observed cannot be audited.
     let lifecycle_invalid =
@@ -87,6 +97,14 @@ pub(super) fn validate_static_document_execution(
     if lifecycle.get("events") != Some(&expected_events) {
         return Err(lifecycle_invalid());
     }
+    Ok(())
+}
+
+fn check_script_mutations(
+    execution: &Value,
+    mount: &Map<String, Value>,
+    scripts: &Map<String, Value>,
+) -> Result<(), String> {
     // A move preserves object identity. Auxiliary nodes must have been
     // accounted for at the mutation checkpoint and in the selected tree.
     let invalid = || {
@@ -200,6 +218,58 @@ fn executed_html_matches_document(
         && actual == format!("{}/index.html", expected.trim_end_matches(".html"))
 }
 
+/// The path the document is bound to a screen by. A document under a site prefix needs the
+/// worker's word that its mapped route and content stayed at this exact URL.
+fn proven_document_path<'a>(
+    execution: &'a Value,
+    location: &dui_core::source_model::Location,
+    url: &'a url::Url,
+    base_url: &str,
+) -> Option<&'a str> {
+    let Some(prefix) = execution
+        .pointer("/input/sitePrefix")
+        .and_then(Value::as_str)
+    else {
+        return Some(normalized_url_path(url));
+    };
+    let route = execution
+        .pointer("/routing/retainedMappedRoute")
+        .and_then(Value::as_str)?;
+    (valid_asset_prefix(prefix)
+        && url.path().strip_prefix(prefix) == route.strip_prefix('/')
+        && route.strip_prefix('/') == Some(location.file.as_str())
+        && execution["settledUrl"] == base_url)
+        .then_some(route)
+}
+
+/// Whether the client put an element into the empty or replaced shell of the body.
+fn mounted_into_body(mount: &Map<String, Value>, initial_markup_replaced: bool) -> bool {
+    let is_true =
+        |element: &Value, key: &str| element.get(key).and_then(Value::as_bool) == Some(true);
+    let proves_mount = |element: &Value| {
+        let parent_is_body_shell = element
+            .get("parentXpath")
+            .and_then(Value::as_str)
+            .is_some_and(|xpath| {
+                xpath == "/html[1]/body[1]" || xpath.starts_with("/html[1]/body[1]/")
+            });
+        let empty_or_replaced = is_true(element, "parentInitiallyEmpty")
+            || (initial_markup_replaced
+                && element
+                    .get("parentInitialMarkupReplaced")
+                    .and_then(Value::as_bool)
+                    != Some(false));
+        is_true(element, "parentWasShell")
+            && is_true(element, "presentAtSettle")
+            && parent_is_body_shell
+            && empty_or_replaced
+    };
+    mount
+        .get("addedElements")
+        .and_then(Value::as_array)
+        .is_some_and(|elements| elements.iter().any(proves_mount))
+}
+
 pub(super) fn document_root_proof(
     execution: &Value,
     tree: &Value,
@@ -215,27 +285,8 @@ pub(super) fn document_root_proof(
     let Ok(url) = url::Url::parse(base_url) else {
         return false;
     };
-    let path = if let Some(prefix) = execution
-        .pointer("/input/sitePrefix")
-        .and_then(Value::as_str)
-    {
-        // Only the worker can confirm that the original content survived at this exact URL.
-        let Some(route) = execution
-            .pointer("/routing/retainedMappedRoute")
-            .and_then(Value::as_str)
-        else {
-            return false;
-        };
-        if !valid_asset_prefix(prefix)
-            || url.path().strip_prefix(prefix) != route.strip_prefix('/')
-            || route.strip_prefix('/') != Some(location.file.as_str())
-            || execution["settledUrl"] != base_url
-        {
-            return false;
-        }
-        route
-    } else {
-        normalized_url_path(&url)
+    let Some(path) = proven_document_path(execution, location, &url, base_url) else {
+        return false;
     };
     let screen_bound = model.screens.iter().any(|screen| {
         screen.component == component_id
@@ -283,31 +334,7 @@ pub(super) fn document_root_proof(
     if server_markup {
         return json_u64(mount.get("inlineScriptDataCount")) > 0;
     }
-    mount
-        .get("addedElements")
-        .and_then(Value::as_array)
-        .is_some_and(|elements| {
-            elements.iter().any(|element| {
-                let parent_is_body_shell = element
-                    .get("parentXpath")
-                    .and_then(Value::as_str)
-                    .is_some_and(|xpath| {
-                        xpath == "/html[1]/body[1]" || xpath.starts_with("/html[1]/body[1]/")
-                    });
-                let mounted_into_shell = element.get("parentWasShell").and_then(Value::as_bool)
-                    == Some(true)
-                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true)
-                    && parent_is_body_shell;
-                let empty_or_replaced =
-                    element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
-                        || (initial_markup_replaced
-                            && element
-                                .get("parentInitialMarkupReplaced")
-                                .and_then(Value::as_bool)
-                                != Some(false));
-                mounted_into_shell && empty_or_replaced
-            })
-        })
+    mounted_into_body(mount, initial_markup_replaced)
 }
 
 pub(super) fn static_document_root_proof(node: &Value, tag: Option<&str>) -> bool {

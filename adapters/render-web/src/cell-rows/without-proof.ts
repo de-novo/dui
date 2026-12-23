@@ -77,6 +77,7 @@ export const WITHOUT_PROOF: Group[] = [
       "repeatedCopyBlueStep",
       "repeatedCopyOpacityStep",
       "repeatedCopyColor",
+      "repeatedCopyDelay",
     ],
   },
   {
@@ -231,16 +232,6 @@ export const WITHOUT_PROOF: Group[] = [
     reason:
       "CSS has no line height relative to the font's normal line height (NSParagraphStyle.lineHeightMultiple)",
     properties: ["lineHeightMultiple"],
-  },
-  {
-    reason:
-      "the model holds no embedded document: an iframe's content is neither extracted nor loaded, so no frame has a content size to take",
-    properties: ["embeddedContentSizing"],
-  },
-  {
-    reason:
-      "the model's wrapShape has no image form, so no float area comes from an image's alpha for the threshold to cut",
-    properties: ["wrapShapeImageThreshold"],
   },
   {
     reason:

@@ -15,6 +15,7 @@ mod extraction;
 mod fonts;
 mod inline_style;
 mod media_assets;
+mod page_styles;
 mod paths;
 mod scripts;
 mod style_evidence;

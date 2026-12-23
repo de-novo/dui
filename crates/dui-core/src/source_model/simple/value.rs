@@ -129,6 +129,29 @@ impl SimpleValue {
             SimpleValue::Counts(_) => &["auto"],
         }
     }
+
+    /// The keyword groups that values of several words are made of.
+    pub fn groups(&self) -> impl Iterator<Item = &'static [&'static str]> {
+        let (groups, entries): (&[&[&str]], &[&[&[&str]]]) = match *self {
+            SimpleValue::Groups { groups, .. } => (groups, &[]),
+            SimpleValue::Sequence { entries, .. } => (&[], entries),
+            SimpleValue::Keywords(_)
+            | SimpleValue::Color(_)
+            | SimpleValue::Number { .. }
+            | SimpleValue::Length { .. }
+            | SimpleValue::TabStops(_)
+            | SimpleValue::Text(_)
+            | SimpleValue::Reference(_)
+            | SimpleValue::Names { .. }
+            | SimpleValue::Level(_)
+            | SimpleValue::Counts(_)
+            | SimpleValue::Shape { .. } => (&[], &[]),
+        };
+        groups
+            .iter()
+            .chain(entries.iter().copied().flatten())
+            .copied()
+    }
 }
 
 pub(super) fn accepts_counts(value: &str, most: usize) -> bool {

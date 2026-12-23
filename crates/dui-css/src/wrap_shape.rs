@@ -1,14 +1,15 @@
 //! CSS Shapes 1 `shape-outside` as the model's float wrap shape.
 //!
 //! `none | [ <basic-shape> || <shape-box> ] | <image>` (CSS Shapes 1 §6.1). Basic shapes and
-//! `path()` reuse the clip-shape value; a box alone is that box's outline. Image and gradient
-//! alpha shapes need the image's pixels or a raster of the gradient, which the model does not
-//! carry, so they stay unresolved with that reason.
+//! `path()` reuse the clip-shape value; a box alone is that box's outline. A `url()` image or
+//! a gradient is an image value: its alpha is the shape, read by layout from the gradient or
+//! from the alpha the producer gives with the image's archived asset. The other image functions stay
+//! unresolved with that reason.
 
 use dui_core::source_model::{self as m, StyleValue as V};
 
 const IMAGE_REASON: &str =
-    "wrapShape from image or gradient alpha is not modeled: the shape comes from pixels";
+    "wrapShape from this image function is not modeled: only url() images and gradients are";
 const SHAPE_REASON: &str = "wrapShape shape() commands are not modeled";
 
 fn shape_box(word: &str) -> Option<m::ClipShapeReferenceBox> {
@@ -51,7 +52,19 @@ pub fn value(raw: &str) -> Option<V> {
             let inner = token.strip_suffix(')')?.get(open + 1..)?;
             let name = token[..open].to_ascii_lowercase();
             if is_image_function(&name) {
-                return Some(unresolved(raw, IMAGE_REASON));
+                // An image stands alone: no box goes with it.
+                if token != raw {
+                    return None;
+                }
+                return Some(match crate::fill::parse_image_paint(raw) {
+                    Some(paint) => V::Image {
+                        paint,
+                        intrinsic_width: None,
+                        intrinsic_height: None,
+                        intrinsic_ratio: None,
+                    },
+                    None => unresolved(raw, IMAGE_REASON),
+                });
             }
             let parsed = match name.as_str() {
                 "shape" => return Some(unresolved(raw, SHAPE_REASON)),
@@ -128,10 +141,24 @@ mod tests {
     }
 
     #[test]
-    fn images_and_gradients_stay_unresolved_and_invalid_values_are_none() {
+    fn url_images_and_gradients_are_image_values() {
         for raw in [
             "url(a.png)",
             "linear-gradient(to right, black 50%, transparent 50%)",
+            "radial-gradient(circle, black 40%, transparent 41%)",
+        ] {
+            assert!(
+                matches!(value(raw), Some(V::Image { .. })),
+                "{raw}: {:?}",
+                value(raw)
+            );
+        }
+        assert_eq!(value("url(a.png) border-box"), None);
+    }
+
+    #[test]
+    fn other_images_stay_unresolved_and_invalid_values_are_none() {
+        for raw in [
             "image-set(url(a.png) 1x)",
             "shape(from 0 0, line to 10px 10px)",
         ] {

@@ -38,6 +38,13 @@ const upTo = (count, name) => Array.from({ length: count }, (_, at) => name(at))
 
 const chosenBox = (name) => (name === "minute" ? MINUTES : `!${MINUTES}`);
 
+/// How high a pressed box stands. It is a chip, and only a pressed one has a shadow.
+function raised(facts, name) {
+  const [box, resting] = [`time-picker-${name}-pressed`, "time-picker"].map((id) => facts.case(id).parts.nodes.find((one) => one.id === `material_${name}_tv`));
+  if (!box.elevation || resting.elevation) throw new Error(`the box of the ${name} is not raised by a finger alone`);
+  return box.elevation;
+}
+
 /// The box of the hour or the minute, in two colors: one for the part being chosen.
 function field(facts, window, design, name, words, box) {
   const chosen = chosenBox(name);
@@ -58,6 +65,7 @@ function field(facts, window, design, name, words, box) {
       color: plain.ink,
     },
     when: [
+      ...(window.id === "time-picker" ? [rule([`has:touched-${name}`, "pressed"], { elevation: raised(facts, name) })] : []),
       ...touches(name, quiet, plain.ground),
       rule([chosen], { background: marked.ground, color: marked.ink }),
       ...touches(name, strong, marked.ground).map(({ if: when, style }) => rule([chosen, ...when], style)),
@@ -70,7 +78,8 @@ function field(facts, window, design, name, words, box) {
 function time(facts, window, design, hour, minute) {
   return {
     name: "time",
-    style: { position: "absolute", left: hour.x, top: hour.y },
+    // The row cuts off the shadow of a pressed box.
+    style: { position: "absolute", left: hour.x, top: hour.y, width: minute.x + minute.width - hour.x, height: hour.height, overflow: "hidden" },
     parts: [
       field(facts, window, design, "hour", "09", hour),
       {
