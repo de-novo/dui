@@ -24,8 +24,6 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
 - Model properties with zero supported renderer cells anywhere: 263
-- Native input converter registry entries: 5
-- Model properties with zero supported renderer cells anywhere: 253
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |

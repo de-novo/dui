@@ -417,7 +417,6 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | `appkit` | `alert-dialog`, `button-group`, `carousel`, `circular-slider`, `color-picker`, `column-browser`, `custom-box`, `date-picker`, `file-picker`, `font-picker`, `gauge`, `list`, `menu`, `menu-item`, `menu-separator`, `old-style-box`, `page`, `palette`, `path-control`, `path-item`, `popover`, `radio-group`, `rule-editor`, `ruler`, `segment`, `segmented-control`, `split-button`, `split-view`, `status-item`, `tab-bar-item`, `table`, `text-area`, `token-field`, `toolbar`, `toolbar-button`, `touch-bar` | The AppKit host has not measured them, and no other look describes them. `tab-bar` is open too: the model uses it for the tabs of an `NSTabView` |
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
-| `material3` | `brand-logo` | A trademark drawing |
 | `flutter` | `brand-logo` | A trademark drawing, as in `material3` |
 | `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing` | The logo is a trademark drawing. The look does not describe the others yet |
 
