@@ -49,6 +49,29 @@ func textPlacement(_ field: NSTextField, in rep: NSBitmapImageRep, scale: CGFloa
   guard let (string, color, placeholder) = fieldText(field), let cell = field.cell else { return nil }
   // A large field's title rect reaches past its frame, onto the border drawn outside it.
   let title = cell.titleRect(forBounds: field.bounds).intersection(field.bounds)
+  guard var facts = placement(of: string, in: title, font: field.font, rep: rep, scale: scale) else {
+    return nil
+  }
+  facts["color"] = color
+  facts["shows"] = placeholder ? "placeholder" : "string"
+  return facts
+}
+
+/// Where a box draws its title inside the title rect it answers, in points from its frame's
+/// top left.
+func titlePlacement(_ box: NSBox, in rep: NSBitmapImageRep, scale: CGFloat) -> Facts? {
+  guard box.titlePosition != .noTitle, let cell = box.titleCell as? NSCell else { return nil }
+  let rect = box.titleRect
+  let flipped = box.isFlipped ? rect : NSRect(
+    x: rect.minX, y: box.bounds.height - rect.maxY, width: rect.width, height: rect.height)
+  return placement(of: cell.attributedStringValue, in: flipped, font: cell.font, rep: rep, scale: scale)
+}
+
+/// Where `string` starts and where its baseline lies, found by its ink inside `title`.
+func placement(
+  of string: NSAttributedString, in title: NSRect, font fallback: NSFont?, rep: NSBitmapImageRep,
+  scale: CGFloat
+) -> Facts? {
   let device = { (value: CGFloat) in Int(((value + margin) * scale).rounded(.down)) }
   let area = (device(title.minX), device(title.minY), device(title.maxX), device(title.maxY))
   let background = pixel(rep, device(title.minX), device(title.minY))
@@ -79,13 +102,10 @@ func textPlacement(_ field: NSTextField, in rep: NSBitmapImageRep, scale: CGFloa
     let reference = inkCentre(
       alone, in: (0, 0, width, height), background: [255, 255, 255, 255])
   else { return nil }
-  let font = string.attribute(.font, at: 0, effectiveRange: nil) as? NSFont ?? field.font
+  let font = string.attribute(.font, at: 0, effectiveRange: nil) as? NSFont ?? fallback
   let ascender = font?.ascender ?? 0
   let x = (shown.0 - reference.0) / Double(scale) + Double(pad) - Double(margin)
   let lineTop = Double(alone.size.height - pad - size.height)
   let top = (shown.1 - reference.1) / Double(scale) + lineTop - Double(margin)
-  var facts: Facts = ["x": number(CGFloat(x)), "baseline": number(CGFloat(top) + ascender)]
-  facts["color"] = color
-  facts["shows"] = placeholder ? "placeholder" : "string"
-  return facts
+  return ["x": number(CGFloat(x)), "baseline": number(CGFloat(top) + ascender)]
 }

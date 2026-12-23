@@ -71,6 +71,21 @@ export function field(facts, kind = "text-field", token = "fieldBorder") {
   };
 }
 
+/// A text or password field. In dark, AppKit draws its outline brighter at the corners than
+/// along the sides, most at the extra-large size; the model has no outline whose color changes
+/// along it.
+export function textField(facts, kind = "text-field") {
+  const look = field(facts, kind);
+  look.open = [
+    ...look.open,
+    {
+      if: ["scheme:dark"],
+      what: "The outline brightens at the corners; an outline whose color changes along its length is not modeled",
+    },
+  ];
+  return look;
+}
+
 /// A label: text with AppKit's two-point inset on each side.
 export function label(facts) {
   const id = (size) => ["text-label", size].join("-");
@@ -129,7 +144,13 @@ export function combo(facts) {
   const arrow = facts.color("comboArrow", id("regular"), "arrow", "color");
   const arrowDisabled = facts.color("comboArrowDisabled", id("regular", "disabled"), "arrow", "color");
   look.source = "combo";
-  look.open = [...look.open, DRAWN("The arrow")];
+  // In dark at the two small sizes AppKit draws bright bands above and below the box,
+  // outside the bezel the host measures; no probe gives their geometry.
+  const bands = ["mini", "small"].map((size) => ({
+    if: [`size:${size}`, "scheme:dark"],
+    what: "The bright bands AppKit draws above and below the box; the host measures no geometry for them",
+  }));
+  look.open = [...look.open, DRAWN("The arrow"), ...bands];
   look.root.style.position = "relative";
   look.root.parts = [
     ...look.root.parts,

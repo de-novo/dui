@@ -105,6 +105,7 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
       if let field = view as? NSTextField {
         drawn["text"] = textPlacement(field, in: rep, scale: scale)
       }
+      if let box = view as? NSBox { drawn["text"] = titlePlacement(box, in: rep, scale: scale) }
     }
   }
   return drawn

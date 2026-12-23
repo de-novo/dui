@@ -110,6 +110,14 @@ export function radio(facts) {
           borderRadius: round(dot.width / 2),
           background: facts.color("radioMark", "radio-button-regular-checked", "mark", "color"),
         },
+        when: [
+          {
+            if: ["disabled"],
+            style: {
+              background: facts.color("radioMarkDisabled", "radio-button-regular-checked-disabled", "mark", "color"),
+            },
+          },
+        ],
       },
     ],
   });
