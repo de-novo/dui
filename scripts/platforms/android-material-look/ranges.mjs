@@ -99,11 +99,10 @@ const ramped = (root) => {
 };
 
 /// The wave of a bar: half a wavelength from a trough to a crest is one curve, whose control
-/// points are level with its ends and 0.48 of its length away from them. It has as many waves as
-/// a picture may be wide at two pixels to a point; the painter draws a wider one smaller. The
-/// waves are longer where whole ones of 40dp leave a rest of the bar (`adjustedWavelength`).
+/// points are level with its ends and 0.48 of its length away from them. A bar of up to
+/// 4000dp is full of waves; a wider one ends without them. The waves are longer where whole ones of 40dp leave a rest of the bar (`adjustedWavelength`).
 /// https://github.com/material-components/material-components-android/blob/1.14.0/lib/java/com/google/android/material/progressindicator/LinearDrawingDelegate.java
-const WAVE = { length: 40, swing: 3, middle: 5, stroke: 4, smooth: 0.48, count: 40 };
+const WAVE = { length: 40, swing: 3, middle: 5, stroke: 4, smooth: 0.48, count: 100 };
 export function materialWave() {
   const { length, swing, middle, stroke, smooth, count } = WAVE;
   const half = length / 2;
