@@ -51,134 +51,111 @@ fn can_open_live(state: &ViewerState, project: Option<&Path>, root: &Path) -> bo
         && app.join("node_modules/vite/package.json").is_file()
 }
 
+/// The saved runs of dui's own home: the indexed ones first, then what is only on disk.
+fn saved_run_dirs(home: &Path) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
+    if let Ok((store, _)) = SqliteStore::open(home)
+        && let Ok(summaries) = store.list_runs(&RunFilter::default())
+    {
+        for summary in summaries {
+            let run_dir = home
+                .join("projects")
+                .join(summary.run.project_id().as_str())
+                .join("runs")
+                .join(summary.run.id().as_str());
+            if run_dir.join("graph.json").is_file() {
+                paths.push(run_dir);
+            }
+        }
+    }
+    // Include any unindexed disk run directories not yet present in SQLite.
+    let mut discovered = Vec::new();
+    for project in list_subdirs(&home.join("projects")) {
+        for run in list_subdirs(&project.join("runs")) {
+            if run.join("graph.json").is_file() {
+                discovered.push(run);
+            }
+        }
+    }
+    discovered.sort_by(|a, b| {
+        let an = a.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        let bn = b.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        bn.cmp(an)
+    });
+    paths.extend(discovered);
+    paths
+}
+
+/// The project record of a run saved under dui's own home, and none for a run elsewhere.
+fn project_record(projects: &Path, root: &Path, meta: Option<&Value>) -> Option<Value> {
+    let runs_dir = root.parent()?;
+    let project_dir = runs_dir.parent()?;
+    let name = project_dir.file_name()?.to_str()?;
+    let same_id = meta
+        .and_then(|m| m["projectId"].as_str())
+        .is_some_and(|id| id == name);
+    (runs_dir == projects.join(name).join("runs") && same_id)
+        .then(|| read_optional_json(&project_dir.join("project.json")))?
+}
+
+fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) -> ArchiveEntry {
+    let meta = read_optional_json(&root.join("snapshot.json"));
+    let text = |key: &str| meta.as_ref().and_then(|m| m[key].as_str());
+    let key = sha256_hex(&root.to_string_lossy());
+    let record = projects.and_then(|projects| project_record(projects, &root, meta.as_ref()));
+    let project_path = resolve_project_path(meta.as_ref());
+    let folder = root.file_name().and_then(|n| n.to_str());
+    let project_name = record
+        .as_ref()
+        .and_then(|r| r["name"].as_str())
+        .or_else(|| text("projectName"))
+        .or_else(|| {
+            text("projectRoot").and_then(|p| Path::new(p).file_name().and_then(|n| n.to_str()))
+        })
+        .or(folder)
+        .unwrap_or("Unnamed project");
+    let mut run = json!({
+        "key": key,
+        "archive": format!("{key}/graph.json"),
+        "projectId": text("projectId").unwrap_or(&key),
+        "project": project_name,
+        "branch": text("branch"),
+        "version": text("id").or(folder).unwrap_or(""),
+        "liveAvailable": project_path.is_some(),
+        "responsiveAvailable": can_open_live(state, project_path.as_deref(), &root),
+    });
+    let mut report_time = None;
+    if let Some(meta) = meta.filter(|m| m["projectId"].is_string()) {
+        run["comments"] = json!(format!("{key}/comments.json"));
+        // Static Pages manifests never carry this flag, so the GPUI viewer
+        // only offers comment writes and live polling on this server.
+        run["writableComments"] = json!(true);
+        if root.join("report.json").is_file() {
+            report_time = meta["timestampMs"].as_u64();
+        }
+    }
+    ArchiveEntry {
+        root,
+        run,
+        report_time,
+    }
+}
+
 pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
     let mut paths: Vec<PathBuf> = state.cli_paths.clone();
     paths.extend(state.extra_saved_paths.iter().cloned());
-
     if state.cli_paths.is_empty()
         && let Ok(home) = archive::home_dir()
     {
-        if let Ok((store, _)) = SqliteStore::open(&home)
-            && let Ok(summaries) = store.list_runs(&RunFilter::default())
-        {
-            for summary in summaries {
-                let run_dir = home
-                    .join("projects")
-                    .join(summary.run.project_id().as_str())
-                    .join("runs")
-                    .join(summary.run.id().as_str());
-                if run_dir.join("graph.json").is_file() {
-                    paths.push(run_dir);
-                }
-            }
-        }
-        // Include any unindexed disk run directories not yet present in SQLite.
-        let mut discovered = Vec::new();
-        for project in list_subdirs(&home.join("projects")) {
-            for run in list_subdirs(&project.join("runs")) {
-                if run.join("graph.json").is_file() {
-                    discovered.push(run);
-                }
-            }
-        }
-        discovered.sort_by(|a, b| {
-            let an = a.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            let bn = b.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            bn.cmp(an)
-        });
-        paths.extend(discovered);
+        paths.extend(saved_run_dirs(&home));
     }
-
+    let projects = archive::home_dir().ok().map(|home| home.join("projects"));
     let mut seen = BTreeSet::new();
-    let mut unique = Vec::new();
-    for path in paths {
-        if let Ok(canon) = path.canonicalize()
-            && seen.insert(canon.clone())
-        {
-            unique.push(canon);
-        }
-    }
-
-    let dui_projects = archive::home_dir().ok().map(|h| h.join("projects"));
-
-    unique
+    paths
         .into_iter()
-        .map(|root| {
-            let meta = read_optional_json(&root.join("snapshot.json"));
-            let root_str = root.to_string_lossy();
-            let key = sha256_hex(&root_str);
-
-            let project_record = dui_projects.as_deref().and_then(|projects_root| {
-                let runs_dir = root.parent()?;
-                let proj_dir = runs_dir.parent()?;
-                let proj_name = proj_dir.file_name()?.to_str()?;
-                let expected = projects_root.join(proj_name).join("runs");
-                let same_id = meta
-                    .as_ref()
-                    .and_then(|m| m["projectId"].as_str())
-                    .is_some_and(|id| id == proj_name);
-                if runs_dir == expected && same_id {
-                    read_optional_json(&proj_dir.join("project.json"))
-                } else {
-                    None
-                }
-            });
-
-            let project_path = resolve_project_path(meta.as_ref());
-            let project_id = meta
-                .as_ref()
-                .and_then(|m| m["projectId"].as_str())
-                .unwrap_or(&key)
-                .to_owned();
-            let project_name = project_record
-                .as_ref()
-                .and_then(|r| r["name"].as_str())
-                .or_else(|| meta.as_ref().and_then(|m| m["projectName"].as_str()))
-                .or_else(|| {
-                    meta.as_ref()
-                        .and_then(|m| m["projectRoot"].as_str())
-                        .and_then(|p| Path::new(p).file_name().and_then(|n| n.to_str()))
-                })
-                .or_else(|| root.file_name().and_then(|n| n.to_str()))
-                .unwrap_or("Unnamed project")
-                .to_owned();
-            let branch = meta
-                .as_ref()
-                .and_then(|m| m["branch"].as_str())
-                .map(str::to_owned);
-            let version = meta
-                .as_ref()
-                .and_then(|m| m["id"].as_str())
-                .or_else(|| root.file_name().and_then(|n| n.to_str()))
-                .unwrap_or("")
-                .to_owned();
-
-            let mut run = json!({
-                "key": key,
-                "archive": format!("{key}/graph.json"),
-                "projectId": project_id,
-                "project": project_name,
-                "branch": branch,
-                "version": version,
-                "liveAvailable": project_path.is_some(),
-                "responsiveAvailable": can_open_live(state, project_path.as_deref(), &root),
-            });
-            let mut report_time = None;
-            if let Some(meta) = meta.filter(|m| m["projectId"].is_string()) {
-                run["comments"] = json!(format!("{key}/comments.json"));
-                // Static Pages manifests never carry this flag, so the GPUI viewer
-                // only offers comment writes and live polling on this server.
-                run["writableComments"] = json!(true);
-                if root.join("report.json").is_file() {
-                    report_time = meta["timestampMs"].as_u64();
-                }
-            }
-            ArchiveEntry {
-                root,
-                run,
-                report_time,
-            }
-        })
+        .filter_map(|path| path.canonicalize().ok())
+        .filter(|path| seen.insert(path.clone()))
+        .map(|root| archive_entry(state, projects.as_deref(), root))
         .collect()
 }
 
