@@ -1,5 +1,6 @@
 // Sliders and progress, whose shapes are the newer ones that `compose` draws too.
 import { agrees, amount, clone, part, rule } from "./shared.mjs";
+import { stepMarks } from "./steps.mjs";
 
 /// The middle of the handle stands this far from the ends of the view at 0 and at 100%, and the
 /// track goes on for the size of its corner.
@@ -37,26 +38,15 @@ const stop = (one, side) => ({
 });
 
 /// The marks of the steps: `ACTIVE` ones stand on the part of the track that is chosen.
-const ACTIVE = [["$onPrimary"], ["$inverseOnSurface", "disabled"]];
-const QUIET = [["$onSecondaryContainer"], ["$onSurface", "disabled"]];
-const inked = (colors, ...when) =>
-  colors.map(([background, ...states]) => rule([...when, ...states], { background }));
+const ACTIVE = ["$onPrimary", "$inverseOnSurface"];
+const QUIET = ["$onSecondaryContainer", "$onSurface"];
+const { before, between, after } = stepMarks({ size: 4, top: 20, cap: CORNER, gap: GAP });
 
-/// A mark stands at each step and at both ends, and none under a handle. `chosen` tells which
-/// are active; the first one is when the chosen part starts there.
-function marked(own, { chosen, first, hidden }) {
-  const steps = part(own, "steps");
-  const [from, step, to] = steps.parts;
-  const covered = (...conditions) => conditions.map((one) => rule([one], { visibility: "hidden" }));
-  const { background: _, ...dot } = step.style;
-  Object.assign(from, { style: dot, when: [...inked(first), ...covered(hidden)] });
-  step.when = [
-    ...inked(QUIET),
-    ...inked(ACTIVE, ...chosen),
-    ...step.when.filter(({ style }) => style.visibility),
-  ];
-  Object.assign(to, { style: dot, when: [...inked(QUIET), ...covered("above:0.9999")] });
-  own.parts = own.parts.filter(({ name }) => !["start", "stop"].includes(name));
+/// Puts the marks in place of those of `compose`, which draws one for every step.
+function marked(own, marks) {
+  own.parts = own.parts
+    .filter(({ name }) => !["start", "stop"].includes(name))
+    .flatMap((one) => (one.name === "steps" ? marks : [one]));
 }
 
 const stepped = (own) => own.parts.some(({ name }) => name === "steps");
@@ -73,7 +63,7 @@ export const slider = ({ compose, facts }) =>
     });
     if (stepped(own)) {
       facts.paint("slider-steps", "row.4.2", "$onPrimary");
-      marked(own, { chosen: ["below:value"], first: ACTIVE, hidden: "!above:0" });
+      marked(own, [before("value", ACTIVE), after("rest", QUIET)]);
     } else own.parts = own.parts.map((one) => (one.name === "stop" ? stop(one, "right") : one));
   });
 
@@ -92,7 +82,7 @@ export const rangeSlider = ({ compose, facts }) =>
       right: -CORNER,
     });
     if (stepped(own))
-      marked(own, { chosen: ["below:value", "!below:start"], first: QUIET, hidden: "is:start=0" });
+      marked(own, [before("start", QUIET), between(ACTIVE), after("rest", QUIET)]);
     else
       own.parts = own.parts.map((one) =>
         one.name === "stop" ? stop(one, "right") : one.name === "start" ? stop(one, "left") : one,

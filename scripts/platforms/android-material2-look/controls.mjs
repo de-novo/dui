@@ -1,5 +1,6 @@
 // Every kind the host drew in the design before Material 3, and the builder of its entry.
 import {
+  barCut,
   navigationBar,
   navigationDrawer,
   navigationDrawerItem,
@@ -69,6 +70,7 @@ export const CONTROLS = {
 
 /// Plain geometry at the places the host shows.
 export const GLYPHS = {
+  barCut,
   // Two bars of 2 with square ends, which a line of the look does not have.
   chipCheck: {
     viewBox: "0 0 24 24",

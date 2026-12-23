@@ -1,6 +1,10 @@
 // Buttons, icon buttons and floating ones.
 import { extend, part, rule } from "./shared.mjs";
 
+/// The buttons in a toolbar have no ground. One without a style of its own keeps the sides of a
+/// filled button.
+const IN_BARS = ["toolbar", "toolbar-vibrant"];
+
 /// A button is at least 88dp wide, one in the row of a dialog 64dp. With the focus an outlined
 /// one keeps the color of its line.
 export function button({ base, facts }) {
@@ -14,15 +18,21 @@ export function button({ base, facts }) {
       one.if = one.if.map((condition) =>
         condition.startsWith("variant:text") ||
         (condition.startsWith("!variant:") && condition.includes("text"))
-          ? `${condition}|button-bar|toolbar|toolbar-vibrant`
+          ? `${condition}|button-bar|${IN_BARS.join("|")}`
           : condition,
       );
-    const ink = {
-      toolbar: facts.textColor("toolbar.docked-text", "$onSurfaceVariant"),
-      "toolbar-vibrant": facts.textColor("toolbar.docked-vibrant-text", "$onPrimaryContainer"),
-    };
-    for (const [variant, color] of Object.entries(ink))
-      root.when.push(rule([`variant:${variant}`, "!disabled"], { color }));
+    const [plain, vibrant] = ["", "-vibrant"].map((form) => `toolbar.docked${form}`);
+    for (const [variant, id, color] of [
+      ["toolbar", plain, "$onSurfaceVariant"],
+      ["toolbar-vibrant", vibrant, "$onPrimaryContainer"],
+    ]) {
+      facts.textColor(`${id}-filled`, color);
+      root.when.push(
+        rule([`variant:${variant}`, "!disabled"], { color: facts.textColor(`${id}-text`, color) }),
+      );
+    }
+    const side = facts.label(`${vibrant}-filled`).frame.x - facts.view(`${vibrant}-filled`, "MaterialButton").x;
+    root.when.push(rule([`variant:${IN_BARS.join("|")}`], { paddingX: Math.floor(side) }));
     root.when.push(
       rule(["variant:button-bar"], {
         minWidth: ok.width,

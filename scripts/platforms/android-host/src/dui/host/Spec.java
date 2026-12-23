@@ -34,6 +34,7 @@ final class Spec {
   Integer touched;
   Integer width;
   Integer height;
+  Integer top;
 
   Spec(String kind, String source, Build build) {
     this.kind = kind;
@@ -103,6 +104,12 @@ final class Spec {
   Spec given(Integer width, Integer height) {
     this.width = width;
     this.height = height;
+    return this;
+  }
+
+  /** How far the control starts below the edge of the picture, which holds more than the control. */
+  Spec below(int top) {
+    this.top = top;
     return this;
   }
 

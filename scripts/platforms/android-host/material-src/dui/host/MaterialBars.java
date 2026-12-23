@@ -35,8 +35,9 @@ final class MaterialBars {
   private static final int ICON = 24;
   private static final int BUTTONS = 3;
   private static final int SHEET = 160;
-  /** Room for the bar and the half of a button above it. */
-  private static final int CUT_PAGE = 112;
+  private static final String BORDERLESS = "style=\"?attr/borderlessButtonStyle\"";
+  /** Room above a bar for the part of a button that stands out of it. */
+  private static final int ABOVE = 40;
 
   private MaterialBars() {}
 
@@ -64,11 +65,15 @@ final class MaterialBars {
 
   /** A toolbar of buttons with texts. */
   private static Spec words(String variant, String type, String name) {
-    return words(variant, type, name, "style=\"?attr/borderlessButtonStyle\"").form("text");
+    return words(variant, type, name, BORDERLESS, "One", "Two").form("text");
   }
 
-  private static Spec words(String variant, String type, String name, String button) {
-    String[] texts = {"One", "Two"};
+  /** Buttons whose texts are wider than a button has to be, so that their sides show. */
+  private static Spec wide(String variant, String type, String name, String button) {
+    return words(variant, type, name, button, "Longer text", "Longest of texts");
+  }
+
+  private static Spec words(String variant, String type, String name, String button, String... texts) {
     Object[] pieces = java.util.Arrays.stream(texts).map(text -> Map.of("kind", "button", "variant", variant.endsWith("vibrant") ? "toolbar-vibrant" : "toolbar", "slots", Map.of("label", List.of(text)))).toArray();
     Spec plain = Markup.spec("toolbar", PLACE + type, style(name));
     return new Spec(plain.kind, plain.source, (context, states) -> {
@@ -94,24 +99,26 @@ final class MaterialBars {
   }
 
   /** The bar with a floating button that is anchored to it, for which it may have a cut. */
-  static Spec cut(String style) {
-    Spec bar = bottom("bottom", style, Design.DRAWN == Design.OLDER ? false : true);
-    Map<String, Object> button = Map.of("kind", "floating-action-button", "slots", Map.of("icon", List.of(Piece.icon(ICON))));
-    return new Spec(bar.kind, bar.source, (context, states) -> {
-      CoordinatorLayout page = new CoordinatorLayout(context);
+  static Spec anchored(Spec bar, String attributes, int height) {
+    Map<String, Object> button = new java.util.TreeMap<>(Map.of("kind", "floating-action-button", "slots", Map.of("icon", List.of(Piece.icon(ICON)))));
+    if (Design.DRAWN != Design.OLDER && "bottom".equals(bar.variant)) button.put("given", Map.of("elevation", 0));
+    Spec page = new Spec(bar.kind, bar.source, (context, states) -> {
+      CoordinatorLayout around = new CoordinatorLayout(context);
       View below = bar.build.in(context, states);
       below.setId(View.generateViewId());
       CoordinatorLayout.LayoutParams place = new CoordinatorLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
       place.gravity = Gravity.BOTTOM;
-      page.addView(below, place);
-      FloatingActionButton floating = (FloatingActionButton) Markup.view(context, PLACE + "floatingactionbutton.FloatingActionButton", "");
+      around.addView(below, place);
+      FloatingActionButton floating = (FloatingActionButton) Markup.view(context, PLACE + "floatingactionbutton.FloatingActionButton", attributes);
       floating.setImageTintList(null);
       floating.setImageDrawable(Piece.icon(context, ICON));
       CoordinatorLayout.LayoutParams anchored = new CoordinatorLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
       anchored.setAnchorId(below.getId());
-      page.addView(floating, anchored);
-      return page;
-    }).variant("bottom").slot("leading", bar.slots.get("leading").toArray()).slot("actions", bar.slots.get("actions").toArray()).slot("floating-button", button).given(WIDTH, CUT_PAGE);
+      around.addView(floating, anchored);
+      return around;
+    }).variant(bar.variant).form("button").slot("floating-button", button).given(WIDTH, height + ABOVE).below(ABOVE);
+    bar.slots.forEach((name, pieces) -> page.slot(name, pieces.toArray()));
+    return page;
   }
 
   private static void add(NavigationView drawer, List<Object> pieces, int group, String text, boolean chosen) {
@@ -201,7 +208,8 @@ final class MaterialBars {
             toolbar("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar", false, WIDTH), toolbar("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant", false, WIDTH),
             toolbar("floating", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar", false, null), toolbar("floating-vibrant", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar.Vibrant", false, null),
             toolbar("floating-vertical", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar", true, null),
-            words("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar"), words("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant"), words("floating", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar"), words("floating-vibrant", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar.Vibrant"), bottom("bottom", "", true), cut("").form("button"), cut(style("BottomAppBar.Legacy")).form("cut"), words("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant", "").form("filled"), words("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar", "").form("filled"),
+            words("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar"), words("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant"), words("floating", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar"), words("floating-vibrant", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar.Vibrant"), bottom("bottom", "", true), anchored(bottom("bottom", "", true), "", 80), bottom("bottom-legacy", style("BottomAppBar.Legacy"), true), anchored(bottom("bottom-legacy", style("BottomAppBar.Legacy"), true), "", 56), wide("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant", "").form("filled"), wide("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar", "").form("filled"),
+            wide("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar", BORDERLESS).form("text-wide"),
             drawer(true), drawer(false), sheet(true), sheet(false)),
         rows(false), rows(true)).flatMap(one -> one);
   }

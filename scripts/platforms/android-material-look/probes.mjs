@@ -86,6 +86,27 @@ const dates = (shot, one) => {
       };
 };
 
+/// Where a button of a picker takes a touch. It is read above what stands in its middle, where
+/// the circle of a finger is whole first.
+const TOUCHED = {
+  toggle: "mtrl_picker_header_toggle|material_timepicker_mode_button",
+  month: "month_navigation_fragment_toggle",
+  previous: "month_navigation_previous",
+  next: "month_navigation_next",
+  hour: "material_hour_tv",
+  minute: "material_minute_tv",
+  am: "material_clock_period_am_button",
+  pm: "material_clock_period_pm_button",
+};
+function touched(shot, one) {
+  const part = Object.keys(one.numbers ?? {}).find((name) => name.startsWith("touched-"))?.slice(8);
+  if (!part) return undefined;
+  const ids = TOUCHED[part].split("|");
+  const { x, y, width } = one.parts.nodes.find(({ id }) => ids.includes(id)).frame;
+  return { touched: shot.paint({ x: x + width / 2, y: y + 9 }) };
+}
+const orTouched = (probe) => (shot, one) => touched(shot, one) ?? probe(shot, one);
+
 /// The hand points at the nine of the dial or at the thirty, so a row or a column cuts it.
 const clock = (shot, one) => ({
   ...surface(shot, one),
@@ -115,7 +136,7 @@ export const PROBES = {
     ...across(shot, one),
     column: column(shot, one, 10),
   }),
-  "date-picker": dates,
+  "date-picker": orTouched(dates),
   "drop-down-list": field,
   "floating-action-button": surface,
   "icon-button": across,
@@ -139,7 +160,7 @@ export const PROBES = {
   "tab-strip": tabs,
   "text-field": field,
   "time-input": clock,
-  "time-picker": clock,
+  "time-picker": orTouched(clock),
   toolbar: (shot, one) => ({
     ...surface(shot, one),
     row: row(shot, one, 32),

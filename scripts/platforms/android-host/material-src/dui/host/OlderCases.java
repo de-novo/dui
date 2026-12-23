@@ -80,7 +80,8 @@ final class OlderCases {
         MaterialPanes.places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", variant, style("BottomNavigationView.PrimarySurface"), WIDTH, null),
         MaterialPanes.places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", variant, style("NavigationRailView.PrimarySurface"), null, 280),
         MaterialPanes.toolbar(variant, style("Toolbar.PrimarySurface"), "Subtitle", false), MaterialPanes.toolbar("surface", style("Toolbar.Surface"), "Subtitle", false),
-        MaterialBars.bottom("bottom", "", false), MaterialBars.cut("").form("cut"), MaterialBars.cut(style("BottomAppBar.Colored")).form("cut").variant("bottom-primary"), MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), MaterialBars.bottom("bottom-primary-surface", style("BottomAppBar.PrimarySurface"), false));
+        MaterialBars.bottom("bottom", "", false), MaterialBars.anchored(MaterialBars.bottom("bottom", "", false), "", 56), MaterialBars.anchored(MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), "", 56),
+        MaterialBars.anchored(MaterialBars.bottom("bottom", "app:fabAlignmentMode=\"end\"", false), "", 56).form("button-end").number("button-end", 1), MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), MaterialBars.bottom("bottom-primary-surface", style("BottomAppBar.PrimarySurface"), false));
   }
 
   static Stream<Spec> all() {

@@ -148,9 +148,7 @@ export function withArrow(field, facts, quiet, disabled) {
   );
   agrees(12, width - x - length, "the room after the arrow");
   part(entry.root, "container").parts.push(arrow(quiet, disabled));
-  entry.open = [
-    { if: ["error"], what: "The mark of an error beside the arrow was not drawn by the host" },
-  ];
+  delete entry.open;
   return entry;
 }
 
