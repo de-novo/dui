@@ -1156,7 +1156,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `shadowBlurStyle` | keyword: `normal`, `solid`, `outer`, `inner` | Which parts of a blurred box shadow are drawn around the outline (Flutter `BlurStyle`): fuzzy on both sides, solid inside and fuzzy outside, fuzzy outside only, or fuzzy inside only. |
 | `grainTexture` | number from 0 to 1 | The amount of fine noise laid over a blurred surface (Compose `BlurRadiusSpec` `grainIntensity`). |
 | `materialUnion` | quoted text, or keyword `none` | The group of glass elements drawn as one joined shape; elements with the same text join (SwiftUI `glassEffectUnion`). |
-| `surfaceLighting` | keyword: `none`, `ambient`, `distant`, `point`, `spot` | The kind of light that shades the surface (WinUI composition lights). |
+| `surfaceLighting` | keyword: `none`, `ambient`, `distant`, `point`, `spot`, or quoted text | The kind of light that shades the surface (WinUI composition lights), or its lights as a quoted list. Each light is `distant <x> <y> <z>`, the direction toward it, `point` or `spot`, then `color <color>`, `intensity <number>`, and for the last two `at (local \| global \| #<id>) <x> <y> <height>` and `falloff <radius>`; a spot adds `to <x> <y>`, `cone <degrees>` and `penumbra <share>`. Lengths are pixels (Compose `Modifier.illuminate`). |
 | `shaderEffect` | keyword: `none`, `color`, `distortion`, `layer` | The kind of custom shader that recolors or distorts the drawn element (SwiftUI `colorEffect`, `distortionEffect`, `layerEffect`). |
 | `leadingDistribution` | number in [0, 1], or keyword `proportional` | Inherited. The share of extra line height placed above the glyphs; `proportional` splits it by ascent and descent (Flutter `TextLeadingDistribution`). |
 | `minLineBoxHeight` | nonnegative length without `%`, or keyword `none` | Inherited. The least height of a line box (`NSParagraphStyle.minimumLineHeight`). |
@@ -1190,6 +1190,70 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `controlThumbColor` | color, or keyword `auto` | The thumb color of a switch or slider (Android `thumbTint`). |
 | `tickMarks` | whole number from 0 to 1000, or keyword `auto` | The number of marks along a slider (`NSSlider.numberOfTickMarks`). `auto` is what the control itself says, such as the `list` of a range input. |
 | `tickMarkSide` | keyword: `auto`, `before`, `after`, `both` | The side of the track the marks stand on (`NSSlider.TickMarkPosition`); `auto` is `after`. |
+| `surfaceReflection` | quoted text, or keyword `none` | How a surface reflects the lights of `surfaceLighting`, as quoted parts: `diffuse <color>`, `specular <color> <shininess>`, `fresnel <reflectivity> <intensity>` (Compose `SurfaceMaterial`). |
+| `surfaceRelief` | quoted text, or keyword `none` | The relief of a lit surface, quoted: `flat`, `convex` or `concave`, its thickness and the width of its bevel in pixels (Compose `SurfaceGeometrySpec`). |
+| `surfaceLightingBlend` | keyword: `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`, `plus` | How the reflected light is mixed with the content under it (Compose `Modifier.illuminate`). |
+| `popoverArrowWidth` | nonnegative length without `%`, or keyword `auto` | The width of the base of a popover's arrow (UIKit `UIPopoverBackgroundView.arrowBase()`, Compose tooltip `caretSize`). |
+| `popoverArrowHeight` | nonnegative length without `%`, or keyword `auto` | How far the arrow of a popover stands out from its edge (UIKit `arrowHeight()`, Compose tooltip `caretSize`). |
+| `popoverArrowOffset` | signed length without `%` | How far the arrow of a popover lies from the middle of its edge, toward the right or the bottom (UIKit `UIPopoverBackgroundView.arrowOffset`). |
+| `placementMarginTop` | nonnegative length without `%` | The room a popup keeps to the top edge of its containing block (UIKit `popoverLayoutMargins`). |
+| `placementMarginBottom` | nonnegative length without `%` | The room a popup keeps to the bottom edge of its containing block (UIKit `popoverLayoutMargins`). |
+| `placementMarginLeft` | nonnegative length without `%` | The room a popup keeps to the left edge of its containing block (UIKit `popoverLayoutMargins`). |
+| `placementMarginRight` | nonnegative length without `%` | The room a popup keeps to the right edge of its containing block (UIKit `popoverLayoutMargins`). |
+| `tickMarkPositions` | quoted text, or keyword `auto` | Where the marks of a slider stand, as quoted shares of its track from 0 to 1 (SwiftUI `SliderTick`, UIKit `UISlider.TrackConfiguration.Tick.position`). `auto` spreads `tickMarks` evenly. |
+| `majorTickMarks` | whole number from 0 to 1000 | How many of the marks are drawn larger, spread evenly (`NSLevelIndicator.numberOfMajorTickMarks`). |
+| `materialUnionDistance` | nonnegative length without `%` | The distance at which neighbouring glass surfaces in a container start to join (SwiftUI `GlassEffectContainer(spacing:)`, UIKit `UIGlassContainerEffect.spacing`). |
+| `dynamicRangeHeadroom` | number of 1 or more, or keyword `auto` | How many times brighter than standard white the content was made to go (Core Animation `contentsHeadroom`). `dynamicRangeLimit` says how much of it is shown. |
+| `toneMapping` | keyword: `auto`, `none`, `when-supported` | Whether content brighter than the display is mapped into its range (Core Animation `CALayer.toneMapMode`). |
+| `listMarkerFormat` | quoted text, or keyword `auto` | Inherited. The text of a list marker, quoted, with `{decimal}`, `{lower-alpha}` and the other counter styles in place of the number and `{enclosing}` in place of the marker of the outer item (`NSTextList.markerFormat`, `.prependEnclosingMarker`). |
+| `fontLeading` | keyword: `auto`, `none`, `tight`, `standard`, `loose` | Inherited. How much of the line gap of its font a line keeps: `none` leaves it out (`usesFontLeading`), and the others are the variants of a system font (SwiftUI `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`). |
+| `symbolScale` | keyword: `auto`, `small`, `medium`, `large` | Inherited. The size of a symbol relative to the text beside it (SwiftUI `imageScale(_:)`, `UIImage.SymbolScale`). |
+| `symbolColorRenderingMode` | keyword: `auto`, `flat`, `gradient` | Inherited. Whether each layer of a symbol is filled with a flat color or with a gradient made from it (SwiftUI `symbolColorRenderingMode(_:)`). |
+| `symbolVariableValueMode` | keyword: `auto`, `color`, `draw` | Inherited. How a variable symbol shows its value: by coloring its layers or by drawing part of its outline (SwiftUI `symbolVariableValueMode(_:)`). |
+| `materialActivity` | keyword: `auto`, `match-window`, `active`, `inactive` | Inherited. Whether a system material looks as in an active or an inactive window (SwiftUI `materialActiveAppearance(_:)`). |
+| `materialEmphasis` | keyword: `normal`, `emphasized` | Whether a system material is the emphasized one of its kind (`NSVisualEffectView.isEmphasized`). |
+| `imageMinification` | keyword: `auto`, `smooth`, `pixelated`, `mipmap` | How an image drawn smaller than its pixels is resampled (Core Animation `minificationFilter`). |
+| `imageMinificationBias` | number | The bias of the level of detail that `mipmap` picks (Core Animation `minificationFilterBias`). |
+| `edgeAntialiasing` | keyword `auto`, `none`, or an ordered set of `top`, `right`, `bottom`, `left` | The edges of a box that are smoothed when they do not fall on device pixels (Core Animation `edgeAntialiasingMask`). |
+| `glyphHinting` | keyword: `auto`, `none`, `slight`, `medium`, `full` | Inherited. How far glyph outlines are fitted to device pixels (GTK `gtk-xft-hintstyle`). |
+| `glyphPlacement` | keyword: `auto`, `subpixel`, `pixel` | Inherited. Whether glyphs may stand between device pixels (Compose `TextMotion`, Core Animation `allowsFontSubpixelQuantization`). |
+| `lensFocusOffsetX` | signed length without `%` | How far right of the lens the center of the content it shows lies (Flutter `RawMagnifier.focalPointOffset`). |
+| `lensFocusOffsetY` | signed length without `%` | How far below the lens the center of the content it shows lies (Flutter `RawMagnifier.focalPointOffset`). |
+| `layoutQuarterTurns` | whole number from 0 to 3 | Clockwise quarter turns of a box that its parent sees: an odd number swaps the width and height it takes (Flutter `RotatedBox.quarterTurns`). |
+| `truncationTighteningLimit` | number from 0 to 1, or keyword `auto` | Inherited. The largest part of the font size by which letters may move together before a line is cut (`NSParagraphStyle.tighteningFactorForTruncation`). |
+| `baselineGroupPosition` | keyword: `auto`, `top`, `center`, `bottom` | Where children aligned by baseline stand in a row that is higher than they need (GTK `Box.baseline-position`). |
+| `baselineChild` | whole number of 0 or more, or keyword `auto` | The child, counted from 0, whose baseline is the baseline of the box (GTK `Box.baseline-child`, Android `baselineAlignedChildIndex`). |
+| `shadowOutline` | one `path`, or keyword `none` | The outline that casts the box shadow in place of the border box, as one path in pixels (Core Animation `shadowPath`). |
+| `cornerRadiusBasis` | keyword: `axis`, `short-side` | What a percentage of a corner radius is of: each axis of the box, as in CSS, or its shorter side (Compose `CornerSize(percent)`). |
+| `widthStep` | nonnegative length without `%` | The step whose multiple the width of a content-sized box is rounded up to (Flutter `IntrinsicWidth.stepWidth`). `0` does not round. |
+| `heightStep` | nonnegative length without `%` | The step whose multiple the height of a content-sized box is rounded up to (Flutter `IntrinsicWidth.stepHeight`). `0` does not round. |
+| `textWidthMeasure` | keyword: `advance`, `ink`, `ink-shifted` | Whether the width of a text holds the advances of its glyphs or also their ink; `ink-shifted` also moves the text so that its start ink fits (Android `useBoundsForWidth`, `shiftDrawingOffsetForStartOverhang`). |
+| `textBackgroundSpreadTop` | signed length without `%` | How far the background of a run of text reaches above it without moving the text (Compose `BackgroundAnnotation.spread`). |
+| `textBackgroundSpreadBottom` | signed length without `%` | How far the background of a run of text reaches below it (Compose `BackgroundAnnotation.spread`). |
+| `textBackgroundSpreadStart` | signed length without `%` | How far the background of a run of text reaches before its start (Compose `BackgroundAnnotation.spread`). |
+| `textBackgroundSpreadEnd` | signed length without `%` | How far the background of a run of text reaches past its end (Compose `BackgroundAnnotation.spread`). |
+| `textBackgroundJoin` | keyword: `separate`, `merged` | Whether the backgrounds of the lines of one run are drawn apart or as one outline (Compose `BackgroundAnnotation.mergeLines`). |
+| `textBackgroundHeight` | keyword: `glyphs`, `line` | Whether the background of a run of text is as high as its font or as the whole line (GTK `TextTag.background-full-height`). |
+| `textFitStep` | nonnegative length without `%`, or keyword `auto` | The step between the font sizes `textFit` tries (Android `autoSizeStepGranularity`). |
+| `textFitSizes` | quoted text, or keyword `auto` | The font sizes in pixels that `textFit` may choose, as a quoted list (Android `autoSizePresetSizes`). |
+| `caretLayer` | keyword: `auto`, `above-text`, `below-text` | Inherited. Whether the text cursor is painted over or under the text (Flutter `paintCursorAboveText`). |
+| `caretOffsetX` | signed length without `%` | Inherited. How far the text cursor is drawn right of its place (Flutter `cursorOffset`). |
+| `caretOffsetY` | signed length without `%` | Inherited. How far the text cursor is drawn below its place (Flutter `cursorOffset`). |
+| `caretAspectRatio` | number above 0, or keyword `auto` | Inherited. The width of the text cursor as a part of its height (GTK `gtk-cursor-aspect-ratio`). |
+| `fontFallback` | keyword: `auto`, `none` | Inherited. Whether a glyph that the font lacks is taken from another font (GTK `TextTag.fallback`). |
+| `fallbackFontSpacing` | keyword: `auto`, `none` | Inherited. Whether the glyphs of a fallback font may make a line higher (Android `fallbackLineSpacing`). |
+| `rowStripeColor` | color, or keyword `none`, `auto` | The background of every second row of a list or table; `auto` is the system's (`NSTableView.usesAlternatingRowBackgroundColors`). |
+| `textScale` | keyword: `auto`, `secondary` | Inherited. The scale of a run of text beside the main one; `secondary` is the smaller one that the font chooses (SwiftUI `textScale(_:)`). |
+| `cornerFillColor` | color, or keyword `none`, `currentcolor` | The color that fills the corners cut off by the corner radii (React Native `overlayColor`). |
+| `trackGap` | keyword: `none`, `thumb` | Whether the track of a slider or switch is left out around its thumb (Android `splitTrack`). |
+| `borderDashLength` | nonnegative length without `%`, or keyword `auto` | The length of each dash of a dashed border (Android shape `dashWidth`). |
+| `borderDashGap` | nonnegative length without `%`, or keyword `auto` | The gap between the dashes of a dashed border (Android shape `dashGap`). |
+| `paragraphSpacingBefore` | nonnegative length without `%` | Inherited. The room before each paragraph but the first (`NSParagraphStyle.paragraphSpacingBefore`). |
+| `scrollEdgeLine` | keyword `none`, or an ordered set of `top`, `bottom`, `start`, `end` | The edges of a scrolled area at which a line shows that content goes on (Android `scrollIndicators`). |
+| `scrollbarThickness` | nonnegative length without `%`, or keyword `auto` | The thickness of a scroll bar (Android `scrollbarSize`, GPUI `scrollbar_width`). |
+| `blurRamp` | quoted text, or keyword `none` | A blur whose radius changes across the box, quoted: `linear <x0> <y0> <x1> <y1>` or `radial <x> <y> <radius>` in shares of the box, then `<place> <radius in pixels>` for each stop (Compose `BlurRadiusSpec`). |
+| `textExclusion` | one `path`, or keyword `none` | The area that the text of a box flows around, as one path in pixels from its content box (`NSTextContainer.exclusionPaths`). |
+| `lineHeightMode` | keyword: `auto`, `fixed`, `minimum`, `per-line`, `tight` | Inherited. How the line height acts on lines with taller content: every line keeps it, grows from it, or is measured by its own content (Compose `LineHeightStyle.Mode`). |
 | `minInteractiveSize` | nonnegative length without `%` | The smallest square a control takes part in layout with, so that it can be touched (Flutter `MaterialTapTargetSize.padded`, Compose `minimumInteractiveComponentSize`). dui-layout grows the frame that its parent lays out to at least this width and height and keeps the drawn control centered in it at its own size; margins, offsets and flex or grid placement belong to that frame. `0` adds nothing. |
 | `caretColor` | color, or keyword `auto`, `currentcolor` | Inherited. The color of the text cursor (CSS UI 4 `caret-color`, Flutter `cursorColor`). |
 | `caretShape` | keyword: `auto`, `bar`, `block`, `underscore` | Inherited. The form of the text cursor (CSS UI 4 `caret-shape`). |

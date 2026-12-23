@@ -979,7 +979,7 @@ simple_styles! {
     MaterialUnion, "materialUnion", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Text(&["none"]);
     SurfaceLighting, "surfaceLighting", false, false, SimpleInitial::Keyword("none"),
-        SimpleValue::Keywords(&["none", "ambient", "distant", "point", "spot"]);
+        SimpleValue::Text(&["none", "ambient", "distant", "point", "spot"]);
     ShaderEffect, "shaderEffect", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "color", "distortion", "layer"]);
     AnchorPlacement, "anchorPlacement", false, true, SimpleInitial::Keyword("auto"),
@@ -1142,6 +1142,134 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
     BorderBottomLeftRadiusY, "borderBottomLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    SurfaceReflection, "surfaceReflection", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Text(&["none"]);
+    SurfaceRelief, "surfaceRelief", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Text(&["none"]);
+    SurfaceLightingBlend, "surfaceLightingBlend", false, false, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity", "plus"]);
+    PopoverArrowWidth, "popoverArrowWidth", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    PopoverArrowHeight, "popoverArrowHeight", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    PopoverArrowOffset, "popoverArrowOffset", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    PlacementMarginTop, "placementMarginTop", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    PlacementMarginBottom, "placementMarginBottom", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    PlacementMarginLeft, "placementMarginLeft", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    PlacementMarginRight, "placementMarginRight", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    TickMarkPositions, "tickMarkPositions", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Text(&["auto"]);
+    MajorTickMarks, "majorTickMarks", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: 0.0, max: 1000.0, integer: true, keywords: &[] };
+    MaterialUnionDistance, "materialUnionDistance", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    DynamicRangeHeadroom, "dynamicRangeHeadroom", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: false, keywords: &["auto"] };
+    ToneMapping, "toneMapping", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none", "when-supported"]);
+    ListMarkerFormat, "listMarkerFormat", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Text(&["auto"]);
+    FontLeading, "fontLeading", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none", "tight", "standard", "loose"]);
+    SymbolScale, "symbolScale", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "small", "medium", "large"]);
+    SymbolColorRenderingMode, "symbolColorRenderingMode", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "flat", "gradient"]);
+    SymbolVariableValueMode, "symbolVariableValueMode", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "color", "draw"]);
+    MaterialActivity, "materialActivity", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "match-window", "active", "inactive"]);
+    MaterialEmphasis, "materialEmphasis", false, false, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "emphasized"]);
+    ImageMinification, "imageMinification", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "smooth", "pixelated", "mipmap"]);
+    ImageMinificationBias, "imageMinificationBias", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    EdgeAntialiasing, "edgeAntialiasing", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Groups { single: &["auto", "none"], groups: &[&["top"], &["right"], &["bottom"], &["left"]] };
+    GlyphHinting, "glyphHinting", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none", "slight", "medium", "full"]);
+    GlyphPlacement, "glyphPlacement", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "subpixel", "pixel"]);
+    LensFocusOffsetX, "lensFocusOffsetX", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    LensFocusOffsetY, "lensFocusOffsetY", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    LayoutQuarterTurns, "layoutQuarterTurns", false, true, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: 0.0, max: 3.0, integer: true, keywords: &[] };
+    TruncationTighteningLimit, "truncationTighteningLimit", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: 1.0, integer: false, keywords: &["auto"] };
+    BaselineGroupPosition, "baselineGroupPosition", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "top", "center", "bottom"]);
+    BaselineChild, "baselineChild", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: true, keywords: &["auto"] };
+    ShadowOutline, "shadowOutline", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
+    CornerRadiusBasis, "cornerRadiusBasis", false, false, SimpleInitial::Keyword("axis"),
+        SimpleValue::Keywords(&["axis", "short-side"]);
+    WidthStep, "widthStep", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    HeightStep, "heightStep", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    TextWidthMeasure, "textWidthMeasure", false, true, SimpleInitial::Keyword("advance"),
+        SimpleValue::Keywords(&["advance", "ink", "ink-shifted"]);
+    TextBackgroundSpreadTop, "textBackgroundSpreadTop", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    TextBackgroundSpreadBottom, "textBackgroundSpreadBottom", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    TextBackgroundSpreadStart, "textBackgroundSpreadStart", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    TextBackgroundSpreadEnd, "textBackgroundSpreadEnd", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    TextBackgroundJoin, "textBackgroundJoin", false, false, SimpleInitial::Keyword("separate"),
+        SimpleValue::Keywords(&["separate", "merged"]);
+    TextBackgroundHeight, "textBackgroundHeight", false, false, SimpleInitial::Keyword("glyphs"),
+        SimpleValue::Keywords(&["glyphs", "line"]);
+    TextFitStep, "textFitStep", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    TextFitSizes, "textFitSizes", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Text(&["auto"]);
+    CaretLayer, "caretLayer", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "above-text", "below-text"]);
+    CaretOffsetX, "caretOffsetX", true, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    CaretOffsetY, "caretOffsetY", true, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    CaretAspectRatio, "caretAspectRatio", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &["auto"] };
+    FontFallback, "fontFallback", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none"]);
+    FallbackFontSpacing, "fallbackFontSpacing", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none"]);
+    RowStripeColor, "rowStripeColor", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Color(&["none", "auto"]);
+    TextScale, "textScale", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "secondary"]);
+    CornerFillColor, "cornerFillColor", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Color(&["none", "currentcolor"]);
+    TrackGap, "trackGap", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "thumb"]);
+    BorderDashLength, "borderDashLength", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    BorderDashGap, "borderDashGap", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    ParagraphSpacingBefore, "paragraphSpacingBefore", true, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    ScrollEdgeLine, "scrollEdgeLine", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"], groups: &[&["top"], &["bottom"], &["start"], &["end"]] };
+    ScrollbarThickness, "scrollbarThickness", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    BlurRamp, "blurRamp", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Text(&["none"]);
+    TextExclusion, "textExclusion", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
+    LineHeightMode, "lineHeightMode", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "fixed", "minimum", "per-line", "tight"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

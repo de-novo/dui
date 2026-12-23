@@ -19,7 +19,10 @@ use crate::{
         safe_area, scroll,
         scrollbar_layout::{ScrollbarLayoutPlan, apply_scrollbar_layout, scrollbar_layout_plan},
         slot_placement,
-        style_values::{computed_lengths_px, keyword, number, physical_float_side},
+        style_values::{
+            computed_lengths_px, keyword, number, physical_float_side,
+            signed_non_percent_style_length_px,
+        },
         text_style::specified_font_size_of,
         writing_mode::WritingModeOrientation,
     },
@@ -80,9 +83,17 @@ impl Builder<'_> {
             .filter(|edge| *edge != "none")
         {
             let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+            let length = |property| {
+                let value = style.values.get(&property);
+                signed_non_percent_style_length_px(value, self.env, font_size)
+            };
             let wanted = crate::popover_arrow::Wanted {
                 edge: edge.to_owned(),
                 rtl,
+                base: length(sm::StyleProperty::PopoverArrowWidth),
+                height: length(sm::StyleProperty::PopoverArrowHeight),
+                offset: length(sm::StyleProperty::PopoverArrowOffset),
             };
             self.popover_arrows.insert(id.to_owned(), wanted);
         }

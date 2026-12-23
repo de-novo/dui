@@ -7,8 +7,8 @@
 //! - `contentVibrancy`: how content takes color from a material is not published.
 //! - `grainTexture`: the noise laid over a blurred surface is procedural and not published.
 //! - `materialUnion`: the joined outline of glass elements is not published.
-//! - `surfaceLighting`: how a surface reflects or bulges under composition lights is not
-//!   published.
+//! - `surfaceLighting`, `surfaceReflection` and `surfaceRelief`: WinUI does not publish how
+//!   a surface reflects composition lights. Compose does; its shading is not drawn yet.
 //! - `shaderEffect`: the shader is a program of the app, which the model does not carry.
 
 use super::style_values::Values;
@@ -22,7 +22,7 @@ pub(super) const GRAIN: &str =
     "the noise laid over a blurred surface is procedural and not published as a formula";
 pub(super) const UNION: &str = "the joined outline of glass elements is not published as a formula";
 pub(super) const LIGHTING: &str =
-    "how a surface reflects or bulges under composition lights is not published as a formula";
+    "light that a surface reflects or bends at its bevel is not drawn yet";
 pub(super) const SHADER: &str =
     "a custom shader is a program of the app, which the model does not carry";
 
@@ -33,7 +33,9 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
         "contentVibrancy" => (Initial::Keyword("none"), VIBRANCY),
         "grainTexture" => (Initial::Zero, GRAIN),
         "materialUnion" => (Initial::Keyword("none"), UNION),
-        "surfaceLighting" => (Initial::Keyword("none"), LIGHTING),
+        "surfaceLighting" | "surfaceReflection" | "surfaceRelief" => {
+            (Initial::Keyword("none"), LIGHTING)
+        }
         "shaderEffect" => (Initial::Keyword("none"), SHADER),
         _ => return None,
     };
