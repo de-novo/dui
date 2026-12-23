@@ -57,3 +57,40 @@ export function mapInSpace(commands, visit) {
     return out;
   });
 }
+
+/** A rectangle around the drawing in the space of `matrix`, wound `times` times. */
+export function aroundDrawing({ width, height }, matrix, times) {
+  const back = invert(matrix);
+  if (!back) return undefined;
+  const [a, b, c, d, e, f] = back;
+  const corners = [
+    [-1, -1],
+    [width + 1, -1],
+    [width + 1, height + 1],
+    [-1, height + 1],
+  ].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
+  const order = times < 0 ? [...corners].reverse() : corners;
+  const segments = [];
+  for (let turn = 0; turn < Math.abs(times); turn += 1)
+    for (const [index, [x, y]] of order.entries())
+      segments.push({
+        kind: index === 0 && turn === 0 ? "move" : "line",
+        x,
+        y,
+      });
+  segments.push({ kind: "close" });
+  return segments;
+}
+
+/**
+ * The commands with each fill marked `wholeDrawing` given a rectangle around the drawing as
+ * its path, whatever transform it runs under; its paint stays in the space of the command.
+ */
+export function placeWholeFills(commands, size) {
+  return mapInSpace(commands, (command, matrix) => {
+    if (!command.wholeDrawing) return [command];
+    const { wholeDrawing: _, ...fill } = command;
+    const segments = aroundDrawing(size, matrix, 1);
+    return segments ? [{ ...fill, path: { segments } }] : [];
+  });
+}

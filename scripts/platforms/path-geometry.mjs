@@ -139,7 +139,7 @@ export function reverseSegments(segments) {
 }
 
 /** The point at `t` of a part that starts at `from`. */
-function pointAt(from, part, t) {
+export function pointAt(from, part, t) {
   const u = 1 - t;
   if (part.kind === "line")
     return point(
@@ -209,7 +209,7 @@ function lengthTo(from, part, to = 1) {
 }
 
 /** The `t` at which a part has run `length`, by bisection. */
-function tAtLength(from, part, length, whole) {
+export function tAtLength(from, part, length, whole) {
   if (part.kind === "line" || whole === 0)
     return whole === 0 ? 0 : length / whole;
   let [low, high] = [0, 1];
@@ -260,7 +260,7 @@ function partBetween(from, part, a, b) {
 }
 
 /** The parts of a subpath with the closing line written out, each with its start and length. */
-function measured({ start, parts, closed }) {
+export function measured({ start, parts, closed }) {
   const all = [...parts];
   const last = all.length ? all[all.length - 1] : start;
   if (closed && (last.x !== start.x || last.y !== start.y))

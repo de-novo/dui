@@ -58,17 +58,37 @@ class Pair(GObject.Object):
         self.name, self.amount = name, amount
 
 
-def column_view(states):
+TITLES = (("Name", "name"), ("Amount", "amount"), ("A long title", "name"))
+
+
+def column_view(states, names=("One", "Two"), expands=(True, True)):
+    """A table with a column for each of `expands`: whether it takes a share of the width that
+    the contents leave."""
     store = Gio.ListStore(item_type=Pair)
-    for at, name in enumerate(("One", "Two")):
+    for at, name in enumerate(names):
         store.append(Pair(name, str(at)))
     view = Gtk.ColumnView(model=Gtk.SingleSelection(model=store))
-    for title, key in (("Name", "name"), ("Amount", "amount")):
+    for (title, key), expand in zip(TITLES, expands):
         factory = Gtk.SignalListItemFactory()
         factory.connect("setup", lambda _, item: item.set_child(Gtk.Label(xalign=0)))
         factory.connect("bind", lambda _, item, key=key: item.get_child().set_label(getattr(item.get_item(), key)))
-        view.append_column(Gtk.ColumnViewColumn(title=title, factory=factory, expand=True))
+        view.append_column(Gtk.ColumnViewColumn(title=title, factory=factory, expand=expand))
     return dress(view, states)
+
+
+def table(name, expands, names=("One", "Two"), width=WIDTH):
+    """The numbers `kept`, `kept-2` and so on name the columns that do not expand."""
+    columns = [at for at, expand in enumerate(expands) if not expand]
+    kept = {"kept" if at == 0 else f"kept-{at + 1}": column for at, column in enumerate(columns)}
+    more = {"numbers": kept} if kept else {}
+
+    def cells(*texts):
+        return [text(one) for one in texts[:len(expands)]]
+
+    rows = [piece("table-row", *cells(one, str(at), one), states=[] if at else ["selected"], **more) for at, one in enumerate(names)]
+    header = piece("table-row", *cells(*(title for title, _ in TITLES)), variant="header", **more)
+    return Spec("table", "Gtk.ColumnView" + (", Gtk.ColumnViewColumn:expand" if kept else ""), lambda states: column_view(states, names, expands),
+                name=name, content=[header, *rows], width=width)
 
 
 def calendar(states, month=4):
@@ -128,7 +148,6 @@ def progress_piece(align=None):
 
 
 ITEMS = [piece("menu-bar-item", text("File", "label")), piece("menu-bar-item", text("Edit", "label"))]
-HEADER = piece("table-row", text("Name"), text("Amount"), variant="header")
 TREE_HEADER = piece("table-row", text("Name"), text("Amount"), variant="tree-header")
 TREE = [TREE_HEADER, tree_piece()]
 ORDERS = {"ascending": Gtk.SortType.ASCENDING, "descending": Gtk.SortType.DESCENDING}
@@ -148,8 +167,11 @@ LISTS = [
            name=f"progress-{name}", content=[TREE_HEADER, progress_piece(align)], width=WIDTH) for name, align in ALIGNS.items()],
     Spec("tree", "Gtk.CellRendererProgress", lambda _: tree("Text"), name="progress-natural", content=[TREE_HEADER, progress_piece()], width=WIDTH),
     Spec("tree", "Gtk.TreeViewColumn:sort-column-id", lambda _: tree(sortable=True), name="sortable", content=TREE, width=WIDTH),
-    Spec("table", "Gtk.ColumnView", column_view, content=[
-        HEADER, piece("table-row", text("One"), text("0"), states=["selected"]), piece("table-row", text("Two"), text("1"))], width=WIDTH),
+    table(None, (True, True)),
+    # Contents of other widths, a third column, and columns that keep the width of their content.
+    table("three", (True, True, True), ("One", "A much longer name"), 400),
+    table("kept", (False, False), width=400),
+    table("one-kept", (False, True, True), width=400),
     Spec("calendar", "Gtk.Calendar", calendar, numbers={"firstWeekday": 3, "days": 30, "index": 14}, texts={"month": "April", "year": "2026"},
          content=[*(text(str(day), "before") for day in (29, 30, 31)), *(text(str(day), "after") for day in range(1, 10))]),
     # Before a month that begins on the first day of a week GTK shows a whole week.

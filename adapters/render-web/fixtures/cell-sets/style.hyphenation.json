@@ -84,7 +84,6 @@
                   "id": "root.0",
                   "tag": "div",
                   "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"lang":{"kind":"literal","value":"en"}},
                   "style": [
                     {
                       "property": "width",
@@ -101,6 +100,15 @@
                       "from": {
                         "syntax": "inline",
                         "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "contentLanguage",
+                      "value": {"kind":"keyword","value":"\"en\""},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "contentLanguage: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -148,8 +156,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -172,8 +180,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -275,7 +283,6 @@
                   "id": "root.0",
                   "tag": "div",
                   "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"lang":{"kind":"literal","value":"en"}},
                   "style": [
                     {
                       "property": "width",
@@ -292,6 +299,15 @@
                       "from": {
                         "syntax": "inline",
                         "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "contentLanguage",
+                      "value": {"kind":"keyword","value":"\"en\""},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "contentLanguage: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -339,8 +355,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: none; hyphens: auto; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: none; hyphens: auto; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -363,8 +379,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: none; hyphens: auto; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: none; hyphens: auto; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -475,7 +491,6 @@
                   "id": "root.0",
                   "tag": "div",
                   "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"lang":{"kind":"literal","value":"en"}},
                   "style": [
                     {
                       "property": "width",
@@ -492,6 +507,15 @@
                       "from": {
                         "syntax": "inline",
                         "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "contentLanguage",
+                      "value": {"kind":"keyword","value":"\"en\""},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "contentLanguage: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -539,8 +563,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -563,8 +587,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -666,7 +690,6 @@
                   "id": "root.0",
                   "tag": "div",
                   "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"lang":{"kind":"literal","value":"en"}},
                   "style": [
                     {
                       "property": "width",
@@ -683,6 +706,15 @@
                       "from": {
                         "syntax": "inline",
                         "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "contentLanguage",
+                      "value": {"kind":"keyword","value":"\"en\""},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "contentLanguage: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -744,8 +776,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -768,8 +800,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1068,7 +1100,6 @@
                   "id": "root.0",
                   "tag": "div",
                   "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"lang":{"kind":"literal","value":"en"}},
                   "style": [
                     {
                       "property": "width",
@@ -1085,6 +1116,15 @@
                       "from": {
                         "syntax": "inline",
                         "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "contentLanguage",
+                      "value": {"kind":"keyword","value":"\"en\""},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "contentLanguage: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -1141,8 +1181,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;=&quot;; hyphenate-character: auto; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;=&quot;; hyphenate-character: auto; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1165,8 +1205,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;=&quot;; hyphenate-character: auto; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;=&quot;; hyphenate-character: auto; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1277,7 +1317,6 @@
                   "id": "root.0",
                   "tag": "div",
                   "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"lang":{"kind":"literal","value":"en"}},
                   "style": [
                     {
                       "property": "width",
@@ -1294,6 +1333,15 @@
                       "from": {
                         "syntax": "inline",
                         "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "contentLanguage",
+                      "value": {"kind":"keyword","value":"\"en\""},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "contentLanguage: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -1350,8 +1398,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphenate-character: &quot;=&quot;\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;~~&quot;; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphenate-character: &quot;=&quot;\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;~~&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphenate-character: &quot;=&quot;\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;~~&quot;; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphenate-character: &quot;=&quot;\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;~~&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1374,8 +1422,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphenate-character: &quot;=&quot;\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;~~&quot;; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphenate-character: &quot;=&quot;\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;~~&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphenate-character: &quot;=&quot;\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;~~&quot;; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphenate-character: &quot;=&quot;\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;~~&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1477,7 +1525,6 @@
                   "id": "root.0",
                   "tag": "div",
                   "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"lang":{"kind":"literal","value":"en"}},
                   "style": [
                     {
                       "property": "width",
@@ -1494,6 +1541,15 @@
                       "from": {
                         "syntax": "inline",
                         "text": "background: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "contentLanguage",
+                      "value": {"kind":"keyword","value":"\"en\""},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "contentLanguage: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -1564,8 +1620,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;~~&quot;; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;~~&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;~~&quot;; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;~~&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1588,8 +1644,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;~~&quot;; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphenate-character: &quot;~~&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;~~&quot;; hyphenate-character: &quot;=&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 104px; background-color: #eeeeee; -webkit-locale: &quot;en&quot;; hyphens: manual; hyphenate-character: &quot;~~&quot;; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
             "actions": [],
             "assertions": [
               {

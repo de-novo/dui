@@ -82,6 +82,10 @@ pub(crate) trait Styles<'a> {
     /// Whether the box paints its descendants itself, or hides them.
     fn is_leaf(&self, node: &'a BoxNode) -> bool;
     fn effect(&self, node: &'a BoxNode) -> Effect;
+    /// Whether the box has a drawing of its own over its content.
+    fn draws_over(&self, _: &'a BoxNode) -> bool {
+        false
+    }
 }
 
 fn keyword<'v>(values: &'v Values, name: &str) -> Option<&'v str> {
@@ -268,14 +272,12 @@ struct Entry<'a> {
     foreground: bool,
 }
 
-/// Whether a box has fill layers painted over its content.
+/// Whether a box has fill layers or commands of a drawing painted over its content.
 fn has_foreground<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode) -> bool {
-    matches!(
-        styles
-            .style(node)
-            .and_then(|values| values.get("foregroundLayers")),
-        Some(RValue::FillLayers(_))
-    )
+    let layers = styles
+        .style(node)
+        .and_then(|values| values.get("foregroundLayers"));
+    matches!(layers, Some(RValue::FillLayers(_))) || styles.draws_over(node)
 }
 
 /// The foreground of the box of `entry`, layered like a positioned box without a z-index
