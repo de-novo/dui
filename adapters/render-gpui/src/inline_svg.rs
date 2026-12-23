@@ -435,8 +435,8 @@ pub(crate) fn overflow_attribute(
 }
 
 /// The dash pattern that shows the trimmed part of an outline. Every platform agrees only
-/// when nothing fills the outline, no offset wraps the trim and no dash pattern is already
-/// set: Android trims the filled path too, Core Animation only the stroke.
+/// when nothing fills the outline and no dash pattern is already set: Android trims the filled
+/// path too, Core Animation only the stroke.
 pub(crate) fn trim_attributes(
     declarations: &[&Value],
     attrs: &mut BTreeMap<String, String>,
@@ -477,11 +477,7 @@ pub(crate) fn trim_attributes(
         unsupported("the outline trim is unresolved");
         return;
     };
-    if start <= 0.0 && end >= 1.0 && offset == 0.0 {
-        return;
-    }
-    if offset != 0.0 {
-        unsupported("platforms wrap an offset trim differently");
+    if start <= 0.0 && end >= 1.0 {
         return;
     }
     if attrs.get("fill").is_none_or(|fill| fill != "none") {
@@ -499,7 +495,8 @@ pub(crate) fn trim_attributes(
         unsupported("the outline has no id to measure");
         return;
     };
-    if end <= start {
+    let shown = shown_parts(start, end, offset);
+    if shown.is_empty() {
         attrs.insert("stroke".into(), "none".into());
         return;
     }
@@ -509,13 +506,47 @@ pub(crate) fn trim_attributes(
         }
         return;
     };
-    // One dash covers [start, end] of the length; the gap after it is longer than the
-    // whole outline, so the pattern never repeats inside it.
+    // One dash covers each part; the gap after the last is longer than the whole outline, so
+    // the pattern never repeats inside it.
+    let mut dashes = String::new();
+    for (index, (from, to)) in shown.iter().enumerate() {
+        let gap = match shown.get(index + 1) {
+            Some((next, _)) => (next - to) * length,
+            None => length * 2.0 + 1.0,
+        };
+        dashes.push_str(&format!("{} {gap} ", (to - from) * length));
+    }
+    attrs.insert("stroke-dasharray".into(), dashes.trim_end().into());
     attrs.insert(
-        "stroke-dasharray".into(),
-        format!("{} {}", (end - start) * length, length * 2.0 + 1.0),
+        "stroke-dashoffset".into(),
+        format!("{}", -shown[0].0 * length),
     );
-    attrs.insert("stroke-dashoffset".into(), format!("{}", -start * length));
+}
+
+/// The parts of an outline a trim leaves, as shares of its length from its start on. An
+/// offset moves both ends around the outline, so that a part may go on from its start:
+/// `applyTrim` of Android's `VectorDrawable.cpp`
+/// (<https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/hwui/VectorDrawable.cpp>,
+/// Apache-2.0) and `PathComponent` of Compose, the platforms that have an offset.
+fn shown_parts(start: f64, end: f64, offset: f64) -> Vec<(f64, f64)> {
+    let parts = if offset == 0.0 {
+        vec![(start, end)]
+    } else if start == end {
+        Vec::new()
+    } else {
+        // The remainder keeps the sign, and what lies before the start is not drawn.
+        let (start, end) = ((start + offset) % 1.0, (end + offset) % 1.0);
+        if start > end {
+            vec![(0.0, end), (start, 1.0)]
+        } else {
+            vec![(start, end)]
+        }
+    };
+    parts
+        .into_iter()
+        .map(|(from, to)| (from.max(0.0), to.min(1.0)))
+        .filter(|(from, to)| from < to)
+        .collect()
 }
 
 /// The outline lengths of the trimmed elements in a serialized drawing. An element with
@@ -1415,6 +1446,24 @@ mod tests {
         assert!(
             crate::serialized_inline_svg(&sheet("  "), None, &crate::RenderEnv::default()).is_ok()
         );
+    }
+
+    #[test]
+    fn an_offset_moves_a_trim_around_the_outline() {
+        let shown = |start, end, offset| {
+            let round = |share: f64| (share * 1000.0).round() / 1000.0;
+            let parts = shown_parts(start, end, offset).into_iter();
+            parts
+                .map(|(from, to)| (round(from), round(to)))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(shown(0.2, 0.6, 0.1), [(0.3, 0.7)]);
+        assert_eq!(shown(0.2, 0.6, 0.6), [(0.0, 0.2), (0.8, 1.0)]);
+        assert_eq!(shown(0.2, 1.0, 1.0), [(0.2, 1.0)]);
+        assert_eq!(shown(0.5, 0.5, 0.3), []);
+        assert_eq!(shown(0.6, 0.2, 0.0), []);
+        // Before the start of the outline lies nothing.
+        assert_eq!(shown(0.2, 0.6, -0.4), [(0.0, 0.2)]);
     }
 
     #[test]

@@ -22,7 +22,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// Styles that are read from the declarations of an element, not from its computed style.
-const READ_AS_DECLARED: [StyleProperty; 30] = [
+const READ_AS_DECLARED: [StyleProperty; 31] = [
     StyleProperty::WritingMode,
     StyleProperty::VerticalGlyphOrientation,
     StyleProperty::CombinedUprightText,
@@ -53,6 +53,7 @@ const READ_AS_DECLARED: [StyleProperty; 30] = [
     StyleProperty::ShapeRadiusX,
     StyleProperty::ShapeRadiusY,
     StyleProperty::AspectRatio,
+    StyleProperty::BlendMode,
 ];
 
 /// Expressions deeper than this stay open.
