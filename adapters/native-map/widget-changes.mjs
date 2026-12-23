@@ -32,6 +32,8 @@ function marked(list, { mark, at, unless }, given) {
 function changedList(list, rule, given) {
   const value = rule.part ? own(own(given, rule.value)?.arguments, rule.part) : own(given, rule.value);
   if (rule.clear) return [];
+  if (rule.adds) return [...list, ...[given[rule.adds]].flat()];
+  if (rule.drops) return list.filter((entry) => ![given[rule.drops]].flat().includes(entry));
   if (rule.mark) return marked(list, rule, given);
   if (rule.remove) return list.toSpliced(given[rule.remove], 1);
   if (value === undefined) return;

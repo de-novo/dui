@@ -51,6 +51,12 @@ test("a narrow split view shows one column, and stays open when nobody says whic
   assert.match(open(split({}))[0], /horizontalSizeClass/);
 });
 
+test("at compact width a split view does not hide its sidebar beside the one column", () => {
+  const split = (width) => tree("ios", node("SwiftUI.NavigationSplitView", { sidebar: text("Folders"), detail: text("Mail"), preferredCompactColumn: "detail", columnVisibility: "detailOnly" }, environment("horizontalSizeClass", width)));
+  assert.equal(split(".regular").control.numbers?.hiddenSidebar, 1);
+  assert.equal(split(".compact").control?.numbers?.hiddenSidebar, undefined);
+});
+
 test("at compact height a bar button has its other picture, in any order of the arguments", () => {
   const symbol = (systemName) => node("UIKit.UIImage", { systemName });
   const [normal, short] = [{ image: symbol("star") }, { landscapeImagePhone: symbol("star.fill") }];

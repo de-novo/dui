@@ -49,7 +49,7 @@
     {
       "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isPinned":true}}}},
       "proves": {"arguments/configurationState/arguments/isPinned":["UIKit.UICellConfigurationState.isPinned","UIKit.UIViewConfigurationState.isPinned"]},
-      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit"},"slots":{"title":["Ada"]},"open":["The argument isPinned of UIKit.UITableViewCell is not a known part of the control"]}
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit"},"slots":{"title":["Ada"]}}
     },
     {
       "widget": {"type":"UIKit.UITableViewCell","arguments":{"contentConfiguration":{"type":"UIKit.UIListContentConfiguration","arguments":{"text":"Ada"}},"configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"isReordering":true}}}},
@@ -85,6 +85,11 @@
       "widget": {"type":"UIKit.UIButton","arguments":{"title":"Save","state":"focused"}},
       "proves": {"arguments/state":["UIKit.UIControl.State.focused"]},
       "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["focused"]},"slots":{"label":["Save"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UITableViewCell","arguments":{"text":"Mail","configurationState":{"type":"UIKit.UICellConfigurationState","arguments":{"cellDropState":".targeted"}}}},
+      "proves": {"arguments/configurationState/arguments/cellDropState":["UIKit.UICellConfigurationState.cellDropState"]},
+      "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit","state":["selected"]},"slots":{"title":["Mail"]}}
     }
   ]
 }
