@@ -8,6 +8,7 @@ const round = (value) => Math.round(value * 100) / 100;
 const TEXTS = {
   onPrimaryContainer: "floating-action-button.extended",
   onSecondaryContainer: "button.tonal",
+  onTertiaryContainer: "floating-action-button.extended-tertiary",
   onTooltip: "tooltip",
 };
 
@@ -51,6 +52,7 @@ const STYLES = {
   bodySmall: ["text-field-label-error", 1],
   labelLarge: ["button", 0],
   labelMedium: ["tab-bar", 1],
+  labelSmall: ["list-row-full", 0],
 };
 
 /// A text view is as high as its font asks for, with the room the font wants around it; the

@@ -6,12 +6,15 @@ import com.android.ide.common.rendering.api.ResourceNamespace;
 import com.android.ide.common.rendering.api.ResourceReference;
 import com.android.ide.common.rendering.api.ResourceValue;
 import com.android.ide.common.rendering.api.ResourceValueImpl;
+import com.android.ide.common.rendering.api.StyleItemResourceValue;
+import com.android.ide.common.rendering.api.StyleResourceValue;
 import com.android.ide.common.resources.ResourceResolver;
 import com.android.ide.common.resources.ResourceValueMap;
 import com.android.resources.Density;
 import com.android.resources.ResourceType;
 import java.io.File;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -54,9 +57,39 @@ final class Resources {
     if (type == null) return;
     String name = file.getName().substring(0, file.getName().indexOf('.'));
     Density density = folder.density();
-    add(density == null
+    add(type == ResourceType.XML ? new Markings(space, name, file.getPath()) : density == null
         ? new ResourceValueImpl(space, type, name, file.getPath())
         : new DensityBasedResourceValueImpl(space, type, name, file.getPath(), density, null));
+  }
+
+  /**
+   * A file of markup. An attribute that takes a style takes one of these too, such as the shapes
+   * of each state; a device then finds no attributes in it, and the bridge asks for a style.
+   */
+  private static final class Markings extends ResourceValueImpl implements StyleResourceValue {
+    Markings(ResourceNamespace space, String name, String path) {
+      super(space, ResourceType.XML, name, path);
+    }
+
+    @Override
+    public String getParentStyleName() {
+      return null;
+    }
+
+    @Override
+    public StyleItemResourceValue getItem(ResourceNamespace space, String name) {
+      return null;
+    }
+
+    @Override
+    public StyleItemResourceValue getItem(ResourceReference attribute) {
+      return null;
+    }
+
+    @Override
+    public Collection<StyleItemResourceValue> getDefinedItems() {
+      return List.of();
+    }
   }
 
   /** The numbers behind the words of each attribute, as the bridge asks for them at its start. */

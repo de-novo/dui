@@ -65,9 +65,13 @@ final class Studio {
     SessionParams params = new SessionParams(new Layout(), SessionParams.RenderingMode.NORMAL, this, hardware, library == null ? Resources.under(theme, resources(screen)) : Resources.under(theme, resources(screen), library.resources(screen)), new Callback(library == null ? Map.of() : library.numbers()), API, API, log);
     params.setAssetRepository(new Assets());
     params.setForceNoDecor();
+    // Every new application says so in its manifest. Otherwise a left padding wins over a start one.
+    params.setRtlSupport(true);
     params.setLocale("en-US");
     params.setUiMode(0x01 | (screen.dark() ? 0x20 : 0x10));
     RenderSession session = bridge.createSession(params);
+    // The springs of the libraries would wait for the frames of the first page.
+    if (library != null) Hidden.forget("androidx.dynamicanimation.animation.AnimationHandler", "sAnimatorHandler");
     require(session.getResult());
     session.execute(() -> accelerate((View) session.getRootViews().get(0).getViewObject()));
     return session;

@@ -100,6 +100,19 @@ export function progressBar({ compose, facts }) {
   return entry;
 }
 
+/// The first shape of a loading indicator is 33dp wide in Compose and a little wider here.
+const COMPOSE_SHAPE = 33;
+function larger(root, facts) {
+  const { width: box } = facts.size("progress-ring.morphing-indeterminate");
+  const marks = facts
+    .probe("progress-ring.morphing-indeterminate", "row")
+    .filter(([, , paint]) => paint !== "#00000000");
+  const [start, end] = [marks[0][0], marks.at(-1)[0] + marks.at(-1)[1]];
+  const share = (end - start) / COMPOSE_SHAPE;
+  const shape = root.parts.find((one) => one.glyph === "loadingFirst");
+  shape.style.inset = Math.round(-50 * box * (share - 1)) / 100;
+}
+
 /// The ring stands in a box that leaves 4dp free on each side.
 export function progressRing({ compose, facts }) {
   const entry = clone(compose["progress-ring"]);
@@ -126,5 +139,6 @@ export function progressRing({ compose, facts }) {
         : { from: end, to: { times: "value", plus: -end } },
     );
   }
+  larger(entry.root, facts);
   return entry;
 }

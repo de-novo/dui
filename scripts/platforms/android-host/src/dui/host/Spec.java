@@ -28,6 +28,7 @@ final class Spec {
   final Map<String, Object> texts = new LinkedHashMap<>();
   final Map<String, Number> numbers = new LinkedHashMap<>();
   final Map<String, List<Object>> slots = new LinkedHashMap<>();
+  boolean starting;
   Integer width;
   Integer height;
 
@@ -73,6 +74,12 @@ final class Spec {
   /** Puts pieces into a slot: texts, or the pieces of {@link Piece}. */
   Spec slot(String name, Object... pieces) {
     slots.put(name, List.of(pieces));
+    return this;
+  }
+
+  /** An endless movement is drawn at its start, not half way through. */
+  Spec starting() {
+    starting = true;
     return this;
   }
 
