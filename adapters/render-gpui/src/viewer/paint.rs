@@ -100,7 +100,8 @@ fn edge(from: Rect, to: Rect, ink: u32, window: &mut Window) {
     }
 }
 
-fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
+/// `text` on one line in the font of the map's own labels.
+fn label_line(text: &str, size: f32, ink: u32, window: &Window) -> ShapedLine {
     let run = TextRun {
         len: text.len(),
         font: font(if cfg!(target_family = "wasm") {
@@ -113,9 +114,28 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
         underline: None,
         strikethrough: None,
     };
-    let line = window
+    window
         .text_system()
-        .shape_line(text.to_owned().into(), px(12.), &[run], None);
+        .shape_line(text.to_owned().into(), px(size), &[run], None)
+}
+
+/// `text`, or as much of its start as fits into `width` with an ellipsis.
+fn shortened(text: &str, width: f32, measure: impl Fn(&str) -> f32) -> String {
+    if measure(text) <= width {
+        return text.to_owned();
+    }
+    let mut start: String = text.to_owned();
+    while start.pop().is_some() {
+        let short = format!("{}…", start.trim_end());
+        if measure(&short) <= width {
+            return short;
+        }
+    }
+    String::new()
+}
+
+fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
+    let line = label_line(text, 12., ink, window);
     let origin = point(rect.center().x - line.width * 0.5, rect.bottom() + px(3.));
     let _ = line.paint(origin, px(16.), TextAlign::Left, None, window, cx);
 }
@@ -124,34 +144,17 @@ fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: 
     if rect.size.width < px(48.) || rect.size.height < px(28.) {
         return;
     }
-    let font_size = (f32::from(rect.size.width) * 0.08).clamp(9., 13.);
-    let run = TextRun {
-        len: text.len(),
-        font: font(if cfg!(target_family = "wasm") {
-            "Roboto"
-        } else {
-            ".SystemUIFont"
-        }),
-        color: rgb(ink).into(),
-        background_color: None,
-        underline: None,
-        strikethrough: None,
-    };
-    let line = window
-        .text_system()
-        .shape_line(text.to_owned().into(), px(font_size), &[run], None);
+    let width = f32::from(rect.size.width);
+    let size = (width * 0.08).clamp(9., 13.);
+    let text = shortened(text, width - 8., |text| {
+        f32::from(label_line(text, size, ink, window).width)
+    });
+    let line = label_line(&text, size, ink, window);
     let origin = point(
         rect.center().x - line.width * 0.5,
-        rect.center().y - px(font_size * 0.6),
+        rect.center().y - px(size * 0.6),
     );
-    let _ = line.paint(
-        origin,
-        px(font_size + 4.),
-        TextAlign::Left,
-        None,
-        window,
-        cx,
-    );
+    let _ = line.paint(origin, px(size + 4.), TextAlign::Left, None, window, cx);
 }
 
 impl Viewer {
@@ -361,5 +364,22 @@ impl Viewer {
         } else {
             label.into()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shortened;
+
+    #[test]
+    fn a_reason_ends_in_an_ellipsis_inside_its_card() {
+        let wide = |text: &str| text.chars().count() as f32 * 7.;
+        let reason = "unverified · not-rendered";
+        assert_eq!(shortened(reason, 200., wide), reason);
+        assert_eq!(shortened(reason, 90., wide), "unverified…");
+        assert_eq!(shortened(reason, 3., wide), "");
+        for width in 0..200 {
+            assert!(wide(&shortened(reason, width as f32, wide)) <= width as f32);
+        }
     }
 }

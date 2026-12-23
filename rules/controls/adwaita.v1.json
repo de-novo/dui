@@ -6986,10 +6986,7 @@
                   "color": "$text/0.15"
                 },
                 "glyph": "down",
-                "only": [
-                  "current:sorted",
-                  "!is:descending=1"
-                ]
+                "only": ["current:ascending"]
               },
               {
                 "name": "descending",
@@ -6998,7 +6995,7 @@
                   "color": "$text/0.15"
                 },
                 "glyph": "up",
-                "only": ["current:sorted", "is:descending=1"]
+                "only": ["current:descending"]
               }
             ]
           }
@@ -7518,7 +7515,7 @@
                       "width": 18,
                       "height": 22,
                       "marginStart": {
-                        "times": "level",
+                        "times": "depth",
                         "by": 18
                       }
                     },
@@ -7581,7 +7578,7 @@
                       "width": 18,
                       "height": 22,
                       "marginStart": {
-                        "times": "level",
+                        "times": "depth",
                         "by": 18
                       }
                     },
@@ -7661,7 +7658,7 @@
           }
         ]
       },
-      "defaults": {"expander": 0, "level": 0}
+      "defaults": {"expander": 0, "depth": 0}
     },
     "video-player": {
       "source": "video",

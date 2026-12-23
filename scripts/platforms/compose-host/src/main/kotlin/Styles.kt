@@ -102,7 +102,7 @@ fun textFieldStyle(outlined: Boolean): Map<String, Any> =
             "disabledContainer" to disabledContainerColor, "focusedIndicator" to focusedIndicatorColor,
             "unfocusedIndicator" to unfocusedIndicatorColor, "disabledIndicator" to disabledIndicatorColor,
             "focusedPlaceholder" to focusedPlaceholderColor, "unfocusedPlaceholder" to unfocusedPlaceholderColor,
-            "disabledPlaceholder" to disabledPlaceholderColor,
+            "disabledPlaceholder" to disabledPlaceholderColor, "cursor" to cursorColor,
         )
     }
 

@@ -1,0 +1,175 @@
+//! The conditions under which a part of a control shows or takes another style. Some ask about
+//! the control, the others where the repetition being drawn stands.
+use super::draw::{Scene, Slots};
+use super::repetition::Repetition;
+use super::value::{Context, color, rounded};
+use crate::source_model::{ColorScheme, ControlState, StyleProperty as P, StyleValue as V};
+use std::str::FromStr;
+
+/// The two sides of a test such as `hour=7`.
+fn sides<T: FromStr>(test: &str) -> Result<(&str, T), String> {
+    test.split_once('=')
+        .and_then(|(name, wanted)| Some((name, wanted.parse().ok()?)))
+        .ok_or_else(|| format!("bad condition {test}"))
+}
+
+fn one_of(value: Option<&String>, names: &str) -> bool {
+    value.is_some_and(|value| names.split('|').any(|name| name == value))
+}
+
+impl Scene<'_> {
+    pub(super) fn holds(&self, conditions: &[String], slots: &Slots) -> Result<bool, String> {
+        for condition in conditions {
+            let (wanted, condition) = match condition.strip_prefix('!') {
+                Some(condition) => (false, condition),
+                None => (true, condition.as_str()),
+            };
+            if self.condition(condition, slots)? != wanted {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    pub(super) fn condition(&self, condition: &str, slots: &Slots) -> Result<bool, String> {
+        let Some((field, test)) = condition.split_once(':') else {
+            return self.named(condition);
+        };
+        let found = match self.of_control(field, test, slots)? {
+            Some(holds) => Some(holds),
+            None => self.of_repetition(field, test)?,
+        };
+        found.ok_or_else(|| format!("unknown condition {condition}"))
+    }
+
+    /// A condition of one word: a place among the repetitions, or a state of the control.
+    fn named(&self, condition: &str) -> Result<bool, String> {
+        Ok(match condition {
+            "first" => self.place().is_some_and(Repetition::is_first),
+            "last" => self.place().is_some_and(Repetition::is_last),
+            // A repetition the control's `index` names, and those below its `value`.
+            "current" => self.is_chosen(),
+            "filled" => {
+                let value = self.control.numbers.get("value").copied().unwrap_or(0.0);
+                self.item.is_some_and(|item| item.place() < value)
+            }
+            name => {
+                let state = ControlState::named(name)
+                    .ok_or_else(|| format!("unknown condition {condition}"))?;
+                self.control.state.contains(&state)
+            }
+        })
+    }
+
+    /// What the control is and what it holds. `None` when `field` asks for something else.
+    fn of_control(&self, field: &str, test: &str, slots: &Slots) -> Result<Option<bool>, String> {
+        Ok(Some(match field {
+            "variant" => one_of(self.control.variant.as_ref(), test),
+            "size" => one_of(self.control.size.as_ref(), test),
+            "slot" => test.split('|').any(|name| slots.present.contains_key(name)),
+            // `more:actions=2`: the slot holds more nodes than this.
+            "more" => {
+                let (name, most) = sides::<usize>(test)?;
+                slots.present.get(name).is_some_and(|count| *count > most)
+            }
+            // The app states the number, so a default of the look does not count.
+            "has" => self.control.numbers.contains_key(test),
+            "scheme" if test == "dark" => self.scheme == ColorScheme::Dark,
+            // `accent:#3584e4|#1c71d8`: the accent color the app gives the control is one of
+            // these. `accent:any` holds for every color.
+            "accent" => match self.author(P::AccentColor) {
+                Some(V::Color { value, .. }) => {
+                    let value = color(&value, self)?;
+                    test.split('|').any(|one| one == "any" || one == value)
+                }
+                Some(_) | None => false,
+            },
+            // The value lies above a fraction of the range, or above another number of it.
+            "above" => {
+                let limit = test.parse().or_else(|_| self.number(test));
+                let value = self.number("value");
+                limit.is_ok_and(|limit| value.is_ok_and(|value| value > limit))
+            }
+            // `less:value=warning`: one number of the control is less than another.
+            "less" => {
+                let (name, other) = sides::<String>(test)?;
+                let numbers = self.raw(name).zip(self.raw(&other));
+                numbers.is_some_and(|(value, other)| value < other)
+            }
+            // `is:hour=7`: a number of the control has this value.
+            "is" => {
+                let (name, wanted) = sides::<f64>(test)?;
+                self.number(name).is_ok_and(|value| value == wanted)
+            }
+            _ => return Ok(None),
+        }))
+    }
+
+    /// Where the repetition being drawn stands. `None` when `field` is no such question.
+    fn of_repetition(&self, field: &str, test: &str) -> Result<Option<bool>, String> {
+        let against = |holds: &dyn Fn(Repetition, f64) -> bool| {
+            let both = self.item.zip(self.number(test).ok());
+            both.is_some_and(|(item, number)| holds(item, number))
+        };
+        let is_selected = |index: Option<usize>| {
+            let selected = index.and_then(|index| self.selected.get(index));
+            selected.is_some_and(|selected| *selected)
+        };
+        Ok(Some(match (field, test) {
+            // `below:value`: the step this repetition stands for lies below that number.
+            ("below", _) => against(&|item, number| item.step() < number),
+            ("at", _) => against(&|item, number| item.step() == rounded(number)),
+            // The repetition a number names, and those on both sides of it.
+            ("current", _) => against(&|item, number| item.place() == number),
+            ("before", _) => against(&|item, number| item.place() < number),
+            ("after", _) => against(&|item, number| item.place() > number),
+            // `reaches:level=0.5`: the number covers this share of the repetition.
+            ("reaches", _) => {
+                let (name, share) = sides::<f64>(test)?;
+                let number = self.number(name)?;
+                self.item.is_some_and(|item| number >= item.place() + share)
+            }
+            // `column:firstWeekday/7=0`: the repetitions fill rows of 7, the first one from the
+            // column that a number of the control names, and this one is in column 0.
+            ("column", _) => {
+                let (row, wanted) = sides::<f64>(test)?;
+                let (from, columns) = row
+                    .split_once('/')
+                    .and_then(|(from, columns)| Some((from, columns.parse::<f64>().ok()?)))
+                    .filter(|(_, columns)| *columns > 0.0)
+                    .ok_or_else(|| format!("bad condition {field}:{test}"))?;
+                let from = self.number(from)?;
+                self.item
+                    .is_some_and(|item| item.column(from, columns) == wanted)
+            }
+            // The node of a repeated slot, or the one before it, is a selected control.
+            ("item", "selected") => is_selected(self.item.map(|item| item.index)),
+            ("previous", "selected") => {
+                is_selected(self.item.and_then(|item| item.index.checked_sub(1)))
+            }
+            _ => return Ok(None),
+        }))
+    }
+
+    /// This repetition, or the place of a control that is itself one of several, which has
+    /// an `index` in a `count`.
+    fn place(&self) -> Option<Repetition> {
+        let number = |name| self.control.numbers.get(name).map(|found| *found as usize);
+        self.item.or_else(|| {
+            let (index, count) = number("index").zip(number("count"))?;
+            Some(Repetition { index, count })
+        })
+    }
+
+    /// Whether `index` names this repetition, or `index-2`, `index-3` and so on, which a
+    /// control has when several are chosen.
+    fn is_chosen(&self) -> bool {
+        let names = (1_usize..).map(|at| match at {
+            1 => "index".to_owned(),
+            _ => format!("index-{at}"),
+        });
+        names
+            .map_while(|name| self.number(&name).ok())
+            .any(|number| self.item.is_some_and(|item| item.place() == number))
+    }
+}

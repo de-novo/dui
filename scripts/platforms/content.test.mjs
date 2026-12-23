@@ -6,6 +6,7 @@ import { ACTIONS } from "../../adapters/native-map/content-actions.mjs";
 import { readContent } from "../../adapters/native-map/content-facts.mjs";
 import { contentRule } from "../../adapters/native-map/content-rules.mjs";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { isNaming } from "../../adapters/native-map/named-arguments.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { convertElement } from "./convert.mjs";
 
@@ -221,8 +222,8 @@ test("a GTK header names the column its table is sorted by", () => {
   const column = (title, more) => ({ type: "GtkTreeViewColumn", arguments: { title, ...more } });
   const numbers = (...columns) => tree("gtk", "GtkTreeView", { columns }).children[0].control.numbers;
   assert.equal(numbers(column("Name"), column("Size", { "sort-order": "descending" })), undefined);
-  assert.deepEqual(numbers(column("Name"), column("Size", { "sort-indicator": true })), { descending: 0, sorted: 1 });
-  assert.deepEqual(numbers(column("Name", { "sort-indicator": true, "sort-order": "descending" })), { descending: 1, sorted: 0 });
+  assert.deepEqual(numbers(column("Name"), column("Size", { "sort-indicator": true })), { ascending: 1 });
+  assert.deepEqual(numbers(column("Name", { "sort-indicator": true, "sort-order": "descending" })), { descending: 0 });
 });
 
 test("a GTK stack switcher has a button for each page of its stack", () => {
@@ -268,7 +269,7 @@ test("every rule has one known action", () => {
     for (const [type, rules] of [...Object.entries(types), ...Object.entries(kinds)])
       for (const [name, rule] of Object.entries(rules)) {
         if (rule === null || name.startsWith("$")) continue;
-        const named = rule.as || rule.wrap || rule.spread || rule.joins;
+        const named = isNaming(rule);
         assert.equal(actions.filter((action) => rule[action] !== undefined).length, named ? 0 : 1, `${platform} ${type} ${name}`);
       }
   assert.equal(contentRule("macos", "Image", "systemName").rule.symbol, "sf-symbols");

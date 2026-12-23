@@ -2,32 +2,34 @@
 //! a compositor draws a 3D-transformed layer: its subtree is rasterized flat at the device
 //! scale, then that one image is resampled through the projection.
 //!
-//! Measured in Chrome, with 1px lines every 3px across 20px, 40px and 80px boxes turned by
-//! `rotateY` under perspectives of 30px to 200px: the layer is rasterized at a whole number
-//! of texels per CSS pixel, the nearest whole number to the largest `1 / w²` over the
-//! centres of the layer's corner pixels (`w` is the projective divisor, 1 on the page
-//! plane), and sampled bilinearly at each device pixel's centre. For example 1 for
-//! `perspective: 80px; rotateY(48deg)` on a 40px box (1.4993), 2 at 50deg (1.5208), and
-//! 3 for `perspective: 40px; rotateY(50deg)` (2.5476). Not yet matched: a box wider than
-//! tall gets a lower scale in Chrome (1 for a 104×54 box under `perspective(200px)
-//! rotateY(50deg)`, where this rule gives 2), and a taller one a higher. A plane that is only magnified,
-//! such as `translateZ`, is not projective; it keeps the per-shape path, which already
-//! draws it at the magnified scale.
+//! Measured in Chrome with half-pixel lines, which show only in a layer of two texels per CSS
+//! pixel or more: the layer is rasterized at a whole number of texels per CSS pixel, the
+//! nearest to how much the projection stretches the plane, and sampled bilinearly at each
+//! device pixel's centre. The stretch is taken at the centres of the layer's corner pixels:
+//! at `(x, y)` on the layer, shown at `(X, Y)`, it is the larger of `|∂X/∂x| + |∂X/∂y|` and
+//! `|∂Y/∂x| + |∂Y/∂y|`. Boxes of 40×40, 80×40, 40×80, 120×40 and 40×120 turned by 20°, 50° and
+//! 75° all go from one texel to two where that is 1.50.
+//!
+//! A turn around an axis in the plane makes such a layer without perspective too. A plane that
+//! is only magnified, such as by `translateZ`, keeps the per-shape path, which already draws it
+//! at the magnified scale.
 
 use crate::warp_raster::{self, Sampling};
-use dui_layout::{BoxNode, transform::Homography};
+use dui_layout::{
+    BoxNode,
+    transform::{BoxTransform, Homography},
+};
 
 /// The CPU-group effect name a projected layer is reported under.
 pub(super) const PROPERTY: &str = "transform";
 
-/// Whether the box's own transform makes its plane projective and it draws as one layer:
-/// a box that shares its 3D rendering context with planes inside it is sorted by depth
+/// Whether the box's own transform makes its plane projective or turns it out of the plane
+/// of the page, and it draws as one layer: a box that shares its 3D rendering context with planes inside it is sorted by depth
 /// plane by plane instead.
 pub(super) fn applies(node: &BoxNode) -> bool {
-    node.transform
-        .as_ref()
-        .is_some_and(|transform| !transform.shares_depth && projective(&transform.page))
-        && !crate::transform::holds_planes(node)
+    node.transform.as_ref().is_some_and(|transform| {
+        !transform.shares_depth && (projective(&transform.page) || leaves_plane(transform))
+    }) && !crate::transform::holds_planes(node)
 }
 
 /// The texels per CSS pixel the box's layer is rasterized at, before the device scale.
@@ -38,8 +40,8 @@ pub(super) fn raster_scale(node: &BoxNode) -> f32 {
     whole_scale(&transform.page, (node.x, node.y, node.width, node.height))
 }
 
-/// The nearest whole number to the largest `1 / w²` over the centres of the corner pixels
-/// of `rect`, at least 1.
+/// The nearest whole number to the largest stretch of the plane at the centres of the corner
+/// pixels of `rect`, at least 1.
 fn whole_scale(page: &Homography, (x, y, width, height): (f64, f64, f64, f64)) -> f32 {
     let inset = |start: f64, size: f64| {
         let half = (size / 2.0).min(0.5);
@@ -48,9 +50,17 @@ fn whole_scale(page: &Homography, (x, y, width, height): (f64, f64, f64, f64)) -
     let mut largest: f64 = 1.0;
     for px in inset(x, width) {
         for py in inset(y, height) {
-            let w = page[2][0] * px + page[2][1] * py + page[2][2];
+            let [across, down, w] = page.map(|row| row[0] * px + row[1] * py + row[2]);
             if w > 0.0 {
-                largest = largest.max(1.0 / (w * w));
+                // How far the shown point moves along one axis of the page for a step along
+                // each axis of the layer.
+                let moved = |row: [f64; 3], at: f64| {
+                    let step = |k: usize| ((row[k] - at / w * page[2][k]) / w).abs();
+                    step(0) + step(1)
+                };
+                largest = largest
+                    .max(moved(page[0], across))
+                    .max(moved(page[1], down));
             }
         }
     }
@@ -99,6 +109,12 @@ fn cropped(page: &Homography, rect: (f64, f64, f64, f64), (width, height): (f64,
         || (y + h - bottom).floor() > 0.0
 }
 
+/// Whether the box's own transform turns it around an axis in its plane. Without perspective
+/// that only squeezes it, and Chrome still draws it as a layer.
+fn leaves_plane(transform: &BoxTransform) -> bool {
+    transform.local[2][0].abs() > 1e-12 || transform.local[2][1].abs() > 1e-12
+}
+
 /// Whether a page homography divides by a depth that varies across the plane.
 fn projective(page: &Homography) -> bool {
     page[2][0].abs() > 1e-12 || page[2][1].abs() > 1e-12
@@ -140,14 +156,19 @@ mod tests {
         assert!(!projective(&magnified));
     }
 
-    /// The page map of a `size` box at the origin turned by `rotateY(degrees)` around its
-    /// centre under `perspective` around the same centre.
-    fn turned(size: f64, perspective: f64, degrees: f64) -> Homography {
+    /// The page map of a box at the origin turned by `rotateY(degrees)` around its centre
+    /// under `perspective` around the same centre.
+    fn turned((width, height): (f64, f64), perspective: f64, degrees: f64) -> Homography {
         let (c, s) = (degrees.to_radians().cos(), degrees.to_radians().sin());
-        let half = size / 2.0;
-        // w = 1 + (x − half)·s / perspective; only the divisor row matters here.
-        let row = [s / perspective, 0.0, 1.0 - half * s / perspective];
-        [[c, 0.0, 0.0], [0.0, 1.0, 0.0], row]
+        let centre = [width / 2.0, height / 2.0];
+        // w = 1 + (x − centre)·s / perspective
+        let w = [s / perspective, 0.0, 1.0 - centre[0] * s / perspective];
+        let around = |row: [f64; 3], at: f64| [0, 1, 2].map(|k| row[k] + at * w[k]);
+        [
+            around([c, 0.0, -c * centre[0]], centre[0]),
+            around([0.0, 1.0, -centre[1]], centre[1]),
+            w,
+        ]
     }
 
     #[test]
@@ -165,9 +186,32 @@ mod tests {
             (80.0, 160.0, 48.6, 2.0),
             (40.0, 100.0, 60.0, 1.0),
         ] {
-            let page = turned(size, perspective, degrees);
+            let page = turned((size, size), perspective, degrees);
             let got = whole_scale(&page, (0.0, 0.0, size, size));
             assert_eq!(got, scale, "{size} {perspective} {degrees}");
+        }
+    }
+
+    #[test]
+    fn a_wide_box_is_rasterized_coarser_and_a_tall_one_finer_than_a_square_one() {
+        // Chrome: the share of the distance that the near edge comes closer where the layer
+        // goes from one texel per CSS pixel to two.
+        for (width, height, degrees, share) in [
+            (40.0, 40.0, 50.0, 0.1884),
+            (80.0, 40.0, 50.0, 0.2363),
+            (80.0, 40.0, 20.0, 0.2111),
+            (40.0, 80.0, 50.0, 0.1338),
+            (120.0, 40.0, 75.0, 0.2598),
+            (120.0, 40.0, 20.0, 0.2102),
+            (40.0, 120.0, 20.0, 0.1044),
+        ] {
+            let scale = |share: f64| {
+                let distance = f64::to_radians(degrees).sin() * width / 2.0 / share;
+                let page = turned((width, height), distance, degrees);
+                whole_scale(&page, (0.0, 0.0, width, height))
+            };
+            let near = [scale(share - 0.002), scale(share + 0.002)];
+            assert_eq!(near, [1.0, 2.0], "{width}x{height} {degrees}");
         }
     }
 }

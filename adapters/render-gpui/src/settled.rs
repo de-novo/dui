@@ -2,8 +2,8 @@
 
 use serde_json::Value;
 
-/// The settled model, or `None` when it is the given one. Only a model that has a role or a
-/// condition on the state is read as a whole.
+/// The settled model, or `None` when it is the given one. Only a model that has a role, a
+/// condition on the state or a value that points at another is read as a whole.
 pub(crate) fn settled(model: &Value) -> Option<Value> {
     if !open(model) {
         return None;
@@ -21,6 +21,10 @@ fn open(value: &Value) -> bool {
                 || fields
                     .get("when")
                     .is_some_and(|when| when.get("expr").is_some())
+                || fields.get("property").is_some()
+                    && fields.get("value").is_some_and(|value| {
+                        value["kind"] == "token" || value["value"] == "inherit"
+                    })
                 || fields.values().any(open)
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => false,

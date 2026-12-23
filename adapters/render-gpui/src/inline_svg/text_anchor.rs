@@ -85,9 +85,34 @@ pub(crate) fn resolve(
     }
 }
 
+/// `alignment-baseline` moves the text directly inside an element and is not inherited (SVG 2
+/// §11.10.2; measured in Chrome 161). The rasterizer passes it on to the elements inside, so
+/// one of those without its own gets the initial value. Returns whether this element has one.
+pub(crate) fn align(tag: &str, attrs: &mut BTreeMap<String, String>, around: bool) -> bool {
+    const NAME: &str = "alignment-baseline";
+    let text = matches!(tag, "text" | "tspan" | "textPath");
+    let own = text && attrs.contains_key(NAME);
+    if text && around && !own {
+        attrs.insert(NAME.into(), "baseline".into());
+    }
+    own
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_alignment_baseline_stays_with_its_own_text() {
+        let mut outer = BTreeMap::from([("alignment-baseline".to_owned(), "hanging".to_owned())]);
+        assert!(align("text", &mut outer, false));
+        let mut span = BTreeMap::new();
+        assert!(!align("tspan", &mut span, true));
+        assert_eq!(span["alignment-baseline"], "baseline");
+        let mut plain = BTreeMap::new();
+        assert!(!align("tspan", &mut plain, false));
+        assert!(plain.is_empty());
+    }
 
     fn attrs(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
         pairs

@@ -325,6 +325,7 @@ html{font-family:var(--demo-font,'Demo Sans',sans-serif)}"#,
             "external"
         }
         m::FontSource::Local { .. } => "local",
+        m::FontSource::Unavailable { .. } => "unavailable",
     });
     assert_eq!(kinds.next(), Some("asset"));
     assert_eq!(kinds.next(), Some("external"));

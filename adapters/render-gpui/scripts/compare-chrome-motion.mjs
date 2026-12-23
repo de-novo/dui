@@ -14,7 +14,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { adapterRoot, option, repoRoot, run, preferCachedChrome } from "./chrome-models.mjs";
+import { adapterRoot, drawInDui, option, repoRoot, run, preferCachedChrome } from "./chrome-models.mjs";
 import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 
@@ -23,7 +23,6 @@ const { CASES, page } = await import(pathToFileURL(file));
 const SIZE = { width: 240, height: 160 };
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/chrome-motion")));
 const dui = path.resolve(option("--dui", path.join(repoRoot, "target/debug/dui")));
-const tool = path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models")));
 const filters = option("--filter")?.split(",").filter(Boolean);
 const cases = CASES.filter(({ name }) => !filters || filters.some((part) => name.includes(part)));
 const moments = cases.flatMap((entry) => entry.times.map((time) => ({ entry, time, name: `${entry.name}@${time}` })));
@@ -98,7 +97,7 @@ async function expandPage(entry, notes) {
   fs.rmSync(map.output, { recursive: true, force: true });
 }
 
-async function drawInDui(notes) {
+async function drawMoments(notes) {
   const draw = (entry) => expandPage(entry, notes).catch((error) => {
     for (const time of entry.times) notes.set(`${entry.name}@${time}`, [error.message.trim()]);
   });
@@ -106,7 +105,7 @@ async function drawInDui(notes) {
   const list = path.join(out, "dui.tsv");
   fs.writeFileSync(list, moments.filter((moment) => fs.existsSync(modelOf(moment))).map((moment) =>
     [modelOf(moment), path.join(out, "dui", `${moment.name}.png`), SIZE.width, SIZE.height].join("\t")).join("\n"));
-  await run(tool, [list]);
+  await drawInDui(list);
 }
 
 /// Stops the page before its first frame and moves every animation to one time. A new effect
@@ -180,7 +179,7 @@ for (const entry of cases) {
 }
 const notes = new Map();
 const started = Date.now();
-await Promise.all([drawInDui(notes), drawInChrome()]);
+await Promise.all([drawMoments(notes), drawInChrome()]);
 const [limit, most] = [Number(option("--color", "8")), Number(option("--pixels", "8"))];
 const rows = moments.map(({ name, entry, time }) => {
   const { pixels, text } = compare(name, limit);

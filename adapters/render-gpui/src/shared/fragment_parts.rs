@@ -17,6 +17,8 @@ use gpui::{Bounds, point};
 enum Axis {
     /// Inline fragments, laid end to end horizontally.
     Inline,
+    /// The inline fragments of a vertical line, laid end to end vertically.
+    InlineDown,
     /// Block fragments, laid end to end vertically.
     Block,
 }
@@ -24,7 +26,7 @@ enum Axis {
 /// The rectangles of the fragments relative to the box: x, y, width and height.
 fn fragments(node: &BoxNode, axis: Axis) -> Vec<[f64; 4]> {
     match axis {
-        Axis::Inline => node
+        Axis::Inline | Axis::InlineDown => node
             .inline_fragments
             .iter()
             .map(|f| [f.x, f.y, f.width, f.height])
@@ -38,17 +40,22 @@ fn fragments(node: &BoxNode, axis: Axis) -> Vec<[f64; 4]> {
 }
 
 /// Whether the fragment `other` is laid before the fragment `index`. The lines of an inline
-/// box that reads from right to left follow each other to the left; the parts of one line
-/// always go from left to right.
+/// box that reads from right to left follow each other to the left, and those of a line that
+/// reads upwards to the top; the parts of one line always go from left to right.
 fn comes_before(node: &BoxNode, axis: Axis, other: usize, index: usize) -> bool {
     let parts = &node.inline_fragments;
-    match (axis, parts.first(), parts.last()) {
-        (Axis::Inline, Some(first), Some(last))
+    let cut = |part: &InlineBoxFragment| match axis {
+        Axis::Inline => part.cut_left,
+        Axis::InlineDown => part.cut_top,
+        Axis::Block => true,
+    };
+    match (parts.first(), parts.last()) {
+        (Some(first), Some(last))
             if parts[other].line != parts[index].line
                 // The start edge is on the first line, at its right end.
                 && parts
                     .iter()
-                    .any(|part| part.line == last.line && last.line != first.line && !part.cut_left) =>
+                    .any(|part| part.line == last.line && last.line != first.line && !cut(part)) =>
         {
             other > index
         }
@@ -78,7 +85,7 @@ fn part(node: &BoxNode, index: usize, axis: Axis, clone: bool) -> (BoxNode, Rect
     }
     let length = |rect: &[f64; 4]| match axis {
         Axis::Inline => rect[2],
-        Axis::Block => rect[3],
+        Axis::InlineDown | Axis::Block => rect[3],
     };
     let before: f64 = rects
         .iter()
@@ -89,14 +96,20 @@ fn part(node: &BoxNode, index: usize, axis: Axis, clone: bool) -> (BoxNode, Rect
     let total: f64 = rects.iter().map(length).sum();
     match axis {
         Axis::Inline => (part.x, part.width) = (part.x - before, total),
-        Axis::Block => (part.y, part.height) = (part.y - before, total),
+        Axis::InlineDown | Axis::Block => (part.y, part.height) = (part.y - before, total),
     }
     (part, visible)
 }
 
 /// The part of an inline box on its `index`th line.
 pub(super) fn inline_part(node: &BoxNode, index: usize, clone: bool) -> (BoxNode, Rect) {
-    part(node, index, Axis::Inline, clone)
+    let down = |part: &InlineBoxFragment| part.cut_top || part.cut_bottom;
+    let axis = if node.inline_fragments.iter().any(down) {
+        Axis::InlineDown
+    } else {
+        Axis::Inline
+    };
+    part(node, index, axis, clone)
 }
 
 /// The clip of one part of a sliced inline box: only the ends where the box goes on in
@@ -110,20 +123,12 @@ pub(super) fn inline_clip(
     device: f32,
 ) -> Rect {
     let snap = |at: gpui::Pixels| gpui::px((f32::from(at) * device).round() / device);
-    let left = if fragment.cut_left {
-        snap(visible.left())
-    } else {
-        mask.left()
-    };
-    let right = if fragment.cut_right {
-        snap(visible.right())
-    } else {
-        mask.right()
-    };
-    Bounds::from_corners(
-        point(left, mask.top()),
-        point(right.max(left), mask.bottom()),
-    )
+    let side = |cut: bool, at: gpui::Pixels, open: gpui::Pixels| if cut { snap(at) } else { open };
+    let left = side(fragment.cut_left, visible.left(), mask.left());
+    let right = side(fragment.cut_right, visible.right(), mask.right());
+    let top = side(fragment.cut_top, visible.top(), mask.top());
+    let bottom = side(fragment.cut_bottom, visible.bottom(), mask.bottom());
+    Bounds::from_corners(point(left, top), point(right.max(left), bottom.max(top)))
 }
 
 /// The part of a block box in its `index`th column.
@@ -199,6 +204,35 @@ mod tests {
         let mask = gpui::Bounds::from_corners(point(px(0.0), px(0.0)), point(px(200.0), px(99.0)));
         let clip = inline_clip(&node.inline_fragments[1], visible, mask, 1.0);
         assert_eq!((clip.left(), clip.right()), (px(0.0), px(100.0)));
+    }
+
+    #[test]
+    fn an_inline_box_of_vertical_lines_runs_on_down_or_up() {
+        let node = |first: &str, second: &str| {
+            boxed(serde_json::json!({
+                "id": "a", "kind": "element", "x": 10.0, "y": 20.0, "width": 80.0,
+                "height": 90.0, "children": [],
+                "inlineFragments": [
+                    {"line": 0, "x": 40.0, "y": 50.0, "width": 20.0, "height": 40.0, first: true},
+                    {"line": 1, "x": 0.0, "y": 0.0, "width": 20.0, "height": 30.0, second: true}
+                ]
+            }))
+        };
+        let down = node("cutBottom", "cutTop");
+        let place = |node: &BoxNode, index| {
+            let (part, _) = inline_part(node, index, false);
+            (part.x, part.y, part.width, part.height)
+        };
+        assert_eq!(place(&down, 0), (50.0, 70.0, 20.0, 70.0));
+        assert_eq!(place(&down, 1), (10.0, -20.0, 20.0, 70.0));
+        let (_, visible) = inline_part(&down, 1, false);
+        let mask = gpui::Bounds::from_corners(point(px(0.0), px(0.0)), point(px(200.0), px(200.0)));
+        let clip = inline_clip(&down.inline_fragments[1], visible, mask, 1.0);
+        assert_eq!((clip.top(), clip.bottom()), (px(20.0), px(200.0)));
+        // A line that reads upwards has the start of the box at the bottom.
+        let up = node("cutTop", "cutBottom");
+        assert_eq!(place(&up, 0), (50.0, 40.0, 20.0, 70.0));
+        assert_eq!(place(&up, 1), (10.0, 20.0, 20.0, 70.0));
     }
 
     #[test]

@@ -269,7 +269,7 @@
     {
       "widget": {"type":"GtkTreeView","arguments":{"columns":[{"type":"GtkTreeViewColumn","arguments":{"title":"Name"}},{"type":"GtkTreeViewColumn","arguments":{"title":"Size","sort-indicator":true,"sort-order":"descending"}}]}},
       "proves": {"arguments/columns/1/arguments/sort-indicator":["TreeViewColumn.sort-indicator"],"arguments/columns/1/arguments/sort-order":["TreeViewColumn.sort-order"]},
-      "gives": {"tag":"GtkTreeView","control":{"kind":"tree","look":"adwaita"},"content":[{"tag":"table-row","control":{"look":"adwaita","kind":"table-row","variant":"tree-header","numbers":{"descending":1,"sorted":1}},"content":["Name","Size"]}]}
+      "gives": {"tag":"GtkTreeView","control":{"kind":"tree","look":"adwaita"},"content":[{"tag":"table-row","control":{"look":"adwaita","kind":"table-row","variant":"tree-header","numbers":{"descending":1}},"content":["Name","Size"]}]}
     },
     {
       "widget": {"type":"GtkStackSwitcher","arguments":{"stack":{"type":"GtkStack","arguments":{"pages":[{"type":"GtkStackPage","arguments":{"name":"one","title":"One"}},{"type":"GtkStackPage","arguments":{"name":"two","title":"Two","needs-attention":true}}],"visible-child-name":"one"}}}},

@@ -44,7 +44,7 @@ export const table = (facts, id = "table") =>
   });
 
 /// The mark of the column a table is sorted by, at the right end of its header.
-const sorted = (name, glyph, direction) => ({ ...mark(name, glyph, { color: "$text/0.15" }), only: ["current:sorted", ...direction] });
+const sorted = (name, glyph) => ({ ...mark(name, glyph, { color: "$text/0.15" }), only: [`current:${name}`] });
 
 /// A column view's row. Between two cells lies one point that shows no line.
 export function tableRow(facts) {
@@ -67,7 +67,7 @@ export function tableRow(facts) {
             { if: ["variant:tree-header", "!first"], style: { paddingStart: tree.padding + tree.apart } },
           ],
           repeat: "slot:content",
-          parts: [tree.line, { name: "item", style: { grow: 1 }, slot: "item" }, sorted("ascending", "down", ["!is:descending=1"]), sorted("descending", "up", ["is:descending=1"])],
+          parts: [tree.line, { name: "item", style: { grow: 1 }, slot: "item" }, sorted("ascending", "down"), sorted("descending", "up")],
         },
       ],
     },
@@ -108,7 +108,7 @@ export function treeItem(facts) {
   const chevron = (name, glyph, conditions) => ({ ...mark(name, glyph, { position: "absolute", left: start, top, opacity: DISABLED }), only: conditions });
   const arrows = [chevron("open", "down", ["expanded"]), chevron("closed", "right", ["!expanded", "has:children"])];
   const cell = { alignItems: "center", minWidth: 0, paddingX: padding };
-  const place = { name: "place", style: { width, height, marginStart: { times: "level", by: indent } }, parts: arrows };
+  const place = { name: "place", style: { width, height, marginStart: { times: "depth", by: indent } }, parts: arrows };
   return {
     ...look({
       name: "item",
@@ -127,6 +127,6 @@ export function treeItem(facts) {
         { name: "content", type: "body", style: { direction: "column" }, when: [{ if: ["!expanded"], style: { display: "none" } }, { if: ["!slot:cells"], style: { paddingStart: indent } }], slot: "content" },
       ],
     }),
-    defaults: { expander: 0, level: 0 },
+    defaults: { expander: 0, depth: 0 },
   };
 }

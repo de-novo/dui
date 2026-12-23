@@ -74,11 +74,3 @@ export function described(facts, id, pick) {
 
 /// The middle of the parent, `plus` dp further.
 export const middle = (plus) => ({ kind: "lengthExpression", expression: { kind: "sum", terms: [{ kind: "dimension", value: 50, unit: "percent" }, { kind: "dimension", value: plus, unit: "dp" }] } });
-
-/// The shadow of an elevation in dp, as the `material3` look draws it. An elevated button
-/// stands at 1 dp.
-export function shadow(base, elevation) {
-  if (elevation === 0) return "none";
-  if (elevation !== 1) throw new Error(`no shadow of ${elevation} dp`);
-  return base.controls.button.root.when.find((rule) => rule.if.join() === "variant:elevated").style.boxShadow;
-}

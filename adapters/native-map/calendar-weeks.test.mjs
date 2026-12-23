@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { dateOf, calendarFacts } from "./calendar-values.mjs";
+import { daysAround, daysOf, following, weekStartOf, weekdayNames } from "./calendar-weeks.mjs";
+
+const month = { platform: "macos", look: "appkit", kind: "calendar" };
+const field = { ...month, kind: "date-picker" };
+const at = (text) => dateOf(text);
+
+test("six weeks hold the days of the months around", () => {
+  const shown = at("2026-01-02");
+  const { before, after } = daysAround(shown, daysOf({ shown }), 6);
+  assert.deepEqual(before, ["28", "29", "30", "31"]);
+  assert.deepEqual(after, ["1", "2", "3", "4", "5", "6", "7"]);
+  const february = at("2026-02-10");
+  assert.equal(daysAround(february, daysOf({ shown: february }), 6).before, undefined);
+});
+
+test("a language names the weekdays and its region begins the week", () => {
+  assert.deepEqual(weekdayNames(0, "en-US", { letters: { en: 2 } }).slice(0, 2), ["Su", "Mo"]);
+  assert.deepEqual(weekdayNames(1, "de-DE", { letters: { en: 2 } }).slice(0, 3), ["M", "D", "M"]);
+  assert.deepEqual([weekStartOf("en-US"), weekStartOf("de-DE")], [0, 1]);
+});
+
+test("a range lasts as long as the application says, up to the end of the month on show", () => {
+  const end = (selected, days) => calendarFacts(month, { selected: at(selected), choice: "range", interval: days * 86400, mode: "yearMonthDay" }).numbers["range-end"];
+  assert.equal(end("2026-01-02", 3), 4);
+  assert.equal(end("2026-01-29", 6), 30);
+  const single = calendarFacts(month, { selected: at("2026-01-02"), interval: 86400, mode: "yearMonthDay" });
+  assert.equal(single.numbers["range-end"], undefined);
+});
+
+test("the parts of a date join in one text, each number in the room of two digits", () => {
+  const text = (mode, locale) => calendarFacts({ ...field, locale }, { selected: at("2026-01-02T09:41:00"), mode }).slots.text[0].replaceAll("\u2007", "_");
+  assert.equal(text(["yearMonthDay"], "en-US"), "_1/_2/2026");
+  assert.equal(text(["yearMonthDay", "hourMinute"], "en-US"), "_1/_2/2026, _9:41 AM");
+  assert.equal(text(["yearMonthDay", "hourMinute"], "de-DE"), "_2._1.2026, 09:41");
+  assert.equal(calendarFacts(field, { selected: at("2026-01-02"), mode: ["era"] }), undefined);
+});
+
+test("the month after the one on show has a grid of its own, and the rest of a range", () => {
+  const utc = (...date) => new Date(Date.UTC(...date));
+  const { shown, numbers } = following({ shown: utc(2024, 11, 1), selected: utc(2024, 11, 30), end: utc(2025, 0, 2) });
+  assert.deepEqual(shown, utc(2025, 0, 1));
+  assert.deepEqual(numbers, { "next-days": 31, "next-firstWeekday": 3, "next-index": -1, "next-range-end": 1 });
+  assert.equal(following({ shown: utc(2025, 0, 1), selected: utc(2025, 0, 10), end: utc(2025, 0, 16) }).numbers["next-index"], undefined);
+});

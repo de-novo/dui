@@ -116,7 +116,7 @@ def menu_pieces(*first):
 
 def tree_piece(expander=0, cell=lambda value: text(str(value), "cells")):
     """The rows of `tree` as the look holds them: a row, and its children inside it."""
-    child = piece("tree-item", text("Child", "cells"), cell(70), slot="content", numbers={"level": 1, "expander": expander})
+    child = piece("tree-item", text("Child", "cells"), cell(70), slot="content", numbers={"depth": 1, "expander": expander})
     return piece("tree-item", text("Parent", "cells"), cell(40), child, states=["expanded"], numbers={"children": 1, "expander": expander})
 
 
@@ -142,7 +142,7 @@ LISTS = [
     Spec("tree", "Gtk.TreeView", lambda _: tree(), content=TREE, width=WIDTH),
     Spec("tree", "Gtk.TreeView:expander-column", lambda _: tree(expander=1), name="expander-second", content=[TREE_HEADER, tree_piece(expander=1)], width=WIDTH),
     *[Spec("tree", "Gtk.TreeViewColumn:sort-indicator, sort-order", lambda _, order=order: tree(sorted_by=order), name=name,
-           content=[piece("table-row", text("Name"), text("Amount"), variant="tree-header", numbers={"sorted": 0, "descending": int(name == "descending")}), tree_piece()], width=WIDTH)
+           content=[piece("table-row", text("Name"), text("Amount"), variant="tree-header", numbers={name: 0}), tree_piece()], width=WIDTH)
       for name, order in ORDERS.items()],
     *[Spec("tree", "Gtk.CellRendererProgress:text-xalign, text-yalign", lambda _, align=align: tree("Text", align=align),
            name=f"progress-{name}", content=[TREE_HEADER, progress_piece(align)], width=WIDTH) for name, align in ALIGNS.items()],

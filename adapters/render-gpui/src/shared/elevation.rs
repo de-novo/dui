@@ -1,10 +1,9 @@
-//! Elevation shadows (`elevation`, `elevationSpotColor`, `elevationAmbientColor`).
+//! Elevation shadows of the published levels (`elevation`, `elevationSpotColor`,
+//! `elevationAmbientColor`).
 //!
 //! A raised surface casts two shadows: a key (spot) shadow from a directional light and an
-//! ambient shadow from the light around it (Android `outlineSpotShadowColor` and
-//! `outlineAmbientShadowColor`; Material's key and ambient shadows). No specification gives
-//! the platform's own shadow renderer as a formula, so the look is the published Material
-//! elevation scale, kept here as data: six levels, each a pair of box shadows.
+//! ambient shadow from the light around it (Material's key and ambient shadows). Material
+//! publishes a scale of six levels, each a pair of box shadows, kept here as data.
 //!
 //! - The levels' heights are the Material 3 elevation tokens `md.sys.elevation.level0` to
 //!   `level5`: 0, 1, 3, 6, 8 and 12 dp (m3.material.io/styles/elevation/tokens).
@@ -13,6 +12,9 @@
 //!   ambient shadow at 15%, with the offsets, blurs and spreads below.
 //!
 //! A height between two levels has no published shadow and is reported.
+//!
+//! This is the look of `elevationLight: levels`. The other lights cast the shadow
+//! `light_shadow.rs` draws.
 
 use super::style_values::Values;
 use gpui::{point, px};
@@ -67,7 +69,7 @@ fn level(height: f32) -> Option<usize> {
 /// Whether the painter draws the box's elevation, and why not.
 pub(crate) fn support(values: &Values) -> Result<(), &'static str> {
     let height = height(values, 1.0);
-    if height <= 0.0 || level(height).is_some() {
+    if super::light_shadow::lit(values) || height <= 0.0 || level(height).is_some() {
         Ok(())
     } else {
         Err(BETWEEN)
@@ -77,6 +79,9 @@ pub(crate) fn support(values: &Values) -> Result<(), &'static str> {
 /// The elevation's shadows, back to front: the key shadow under the ambient one, as
 /// Material Web layers them. Empty on the surface or between levels.
 pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
+    if super::light_shadow::lit(values) {
+        return Vec::new();
+    }
     let Some(level) = level(height(values, scale)).filter(|&level| level > 0) else {
         return Vec::new();
     };

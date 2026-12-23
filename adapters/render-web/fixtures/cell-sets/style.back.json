@@ -219,7 +219,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.backFaceVisibility=visible": {
@@ -440,7 +441,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.backFaceVisibility=inherit": {
@@ -670,7 +672,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.backFaceVisibility=token": {
@@ -905,7 +908,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.backFaceVisibility=unresolved": {

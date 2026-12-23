@@ -1,27 +1,43 @@
 // The cases the Flutter host draws: one widget of a kind, variant and look in a set of the
-// model's states. A case's id is `<kind>[.<variant>]-<look>[-<state>...]`, as the AppKit
-// and UIKit hosts name theirs.
+// model's states. A case's id is `<kind>[.<variant>][+<name>]-<look>[-<state>...]`, as the
+// AppKit and UIKit hosts name theirs.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'decorated.dart';
+import 'entries.dart';
+
 /// The look a case is compared with: Flutter's Material 3 or Cupertino widgets.
 enum Look { material3, cupertino }
+
+typedef Piece = Map<String, Object>;
+
+/// Texts in slots of the control.
+List<Piece> written(Map<String, String> slots) => [for (final MapEntry(:key, :value) in slots.entries) {'text': value, 'slot': key}];
 
 class Spec {
   const Spec({
     required this.kind,
     this.variant,
+    this.name,
     required this.look,
     required this.source,
     required this.states,
     required this.build,
     this.texts = const {},
+    this.content = const [],
     this.numbers = const {},
     this.inks = const {},
+    this.window = const Size(800, 600),
+    this.describes = false,
+    this.raised = false,
   });
 
   final String kind;
   final String? variant;
+
+  /// What sets this case apart from others of the same kind and variant.
+  final String? name;
   final Look look;
 
   /// The Flutter widget and the arguments that give the variant.
@@ -33,11 +49,25 @@ class Spec {
   /// The widget in the given states.
   final Widget Function(Set<String> states) build;
   final Map<String, Object> texts;
+
+  /// What stands in the control, in the pieces of the other hosts: a text, a solid block or a
+  /// control with content of its own, in a slot when it has one.
+  final List<Piece> content;
   final Map<String, num> numbers;
 
   /// Rectangles of the widget, in its own coordinates, whose inks the host reads at 1x: the
   /// color most pixels have, and the most common one that differs from it.
   final Map<String, Rect> inks;
+
+  /// The window the widget stands in, which decides between portrait and landscape.
+  final Size window;
+
+  /// Whether the host records every text and box the widget draws.
+  final bool describes;
+
+  /// Whether the case is the raised surface in the widget, such as a dialog without the room
+  /// it keeps from the edges of the window.
+  final bool raised;
 }
 
 void noop() {}
@@ -75,6 +105,8 @@ Spec materialButton(String? variant, String source,
 Widget wide(Widget child) => SizedBox(width: 160, child: child);
 
 final List<Spec> specs = [
+  ...entrySpecs,
+  ...decoratedSpecs,
   // Material 3.
   materialButton(null, 'FilledButton',
       (onPressed, states, child) => FilledButton(onPressed: onPressed, statesController: states, child: child)),

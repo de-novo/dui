@@ -60,19 +60,6 @@ export function row(facts) {
   };
 }
 
-export function window() {
-  return {
-    source: "window",
-    open: [{ what: "The title bar, its buttons and the window shadow" }],
-    root: {
-      name: "window",
-      style: { direction: "column", background: "$window", color: "$label" },
-      parts: [{ name: "content", style: { direction: "column" }, slot: "content" }],
-    },
-  };
-}
-
-
 /// A box with a title: the title above a filled, rounded content area. AppKit gives the
 /// title's rect and font and the area's rect.
 export function groupBox(facts) {

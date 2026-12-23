@@ -266,7 +266,10 @@ impl Viewer {
             .flex()
             .flex_col()
             .when(self.small(window), |s| {
-                s.left(px(INSET)).h(self.sheet_height(window))
+                // The sheet lies over the map, which must not shine through its text.
+                s.left(px(INSET))
+                    .h(self.sheet_height(window))
+                    .bg(rgb(p.surface))
             })
             .when(!self.small(window), |s| s.w(px(PANEL)).top(px(TOP)))
             .child(

@@ -11,6 +11,8 @@ struct Spec {
   var sizes: [NSControl.ControlSize] = []
   /// State combinations, by the model's state names. `[]` is the plain control.
   var states: [[String]] = [[]]
+  /// Names one of several cases that a look draws alike, such as an alert with one button.
+  var part: String? = nil
   /// Width for controls that take their width from the layout.
   var width: CGFloat? = nil
   /// What to read from the picture, for the laid-out view. Points are from the frame's
@@ -19,9 +21,18 @@ struct Spec {
   /// Why the offscreen picture is not what AppKit shows, by state set (`disabled`,
   /// `checked+disabled`) or `*` for every one. Such pictures are kept but not compared.
   var limits: [String: String] = [:]
+  /// What the control is given, by slot, so that a comparison can give a look the same: a
+  /// text, a plain block, or a control with its label.
+  var given: Facts = [:]
+  /// The numbers it is given that AppKit does not answer, such as the day a month begins on.
+  var counts: Facts = [:]
+  /// Where the texts stand in a control whose cell answers one title rect for all of itself.
+  var words: ((NSView) -> [NSRect])? = nil
+  /// Makes the control in a window that AppKit lays out itself, in place of `make`.
+  var stage: ((Scene) -> Staged)? = nil
   let make: () -> NSView
 
-  var name: String { variant.map { "\(kind).\($0)" } ?? kind }
+  var name: String { [variant.map { "\(kind).\($0)" } ?? kind, part].compactMap { $0 }.joined(separator: "-") }
 
   func limit(_ states: [String]) -> String? {
     limits[states.joined(separator: "+")] ?? limits["*"]

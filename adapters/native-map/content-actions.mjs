@@ -5,9 +5,11 @@ import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
 import { isAnchored, overlay } from "./overlays.mjs";
-import { buttons, stack, tabs } from "./page-bars.mjs";
+import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
+import { buttons, tabs } from "./tab-pages.mjs";
+import { rows, table } from "./table-rows.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -47,8 +49,11 @@ function fontIcon({ fontFamily, fontPackage, fontFamilyFallback, matchTextDirect
 }
 
 // A part of a control that the platform makes itself, such as one segment. `controlTree`
-// gives it the look of the control around it.
-export const partOf = (item, kind, state = []) => ({ control: { kind, ...(state.length ? { state } : {}) }, content: [item] });
+// gives it the look of the control around it. `part` is its kind, or its kind and variant.
+export const partOf = (item, part, state = []) => ({ control: { ...(isText(part) ? { kind: part } : part), ...(state.length ? { state } : {}) }, content: [item] });
+
+// The item that carries a value of the application: a part made for it, such as a segment, holds it.
+const carrierOf = (item) => (item.control && item.content?.length === 1 ? item.content[0] : item);
 
 /** What the application chose: a value, or with `among` the one value that all of its sources
  * have in the field of that name. */
@@ -67,20 +72,13 @@ function iconAt([lowest, highest = lowest, ...between], at) {
   return between[Math.min(Math.floor(at * between.length), between.length - 1)];
 }
 
-/** The place of the sorted column among the headers of a table, and whether its order goes down. */
-function sortedBy(columns, { sorted, descending = {} }) {
-  const at = sorted ? columns.findIndex((column) => column?.arguments?.[sorted] === true) : -1;
-  if (at < 0) return;
-  const isDown = Object.entries(descending).some(([name, values]) => values.includes(columns[at].arguments[name]));
-  return { descending: Number(isDown), sorted: at };
-}
-
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
 export const ACTIONS = {
   tabs,
   stack,
   buttons,
+  table,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
@@ -218,7 +216,8 @@ export const ACTIONS = {
     found.slots[rule.in] = [{ control: { kind: rule.shows }, content: [] }];
   },
   // One name or a list of names, each of which is a state, the variant or a number of the
-  // control. Content of its own class, such as another track, goes by the name of the class.
+  // control, 1 for a part that is there. Content of its own class, such as another track,
+  // goes by the name of the class.
   marks(found, value, { rule }) {
     for (const given of [value].flat()) {
       const mark = own(rule.marks, lastName(isNode(given) ? given.type : given));
@@ -227,18 +226,19 @@ export const ACTIONS = {
       if (field === "state") found.states.push(fact);
       if (field === "variant") found.variant = fact;
       if (field !== "number") continue;
-      const [name, number] = fact.split("=");
+      const [name, number = 1] = fact.split("=");
       found.numbers[name] = Number(number);
     }
   },
-  // A named entry of the platform, with the text, the icon or the numbers it always has. Several
-  // arguments can take their names from one list of the platform.
+  // A named entry of the platform, with the text, the icon, the numbers or the part of a date
+  // control it always has. Several arguments can take their names from one list of the platform.
   stands(found, value, { platform, rule }) {
     const entries = isText(rule.stands) ? namedEntries(platform, rule.stands) : rule.stands;
     const entry = own(entries, lastName(value));
     if (!entry) return false;
-    const { numbers, ...slots } = entry;
+    const { numbers, calendar, ...slots } = entry;
     Object.assign(found.numbers, numbers);
+    Object.assign(found.calendar, calendar);
     for (const [slot, item] of Object.entries(slots)) put(found, slot, [item]);
   },
   // The entries of a list, each in a place of its own.
@@ -250,7 +250,7 @@ export const ACTIONS = {
   // Content in a named place of the control.
   slot(found, value, { rule }) {
     const items = value === null ? [] : list(value);
-    if (!items) return false;
+    if (!items || (rule.needed && !items.length)) return false;
     if (rule.before) {
       found.first.push(...items);
       return;
@@ -261,7 +261,14 @@ export const ACTIONS = {
     }
     // Content of a class that has a place of its own in the control.
     const placeOf = (item) => own(rule.typed, isNode(item) ? lastName(item.type) : undefined) ?? rule.slot;
-    for (const item of items) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
+    // An entry that is an object, not a widget, shows one of its arguments.
+    const shown = rule.entry ? items.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
+    for (const item of shown) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
+    // The one entry of another sort, such as the one that deletes, by its place.
+    for (const [number, [argument, sort]] of Object.entries(rule.numbered ?? {})) {
+      const at = items.findIndex((item) => lastName(item.arguments?.[argument]) === sort);
+      if (at >= 0) found.numbers[number] = at;
+    }
   },
   // A text that shows one character in place of each of its own.
   masked(found, value, { rule, given }) {
@@ -282,9 +289,12 @@ export const ACTIONS = {
     rule.range.forEach((name, index) => (found.numbers[name] = value[index]));
   },
   // A number of the control, such as the buffered part of a slider. A part that is there or
-  // not, such as a close button, counts as one or none.
-  amount(found, value, { rule }) {
-    const number = typeof value === "boolean" ? Number(value) : value;
+  // not, such as a close button, counts as one or none. With `among` it is the place of the
+  // entry that carries the value.
+  amount(found, value, { rule, given }) {
+    const place = rule.among && [given[rule.among] ?? []].flat().findIndex((entry) => rule.by.some((name) => entry?.arguments?.[name] === value));
+    const number = place ?? (typeof value === "boolean" ? Number(value) : value);
+    if (place === -1) return false;
     if (!Number.isFinite(number)) return false;
     found.numbers[rule.amount] = number;
   },
@@ -307,7 +317,13 @@ export const ACTIONS = {
     const values = [value].flat();
     // What the group says about its selected items, such as the icon they show.
     const more = Object.fromEntries((rule.with ?? []).filter((name) => own(given, name) != null).map((name) => [name, given[name]]));
-    found.select = { rule: { select: rule.is, more }, is: (item) => values.includes(item.arguments?.[rule.selectBy]) };
+    found.select = { rule: { select: rule.is, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
+  },
+  // How many parts a place of the control has: those the application left out are empty.
+  length(found, value, { rule }) {
+    if (!Number.isInteger(value) || value < 0) return false;
+    const parts = found.slots[rule.length] ?? [];
+    found.slots[rule.length] = Array.from({ length: value }, (_, index) => parts[index] ?? partOf("", rule.item));
   },
   // A map from values to the content of each segment.
   entries(found, value, { rule, given }) {
@@ -331,20 +347,7 @@ export const ACTIONS = {
     if (!shown) return false;
     put(found, rule.into, shown);
   },
-  // A row of a table, or a list of them. `cells` names the argument that holds the cells. In a
-  // row of headers `sorted` names the one of the column that the table is sorted by.
-  rows(found, value, { platform, rule }) {
-    if (!Array.isArray(value)) return false;
-    const inside = (item, names) => names.map((name) => item?.arguments?.[name]).find((part) => part !== undefined);
-    const rows = rule.cells ? value.map((row) => [inside(row, [rule.cells]) ?? [], row.arguments?.selected]) : [[value]];
-    for (const [cells, selected] of rows) {
-      const content = cells.map((cell) => (isText(cell) ? cell : inside(cell, rule.rows)));
-      if (content.some((cell) => !isText(cell) && !isNode(cell))) return false;
-      const control = { kind: "table-row", ...(rule.variant ? { variant: rule.variant } : {}), ...(selected ? { state: ["selected"] } : {}) };
-      const numbers = sortedBy(cells, rule);
-      put(found, "content", [{ control: numbers ? { ...control, numbers } : control, content, platform }]);
-    }
-  },
+  rows,
   particles(found, value, { given }) {
     const read = particles(given);
     if (!read) return false;

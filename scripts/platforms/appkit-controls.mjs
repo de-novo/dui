@@ -4,10 +4,11 @@
 //
 //   node scripts/platforms/appkit-controls.mjs            measure and compare with the file
 //   node scripts/platforms/appkit-controls.mjs --write    measure and record
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 const root = new URL("../../", import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
@@ -15,6 +16,9 @@ const OUTPUT = path("rules/controls/measured/appkit.v1.json");
 const HOST = path("scripts/platforms/appkit-host/");
 export const TARGET = path("target/appkit-host/");
 const run = (command, args) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28 });
+const start = promisify(execFile);
+// Processes that draw at once; each takes its share of the cases.
+const PARTS = 4;
 const SHARED = path("scripts/platforms/host-shared/");
 
 /// The Swift files of a host and the code the hosts share.
@@ -24,13 +28,28 @@ export function swiftSources(host) {
   );
 }
 
-function measure() {
+async function measure() {
   mkdirSync(TARGET, { recursive: true });
   const sources = swiftSources(HOST);
   const binary = TARGET + "appkit-host";
   run("xcrun", ["--sdk", "macosx", "swiftc", "-O", "-target", "arm64-apple-macos26.0", ...sources, "-o", binary]);
-  process.stderr.write(run(binary, [TARGET, "--scales", "1,2"]));
-  return JSON.parse(readFileSync(TARGET + "facts.json", "utf8"));
+  const parts = await Promise.all(Array.from({ length: PARTS }, (_, index) => measurePart(binary, index)));
+  const facts = joined(parts);
+  writeFileSync(TARGET + "facts.json", JSON.stringify(facts, null, 2));
+  return facts;
+}
+
+async function measurePart(binary, index) {
+  const { stdout } = await start(binary, [TARGET, "--scales", "1,2", "--part", `${index}/${PARTS}`]);
+  process.stderr.write(stdout);
+  return JSON.parse(readFileSync(`${TARGET}facts-${index}.json`, "utf8"));
+}
+
+/// The parts of one run as the host writes them alone: its cases in the order of its list.
+export function joined(parts) {
+  const cases = parts.flatMap((part) => part.cases).sort((a, b) => a.at - b.at);
+  for (const one of cases) delete one.at;
+  return { ...parts[0], cases };
 }
 
 /// Drops what a reader finds elsewhere: picture names, empty rects, and a scene's ink box
@@ -88,7 +107,7 @@ export function record(host, output, document) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const facts = measure();
+  const facts = await measure();
   const document = {
     schemaVersion: 1,
     source: source(),

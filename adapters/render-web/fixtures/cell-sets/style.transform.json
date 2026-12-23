@@ -2983,7 +2983,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformDepthMode=token": {
@@ -3257,7 +3258,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformDepthMode=unresolved": {
@@ -3721,7 +3723,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:rem": {
@@ -3988,7 +3991,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:em": {
@@ -4255,7 +4259,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:ch": {
@@ -4522,7 +4527,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:ex": {
@@ -4789,7 +4795,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:cap": {
@@ -5056,7 +5063,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:ic": {
@@ -5323,7 +5331,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:lh": {
@@ -5590,7 +5599,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:rlh": {
@@ -5857,7 +5867,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:rex": {
@@ -6124,7 +6135,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:rch": {
@@ -6391,7 +6403,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:rcap": {
@@ -6658,7 +6671,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:ric": {
@@ -6925,7 +6939,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:pt": {
@@ -7192,7 +7207,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:dp": {
@@ -7459,7 +7475,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:vw": {
@@ -7726,7 +7743,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:vh": {
@@ -7993,7 +8011,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:svw": {
@@ -8260,7 +8279,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:svh": {
@@ -8527,7 +8547,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:lvw": {
@@ -8794,7 +8815,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:lvh": {
@@ -9061,7 +9083,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:dvw": {
@@ -9328,7 +9351,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:dvh": {
@@ -9595,7 +9619,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:vmin": {
@@ -9862,7 +9887,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:vmax": {
@@ -10129,7 +10155,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:cqw": {
@@ -10396,7 +10423,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:cqh": {
@@ -10663,7 +10691,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:cqi": {
@@ -10930,7 +10959,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:cqb": {
@@ -11197,7 +11227,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:cqmin": {
@@ -11464,7 +11495,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:cqmax": {
@@ -11731,7 +11763,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=length:sp": {
@@ -11998,7 +12031,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=clamp": {
@@ -12275,7 +12309,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=inherit": {
@@ -12551,7 +12586,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=token": {
@@ -12832,7 +12868,8 @@
               }
             ]
           }
-        ]
+        ],
+        "capture": {"stagesInTurn":true}
       }
     },
     "style.transformOriginZ=unresolved": {

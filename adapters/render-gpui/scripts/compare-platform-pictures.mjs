@@ -22,7 +22,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { adapterRoot, option, repoRoot, run } from "./chrome-models.mjs";
+import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
+import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
 import { marks } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
@@ -41,9 +42,11 @@ const HOSTS = {
     pictures: "target/uikit-host/pictures",
     margin: 8,
     windowColor: "systemBackground",
-    // The hosted SwiftUI cases hold plain blocks and symbols, to measure where the parts go;
-    // a model holds no such content.
-    compared: (one) => !one.source.startsWith("SwiftUI."),
+    // A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where
+    // the parts go; a model holds no such content.
+    compared: (one) => Boolean(one.slots) || !one.source.startsWith("SwiftUI."),
+    // A control with more than its own box, such as the list under a search bar, sizes itself.
+    framesRoom: (one) => one.given?.inset !== undefined,
   },
   // One host draws two looks: each case names its own, and stands on that look's window.
   flutter: {
@@ -59,10 +62,15 @@ const HOSTS = {
     // its size. Cupertino text draws in the test's placeholder font, whose widths no look
     // knows, so a Cupertino widget takes the frame the host measured.
     framesRoom: (one) => one.look === "material3",
+    // The engine behind `flutter test` has a view of 3 device pixels per dp, whatever ratio the
+    // test asks for, and `Canvas.drawShadow` takes the light in device pixels. So a shadow in
+    // a 1x picture is that of a box three times as high.
+    raised: 3,
     // The Roboto faces of the Flutter SDK that the host test loads.
-    fonts: () =>
-      process.env.DUI_FLUTTER &&
-      path.join(path.dirname(process.env.DUI_FLUTTER), "cache/artifacts/material_fonts"),
+    fonts: () => {
+      if (!process.env.DUI_FLUTTER) throw new Error("DUI_FLUTTER must name the flutter command of an installed SDK, whose fonts the host drew with");
+      return path.join(path.dirname(process.env.DUI_FLUTTER), "cache/artifacts/material_fonts");
+    },
   },
   // Desktop Compose draws Material 3 with Skia on the JVM; see scripts/platforms/compose-host.
   compose: {
@@ -72,6 +80,9 @@ const HOSTS = {
     windowColor: "surface",
     look: (one) => one.look,
     compared: () => true,
+    // The screen each picture is cut from (Host.kt). Its light stands above the middle of the
+    // screen's top edge, so our picture is drawn in a window of the same size.
+    screen: (one) => one.screen ?? { width: 640, height: 320 },
     // Each composable sizes itself, and its frame holds the 48dp minimum interactive size.
     framesRoom: () => true,
     // The Roboto faces the host loaded.
@@ -131,10 +142,6 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "ut
 const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
-const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-const location = { file: "host", line: 1, column: 1, start: 0, end: 1 };
-const declare = (property, value) => ({ property, value, from: { syntax: "inline", text: "host", location } });
-const px = (value) => ({ kind: "length", value, unit: "px" });
 
 /// A model of one case in one scene: the window background with the control at the margin.
 function model(id, one, scene, width, height) {
@@ -156,16 +163,13 @@ function model(id, one, scene, width, height) {
     if (!slot) continue;
     for (const text of [value].flat()) {
       const child = `${slot}.${children.length}`;
-      children.push({ kind: "text", id: child, location, parts: [{ kind: "literal", value: text }] });
+      children.push(textNode(text, child));
       if (slot !== "content") (slots[slot] ??= []).push(child);
     }
   }
-  for (const [at, piece] of (one.content ?? []).entries()) {
-    const node = pieceOf(piece, `piece.${at}`, control);
-    children.push(node);
-    if (piece.slot) (slots[piece.slot] ??= []).push(node.id);
-  }
   if (Object.keys(slots).length) control.slots = slots;
+  // The content of the case, and what a staged case was given by slot.
+  children.push(...contentNodes(one, "piece", control, measured.colors?.onSurface), ...contentNodes({ slots: one.given?.slots }, "given", control, measured.colors?.onSurface));
   // Content the host's own layout placed inside the control, such as the label of a table
   // row, stands where the host put it: the app's layout, not the look.
   const placed = one.parts?.contentFrame;
@@ -189,20 +193,23 @@ function model(id, one, scene, width, height) {
   const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (!host.framesRoom?.(one)) element.style = sized;
   // A size the app gave the control, as a container gives one, stays the app's layout.
-  else if (one.given) element.style = givenOf(one);
+  else if (one.given) element.style = givenStyle(one.given);
+  // The color the application chose in the control, and the one it put behind it.
+  for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
   // What the app's own arguments of the control say as style.
   const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
   // The color a chooser holds is the app's own accent color of it.
   if (one.texts?.color) own.push(declare("accentColor", { kind: "color", value: one.texts.color }));
   if (own.length) element.style = [...(element.style ?? []), ...own];
   if (children.length) element.children = children;
+  const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)
     ? {
         kind: "element",
         id: "room",
         tag: "div",
         location,
-        style: [...sized, declare("direction", { kind: "keyword", value: "column" }), declare("alignItems", { kind: "keyword", value: "start" })],
+        style: [...sized, declare("boxSizing", { kind: "keyword", value: "border-box" }), declare("paddingStart", inset), declare("paddingEnd", inset), declare("direction", { kind: "keyword", value: "column" }), declare("alignItems", { kind: "keyword", value: "start" })],
         children: [element],
       }
     : element;
@@ -233,43 +240,6 @@ function model(id, one, scene, width, height) {
   };
 }
 
-/// A solid square in the content color, as a vector: a background has no such color.
-function blockOf(size, id) {
-  const literal = (value) => ({ kind: "literal", value });
-  const paint = [declare("fillPaint", { kind: "keyword", value: "currentcolor" })];
-  const path = { kind: "element", id: `${id}/shape`, tag: "path", location, style: paint, props: { d: literal("M0 0H1V1H0z") } };
-  const style = [declare("display", { kind: "keyword", value: "block" }), declare("width", px(size)), declare("height", px(size))];
-  const props = { viewBox: literal("0 0 1 1"), width: literal(`${size}`), height: literal(`${size}`) };
-  return { kind: "element", id, tag: "svg", location, style, props, children: [path] };
-}
-
-/// A box that covers the room it gets, in the content color of the window.
-function coverOf(id, { scheme }) {
-  const fill = { kind: "keyword", value: "fill" };
-  const style = [declare("width", fill), declare("height", fill), declare("background", { kind: "color", value: measured.colors.onSurface[scheme] })];
-  return { kind: "element", id, tag: "div", location, style, children: [] };
-}
-
-/// What the host put into a control: a text, a solid block in the content color, or another
-/// control with content of its own, in the scheme and look of its parent.
-function pieceOf(piece, id, parent) {
-  if (piece.text) return { kind: "text", id, location, parts: [{ kind: "literal", value: piece.text }] };
-  if (piece.block) return blockOf(piece.block, id);
-  if (piece.cover) return coverOf(id, parent);
-  const control = { kind: piece.kind, look: parent.look, scheme: parent.scheme };
-  if (piece.variant) control.variant = piece.variant;
-  if (piece.states?.length) control.state = piece.states;
-  if (piece.numbers) control.numbers = piece.numbers;
-  const children = piece.content.map((inner, at) => pieceOf(inner, `${id}.${at}`, parent));
-  const slots = {};
-  piece.content.forEach(({ slot }, at) => slot && (slots[slot] ??= []).push(children[at].id));
-  if (Object.keys(slots).length) control.slots = slots;
-  return { kind: "element", id, tag: "Control", location, control, ...(piece.given ? { style: givenOf(piece) } : {}), children };
-}
-
-/// The size the app gives a control, as the declarations of its own style.
-const givenOf = ({ given }) => Object.entries(given).map(([side, value]) => declare(side, px(value)));
-
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
 /// state of its parent. The parent's numbers name the item that is selected (`index`), pointed
 /// at (`hovered`) or asks for attention (`attention`).
@@ -284,11 +254,14 @@ function item(kind, text, at, numbers, parent) {
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }
 
-/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side. A
+/// host that names every label answers for the whole control.
 function textRects(one) {
-  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
-  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
-  if (!one.texts && !one.content) return [];
+  const title = one.parts?.labels ? undefined : one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
+  // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
+  const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
+  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame), ...words.map(([, mark]) => mark)].filter(Boolean);
+  if (!one.texts && !one.content && !one.slots && !one.given) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
   return rects.map((rect) => {
     const left = Math.floor(marginOf(one) + rect.x - (inset.left ?? 0)) - 1;
@@ -340,10 +313,28 @@ function textColorDiffers(job, dui, platform, rects, limit) {
   return rects.some((rect) => spread(ink(dui, rect, window), ink(platform, rect, window)) > limit);
 }
 
+/// The part of a picture the host's picture shows: its top left corner.
+function cropped(picture, { width, height }) {
+  if (picture.width === width && picture.height === height) return picture;
+  const row = width * picture.channels;
+  const pixels = Buffer.alloc(row * height);
+  for (let y = 0; y < height; y += 1) {
+    const start = y * picture.width * picture.channels;
+    Buffer.from(picture.pixels.buffer, picture.pixels.byteOffset + start, row).copy(pixels, y * row);
+  }
+  return { ...picture, width, height, pixels };
+}
+
+/// Multiplies every elevation of an expanded model by `factor`.
+function raise(node, factor) {
+  for (const one of node.style ?? []) if (one.property === "elevation") one.value.value *= factor;
+  for (const child of node.children ?? []) raise(child, factor);
+}
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
-  const dui = readPng(job.dui);
+  const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
   const mark = marks(dui, platform, limit);
   const rects = textRects(job.case);
@@ -377,13 +368,23 @@ for (const [id, one] of Object.entries(measured.cases)) {
   }
 }
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
-await run(path.join(repoRoot, "target/debug/examples/expand_controls"), jobs.flatMap((job) => [job.model, job.expanded]));
+// The tables as they are on disk, so that a changed look needs no build.
+const looks = ["--looks", path.join(repoRoot, "rules/controls")];
+await run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(jobs.flatMap((job) => [job.model, job.expanded])));
+if (host.raised) {
+  for (const job of jobs) {
+    const expanded = JSON.parse(fs.readFileSync(job.expanded, "utf8"));
+    raise(expanded.components[0].root, host.raised);
+    fs.writeFileSync(job.expanded, JSON.stringify(expanded));
+  }
+}
 const list = path.join(out, "dui.tsv");
-fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, job.width, job.height].join("\t")).join("\n"));
+const screenOf = (job) => host.screen?.(job.case) ?? job;
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;
-await run(path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models"))), [list]);
+await drawInDui(list);
 
 const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));

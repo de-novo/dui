@@ -20,6 +20,7 @@ const LINE = 1;
 /// The room beside the weeks, and over and under the name of a day in its cell.
 const SIDE = 12;
 const MONTH = "January 2025";
+const NEXT_MONTH = "February 2025";
 /// The room over the arrows to the other months, under the line of the head.
 const ABOVE = 8;
 
@@ -52,7 +53,7 @@ function head(paint, text, place, { only, height, titles, dates }) {
           parts: [
             { name: "headline", type: big.type, style: { ...big.style, gap: dates.gap, color: paint("headline") }, parts: dates.parts },
             { name: "space", style: { grow: 1 } },
-            ...[["edit", `!${INPUT}`], ["calendar", INPUT]].map(([glyph, when]) => ({ ...iconButton("toggle", toggle.width, glyph, paint("navigation")), only: [when, "!is:mode-toggle=0"] })),
+            ...[["edit", `!${INPUT}`], ["composeCalendar", INPUT]].map(([glyph, when]) => ({ ...iconButton("toggle", toggle.width, glyph, paint("navigation")), only: [when, "!is:mode-toggle=0"] })),
           ],
         },
       ],
@@ -61,45 +62,50 @@ function head(paint, text, place, { only, height, titles, dates }) {
   ];
 }
 
+/// The names of the numbers of a month: its days, the chosen one, the end of a range and the
+/// column its first day is in.
+const numbersOf = (prefix) => ({ days: `${prefix}days`, index: `${prefix}index`, end: `${prefix}range-end`, first: `${prefix}firstWeekday` });
+
 /// The bar of a range in the cell of a day: whole inside the range, half at its ends, and at
 /// both ends of a week up to the edge of the calendar. The room beside a week is half of what
 /// is between two days.
-function bar(color, cell) {
+function bar(color, cell, { index, end, first }) {
   const top = (cell - MARK) / 2;
   const beside = middle(cell / 2);
   const outside = { kind: "lengthExpression", expression: { kind: "sum", terms: beside.expression.terms.map((term) => ({ ...term, value: term.unit === "percent" ? -term.value : term.value })) } };
   return {
     name: "bar",
-    only: ["has:range-end", "!before:index", "!after:range-end"],
+    only: [`has:${end}`, `!before:${index}`, `!after:${end}`],
     style: { position: "absolute", top, height: MARK, left: 0, right: 0, background: color },
     when: [
-      { if: ["weekday:0"], style: { left: outside } },
-      { if: [`weekday:${COLUMNS - 1}`], style: { right: outside } },
-      { if: ["current:index"], style: { left: "50%" } },
-      { if: ["current:range-end"], style: { right: "50%" } },
+      { if: [`column:${first}/7=0`], style: { left: outside } },
+      { if: [`column:${first}/7=${COLUMNS - 1}`], style: { right: outside } },
+      { if: [`current:${index}`], style: { left: "50%" } },
+      { if: [`current:${end}`], style: { right: "50%" } },
     ],
   };
 }
 
 /// The names of the days of a week and the days of a month in seven columns, which share the
-/// width as `Arrangement.SpaceEvenly` does.
-function columns(paint, text, height) {
+/// width as `Arrangement.SpaceEvenly` does. `names` are those of the numbers of the month.
+function columns(paint, text, height, names = numbersOf("")) {
+  const { days: count, index, end, first } = names;
   const { type, style } = text("W");
   const cell = { ...CENTRED, width: `${COLUMN}%`, height };
   const weekday = (more) => ({ name: "weekday", type, style: { ...cell, ...style, color: paint("weekday") }, ...more });
-  const paints = [["current:index"], ["has:range-end", "current:range-end"]].map((when) => ({ if: when, style: { background: paint("selectedDayContainer"), color: paint("selectedDay") } }));
+  const paints = [[`current:${index}`], [`has:${end}`, `current:${end}`]].map((when) => ({ if: when, style: { background: paint("selectedDayContainer"), color: paint("selectedDay") } }));
   const day = {
     name: "day",
     style: { ...cell },
-    when: [{ if: ["first"], style: { marginStart: { times: "firstWeekday", percent: COLUMN } } }],
-    repeat: "days",
+    when: [{ if: ["first"], style: { marginStart: { times: first, percent: COLUMN } } }],
+    repeat: count,
     parts: [
-      bar(paint("rangeContainer"), height),
+      bar(paint("rangeContainer"), height, names),
       {
         name: "number",
         type,
         style: { ...CENTRED, ...style, square: MARK, borderRadius: MARK / 2, color: paint("day") },
-        when: [{ if: ["has:range-end", "after:index", "before:range-end"], style: { color: paint("range") } }, ...paints],
+        when: [{ if: [`has:${end}`, `after:${index}`, `before:${end}`], style: { color: paint("range") } }, ...paints],
         text: "{n}",
       },
     ],
@@ -139,17 +145,22 @@ function month(paint, text, place, headHeight) {
   return [row, { name: "calendar", style: { direction: "column", paddingX: SIDE }, parts: [weekdays, days] }].map((one) => ({ ...one, only: [`!${RANGE}`, `!${INPUT}`] }));
 }
 
-/// The months of a range one below the other. The first one is drawn.
+/// The months of a range one below the other, as far as the picker reaches: it is as high as
+/// the first one unless the application says otherwise. The second one is in its place from
+/// the start of the list.
 function months(paint, text, place, headHeight) {
   const label = place.text(MONTH);
   const cell = place.day(1).height;
-  const { weekdays, days } = columns(paint, text, cell);
   const { type, style } = text(MONTH);
   const top = headHeight + cell;
+  const month = (prefix) => [
+    { name: "month", type, style: { ...style, color: paint("subhead"), paddingStart: label.x, paddingTop: label.y - top, paddingBottom: place.day(1).y - label.y - label.height }, slot: `${prefix}month` },
+    { name: "calendar", style: { paddingX: SIDE }, parts: [columns(paint, text, cell, numbersOf(prefix)).days] },
+  ];
+  const next = { name: "next", only: ["has:next-days"], style: { position: "absolute", left: 0, right: 0, top: place.text(NEXT_MONTH).y - label.y, direction: "column" }, parts: month("next-") };
   return [
-    { name: "week", style: { paddingX: SIDE }, parts: [weekdays] },
-    { name: "month", type, style: { ...style, color: paint("subhead"), paddingStart: label.x, paddingTop: label.y - top, paddingBottom: place.day(1).y - label.y - label.height }, slot: "month" },
-    { name: "calendar", style: { paddingX: SIDE }, parts: [days] },
+    { name: "week", style: { paddingX: SIDE }, parts: [columns(paint, text, cell).weekdays] },
+    { name: "months", style: { direction: "column", grow: 1, overflow: "hidden" }, parts: [...month(""), next] },
   ].map((one) => ({ ...one, only: ["variant:range"] }));
 }
 
@@ -185,7 +196,7 @@ export function datePicker(_, facts, tokens, base) {
       only: [RANGE],
       height: heights.range,
       titles: [{ words: "Select dates", only: [`!${INPUT}`] }, { words: "Enter dates", only: [INPUT] }],
-      dates: { words: "Jan 10, 2025", gap: dash.x - start.x - start.width, parts: [{ name: "start", slot: "headline", text: "Start date" }, { name: "dash", text: "-" }, { name: "end", slot: "headline-end", text: "End date" }] },
+      dates: { words: "Jan 10, 2025", gap: dash.x - start.x - start.width, parts: [{ name: "start", slot: "headline", text: "Start date" }, { name: "dash", style: { minWidth: dash.width }, text: "-" }, { name: "end", slot: "headline-end", text: "End date" }] },
     }),
   ].flat();
   return {
@@ -193,7 +204,7 @@ export function datePicker(_, facts, tokens, base) {
     defaults: { firstWeekday: 0, days: 30, index: -1 },
     open: [
       { if: ["!slot:month", `!${INPUT}`], what: "The month to show is not known" },
-      { if: ["variant:range"], what: "The months after the first one" },
+      { if: ["variant:range"], what: "The months after the second one" },
     ],
     root: {
       name: "picker",

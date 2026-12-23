@@ -24,17 +24,17 @@
     {
       "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1692230400000,"selectedEndDateMillis":1692748800000}}}},
       "proves": {"":["androidx.compose.material3.DateRangePickerKt.DateRangePicker"],"arguments/state":["androidx.compose.material3.DateRangePickerKt.DateRangePickerState","androidx.compose.material3.DatePicker_jvmKt.DateRangePickerState"],"arguments/state/arguments/selectedStartDateMillis":["androidx.compose.material3.DateRangePickerState.selectedStartDateMillis"],"arguments/state/arguments/selectedEndDateMillis":["androidx.compose.material3.DateRangePickerState.selectedEndDateMillis"]},
-      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17, 2023"],"headline-end":["Aug 23, 2023"],"month":["August 2023"]}}
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22,"next-days":30,"next-firstWeekday":5}},"slots":{"headline":["Aug 17, 2023"],"headline-end":["Aug 23, 2023"],"month":["August 2023"],"next-month":["September 2023"]}}
     },
     {
       "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"rememberDateRangePickerState","arguments":{"initialSelectedStartDateMillis":1692230400000,"initialSelectedEndDateMillis":1692748800000}}}},
       "proves": {"":["androidx.compose.material3.DateRangePickerKt.DateRangePicker"],"arguments/state":["androidx.compose.material3.DateRangePickerKt.rememberDateRangePickerState","androidx.compose.material3.DatePicker_jvmKt.rememberDateRangePickerState"]},
-      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17, 2023"],"headline-end":["Aug 23, 2023"],"month":["August 2023"]}}
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22,"next-days":30,"next-firstWeekday":5}},"slots":{"headline":["Aug 17, 2023"],"headline-end":["Aug 23, 2023"],"month":["August 2023"],"next-month":["September 2023"]}}
     },
     {
       "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1692230400000,"displayedMonthMillis":1688169600000,"locale":"de-DE"}}}},
       "proves": {"arguments/state/arguments/displayedMonthMillis":["androidx.compose.material3.DateRangePickerState.displayedMonthMillis"],"arguments/state/arguments/locale":["androidx.compose.material3.DateRangePickerState.locale"]},
-      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":6}},"slots":{"headline":["17. Aug. 2023"],"month":["Juli 2023"]}}
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":6,"next-days":31,"next-firstWeekday":2,"next-index":16}},"slots":{"headline":["17. Aug. 2023"],"month":["Juli 2023"],"next-month":["August 2023"]}}
     },
     {
       "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":19,"minute":5,"is24hour":true}}}},
@@ -674,7 +674,7 @@
     {
       "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1689638400000,"selectedEndDateMillis":1694822400000,"displayedMonthMillis":1690848000000}}}},
       "proves": {},
-      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":-1,"range-end":31}},"slots":{"headline":["Jul 18, 2023"],"headline-end":["Sep 16, 2023"],"month":["August 2023"]}}
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"range-end":31,"index":-1,"next-days":30,"next-firstWeekday":5,"next-range-end":15,"next-index":-1}},"slots":{"headline":["Jul 18, 2023"],"headline-end":["Sep 16, 2023"],"month":["August 2023"],"next-month":["September 2023"]}}
     },
     {
       "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":19,"minute":5,"is24hour":true,"selection":"TimePickerSelectionMode.Minute"}}}},

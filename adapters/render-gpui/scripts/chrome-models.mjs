@@ -53,7 +53,8 @@ function writeImages(value, dir) {
 /// Copies the chosen models to `out/models` as complete documents. A root element without a
 /// font gets one that both sides have, because their default fonts differ. The root element
 /// of the model is the root of the page, so its font size is what `rem` reads (CSS Values 4
-/// §6.1.2); the web renderer does the same for `rlh`.
+/// §6.1.2); the web renderer does the same for `rlh`. A model whose name another folder already
+/// has takes its folder's name along, so that both are compared.
 export function prepareModels(out) {
   const dirs = option("--dir")?.split(",").map((dir) => path.resolve(dir)) ?? MODEL_DIRS.filter((dir) => fs.existsSync(dir));
   const filters = option("--filter")?.split(",").filter(Boolean);
@@ -61,7 +62,7 @@ export function prepareModels(out) {
   const prepared = path.join(out, "models");
   fs.rmSync(prepared, { recursive: true, force: true });
   fs.mkdirSync(prepared, { recursive: true });
-  const names = [];
+  const names = new Set();
   for (const dir of dirs) {
     for (const name of fs.readdirSync(dir)) {
       if (name.startsWith("asset-")) fs.copyFileSync(path.join(dir, name), path.join(prepared, name));
@@ -84,11 +85,12 @@ export function prepareModels(out) {
       document.rootFontSize ??= { value: size?.kind === "length" && size.unit === "px" ? size.value : 16, unit: "px" };
       document.colorScheme ??= "light";
       writeImages(model, prepared);
-      fs.writeFileSync(path.join(prepared, name), JSON.stringify(model));
-      names.push(name);
+      const own = names.has(name) ? `${path.basename(name, ".json")}@${path.basename(dir)}.json` : name;
+      fs.writeFileSync(path.join(prepared, own), JSON.stringify(model));
+      names.add(own);
     }
   }
-  return names;
+  return [...names];
 }
 
 /// Writes the job list of one side: model, output file, width and height of each line.
@@ -106,6 +108,19 @@ export const run = (command, args, options = {}) => new Promise((resolve, reject
   child.on("error", reject);
   child.on("close", (status) => status === 0 ? resolve() : reject(new Error(`${command} exited with ${status}`)));
 });
+
+/// Draws a job list with the picture tool. The tool draws one picture after another, so the
+/// list is dealt out to a few of them side by side.
+export async function drawInDui(list) {
+  const tool = path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models")));
+  const jobs = fs.readFileSync(list, "utf8").split("\n").filter(Boolean);
+  const count = Math.max(1, Math.min(4, os.availableParallelism() - 2, jobs.length));
+  await Promise.all(Array.from({ length: count }, (_, index) => {
+    const share = `${list}.${index}`;
+    fs.writeFileSync(share, jobs.filter((_, at) => at % count === index).join("\n"));
+    return run(tool, [share]);
+  }));
+}
 
 /// Playwright's own Chrome, when the machine has no other.
 export function preferCachedChrome() {

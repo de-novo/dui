@@ -33,14 +33,14 @@ mod warp_maths;
 mod warped_images;
 mod warped_shadows;
 mod warped_text;
-use clip_polygons::{circular, fill_contours, onto_plane};
+use clip_polygons::{circular, fill_contours, holds, onto_plane, rectangle};
 pub(crate) use clip_polygons::{clip, local_mask, points, polygons, rounded_polygon, with_mask};
 use planes::pass_clip;
 pub(crate) use planes::{
     depth_order, enter_plane, front_to_back, holds_planes, in_plane, with_plane,
 };
 pub(crate) use warp_maths::similar;
-use warp_maths::{accumulate, local_rect, planar, similarity, tangent, turned_away};
+use warp_maths::{accumulate, along_axes, local_rect, planar, similarity, tangent, turned_away};
 use warped_images::{Key, paint_warped};
 pub(crate) use warped_images::{image, raster_image, tile};
 pub(crate) use warped_shadows::shadow;
@@ -123,6 +123,48 @@ pub(crate) fn has_own(values: &std::collections::BTreeMap<String, crate::RValue>
         }
 }
 
+/// A warp that only moves what is painted by `(x, y)` and scales it: it keeps its axes on the
+/// screen. A height becomes `k` times as large and a width `k * stretch` times.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Upright {
+    pub(crate) k: f64,
+    pub(crate) stretch: f64,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    /// The local rectangle that cuts the painted area, when one does.
+    pub(crate) clip: Option<Bounds<Pixels>>,
+}
+
+/// The current warp when it is [`Upright`] and `area` is cut by nothing but rectangles.
+pub(crate) fn upright(area: Bounds<Pixels>) -> Option<Upright> {
+    let warp = current().filter(|warp| warp.visible)?;
+    let (across, k, x, y) = along_axes(&warp.plane)?;
+    let corners = warp_raster::corners(local_rect(area));
+    let mut clip: Option<Bounds<Pixels>> = None;
+    for polygon in &warp.local_clips {
+        if !corners.iter().all(|&corner| holds(polygon, corner)) {
+            let cut = rectangle(polygon)?;
+            clip = Some(clip.map_or(cut, |clip| clip.intersect(&cut)));
+        }
+    }
+    // Rounding noise is no stretch.
+    let stretch = Some(across / k)
+        .filter(|stretch| (stretch - 1.0).abs() > 1e-9)
+        .unwrap_or(1.0);
+    Some(Upright {
+        k,
+        stretch,
+        x,
+        y,
+        clip,
+    })
+}
+
+/// Runs `paint`, whose coordinates are those of the screen, outside the warp.
+pub(crate) fn on_screen<R>(paint: impl FnOnce() -> R) -> R {
+    with_warp(None, paint)
+}
+
 /// Whether paint is currently mapped through a warp.
 pub(crate) fn active() -> bool {
     WARP.with(|warp| warp.borrow().is_some())
@@ -169,7 +211,7 @@ fn way(
     let mut clips = outer.map_or_else(Vec::new, |warp| warp.clips.clone());
     clips.extend(pass_clip(node, scale));
     // Moved coordinates keep GPUI's sharp primitives, which cover whole pixels; Chrome
-    // antialiases what a transform moves by part of a pixel, as the warp does.
+    // antialiases what a transform scales or moves by part of a pixel, as the warp does.
     let whole = |value: f64| (value - value.round()).abs() <= 1e-6;
     if let Some((k, x, y)) = similarity(&plane)
         && (planar(&total) || !holds_planes)
@@ -177,6 +219,7 @@ fn way(
         && !turned_away
         && whole(x)
         && whole(y)
+        && (k - 1.0).abs() <= 1e-9
     {
         return Way::Moved(k, x, y);
     }
@@ -395,6 +438,50 @@ pub(crate) fn path(mut builder: gpui::PathBuilder, area: Bounds<Pixels>) -> Opti
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_moved_and_scaled_warp_is_upright_unless_a_slanted_clip_cuts_it() {
+        use super::{Clip, Upright, Warp, upright, with_warp};
+        use dui_layout::transform::IDENTITY;
+        let area = |x: f32, width: f32| gpui::Bounds {
+            origin: gpui::point(gpui::px(x), gpui::px(0.0)),
+            size: gpui::size(gpui::px(width), gpui::px(4.0)),
+        };
+        let warp = |plane, clip: Vec<(f64, f64)>| Warp {
+            depth: IDENTITY,
+            plane,
+            screen: (0.0, 0.0, 100.0, 100.0),
+            clips: Vec::<Clip>::new(),
+            local_clips: vec![clip],
+            visible: true,
+            turned_away: false,
+        };
+        let moved = [[3.0, 0.0, 10.3], [0.0, 1.5, 5.0], [0.0, 0.0, 1.0]];
+        let square = vec![(0.0, 0.0), (8.0, 0.0), (8.0, 4.0), (0.0, 4.0)];
+        let expected = Upright {
+            k: 1.5,
+            stretch: 2.0,
+            x: 10.3,
+            y: 5.0,
+            clip: None,
+        };
+        with_warp(Some(warp(moved, square)), || {
+            assert_eq!(upright(area(1.0, 4.0)), Some(expected));
+            let clip = Some(area(0.0, 8.0));
+            assert_eq!(upright(area(5.0, 9.0)), Some(Upright { clip, ..expected }));
+        });
+        let slanted = vec![(4.0, 0.0), (8.0, 4.0), (4.0, 8.0), (0.0, 4.0)];
+        with_warp(Some(warp(moved, slanted)), || {
+            assert_eq!(upright(area(0.0, 4.0)), None);
+        });
+        let turned = [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
+        with_warp(
+            Some(warp(turned, vec![(0.0, 0.0), (9.0, 0.0), (0.0, 9.0)])),
+            || {
+                assert_eq!(upright(area(0.0, 1.0)), None);
+            },
+        );
+    }
+
     #[test]
     fn a_plane_pass_goes_through_the_path_and_skips_other_planes() {
         let tree: BoxNode = serde_json::from_value(serde_json::json!({

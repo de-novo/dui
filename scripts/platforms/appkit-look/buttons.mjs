@@ -1,6 +1,6 @@
 // Buttons: a flat bezel around a title.
 import { round, sized } from "./facts.mjs";
-import { inactiveTitle, plain, text, without } from "./shared.mjs";
+import { plain, text, without } from "./shared.mjs";
 import { DRAWN, markParts } from "./marks.mjs";
 import { chevron, question } from "../shapes.mjs";
 
@@ -27,7 +27,7 @@ const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperC
 /// The corner of a filled shape from the area it covers: a rounded rect of w × h with radius
 /// r leaves (4 − π)r² of its box uncovered. A title lighter than the window also leaves
 /// pixels uncovered, so the scheme that gives the smaller corner is the one to trust.
-function shapeRadius(facts, id) {
+export function shapeRadius(facts, id) {
   const radius = (scheme) => {
     const box = facts.probe(id, "shape", scheme);
     return Math.sqrt(Math.max(0, (box.width * box.height - box.area) / (4 - Math.PI)));
@@ -181,6 +181,19 @@ function disclosure(facts) {
   ];
 }
 
+/// A picture and the title after it. In a wide button the picture stays at the start and the
+/// title is centered in the room that is left. AppKit leaves the same gap in every size.
+function pictured(facts) {
+  const { imageRect, titleRect } = facts.cell("button-picture-regular");
+  const gap = round(titleRect.x - imageRect.x - imageRect.width);
+  const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon"], style: { grow: 1, justifyContent: "center" } }] });
+  return [
+    { name: "icon", source: "measured", when: [{ if: ["slot:label|content"], style: { marginEnd: gap } }], slot: "icon" },
+    title("content"),
+    title("label"),
+  ];
+}
+
 export function button(facts) {
   const { regular, entries, id } = bezel(facts, "button");
   const fill = (token, one, name = "fill") => facts.color(token, one, name);
@@ -192,7 +205,7 @@ export function button(facts) {
     source: "button",
     plain: plain(entries),
     open: [
-      inactiveTitle("variant:default"),
+      ...["pressed", "disabled"].map((state) => ({ if: ["variant:destructive", state], what: `The ${state} look of a destructive button of an alert` })),
       DRAWN("The help button's question mark"),
       DRAWN("The push-disclosure chevron"),
     ],
@@ -222,11 +235,19 @@ export function button(facts) {
             borderRadius: facts.probe("button.default-regular", "corner"),
           },
         },
+        // Only an alert tints it: in a window AppKit draws it like any other button.
+        {
+          if: ["variant:destructive"],
+          style: {
+            background: fill("destructiveFill", "alert-dialog-swiftui-destructive", "action"),
+            color: facts.color("destructiveText", "alert-dialog-swiftui-destructive", "actionInk", "color"),
+          },
+        },
         ...defaultCorners.entries.map((entry) => ({ if: ["variant:default", ...entry.if], style: entry.style })),
-        // An inactive window draws the default button with the push button's bezel.
+        // An inactive window draws the default button with the push button's bezel and title.
         {
           if: ["variant:default", "inactive"],
-          style: { borderRadius: facts.probe("button.default-regular", "corner", "light-inactive") },
+          style: { borderRadius: facts.probe("button.default-regular", "corner", "light-inactive"), color: "$controlText" },
         },
         ...inactiveCorners.entries.map((entry) => ({
           if: ["variant:default", "inactive", ...entry.if],
@@ -245,8 +266,7 @@ export function button(facts) {
       ],
       parts: [
         ...outlined.map((one) => one.part),
-        text("content", "content"),
-        text("label", "label"),
+        ...pictured(facts),
         ...disclosure(facts),
         ...helpMark(facts),
       ],
@@ -256,8 +276,9 @@ export function button(facts) {
 
 /// Chevrons that AppKit draws in a bezel, in the color of its arrows: `marks` names each
 /// probe with the direction of its chevron. A control whose arrows dim otherwise in an
-/// inactive window names its own `token`.
-function arrows(facts, kind, marks, token = "arrow") {
+/// inactive window names its own `token`; `dims` holds, for each probe, the further conditions
+/// that dim its chevron alone.
+export function arrows(facts, kind, marks, token = "arrow", dims = {}) {
   const id = (size, ...states) => [kind, size, ...states].join("-");
   const [first] = Object.keys(marks);
   const color = facts.color(token, id("regular"), first, "color");
@@ -269,7 +290,7 @@ function arrows(facts, kind, marks, token = "arrow") {
       probe,
       draw: (mark) => chevron(mark, direction, "drawn"),
       style: { color },
-      when: [{ if: ["disabled"], style: { color: disabled } }],
+      when: [["disabled"], ...(dims[probe] ? [dims[probe]] : [])].map((conditions) => ({ if: conditions, style: { color: disabled } })),
     }),
   );
 }
@@ -316,7 +337,7 @@ export function toggleButton(facts) {
   return {
     source: "button",
     plain: plain(entries),
-    open: [inactiveTitle("checked"), { if: ["checked", "disabled"], what: "The color of the title, which AppKit dims on the accent" }],
+    open: [{ if: ["checked", "disabled"], what: "The color of the title, which AppKit dims on the accent" }],
     root: {
       name: "bezel",
       source: "measured",
@@ -327,6 +348,7 @@ export function toggleButton(facts) {
           if: ["checked"],
           style: { background: facts.color("toggleOn", id("regular", "checked"), "fill"), color: "$onAccent" },
         },
+        { if: ["checked", "inactive"], style: { color: "$controlText" } },
         { if: ["disabled"], style: { background: "$buttonDisabled", color: "$disabledControlText" } },
         // A checked button stays on the accent when disabled, paler.
         {
@@ -342,41 +364,4 @@ export function toggleButton(facts) {
 /// A pull-down button draws like a pop-up button with its menu's first item as title.
 export function pullDown(facts) {
   return popup(facts, "menu-button", { arrow: "down" });
-}
-
-/// A stepper: one bezel that holds both arrows, its corner from the filled shape, which a
-/// title does not cover.
-export function stepper(facts) {
-  const id = (size) => ["stepper", size].join("-");
-  const { regular, entries } = sized((size) => ({
-    width: facts.frame(id(size)).width,
-    height: facts.frame(id(size)).height,
-    borderRadius: shapeRadius(facts, id(size)),
-  }));
-  // The line between the arrows, read just above the bezel's middle.
-  const line = sized((size) => {
-    const { x, y, width, height } = facts.probe(id(size), "middle");
-    return { left: x, top: y, width, height };
-  });
-  const divider = {
-    name: "divider",
-    source: "measured",
-    style: { position: "absolute", background: facts.color("stepperDivider", id("regular"), "middle", "color"), ...line.regular },
-    when: [
-      ...line.entries,
-      { if: ["disabled"], style: { background: facts.color("stepperDividerDisabled", "stepper-regular-disabled", "middle", "color") } },
-    ],
-  };
-  return {
-    source: "stepper",
-    plain: plain([...entries, ...line.entries]),
-    open: [DRAWN("The arrow")],
-    root: {
-      name: "bezel",
-      source: "measured",
-      style: { position: "relative", background: "$buttonFill", ...regular },
-      when: [...entries, { if: ["disabled"], style: { background: "$buttonDisabled" } }],
-      parts: [divider, ...arrows(facts, "stepper", { upArrow: "up", downArrow: "down" }, "stepperArrow")],
-    },
-  };
 }

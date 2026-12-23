@@ -40,12 +40,24 @@ export type CellRow = {
   ) => string[];
   /** Markup the reference appends as the element's last child for a winning value. */
   appendHtml?: (value: Json, view: View) => string;
+  /**
+   * The element's own text, already escaped, as the reference writes it when the element
+   * declares the property: for constructions on the glyphs rather than on the box.
+   */
+  textHtml?: (text: string, values: Record<string, Json>, view: View) => string;
+  /** The reference writes the row's CSS only on an element with text of its own. */
+  ownTextOnly?: boolean;
   /** The contrast of a keyword cell, where neither `value` nor `contrast` differs from it. */
   keywordContrast?: Record<string, Json>;
   /** Render input of every cell of the property. */
   input?: Json;
   /** The cells capture in a browser with classic scrollbars. */
   classicScrollbars?: boolean;
+  /**
+   * The reference and the baseline are captured in turn at the target's place on the page,
+   * for scenes whose drawing Chrome rasterizes by page position (boxes turned in 3D).
+   */
+  stagesInTurn?: boolean;
 };
 
 /**
@@ -117,9 +129,18 @@ export function target(node: SceneNode): SceneNode {
   return { ...node, target: true };
 }
 
+const PSEUDO_NAMES: Record<string, string> = {
+  before: "before",
+  after: "after",
+  firstLetter: "first-letter",
+  firstLine: "first-line",
+};
+
 function number(node: SceneNode, id: string): void {
   node.id = id;
   node.children?.forEach((child, index) => number(child, `${id}.${index}`));
+  for (const [side, box] of Object.entries(node.generatedBoxes ?? {}))
+    number(box, `${id}::${PSEUDO_NAMES[side] ?? side}`);
 }
 
 /**

@@ -5,7 +5,10 @@
 //! See docs/en/source-model.md, "Platform controls".
 
 mod app_size;
+mod condition;
+mod copy;
 mod draw;
+mod hands;
 mod repetition;
 mod shapes;
 mod table;
@@ -217,6 +220,9 @@ fn expand_node(
     scheme: ColorScheme,
     undrawn: &mut Vec<String>,
 ) -> Result<(), String> {
+    if let Node::Element(element) = node {
+        hands::hand_down(element, looks)?;
+    }
     // The app's content first: a control may hold other controls.
     for child in node.children_mut() {
         expand_node(child, looks, scheme, undrawn)?;
