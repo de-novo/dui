@@ -45,6 +45,7 @@ export const SOURCES = {
   section: "https://developer.apple.com/documentation/swiftui/section",
   browser: `${DOCS}nsbrowser`,
   rules: `${DOCS}nsruleeditor`,
+  scrubber: `${DOCS}nsscrubber`,
   find: `${DOCS}nstextview/usesfindbar`,
   sheet: "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
   splitView: `${DOCS}nssplitview`,

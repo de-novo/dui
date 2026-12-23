@@ -13,6 +13,7 @@ import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
+import { scrubber, scrubberItem } from "./scrubbers.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
 import { stepper } from "./steppers.mjs";
@@ -28,6 +29,8 @@ export const CONTROLS = {
   button,
   "button-group": buttonGroup,
   calendar,
+  carousel: scrubber,
+  "carousel-item": scrubberItem,
   checkbox,
   "date-picker": datePicker,
   divider,

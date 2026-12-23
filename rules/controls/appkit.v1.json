@@ -37,6 +37,7 @@
     "section": "https://developer.apple.com/documentation/swiftui/section",
     "browser": "https://developer.apple.com/documentation/appkit/nsbrowser",
     "rules": "https://developer.apple.com/documentation/appkit/nsruleeditor",
+    "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
     "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
     "sheet": "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
     "splitView": "https://developer.apple.com/documentation/appkit/nssplitview",
@@ -1142,6 +1143,31 @@
       "dark": "#9a9a9a",
       "source": "measured"
     },
+    "scrubberButton": {
+      "light": "#444444",
+      "dark": "#444444",
+      "source": "measured"
+    },
+    "scrubberLine": {
+      "light": "#373737",
+      "dark": "#373737",
+      "source": "measured"
+    },
+    "scrubberMark": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "scrubberRing": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "scrubberRingEdge": {
+      "light": "#000000",
+      "dark": "#000000",
+      "source": "measured"
+    },
     "searchBorder": {
       "light": "#f3f3f3",
       "dark": "#282828",
@@ -2055,6 +2081,18 @@
       "viewBox": "0 0 5.5 7",
       "d": "M5.5 3.5L0 0L0 7Z",
       "source": "drawn"
+    },
+    "scrubber-left": {
+      "viewBox": "0 -0.5 9 17",
+      "d": "M8.26 0.74L0.74 7.99L8.26 15.26",
+      "source": "drawn",
+      "stroke": 1.48
+    },
+    "scrubber-right": {
+      "viewBox": "-0.5 -0.5 10 17",
+      "d": "M0.74 0.74L8.26 7.99L0.74 15.26",
+      "source": "drawn",
+      "stroke": 1.47
     },
     "check-mini": {
       "viewBox": "0 0 7.5 7",
@@ -5297,6 +5335,228 @@
                 ]
               }
             ]
+          }
+        ]
+      }
+    },
+    "carousel": {
+      "source": "scrubber",
+      "hands": [
+        "variant"
+      ],
+      "open": [
+        {
+          "if": [
+            "has:arrows"
+          ],
+          "what": "The arrow of a button is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "what": "The strip of a scrubber that is not at its start is not modelled: its first item stands at the start"
+        },
+        {
+          "if": [
+            "variant:filled"
+          ],
+          "what": "AppKit draws nothing for a rounded selection background outside of the Touch Bar"
+        }
+      ],
+      "root": {
+        "name": "strip",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "overflow": "hidden",
+          "alignItems": "stretch",
+          "width": "fill",
+          "height": 30
+        },
+        "parts": [
+          {
+            "name": "background",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "overflow": "hidden",
+              "borderRadius": 6
+            },
+            "slot": "background"
+          },
+          {
+            "name": "items",
+            "style": {
+              "alignItems": "stretch",
+              "gap": {
+                "times": "gap",
+                "dp": 1
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "has:arrows"
+                ],
+                "style": {
+                  "marginStart": 37,
+                  "marginEnd": 37,
+                  "overflow": "hidden"
+                }
+              }
+            ],
+            "slot": "content"
+          },
+          {
+            "name": "left-button",
+            "source": "measured",
+            "only": [
+              "has:arrows"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "bottom": 0,
+              "width": 37,
+              "background": "$scrubberButton",
+              "borderTopLeftRadius": 6,
+              "borderBottomLeftRadius": 6
+            },
+            "parts": [
+              {
+                "name": "left-line",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "right": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 1,
+                  "background": "$scrubberLine"
+                }
+              },
+              {
+                "name": "left-mark",
+                "source": "measured",
+                "glyph": "scrubber-left",
+                "style": {
+                  "position": "absolute",
+                  "left": 12,
+                  "top": 6,
+                  "width": 9,
+                  "height": 17,
+                  "color": "$scrubberMark"
+                }
+              }
+            ]
+          },
+          {
+            "name": "right-button",
+            "source": "measured",
+            "only": [
+              "has:arrows"
+            ],
+            "style": {
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "width": 37,
+              "background": "$scrubberButton",
+              "borderTopRightRadius": 6,
+              "borderBottomRightRadius": 6
+            },
+            "parts": [
+              {
+                "name": "right-line",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "width": 1,
+                  "background": "$scrubberLine"
+                }
+              },
+              {
+                "name": "right-mark",
+                "source": "measured",
+                "glyph": "scrubber-right",
+                "style": {
+                  "position": "absolute",
+                  "left": 15,
+                  "top": 6,
+                  "width": 10,
+                  "height": 17,
+                  "color": "$scrubberMark"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "carousel-item": {
+      "source": "scrubber",
+      "root": {
+        "name": "item",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": "fill",
+          "color": "$onAccent",
+          "fontFamily": "\".SF Compact\", system-ui",
+          "fontSize": 15
+        },
+        "parts": [
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "edge",
+            "source": "measured",
+            "only": [
+              "variant:outlined",
+              "selected"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": -1,
+              "top": -1,
+              "right": -1,
+              "bottom": -1,
+              "border": 1,
+              "borderColor": "$scrubberRingEdge",
+              "borderRadius": 7
+            }
+          },
+          {
+            "name": "ring",
+            "source": "measured",
+            "only": [
+              "variant:outlined",
+              "selected"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "border": 1,
+              "borderColor": "$scrubberRing",
+              "borderRadius": 6,
+              "boxShadow": "inset 0px 0px 0px 0.5px $scrubberRing, inset 0px 0px 0px 1.5px $scrubberRingEdge"
+            }
           }
         ]
       }

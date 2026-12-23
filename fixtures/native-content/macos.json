@@ -835,6 +835,11 @@
       "widget": {"type":"AppKit.NSBrowser","arguments":{"columns":[[{"type":"AppKit.NSBrowserCell","arguments":{"stringValue":"Work","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"folder"}},"alternateImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"folder.fill"}},"isLeaf":false,"isSelected":true}}]]}},
       "proves": {"arguments/columns/0/0/arguments/alternateImage":["AppKit.NSBrowserCell.alternateImage"]},
       "gives": {"tag":"AppKit.NSBrowser","control":{"kind":"column-browser","look":"appkit","numbers":{"titled":1}},"content":[{"tag":"browser-column","control":{"look":"appkit","kind":"browser-column"},"content":[{"tag":"AppKit.NSBrowserCell","control":{"kind":"browser-row","look":"appkit","state":["selected"],"numbers":{"children":1}},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"folder.fill"}],"label":["Work"]}}]}]}
+    },
+    {
+      "widget": {"type":"AppKit.NSScrubber","arguments":{"itemViews":[{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"One"}},{"type":"AppKit.NSScrubberTextItemView","arguments":{"title":"Two"}}],"selectedIndex":1,"selectionOverlayStyle":"outlineOverlay","showsArrowButtons":true,"scrubberLayout":{"type":"AppKit.NSScrubberFlowLayout","arguments":{"itemSpacing":4}},"backgroundView":{"type":"AppKit.NSView","arguments":{"subviews":[{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Back"}}]}}}},
+      "proves": {"arguments/selectedIndex":["AppKit.NSScrubber.selectedIndex"],"arguments/backgroundView":["AppKit.NSScrubber.backgroundView"],"arguments/itemViews/0/arguments/title":["AppKit.NSScrubberTextItemView.title"]},
+      "gives": {"tag":"AppKit.NSScrubber","control":{"kind":"carousel","look":"appkit","variant":"outlined","numbers":{"arrows":1,"gap":4}},"slots":{"background":[{"tag":"AppKit.NSView","content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Back"]}]}]},"content":[{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item"},"content":["One"]},{"tag":"AppKit.NSScrubberTextItemView","control":{"look":"appkit","kind":"carousel-item","state":["selected"]},"content":["Two"]}]}
     }
   ]
 }
