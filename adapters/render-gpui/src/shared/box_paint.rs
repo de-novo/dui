@@ -2,7 +2,7 @@
 
 use super::{
     background::paint_fill,
-    blur_style, border_image,
+    border_image,
     border_sides::{Stroke, border_sides, outline},
     borders::{paint_border, paint_ring},
     box_extras, box_shadow, box_shape,
@@ -54,8 +54,8 @@ impl<'a> SharedPainter<'a> {
                 let radii = elliptical_radii(&values, rect);
                 let shadows = box_shadow::layers(&values, self.css_pixel(&node.id), opacity);
                 self.paint_light_shadow(node, &values, (rect, radii), opacity, window);
-                let style = blur_style::BlurStyle::of(&values);
-                box_shadow::paint_outer(window, (rect, radii), &shadows, style);
+                let caster = box_shadow::Caster::of(&values, (rect, radii));
+                box_shadow::paint_outer(window, &caster, &shadows);
                 // A text-clipped background paints through the glyphs; see `paint_fragment`.
                 if !crate::glyph_paint::clips_text(&values) {
                     paint_fill(&part, &values, self.env, opacity, window);
@@ -127,8 +127,8 @@ impl<'a> SharedPainter<'a> {
                 let radii = elliptical_radii(values, rect);
                 let shadows = box_shadow::layers(values, self.css_pixel(&node.id), opacity);
                 self.paint_light_shadow(node, values, (rect, radii), opacity, window);
-                let style = blur_style::BlurStyle::of(values);
-                box_shadow::paint_outer(window, (rect, radii), &shadows, style);
+                let caster = box_shadow::Caster::of(values, (rect, radii));
+                box_shadow::paint_outer(window, &caster, &shadows);
                 if !crate::effects::paint_background(
                     &part,
                     values,
@@ -288,8 +288,8 @@ impl<'a> SharedPainter<'a> {
         let radii = elliptical_radii(values, rect);
         let shadows = box_shadow::layers(values, self.css_pixel(&node.id), opacity);
         self.paint_light_shadow(node, values, (rect, radii), opacity, window);
-        let style = blur_style::BlurStyle::of(values);
-        box_shadow::paint_outer(window, (rect, radii), &shadows, style);
+        let caster = box_shadow::Caster::of(values, (rect, radii));
+        box_shadow::paint_outer(window, &caster, &shadows);
         // A value bar is painted between the background and an inset shadow.
         let bar = self
             .context

@@ -108,6 +108,8 @@ pub(crate) use fill_geometry::{
 };
 pub use font_files::weight_faces;
 #[cfg(not(target_family = "wasm"))]
+pub use installed_fonts::know_font_files;
+#[cfg(not(target_family = "wasm"))]
 pub(crate) use model_nodes::proven_image_path;
 pub(crate) use model_nodes::{
     descendant_text, drawn_children, literal_prop, selected_option_text, string_prop, text_content,

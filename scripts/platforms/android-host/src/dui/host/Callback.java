@@ -1,0 +1,89 @@
+package dui.host;
+
+import com.android.ide.common.rendering.api.ActionBarCallback;
+import com.android.ide.common.rendering.api.AdapterBinding;
+import com.android.ide.common.rendering.api.ILayoutPullParser;
+import com.android.ide.common.rendering.api.LayoutlibCallback;
+import com.android.ide.common.rendering.api.ResourceReference;
+import com.android.ide.common.rendering.api.ResourceValue;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import org.kxml2.io.KXmlParser;
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
+
+/** What layoutlib asks of the application: the host's has no resources or classes of its own. */
+final class Callback extends LayoutlibCallback {
+  private static final int FIRST = 0x7f000001;
+  private final Map<ResourceReference, Integer> ids = new HashMap<>();
+  private final Map<Integer, ResourceReference> references = new HashMap<>();
+
+  @Override
+  public Object loadView(String name, Class[] signature, Object[] arguments) throws Exception {
+    return Class.forName(name).getConstructor(signature).newInstance(arguments);
+  }
+
+  /** The framework's drawables may be classes of its own. */
+  @Override
+  public Class<?> findClass(String name) throws ClassNotFoundException {
+    return Class.forName(name);
+  }
+
+  @Override
+  public ResourceReference resolveResourceId(int id) {
+    return references.get(id);
+  }
+
+  @Override
+  public int getOrGenerateResourceId(ResourceReference resource) {
+    return ids.computeIfAbsent(resource, one -> {
+      int id = FIRST + ids.size();
+      references.put(id, one);
+      return id;
+    });
+  }
+
+  @Override
+  public ILayoutPullParser getParser(ResourceValue layout) {
+    return null;
+  }
+
+  @Override
+  public AdapterBinding getAdapterBinding(Object view, Map<String, String> attributes) {
+    return null;
+  }
+
+  @Override
+  public ActionBarCallback getActionBarCallback() {
+    return new ActionBarCallback();
+  }
+
+  @Override
+  public XmlPullParser createXmlParserForPsiFile(String file) {
+    return createXmlParserForFile(file);
+  }
+
+  @Override
+  public XmlPullParser createXmlParserForFile(String file) {
+    try {
+      XmlPullParser parser = createXmlParser();
+      parser.setInput(new FileInputStream(file), "UTF-8");
+      return parser;
+    } catch (IOException | XmlPullParserException error) {
+      throw new IllegalStateException(file, error);
+    }
+  }
+
+  @Override
+  public XmlPullParser createXmlParser() {
+    KXmlParser parser = new KXmlParser();
+    try {
+      parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
+    } catch (XmlPullParserException error) {
+      throw new IllegalStateException(error);
+    }
+    return parser;
+  }
+}
