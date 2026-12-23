@@ -1830,7 +1830,7 @@
         },
         "AppKit.NSDrawer": {"kind": "drawer"},
         "AppKit.NSFontPanel": {"kind": "font-picker"},
-        "AppKit.NSFormCell": {"kind": "text-field"},
+        "AppKit.NSFormCell": {"kind": "text-field", "variant": "form"},
         "AppKit.NSLevelIndicator": {
           "kind": "gauge",
           "absent": {"levelIndicatorStyle": {"variant": "discrete"}},

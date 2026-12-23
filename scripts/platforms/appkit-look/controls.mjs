@@ -24,6 +24,7 @@ import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
 import { drawer } from "./drawer.mjs";
 import { fontPanel } from "./font-panel.mjs";
+import { formEntry } from "./forms.mjs";
 import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
@@ -80,7 +81,7 @@ export const CONTROLS = {
   table,
   "table-column": tableColumn,
   "table-row": tableRow,
-  "text-field": (facts) => conditionField(textField(facts)),
+  "text-field": (facts) => formEntry(conditionField(textField(facts)), facts),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,

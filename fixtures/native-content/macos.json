@@ -184,17 +184,17 @@
     {
       "widget": {"type":"AppKit.NSFormCell","arguments":{"placeholderString":"Name"}},
       "proves": {"arguments/placeholderString":["AppKit.NSFormCell.placeholderString"]},
-      "gives": {"tag":"AppKit.NSFormCell","control":{"kind":"text-field","look":"appkit"},"slots":{"placeholder":["Name"]}}
+      "gives": {"tag":"AppKit.NSFormCell","control":{"kind":"text-field","look":"appkit","variant":"form"},"slots":{"placeholder":["Name"]}}
     },
     {
       "widget": {"type":"AppKit.NSFormCell","arguments":{"title":"Name"}},
       "proves": {"arguments/title":["AppKit.NSFormCell.title"]},
-      "gives": {"tag":"AppKit.NSFormCell","control":{"kind":"text-field","look":"appkit"},"slots":{"label":["Name"]}}
+      "gives": {"tag":"AppKit.NSFormCell","control":{"kind":"text-field","look":"appkit","variant":"form"},"slots":{"label":["Name"]}}
     },
     {
       "widget": {"type":"AppKit.NSFormCell","arguments":{"attributedTitle":"Name"}},
       "proves": {"arguments/attributedTitle":["AppKit.NSFormCell.attributedTitle"]},
-      "gives": {"tag":"AppKit.NSFormCell","control":{"kind":"text-field","look":"appkit"},"slots":{"label":["Name"]}}
+      "gives": {"tag":"AppKit.NSFormCell","control":{"kind":"text-field","look":"appkit","variant":"form"},"slots":{"label":["Name"]}}
     },
     {
       "widget": {"type":"AppKit.NSWindow","arguments":{"rootView":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}}},

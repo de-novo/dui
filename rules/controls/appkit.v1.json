@@ -770,6 +770,76 @@
       "dark": "#252526",
       "source": "measured"
     },
+    "formBottom": {
+      "light": "#dddddd",
+      "dark": "#dddddd",
+      "source": "measured"
+    },
+    "formBottomDisabled": {
+      "light": "#eeeeee",
+      "dark": "#eeeeee",
+      "source": "measured"
+    },
+    "formBottomInner": {
+      "light": "#fefefe",
+      "dark": "#fefefe",
+      "source": "measured"
+    },
+    "formBottomInnerDisabled": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "formSide": {
+      "light": "#c3c3c3",
+      "dark": "#c3c3c3",
+      "source": "measured"
+    },
+    "formSideDisabled": {
+      "light": "#e1e1e1",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
+    "formSideInner": {
+      "light": "#f0f0f0",
+      "dark": "#f0f0f0",
+      "source": "measured"
+    },
+    "formSideInnerDisabled": {
+      "light": "#f8f8f8",
+      "dark": "#f8f8f8",
+      "source": "measured"
+    },
+    "formTop": {
+      "light": "#7c7c7c",
+      "dark": "#7c7c7c",
+      "source": "measured"
+    },
+    "formTopDisabled": {
+      "light": "#bebebe",
+      "dark": "#bebebe",
+      "source": "measured"
+    },
+    "formTopInner": {
+      "light": "#c3c3c3",
+      "dark": "#c3c3c3",
+      "source": "measured"
+    },
+    "formTopInnerDisabled": {
+      "light": "#e1e1e1",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
+    "formTopLast": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "formTopLastDisabled": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "gaugeCritical": {
       "light": "#ff383c",
       "dark": "#ff4245",
@@ -20440,6 +20510,19 @@
             "style": {
               "height": 18
             }
+          },
+          {
+            "if": [
+              "variant:form"
+            ],
+            "style": {
+              "height": 22,
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "background": "#00000000",
+              "borderRadius": 0,
+              "boxShadow": "none"
+            }
           }
         ],
         "parts": [
@@ -20448,7 +20531,10 @@
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "text"
+            "slot": "text",
+            "only": [
+              "!variant:form"
+            ]
           },
           {
             "name": "placeholder",
@@ -20466,14 +20552,283 @@
                 }
               }
             ],
-            "slot": "placeholder"
+            "slot": "placeholder",
+            "only": [
+              "!variant:form"
+            ]
           },
           {
             "name": "content",
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "content"
+            "slot": "content",
+            "only": [
+              "!variant:form"
+            ]
+          },
+          {
+            "name": "title",
+            "style": {
+              "whiteSpace": "nowrap",
+              "paddingStart": 2,
+              "paddingEnd": 6
+            },
+            "slot": "label",
+            "only": [
+              "variant:form",
+              "slot:label"
+            ]
+          },
+          {
+            "name": "box",
+            "source": "measured",
+            "only": [
+              "variant:form"
+            ],
+            "style": {
+              "position": "relative",
+              "grow": 1,
+              "height": "fill",
+              "alignItems": "center",
+              "paddingStart": 4,
+              "paddingBottom": 1,
+              "background": "$textBackground",
+              "fontFamily": "Helvetica, system-ui",
+              "fontSize": 12
+            },
+            "parts": [
+              {
+                "name": "line-1",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "bottom": 1,
+                  "left": 1,
+                  "width": 1,
+                  "background": "$formSideInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-2",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "bottom": 1,
+                  "right": 1,
+                  "width": 1,
+                  "background": "$formSideInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-3",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "bottom": 0,
+                  "left": 0,
+                  "width": 1,
+                  "background": "$formSide"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-4",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "bottom": 0,
+                  "right": 0,
+                  "width": 1,
+                  "background": "$formSide"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-5",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "left": 2,
+                  "right": 2,
+                  "height": 1,
+                  "background": "$formTopLast"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopLastDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-6",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "bottom": 1,
+                  "left": 2,
+                  "right": 2,
+                  "height": 1,
+                  "background": "$formBottomInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formBottomInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-7",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "left": 1,
+                  "right": 1,
+                  "height": 1,
+                  "background": "$formTopInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-8",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "left": 1,
+                  "right": 1,
+                  "height": 1,
+                  "background": "$formBottom"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formBottomDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-9",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "left": 0,
+                  "right": 0,
+                  "height": 1,
+                  "background": "$formTop"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "box-text",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "text"
+              },
+              {
+                "name": "box-placeholder",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "color": "$placeholderText"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "slot:text"
+                    ],
+                    "style": {
+                      "display": "none"
+                    }
+                  }
+                ],
+                "slot": "placeholder"
+              },
+              {
+                "name": "box-content",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "content"
+              }
+            ]
           }
         ]
       }
