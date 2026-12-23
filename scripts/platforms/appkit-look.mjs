@@ -43,6 +43,7 @@ export const SOURCES = {
   table: `${DOCS}nstableview/style-swift.enum`,
   list: "https://developer.apple.com/documentation/swiftui/list",
   section: "https://developer.apple.com/documentation/swiftui/section",
+  disclosure: "https://developer.apple.com/documentation/swiftui/disclosuregroup",
   browser: `${DOCS}nsbrowser`,
   rules: `${DOCS}nsruleeditor`,
   scrubber: `${DOCS}nsscrubber`,
