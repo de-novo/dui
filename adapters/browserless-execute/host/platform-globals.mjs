@@ -2,8 +2,20 @@
 import { createDeterministicCrypto } from '../determinism.mjs';
 import { noteRandomRead, seededUint32 } from '../time/randomness.mjs';
 import { define, window } from './sandbox.mjs';
+import { hostWork } from './task-boundary.mjs';
 
+// WebCrypto runs on threads. The document waits for its results as for its own work.
+function trackCryptoOperations(subtle) {
+  const prototype = Object.getPrototypeOf(subtle);
+  for (const name of Object.getOwnPropertyNames(prototype)) {
+    const operation = subtle[name];
+    if (name === 'constructor' || typeof operation !== 'function') continue;
+    const tracked = { [name](...args) { return hostWork(Reflect.apply(operation, subtle, args)); } }[name];
+    Object.defineProperty(subtle, name, { value: tracked, configurable: true, writable: true });
+  }
+}
 export function installCrypto() {
+  trackCryptoOperations(globalThis.crypto.subtle);
   define('crypto', createDeterministicCrypto(globalThis.crypto, seededUint32, {
     TypeErrorCtor: window.TypeError,
     DOMExceptionCtor: window.DOMException,

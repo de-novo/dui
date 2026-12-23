@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaultNow } from './clock.mjs';
-import { evaluateInDocument } from './test-support/run-worker.mjs';
+import { evaluateInDocument, runWorker } from './test-support/run-worker.mjs';
 
 test('the time origin is the fixed instant that Date.now() starts from', () => {
   assert.deepEqual(evaluateInDocument('return [performance.timeOrigin, Date.now()];'), [defaultNow, defaultNow]);
@@ -69,4 +69,26 @@ test('every random source gives the same values on each run', () => {
   const first = draw();
   assert.deepEqual(draw(), first);
   assert.notEqual(first.math[0], first.math[2]);
+});
+
+test('the document waits for the crypto it started, in call order', () => {
+  const values = evaluateInDocument(`
+    const order = [];
+    const { subtle } = crypto;
+    const digest = (name, size) => subtle.digest('SHA-512', new Uint8Array(size)).then((hash) => {
+      order.push(name + '@' + performance.now());
+      return hash.byteLength;
+    });
+    const raw = async (algorithm, usage) => Array.from(new Uint8Array(
+      await subtle.exportKey('raw', await subtle.generateKey(algorithm, true, [usage])))).length;
+    const sizes = await Promise.all([digest('slow', 3e7), digest('fast', 1)]);
+    const failure = await subtle.importKey('raw', new Uint8Array(3), 'AES-GCM', true, ['encrypt']).catch((error) => error.name);
+    const keys = [await raw({ name: 'AES-GCM', length: 256 }, 'encrypt'), await raw({ name: 'HMAC', hash: 'SHA-256' }, 'sign')];
+    return { order, sizes, failure, keys };`);
+  assert.deepEqual(values, { order: ['slow@0', 'fast@0'], sizes: [64, 64], failure: 'DataError', keys: [32, 64] });
+});
+
+test('a failed crypto operation nobody handles is reported once', () => {
+  const report = runWorker("<!doctype html><body><script>crypto.subtle.importKey('raw', new Uint8Array(3), 'AES-GCM', true, ['encrypt']);</script></body>");
+  assert.deepEqual(report.uncaughtErrors.map(({ type, name }) => [type, name]), [['unhandledRejection', 'DataError']]);
 });
