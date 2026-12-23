@@ -20,6 +20,73 @@ use std::{
 };
 
 const SERVICE_SOURCE: &str = include_str!("../../../adapters/typescript/semantic-service.mjs");
+/// The modules the service imports from its own folder.
+const SERVICE_MODULES: &[(&str, &str)] = &[
+    (
+        "browser-facts.mjs",
+        include_str!("../../../adapters/typescript/semantic/browser-facts.mjs"),
+    ),
+    (
+        "compiler.mjs",
+        include_str!("../../../adapters/typescript/semantic/compiler.mjs"),
+    ),
+    (
+        "default-library.mjs",
+        include_str!("../../../adapters/typescript/semantic/default-library.mjs"),
+    ),
+    (
+        "fetch-consumers.mjs",
+        include_str!("../../../adapters/typescript/semantic/fetch-consumers.mjs"),
+    ),
+    (
+        "inspect.mjs",
+        include_str!("../../../adapters/typescript/semantic/inspect.mjs"),
+    ),
+    (
+        "json-consumers.mjs",
+        include_str!("../../../adapters/typescript/semantic/json-consumers.mjs"),
+    ),
+    (
+        "jsx-symbols.mjs",
+        include_str!("../../../adapters/typescript/semantic/jsx-symbols.mjs"),
+    ),
+    (
+        "memory.mjs",
+        include_str!("../../../adapters/typescript/semantic/memory.mjs"),
+    ),
+    (
+        "modules.mjs",
+        include_str!("../../../adapters/typescript/semantic/modules.mjs"),
+    ),
+    (
+        "project.mjs",
+        include_str!("../../../adapters/typescript/semantic/project.mjs"),
+    ),
+    (
+        "queries.mjs",
+        include_str!("../../../adapters/typescript/semantic/queries.mjs"),
+    ),
+    (
+        "shapes.mjs",
+        include_str!("../../../adapters/typescript/semantic/shapes.mjs"),
+    ),
+    (
+        "syntax.mjs",
+        include_str!("../../../adapters/typescript/semantic/syntax.mjs"),
+    ),
+    (
+        "text.mjs",
+        include_str!("../../../adapters/typescript/semantic/text.mjs"),
+    ),
+    (
+        "type-only-regions.mjs",
+        include_str!("../../../adapters/typescript/semantic/type-only-regions.mjs"),
+    ),
+    (
+        "value-flow.mjs",
+        include_str!("../../../adapters/typescript/semantic/value-flow.mjs"),
+    ),
+];
 const COMPILER_DISCOVERY_SOURCE: &str =
     include_str!("../../../adapters/typescript-compiler-discovery.mjs");
 
@@ -124,11 +191,15 @@ fn compiler_go_memory_limit(memory_cap_bytes: u64) -> Option<String> {
     Some(format!("{}MiB", target_mib.max(64)))
 }
 
-/// Writes the service script and the module it imports to a folder of their own.
+/// Writes the service script and the modules it imports to a folder of their own.
 fn write_service(source: &str) -> std::io::Result<(tempfile::TempDir, PathBuf)> {
     let temp = tempfile::tempdir()?;
     let adapter_dir = temp.path().join("typescript");
-    std::fs::create_dir_all(&adapter_dir)?;
+    let modules = adapter_dir.join("semantic");
+    std::fs::create_dir_all(&modules)?;
+    for (name, text) in SERVICE_MODULES {
+        std::fs::write(modules.join(name), text)?;
+    }
     let script = adapter_dir.join("semantic-service.mjs");
     std::fs::write(&script, source)?;
     std::fs::write(
