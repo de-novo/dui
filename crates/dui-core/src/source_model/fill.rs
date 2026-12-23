@@ -2,6 +2,7 @@
 
 use super::length_sum::LengthSum;
 use super::number::{number, numbers};
+use super::ripple::Ripple;
 use serde::{Deserialize, Serialize};
 
 /// One background fill layer. Geometry fields are optional because they are meaningful
@@ -210,6 +211,8 @@ pub enum FillPaint {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         interpolation: Option<FillInterpolation>,
     },
+    /// A soft circle of light that spreads from a press, with glitter in its rim.
+    Ripple(Box<Ripple>),
     /// An image resource. Project assets remain source references; materialized archive
     /// bytes use the content-addressed `asset` form.
     Image {

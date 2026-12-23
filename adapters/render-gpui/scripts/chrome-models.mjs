@@ -57,6 +57,29 @@ function writeImages(value, dir) {
   for (const item of Object.values(value)) writeImages(item, dir);
 }
 
+/// The test fonts of the cells by their sha-256 (`adapters/render-web/fixtures/cell-fonts`).
+let cellFonts;
+
+/// Copies the cell fonts a model's faces name into `dir` under their asset names, as the web
+/// check does, so that both sides draw with the face.
+function stageCellFonts(model, dir) {
+  const sources = (model.documentStyle?.fontFaces ?? []).flatMap((face) =>
+    (face.sources ?? []).filter((source) => source?.kind === "asset"));
+  if (!sources.length) return;
+  if (!cellFonts) {
+    const fonts = path.join(repoRoot, "adapters/render-web/fixtures/cell-fonts");
+    cellFonts = new Map(fs.readdirSync(fonts).filter((name) => name.endsWith(".ttf")).map((name) => {
+      const bytes = fs.readFileSync(path.join(fonts, name));
+      return [createHash("sha256").update(bytes).digest("hex"), bytes];
+    }));
+  }
+  for (const source of sources) {
+    const bytes = cellFonts.get(String(source.sha256));
+    const target = path.join(dir, String(source.asset));
+    if (bytes && !fs.existsSync(target)) fs.writeFileSync(target, bytes);
+  }
+}
+
 /// Copies the chosen models to `out/models` as complete documents. A root element without a
 /// font gets one that both sides have, because their default fonts differ. The root element
 /// of the model is the root of the page, so its font size is what `rem` reads (CSS Values 4
@@ -92,6 +115,7 @@ export function prepareModels(out) {
       document.rootFontSize ??= { value: size?.kind === "length" && size.unit === "px" ? size.value : 16, unit: "px" };
       document.colorScheme ??= "light";
       writeImages(model, prepared);
+      stageCellFonts(model, prepared);
       const own = names.has(name) ? `${path.basename(name, ".json")}@${path.basename(dir)}.json` : name;
       fs.writeFileSync(path.join(prepared, own), JSON.stringify(model));
       names.add(own);

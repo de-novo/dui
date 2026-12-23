@@ -1,5 +1,6 @@
 //! Fill layers, their paint and filters.
 
+use crate::source_model::Ripple;
 use crate::source_model::fill::{
     FillColorStop, FillImageReference, FillLayer, FillPaint, FillPosition, FillSize,
     FilterOperation,
@@ -184,6 +185,7 @@ impl<'a> Check<'a> {
                 self.fill_position(&format!("{paint_pointer}/center"), center);
                 self.color_stops(paint_pointer, stops);
             }
+            FillPaint::Ripple(ripple) => self.ripple(paint_pointer, ripple),
             FillPaint::Image { reference, part } => {
                 self.image_reference(&format!("{paint_pointer}/reference"), reference);
                 if let Some(part) = part
@@ -197,6 +199,38 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+        }
+    }
+
+    fn ripple(&mut self, pointer: &str, ripple: &Ripple) {
+        self.fill_position(&format!("{pointer}/center"), &ripple.center);
+        self.length_sum(&format!("{pointer}/radius"), &ripple.radius, true);
+        if !(0.0..=2.0).contains(&ripple.softness) {
+            self.error(format!("{pointer}/softness"), "must be from 0 to 2");
+        }
+        let glitter = ripple.glitter.as_ref();
+        let colors = [
+            ("color", ripple.color.as_ref()),
+            ("glitter/color", glitter.map(|glitter| &glitter.color)),
+        ];
+        for (name, color) in colors {
+            if color.is_some_and(|color| !is_hex_color(color)) {
+                self.error(format!("{pointer}/{name}"), "must be #rrggbb or #rrggbbaa");
+            }
+        }
+        let Some(glitter) = glitter else {
+            return;
+        };
+        let pointer = format!("{pointer}/glitter");
+        self.length_sum(&format!("{pointer}/thickness"), &glitter.thickness, true);
+        self.length_sum(&format!("{pointer}/grain"), &glitter.grain, true);
+        for (name, value) in [("strength", glitter.strength), ("density", glitter.density)] {
+            if !(0.0..=1.0).contains(&value) {
+                self.error(format!("{pointer}/{name}"), "must be from 0 to 1");
+            }
+        }
+        if !glitter.phase.is_finite() {
+            self.error(format!("{pointer}/phase"), "must be a finite number");
         }
     }
 

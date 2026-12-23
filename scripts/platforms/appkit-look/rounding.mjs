@@ -17,7 +17,10 @@ const ROUNDING = {
   calendar: CELL,
   "browser-row": CELL,
   "path-control": CELL,
-  "path-item": CELL,
+  "date-picker": CELL,
+  "date-field": CELL,
+  // A step takes whole points for its title, which starts in them.
+  "path-item": { textWidthRounding: "whole" },
 };
 
 /// The look of a control with the rounding of its texts.

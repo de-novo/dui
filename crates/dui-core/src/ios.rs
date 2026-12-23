@@ -1,6 +1,6 @@
 use crate::diff::{RenderNodeSnapshot, RenderRect};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -113,29 +113,7 @@ fn walk_xcui_node(
         .unwrap_or("Other");
     let (tag, base_role) = normalize_xcui_type(raw_type);
 
-    let frame = obj.get("frame").and_then(Value::as_object);
-    let rect = frame
-        .map(|f| RenderRect {
-            x: f.get("x").and_then(Value::as_f64).unwrap_or(0.0).round() as i32,
-            y: f.get("y").and_then(Value::as_f64).unwrap_or(0.0).round() as i32,
-            width: f
-                .get("width")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0)
-                .round() as i32,
-            height: f
-                .get("height")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0)
-                .round() as i32,
-        })
-        .unwrap_or(RenderRect {
-            x: 0,
-            y: 0,
-            width: 0,
-            height: 0,
-        });
-
+    let rect = xcui_rect(obj);
     let text = obj
         .get("AXLabel")
         .or_else(|| obj.get("label"))
@@ -161,26 +139,7 @@ fn walk_xcui_node(
         let id = format!("{key_base}#{count}");
         *count += 1;
 
-        let mut attributes = BTreeMap::new();
-        attributes.insert("xcuiType".into(), raw_type.to_owned());
-        if let Some(ident) = identifier {
-            attributes.insert("identifier".into(), ident);
-        }
-        if let Some(enabled) = obj.get("enabled").and_then(Value::as_bool) {
-            attributes.insert("enabled".into(), enabled.to_string());
-        }
-        if let Some(selected) = obj.get("selected").and_then(Value::as_bool) {
-            attributes.insert("selected".into(), selected.to_string());
-        }
-        if let Some(val_str) = obj
-            .get("AXValue")
-            .or_else(|| obj.get("value"))
-            .and_then(Value::as_str)
-            .filter(|s| !s.is_empty())
-        {
-            attributes.insert("value".into(), val_str.to_owned());
-        }
-
+        let attributes = xcui_attributes(obj, raw_type, identifier);
         out.push(RenderNodeSnapshot {
             id: id.clone(),
             tag: tag.into(),
@@ -200,6 +159,49 @@ fn walk_xcui_node(
     if let Some(children) = obj.get("children") {
         walk_xcui_node(children, next_parent.as_deref(), id_counts, out);
     }
+}
+
+fn xcui_rect(obj: &Map<String, Value>) -> RenderRect {
+    let frame = obj.get("frame").and_then(Value::as_object);
+    let part = |name: &str| {
+        frame
+            .and_then(|frame| frame.get(name))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0)
+            .round() as i32
+    };
+    RenderRect {
+        x: part("x"),
+        y: part("y"),
+        width: part("width"),
+        height: part("height"),
+    }
+}
+
+fn xcui_attributes(
+    obj: &Map<String, Value>,
+    raw_type: &str,
+    identifier: Option<String>,
+) -> BTreeMap<String, String> {
+    let mut attributes = BTreeMap::new();
+    attributes.insert("xcuiType".into(), raw_type.to_owned());
+    if let Some(identifier) = identifier {
+        attributes.insert("identifier".into(), identifier);
+    }
+    for name in ["enabled", "selected"] {
+        if let Some(flag) = obj.get(name).and_then(Value::as_bool) {
+            attributes.insert(name.into(), flag.to_string());
+        }
+    }
+    if let Some(value) = obj
+        .get("AXValue")
+        .or_else(|| obj.get("value"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
+        attributes.insert("value".into(), value.to_owned());
+    }
+    attributes
 }
 
 /// Normalize XCUI / `idb ui describe-all` accessibility JSON into unified `RenderNodeSnapshot`s.

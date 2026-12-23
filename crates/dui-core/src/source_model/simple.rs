@@ -666,6 +666,8 @@ simple_styles! {
         SimpleValue::Keywords(&["content-box", "padding-box", "border-box"]);
     OverflowClipMargin, "overflowClipMargin", false, true, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OverflowClipRadius, "overflowClipRadius", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
     ResizeHandle, "resizeHandle", false, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "both", "horizontal", "vertical"]);
     PerspectiveDistance, "perspectiveDistance", false, true, SimpleInitial::Keyword("none"),
@@ -946,7 +948,7 @@ simple_styles! {
         SimpleValue::Keywords(&["normal", "fill", "contain", "cover", "fit-width", "fit-height",
         "none", "scale-down"]);
     OpacityCompositing, "opacityCompositing", false, false, SimpleInitial::Keyword("group"),
-        SimpleValue::Keywords(&["group", "per-draw"]);
+        SimpleValue::Keywords(&["group", "per-draw", "shadow-apart"]);
     ScrollEdgeEffect, "scrollEdgeEffect", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "soft", "hard"]);
     ScrollEdgeEffectLength, "scrollEdgeEffectLength", false, false,

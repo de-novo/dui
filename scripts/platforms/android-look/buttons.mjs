@@ -48,7 +48,7 @@ export function button(facts) {
       rule(["variant:borderless-colored|button-bar", "disabled"], { color: facts.textColor("button.borderless-colored-disabled", "$controlDisabled") }),
     ],
     parts: [
-      face(facts, "button", [rule(["variant:colored", "!disabled"], { background: facts.paint("button.colored", "fill", "$accent") }), ...bare("borderless"), ...bare("borderless-colored"), ...bare("button-bar", "borderless-colored")]),
+      face(facts, "button", [rule(["variant:colored", "!disabled"], { background: facts.paint("button.colored", "fill", "$accent"), elevationAmbientColor: "$accent", elevationSpotColor: "$accent" }), ...bare("borderless"), ...bare("borderless-colored"), ...bare("button-bar", "borderless-colored")]),
       highlight(facts, "button"),
       { name: "icon", style: { square: 24 }, slot: "icon" },
       text("label", undefined, { textAlign: "center" }),

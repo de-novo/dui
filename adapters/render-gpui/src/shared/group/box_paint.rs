@@ -2,10 +2,11 @@
 //! decorations, images and glyph runs, at dui-layout geometry.
 
 use super::{
-    super::{box_extras, box_shadow, glyph_baseline, light_shadow},
+    super::{box_extras, box_shadow, glyph_baseline},
     Drawer, Glyphs,
     blending::{clip_into, over_into, sub_raster, work},
     plan::own,
+    raised_shadow,
 };
 use crate::{
     effects,
@@ -36,15 +37,15 @@ impl Drawer<'_, '_> {
         }
         let empty = Values::new();
         let raw = own(self.painter, node).unwrap_or(&empty);
+        if !raised_shadow::is_apart(self.painter, node) {
+            self.elevation_shadow(out, node, &values, alpha)?;
+        }
         if let Some(shapes) = self.painter.shapes(node, &values) {
             return self.shaped_decoration(out, (node, &shapes), (&values, raw), alpha);
         }
         let rect = self.at(frame(node));
         let radii = elliptical_radii(&values, rect);
-        let shadows = box_shadow::layers(&values, self.painter.css_pixel(&node.id), 1.0);
-        let outline = light_shadow::Outline::Rounded(frame(node), radii);
-        let scene = self.painter.scene(&node.id, 1.0);
-        light_shadow::draw_into(out, &values, (&outline, self.shift), (scene, alpha))?;
+        let shadows = box_shadow::own_layers(&values, self.painter.css_pixel(&node.id), 1.0);
         for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
             self.outer_shadow(out, rect, radii, shadow, alpha);
         }

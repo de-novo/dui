@@ -58,7 +58,7 @@ function withCalls(node, rules) {
 }
 
 /** What a rule makes of the arguments: a widget of its own, or the arguments under new names. */
-const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } } : taken(rule.gives, given));
+const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } } : { ...rule.sets, ...taken(rule.gives, given) });
 
 /** The tree with arguments for each widget of these types in it, such as the icon of every
  * dialog that a view presents. What the widget says itself is stronger. */

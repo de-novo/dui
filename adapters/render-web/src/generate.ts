@@ -40,6 +40,13 @@ import {
   type SceneNode,
 } from "./fixturelib.js";
 
+/**
+ * Properties of the shared scenes whose drawing Chrome rasterizes by page position: a blur
+ * of the backdrop samples the page around the box at its place, so the reference and the
+ * baseline are captured in turn where the target is.
+ */
+const STAGES_IN_TURN = new Set(["backdropBlur"]);
+
 const DECORATION_LENGTH_PROPERTIES = new Set(["textDecorationThickness", "textUnderlineOffset"]);
 
 function decorationLengthExample(unit: string): number {
@@ -489,6 +496,46 @@ function valueForCell(cell: Cell): Json {
     };
     return { kind: "transforms", operations: [operations[value.operation]] };
   }
+  if (value.kind === "filters") {
+    return {
+      kind: "filters",
+      operations: [
+        { kind: "blur", radius: bareLength(3) },
+        { kind: "brightness", amount: 1.4 },
+      ],
+    };
+  }
+  if (value.kind === "filter") {
+    const operations: Record<string, Json> = {
+      blur: { kind: "blur", radius: bareLength(4) },
+      brightness: { kind: "brightness", amount: 1.6 },
+      contrast: { kind: "contrast", amount: 0.4 },
+      dropShadow: {
+        kind: "dropShadow",
+        x: bareLength(4),
+        y: bareLength(3),
+        blur: bareLength(2),
+        color: "#d02020",
+      },
+      grayscale: { kind: "grayscale", amount: 1 },
+      hueRotate: { kind: "hueRotate", degrees: 120 },
+      invert: { kind: "invert", amount: 0.8 },
+      opacity: { kind: "opacity", amount: 0.4 },
+      saturate: { kind: "saturate", amount: 3 },
+      sepia: { kind: "sepia", amount: 1 },
+    };
+    // A backdrop made see-through still lies on itself, and the shadow of an opaque one
+    // lies under it: the opacity cell fades an inversion of it, and the shadow cell falls
+    // from a half see-through one. Both show in either property.
+    const before: Record<string, Json[]> = {
+      opacity: [{ kind: "invert", amount: 1 }],
+      dropShadow: [{ kind: "opacity", amount: 0.5 }],
+    };
+    return {
+      kind: "filters",
+      operations: [...(before[value.operation] ?? []), operations[value.operation]],
+    };
+  }
   if (value.kind === "fillLayers") {
     return {
       kind: "fillLayers",
@@ -912,6 +959,9 @@ function differentValue(
       ],
     };
   }
+  // Half an inversion changes every colour, and no test list holds it.
+  if (test.kind === "filters")
+    return { kind: "filters", operations: [{ kind: "invert", amount: 0.5 }] };
   if (test.kind === "transforms") {
     return { kind: "transforms", operations: [{ rotate: { degrees: -10 } }] };
   }
@@ -1411,8 +1461,33 @@ function sceneFor(property: string, test?: Json): SceneNode {
       targetStyle: [decl("paddingStart", length(10)), decl("borderWidth", length(5))],
     });
   }
+  // The backdrop is stripes of two colours, and the target lets most of it through: a
+  // blur shows at the stripes' edges, and a filter of the colours on all of it.
   if (property === "backdropBlur") {
-    return boxScene({ targetStyle: [decl("opacity", number(0.92))], child: true });
+    const stripe = (color: string, start: number, end: number) => ({
+      color,
+      start: bareLength(start),
+      end: bareLength(end),
+    });
+    return boxScene({
+      parentStyle: [
+        decl("fillLayers", {
+          kind: "fillLayers",
+          layers: [
+            {
+              paint: {
+                kind: "linearGradient",
+                angle: 90,
+                repeating: true,
+                stops: [stripe("#d04020", 0, 12), stripe("#2060d0", 12, 24)],
+              },
+            },
+          ],
+        }),
+      ],
+      targetStyle: [decl("background", color("#ffffff33"))],
+      child: true,
+    });
   }
   if (
     property === "isolation" ||
@@ -1669,7 +1744,7 @@ function buildStyleCell(
     property === "scrollbarColor" ||
     property === "scrollbarGutter" ||
     cellRow(property)?.classicScrollbars === true;
-  const stagesInTurn = cellRow(property)?.stagesInTurn === true;
+  const stagesInTurn = cellRow(property)?.stagesInTurn === true || STAGES_IN_TURN.has(property);
   const referenceGeometry = replacedReferenceGeometry(property, cell);
   return {
     model: first.model,

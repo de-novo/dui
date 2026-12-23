@@ -97,9 +97,14 @@ painterPictures(
 );
 lineStrutPictures({ pictures, div });
 for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
-for (const [name, holder, items] of ratioLimitPictures) {
+for (const [name, holder, items, content] of ratioLimitPictures) {
   const colors = ["#dd4444", "#44aa44", "#4466dd"];
-  const boxes = items.map((item, at) => div({ background: colors[at], ...item }));
+  const boxes = items.map((item, at) =>
+    div(
+      { background: colors[at], ...item },
+      content.map((style) => div(style)),
+    ),
+  );
   picture("aspectRatio", name, [
     div({ width: "240px", height: "160px", background: "#dddddd", ...holder }, boxes),
   ]);

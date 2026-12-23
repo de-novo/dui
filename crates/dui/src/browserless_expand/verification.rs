@@ -12,6 +12,9 @@ pub(super) const SHADOW_ROOT_UNRESOLVED: &str = "shadow-root-unresolved";
 const LAYOUT_READ_TAINT_ATTRIBUTE: &str = "data-dui-layout-read";
 /// Diagnostic code and `unverified` reason of a layout-read-tainted settled screen.
 pub(super) const LAYOUT_READ_UNKNOWN: &str = "layout-read-unknown";
+/// Diagnostic code and `unverified` reason of an execution that used random values no seed
+/// reaches. Such a value can decide any branch, so another run may draw another screen.
+pub(super) const RANDOM_VALUES_UNSEEDED: &str = "random-values-unseeded";
 pub(super) const SCRIPT_ANIMATION_UNVERIFIED: &str = "script-animation-unverified";
 /// Diagnostic code and `unverified` reason of the combined output of an execution that never
 /// reached the quiet-settle condition. The per-element `time-dependent` markers still explain
@@ -129,7 +132,7 @@ pub(super) fn layout_read_taint_message(taint: &LayoutReadTaint) -> String {
 
 /// Screen verification of an executed expansion: `unverified` when execution evidence cannot
 /// bound the values it drew (#922 layout reads, #1001 never-settled combined output, #1479
-/// unfinished deadlines), else
+/// unfinished deadlines, random values without a seed), else
 /// `None`. The status is design-v0 `VerificationStatus`; the cell itself is never marked verified
 /// here.
 pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
@@ -147,6 +150,7 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
                         | NEVER_SETTLED_TIME_DEPENDENT
                         | TIMER_DRAIN_INCOMPLETE
                         | SCRIPT_ANIMATION_UNVERIFIED
+                        | RANDOM_VALUES_UNSEEDED
                         | SHADOW_ROOT_UNRESOLVED
                 )
             )

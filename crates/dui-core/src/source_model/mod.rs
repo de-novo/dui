@@ -49,6 +49,7 @@ mod page_styles;
 mod particles;
 mod property;
 mod reader;
+mod ripple;
 mod role;
 mod screen;
 mod settled;
@@ -158,6 +159,7 @@ pub use particles::{
 };
 pub use property::StyleProperty;
 pub use reader::{ReaderCapabilities, ReaderFeature};
+pub use ripple::{Ripple, RippleGlitter};
 pub use role::{ElementRole, ElementRoleProvenance};
 pub use screen::Screen;
 pub use settled::{role_tag, settled};

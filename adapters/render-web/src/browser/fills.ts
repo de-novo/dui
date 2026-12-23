@@ -122,20 +122,24 @@ export function layerListCss(value: Json, input: Required<RenderInput>): LayerLi
   return list;
 }
 
+/** A ripple computes the color of each pixel, and a background shows its whole picture. */
+function reportPaints(property: string, value: Json, unresolved: UnresolvedIssue[]): void {
+  const paints: Json[] = (value.layers ?? []).map((layer: Json) => layer.paint);
+  if (paints.some((paint) => paint?.kind === "ripple"))
+    unresolved.push({ property, text: "ripple", reason: "CSS has no image like a ripple" });
+  if (paints.some((paint) => paint?.part))
+    unresolved.push({ property, text: "part", reason: "CSS has no part of a background picture" });
+}
+
 export function applyFillLayers(
   style: CSSStyleDeclaration,
+  property: "fillLayers" | "foregroundLayers",
   value: Json,
   input: Required<RenderInput>,
   unresolved: UnresolvedIssue[],
-  property = "fillLayers",
 ) {
   if (value?.kind !== "fillLayers") return;
-  if ((value.layers ?? []).some((layer: Json) => layer.paint?.part))
-    unresolved.push({
-      property,
-      text: "a part of a picture",
-      reason: "a CSS background shows its whole picture",
-    });
+  reportPaints(property, value, unresolved);
   const list = layerListCss(value, input);
   style.backgroundImage = list.images.length ? list.images.join(", ") : "none";
   style.backgroundSize = list.sizes.join(", ") || "auto";
@@ -206,7 +210,7 @@ export function foregroundOverlay(
   overlay.style.borderColor = "transparent";
   overlay.style.borderRadius = "inherit";
   overlay.style.pointerEvents = "none";
-  applyFillLayers(overlay.style, layers, input, unresolved, "foregroundLayers");
+  applyFillLayers(overlay.style, "foregroundLayers", layers, input, unresolved);
   return overlay;
 }
 

@@ -2266,7 +2266,8 @@ fn executed_document_determinism_validates_and_rejects_malformed_inputs() {
             "locale": "en-US",
             "timezone": "UTC",
             "clockReads": 2,
-            "randomReads": 4
+            "randomReads": 4,
+            "unseeded": ["RSA-PSS generateKey"]
         }
     });
     assert!(
@@ -2283,6 +2284,10 @@ fn executed_document_determinism_validates_and_rejects_malformed_inputs() {
         (
             "empty locale",
             json!({"schemaVersion": 1, "fixedNow": 0, "seed": 1, "locale": "", "timezone": "UTC"}),
+        ),
+        (
+            "unnamed operation",
+            json!({"schemaVersion": 1, "fixedNow": 0, "seed": 1, "locale": "en-US", "timezone": "UTC", "unseeded": [""]}),
         ),
         (
             "empty timezone",

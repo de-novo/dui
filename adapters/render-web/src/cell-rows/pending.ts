@@ -4,31 +4,10 @@
 
 const PENDING: { group: string; properties: string[] }[] = [
   {
-    group: "Layout: containment, fragmentation, multi-column, margin trim, embedded content",
+    group: "Layout: the frame a control takes part in layout with",
     properties: [
-      "embeddedContentSizing",
-      "marginTrim",
-      "balancedLineCount",
-      "wrapShapeImageThreshold",
       // CSS writes it as the margins that grow a control's frame; the adapter does not yet.
       "minInteractiveSize",
-    ],
-  },
-  {
-    // A family shows only through its line metrics, which differ too little between the
-    // families every machine has; it waits for a fixture font of metrics of its own.
-    group: "Line strut font family",
-    properties: ["lineStrutFontFamily"],
-  },
-  {
-    group: "Edge cutouts",
-    properties: [
-      "edgeCutoutEdge",
-      "edgeCutoutCenter",
-      "edgeCutoutRadius",
-      "edgeCutoutMargin",
-      "edgeCutoutFilletRadius",
-      "edgeCutoutOffset",
     ],
   },
 ];

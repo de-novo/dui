@@ -1,4 +1,5 @@
 // Bars at the edges of a page, tabs and the drawer.
+import { barGround, beforeActions, barShadow, buttonInCut, cutFor, cutGlyph } from "../android-material-look/bar-cut.mjs";
 import { ON_SURFACE, extend, icon, layers, part, recolored, rule, text } from "./shared.mjs";
 
 /// Columns of one width, whatever they hold.
@@ -310,61 +311,12 @@ export function tab({ facts }) {
   };
 }
 
-/// The bar below a page stands 8dp over it and paints its shadow itself, which is the same on all
-/// sides: black, `DOWN` lower than the bar, and fainter over `REACH`.
-const [REACH, DOWN] = [6, 2];
-const SHADE = [
-  ["#00000044", 0],
-  ["#00000014", 50],
-  ["#00000000", 100],
-];
-const shade = (name, style, paint) => ({
-  name,
-  style: {
-    position: "absolute",
-    ...style,
-    fillLayers: { kind: "fillLayers", layers: [{ paint }] },
-  },
-});
-const stops = SHADE.map(([color, percent]) => ({
-  color,
-  start: { value: percent, unit: "percent" },
-}));
-const strip = (angle, style) =>
-  shade("shade", style, { kind: "linearGradient", angle, stops });
-const [ABOVE, BELOW] = [
-  { top: DOWN - REACH, height: REACH },
-  { bottom: -DOWN - REACH, height: REACH },
-];
-/// A corner is a quarter of a disc around the corner of the bar's shadow.
-const corner = (style, x, y) =>
-  shade("shade", { ...style, width: REACH }, {
-    kind: "radialGradient",
-    shape: "circle",
-    extent: "farthestSide",
-    radius: { x: { value: REACH, unit: "dp" }, y: { value: REACH, unit: "dp" } },
-    center: { x: { alignment: x }, y: { alignment: y } },
-    stops,
-  });
-const barShadow = {
-  name: "shadow",
-  only: ["variant:bottom|bottom-primary|bottom-primary-surface"],
-  style: { inset: 0 },
-  parts: [
-    strip(0, { left: 0, right: 0, ...ABOVE }),
-    strip(180, { left: 0, right: 0, ...BELOW }),
-    strip(270, { left: -REACH, width: REACH, top: DOWN, bottom: -DOWN }),
-    strip(90, { right: -REACH, width: REACH, top: DOWN, bottom: -DOWN }),
-    corner({ left: -REACH, ...ABOVE }, 1, 1),
-    corner({ right: -REACH, ...ABOVE }, 0, 1),
-    corner({ left: -REACH, ...BELOW }, 1, 0),
-    corner({ right: -REACH, ...BELOW }, 0, 0),
-    {
-      name: "shade",
-      style: { position: "absolute", left: 0, right: 0, bottom: -DOWN, height: DOWN, background: SHADE[0][0] },
-    },
-  ],
-};
+/// The bar below a page stands 8dp over it: how far its own shadow reaches and lies below it.
+const BAR_SHADOW = { reach: 6, down: 2 };
+/// The cut around a round button, whose middle stands on the edge of the bar.
+const CUT = cutFor({ size: 56, room: 5, edge: 8 });
+export const barCut = cutGlyph(CUT);
+const BARS = "variant:bottom|bottom-primary|bottom-primary-surface";
 
 /// The bar below a page: a button at its start and its actions at its end.
 export const toolbar = ({ base, facts }) => {
@@ -380,15 +332,8 @@ export const toolbar = ({ base, facts }) => {
       name: "bar",
       style: { ...style, minHeight: facts.size(id).height, width: "fill", color: "$textSecondary" },
       parts: [
-        barShadow,
-        {
-          name: "ground",
-          style: { inset: 0, background: facts.paint(id, "fill", "$bar") },
-          when: [
-            rule([colored], { background: accent }),
-            rule([surface, "!scheme:dark"], { background: accent }),
-          ],
-        },
+        barShadow(BAR_SHADOW, CUT, [BARS]),
+        ...barGround(facts.paint(id, "fill", "$bar"), [[[colored], accent], [[surface, "!scheme:dark"], accent]], CUT, "barCut", []),
         {
           name: "leading",
           only: ["slot:leading"],
@@ -396,9 +341,10 @@ export const toolbar = ({ base, facts }) => {
           slot: "leading",
         },
         { name: "items", style: { ...style, grow: 1 }, slot: "content" },
-        { name: "space", only: ["!slot:content"], style: { grow: 1 } },
+        beforeActions(["!slot:content"]),
         { name: "actions", style, slot: "actions" },
         { name: "action", slot: "action" },
+        buttonInCut(CUT, []),
       ],
       when: [
         rule([colored], { color: "$onPrimary" }),

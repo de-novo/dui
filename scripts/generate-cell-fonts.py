@@ -16,6 +16,11 @@ every run: the font's dates are fixed.
   0.5em and the cap height 0.7em, as high as `x` and `H`, so `ch`, `ic`, `ex` and `cap` have known lengths. The ink
   of every box widens by 0.5em from the least to the largest optical size, so a cell sees
   which size the font is drawn at.
+- cell-math.ttf: an OpenType MATH table over boxes 0.6em wide for each printable ASCII
+  character, inked from the baseline to 0.7em. A superscript is raised 0.6em, or 0.2em when
+  cramped (`math-shift: compact`), and no other constant raises it further. Its line
+  metrics are its own: an ascent of 1.1em and a descent of 0.4em, so a strut of this family
+  makes lines 1.5em high.
 
 Usage: python generate-cell-fonts.py OUT_DIR
 """
@@ -25,6 +30,8 @@ from pathlib import Path
 
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import newTable
+from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables.TupleVariation import TupleVariation
 
 UPEM = 1000
@@ -51,6 +58,19 @@ def build_boxes(
     ascender: int = 880,
     descender: int = -120,
 ) -> None:
+    font = boxes_font(characters, family, advance, ascender, descender)
+    font.save(out)
+
+
+def boxes_font(
+    characters: str,
+    family: str,
+    advance: int,
+    ascender: int,
+    descender: int,
+    ink: tuple[int, int] | None = None,
+) -> object:
+    """A font of one box per character; the ink runs inside the line metrics unless given."""
     names = {char: f"uni{ord(char):04X}" for char in sorted(set(characters)) if char != " "}
     order = [".notdef", "space", *names.values()]
     advances = {name: advance for name in order}
@@ -58,7 +78,7 @@ def build_boxes(
     fb = FontBuilder(UPEM, isTTF=True)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap({0x20: "space", **{ord(char): name for char, name in names.items()}})
-    bottom, top = descender + 40, ascender - 80
+    bottom, top = ink or (descender + 40, ascender - 80)
     fb.setupGlyf({name: box_glyph(advances[name], bottom, top) for name in order})
     fb.setupHorizontalMetrics({name: (advances[name], 60) for name in order})
     fb.setupHorizontalHeader(ascent=ascender, descent=descender, lineGap=0)
@@ -82,7 +102,110 @@ def build_boxes(
     fb.setupMaxp()
     fb.font["head"].created = FIXED_DATE
     fb.font["head"].modified = FIXED_DATE
-    fb.font.save(out)
+    return fb.font
+
+
+# The constants of the MATH table in font units (OpenType MATH, MathConstants). Only the
+# superscript shifts differ from what a formula of boxes needs: SuperscriptBaselineDropMax
+# and SuperscriptBottomMin never raise a superscript past them (MathML Core §3.4.3).
+MATH_CONSTANTS = {
+    "ScriptPercentScaleDown": 70,
+    "ScriptScriptPercentScaleDown": 50,
+    "DelimitedSubFormulaMinHeight": 1300,
+    "DisplayOperatorMinHeight": 1300,
+    "MathLeading": 150,
+    "AxisHeight": 250,
+    "AccentBaseHeight": 450,
+    "FlattenedAccentBaseHeight": 650,
+    "SubscriptShiftDown": 250,
+    "SubscriptTopMax": 400,
+    "SubscriptBaselineDropMin": 50,
+    "SuperscriptShiftUp": 600,
+    "SuperscriptShiftUpCramped": 200,
+    "SuperscriptBottomMin": 0,
+    "SuperscriptBaselineDropMax": 1000,
+    "SubSuperscriptGapMin": 150,
+    "SuperscriptBottomMaxWithSubscript": 400,
+    "SpaceAfterScript": 50,
+    "UpperLimitGapMin": 150,
+    "UpperLimitBaselineRiseMin": 300,
+    "LowerLimitGapMin": 150,
+    "LowerLimitBaselineDropMin": 600,
+    "StackTopShiftUp": 450,
+    "StackTopDisplayStyleShiftUp": 700,
+    "StackBottomShiftDown": 350,
+    "StackBottomDisplayStyleShiftDown": 700,
+    "StackGapMin": 120,
+    "StackDisplayStyleGapMin": 280,
+    "StretchStackTopShiftUp": 300,
+    "StretchStackBottomShiftDown": 300,
+    "StretchStackGapAboveMin": 100,
+    "StretchStackGapBelowMin": 100,
+    "FractionNumeratorShiftUp": 400,
+    "FractionNumeratorDisplayStyleShiftUp": 700,
+    "FractionDenominatorShiftDown": 350,
+    "FractionDenominatorDisplayStyleShiftDown": 700,
+    "FractionNumeratorGapMin": 40,
+    "FractionNumDisplayStyleGapMin": 120,
+    "FractionRuleThickness": 40,
+    "FractionDenominatorGapMin": 40,
+    "FractionDenomDisplayStyleGapMin": 120,
+    "SkewedFractionHorizontalGap": 350,
+    "SkewedFractionVerticalGap": 100,
+    "OverbarVerticalGap": 120,
+    "OverbarRuleThickness": 40,
+    "OverbarExtraAscender": 40,
+    "UnderbarVerticalGap": 120,
+    "UnderbarRuleThickness": 40,
+    "UnderbarExtraDescender": 40,
+    "RadicalVerticalGap": 50,
+    "RadicalDisplayStyleVerticalGap": 150,
+    "RadicalRuleThickness": 40,
+    "RadicalExtraAscender": 40,
+    "RadicalKernBeforeDegree": 280,
+    "RadicalKernAfterDegree": -550,
+    "RadicalDegreeBottomRaisePercent": 60,
+}
+
+
+def build_math(out: Path) -> None:
+    ascii = "".join(chr(code) for code in range(0x21, 0x7F))
+    font = boxes_font(ascii, "DuiCellMath", 600, 1100, -400, ink=(0, 700))
+    constants = otTables.MathConstants()
+    for name, value in MATH_CONSTANTS.items():
+        if name in ("ScriptPercentScaleDown", "ScriptScriptPercentScaleDown"):
+            setattr(constants, name, value)
+        elif name in ("DelimitedSubFormulaMinHeight", "DisplayOperatorMinHeight"):
+            setattr(constants, name, value)
+        elif name == "RadicalDegreeBottomRaisePercent":
+            setattr(constants, name, value)
+        else:
+            record = otTables.MathValueRecord()
+            record.Value = value
+            record.DeviceTable = None
+            setattr(constants, name, record)
+    glyph_info = otTables.MathGlyphInfo()
+    glyph_info.MathItalicsCorrectionInfo = None
+    glyph_info.MathTopAccentAttachment = None
+    glyph_info.ExtendedShapeCoverage = None
+    glyph_info.MathKernInfo = None
+    variants = otTables.MathVariants()
+    variants.MinConnectorOverlap = 0
+    variants.VertGlyphCoverage = None
+    variants.HorizGlyphCoverage = None
+    variants.VertGlyphCount = 0
+    variants.HorizGlyphCount = 0
+    variants.VertGlyphConstruction = []
+    variants.HorizGlyphConstruction = []
+    math = otTables.MATH()
+    math.Version = 0x00010000
+    math.MathConstants = constants
+    math.MathGlyphInfo = glyph_info
+    math.MathVariants = variants
+    table = newTable("MATH")
+    table.table = math
+    font["MATH"] = table
+    font.save(out)
 
 
 def build_optical(out: Path) -> None:
@@ -145,6 +268,7 @@ def main() -> None:
     ascii = "".join(chr(code) for code in range(0x21, 0x7F))
     build_boxes(ascii, "DuiCellBoxes", out / "cell-boxes.ttf", 600, 900, -100)
     build_optical(out / "cell-optical.ttf")
+    build_math(out / "cell-math.ttf")
 
 
 if __name__ == "__main__":

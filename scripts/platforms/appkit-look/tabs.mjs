@@ -1,6 +1,6 @@
 // Tab views: a page in a box, with the segments that choose it over one side of the box.
 import { round } from "./facts.mjs";
-import { rings } from "./paint.mjs";
+import { glassEdge, rings } from "./paint.mjs";
 import { corner, glassShadow } from "./splits.mjs";
 import { besideSidebar } from "./tab-sidebar.mjs";
 import { segment, segmentedControl, segmentHeight } from "./segments.mjs";
@@ -58,8 +58,8 @@ function windowTab(facts) {
     when: [
       { if: WINDOW, style: { height: height + 2, borderRadius: height / 2 + 1, fontSize: 11, position: "relative", minWidth: 0, color: ink("windowTabInk", "ink") } },
       { if: [...WINDOW, "slot:label"], style: { paddingX: 0, paddingBottom: 1 } },
-      { if: [...WINDOW, "selected"], style: { background: color("windowTabFill", "pill", "color"), color: ink("windowTabChosenInk", "chosenInk"), boxShadow: `${rings(color("windowTabRim", "pillRim"), color("windowTabRimInner", "pillRimInner"))}, ${glassShadow(facts)}` } },
-      { if: [...WINDOW, "selected", "inactive"], style: { boxShadow: rings("$windowTabRimInactive", "$windowTabRimInnerInactive") } },
+      { if: [...WINDOW, "selected"], style: { background: color("windowTabFill", "pill", "color"), color: ink("windowTabChosenInk", "chosenInk"), boxShadow: glassShadow(facts), ...glassEdge(facts, "windowTab", tabsOf(), "pill", "pillRim") } },
+      { if: [...WINDOW, "selected", "inactive"], style: { boxShadow: "none" } },
     ],
     accessory: { name: "accessory", source: "measured", only: ["slot:accessory"], style: { position: "absolute", top: 0, bottom: 0, right: round(end - x - width), alignItems: "center" }, slot: "accessory" },
   };

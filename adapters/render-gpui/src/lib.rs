@@ -91,6 +91,7 @@ mod length_sum;
 mod model_nodes;
 mod paint_images;
 mod report;
+mod ripple;
 mod shadow_list;
 mod svg_files;
 mod values;

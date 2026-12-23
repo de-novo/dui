@@ -1,7 +1,7 @@
 //! Gradient fills: geometry, stop placement and colour interpolation, sampled per device
 //! pixel. GPUI's own gradient has two stops and one geometry, so every gradient is drawn
 //! from here.
-use crate::{RenderEnv, fill_length_px, parse_fill_color};
+use crate::{RenderEnv, fill_length_px, parse_fill_color, ripple};
 use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
@@ -64,7 +64,7 @@ impl Geometry {
     }
 }
 
-fn center(paint: &Value, width: f32, height: f32, env: &RenderEnv) -> (f32, f32) {
+pub(crate) fn center(paint: &Value, width: f32, height: f32, env: &RenderEnv) -> (f32, f32) {
     let axis = |name: &str, size: f32| {
         let axis = paint.get("center").and_then(|center| center.get(name));
         let alignment = axis
@@ -722,20 +722,26 @@ pub(crate) fn unsupported_reason(paint: &Value, env: &RenderEnv) -> Option<&'sta
     None
 }
 
-/// The straight-alpha colour of the gradient at a point of a `width` × `height` tile, for
-/// painters that composite on the CPU.
+/// The straight-alpha colour at a point of a tile.
+pub(crate) type PointColor = Box<dyn Fn(f32, f32) -> [f32; 4]>;
+
+/// The straight-alpha colour of the gradient or the ripple at a point of a `width` × `height`
+/// tile, for painters that composite on the CPU.
 pub(crate) fn sampler(
     paint: &Value,
     width: f32,
     height: f32,
     env: &RenderEnv,
-) -> Option<impl Fn(f32, f32) -> [f32; 4]> {
+) -> Option<PointColor> {
+    if ripple::is_ripple(paint) {
+        return Some(Box::new(ripple::sampler(paint, width, height, env)?));
+    }
     let geometry = geometry(paint, width, height, env)?;
     let ramp = Ramp::new(paint, geometry.length(), env)?;
-    Some(move |x: f32, y: f32| {
+    Some(Box::new(move |x: f32, y: f32| {
         ramp.color(geometry.position(x, y))
             .map(|channel| channel.clamp(0.0, 1.0))
-    })
+    }))
 }
 
 /// Straight-alpha BGRA samples of the whole tile at `columns` × `rows`.
@@ -745,16 +751,14 @@ pub(crate) fn sample(
     (columns, rows): (u32, u32),
     env: &RenderEnv,
 ) -> Option<Vec<u8>> {
-    let geometry = geometry(paint, width, height, env)?;
-    let ramp = Ramp::new(paint, geometry.length(), env)?;
+    let color = sampler(paint, width, height, env)?;
     let mut data = Vec::with_capacity(columns as usize * rows as usize * 4);
     for row in 0..rows {
         let y = (row as f32 + 0.5) * height / rows as f32;
         for column in 0..columns {
             let x = (column as f32 + 0.5) * width / columns as f32;
-            let [red, green, blue, alpha] = ramp
-                .color(geometry.position(x, y))
-                .map(|channel| (channel.clamp(0.0, 1.0) * 255.0).round() as u8);
+            let [red, green, blue, alpha] =
+                color(x, y).map(|channel| (channel * 255.0).round() as u8);
             data.extend_from_slice(&[blue, green, red, alpha]);
         }
     }

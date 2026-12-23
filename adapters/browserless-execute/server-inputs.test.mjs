@@ -63,6 +63,67 @@ test('the timers of a server entry run in virtual time, after the work of the ho
     order: ['none:request@1', 'interval@5', 'promisified@10', 'interval@10', 'value@20', 'second:request@1000', 'hour:request@3000000'],
     host: ['file@0', 'key@0'],
     failed: ['AbortError', 'TimeoutError'],
-    clocks: [defaultNow, [0, 1_999_995], 3000.002],
+    clocks: [defaultNow + 3_000_002, [0, 1_999_995], 3000.002],
   });
+});
+
+test('every clock of a server entry follows its timers', () => {
+  const report = renderOnServer(`
+    const first = new Event('first');
+    exports.handler = (_, res) => setTimeout(() => {
+      const later = new Event('later');
+      setTimeout(() => res.end(JSON.stringify([
+        first.timeStamp, later.timeStamp, later.timeStamp, new Event('last').timeStamp, performance.now(),
+        Date.now() - performance.timeOrigin, new Date().getTime() - performance.timeOrigin,
+        later instanceof Event, Object.keys(Event.prototype).includes('timeStamp'),
+      ])), 250);
+    }, 100);`);
+  assert.deepEqual(rendered(report), [0, 100, 100, 350, 350, 350, 350, true, true]);
+});
+
+test('time stands still while a server entry compresses with zlib', () => {
+  const report = renderOnServer(`
+    const zlib = require('node:zlib');
+    const { promisify } = require('node:util');
+    const { pipeline } = require('node:stream/promises');
+    const { Readable, Writable } = require('node:stream');
+    const bytes = Buffer.alloc(20_000_000, 'text');
+    exports.handler = async (_, res) => {
+      const at = {};
+      const work = async (name, result) => { await result; at[name] = performance.now(); };
+      const ticks = setInterval(() => {}, 1);
+      const packed = zlib.gzipSync(bytes);
+      await work('gzip', promisify(zlib.gzip)(bytes));
+      await work('gunzip', promisify(zlib.gunzip)(packed));
+      await work('brotli', promisify(zlib.brotliDecompress)(zlib.brotliCompressSync(bytes, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 1 } })));
+      await work('stream', pipeline(Readable.from([bytes, bytes]), zlib.createDeflate(), new Writable({ write: (_chunk, _encoding, done) => done() })));
+      await work('damaged', promisify(zlib.gunzip)(packed.subarray(0, 100)).catch(() => {}));
+      const dropped = zlib.createGzip();
+      dropped.write(bytes);
+      dropped.destroy();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      clearInterval(ticks);
+      at.end = performance.now();
+      res.end(JSON.stringify(at));
+    };`);
+  assert.deepEqual(rendered(report), { gzip: 0, gunzip: 0, brotli: 0, stream: 0, damaged: 0, end: 5 });
+});
+
+test('a server entry whose timers never end is stopped, unless something else is still due', () => {
+  const endless = (body) => renderOnServer(`exports.handler = async (_, res) => { ${body} };`);
+  for (const never of [
+    'setInterval(() => {}, 1_000); await new Promise(() => {});',
+    'const turn = () => setTimeout(turn, 1); turn(); await new Promise(() => {});',
+    'const turn = () => setTimeout(() => turn(), 1); turn(); await new Promise(() => {});',
+  ]) {
+    const report = endless(never);
+    assert.equal(report.status, 0);
+    assert.equal(report.error?.code, 'endless-timers', JSON.stringify(report.error));
+  }
+  const answered = endless(`
+    let ticks = 0;
+    setInterval(() => { ticks += 1; }, 5);
+    await new Promise((resolve) => setTimeout(resolve, 4_000));
+    res.end(JSON.stringify(ticks));`);
+  assert.equal(rendered(answered), 799);
 });

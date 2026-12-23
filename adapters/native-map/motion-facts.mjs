@@ -36,6 +36,7 @@ import { scrolled } from "./motion-scrolls.mjs";
 import { framesAlong } from "./motion-along.mjs";
 import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
+import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
@@ -230,6 +231,7 @@ function widget(fact, options) {
   if (rule.flies) return flyingBarMotion(platform, rule, given, fact, isRtl(options));
   if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
+  if (rule.sparkle) return sparkleMotion(platform, rule, given, fact).map((animation) => holding(platform, animation));
   if (rule.progress) return [progressMotion(platform, rule, argumentsOf(rule, given))];
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;

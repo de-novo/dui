@@ -401,6 +401,14 @@
         "randomReads": {
           "type": "integer",
           "minimum": 0
+        },
+        "unseeded": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
         }
       }
     },
@@ -3094,6 +3102,7 @@
         "emptyCells",
         "overflowClipBox",
         "overflowClipMargin",
+        "overflowClipRadius",
         "resizeHandle",
         "perspectiveDistance",
         "perspectiveOriginX",
@@ -8850,6 +8859,113 @@
                               "increasing",
                               "decreasing"
                             ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "center",
+                      "radius",
+                      "softness"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "ripple"
+                      },
+                      "center": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/lengthSum"
+                              }
+                            }
+                          },
+                          "y": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/lengthSum"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "radius": {
+                        "$ref": "#/$defs/lengthSum"
+                      },
+                      "softness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                      },
+                      "glitter": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "color",
+                          "strength",
+                          "thickness",
+                          "grain",
+                          "density",
+                          "phase"
+                        ],
+                        "properties": {
+                          "color": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                          },
+                          "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "thickness": {
+                            "$ref": "#/$defs/lengthSum"
+                          },
+                          "grain": {
+                            "$ref": "#/$defs/lengthSum"
+                          },
+                          "scattered": {
+                            "type": "boolean"
+                          },
+                          "density": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "phase": {
+                            "type": "number"
                           }
                         }
                       }

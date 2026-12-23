@@ -30,14 +30,14 @@ pub(crate) fn whole_size(part: Shares, (width, height): (f32, f32)) -> (f32, f32
 
 /// The colours of the part. A point near its edge mixes with the picture around it, and past
 /// the picture its edge pixels go on, as SwiftUI `ImagePaint` does on macOS 26.5.
-pub(crate) struct Part<'a> {
-    pub(crate) picture: Sampler<'a>,
+pub(crate) struct Part {
+    pub(crate) picture: Sampler,
     pub(crate) part: Shares,
     /// Each point takes its nearest pixel.
     pub(crate) nearest: bool,
 }
 
-impl Part<'_> {
+impl Part {
     pub(crate) fn sample(&self, x: f32, y: f32, tile: (f32, f32)) -> Pixel {
         let (width, height) = whole_size(self.part, tile);
         let (mut x, mut y) = (x + self.part[0] * width, y + self.part[1] * height);
@@ -89,7 +89,7 @@ mod tests {
     use serde_json::json;
 
     /// A picture 24 pixels wide whose red says the column, ten for each.
-    fn part(nearest: bool) -> Part<'static> {
+    fn part(nearest: bool) -> Part {
         let texel = |column: u32| [0, 0, (column * 10) as u8, 255];
         Part {
             picture: Sampler::Image {
@@ -107,7 +107,7 @@ mod tests {
     fn a_part_mixes_with_its_surroundings_and_its_edge_goes_on() {
         // `ImagePaint` on macOS 26.5: the middle of the picture begins between pixels 11 and
         // 12, and right of the picture its last pixel stays.
-        let red = |part: Part<'_>, x: f32| part.sample(x, 0.5, (48.0, 1.0))[0] * 255.0;
+        let red = |part: Part, x: f32| part.sample(x, 0.5, (48.0, 1.0))[0] * 255.0;
         assert!((red(part(false), 0.0) - 115.0).abs() < 0.01);
         assert!((red(part(false), 2.0) - 125.0).abs() < 0.01);
         assert!((red(part(true), 1.9) - 120.0).abs() < 0.01);

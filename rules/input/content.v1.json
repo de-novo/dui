@@ -598,6 +598,7 @@
       },
       "modifiers": {
         "badge": {"gives":{"_":"badge"}},
+        "pickerStyle": {"within":["SwiftUI.Picker"],"gives":{"_":"pickerStyle"}},
         "listStyle": {"within":["SwiftUI.List"],"gives":{"_":"listStyle"}},
         "tag": {"gives":{"_":"tag"},"silent":["includeOptional"]},
         "tabItem": {"gives":{"_":"tabItem"}},
@@ -737,7 +738,8 @@
         "AppKit.NSPathControlItem": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"attributedTitle":{"slot":"label","over":true},"image":{"slot":"icon"}},
         "SwiftUI.ColorPicker": {"_":{"as":"label"},"selection":{"color":"accentColor"},"supportsOpacity":null},
         "AppKit.NSColorWell": {"color":{"color":"accentColor"},"supportsAlpha":null,"image":null},
-        "AppKit.NSColorPanel": {"color":{"color":"accentColor"},"accessoryView":{"slot":"accessory"},"showsAlpha":{"marks":{"true":null,"false":"number opaque"}}},
+        "AppKit.NSColorPicker": {"provideNewButtonImage":{"children":true}},
+        "AppKit.NSColorPanel": {"color":{"color":"accentColor"},"pickers":{"slot":"pickers"},"accessoryView":{"slot":"accessory"},"showsAlpha":{"marks":{"true":null,"false":"number opaque"}}},
         "AppKit.NSDrawer": {"contentView":{"slot":"content"},"state":{"marks":{"openState":null,"openingState":null,"closingState":null,"closedState":"number closed"}},"preferredEdge":{"marks":{"maxX":null,"minX":"variant left","maxY":"variant top","minY":"variant bottom"}}},
         "AppKit.NSFontPanel": {"accessoryView":{"slot":"accessory"},"isEnabled":null}
       },
@@ -750,6 +752,7 @@
         "dialogSeverity": {"within":["SwiftUI.Alert","SwiftUI.ActionSheet","SwiftUI.AlertScene"],"gives":{"_":"severity"}},
         "dialogSuppressionToggle": {"within":["SwiftUI.Alert","SwiftUI.ActionSheet","SwiftUI.AlertScene"],"as":"suppression","makes":"AppKit.NSButton","with":{"checkboxWithTitle":"Don’t ask again"},"gives":{"_":"checkboxWithTitle","isSuppressed":"isOn"}},
         "keyboardShortcut": {"gives":{"_":"keyboardShortcut"}},
+        "horizontalRadioGroupLayout": {"sets":{"radioGroupLayout":"horizontal"}},
         "popover": {"over":"below","places":{"by":"arrowEdge","of":{"top":"above","leading":"before","trailing":"after"}},"makes":"AppKit.NSPopover","gives":{"content":"content","arrowEdge":"arrowEdge"},"shown":["isPresented","item"],"silent":["attachmentAnchor"]},
         "searchable": {"on":"navigation-bar","as":"search","makes":"AppKit.NSSearchField","with":{"toolbarRole":"search"},"gives":{"text":"stringValue","prompt":"placeholderString","tokens":"tokens","editableTokens":"tokens"},"silent":["placement","isPresented","token","suggestedTokens","suggestions"]},
         "searchScopes": {"on":"navigation-bar","gives":{"_":"searchScope","content":"scopes","scopes":"scopes"},"silent":["activation"]},
@@ -757,6 +760,7 @@
         "toolbar": {"on":"navigation-bar","gives":{"content":"tools"}}
       },
       "kinds": {
+        "radio-group": {"options":{"slot":"content","item":"radio-item"},"selection":{"selectBy":"tag","is":"isOn","on":"checked"}},
         "segmented-control": {"$also":true,"labels":{"slot":"content","item":"segment"},"images":{"slot":"content","item":"segment"}},
         "button": {"$also":true,"labels":{"chosen":"selectedIndex","at":true,"into":"label"},"images":{"chosen":"selectedIndex","at":true,"into":"icon"}},
         "slider": {"in":{"range":["minimum","maximum"]},"step":null,"minimumValueLabel":{"slot":"minimum-label"},"maximumValueLabel":{"slot":"maximum-label"},"minimumValueImage":{"slot":"minimum-label"},"maximumValueImage":{"slot":"maximum-label"},"neutralValue":{"amount":"neutral"},"enabledBounds":{"range":["enabled-minimum","enabled-maximum"]},"currentValueLabel":{"slot":"value-label"},"trackConfiguration":{"spread":true}},

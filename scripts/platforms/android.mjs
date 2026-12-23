@@ -166,10 +166,12 @@ function directions(elements, direction) {
 const PLACED = /^R\.attr\.layout_(gravity|align|to(Left|Right|Start|End)Of|above|below)/;
 
 /// A text view rounds the advance of each glyph to a pixel of the screen, and its width up to one.
-const ROUNDED = ["glyphAdvanceRounding", "textWidthRounding"].map((property) => ({
-  property,
-  value: { kind: "keyword", value: "device-pixel" },
-}));
+/// The spacing of its letters stands only between them.
+const TEXT_VIEW = [
+  ["glyphAdvanceRounding", "device-pixel"],
+  ["textWidthRounding", "device-pixel"],
+  ["letterSpacingEdges", "trim"],
+].map(([property, value]) => ({ property, value: { kind: "keyword", value } }));
 
 // `options.theme` is the name of the app's theme, such as `Theme.Material3.DayNight`.
 // `options.direction` is the text direction of the locale and `options.values` holds the
@@ -225,7 +227,7 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
     outlined(element, converted, plain(element.tag) && !words && !parents.has(index));
     // A look rounds the text of its controls; other text says so itself.
     if (words && !drawn.control)
-      converted.style.push(...ROUNDED.map((one) => ({ ...one, from: words })));
+      converted.style.push(...TEXT_VIEW.map((one) => ({ ...one, from: words })));
     return { ...element, ...drawn, ...converted };
   });
 }

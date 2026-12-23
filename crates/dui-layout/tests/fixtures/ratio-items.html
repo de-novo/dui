@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Flex items with an aspect ratio beside a stiff one. The page writes ratio-items.json:
+     chrome-headless-shell --dump-dom ratio-items.html -->
+<body style="margin: 0">
+<pre></pre>
+<script>
+  const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  const names = { wrap: "flex-wrap", paddingStart: "padding-inline-start" };
+  const css = (style) => Object.entries(style).map(([name, value]) => `${names[name] ?? kebab(name)}:${typeof value === "number" && name !== "aspectRatio" ? `${value}px` : value}`).join(";");
+  const lines = {
+    row: { base: "display:flex;width:200px", stiffs: [[100, 20], [100, 60]], boxes: [{}, { height: 50 }, { alignItems: "start" }, { wrap: "wrap" }] },
+    column: { base: "display:flex;flex-direction:column;width:200px;height:120px", stiffs: [[20, 70]], boxes: [{}, { alignItems: "start" }] },
+  };
+  const items = {
+    row: [{ height: 40 }, { width: 160 }, {}, { width: 160, minHeight: 30 }, { minHeight: 30 }, { flexBasis: 160 }, { height: 40, maxWidth: 120 }, { width: 160, maxHeight: 30 }, { width: 160, minWidth: 0 }, { width: 160, overflow: "hidden" }, { width: 120, paddingTop: 8, paddingStart: 6, marginTop: 5 }, { height: 40, paddingTop: 8, paddingStart: 6 }, { width: 160, boxSizing: "border-box", paddingTop: 8, paddingStart: 6 }].map((item) => ({ ...item, aspectRatio: 4 })),
+    column: [{ width: 160 }, { height: 80 }, {}, { height: 80, minWidth: 180 }, { width: 160, maxHeight: 60 }, { height: 80, minHeight: 0 }, { flexBasis: 80 }, { height: 60, paddingTop: 8, paddingStart: 6, marginTop: 5 }].map((item) => ({ ...item, aspectRatio: 2 })),
+  };
+  // What is in the item: nothing, a box, a wide box, a tall one.
+  const contents = [null, [20, 10], [130, 10], [20, 45]];
+  const rows = [];
+  for (const [line, { base, stiffs, boxes }] of Object.entries(lines))
+    for (const [stiff, content] of stiffs.flatMap((stiff) => contents.map((content) => [stiff, content])))
+      for (const box of boxes)
+        for (const item of items[line]) {
+          const outer = document.createElement("div");
+          outer.style.cssText = `${base};${css(box)}`;
+          const inner = content ? `<div style="width:${content[0]}px;height:${content[1]}px"></div>` : "";
+          outer.innerHTML = `<div style="${css(item)}">${inner}</div><div style="flex:none;width:${stiff[0]}px;height:${stiff[1]}px"></div>`;
+          document.body.append(outer);
+          const { width, height } = outer.firstChild.getBoundingClientRect();
+          rows.push({ line, box, item, content, stiff, size: [width, height] });
+          outer.remove();
+        }
+  document.querySelector("pre").textContent = `[\n${rows.map((row) => `  ${JSON.stringify(row)}`).join(",\n")}\n]`;
+</script>

@@ -1,8 +1,10 @@
 // The ways to choose a time: the dial and the two fields to type into (`MaterialTimePicker`).
 import { selector } from "../compose-look/time.mjs";
-import { CENTRED, Window, ground, rule } from "./dialogs.mjs";
+import { CENTRED, Window, ground, inks, rule, touches } from "./dialogs.mjs";
 
 const [QUIET, INK] = ["$onSurfaceVariant", "$onSurface"];
+/// How opaque a pointer, a finger and the focus are.
+const TOUCH = [0.08, 0.08, 0.1];
 
 /// What a design gives the picker: the colors of its grounds, texts and lines. `typed` are the
 /// ones of the box that is typed into, and `onHand` is that of a number below the disc.
@@ -17,6 +19,13 @@ const MATERIAL_3 = {
   half: { ground: "$tertiaryContainer", ink: "$onTertiaryContainer", line: "$outline" },
   dial: "$surfaceContainerHighest",
   onHand: "$surface",
+  touched: {
+    mode: inks(INK, TOUCH),
+    box: inks(INK, TOUCH, "$onPrimaryContainer"),
+    chosen: inks("$onPrimaryContainer", TOUCH),
+    half: inks(QUIET, TOUCH, "$onTertiaryContainer"),
+    chosenHalf: inks("$onTertiaryContainer", TOUCH),
+  },
 };
 const HALF = "!variant:twenty-four";
 const FULL = "variant:twenty-four";
@@ -27,12 +36,16 @@ const STEPS = 12;
 const TURN = 360 / STEPS;
 const upTo = (count, name) => Array.from({ length: count }, (_, at) => name(at));
 
+const chosenBox = (name) => (name === "minute" ? MINUTES : `!${MINUTES}`);
+
 /// The box of the hour or the minute, in two colors: one for the part being chosen.
 function field(facts, window, design, name, words, box) {
-  const chosen = name === "minute" ? MINUTES : `!${MINUTES}`;
+  const chosen = chosenBox(name);
   const [plain, marked] = [design.box, design.chosen];
   const { color: _, ...font } = window.font(words, (name === "minute" ? plain : marked).ink);
+  const { box: quiet, chosen: strong } = design.touched;
   facts.paint(window.id, `${name}Box`, (name === "minute" ? plain : marked).ground);
+  if (window.id === "time-picker") window.touched(name, name === "minute" ? quiet : strong, (name === "minute" ? plain : marked).ground);
   return {
     name,
     style: {
@@ -44,7 +57,11 @@ function field(facts, window, design, name, words, box) {
       background: plain.ground,
       color: plain.ink,
     },
-    when: [rule([chosen], { background: marked.ground, color: marked.ink })],
+    when: [
+      ...touches(name, quiet, plain.ground),
+      rule([chosen], { background: marked.ground, color: marked.ink }),
+      ...touches(name, strong, marked.ground).map(({ if: when, style }) => rule([chosen, ...when], style)),
+    ],
     slot: name,
   };
 }
@@ -76,6 +93,7 @@ function time(facts, window, design, hour, minute) {
 function period(facts, window, design) {
   const { x, width } = window.named("material_clock_period_toggle");
   const { ground: chosen, ink, line: color } = design.half;
+  const { touched } = design;
   const lines = [`${color} over ${chosen} over ${design.ground}`, `${color} over ${design.ground}`];
   const [top, line, end] = facts
     .probe(window.id, "halves")
@@ -93,7 +111,11 @@ function period(facts, window, design) {
       top: from,
       height: length,
     },
-    when: [rule([isChosen], { background: chosen, color: window.font("AM", ink).color })],
+    when: [
+      ...touches(name, touched.half),
+      rule([isChosen], { background: chosen, color: window.font("AM", ink).color }),
+      ...touches(name, touched.chosenHalf, chosen).map(({ if: when, style }) => rule([isChosen, ...when], style)),
+    ],
     text: words,
   });
   return {
@@ -131,7 +153,8 @@ function period(facts, window, design) {
 }
 
 /// The title, the button to the other way to choose and the two buttons of the dialog.
-const around = (window, { title, mode }, glyph) => [
+const around = (window, { title, mode, touched }, glyph) => [
+  window.highlight("toggle", window.named("material_timepicker_mode_button"), touched.mode, 9999),
   window.text("Select time", title.ink, { name: "title", text: "Select time" }, title),
   window.picture("mode", window.named("material_timepicker_mode_button"), glyph, mode),
   ...window.action("cancel", "material_timepicker_cancel_button", "Cancel"),
@@ -211,6 +234,10 @@ export function timePicker({ facts }, design = MATERIAL_3) {
   const [dial, whole] = [half, full].map((window) => window.named("material_clock_face"));
   const between = upTo(STEPS, (step) => `!is:minute=${step * 5}`);
   const row = time(facts, half, design, hour, minute);
+  const { mode, half: quiet, chosenHalf } = design.touched;
+  half.touched("toggle", mode, design.ground);
+  half.touched("am", chosenHalf, `${design.half.ground} over ${design.ground}`);
+  half.touched("pm", quiet, design.ground);
   return {
     source: "measured",
     open: [
@@ -251,7 +278,7 @@ export function timeInput({ facts }, design = MATERIAL_3) {
   const [hour, minute] = [0, 1].map((at) => half.view("Chip", at));
   const row = time(facts, half, { ...design, chosen: { ...design.chosen, ...design.typed } }, hour, minute);
   for (const one of row.parts.filter(({ slot }) => slot))
-    one.when.push(rule(one.when[0].if, { border: 1, borderColor: design.typed.line }));
+    one.when.push(rule([chosenBox(one.name)], { border: 1, borderColor: design.typed.line }));
   return {
     source: "measured",
     root: {

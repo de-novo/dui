@@ -4,6 +4,13 @@ import { rule } from "./shared.mjs";
 
 export { rule };
 
+const STATES = ["hovered", "pressed", "focused"];
+/// The three highlights of a button in `ink`; a finger may have a color of its own.
+export const inks = (ink, [hovered, pressed, focused], finger = ink) => [`${ink}/${hovered}`, `${finger}/${pressed}`, `${ink}/${focused}`];
+/// The rules of a part that is touched, whose ground is `under` where it has one.
+export const touches = (part, colors, under) =>
+  STATES.map((state, at) => rule([`has:touched-${part}`, state], { background: under ? `${colors[at]} over ${under}` : colors[at] }));
+
 export const CENTRED = { alignItems: "center", justifyContent: "center" };
 const round = (value) => Math.round(value * 100) / 100;
 
@@ -58,6 +65,24 @@ export class Window {
       ...this.font(text, color, form),
     };
     return { name: "text", style, ...part };
+  }
+
+  /// The highlight of a button without a ground, at its place from the `edge`.
+  highlight(part, frame, colors, borderRadius, edge = "left") {
+    const from = edge === "left" ? frame.x : this.frame.width - frame.x - frame.width;
+    const { y: top, width, height } = frame;
+    return {
+      name: "highlight",
+      only: [`has:touched-${part}`],
+      style: { position: "absolute", [edge]: from, top, width, height, borderRadius },
+      when: touches(part, colors),
+    };
+  }
+
+  /// Checks what the host shows on a touched part against its rules.
+  touched(part, colors, under) {
+    STATES.forEach((state, at) => this.facts.paint(`${this.id}-${part}-${state}`, "touched", `${colors[at]} over ${under}`));
+    return colors;
   }
 
   /// A picture in the middle of a button that has no ground, at its place from the `edge`, or

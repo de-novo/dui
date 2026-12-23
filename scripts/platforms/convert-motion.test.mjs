@@ -279,6 +279,32 @@ test("a press grows a circle of ink under the content of a control", () => {
   assert.match(reason({ platform: "Flutter", motion: "widget", type: "Checkbox", arguments: { reactionColor: "#0000ff" } }), /which one runs/);
 });
 
+test("sparkling ink is a soft circle and its glitter, which fade at different times", () => {
+  const press = (given, more = { press: { at: [-18, -6] } }) => ({ platform: "Flutter", motion: "widget", type: "InkSparkle", arguments: { color: "#3366cc99", ...given }, ...more });
+  const { animations: found, parts } = motion(press({ borderRadius: 8 }));
+  assert.deepEqual(parts.map(({ id, place }) => [id, place]), [["card/splash", "under"], ["card/splash-glitter", "under"]]);
+  assert.deepEqual(found.map(({ timing }) => timing.durationMs), [617, 617]);
+  const offsets = ({ keyframes }) => keyframes.map(({ offset }) => Math.round(offset * 1000) / 1000);
+  assert.deepEqual(found.map(({ tracks }) => offsets(tracks[1])), [[0, 0.13, 0.4, 1], [0, 0.144, 0.444, 1]]);
+  const paints = found.map(({ tracks }) => tracks[0].keyframes.map(({ value }) => value.layers[0].paint));
+  const [start, half, full] = paints[1];
+  assert.deepEqual([start, half, full].map(({ center }) => center.x.offset.value), [-18, 0, 0]);
+  // The circle ends at 2.3 times half the diagonal, whatever the size of the control.
+  close([start, half, full].map(({ radius }) => radius), [0, 0.5, 1].map((grown) => percent(230 * Math.SQRT1_2 * grown)));
+  assert.deepEqual([start, half, full].map(({ glitter }) => glitter.phase), [1337, 1337.5, 1338]);
+  assert.deepEqual([paints[0][0].color, paints[0][0].glitter, start.color], ["#3366cc99", undefined, undefined]);
+  // The two parts of the curve run along the whole curve, whose slope has no step between them.
+  const [first, second] = found[0].tracks[0].keyframes.map(({ easing }) => easing?.points);
+  const slope = ([x, y], width, height) => (y * height) / (x * width);
+  const [middle, end] = found[0].tracks[0].keyframes.slice(1).map(({ offset }) => offset);
+  close(slope([1 - first[2], 1 - first[3]], middle, 0.5), slope(second, end - middle, 0.5));
+  const fixed = motion(press({ radius: 20, turbulenceSeed: 5 })).animations[1].tracks[0].keyframes[2].value.layers[0].paint;
+  close([fixed.radius, fixed.glitter.thickness, fixed.glitter.phase], [px(46), px(2.3), 6]);
+  assert.match(reason(press({}, {})), /known only in playback/);
+  assert.match(reason(press({ containedInkWell: false })), /does not cut off/);
+  assert.equal(motion(press({ customBorder: call("StadiumBorder") })).animations.length, 0);
+});
+
 test("the items of a menu have their turns one after the other", () => {
   const turn = (index, count) => {
     const [enter, exit] = animations({ platform: "Flutter", motion: "widget", type: "SubmenuButton.item", arguments: { index, count } });

@@ -119,6 +119,7 @@ mod tests {
             from: Amount::Fixed(0.0),
             to: Amount::Fixed(0.0),
             round: true,
+            square: false,
             wave,
         }
     }

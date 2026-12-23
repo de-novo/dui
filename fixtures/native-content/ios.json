@@ -89,7 +89,7 @@
     {
       "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"inline","date":"2023-08-17T19:05:00","minimumDate":"2023-08-03","maximumDate":"2023-08-25"}},
       "proves": {"arguments/minimumDate":["UIKit.UIDatePicker.minimumDate"],"arguments/maximumDate":["UIKit.UIDatePicker.maximumDate"]},
-      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":2,"rows":5,"index":16,"first-enabled":2,"last-enabled":24}},"slots":{"month":["August 2023"],"time":["7:05 PM"]}}
+      "gives": {"tag":"UIKit.UIDatePicker","control":{"kind":"date-picker","look":"uikit","variant":"inline","numbers":{"days":31,"firstWeekday":2,"rows":5,"index":16,"first-enabled":2,"last-enabled":24}},"slots":{"month":["August 2023"],"time":["7:05 PM"]}}
     },
     {
       "widget": {"type":"UIKit.UIDatePicker","arguments":{"preferredDatePickerStyle":"wheels"},"calls":[{"name":"setDate(_:animated:)","arguments":{"_":"2023-08-17T19:05:00","animated":false}}]},

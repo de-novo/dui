@@ -2,6 +2,7 @@
 
 use super::color;
 use super::length::{mix, optional, sum};
+use super::ripple;
 use super::{Blend, Rules};
 use crate::source_model::animation::{ColorBlend, ImageBlend};
 use crate::source_model::{
@@ -118,7 +119,7 @@ fn optional_position(a: &FillLayer, b: &FillLayer, p: f64) -> Option<FillPositio
     Some(blend_position(&a, &b, p))
 }
 
-fn blend_position(a: &FillPosition, b: &FillPosition, p: f64) -> FillPosition {
+pub(super) fn blend_position(a: &FillPosition, b: &FillPosition, p: f64) -> FillPosition {
     FillPosition {
         x: axis(&a.x, &b.x, p),
         y: axis(&a.y, &b.y, p),
@@ -230,6 +231,9 @@ fn gradient(a: &FillPaint, b: &FillPaint, p: f64, how: Option<ColorBlend>) -> Op
                 interpolation: *interpolation,
             })
         }
+        (FillPaint::Ripple(a), FillPaint::Ripple(b)) => {
+            ripple::blend(a, b, p, how).map(|ripple| FillPaint::Ripple(Box::new(ripple)))
+        }
         _ => None,
     }
 }
@@ -254,7 +258,7 @@ fn blend_stops(
         .collect()
 }
 
-fn blend_color(a: &str, b: &str, p: f64, how: Option<ColorBlend>) -> Option<String> {
+pub(super) fn blend_color(a: &str, b: &str, p: f64, how: Option<ColorBlend>) -> Option<String> {
     color::blend(color::parse(a)?, color::parse(b)?, p, how).map(color::print)
 }
 
@@ -263,7 +267,7 @@ fn stops_of(paint: &FillPaint) -> Option<&Vec<FillColorStop>> {
         FillPaint::LinearGradient { stops, .. }
         | FillPaint::RadialGradient { stops, .. }
         | FillPaint::ConicGradient { stops, .. } => Some(stops),
-        FillPaint::Solid { .. } | FillPaint::Image { .. } => None,
+        FillPaint::Solid { .. } | FillPaint::Ripple(_) | FillPaint::Image { .. } => None,
     }
 }
 
@@ -271,7 +275,7 @@ fn opaque(paint: &FillPaint) -> bool {
     let full = |color: &str| color::parse(color).is_some_and(|color| color[3] == 1.0);
     match paint {
         FillPaint::Solid { color } => full(color),
-        FillPaint::Image { .. } => false,
+        FillPaint::Ripple(_) | FillPaint::Image { .. } => false,
         FillPaint::LinearGradient { .. }
         | FillPaint::RadialGradient { .. }
         | FillPaint::ConicGradient { .. } => {
@@ -289,6 +293,7 @@ fn faded(paint: &FillPaint, opacity: f64) -> Option<FillPaint> {
     let mut paint = paint.clone();
     match &mut paint {
         FillPaint::Solid { color } => *color = fade(color)?,
+        FillPaint::Ripple(own) => **own = ripple::faded(own, opacity, fade)?,
         FillPaint::Image { .. } => return None,
         FillPaint::LinearGradient { stops, .. }
         | FillPaint::RadialGradient { stops, .. }
