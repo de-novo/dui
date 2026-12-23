@@ -108,3 +108,22 @@ test('time stands still while a server entry compresses with zlib', () => {
     };`);
   assert.deepEqual(rendered(report), { gzip: 0, gunzip: 0, brotli: 0, stream: 0, damaged: 0, end: 5 });
 });
+
+test('a server entry whose timers never end is stopped, unless something else is still due', () => {
+  const endless = (body) => renderOnServer(`exports.handler = async (_, res) => { ${body} };`);
+  for (const never of [
+    'setInterval(() => {}, 1_000); await new Promise(() => {});',
+    'const turn = () => setTimeout(turn, 1); turn(); await new Promise(() => {});',
+    'const turn = () => setTimeout(() => turn(), 1); turn(); await new Promise(() => {});',
+  ]) {
+    const report = endless(never);
+    assert.equal(report.status, 0);
+    assert.equal(report.error?.code, 'endless-timers', JSON.stringify(report.error));
+  }
+  const answered = endless(`
+    let ticks = 0;
+    setInterval(() => { ticks += 1; }, 5);
+    await new Promise((resolve) => setTimeout(resolve, 4_000));
+    res.end(JSON.stringify(ticks));`);
+  assert.equal(rendered(answered), 799);
+});

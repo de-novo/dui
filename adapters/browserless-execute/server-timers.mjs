@@ -12,10 +12,20 @@ const { setImmediate: hostImmediate, setTimeout: hostTimeout } = timers;
 const LONGEST_DELAY = 2 ** 31 - 1;
 // An entry that never stops asking for immediates must not stop its timers.
 const MAX_IMMEDIATE_PASSES = 10_000;
+// The bounds of a document (`time/drain.mjs`). Recurring timers count here only while nothing
+// else is due: an entry can poll for longer until its own time limit.
+const MAX_RECURRING_CALLBACKS = 512;
+const MAX_CALLBACKS = 8192;
 
 const active = new Map();
 let nextId = 1;
 let running = false;
+let firing = null;
+let fired = 0;
+let recurringFired = 0;
+let endTimers;
+/** Settles when the timers reach a bound. They never fire again. */
+export const endlessTimers = new Promise((resolve) => { endTimers = resolve; });
 export let serverNow = 0;
 
 // When each virtual time began on the clock of the host, for what the host stamps itself.
@@ -38,6 +48,8 @@ class VirtualTimeout {
   #referenced = true;
   constructor(callback, delay, args, repeat) {
     this.#callback = callback;
+    // A timer that sets itself again is a loop, as an interval is.
+    this.recurring = repeat || callback === firing;
     this.#delay = delay >= 1 && delay <= LONGEST_DELAY ? Math.trunc(delay) : 1;
     this.#args = args;
     this.#repeat = repeat;
@@ -47,7 +59,12 @@ class VirtualTimeout {
   fire() {
     active.delete(this.#id);
     if (this.#repeat) this.refresh();
-    this.#resource.runInAsyncScope(this.#callback, this, ...this.#args);
+    firing = this.#callback;
+    try {
+      this.#resource.runInAsyncScope(this.#callback, this, ...this.#args);
+    } finally {
+      firing = null;
+    }
   }
   refresh() {
     this.due = serverNow + this.#delay;
@@ -71,6 +88,13 @@ function earliestTimer() {
   return earliest;
 }
 
+function reachedBound() {
+  const recurringOnly = [...active.values()].every((timer) => timer.recurring || !timer.hasRef());
+  recurringFired = recurringOnly ? recurringFired + 1 : 0;
+  fired += 1;
+  return recurringFired > MAX_RECURRING_CALLBACKS || fired > MAX_CALLBACKS;
+}
+
 // Like the timers of Node, one that is not referenced keeps nothing alive: without any other
 // it never fires.
 function run() {
@@ -86,6 +110,11 @@ function run() {
       immediatePasses += 1;
       hostImmediate(pass);
     } else {
+      if (reachedBound()) {
+        // `running` stays set, so that no new timer starts them again.
+        endTimers();
+        return;
+      }
       immediatePasses = 0;
       hostImmediate(pass);
       const timer = earliestTimer();
