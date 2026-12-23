@@ -7545,6 +7545,15 @@
                       }
                     },
                     {
+                      "property": "fontFamily",
+                      "value": {"kind":"keyword","value":"DuiCellPhrase"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "fontFamily: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
                       "property": "wordBreak",
                       "value": {"kind":"keyword","value":"normal"},
                       "from": {
@@ -7575,7 +7584,28 @@
               ]
             }
           }
-        ]
+        ],
+        "documentStyle": {
+          "fontFaces": [
+            {
+              "id": "face-DuiCellPhrase",
+              "family": "DuiCellPhrase",
+              "screenEvidence": {"status":"applies","media":""},
+              "sources": [
+                {
+                  "kind": "asset",
+                  "path": "fixtures/cell-fonts/cell-phrase.ttf",
+                  "asset": "asset-ba7b822e6da1b507df108481c7ba91150ab515708aa48cbde32f139f2bc833e6.ttf",
+                  "sha256": "ba7b822e6da1b507df108481c7ba91150ab515708aa48cbde32f139f2bc833e6",
+                  "bytes": 1160,
+                  "format": "truetype"
+                }
+              ],
+              "origin": "syntax",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+            }
+          ]
+        }
       },
       "spec": {
         "cell": "style.wordBreak=auto-phrase",
@@ -7588,8 +7618,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; -webkit-locale: &quot;ja&quot;; word-break: normal; word-break: auto-phrase; color: #111111\">私の名前は中野です</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; -webkit-locale: &quot;ja&quot;; word-break: normal; color: #111111\">私の名前は中野です</div></div>",
+            "referenceHtml": "<style>@font-face{font-family:DuiCellPhraseReference;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUA37AAAAEoAAAAYGNtYXAtEmVKAAABpAAAAHRnbHlmhuDE9QAAAjAAAAEcaGVhZC37XLAAAACsAAAANmhoZWEHWgOwAAAA5AAAACRobXR4CboBpAAAAYgAAAAcbG9jYQGBAc8AAAIYAAAAGG1heHAADQAGAAABCAAAACBuYW1lAv8F9AAAA0wAAAC6cG9zdCMf3AwAAAQIAAAAgAABAAAAAQAA5jf3O18PPPUAAwPoAAAAAOV+DIAAAAAA5X4MgAA8/7ADrAMgAAAAAwACAAAAAAAAAAEAAANw/4gAAAPoADwAPAOsAAEAAAAAAAAAAAAAAAAAAAADAAEAAAALAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwOkAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCAIAAAAAAAAAAAAAPz8/PwAAACCRzgNw/4gAAANwAHgAAAAAAAAAAAAAAAAAAAAgAAAD6AA8APoAPAPoADwAPAA8ADwAPAA8ADwAPAA8AAAAAgAAAAMAAAAUAAMAAQAAABQABABgAAAAFAAQAAMABAAgMFkwZzBvTi1STVQNecGRzv//AAAAIDBZMGcwbk4tUk1UDXnBkc7////hz6nPnM+Wsdmtuqv7hkhuPAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANABkAJgAzAEAATQBaAGcAdACBAI4AAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAC+AyAAAwAAFzMRIzyCglADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAAAAAoAfgABAAAAAAABAA0AAAABAAAAAAACAAcADQABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAGAA0AAAADAAEECQABABoAFAADAAEECQACAA4ALgADAAEECQADABoAFAADAAEECQAEABoAFAADAAEECQAGABoAFER1aUNlbGxQaHJhc2VSZWd1bGFyAEQAdQBpAEMAZQBsAGwAUABoAHIAYQBzAGUAUgBlAGcAdQBsAGEAcgAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwAAAAMBAgEDAQQBBQEGAQcBCAEJAQoHdW5pMzA1OQd1bmkzMDY3B3VuaTMwNkUHdW5pMzA2Rgd1bmk0RTJEB3VuaTUyNEQHdW5pNTQwRAd1bmk3OUMxB3VuaTkxQ0U=) format(\"truetype\")}</style><div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; -webkit-locale: &quot;ja&quot;; font-family: DuiCellPhraseReference; word-break: normal; word-break: auto-phrase; color: #111111\">私の名前は中野です</div></div>",
+            "baselineHtml": "<style>@font-face{font-family:DuiCellPhraseReference;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUA37AAAAEoAAAAYGNtYXAtEmVKAAABpAAAAHRnbHlmhuDE9QAAAjAAAAEcaGVhZC37XLAAAACsAAAANmhoZWEHWgOwAAAA5AAAACRobXR4CboBpAAAAYgAAAAcbG9jYQGBAc8AAAIYAAAAGG1heHAADQAGAAABCAAAACBuYW1lAv8F9AAAA0wAAAC6cG9zdCMf3AwAAAQIAAAAgAABAAAAAQAA5jf3O18PPPUAAwPoAAAAAOV+DIAAAAAA5X4MgAA8/7ADrAMgAAAAAwACAAAAAAAAAAEAAANw/4gAAAPoADwAPAOsAAEAAAAAAAAAAAAAAAAAAAADAAEAAAALAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwOkAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCAIAAAAAAAAAAAAAPz8/PwAAACCRzgNw/4gAAANwAHgAAAAAAAAAAAAAAAAAAAAgAAAD6AA8APoAPAPoADwAPAA8ADwAPAA8ADwAPAA8AAAAAgAAAAMAAAAUAAMAAQAAABQABABgAAAAFAAQAAMABAAgMFkwZzBvTi1STVQNecGRzv//AAAAIDBZMGcwbk4tUk1UDXnBkc7////hz6nPnM+Wsdmtuqv7hkhuPAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANABkAJgAzAEAATQBaAGcAdACBAI4AAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAC+AyAAAwAAFzMRIzyCglADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAAAAAoAfgABAAAAAAABAA0AAAABAAAAAAACAAcADQABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAGAA0AAAADAAEECQABABoAFAADAAEECQACAA4ALgADAAEECQADABoAFAADAAEECQAEABoAFAADAAEECQAGABoAFER1aUNlbGxQaHJhc2VSZWd1bGFyAEQAdQBpAEMAZQBsAGwAUABoAHIAYQBzAGUAUgBlAGcAdQBsAGEAcgAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwAAAAMBAgEDAQQBBQEGAQcBCAEJAQoHdW5pMzA1OQd1bmkzMDY3B3VuaTMwNkUHdW5pMzA2Rgd1bmk0RTJEB3VuaTUyNEQHdW5pNTQwRAd1bmk3OUMxB3VuaTkxQ0U=) format(\"truetype\")}</style><div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; -webkit-locale: &quot;ja&quot;; font-family: DuiCellPhraseReference; word-break: normal; color: #111111\">私の名前は中野です</div></div>",
             "actions": [],
             "assertions": [
               {
@@ -7612,8 +7642,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; -webkit-locale: &quot;ja&quot;; word-break: normal; word-break: auto-phrase; color: #111111\">私の名前は中野です</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; -webkit-locale: &quot;ja&quot;; word-break: normal; color: #111111\">私の名前は中野です</div></div>",
+            "referenceHtml": "<style>@font-face{font-family:DuiCellPhraseReference;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUA37AAAAEoAAAAYGNtYXAtEmVKAAABpAAAAHRnbHlmhuDE9QAAAjAAAAEcaGVhZC37XLAAAACsAAAANmhoZWEHWgOwAAAA5AAAACRobXR4CboBpAAAAYgAAAAcbG9jYQGBAc8AAAIYAAAAGG1heHAADQAGAAABCAAAACBuYW1lAv8F9AAAA0wAAAC6cG9zdCMf3AwAAAQIAAAAgAABAAAAAQAA5jf3O18PPPUAAwPoAAAAAOV+DIAAAAAA5X4MgAA8/7ADrAMgAAAAAwACAAAAAAAAAAEAAANw/4gAAAPoADwAPAOsAAEAAAAAAAAAAAAAAAAAAAADAAEAAAALAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwOkAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCAIAAAAAAAAAAAAAPz8/PwAAACCRzgNw/4gAAANwAHgAAAAAAAAAAAAAAAAAAAAgAAAD6AA8APoAPAPoADwAPAA8ADwAPAA8ADwAPAA8AAAAAgAAAAMAAAAUAAMAAQAAABQABABgAAAAFAAQAAMABAAgMFkwZzBvTi1STVQNecGRzv//AAAAIDBZMGcwbk4tUk1UDXnBkc7////hz6nPnM+Wsdmtuqv7hkhuPAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANABkAJgAzAEAATQBaAGcAdACBAI4AAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAC+AyAAAwAAFzMRIzyCglADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAAAAAoAfgABAAAAAAABAA0AAAABAAAAAAACAAcADQABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAGAA0AAAADAAEECQABABoAFAADAAEECQACAA4ALgADAAEECQADABoAFAADAAEECQAEABoAFAADAAEECQAGABoAFER1aUNlbGxQaHJhc2VSZWd1bGFyAEQAdQBpAEMAZQBsAGwAUABoAHIAYQBzAGUAUgBlAGcAdQBsAGEAcgAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwAAAAMBAgEDAQQBBQEGAQcBCAEJAQoHdW5pMzA1OQd1bmkzMDY3B3VuaTMwNkUHdW5pMzA2Rgd1bmk0RTJEB3VuaTUyNEQHdW5pNTQwRAd1bmk3OUMxB3VuaTkxQ0U=) format(\"truetype\")}</style><div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; -webkit-locale: &quot;ja&quot;; font-family: DuiCellPhraseReference; word-break: normal; word-break: auto-phrase; color: #111111\">私の名前は中野です</div></div>",
+            "baselineHtml": "<style>@font-face{font-family:DuiCellPhraseReference;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUA37AAAAEoAAAAYGNtYXAtEmVKAAABpAAAAHRnbHlmhuDE9QAAAjAAAAEcaGVhZC37XLAAAACsAAAANmhoZWEHWgOwAAAA5AAAACRobXR4CboBpAAAAYgAAAAcbG9jYQGBAc8AAAIYAAAAGG1heHAADQAGAAABCAAAACBuYW1lAv8F9AAAA0wAAAC6cG9zdCMf3AwAAAQIAAAAgAABAAAAAQAA5jf3O18PPPUAAwPoAAAAAOV+DIAAAAAA5X4MgAA8/7ADrAMgAAAAAwACAAAAAAAAAAEAAANw/4gAAAPoADwAPAOsAAEAAAAAAAAAAAAAAAAAAAADAAEAAAALAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwOkAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCAIAAAAAAAAAAAAAPz8/PwAAACCRzgNw/4gAAANwAHgAAAAAAAAAAAAAAAAAAAAgAAAD6AA8APoAPAPoADwAPAA8ADwAPAA8ADwAPAA8AAAAAgAAAAMAAAAUAAMAAQAAABQABABgAAAAFAAQAAMABAAgMFkwZzBvTi1STVQNecGRzv//AAAAIDBZMGcwbk4tUk1UDXnBkc7////hz6nPnM+Wsdmtuqv7hkhuPAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANABkAJgAzAEAATQBaAGcAdACBAI4AAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAC+AyAAAwAAFzMRIzyCglADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAABADz/sAOsAyAAAwAAFyERITwDcPyQUANwAAEAPP+wA6wDIAADAAAXIREhPANw/JBQA3AAAQA8/7ADrAMgAAMAABchESE8A3D8kFADcAAAAAoAfgABAAAAAAABAA0AAAABAAAAAAACAAcADQABAAAAAAADAA0AAAABAAAAAAAEAA0AAAABAAAAAAAGAA0AAAADAAEECQABABoAFAADAAEECQACAA4ALgADAAEECQADABoAFAADAAEECQAEABoAFAADAAEECQAGABoAFER1aUNlbGxQaHJhc2VSZWd1bGFyAEQAdQBpAEMAZQBsAGwAUABoAHIAYQBzAGUAUgBlAGcAdQBsAGEAcgAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwAAAAMBAgEDAQQBBQEGAQcBCAEJAQoHdW5pMzA1OQd1bmkzMDY3B3VuaTMwNkUHdW5pMzA2Rgd1bmk0RTJEB3VuaTUyNEQHdW5pNTQwRAd1bmk3OUMxB3VuaTkxQ0U=) format(\"truetype\")}</style><div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; -webkit-locale: &quot;ja&quot;; font-family: DuiCellPhraseReference; word-break: normal; color: #111111\">私の名前は中野です</div></div>",
             "actions": [],
             "assertions": [
               {

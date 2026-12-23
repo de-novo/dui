@@ -8244,13 +8244,17 @@
     },
     {
       "cell": "style.verticalAlign=text-middle",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vertical.json#style.verticalAlign=text-middle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=text-middle"
     },
     {
       "cell": "style.verticalAlign=line-middle",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.vertical.json#style.verticalAlign=line-middle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=line-middle"
     },
     {
       "cell": "style.verticalAlign=inherit",
@@ -15317,13 +15321,17 @@
     },
     {
       "cell": "style.gridAutoFlow=row-lanes",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridAutoFlow=row-lanes",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=row-lanes"
     },
     {
       "cell": "style.gridAutoFlow=column-lanes",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridAutoFlow=column-lanes",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=column-lanes"
     },
     {
       "cell": "style.gridAutoFlow=inherit",
@@ -19165,8 +19173,10 @@
     },
     {
       "cell": "style.tableLayout=grow",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.table.json#style.tableLayout=grow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=grow"
     },
     {
       "cell": "style.tableLayout=inherit",

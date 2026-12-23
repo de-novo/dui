@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { DROPPED_REFERENCE_CSS, WATCH_DROPPED_CSS } from "./dropped-css.js";
+import { stageCellFontAssets } from "./cell-fonts.js";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -323,11 +324,16 @@ async function checkCell(
   const captures: string[] = [];
   const staleFrames: string[] = [];
   const errors: string[] = [];
+  // The test fonts a model's faces name are served from a folder of archive assets.
+  const assets = join(outRoot, "assets");
+  const fontBase = stageCellFontAssets(model, assets)
+    ? pathToFileURL(`${assets}/`).href
+    : undefined;
   for (const view of spec.views as Json[]) {
-    const input = { ...spec.input, ...view.input };
+    const input = { ...spec.input, ...view.input, ...(fontBase ? { assetBaseUrl: fontBase } : {}) };
     const page = await cdp.page(view.width, view.height, resolvedRenderColorScheme(model, input));
     try {
-      const html = pageHtml(model, spec, view, browserJs);
+      const html = pageHtml(model, { ...spec, input }, { ...view, input }, browserJs);
       const htmlPath = join(outRoot, "html", `${file}.${view.width}x${view.height}.html`);
       mkdirSync(join(outRoot, "html"), { recursive: true });
       writeFileSync(htmlPath, html);
@@ -335,6 +341,8 @@ async function checkCell(
       const ready = await cdp.evaluate(page, "window.__duiRenderReady === true");
       if (!ready) throw new Error("renderer did not report ready");
       await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
+      // The reference's own font faces load as the browser lays it out.
+      await cdp.evaluate(page, "document.fonts.ready.then(() => true)", true);
       for (const action of (view.actions ?? []) as Action[]) await performAction(cdp, page, action);
       await performAction(cdp, page, { type: "waitFrame" });
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
