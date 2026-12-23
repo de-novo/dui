@@ -64,7 +64,10 @@ function choiceLook(facts, kind, token, mark) {
 }
 
 export function checkbox(facts) {
-  const dash = facts.probe("checkbox-regular-mixed", "mark");
+  const dash = sized((size) => {
+    const { width, height } = facts.probe(`checkbox-${size}-mixed`, "mark");
+    return { width, height, borderRadius: height / 2 };
+  });
   return choiceLook(facts, "checkbox", "check", {
     open: [{ if: ["checked"], ...DRAWN("The check") }],
     parts: [
@@ -88,10 +91,10 @@ export function checkbox(facts) {
         source: "measured",
         only: ["mixed"],
         style: {
-          width: dash.width,
-          height: dash.height,
+          ...dash.regular,
           background: facts.color("checkMark", "checkbox-regular-mixed", "mark", "color"),
         },
+        when: dash.entries,
       },
     ],
   });

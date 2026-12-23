@@ -151,33 +151,37 @@ export function cross(mark, source) {
   return glyph(mark, `M${near} ${near}L${right} ${bottom}M${right} ${near}L${near} ${bottom}`, stroke, source);
 }
 
-/// A question mark: a half ellipse over the top from the left end to the right, a straight
-/// line in to the stem, the stem down, and a dot. The ellipse meets the measured top middle
-/// (`topX`) and left middle (`leftY`); the stem and the dot stand at the bottom middle
-/// (`bottomX`) and span the runs of ink measured down the middle (`runs`: the hook's top,
-/// the stem, the dot, from the frame's top). The dot is a second stroke as long as its run,
-/// so its round caps are counted twice, as `plus` counts them.
+/// A question mark: a half ellipse over the top from the left end to the right, a curve that
+/// leaves it downward and enters the stem downward, the stem, and a round dot. The ellipse meets
+/// the measured top middle (`topX`) and left middle (`leftY`); the stem and the dot stand at the
+/// bottom middle (`bottomX`) and span the runs of ink measured down the middle (`runs`: the
+/// hook's top, the stem, the dot, from the frame's top).
 export function question(mark, runs, source) {
   const [, stemRun, dotRun] = runs.map((run) => ({ start: run.start - mark.y, end: run.end - mark.y }));
   const [cx, cy, stemX] = [mark.topX - mark.x, mark.leftY - mark.y, mark.bottomX - mark.x];
+  const wide = dotRun.end - dotRun.start;
+  const dotY = (dotRun.start + dotRun.end) / 2;
   const shape = (stroke) => {
     const rx = cx - stroke / 2;
     const ry = Math.max(0, cy - stroke / 2);
     const right = [cx + rx, cy];
-    const stemTop = [stemX, stemRun.start + stroke / 2];
-    const stemEnd = [stemX, stemRun.end - stroke / 2];
-    const dot = [dotRun.start + stroke / 2, Math.max(dotRun.start + stroke / 2 + 0.01, dotRun.end - stroke / 2)];
+    const bend = [stemX, Math.max(cy, (stemRun.start + stemRun.end) / 2)];
+    const end = [stemX, stemRun.end - stroke / 2];
+    // Both ends of the curve run downward: it is a little longer than the straight line.
+    const curve = distance(right, bend) * 1.1;
     const arc = Math.PI * Math.sqrt((rx * rx + ry * ry) / 2);
-    const length =
-      arc + distance(right, stemTop) + distance(stemTop, stemEnd) + (dot[1] - dot[0]) + (Math.PI * stroke) / 4;
-    return { rx, ry, right, stemTop, stemEnd, dot, length };
+    const length = arc + curve + distance(bend, end) + (Math.PI * wide * wide) / 4 / stroke;
+    return { rx, ry, right, bend, end, length };
   };
   const stroke = strokeFor(mark.area, shape);
-  const { rx, ry, right, stemTop, stemEnd, dot } = shape(stroke);
+  const { rx, ry, right, bend, end } = shape(stroke);
   const point = ([x, y]) => `${round(x)} ${round(y)}`;
+  const middle = (right[1] + bend[1]) / 2;
+  const [ring, r] = [round(stemX - (wide - stroke) / 2), round((wide - stroke) / 2)];
   const d =
     `M${point([cx - rx, cy])}A${round(rx)} ${round(ry)} 0 0 1 ${point(right)}` +
-    `L${point(stemTop)}L${point(stemEnd)}M${point([stemX, dot[0]])}L${point([stemX, dot[1]])}`;
+    `C${point([right[0], middle])} ${point([stemX, middle])} ${point(bend)}L${point(end)}` +
+    `M${ring} ${round(dotY)}A${r} ${r} 0 1 1 ${round(ring + 2 * r)} ${round(dotY)}A${r} ${r} 0 1 1 ${ring} ${round(dotY)}`;
   return glyph(mark, d, stroke, source);
 }
 

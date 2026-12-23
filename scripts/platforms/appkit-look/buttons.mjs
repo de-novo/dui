@@ -27,6 +27,10 @@ export function bezel(facts, kind, prefix = kind) {
 /// Bezels drawn as one filled shape, which the host measured whole.
 const FILLED = ["circular", "help", "push-disclosure", "badge"];
 
+/// AppKit draws the words of a badge in this font whatever font the button names: the room it
+/// gives them fits no other, and stays the same in every size.
+const BADGE_FONT = { fontSize: 11, fontWeight: 600 };
+
 const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 
 /// The corner of a filled shape from the area it covers: a rounded rect of w × h with radius
@@ -50,7 +54,7 @@ function filledVariant(facts, name) {
     const frame = facts.frame(id(size));
     const cell = facts.cell(id(size));
     const room = titled
-      ? { paddingX: round((cell.cellSize.width - cell.titleRect.width) / 2), fontSize: cell.font.pointSize }
+      ? { paddingX: round((cell.cellSize.width - cell.titleRect.width) / 2), ...BADGE_FONT }
       : { width: frame.width, paddingX: 0 };
     return { height: frame.height, ...room, borderRadius: shapeRadius(facts, id(size)) };
   });

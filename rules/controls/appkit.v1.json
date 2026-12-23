@@ -2500,25 +2500,25 @@
   },
   "glyphs": {
     "arrow-mini": {
-      "viewBox": "0 0 6.5 4",
+      "viewBox": "0 0 7 4",
       "d": "M0.63 0.63L3.22 3.37L5.87 0.63",
       "source": "drawn",
       "stroke": 1.26
     },
     "arrow-small": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.72 0.72L3.68 3.78L6.78 0.72",
       "source": "drawn",
       "stroke": 1.45
     },
     "arrow-regular": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.72 0.72L3.68 3.78L6.78 0.72",
       "source": "drawn",
       "stroke": 1.45
     },
     "arrow-large": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "0 -0.5 9 6",
       "d": "M0.79 0.79L4.47 4.21L8.21 0.79",
       "source": "drawn",
       "stroke": 1.58
@@ -2530,94 +2530,94 @@
       "stroke": 1.58
     },
     "disclosure-down-mini": {
-      "viewBox": "0 0 9.5 5.5",
+      "viewBox": "0 -0.5 10 6",
       "d": "M0.61 0.61L4.76 4.89L8.89 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "disclosure-down-small": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-down-regular": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-down-large": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-down-extra-large": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 0.73L5.63 5.77L10.27 0.73",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-up-mini": {
-      "viewBox": "0 0 9.5 5.5",
+      "viewBox": "0 -0.5 10 6",
       "d": "M0.61 4.89L4.76 0.61L8.89 4.89",
       "source": "drawn",
       "stroke": 1.21
     },
     "disclosure-up-small": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-up-regular": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-up-large": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
       "stroke": 1.46
     },
     "disclosure-up-extra-large": {
-      "viewBox": "0 0 11 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.73 5.77L5.63 0.73L10.27 5.77",
       "source": "drawn",
       "stroke": 1.46
     },
     "help-mark-mini": {
-      "viewBox": "0 0 6 10",
-      "d": "M0.72 1.83A2.28 1.11 0 0 1 5.28 1.83L2.76 4.72L2.76 5.78M2.76 9.22L2.76 9.28",
+      "viewBox": "0 -0.5 6 11",
+      "d": "M0.69 1.83A2.31 1.14 0 0 1 5.31 1.83C5.31 3.54 2.76 3.54 2.76 5.25L2.76 5.81M2.7 9.25A0.06 0.06 0 1 1 2.82 9.25A0.06 0.06 0 1 1 2.7 9.25",
       "source": "drawn",
-      "stroke": 1.44
+      "stroke": 1.39
     },
     "help-mark-small": {
-      "viewBox": "0 0 7 12",
-      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
+      "viewBox": "-0.5 -0.5 8 13",
+      "d": "M0.76 2.39A2.86 1.63 0 0 1 6.48 2.39C6.48 4.45 3.26 4.45 3.26 6.5L3.26 7.24M3.02 11A0.24 0.24 0 1 1 3.5 11A0.24 0.24 0 1 1 3.02 11",
       "source": "drawn",
-      "stroke": 1.6
+      "stroke": 1.51
     },
     "help-mark-regular": {
-      "viewBox": "0 0 7 12",
-      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
+      "viewBox": "-0.5 -0.5 8 13",
+      "d": "M0.76 2.39A2.86 1.63 0 0 1 6.48 2.39C6.48 4.45 3.26 4.45 3.26 6.5L3.26 7.24M3.02 11A0.24 0.24 0 1 1 3.5 11A0.24 0.24 0 1 1 3.02 11",
       "source": "drawn",
-      "stroke": 1.6
+      "stroke": 1.51
     },
     "help-mark-large": {
-      "viewBox": "0 0 7 12",
-      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
+      "viewBox": "-0.5 -0.5 8 13",
+      "d": "M0.76 2.39A2.86 1.63 0 0 1 6.48 2.39C6.48 4.45 3.26 4.45 3.26 6.5L3.26 7.24M3.02 11A0.24 0.24 0 1 1 3.5 11A0.24 0.24 0 1 1 3.02 11",
       "source": "drawn",
-      "stroke": 1.6
+      "stroke": 1.51
     },
     "help-mark-extra-large": {
-      "viewBox": "0 0 7 12",
-      "d": "M0.8 2.39A2.82 1.59 0 0 1 6.44 2.39L3.26 5.8L3.26 7.2M3.26 10.8L3.26 11.2",
+      "viewBox": "-0.5 -0.5 8 13",
+      "d": "M0.76 2.39A2.86 1.63 0 0 1 6.48 2.39C6.48 4.45 3.26 4.45 3.26 6.5L3.26 7.24M3.02 11A0.24 0.24 0 1 1 3.5 11A0.24 0.24 0 1 1 3.02 11",
       "source": "drawn",
-      "stroke": 1.6
+      "stroke": 1.51
     },
     "group-up": {
       "viewBox": "0 0 7 4",
@@ -2659,31 +2659,31 @@
       "stroke": 1.47
     },
     "check-mini": {
-      "viewBox": "0 0 7.5 7",
+      "viewBox": "-0.5 -0.5 8 8",
       "d": "M0.77 3.78L2.93 6.23L6.73 0.74",
       "source": "drawn",
       "stroke": 1.54
     },
     "check-small": {
-      "viewBox": "0 0 9 8.5",
+      "viewBox": "-0.5 0 10 9",
       "d": "M0.9 4.67L3.48 7.6L8.1 1.03",
       "source": "drawn",
       "stroke": 1.81
     },
     "check-regular": {
-      "viewBox": "0 0 10 9.5",
+      "viewBox": "0 -0.5 10 10",
       "d": "M1 5.25L3.84 8.5L9 1.24",
       "source": "drawn",
       "stroke": 2
     },
     "check-large": {
-      "viewBox": "0 0 11.5 11",
+      "viewBox": "0 0 12 11",
       "d": "M1.03 5.82L4.56 9.97L10.47 0.92",
       "source": "drawn",
       "stroke": 2.07
     },
     "check-extra-large": {
-      "viewBox": "0 0 11.5 11",
+      "viewBox": "0 0 12 11",
       "d": "M1.03 5.82L4.56 9.97L10.47 0.92",
       "source": "drawn",
       "stroke": 2.07
@@ -2695,55 +2695,55 @@
       "stroke": 1.29
     },
     "date-upArrow-small": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
       "source": "drawn",
       "stroke": 1.31
     },
     "date-upArrow-regular": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
       "source": "drawn",
       "stroke": 1.31
     },
     "date-upArrow-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "0 0 12 7",
       "d": "M0.85 5.65L5.7 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "date-upArrow-extra-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.85 5.65L5.7 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "date-downArrow-mini": {
-      "viewBox": "0 0 7 4",
+      "viewBox": "0 -0.5 7 5",
       "d": "M0.64 0.64L3.58 3.36L6.36 0.64",
       "source": "drawn",
       "stroke": 1.29
     },
     "date-downArrow-small": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
       "source": "drawn",
       "stroke": 1.31
     },
     "date-downArrow-regular": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
       "source": "drawn",
       "stroke": 1.31
     },
     "date-downArrow-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "0 0 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.7
     },
     "date-downArrow-extra-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 0 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.7
@@ -2773,19 +2773,19 @@
       "stroke": 1.53
     },
     "drop-down-list-upArrow-mini": {
-      "viewBox": "0 0 6 3",
+      "viewBox": "-0.5 0 7 3",
       "d": "M0.69 2.31L3.09 0.69L5.31 2.31",
       "source": "drawn",
       "stroke": 1.38
     },
     "drop-down-list-upArrow-small": {
-      "viewBox": "0 0 6 3",
+      "viewBox": "-0.5 0 7 3",
       "d": "M0.69 2.31L3.09 0.69L5.31 2.31",
       "source": "drawn",
       "stroke": 1.38
     },
     "drop-down-list-upArrow-regular": {
-      "viewBox": "0 0 7 4",
+      "viewBox": "-0.5 0 8 4",
       "d": "M0.75 3.25L3.66 0.75L6.25 3.25",
       "source": "drawn",
       "stroke": 1.51
@@ -2803,19 +2803,19 @@
       "stroke": 1.76
     },
     "drop-down-list-downArrow-mini": {
-      "viewBox": "0 0 6 3.5",
+      "viewBox": "-0.5 0 7 4",
       "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "drop-down-list-downArrow-small": {
-      "viewBox": "0 0 6 3.5",
+      "viewBox": "-0.5 0 7 4",
       "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "drop-down-list-downArrow-regular": {
-      "viewBox": "0 0 7 4",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.75 0.75L3.66 3.25L6.25 0.75",
       "source": "drawn",
       "stroke": 1.51
@@ -2874,19 +2874,19 @@
       "stroke": 1.02
     },
     "menu-button-arrow-mini": {
-      "viewBox": "0 0 6 3.5",
+      "viewBox": "-0.5 -0.5 7 4",
       "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "menu-button-arrow-small": {
-      "viewBox": "0 0 6 3.5",
+      "viewBox": "-0.5 -0.5 7 4",
       "d": "M0.61 0.61L3.1 2.89L5.39 0.61",
       "source": "drawn",
       "stroke": 1.22
     },
     "menu-button-arrow-regular": {
-      "viewBox": "0 0 7 4",
+      "viewBox": "0 -0.5 7 5",
       "d": "M0.75 0.75L3.66 3.25L6.25 0.75",
       "source": "drawn",
       "stroke": 1.51
@@ -3006,31 +3006,31 @@
       "stroke": 0.94
     },
     "magnifier-mini": {
-      "viewBox": "0 0 8 8.5",
+      "viewBox": "0 -0.5 8 9",
       "d": "M3.51 0.19A3.15 3.15 0 1 1 3.51 6.49A3.15 3.15 0 1 1 3.51 0.19ZM5.56 5.73L7.64 8.14",
       "source": "drawn",
       "stroke": 0.73
     },
     "magnifier-small": {
-      "viewBox": "0 0 9.5 10",
+      "viewBox": "0 0 10 10",
       "d": "M4.29 0.36A3.84 3.84 0 1 1 4.29 8.04A3.84 3.84 0 1 1 4.29 0.36ZM6.84 7.07L9.05 9.55",
       "source": "drawn",
       "stroke": 0.9
     },
     "magnifier-regular": {
-      "viewBox": "0 0 12.5 12.5",
+      "viewBox": "-0.5 0 13 13",
       "d": "M5.07 0.55A4.5 4.5 0 1 1 5.07 9.55A4.5 4.5 0 1 1 5.07 0.55ZM8.25 8.24L11.93 11.93",
       "source": "drawn",
       "stroke": 1.13
     },
     "magnifier-large": {
-      "viewBox": "0 0 12.5 12.5",
+      "viewBox": "-0.5 0 13 13",
       "d": "M5.07 0.55A4.5 4.5 0 1 1 5.07 9.55A4.5 4.5 0 1 1 5.07 0.55ZM8.25 8.24L11.93 11.93",
       "source": "drawn",
       "stroke": 1.14
     },
     "magnifier-extra-large": {
-      "viewBox": "0 0 12.5 12.5",
+      "viewBox": "-0.5 0 13 13",
       "d": "M5.07 0.56A4.49 4.49 0 1 1 5.07 9.54A4.49 4.49 0 1 1 5.07 0.56ZM8.24 8.23L11.92 11.92",
       "source": "drawn",
       "stroke": 1.17
@@ -3048,91 +3048,91 @@
       "stroke": 1.2
     },
     "combo-arrow-mini": {
-      "viewBox": "0 0 7.5 4",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.45 0.45L3.75 3.55L7.05 0.45",
       "source": "drawn",
       "stroke": 0.91
     },
     "combo-arrow-small": {
-      "viewBox": "0 0 7.5 4",
+      "viewBox": "-0.5 -0.5 8 5",
       "d": "M0.45 0.45L3.75 3.55L7.05 0.45",
       "source": "drawn",
       "stroke": 0.91
     },
     "combo-arrow-regular": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "-0.5 -0.5 10 6",
       "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
       "stroke": 1.02
     },
     "combo-arrow-large": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "-0.5 -0.5 10 6",
       "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
       "stroke": 1.02
     },
     "combo-arrow-extra-large": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "-0.5 -0.5 10 6",
       "d": "M0.51 0.51L4.43 4.49L8.49 0.51",
       "source": "drawn",
       "stroke": 1.02
     },
     "stepper-upArrow-mini": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 0 8 5",
       "d": "M0.65 3.85L3.8 0.65L6.85 3.85",
       "source": "drawn",
       "stroke": 1.3
     },
     "stepper-upArrow-small": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "0 -0.5 9 6",
       "d": "M0.79 4.21L4.47 0.79L8.21 4.21",
       "source": "drawn",
       "stroke": 1.58
     },
     "stepper-upArrow-regular": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 -0.5 12 7",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "stepper-upArrow-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "0 -0.5 12 7",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "stepper-upArrow-extra-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 -0.5 12 7",
       "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
       "stroke": 1.7
     },
     "stepper-downArrow-mini": {
-      "viewBox": "0 0 7.5 4.5",
+      "viewBox": "-0.5 0 8 5",
       "d": "M0.65 0.65L3.8 3.85L6.85 0.65",
       "source": "drawn",
       "stroke": 1.3
     },
     "stepper-downArrow-small": {
-      "viewBox": "0 0 9 5",
+      "viewBox": "0 -0.5 9 6",
       "d": "M0.79 0.79L4.47 4.21L8.21 0.79",
       "source": "drawn",
       "stroke": 1.58
     },
     "stepper-downArrow-regular": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 -0.5 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
     },
     "stepper-downArrow-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "0 -0.5 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
     },
     "stepper-downArrow-extra-large": {
-      "viewBox": "0 0 11.5 6.5",
+      "viewBox": "-0.5 -0.5 12 7",
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.71
@@ -3809,9 +3809,9 @@
             "glyph": "arrow-mini",
             "style": {
               "position": "absolute",
-              "right": 7.5,
+              "right": 7,
               "top": 6,
-              "width": 6.5,
+              "width": 7,
               "height": 4,
               "color": "$comboArrow"
             },
@@ -3836,9 +3836,9 @@
             "style": {
               "position": "absolute",
               "right": 9,
-              "top": 7.5,
-              "width": 7.5,
-              "height": 4.5,
+              "top": 7,
+              "width": 8,
+              "height": 5,
               "color": "$comboArrow"
             },
             "when": [
@@ -3862,9 +3862,9 @@
             "style": {
               "position": "absolute",
               "right": 12,
-              "top": 9.5,
-              "width": 7.5,
-              "height": 4.5,
+              "top": 9,
+              "width": 8,
+              "height": 5,
               "color": "$comboArrow"
             },
             "when": [
@@ -3888,9 +3888,9 @@
             "style": {
               "position": "absolute",
               "right": 11,
-              "top": 11.5,
+              "top": 11,
               "width": 9,
-              "height": 5,
+              "height": 6,
               "color": "$comboArrow"
             },
             "when": [
@@ -4444,7 +4444,8 @@
             "style": {
               "height": 18,
               "paddingX": 4,
-              "fontSize": 13,
+              "fontSize": 11,
+              "fontWeight": 600,
               "borderRadius": 9.18,
               "background": "$badgeFill",
               "color": "$secondaryLabel"
@@ -4457,24 +4458,6 @@
             ],
             "style": {
               "background": "$badgeFillInactive"
-            }
-          },
-          {
-            "if": [
-              "variant:badge",
-              "size:mini"
-            ],
-            "style": {
-              "fontSize": 9
-            }
-          },
-          {
-            "if": [
-              "variant:badge",
-              "size:small"
-            ],
-            "style": {
-              "fontSize": 11
             }
           },
           {
@@ -4965,9 +4948,9 @@
             "style": {
               "position": "absolute",
               "left": 3,
-              "top": 5.5,
-              "width": 9.5,
-              "height": 5.5,
+              "top": 5,
+              "width": 10,
+              "height": 6,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -4992,10 +4975,10 @@
             "glyph": "disclosure-down-small",
             "style": {
               "position": "absolute",
-              "left": 4.5,
+              "left": 4,
               "top": 7,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5020,10 +5003,10 @@
             "glyph": "disclosure-down-regular",
             "style": {
               "position": "absolute",
-              "left": 6.5,
+              "left": 6,
               "top": 9,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5048,10 +5031,10 @@
             "glyph": "disclosure-down-large",
             "style": {
               "position": "absolute",
-              "left": 8.5,
+              "left": 8,
               "top": 11,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5076,10 +5059,10 @@
             "glyph": "disclosure-down-extra-large",
             "style": {
               "position": "absolute",
-              "left": 12.5,
+              "left": 12,
               "top": 15,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5105,9 +5088,9 @@
             "style": {
               "position": "absolute",
               "left": 3,
-              "top": 5.5,
-              "width": 9.5,
-              "height": 5.5,
+              "top": 5,
+              "width": 10,
+              "height": 6,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5132,10 +5115,10 @@
             "glyph": "disclosure-up-small",
             "style": {
               "position": "absolute",
-              "left": 4.5,
+              "left": 4,
               "top": 7,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5160,10 +5143,10 @@
             "glyph": "disclosure-up-regular",
             "style": {
               "position": "absolute",
-              "left": 6.5,
+              "left": 6,
               "top": 9,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5188,10 +5171,10 @@
             "glyph": "disclosure-up-large",
             "style": {
               "position": "absolute",
-              "left": 8.5,
+              "left": 8,
               "top": 11,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5216,10 +5199,10 @@
             "glyph": "disclosure-up-extra-large",
             "style": {
               "position": "absolute",
-              "left": 12.5,
+              "left": 12,
               "top": 15,
-              "width": 11,
-              "height": 6.5,
+              "width": 12,
+              "height": 7,
               "color": "$disclosureArrow"
             },
             "when": [
@@ -5244,9 +5227,9 @@
             "style": {
               "position": "absolute",
               "left": 5,
-              "top": 3.5,
+              "top": 3,
               "width": 6,
-              "height": 10,
+              "height": 11,
               "color": "$helpMark"
             },
             "when": [
@@ -5270,10 +5253,10 @@
             "glyph": "help-mark-small",
             "style": {
               "position": "absolute",
-              "left": 6.5,
-              "top": 4.5,
-              "width": 7,
-              "height": 12,
+              "left": 6,
+              "top": 4,
+              "width": 8,
+              "height": 13,
               "color": "$helpMark"
             },
             "when": [
@@ -5297,10 +5280,10 @@
             "glyph": "help-mark-regular",
             "style": {
               "position": "absolute",
-              "left": 8.5,
-              "top": 6.5,
-              "width": 7,
-              "height": 12,
+              "left": 8,
+              "top": 6,
+              "width": 8,
+              "height": 13,
               "color": "$helpMark"
             },
             "when": [
@@ -5324,10 +5307,10 @@
             "glyph": "help-mark-large",
             "style": {
               "position": "absolute",
-              "left": 10.5,
-              "top": 8.5,
-              "width": 7,
-              "height": 12,
+              "left": 10,
+              "top": 8,
+              "width": 8,
+              "height": 13,
               "color": "$helpMark"
             },
             "when": [
@@ -5351,10 +5334,10 @@
             "glyph": "help-mark-extra-large",
             "style": {
               "position": "absolute",
-              "left": 14.5,
-              "top": 12.5,
-              "width": 7,
-              "height": 12,
+              "left": 14,
+              "top": 12,
+              "width": 8,
+              "height": 13,
               "color": "$helpMark"
             },
             "when": [
@@ -6515,10 +6498,10 @@
                 "glyph": "check-mini",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 2.5,
-                  "width": 7.5,
-                  "height": 7,
+                  "left": 2,
+                  "top": 2,
+                  "width": 8,
+                  "height": 8,
                   "color": "$checkTick"
                 },
                 "when": [
@@ -6560,10 +6543,10 @@
                 "glyph": "check-small",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
+                  "left": 2,
                   "top": 3,
-                  "width": 9,
-                  "height": 8.5,
+                  "width": 10,
+                  "height": 9,
                   "color": "$checkTick"
                 },
                 "when": [
@@ -6606,9 +6589,9 @@
                 "style": {
                   "position": "absolute",
                   "left": 3,
-                  "top": 3.5,
+                  "top": 3,
                   "width": 10,
-                  "height": 9.5,
+                  "height": 10,
                   "color": "$checkTick"
                 },
                 "when": [
@@ -6652,7 +6635,7 @@
                   "position": "absolute",
                   "left": 3,
                   "top": 4,
-                  "width": 11.5,
+                  "width": 12,
                   "height": 11,
                   "color": "$checkTick"
                 },
@@ -6697,7 +6680,7 @@
                   "position": "absolute",
                   "left": 3,
                   "top": 4,
-                  "width": 11.5,
+                  "width": 12,
                   "height": 11,
                   "color": "$checkTick"
                 },
@@ -6738,6 +6721,7 @@
                 "style": {
                   "width": 6.45,
                   "height": 2,
+                  "borderRadius": 1,
                   "background": "$checkMark"
                 },
                 "when": [
@@ -6747,6 +6731,30 @@
                     ],
                     "style": {
                       "background": "$checkMarkInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "width": 5.44
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "width": 7.8
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "width": 7.8
                     }
                   }
                 ]
@@ -6789,7 +6797,7 @@
           "what": "The compact style, which the host has not measured"
         },
         {
-          "what": "AppKit spreads the numbers of the date over the room of the widest ones"
+          "what": "AppKit sets each number of the date at the end of a room as wide as its widest digits; dui sets the date as one text"
         },
         {
           "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
@@ -6949,13 +6957,13 @@
               "background": "$dateField",
               "border": 1,
               "borderColor": "$dateOutline",
-              "borderRadius": 5,
+              "borderRadius": 6.5,
               "paddingStart": 2,
-              "marginStart": 0.5,
-              "marginTop": 3.5,
-              "marginEnd": 8,
-              "height": 23,
-              "paddingBottom": 2.76,
+              "marginStart": 0,
+              "marginTop": 3,
+              "marginEnd": 7.5,
+              "height": 24,
+              "paddingBottom": 3,
               "fontSize": 13
             },
             "when": [
@@ -6964,10 +6972,9 @@
                   "size:mini"
                 ],
                 "style": {
-                  "marginTop": -0.5,
-                  "marginEnd": 4.5,
-                  "height": 21,
-                  "paddingBottom": 2.6,
+                  "marginTop": -1,
+                  "marginEnd": 4,
+                  "height": 22,
                   "fontSize": 9
                 }
               },
@@ -6976,10 +6983,10 @@
                   "size:small"
                 ],
                 "style": {
-                  "marginTop": 1.5,
-                  "marginEnd": 6.5,
-                  "height": 21,
-                  "paddingBottom": 3.18,
+                  "marginTop": 1,
+                  "marginEnd": 6,
+                  "height": 22,
+                  "paddingBottom": 4,
                   "fontSize": 11
                 }
               },
@@ -6988,9 +6995,9 @@
                   "size:large"
                 ],
                 "style": {
-                  "marginTop": -0.5,
-                  "marginEnd": 4.5,
-                  "height": 31
+                  "marginTop": -1,
+                  "marginEnd": 4,
+                  "height": 32
                 }
               },
               {
@@ -6998,9 +7005,9 @@
                   "size:extra-large"
                 ],
                 "style": {
-                  "marginTop": -0.5,
-                  "marginEnd": 4.5,
-                  "height": 39
+                  "marginTop": -1,
+                  "marginEnd": 4,
+                  "height": 40
                 }
               },
               {
@@ -7008,7 +7015,7 @@
                   "slot:label"
                 ],
                 "style": {
-                  "marginTop": -0.5
+                  "marginTop": -1
                 }
               },
               {
@@ -7017,7 +7024,7 @@
                   "size:large"
                 ],
                 "style": {
-                  "marginTop": -4.5
+                  "marginTop": -5
                 }
               },
               {
@@ -7026,7 +7033,7 @@
                   "size:extra-large"
                 ],
                 "style": {
-                  "marginTop": -4.5
+                  "marginTop": -5
                 }
               },
               {
@@ -7039,11 +7046,11 @@
                   "marginEnd": 0,
                   "border": 0,
                   "boxShadow": "0px 0px 0px 1px $dateFieldOutline",
-                  "borderRadius": 4,
+                  "borderRadius": 5.5,
                   "paddingStart": 3,
                   "paddingEnd": 3,
                   "height": 21,
-                  "paddingBottom": 4.26,
+                  "paddingBottom": 4,
                   "fontSize": 13
                 }
               },
@@ -7054,7 +7061,6 @@
                 ],
                 "style": {
                   "height": 16,
-                  "paddingBottom": 4.1,
                   "fontSize": 9
                 }
               },
@@ -7065,7 +7071,7 @@
                 ],
                 "style": {
                   "height": 19,
-                  "paddingBottom": 4.68,
+                  "paddingBottom": 5,
                   "fontSize": 11
                 }
               },
@@ -7322,10 +7328,10 @@
                 "glyph": "date-upArrow-small",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 1.5,
-                  "width": 7.5,
-                  "height": 4.5,
+                  "left": 2,
+                  "top": 1,
+                  "width": 8,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7365,10 +7371,10 @@
                 "glyph": "date-upArrow-regular",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 2.5,
-                  "width": 7.5,
-                  "height": 4.5,
+                  "left": 2,
+                  "top": 2,
+                  "width": 8,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7410,8 +7416,8 @@
                   "position": "absolute",
                   "left": 6,
                   "top": 4,
-                  "width": 11.5,
-                  "height": 6.5,
+                  "width": 12,
+                  "height": 7,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7451,10 +7457,10 @@
                 "glyph": "date-upArrow-extra-large",
                 "style": {
                   "position": "absolute",
-                  "left": 9.5,
+                  "left": 9,
                   "top": 6,
-                  "width": 11.5,
-                  "height": 6.5,
+                  "width": 12,
+                  "height": 7,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7495,9 +7501,9 @@
                 "style": {
                   "position": "absolute",
                   "left": 3,
-                  "top": 7.5,
+                  "top": 7,
                   "width": 7,
-                  "height": 4,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7537,10 +7543,10 @@
                 "glyph": "date-downArrow-small",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 9.5,
-                  "width": 7.5,
-                  "height": 4.5,
+                  "left": 2,
+                  "top": 9,
+                  "width": 8,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7580,10 +7586,10 @@
                 "glyph": "date-downArrow-regular",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "top": 12.5,
-                  "width": 7.5,
-                  "height": 4.5,
+                  "left": 2,
+                  "top": 12,
+                  "width": 8,
+                  "height": 5,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7625,8 +7631,8 @@
                   "position": "absolute",
                   "left": 6,
                   "top": 19,
-                  "width": 11.5,
-                  "height": 6.5,
+                  "width": 12,
+                  "height": 7,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -7666,10 +7672,10 @@
                 "glyph": "date-downArrow-extra-large",
                 "style": {
                   "position": "absolute",
-                  "left": 9.5,
+                  "left": 9,
                   "top": 25,
-                  "width": 11.5,
-                  "height": 6.5,
+                  "width": 12,
+                  "height": 7,
                   "color": "$dateArrow"
                 },
                 "when": [
@@ -8066,9 +8072,9 @@
             "glyph": "drop-down-list-upArrow-mini",
             "style": {
               "position": "absolute",
-              "right": 6.5,
+              "right": 6,
               "top": 4,
-              "width": 6,
+              "width": 7,
               "height": 3,
               "color": "$arrow"
             },
@@ -8102,9 +8108,9 @@
             "glyph": "drop-down-list-upArrow-small",
             "style": {
               "position": "absolute",
-              "right": 8.5,
+              "right": 8,
               "top": 6,
-              "width": 6,
+              "width": 7,
               "height": 3,
               "color": "$arrow"
             },
@@ -8138,9 +8144,9 @@
             "glyph": "drop-down-list-upArrow-regular",
             "style": {
               "position": "absolute",
-              "right": 10.5,
+              "right": 10,
               "top": 7,
-              "width": 7,
+              "width": 8,
               "height": 4,
               "color": "$arrow"
             },
@@ -8246,10 +8252,10 @@
             "glyph": "drop-down-list-downArrow-mini",
             "style": {
               "position": "absolute",
-              "right": 6.5,
+              "right": 6,
               "top": 9,
-              "width": 6,
-              "height": 3.5,
+              "width": 7,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -8282,10 +8288,10 @@
             "glyph": "drop-down-list-downArrow-small",
             "style": {
               "position": "absolute",
-              "right": 8.5,
+              "right": 8,
               "top": 11,
-              "width": 6,
-              "height": 3.5,
+              "width": 7,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -8318,10 +8324,10 @@
             "glyph": "drop-down-list-downArrow-regular",
             "style": {
               "position": "absolute",
-              "right": 10.5,
-              "top": 13.5,
-              "width": 7,
-              "height": 4,
+              "right": 10,
+              "top": 13,
+              "width": 8,
+              "height": 5,
               "color": "$arrow"
             },
             "when": [
@@ -10836,10 +10842,10 @@
             "glyph": "menu-button-arrow-mini",
             "style": {
               "position": "absolute",
-              "right": 6.5,
-              "top": 6.5,
-              "width": 6,
-              "height": 3.5,
+              "right": 6,
+              "top": 6,
+              "width": 7,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -10862,10 +10868,10 @@
             "glyph": "menu-button-arrow-small",
             "style": {
               "position": "absolute",
-              "right": 8.5,
-              "top": 8.5,
-              "width": 6,
-              "height": 3.5,
+              "right": 8,
+              "top": 8,
+              "width": 7,
+              "height": 4,
               "color": "$arrow"
             },
             "when": [
@@ -10889,9 +10895,9 @@
             "style": {
               "position": "absolute",
               "right": 10,
-              "top": 10.5,
+              "top": 10,
               "width": 7,
-              "height": 4,
+              "height": 5,
               "color": "$arrow"
             },
             "when": [
@@ -18946,9 +18952,9 @@
             "style": {
               "position": "absolute",
               "left": 5,
-              "top": 3.5,
+              "top": 3,
               "width": 8,
-              "height": 8.5,
+              "height": 9,
               "color": "$magnifier"
             },
             "when": [
@@ -18974,7 +18980,7 @@
               "position": "absolute",
               "left": 5,
               "top": 5,
-              "width": 9.5,
+              "width": 10,
               "height": 10,
               "color": "$magnifier"
             },
@@ -18999,10 +19005,10 @@
             "glyph": "magnifier-regular",
             "style": {
               "position": "absolute",
-              "left": 7.5,
+              "left": 7,
               "top": 6,
-              "width": 12.5,
-              "height": 12.5,
+              "width": 13,
+              "height": 13,
               "color": "$magnifier"
             },
             "when": [
@@ -19026,10 +19032,10 @@
             "glyph": "magnifier-large",
             "style": {
               "position": "absolute",
-              "left": 9.5,
+              "left": 9,
               "top": 8,
-              "width": 12.5,
-              "height": 12.5,
+              "width": 13,
+              "height": 13,
               "color": "$magnifier"
             },
             "when": [
@@ -19053,10 +19059,10 @@
             "glyph": "magnifier-extra-large",
             "style": {
               "position": "absolute",
-              "left": 11.5,
+              "left": 11,
               "top": 12,
-              "width": 12.5,
-              "height": 12.5,
+              "width": 13,
+              "height": 13,
               "color": "$magnifier"
             },
             "when": [
@@ -21250,10 +21256,10 @@
                 "glyph": "combo-arrow-mini",
                 "style": {
                   "position": "absolute",
-                  "left": 5.5,
-                  "top": 6.5,
-                  "width": 7.5,
-                  "height": 4
+                  "left": 5,
+                  "top": 6,
+                  "width": 8,
+                  "height": 5
                 },
                 "when": []
               },
@@ -21266,10 +21272,10 @@
                 "glyph": "combo-arrow-small",
                 "style": {
                   "position": "absolute",
-                  "left": 5.5,
-                  "top": 8.5,
-                  "width": 7.5,
-                  "height": 4
+                  "left": 5,
+                  "top": 8,
+                  "width": 8,
+                  "height": 5
                 },
                 "when": []
               },
@@ -21282,10 +21288,10 @@
                 "glyph": "combo-arrow-regular",
                 "style": {
                   "position": "absolute",
-                  "left": 4.5,
-                  "top": 9.5,
-                  "width": 9,
-                  "height": 5
+                  "left": 4,
+                  "top": 9,
+                  "width": 10,
+                  "height": 6
                 },
                 "when": []
               },
@@ -21298,10 +21304,10 @@
                 "glyph": "combo-arrow-large",
                 "style": {
                   "position": "absolute",
-                  "left": 4.5,
-                  "top": 11.5,
-                  "width": 9,
-                  "height": 5
+                  "left": 4,
+                  "top": 11,
+                  "width": 10,
+                  "height": 6
                 },
                 "when": []
               },
@@ -21314,10 +21320,10 @@
                 "glyph": "combo-arrow-extra-large",
                 "style": {
                   "position": "absolute",
-                  "left": 4.5,
-                  "top": 15.5,
-                  "width": 9,
-                  "height": 5
+                  "left": 4,
+                  "top": 15,
+                  "width": 10,
+                  "height": 6
                 },
                 "when": []
               }
@@ -22281,8 +22287,8 @@
               "position": "absolute",
               "right": 3,
               "top": 3,
-              "width": 7.5,
-              "height": 4.5,
+              "width": 8,
+              "height": 5,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22342,9 +22348,9 @@
             "style": {
               "position": "absolute",
               "right": 4,
-              "top": 3.5,
+              "top": 3,
               "width": 9,
-              "height": 5,
+              "height": 6,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22404,9 +22410,9 @@
             "style": {
               "position": "absolute",
               "right": 4,
-              "top": 3.5,
-              "width": 11.5,
-              "height": 6.5,
+              "top": 3,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22465,10 +22471,10 @@
             "glyph": "stepper-upArrow-large",
             "style": {
               "position": "absolute",
-              "right": 5.5,
-              "top": 4.5,
-              "width": 11.5,
-              "height": 6.5,
+              "right": 5,
+              "top": 4,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22528,9 +22534,9 @@
             "style": {
               "position": "absolute",
               "right": 9,
-              "top": 6.5,
-              "width": 11.5,
-              "height": 6.5,
+              "top": 6,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22591,8 +22597,8 @@
               "position": "absolute",
               "right": 3,
               "top": 13,
-              "width": 7.5,
-              "height": 4.5,
+              "width": 8,
+              "height": 5,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22652,9 +22658,9 @@
             "style": {
               "position": "absolute",
               "right": 4,
-              "top": 14.5,
+              "top": 14,
               "width": 9,
-              "height": 5,
+              "height": 6,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22714,9 +22720,9 @@
             "style": {
               "position": "absolute",
               "right": 4,
-              "top": 16.5,
-              "width": 11.5,
-              "height": 6.5,
+              "top": 16,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22775,10 +22781,10 @@
             "glyph": "stepper-downArrow-large",
             "style": {
               "position": "absolute",
-              "right": 5.5,
-              "top": 19.5,
-              "width": 11.5,
-              "height": 6.5,
+              "right": 5,
+              "top": 19,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [
@@ -22838,9 +22844,9 @@
             "style": {
               "position": "absolute",
               "right": 9,
-              "top": 25.5,
-              "width": 11.5,
-              "height": 6.5,
+              "top": 25,
+              "width": 12,
+              "height": 7,
               "color": "$stepperArrow"
             },
             "when": [

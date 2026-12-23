@@ -13,10 +13,12 @@ function fieldBox(facts, id) {
   const inside = facts.probe(id, "inside");
   const digits = facts.probe(id, "digits");
   const { height } = facts.frame(id);
-  const words = digits.y + digits.height - facts.cell(id).font.descender;
-  // The outline is a point wide; the picture shows its outer half pixel apart.
-  const [left, top] = [line < 1 ? 0.5 : 0, inset + (line < 1 ? 0.5 : 1)];
-  return { left, top, right: round(inside.x + inside.width + (line < 1 ? 1.25 : 0.75)), bottom: height + (line < 1 ? 0.5 : 0), words };
+  // A line of text keeps a whole point under its baseline.
+  const words = digits.y + digits.height + Math.round(-facts.cell(id).font.descender);
+  // The outline is a point wide. Beside a stepper it lies inside the box, and its outer half,
+  // which the picture shows apart, counts as the inset.
+  const own = line < 1;
+  return { left: 0, top: inset + (own ? 0 : 1), right: round(inside.x + inside.width + (own ? 1.75 : 0.75)), bottom: height + (own ? 1 : 0), words };
 }
 
 const FIELD = "variant:field";
@@ -65,14 +67,14 @@ export function datePicker(facts) {
       background: facts.color("dateField", id("regular"), "inside", "color"),
       border: 1,
       borderColor: outline,
-      borderRadius: facts.probe(id("regular"), "edgeStart") + 1.5,
+      borderRadius: facts.probe(id("regular"), "edgeStart") + 3,
       paddingStart: 2,
       ...beside.regular,
     },
     when: [
       ...beside.entries,
       ...aligned(facts, id, (size, { top }) => ({ marginTop: round(fieldBox(facts, id(size)).top - top) })),
-      { if: [FIELD], style: { marginTop: 0, marginStart: 0, marginEnd: 0, border: 0, boxShadow: `0px 0px 0px 1px ${aloneOutline}`, borderRadius: facts.probe(alone("regular"), "edgeStart") + 1.5, paddingStart: 3, paddingEnd: 3, ...own.regular } },
+      { if: [FIELD], style: { marginTop: 0, marginStart: 0, marginEnd: 0, border: 0, boxShadow: `0px 0px 0px 1px ${aloneOutline}`, borderRadius: facts.probe(alone("regular"), "edgeStart") + 3, paddingStart: 3, paddingEnd: 3, ...own.regular } },
       ...own.entries.map((entry) => ({ if: [FIELD, ...entry.if], style: entry.style })),
       { if: ["disabled"], style: { color: "$disabledControlText" } },
     ],
@@ -84,7 +86,7 @@ export function datePicker(facts) {
     open: [
       { if: ["!slot:text"], what: "The date to show is not known" },
       { if: ["variant:compact"], what: "The compact style, which the host has not measured" },
-      { what: "AppKit spreads the numbers of the date over the room of the widest ones" },
+      { what: "AppKit sets each number of the date at the end of a room as wide as its widest digits; dui sets the date as one text" },
       DRAWN("The arrow"),
     ],
     root: {
