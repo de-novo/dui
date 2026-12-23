@@ -21,6 +21,8 @@ function fieldBox(facts, id) {
   return { left: 0, top: inset + (own ? 0 : 1), right: round(inside.x + inside.width + (own ? 1.75 : 0.75)), bottom: height + (own ? 1 : 0), words };
 }
 
+/// The spaces of a mark take their room too.
+const LINE = { whiteSpace: "pre" };
 const FIELD = "variant:field";
 /// SwiftUI, which gives the picker its label, places it by its alignment rect.
 const LABELLED = "slot:label";
@@ -68,25 +70,25 @@ export function datePicker(facts) {
       border: 1,
       borderColor: outline,
       borderRadius: facts.probe(id("regular"), "edgeStart") + 3,
-      paddingStart: 2,
+      paddingStart: 1.5,
       ...beside.regular,
     },
     when: [
       ...beside.entries,
       ...aligned(facts, id, (size, { top }) => ({ marginTop: round(fieldBox(facts, id(size)).top - top) })),
-      { if: [FIELD], style: { marginTop: 0, marginStart: 0, marginEnd: 0, border: 0, boxShadow: `0px 0px 0px 1px ${aloneOutline}`, borderRadius: facts.probe(alone("regular"), "edgeStart") + 3, paddingStart: 3, paddingEnd: 3, ...own.regular } },
+      { if: [FIELD], style: { marginTop: 0, marginStart: 0, marginEnd: 0, border: 0, boxShadow: `0px 0px 0px 1px ${aloneOutline}`, borderRadius: facts.probe(alone("regular"), "edgeStart") + 3, paddingStart: 2.5, paddingEnd: 2.5, ...own.regular } },
       ...own.entries.map((entry) => ({ if: [FIELD, ...entry.if], style: entry.style })),
       { if: ["disabled"], style: { color: "$disabledControlText" } },
     ],
-    parts: [text("text", "text")],
+    parts: [{ name: "text", style: { ...LINE, shrink: 0 }, repeat: "slot:text", slot: "item" }],
   };
   return {
     source: "datePicker",
+    hands: ["size", "number:equal-digits"],
     plain: plain([...beside.entries, ...own.entries]),
     open: [
       { if: ["!slot:text"], what: "The date to show is not known" },
       { if: ["variant:compact"], what: "The compact style, which the host has not measured" },
-      { what: "AppKit sets each number of the date at the end of a room as wide as its widest digits; dui sets the date as one text" },
       DRAWN("The arrow"),
     ],
     root: {
@@ -101,10 +103,57 @@ export function datePicker(facts) {
       ],
       parts: [
         // SwiftUI sets the label before the field, centered on it.
-        { name: "label", only: [LABELLED], style: { alignSelf: "center", whiteSpace: "nowrap", marginEnd: 8 }, slot: "label" },
+        { name: "label", only: [LABELLED], style: { alignSelf: "center", whiteSpace: "nowrap", textWidthRounding: "whole", marginEnd: 8 }, slot: "label" },
         field,
         dateStepper(facts, id),
       ],
+    },
+  };
+}
+
+/// SwiftUI asks for digits of one width, so every room is as wide as its digits.
+const EQUAL = "has:equal-digits";
+const DIGITS = { month: 2, day: 2, year: 4, hour: 2, "hour-24": 2, minute: 2, second: 2 };
+
+const feature = (tag) => ({ fontFeatures: { kind: "fontFeatures", settings: [{ tag, value: 1 }] } });
+
+/// Which case shows each part of a date in the sizes of the control, and where in the line.
+const PIECES = {
+  month: ["", 0], day: ["", 2], year: ["", 4], hour: ["seconds", 0], minute: ["seconds", 2], second: ["seconds", 4], period: ["seconds", 6], "hour-24": ["german-both", 6],
+};
+
+/// One part of a date: a number at the end of a room for the widest one it may be, or the mark
+/// between two of them, as wide as it is.
+export function dateField(facts) {
+  const room = (size, [part, at]) => ({ minWidth: round(facts.case(["date-picker", part, size].filter(Boolean).join("-")).parts.labels[at].frame.width) });
+  // The line is that of the system font, also for a word in a script the font does not have.
+  const fonts = sized((size) => {
+    const { pointSize, ascender, descender } = facts.cell(`date-picker-${size}`).font;
+    return { fontSize: pointSize, lineHeight: Math.round(ascender) + Math.round(-descender) };
+  });
+  const rooms = Object.entries(PIECES).map(([name, piece]) => ({ name, ...sized((size) => room(size, piece)) }));
+  const digit = facts.case("date-picker-swiftui").parts.labels[5].frame.width / DIGITS.year;
+  const equal = Object.entries(DIGITS).map(([name, digits]) => ({ if: [EQUAL, `variant:${name}`], style: { minWidth: round(digits * digit) } }));
+  return {
+    source: "datePicker",
+    open: ["mini", "small", "large", "extra-large"].map((size) => ({ if: [EQUAL, `size:${size}`], what: "The width of the numbers of SwiftUI in the other sizes" })),
+    plain: plain([...fonts.entries, ...rooms.flatMap(({ entries }) => entries)]),
+    root: {
+      name: "field",
+      source: "measured",
+      style: { ...LINE, justifyContent: "end", ...fonts.regular },
+      when: [
+        ...fonts.entries,
+        ...rooms.flatMap(({ name, regular, entries }) => [
+          { if: [`variant:${name}`], style: regular },
+          ...entries.map((entry) => ({ if: [`variant:${name}`, ...entry.if], style: entry.style })),
+        ]),
+        { if: [EQUAL], style: feature("tnum") },
+        // Between two numbers the font raises a colon, as beside capitals.
+        { if: ["variant:time-mark"], style: feature("case") },
+        ...equal,
+      ],
+      parts: [{ name: "content", style: LINE, slot: "content" }],
     },
   };
 }

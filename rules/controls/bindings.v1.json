@@ -2257,6 +2257,7 @@
         "SwiftUI.Sheet": {"kind": "bottom-sheet"},
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
+          "numbers": {"equal-digits": 1},
           "arguments": {"datePickerStyle": {"kindWhen": {"graphical": "calendar"}, "variant": {"field": "field", "compact": "compact"}}}
         },
         "SwiftUI.NavigationStack": {"kind": "navigation-bar"},

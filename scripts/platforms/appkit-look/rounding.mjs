@@ -17,6 +17,8 @@ const ROUNDING = {
   calendar: CELL,
   "browser-row": CELL,
   "path-control": CELL,
+  "date-picker": CELL,
+  "date-field": CELL,
   // A step takes whole points for its title, which starts in them.
   "path-item": { textWidthRounding: "whole" },
 };

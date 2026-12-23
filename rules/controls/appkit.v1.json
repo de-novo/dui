@@ -6813,8 +6813,393 @@
         ]
       }
     },
+    "date-field": {
+      "source": "datePicker",
+      "open": [
+        {
+          "if": [
+            "has:equal-digits",
+            "size:mini"
+          ],
+          "what": "The width of the numbers of SwiftUI in the other sizes"
+        },
+        {
+          "if": [
+            "has:equal-digits",
+            "size:small"
+          ],
+          "what": "The width of the numbers of SwiftUI in the other sizes"
+        },
+        {
+          "if": [
+            "has:equal-digits",
+            "size:large"
+          ],
+          "what": "The width of the numbers of SwiftUI in the other sizes"
+        },
+        {
+          "if": [
+            "has:equal-digits",
+            "size:extra-large"
+          ],
+          "what": "The width of the numbers of SwiftUI in the other sizes"
+        }
+      ],
+      "plain": [
+        "regular",
+        "large",
+        "extra-large"
+      ],
+      "root": {
+        "name": "field",
+        "source": "measured",
+        "style": {
+          "whiteSpace": "pre",
+          "justifyContent": "end",
+          "fontSize": 13,
+          "lineHeight": 16,
+          "textWidthRounding": "none"
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "fontSize": 9,
+              "lineHeight": 11
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "fontSize": 11,
+              "lineHeight": 13
+            }
+          },
+          {
+            "if": [
+              "variant:month"
+            ],
+            "style": {
+              "minWidth": 14.07
+            }
+          },
+          {
+            "if": [
+              "variant:month",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 10.18
+            }
+          },
+          {
+            "if": [
+              "variant:month",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 12.16
+            }
+          },
+          {
+            "if": [
+              "variant:day"
+            ],
+            "style": {
+              "minWidth": 16.19
+            }
+          },
+          {
+            "if": [
+              "variant:day",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 11.65
+            }
+          },
+          {
+            "if": [
+              "variant:day",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 13.95
+            }
+          },
+          {
+            "if": [
+              "variant:year"
+            ],
+            "style": {
+              "minWidth": 33.16
+            }
+          },
+          {
+            "if": [
+              "variant:year",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 23.84
+            }
+          },
+          {
+            "if": [
+              "variant:year",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 28.57
+            }
+          },
+          {
+            "if": [
+              "variant:hour"
+            ],
+            "style": {
+              "minWidth": 14.07
+            }
+          },
+          {
+            "if": [
+              "variant:hour",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 10.18
+            }
+          },
+          {
+            "if": [
+              "variant:hour",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 12.16
+            }
+          },
+          {
+            "if": [
+              "variant:minute"
+            ],
+            "style": {
+              "minWidth": 16.58
+            }
+          },
+          {
+            "if": [
+              "variant:minute",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 11.92
+            }
+          },
+          {
+            "if": [
+              "variant:minute",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 14.29
+            }
+          },
+          {
+            "if": [
+              "variant:second"
+            ],
+            "style": {
+              "minWidth": 16.58
+            }
+          },
+          {
+            "if": [
+              "variant:second",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 11.92
+            }
+          },
+          {
+            "if": [
+              "variant:second",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 14.29
+            }
+          },
+          {
+            "if": [
+              "variant:period"
+            ],
+            "style": {
+              "minWidth": 19.97
+            }
+          },
+          {
+            "if": [
+              "variant:period",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 14.26
+            }
+          },
+          {
+            "if": [
+              "variant:period",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 17.16
+            }
+          },
+          {
+            "if": [
+              "variant:hour-24"
+            ],
+            "style": {
+              "minWidth": 16.4
+            }
+          },
+          {
+            "if": [
+              "variant:hour-24",
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 11.79
+            }
+          },
+          {
+            "if": [
+              "variant:hour-24",
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 14.14
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits"
+            ],
+            "style": {
+              "fontFeatures": {
+                "kind": "fontFeatures",
+                "settings": [
+                  {
+                    "tag": "tnum",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": [
+              "variant:time-mark"
+            ],
+            "style": {
+              "fontFeatures": {
+                "kind": "fontFeatures",
+                "settings": [
+                  {
+                    "tag": "case",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:month"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:day"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:year"
+            ],
+            "style": {
+              "minWidth": 32.45
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:hour"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:hour-24"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:minute"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          },
+          {
+            "if": [
+              "has:equal-digits",
+              "variant:second"
+            ],
+            "style": {
+              "minWidth": 16.22
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "pre"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "date-picker": {
       "source": "datePicker",
+      "hands": [
+        "size",
+        "number:equal-digits"
+      ],
       "plain": [
         "regular"
       ],
@@ -6832,9 +7217,6 @@
           "what": "The compact style, which the host has not measured"
         },
         {
-          "what": "AppKit sets each number of the date at the end of a room as wide as its widest digits; dui sets the date as one text"
-        },
-        {
           "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         }
       ],
@@ -6843,7 +7225,8 @@
         "style": {
           "alignItems": "start",
           "height": 26,
-          "color": "$label"
+          "color": "$label",
+          "textWidthRounding": "none"
         },
         "when": [
           {
@@ -6966,6 +7349,7 @@
             "style": {
               "alignSelf": "center",
               "whiteSpace": "nowrap",
+              "textWidthRounding": "whole",
               "marginEnd": 8
             },
             "slot": "label"
@@ -6983,7 +7367,7 @@
               "border": 1,
               "borderColor": "$dateOutline",
               "borderRadius": 6.5,
-              "paddingStart": 2,
+              "paddingStart": 1.5,
               "marginStart": 0,
               "marginTop": 3,
               "marginEnd": 7.5,
@@ -7072,8 +7456,8 @@
                   "border": 0,
                   "boxShadow": "0px 0px 0px 1px $dateFieldOutline",
                   "borderRadius": 5.5,
-                  "paddingStart": 3,
-                  "paddingEnd": 3,
+                  "paddingStart": 2.5,
+                  "paddingEnd": 2.5,
                   "height": 21,
                   "paddingBottom": 4,
                   "fontSize": 13
@@ -7113,9 +7497,11 @@
               {
                 "name": "text",
                 "style": {
-                  "whiteSpace": "nowrap"
+                  "whiteSpace": "pre",
+                  "shrink": 0
                 },
-                "slot": "text"
+                "repeat": "slot:text",
+                "slot": "item"
               }
             ]
           },

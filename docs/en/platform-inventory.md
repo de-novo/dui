@@ -356,7 +356,9 @@ Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, th
 
 On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame.
 
-AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,783 of 3,832 are equal, 47 near and 2 different. At 1x 3,792 are equal, 38 near and 2 different.
+AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,861 of 3,880 are equal, 17 near and 2 different. At 1x 3,847 are equal, 31 near and 2 different.
+
+A date field gives each part of a date a room as wide as the widest text the part may have (a day that of 1 to 31, a year that of four equal digits) and sets the part at its end; a mark between two is as wide as it is. So [`calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json) turns the date into one `date-field` for each part and mark. SwiftUI asks for digits of one width, which the number `equal-digits` says.
 
 | Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
 |---|---|---|---|---|---|---|---|
@@ -370,7 +372,7 @@ AppKit lays a view out for the screen of the Mac, which has two pixels for a poi
 | `color-button` | 152 | 0 | 0 | 152 | 0 | 0 | |
 | `color-picker` | 36 | 0 | 0 | 36 | 0 | 0 | |
 | `column-browser` | 24 | 0 | 0 | 20 | 4 | 0 | at 1x the tips of the arrows, in columns whose width is no whole number of points |
-| `date-picker` | 78 | 30 | 0 | 100 | 8 | 0 | the numbers: AppKit sets each at the end of a room as wide as its widest digits, dui draws the date as one text |
+| `date-picker` | 156 | 0 | 0 | 155 | 1 | 0 | at 1x the words of another script |
 | `divider` | 4 | 0 | 0 | 4 | 0 | 0 | |
 | `drawer` | 16 | 0 | 0 | 16 | 0 | 0 | |
 | `drop-down-list` | 68 | 0 | 0 | 68 | 0 | 0 | |
