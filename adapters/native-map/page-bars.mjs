@@ -72,6 +72,15 @@ export function tabs(found, pages, { rule, given }) {
   put(found, "content", isEntry(chosen.page, rule) ? content : content.map(chosen.around));
 }
 
+/** A row of buttons apart from its pages: each one is of the class `buttons` and takes what its
+ * page says, but for the arguments that are not about the button. */
+export function buttons(found, pages, { rule, given }) {
+  if (!arePages(pages)) return false;
+  const at = chosenPage(pages, given[rule.selected], [rule.by]);
+  const buttonOf = (page, index) => ({ type: rule.buttons, arguments: { ...without(page.arguments ?? {}, rule.without), ...(index === at ? { isSelected: true } : {}) } });
+  put(found, "content", pages.map(buttonOf));
+}
+
 // The bar of tools under the page, which the container hides unless it is told otherwise.
 function toolsOf(page, { entries, type, hidden }, given) {
   const items = page.arguments?.[entries];

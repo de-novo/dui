@@ -5,7 +5,7 @@ import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
 import { isAnchored, overlay } from "./overlays.mjs";
-import { stack, tabs } from "./page-bars.mjs";
+import { buttons, stack, tabs } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
 
@@ -67,11 +67,20 @@ function iconAt([lowest, highest = lowest, ...between], at) {
   return between[Math.min(Math.floor(at * between.length), between.length - 1)];
 }
 
+/** The place of the sorted column among the headers of a table, and whether its order goes down. */
+function sortedBy(columns, { sorted, descending = {} }) {
+  const at = sorted ? columns.findIndex((column) => column?.arguments?.[sorted] === true) : -1;
+  if (at < 0) return;
+  const isDown = Object.entries(descending).some(([name, values]) => values.includes(columns[at].arguments[name]));
+  return { descending: Number(isDown), sorted: at };
+}
+
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
 export const ACTIONS = {
   tabs,
   stack,
+  buttons,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
@@ -139,15 +148,25 @@ export const ACTIONS = {
     if (keyword === null) return;
     found.style.push([rule.keyword, keyword]);
   },
+  // A named value that is several style properties, for a text of `oneLine`: while none of these
+  // arguments asks for more lines.
+  styles(found, value, { rule, given }) {
+    const styles = own(rule.styles, value);
+    if (!styles || (rule.oneLine ?? []).some((name) => given[name] > 1)) return false;
+    found.style.push(...Object.entries(styles));
+  },
   // A color of the widget itself, such as the one a color button holds.
   color(found, value, { rule }) {
     if (!isText(value) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) return false;
     found.style.push([rule.color, { kind: "color", value: value.toLowerCase() }]);
   },
-  // A number written as text, with as many decimals as another argument says.
+  // A number written as text, with as many decimals as another argument says, or `else`. It
+  // is the value itself or the argument `of`, and it can give the control a `variant`.
   written(found, value, { rule, given }) {
-    if (!Number.isFinite(value)) return false;
-    put(found, rule.written, [value.toFixed(given[rule.decimals] ?? 0)]);
+    const number = rule.of ? given[rule.of] : value;
+    if (!Number.isFinite(number)) return false;
+    put(found, rule.written, [number.toFixed(given[rule.decimals] ?? rule.else ?? 0)]);
+    if (rule.variant) found.variant ??= rule.variant;
   },
   // The keys of a shortcut, one after the other.
   keys(found, value, { rule }) {
@@ -312,7 +331,8 @@ export const ACTIONS = {
     if (!shown) return false;
     put(found, rule.into, shown);
   },
-  // A row of a table, or a list of them. `cells` names the argument that holds the cells.
+  // A row of a table, or a list of them. `cells` names the argument that holds the cells. In a
+  // row of headers `sorted` names the one of the column that the table is sorted by.
   rows(found, value, { platform, rule }) {
     if (!Array.isArray(value)) return false;
     const inside = (item, names) => names.map((name) => item?.arguments?.[name]).find((part) => part !== undefined);
@@ -321,7 +341,8 @@ export const ACTIONS = {
       const content = cells.map((cell) => (isText(cell) ? cell : inside(cell, rule.rows)));
       if (content.some((cell) => !isText(cell) && !isNode(cell))) return false;
       const control = { kind: "table-row", ...(rule.variant ? { variant: rule.variant } : {}), ...(selected ? { state: ["selected"] } : {}) };
-      put(found, "content", [{ control, content, platform }]);
+      const numbers = sortedBy(cells, rule);
+      put(found, "content", [{ control: numbers ? { ...control, numbers } : control, content, platform }]);
     }
   },
   particles(found, value, { given }) {

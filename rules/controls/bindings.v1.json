@@ -1002,7 +1002,12 @@
         "GtkCalendar": {"kind": "calendar"},
         "GtkCellRendererProgress": {
           "kind": "progress-bar",
-          "arguments": {"value": {"number": "value"}},
+          "variant": "cell",
+          "arguments": {
+            "value": {"number": "value"},
+            "text-xalign": {"number": "textX"},
+            "text-yalign": {"number": "textY"}
+          },
           "numbers": {"maximum": 100}
         },
         "GtkCellRendererSpinner": {"kind": "progress-ring"},
@@ -1048,7 +1053,7 @@
         "GtkInscription": {"kind": "text-label"},
         "GtkLabel": {"kind": "text-label"},
         "GtkLevelBar": {"kind": "gauge"},
-        "GtkLinkButton": {"kind": "link"},
+        "GtkLinkButton": {"kind": "link", "arguments": {"visited": {"numberWhen": ["visited", true]}}},
         "GtkListBox": {"kind": "list"},
         "GtkListBoxRow": {"kind": "list-row"},
         "GtkListView": {"kind": "list"},
