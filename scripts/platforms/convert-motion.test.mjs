@@ -224,6 +224,27 @@ test("a veil is a node that covers the content or its parent", () => {
   assert.deepEqual(motion({ platform: "Compose", motion: "transition", transition: call("fadeIn") }).parts, []);
 });
 
+test("a press grows a circle of ink under the content of a control", () => {
+  const press = (type, given, more) => ({ platform: "Flutter", motion: "widget", type, arguments: { color: "#0000ff", ...given }, ...more });
+  const { animations: found, parts } = motion(press("InkRipple", { containedInkWell: true, borderRadius: 8 }, { press: { at: [0, 0] } }));
+  assert.deepEqual(found.map(({ trigger, target, timing }) => [trigger.kind, target, timing.durationMs]), [["gesture", "card/splash", 225], ["gesture", "card/splash", 375]]);
+  const style = Object.fromEntries(parts[0].style.map(({ property, value }) => [property, value.value]));
+  assert.deepEqual([parts.length, parts[0].place, style.borderRadius, style.opacity, style.background], [1, "under", 8, 0, "#0000ff"]);
+  assert.deepEqual(animations(press("NoSplash", {})), []);
+  assert.match(reason(press("InkRipple", { radius: 20 })), /known only in playback/);
+  assert.match(reason(press("InkRipple", {}, { press: { at: [0, 0] } })), /follows from the size of the control/);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "Checkbox", arguments: { reactionColor: "#0000ff" } }), /which one runs/);
+});
+
+test("the items of a menu have their turns one after the other", () => {
+  const turn = (index, count) => {
+    const [enter, exit] = animations({ platform: "Flutter", motion: "widget", type: "SubmenuButton.item", arguments: { index, count } });
+    return [enter.timing.easing.start, enter.timing.easing.end, exit.timing.easing.easing.start].map((share) => Math.round(share * 1000) / 1000);
+  };
+  assert.deepEqual([turn(0, 1), turn(1, 3), turn(2, 3)], [[0, 0.5, 0], [0.25, 0.75, 0.167], [0.5, 1, 0.333]]);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "MenuAnchor.item", arguments: { index: 1 } }), /not known: count/);
+});
+
 test("a box takes the way its spec or its change names", () => {
   const path = (platform, more) => animations({ platform, motion: "change", box: "both", ...more })[0].geometry.path;
   const arc = (given) => call("ArcAnimationSpec", given);

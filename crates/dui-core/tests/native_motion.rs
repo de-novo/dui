@@ -4,11 +4,12 @@
 //! converter still writes them.
 
 use dui_core::motion::timing::progress;
-use dui_core::motion::{Moment, MotionNote, MotionNoteKind, sample};
+use dui_core::motion::{BoxChange, LaidOutBox, Moment, MotionNote, MotionNoteKind, sample};
 use dui_core::source_model::animation::{AnimationFill, AnimationTiming, AnimationTrigger};
 use dui_core::source_model::{Element, Node, PresencePhase, SourceModel, StyleProperty};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
 struct Row {
@@ -72,6 +73,7 @@ struct Part {
 #[serde(rename_all = "camelCase")]
 enum Place {
     Inside,
+    Under,
     Before,
     After,
 }
@@ -81,8 +83,12 @@ struct Expected {
     /// `a b c d e f` of the box around its centre, in pixels.
     matrix: Option<[f64; 6]>,
     opacity: Option<f64>,
+    /// The share of its height that the box has.
+    height: Option<f64>,
     /// How opaque the color of the added node is.
     veil: Option<f64>,
+    /// The middle of the added circle from that of the box, its radius and how opaque it is.
+    circle: Option<[f64; 4]>,
 }
 
 /// The box the shares of a translation belong to.
@@ -112,7 +118,9 @@ fn screen(row: &Animated) -> SourceModel {
     let card = element(
         "card",
         &row.style,
-        &parts(Place::Inside).collect::<Vec<_>>(),
+        &parts(Place::Under)
+            .chain(parts(Place::Inside))
+            .collect::<Vec<_>>(),
     );
     let children: Vec<Value> = (parts(Place::Before))
         .chain([card])
@@ -154,11 +162,24 @@ fn drawn(
         .filter(|animation| animation.trigger.as_ref().is_some_and(under_way))
         .map(|animation| (animation.id.clone(), 0.0))
         .collect();
+    let [width, height] = SIZE;
+    let (x, y) = (0.0, 0.0);
+    let laid_out = LaidOutBox {
+        x,
+        y,
+        width,
+        height,
+    };
+    let at_rest = BoxChange {
+        from: laid_out,
+        to: laid_out,
+    };
     let sample = sample(
         model,
         &Moment {
             time_ms,
             started,
+            boxes: BTreeMap::from([("card".to_owned(), at_rest)]),
             ..Moment::default()
         },
     );
@@ -185,15 +206,15 @@ fn number(value: &Value) -> f64 {
     value.as_f64().expect("a number")
 }
 
-fn operation(operation: &Value) -> [f64; 6] {
+fn operation(operation: &Value, size: [f64; 2]) -> [f64; 6] {
     let (kind, value) = (operation.as_object())
         .and_then(|fields| fields.iter().next())
         .expect("an operation");
     let length = |axis: usize| {
         let length = &value[["x", "y"][axis]];
         match length["unit"].as_str() {
-            Some("percent") => number(&length["value"]) / 100.0 * SIZE[axis],
-            Some("px") => number(&length["value"]),
+            Some("percent") => number(&length["value"]) / 100.0 * size[axis],
+            Some("px" | "dp") => number(&length["value"]),
             unit => panic!("a unit the test knows, not {unit:?}"),
         }
     };
@@ -214,13 +235,15 @@ fn operation(operation: &Value) -> [f64; 6] {
     }
 }
 
-fn matrix(transform: Option<Value>) -> [f64; 6] {
+fn matrix(transform: Option<Value>, size: [f64; 2]) -> [f64; 6] {
     let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
     let Some(transform) = transform else {
         return identity;
     };
     let operations = transform["operations"].as_array().expect("operations");
-    operations.iter().map(operation).fold(identity, then)
+    (operations.iter())
+        .map(|one| operation(one, size))
+        .fold(identity, then)
 }
 
 /// The share of `#rrggbbaa` that its last byte says.
@@ -229,6 +252,41 @@ fn opacity(color: &Value) -> f64 {
     color.get(7..).map_or(1.0, |alpha| {
         f64::from(u8::from_str_radix(alpha, 16).expect("hexadecimal")) / 255.0
     })
+}
+
+/// A length, or the sum of several, where a percentage is of `whole`.
+fn pixels(length: &Value, whole: f64) -> f64 {
+    if let Some(sum) = length["sum"].as_array() {
+        return sum.iter().map(|part| pixels(part, whole)).sum();
+    }
+    let share = if length["unit"] == "percent" {
+        whole / 100.0
+    } else {
+        1.0
+    };
+    number(&length["value"]) * share
+}
+
+/// The circle that the part `id` shows: a round node of its own, or the clip of a covering one.
+fn circle(row: &Animated, model: &SourceModel, time_ms: f64, id: &str) -> [f64; 4] {
+    let style = |property| drawn(row, model, time_ms, (id, property));
+    let opacity = number(&style(StyleProperty::Opacity).expect("an opacity")["value"]);
+    let [x, y, radius] = if let Some(clip) = style(StyleProperty::ClipShape) {
+        let circle = &clip["clips"][0]["shape"]["circle"];
+        let offset = |axis: &str| pixels(&circle["center"][axis]["offset"], 0.0);
+        let diagonal = SIZE[0].hypot(SIZE[1]) / std::f64::consts::SQRT_2;
+        [
+            offset("x"),
+            offset("y"),
+            pixels(&circle["radius"], diagonal),
+        ]
+    } else {
+        let width = pixels(&style(StyleProperty::Width).expect("a width"), 0.0);
+        let [scale, .., x, y] = matrix(style(StyleProperty::Transform), [width; 2]);
+        // The corner stands in the middle of the box.
+        [x + width / 2.0, y + width / 2.0, scale * width / 2.0]
+    };
+    [x, y, radius, opacity]
 }
 
 #[test]
@@ -243,12 +301,10 @@ fn converted_animations_draw_what_the_platforms_draw() {
         for (time, expected) in &row.at {
             let place = format!("{} at {time} ms", row.name);
             if let Some(expected) = expected.matrix {
-                let actual = matrix(drawn(
-                    row,
-                    &model,
-                    *time,
-                    ("card", StyleProperty::Transform),
-                ));
+                let actual = matrix(
+                    drawn(row, &model, *time, ("card", StyleProperty::Transform)),
+                    SIZE,
+                );
                 let close = actual.iter().zip(expected).all(|(a, b)| near(*a, b));
                 assert!(close, "{place}: {actual:?}, not {expected:?}");
             }
@@ -256,6 +312,25 @@ fn converted_animations_draw_what_the_platforms_draw() {
                 let actual = drawn(row, &model, *time, ("card", StyleProperty::Opacity));
                 let actual = actual.map_or(1.0, |actual| number(&actual["value"]));
                 assert!(near(actual, expected), "{place}: {actual}, not {expected}");
+            }
+            if let Some(expected) = expected.height {
+                // Content that is revealed from its top is laid out in full and cut below.
+                let clip = drawn(row, &model, *time, ("card", StyleProperty::ClipShape));
+                let hidden = clip.map_or(0.0, |clip| {
+                    pixels(&clip["clips"][0]["shape"]["inset"]["bottom"], 0.0)
+                });
+                let actual = 1.0 - hidden / SIZE[1];
+                assert!(near(actual, expected), "{place}: {actual}, not {expected}");
+            }
+            if let Some([x, y, radius, shown]) = expected.circle {
+                let part = &row.parts.first().expect("a splash").id;
+                let actual = circle(row, &model, *time, part);
+                let placed = [x, y, radius].iter().zip(actual).all(|(a, b)| near(*a, b));
+                assert!(
+                    placed && (shown - actual[3]).abs() < 0.005,
+                    "{place}: {actual:?}, not {:?}",
+                    [x, y, radius, shown]
+                );
             }
             if let Some(expected) = expected.veil {
                 let part = &row.parts.first().expect("a veil").id;

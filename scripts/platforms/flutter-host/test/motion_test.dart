@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
@@ -150,6 +151,117 @@ Future<List<Object>> zooming(WidgetTester tester, bool pops) async {
   return samples;
 }
 
+/// The circles that a render object paints: where from its middle, how large and how opaque.
+List<double>? circle(RenderObject object, Offset middle) {
+  final canvas = TestRecordingCanvas();
+  object.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+  final drawn = canvas.invocations.map((call) => call.invocation).where((call) => call.memberName == #drawCircle);
+  if (drawn.isEmpty) return null;
+  final [Offset center, double radius, Paint paint] = drawn.first.positionalArguments;
+  return [center.dx - middle.dx, center.dy - middle.dy, radius, paint.color.a];
+}
+
+const pressed = Color(0xff0000ff);
+
+/// The circle behind a toggle every 10 ms while it is pressed, and then while it is let go.
+Future<Map<String, Object>> reacting(WidgetTester tester, Widget Function(WidgetStateProperty<Color?> color) toggle) async {
+  await tester.pumpWidget(MaterialApp(home: Material(child: Center(child: toggle(const WidgetStatePropertyAll(pressed))))));
+  final painted = find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is ToggleablePainter);
+  final object = tester.renderObject(painted);
+  final middle = (object as RenderBox).size.center(Offset.zero);
+  Future<List<Object>> run() async {
+    final samples = <Object>[];
+    for (var step = 0; step <= 10; step++) {
+      samples.add(circle(object, middle) ?? [0, 0, 0, 0]);
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    return samples;
+  }
+
+  final gesture = await tester.startGesture(tester.getCenter(painted));
+  await tester.pump(kPressTimeout);
+  await tester.pump();
+  final grows = await run();
+  await gesture.up();
+  await tester.pump();
+  return {'grows': grows, 'shrinks': await run()};
+}
+
+/// The ink of a well of 100 by 40 every 25 ms, pressed 30 to the left of its middle and
+/// 10 above it. `held` says that the finger stays.
+Future<List<Object>> rippling(WidgetTester tester, {required bool contained, double? radius, required bool held, InteractiveInkFeatureFactory ink = InkRipple.splashFactory}) async {
+  await tester.pumpWidget(MaterialApp(
+    home: Material(child: Center(child: InkResponse(
+      onTap: () {}, containedInkWell: contained, radius: radius, splashFactory: ink, splashColor: pressed, highlightColor: const Color(0x00000000),
+      child: const SizedBox(width: 100, height: 40),
+    ))),
+  ));
+  final surface = Material.of(tester.element(find.byType(SizedBox).last)) as RenderObject;
+  final gesture = await tester.startGesture(tester.getCenter(find.byType(InkResponse)) - const Offset(30, 10));
+  if (held) {
+    await tester.pump(kPressTimeout);
+  } else {
+    await gesture.up();
+  }
+  await tester.pump();
+  final samples = <Object>[];
+  for (var step = 0; step <= 15; step++) {
+    samples.add(circle(surface, const Offset(50, 20)) ?? [0, 0, 0, 0]);
+    await tester.pump(const Duration(milliseconds: 25));
+  }
+  if (held) await gesture.up();
+  await tester.pumpAndSettle();
+  return samples;
+}
+
+/// How much of a menu of three items shows: the height of its panel and how opaque the panel
+/// and each item are, every 25 ms while it opens and every 10 ms while it closes.
+Future<Map<String, Object>> unfolding(WidgetTester tester) async {
+  final controller = MenuController();
+  await tester.pumpWidget(MaterialApp(home: Center(child: MenuAnchor(
+    animated: true, controller: controller, menuChildren: [for (final name in const ['A', 'B', 'C']) MenuItemButton(onPressed: () {}, child: Text(name))],
+    child: const SizedBox(width: 100, height: 40),
+  ))));
+  Iterable<double> fades(String name) => tester.widgetList<FadeTransition>(find.ancestor(of: find.text(name), matching: find.byType(FadeTransition))).map((fade) => fade.opacity.value);
+  Map<String, Object> seen() => {
+        'height': tester.widget<Align>(find.ancestor(of: find.text('A'), matching: find.byWidgetPredicate((widget) => widget is Align && widget.heightFactor != null)).last).heightFactor!,
+        'panel': fades('A').elementAt(1),
+        'items': [for (final name in const ['A', 'B', 'C']) fades(name).first],
+      };
+  Future<List<Object>> run(int steps, int ms) async {
+    await tester.pump();
+    final samples = <Object>[];
+    for (var step = 0; step <= steps; step++) {
+      if (step > 0) await tester.pump(Duration(milliseconds: ms));
+      if (find.text('A').evaluate().isEmpty) break;
+      samples.add(seen());
+    }
+    return samples;
+  }
+
+  controller.open();
+  final opens = await run(20, 25);
+  // A menu that closes before it has opened goes back along the way it came.
+  await tester.pumpAndSettle();
+  controller.close();
+  return {'opens': opens, 'closes': await run(15, 10)};
+}
+
+/// How far a lens over text is from its place and how opaque it is, every 15 ms as it comes.
+Future<List<List<double>>> magnifying(WidgetTester tester) async {
+  const line = Rect.fromLTWH(200, 200, 2, 20);
+  final info = ValueNotifier(MagnifierInfo(globalGesturePosition: line.center, caretRect: line, fieldBounds: line.inflate(100), currentLineBoundaries: line.inflate(100)));
+  await tester.pumpWidget(CupertinoApp(home: Stack(children: [CupertinoTextMagnifier(controller: MagnifierController(), magnifierInfo: info)])));
+  final samples = <List<double>>[];
+  for (var step = 0; step <= 10; step++) {
+    if (step > 0) await tester.pump(const Duration(milliseconds: 15));
+    final lens = find.byType(RawMagnifier);
+    final moved = tester.widget<Transform>(find.ancestor(of: lens, matching: find.byType(Transform)).first).transform.getTranslation();
+    samples.add([moved.x, moved.y, tester.widget<RawMagnifier>(lens).decoration.opacity]);
+  }
+  return samples;
+}
+
 void main() {
   final facts = <String, Object>{};
   tearDownAll(() => File(Platform.environment['DUI_MOTION_OUT']!).writeAsStringSync(jsonEncode(facts)));
@@ -168,6 +280,28 @@ void main() {
 
   testWidgets('zooming pages', (tester) async {
     facts['zooming'] = {'push': await zooming(tester, false), 'pop': await zooming(tester, true)};
+  });
+
+  testWidgets('splashes', (tester) async {
+    facts['reactions'] = {
+      'Checkbox': await reacting(tester, (color) => Checkbox(value: false, onChanged: (_) {}, splashRadius: 30, overlayColor: color)),
+      'Radio': await reacting(tester, (color) => RadioGroup<int>(groupValue: 0, onChanged: (_) {}, child: Radio<int>(value: 1, overlayColor: color))),
+    };
+    facts['ripples'] = {
+      'free': await rippling(tester, contained: false, radius: 30, held: false),
+      'cut': await rippling(tester, contained: true, held: false),
+      'held': await rippling(tester, contained: true, radius: 40, held: true),
+    };
+    facts['splashes'] = {
+      'free': await rippling(tester, contained: false, radius: 120.5, held: false, ink: InkSplash.splashFactory),
+      'cut': await rippling(tester, contained: true, radius: 60, held: false, ink: InkSplash.splashFactory),
+      'held': await rippling(tester, contained: false, radius: 40, held: true, ink: InkSplash.splashFactory),
+    };
+  });
+
+  testWidgets('menus and lenses', (tester) async {
+    facts['unfolding'] = await unfolding(tester);
+    facts['magnifying'] = await magnifying(tester);
   });
 
   testWidgets('tab indicators', (tester) async {

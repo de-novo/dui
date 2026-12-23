@@ -13,6 +13,7 @@ import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, rule
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
@@ -110,6 +111,17 @@ function phases(fact, rule, values, options) {
   });
 }
 
+/** When an item among several has its turn, as shares of the whole: the first begins at once,
+ * and the last one at `last`. */
+function turns({ place, count, ...phases }, given) {
+  const [index, items] = [place, count].map((name) => given?.[name] ?? gap("A motion value is not known", name));
+  const turn = (phase, { length, last }) => {
+    const begin = items > 1 ? (last * index) / (items - 1) : 0;
+    return { [`${phase}Begin`]: begin, [`${phase}End`]: Math.min(begin + length, 1) };
+  };
+  return Object.assign({}, ...Object.entries(phases).map(([phase, course]) => turn(phase, course)));
+}
+
 function widget(fact, options) {
   const { platform, type, arguments: given } = fact;
   const rule = ruleOf(platform, "widgets", type);
@@ -120,7 +132,8 @@ function widget(fact, options) {
     return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
   }
   if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
-  const values = argumentsOf(rule, given);
+  if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
+  const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;
   const found = phases(fact, way, values, options);
   // A null timing says that the box takes its new size at once.
@@ -186,8 +199,8 @@ function effect(fact, options) {
 const KINDS = { change, animate, transition, widget, shared, effect };
 
 /** The animations of one element and the nodes that the platform adds for them:
- * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element, or
- * `before` or `after` it in its parent, whose box it then covers. `options.convert` converts
+ * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
+ * `under` its other content, or `before` or `after` it in its parent, whose box it then covers. `options.convert` converts
  * the style facts of one element, `target` is its node, `direction` its writing direction,
  * `transformOrigin` its own origin as shares of its size, and `ownTransform` says that its
  * style has a transform. */

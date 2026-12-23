@@ -6,12 +6,12 @@ import { gap, own } from "./motion-table.mjs";
 const EDGES = ["top", "right", "bottom", "left"];
 
 /** The style of a node that covers the box it is laid out in. */
-const COVERING = [
+export const COVERING = [
   { property: "position", value: { kind: "keyword", value: "absolute" } },
   ...EDGES.map((property) => ({ property, value: { kind: "length", value: 0, unit: "px" } })),
 ];
 
-/** Where the node goes: the last one `inside` the target, or `before` or `after` it. */
+/** Where the node goes: `inside` the target as its last node, or `before` or `after` it. */
 const PLACES = ["inside", "before", "after"];
 
 function placeOf({ place = "inside", places }, values) {

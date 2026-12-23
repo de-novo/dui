@@ -2176,6 +2176,27 @@
           "timing": "timing",
           "defaults": {"alignment": [0.5, 0.5]}
         },
+        "$growIn": {
+          "phase": "enter",
+          "size": "height",
+          "end": "extent",
+          "anchor": [0, 0],
+          "clip": true,
+          "timing": "timing",
+          "defaults": {"extent": {"fraction": 0}}
+        },
+        "$moveIn": {
+          "phase": "enter",
+          "part": "translate",
+          "end": "offset",
+          "timing": "timing"
+        },
+        "$moveOut": {
+          "phase": "exit",
+          "part": "translate",
+          "end": "offset",
+          "timing": "timing"
+        },
         "$shrinkOut": {
           "phase": "exit",
           "size": "height",
@@ -2209,6 +2230,42 @@
           "same": "RawScrollbar",
           "defaults": {"fadeDuration": 250, "timeToFade": 1200}
         },
+        "InkRipple": {
+          "splash": {
+            "radius": "radius", "color": "color", "cut": "containedInkWell", "corner": "borderRadius",
+            "grows": [0.3, 1], "beyond": 5, "moves": "toMiddle",
+            "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 225, "curve": "Curves.ease"}},
+            "held": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 1000, "curve": "Curves.ease"}},
+            "shows": {"ms": 375, "frames": [[0, 0], [0.2, 1], [0.6, 1], [1, 0]]},
+            "appears": {"ms": 75, "frames": [[0, 0], [1, 1]]}
+          },
+          "defaults": {"containedInkWell": false}
+        },
+        "InkSplash": {
+          "splash": {
+            "radius": "radius", "color": "color", "cut": "containedInkWell", "corner": "borderRadius",
+            "grows": [0, 1], "perMs": 1, "moves": "free",
+            "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$$ms", "curve": "Curves.linear"}},
+            "held": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 1000, "curve": "Curves.linear"}},
+            "shows": {"ms": 200, "frames": [[0, 1], [1, 0]]},
+            "appears": {"ms": 1000, "frames": [[0, 1], [1, 1]]}
+          },
+          "defaults": {"containedInkWell": false}
+        },
+        "NoSplash": {
+          "ignore": ["radius", "color", "containedInkWell", "borderRadius"]
+        },
+        "ToggleablePainter": {
+          "splash": {
+            "radius": "splashRadius", "color": "reactionColor",
+            "grows": [0, 1],
+            "timing": {"type": "AnimationController", "arguments": {"duration": 100, "curve": "Curves.fastOutSlowIn"}}
+          },
+          "defaults": {"splashRadius": 20}
+        },
+        "Checkbox": {"same": "ToggleablePainter"},
+        "Radio": {"same": "ToggleablePainter"},
+        "Switch": {"same": "ToggleablePainter"},
         "TabBar": {
           "resize": {"timing": {"type": "TabController", "arguments": {"animationDuration": "$animationDuration"}}, "changes": "both", "path": ["indicatorAnimation", "indicatorSize"]},
           "defaults": {"animationDuration": 300, "indicatorSize": "TabBarIndicatorSize.label"}
@@ -2297,6 +2354,24 @@
         },
         "AnimatedSlide": {
           "animates": "widgets.AnimatedSlide"
+        },
+        "MenuAnchor": {
+          "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$growIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 500, "curve": {"type": "Cubic", "arguments": {"a": 0.3, "b": 0, "c": 0, "d": 1}}}}}}, {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 500, "curve": {"type": "Interval", "arguments": {"begin": 0, "end": 0.1}}}}}}]}},
+          "exit": {"type": "$all", "arguments": {"transitions": [{"type": "$shrinkOut", "arguments": {"extent": {"fraction": 0.35}, "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 150, "curve": "Easing.emphasizedAccelerate"}}}}, {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 150, "curve": {"type": "Interval", "arguments": {"begin": 0.666666667, "end": 1}}}}}}]}},
+          "ignore": ["animated"]
+        },
+        "MenuAnchor.item": {
+          "among": {"place": "index", "count": "count", "enter": {"length": 0.5, "last": 0.5}, "exit": {"length": 0.333333333, "last": 0.333333333}},
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 500, "curve": {"type": "Interval", "arguments": {"begin": "$enterBegin", "end": "$enterEnd"}}}}}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 150, "curve": {"type": "FlippedCurve", "arguments": {"curve": {"type": "Interval", "arguments": {"begin": "$exitBegin", "end": "$exitEnd"}}}}}}}}
+        },
+        "SubmenuButton": {"same": "MenuAnchor"},
+        "SubmenuButton.item": {"same": "MenuAnchor.item"},
+        "CupertinoTextMagnifier": {
+          "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$moveIn", "arguments": {"offset": [0, 26], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 150, "curve": "$animationCurve"}}}}, {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 150, "curve": "$animationCurve"}}}}]}},
+          "exit": {"type": "$all", "arguments": {"transitions": [{"type": "$moveOut", "arguments": {"offset": [0, 26], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 150, "curve": {"type": "FlippedCurve", "arguments": {"curve": "$animationCurve"}}}}}}, {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": 150, "curve": {"type": "FlippedCurve", "arguments": {"curve": "$animationCurve"}}}}}}]}},
+          "ignore": ["controller", "magnifierInfo", "dragResistance", "hideBelowThreshold", "horizontalScreenEdgePadding"],
+          "defaults": {"animationCurve": "Curves.easeOut"}
         },
         "CupertinoPageTransition": {
           "enter": {"type": "$slideInFromEnd", "arguments": {"offset": [1, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
