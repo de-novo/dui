@@ -43,7 +43,8 @@ pub(super) struct TextRules {
     pub keep_all: bool,
     /// Extra space between the line boxes of a block (`lineSpacing`).
     pub line_spacing: f64,
-    /// Extra space between the paragraphs of a block (`paragraphSpacing`).
+    /// Extra space between the paragraphs of a block (`paragraphSpacing` after one and
+    /// `paragraphSpacingBefore` before the next).
     pub paragraph_spacing: f64,
     /// The text has emphasis marks: `Some(true)` under it, `Some(false)` over it.
     pub emphasis: Option<bool>,
@@ -129,8 +130,11 @@ impl TextRules {
             leading_share,
             relative_line_height: super::inline_align::relative_line_height(style),
             keep_all: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("keep-all"),
-            line_spacing: spacing(sm::StyleProperty::LineSpacing),
-            paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing),
+            line_spacing: spacing(sm::StyleProperty::LineSpacing)
+                + super::font_leading::between_lines(style, env.zoom),
+            // The room after a paragraph and the room before the next add up (TextKit).
+            paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing)
+                + spacing(sm::StyleProperty::ParagraphSpacingBefore),
             emphasis: keyword(&style.values, sm::StyleProperty::TextEmphasisMark)
                 .filter(|mark| *mark != "none")
                 .map(|_| {
@@ -959,6 +963,23 @@ pub(super) const BASELINE_OFFSET_PADDING: &str =
     "firstBaselineOffset: a baseline distance over a percentage padding is not laid out";
 pub(super) const BASELINE_OFFSET_BLOCK_CHILDREN: &str =
     "firstBaselineOffset: the first and last lines inside block children are not moved";
+pub(super) const BASELINE_OFFSET_NO_TEXT: &str =
+    "firstBaselineOffset: the baseline that a box without text gives its parent is not laid out";
+
+/// Whether a style sets the distance of the first or last baseline from its edge.
+pub(super) fn has_baseline_offset(style: &ComputedStyle) -> bool {
+    [
+        sm::StyleProperty::FirstBaselineOffset,
+        sm::StyleProperty::LastBaselineOffset,
+    ]
+    .into_iter()
+    .any(|property| {
+        matches!(
+            style.values.get(&property),
+            Some(sm::StyleValue::Length { .. })
+        )
+    })
+}
 
 impl BoxTrim {
     /// The trim of a block from its first available font. `text` is that font's ascent and

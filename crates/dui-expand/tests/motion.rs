@@ -1,6 +1,6 @@
 //! CSS animations and transitions as model animations.
 
-use dui_core::motion::{Moment, MotionNoteKind, sample};
+use dui_core::motion::{Moment, MotionNoteKind, Places, sample};
 use dui_core::source_model as sm;
 use dui_expand::motion::{MotionExpansion, expand_change, expand_with_motion};
 use dui_expand::{ExpandOptions, InputValues, MediaEnvironment, Viewport};
@@ -74,7 +74,7 @@ fn at(expansion: &MotionExpansion, time_ms: f64, property: P) -> [Option<V>; 2] 
         time_ms,
         ..Moment::default()
     };
-    let sampled = sample(&expansion.expanded.model, &moment);
+    let sampled = sample(&expansion.expanded.model, &moment, |_| Places::new());
     assert_eq!(sampled.notes, []);
     let body = &sampled.model.components[0].root;
     let parent = body.children()[0];
@@ -335,6 +335,7 @@ fn what_appears_runs_its_enter_animation_and_what_leaves_is_named() {
             time_ms: 250.0,
             ..Moment::default()
         },
+        |_| Places::new(),
     );
     assert_eq!(
         sampled.notes.len(),

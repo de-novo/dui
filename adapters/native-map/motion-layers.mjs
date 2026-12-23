@@ -1,7 +1,7 @@
 // What Core Animation does with the values of an animation besides running through them: adds
 // them to those of the layer, builds one repetition on the one before, follows a path, and runs
 // several animations by the clock of a group (measured with scripts/platforms/uikit-motion-host).
-import { curveOf, turned } from "./motion-curves.mjs";
+import { curveOf, flipped } from "./motion-curves.mjs";
 import { pacedFrames } from "./motion-splines.mjs";
 import { gap, isRecord } from "./motion-table.mjs";
 
@@ -42,7 +42,7 @@ function eased(frames, easing) {
 const backwards = (frames) =>
   frames.toReversed().map(({ offset, value }, index, all) => {
     const easing = frames[frames.length - 2 - index]?.easing;
-    return { offset: 1 - offset, value, ...(easing && index < all.length - 1 ? { easing: turned(easing) } : {}) };
+    return { offset: 1 - offset, value, ...(easing && index < all.length - 1 ? { easing: flipped(easing) } : {}) };
   });
 
 const squeezed = (frames, start, length) => frames.map((frame) => ({ ...frame, offset: start + frame.offset * length }));

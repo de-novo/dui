@@ -1,7 +1,7 @@
 // Animation specs of the platforms as the `timing` of a model animation (source model §9).
 // A result is `{ timing, frames }`: `frames` holds the values and curves a spec writes
 // between the two ends.
-import { curveOf, turned } from "./motion-curves.mjs";
+import { curveOf, flipped } from "./motion-curves.mjs";
 import { decayOf, flingOf } from "./motion-decay.mjs";
 import { trackFrames } from "./motion-keys.mjs";
 import { layerFrames } from "./motion-layers.mjs";
@@ -28,7 +28,8 @@ export function milliseconds(platform, value, unit, what) {
 
 const clean = (record) => Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
 const some = (value) => (value ? value : undefined);
-const curved = (easing) => (easing?.kind === "linear" ? undefined : easing);
+/** A curve of the model, which leaves out the straight line. */
+export const curved = (easing) => (easing?.kind === "linear" ? undefined : easing);
 
 /** The timing at another speed. A spring runs faster by its constants. */
 function faster({ timing, frames }, speed) {
@@ -71,7 +72,7 @@ function repeated({ timing, frames }, count, { alternate, mirrored, reversedDela
       iterations: count === Infinity ? "infinite" : count,
       direction: alternate ? "alternate" : undefined,
       easing,
-      reverseEasing: alternate && mirrored && easing ? turned(easing) : timing.reverseEasing,
+      reverseEasing: alternate && mirrored && easing ? flipped(easing) : timing.reverseEasing,
     }),
     frames,
   };
@@ -272,7 +273,7 @@ export function timingBack(platform, spec) {
   const back = values[easing] ?? values[rule.easing];
   const way = { [rule.duration]: values[duration] ?? values[rule.duration], [rule.easing]: "linear" };
   const { timing } = timingOf(platform, { type: spec.type, arguments: way });
-  return { timing: clean({ ...timing, easing: curved(turned(curveOf(platform, back))) }) };
+  return { timing: clean({ ...timing, easing: curved(flipped(curveOf(platform, back))) }) };
 }
 
 /** Whether a spec has a way back of its own. */

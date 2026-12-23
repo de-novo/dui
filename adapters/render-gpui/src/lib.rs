@@ -14,6 +14,8 @@ pub mod card;
 mod card_images;
 mod color_filter;
 mod decoration;
+mod edge_extend;
+mod edge_stretch;
 mod effect_group;
 mod effect_limits;
 mod effects;
@@ -29,6 +31,7 @@ mod group_opacity;
 mod hyphenation;
 mod inline_svg;
 mod installed_fonts;
+mod minify;
 mod nearest;
 mod page_fonts;
 mod paint_order;
@@ -40,6 +43,9 @@ mod shared;
 mod skip_ink;
 mod squeezed;
 mod style_issues;
+mod svg_baselines;
+mod svg_glyphs;
+mod svg_written;
 mod symbol;
 mod text_limits;
 mod text_shadow;
@@ -107,6 +113,8 @@ pub(crate) use fill_geometry::{
     fill_area, fill_axis_position, fill_insets_for_box, fill_length_px,
 };
 pub use font_files::weight_faces;
+#[cfg(not(target_family = "wasm"))]
+pub use installed_fonts::know_font_files;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use model_nodes::proven_image_path;
 pub(crate) use model_nodes::{

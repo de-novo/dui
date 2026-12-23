@@ -250,6 +250,9 @@ fn a_slider_with_suggestions_has_room_for_their_marks() {
         let tree = control("input", &own, &marks);
         assert_eq!(box_by_id(&tree, "control").height, height, "{count}");
     }
+    let places = [(P::TickMarkPositions, keyword("\"0.2 0.5\""))];
+    let tree = control("input", &own, &places);
+    assert_eq!(box_by_id(&tree, "control").height, 22.0);
 }
 
 #[test]
@@ -266,6 +269,43 @@ fn a_poster_gives_a_video_its_size() {
         ("intrinsicHeight", 60.into()),
     ];
     assert_eq!(size(&poster), (80.0, 60.0));
+}
+
+#[test]
+fn an_image_can_have_its_middle_on_that_of_the_line_or_of_the_text() {
+    // Android `PlaceholderSpan`: the middle of the line, which grows on both sides, and the
+    // middle of the ascent and descent of the text.
+    let laid_out = |align: &str, height: f64| {
+        let image = styled(
+            element("image", "img", Vec::new()),
+            &[
+                (P::Width, px(40.0)),
+                (P::Height, px(height)),
+                (P::VerticalAlign, keyword(align)),
+            ],
+        );
+        let nodes = vec![text("word", "Text"), sm::Node::Element(image)];
+        let root = styled(
+            block("root", "div", nodes),
+            &[(P::FontSize, px(10.0)), (P::LineHeight, px(20.0))],
+        );
+        let tree = layout_test_tree(root);
+        let (root, image) = (box_by_id(&tree, "root"), box_by_id(&tree, "image"));
+        (root.height, image.y - root.y, root.text_lines[0].baseline)
+    };
+    // A low image leaves the line as it is; a high one makes it 30px high.
+    let (height, top, baseline) = laid_out("line-middle", 10.0);
+    assert_eq!((height, top), (20.0, 5.0));
+    let (tall, over, lower) = laid_out("line-middle", 30.0);
+    assert_eq!((tall, over, lower - baseline), (30.0, 0.0, 5.0));
+    // The test font reaches 9.7px above the baseline and 2.5px below it: the middle is 3.6px
+    // above it.
+    let (height, over, baseline) = laid_out("text-middle", 10.0);
+    assert_eq!(height, 20.0);
+    assert!(
+        (over + 5.0 - (baseline - 3.6)).abs() < 0.01,
+        "{over} {baseline}"
+    );
 }
 
 #[test]

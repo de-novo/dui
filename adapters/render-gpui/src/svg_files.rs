@@ -43,7 +43,7 @@ pub(crate) fn svg_declaration(
         return Some(dui_layout::SvgStyle::Inert);
     }
     let value = dui_core::source_model::StyleValue::deserialize(value).ok()?;
-    dui_layout::svg_style(tag, property, &value, |length| {
+    let style = dui_layout::svg_style(tag, property, &value, |length| {
         dui_layout::paint_length_px(
             length,
             dui_layout::Size2 {
@@ -54,6 +54,15 @@ pub(crate) fn svg_declaration(
             env.font_scale.into(),
             Some(font_size),
         )
+    })?;
+    Some(match style {
+        // The names of the fonts that stand for the generic families here.
+        dui_layout::SvgStyle::Attribute("font-family", stack) => {
+            dui_layout::SvgStyle::Attribute("font-family", shared::svg_font_family(&stack))
+        }
+        other @ (dui_layout::SvgStyle::Attribute(..)
+        | dui_layout::SvgStyle::Inert
+        | dui_layout::SvgStyle::Unsupported(_)) => other,
     })
 }
 
@@ -471,13 +480,11 @@ fn write_start_tag(
     out.push_str(tag);
     if depth == 0 {
         out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
-        // SVG text inherits the page's font family (SVG 2 §11.2).
-        if let Some(family) = walk.root_font_family.as_deref()
-            && !attrs.contains_key("font-family")
-        {
-            out.push_str(" font-family=\"");
-            out.push_str(&xml_escape(family));
-            out.push('"');
+        // SVG text inherits the text styles of the page (SVG 2 §11.2).
+        for (name, text) in &walk.root_text {
+            if !attrs.contains_key(*name) {
+                out.push_str(&format!(" {name}=\"{}\"", xml_escape(text)));
+            }
         }
     }
     for (attr, text) in &attrs {
@@ -546,16 +553,16 @@ pub(crate) fn serialized_inline_svg(
     color: Option<u32>,
     env: &RenderEnv,
 ) -> Result<String, String> {
-    serialized_inline_svg_in_box(node, color, env, (None, None))
+    serialized_inline_svg_in_box(node, color, env, (None, Vec::new()))
 }
 
 /// The drawing serialized for a laid-out content box of `root_box` CSS pixels, inheriting
-/// the installed font families `root_font_family` from the page.
+/// the text styles `root_text` from the page.
 pub(crate) fn serialized_inline_svg_in_box(
     node: &Value,
     color: Option<u32>,
     env: &RenderEnv,
-    (root_box, root_font_family): (Option<(f64, f64)>, Option<String>),
+    (root_box, root_text): (Option<(f64, f64)>, inline_svg::RootText),
 ) -> Result<String, String> {
     let mut out = String::new();
     serialize_svg_with(
@@ -565,7 +572,7 @@ pub(crate) fn serialized_inline_svg_in_box(
         color,
         &mut inline_svg::SvgWalk {
             root_box,
-            root_font_family,
+            root_text,
             ..inline_svg::SvgWalk::default()
         },
     )?;

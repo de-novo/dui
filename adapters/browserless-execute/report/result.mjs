@@ -1,0 +1,194 @@
+// The execution result: every piece of evidence, assembled and written once.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { defaultLocale, defaultTimezone, determinismSchemaVersion } from '../determinism.mjs';
+import { collectCanvases } from '../canvas/canvas-elements.mjs';
+import { documentMutationEvidence } from '../document/document-mutations.mjs';
+import { countDocumentElements, serializeDocumentTree } from '../document/document-tree.mjs';
+import { serializeMediaEvidence } from '../document/media-evidence.mjs';
+import { mountEvidence } from '../document/mount.mjs';
+import { documentRouting } from '../document/routing.mjs';
+import { sitePrefix } from '../document/shell-content.mjs';
+import { clipboard, secureContext } from '../dom/clipboard.mjs';
+import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
+import { artifactConflict, artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
+import { errors, moduleError, uncaughtErrors } from '../host/errors.mjs';
+import { memoryCheckpoint, memoryEvidence } from '../host/memory.mjs';
+import {
+  baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
+  shellClassicScriptsMode, started, width,
+} from '../host/options.mjs';
+import { missingBrowserApis, window } from '../host/sandbox.mjs';
+import { wallClockNow } from '../host/wall-clock.mjs';
+import { settledBoxLookups } from '../layout/box-lookups.mjs';
+import { dimensionWrites } from '../layout/dimension-writes.mjs';
+import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
+import { measurementReads } from '../layout/reads.mjs';
+import { layoutMeasurements } from '../layout/replay.mjs';
+import { network } from '../network/ledger.mjs';
+import { documentScriptCounts, documentScriptFailures } from '../scripts/classic-scripts.mjs';
+import { lifecycleEvidence } from '../scripts/lifecycle.mjs';
+import { moduleCache } from '../scripts/module-graph.mjs';
+import { runtimeStorageReads } from '../storage/web-storage.mjs';
+import { collectStylesheets } from '../style/stylesheets.mjs';
+import { preferredColorScheme } from '../style/viewport.mjs';
+import { clockReads } from '../time/clock.mjs';
+import { randomReads, unseededOperations } from '../time/randomness.mjs';
+import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
+import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
+import { virtualTimers } from '../time/virtual-tasks.mjs';
+import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
+import { probeOutput } from './probe-output.mjs';
+import { selectedTimeSnapshot } from './time-snapshot.mjs';
+import {
+  earliestUnfinishedStateTime, offerTimeStates, timeStateReport, timeStateSelectionError,
+} from './time-state-report.mjs';
+
+function inputReport() {
+  return {
+    html: path.resolve(htmlPath), root, projectRoot, baseUrl,
+    ...(assetPrefix ? { assetPrefix } : {}), ...(sitePrefix ? { sitePrefix } : {}),
+    isSecureContext: secureContext, width, height, fixedNow, seed,
+    ...(state.virtualClock === true ? { virtualClock: true } : {}),
+    ...(state.canvasFrame === true ? { canvasFrame: true } : {}),
+    measurementRound: layoutMeasurements.round,
+  };
+}
+function determinismReport() {
+  return {
+    schemaVersion: determinismSchemaVersion,
+    fixedNow,
+    seed: seed >>> 0,
+    locale:
+      (typeof state.environment?.language === 'string' && state.environment.language.trim())
+        ? state.environment.language.trim()
+        : (Intl.DateTimeFormat().resolvedOptions().locale || defaultLocale),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || defaultTimezone,
+    clockReads,
+    randomReads,
+    ...(unseededOperations.size ? { unseeded: [...unseededOperations].sort() } : {}),
+  };
+}
+// The document as the selected time state recorded it, or as it is now.
+function documentReport(snapshot, final) {
+  return {
+    elementCount: snapshot?.elementCount ?? countDocumentElements(),
+    stylesheets: snapshot?.stylesheets ?? final.stylesheets,
+    images: snapshot?.images ?? final.media.images,
+    canvases: snapshot?.canvases ?? final.canvases,
+    tree: snapshot?.tree ?? final.tree,
+    html: snapshot?.html ?? window.document.documentElement.outerHTML,
+    settledUrl: snapshot?.settledUrl ?? (window.location?.href ?? baseUrl),
+    location: snapshot?.location ?? {
+      href: window.location.href,
+      pathname: window.location.pathname,
+      search: window.location.search,
+      hash: window.location?.hash ?? '',
+    },
+  };
+}
+
+function failureReport(fatalError, elementCount) {
+  if (!fatalError) return null;
+  return {
+    code: moduleError ? 'execution-module-error' : 'execution-runtime-error',
+    error: fatalError,
+    missingBrowserApis,
+    partialElementCount: elementCount,
+  };
+}
+function shellScriptReport() {
+  if (!shellClassicScriptsMode) return undefined;
+  return {
+    ordering: 'document-order',
+    externalExecuted: documentScriptCounts.external,
+    failures: documentScriptFailures,
+  };
+}
+function documentScriptReport(snapshot) {
+  if (!documentScriptsMode) return undefined;
+  return {
+    ...(snapshot?.documentMutations ?? documentMutationEvidence()),
+    executedInlineScriptCount: documentScriptCounts.inline,
+    executedExternalScriptCount: documentScriptCounts.external,
+    ...(documentScriptCounts.deferred ? { executedDeferredScriptCount: documentScriptCounts.deferred } : {}),
+    failures: documentScriptFailures,
+  };
+}
+function metricsReport(elementCount) {
+  return {
+    wallMs: Math.round((wallClockNow() - started) * 100) / 100,
+    rssBytes: process.memoryUsage().rss,
+    maxRssBytes: process.resourceUsage().maxRSS * 1024,
+    elementCount,
+  };
+}
+// Collecting evidence reads application objects, so the order of these fields is
+// part of the behavior: a getter behind `probe` runs before `mount` is read.
+export function executionResult(dialog, progress) {
+  const incompleteFrom = earliestUnfinishedStateTime();
+  const final = {
+    media: serializeMediaEvidence(),
+    stylesheets: collectStylesheets(),
+    canvases: collectCanvases(),
+    tree: serializeDocumentTree(),
+  };
+  const offered = offerTimeStates(incompleteFrom);
+  const selectionError = timeStateSelectionError(offered.times);
+  const snapshot = selectionError === null ? selectedTimeSnapshot : null;
+  const report = documentReport(snapshot, final);
+  const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
+  const lookups = snapshot?.boxLookups ?? settledBoxLookups();
+  const reads = bindReadsToNodes(snapshot?.measurementReads ?? measurementReads, lookups);
+  return {
+    textProbes: textProbeReport(),
+    readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
+    input: inputReport(),
+    determinism: determinismReport(),
+    settledUrl: report.settledUrl,
+    location: report.location,
+    routing: snapshot?.routing ?? documentRouting(report.location),
+    settled: settleTime !== null,
+    completedWithoutFatalError: fatalError === null,
+    failure: failureReport(fatalError, report.elementCount),
+    moduleError,
+    lifecycle: lifecycleEvidence,
+    uncaughtErrors,
+    errors,
+    missingBrowserApis,
+    network: snapshot?.network ?? network,
+    clipboard,
+    modules: [...moduleCache.keys()],
+    probe: probeOutput(),
+    mount: snapshot?.mount ?? mountEvidence(),
+    storageReads: snapshot?.storageReads ?? runtimeStorageReads,
+    html: report.html,
+    preferredColorScheme,
+    scriptAnimationCount: snapshot?.scriptAnimationCount ?? scriptAnimationCount,
+    scriptEffects: snapshot?.scriptEffects ?? scriptEffects(),
+    images: report.images,
+    canvases: report.canvases,
+    tree: report.tree,
+    dialogActivation: dialog?.evidence(),
+    stylesheets: report.stylesheets,
+    fontFaces: snapshot?.fontFaces ?? fontFaceEvidence(),
+    measurementReads: measurementReport(snapshot, lookups, reads),
+    timerDrain: progress.timerDrain,
+    settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
+    timeStates: timeStateReport(snapshot, offered, selectionError, incompleteFrom),
+    viewportScrollThrough: progress.viewportScrollThrough,
+    shellScripts: shellScriptReport(),
+    documentScripts: documentScriptReport(snapshot),
+    metrics: metricsReport(report.elementCount),
+    memory: memoryEvidence(),
+  };
+}
+export async function writeResult(result) {
+  await memoryCheckpoint('output');
+  result.memory = memoryEvidence();
+  result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
+  mkdirSync(path.dirname(out), { recursive: true });
+  writeFileSync(out, `${JSON.stringify(result)}\n`);
+  window.close();
+  console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: result.metrics.elementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: result.network.pending.length }));
+}

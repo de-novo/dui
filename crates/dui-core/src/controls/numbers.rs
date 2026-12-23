@@ -5,7 +5,7 @@ use super::{
     draw::Scene,
     hsv::Hsv,
     repetition::Repetition,
-    value::{Context, color},
+    value::{Context, channels, color},
 };
 use crate::source_model::{StyleProperty as P, StyleValue as V};
 
@@ -38,14 +38,20 @@ impl Scene<'_> {
                 Some(if units > 0.0 { 1.0 / units } else { 0.0 })
             }
             "level" => self.raw("value").map(|value| value - low),
-            // The app's own color in the coordinates of a color plane.
-            "hue" | "saturation" | "brightness" => self.author_color()?.map(|color| match name {
-                "hue" => color.hue,
-                "saturation" => color.saturation,
-                _ => color.brightness,
-            }),
-            _ => self.raw(name),
+            _ => self.stated(name)?,
         })
+    }
+
+    /// A number in its own unit: a coordinate of the color that the app chose, or what the app or
+    /// the look states under the name.
+    pub(super) fn stated(&self, name: &str) -> Result<Option<f64>, String> {
+        let of_color = self
+            .author_color()?
+            .and_then(|(color, opacity)| match name {
+                "opacity" => Some(opacity),
+                _ => color.coordinate(name),
+            });
+        Ok(of_color.or_else(|| self.raw(name)))
     }
 
     fn range(&self) -> (f64, f64) {
@@ -65,11 +71,13 @@ impl Scene<'_> {
         })
     }
 
-    fn author_color(&self) -> Result<Option<Hsv>, String> {
-        Ok(match self.author(P::AccentColor) {
-            Some(V::Color { value, .. }) => Some(Hsv::of(&color(&value, self)?)),
-            Some(_) | None => None,
-        })
+    /// The color that the app chose, and its opacity.
+    fn author_color(&self) -> Result<Option<(Hsv, f64)>, String> {
+        let Some(V::Color { value, .. }) = self.author(P::AccentColor) else {
+            return Ok(None);
+        };
+        let value = color(&value, self)?;
+        Ok(Some((Hsv::of(&value), channels(&value)[3] / 255.0)))
     }
 
     /// A number as the app states it, or as the platform assumes it.

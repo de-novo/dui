@@ -26,6 +26,7 @@ mod subtree_fit;
 mod svg_instance;
 mod svg_style;
 mod symbols;
+pub use symbols::outline_scale;
 pub mod transform;
 mod wheel;
 

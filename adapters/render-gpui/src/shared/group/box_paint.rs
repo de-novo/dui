@@ -18,7 +18,7 @@ use crate::{
         image_paint::fitted_rect,
         painter::hidden,
         radii::{EllipticalRadii, elliptical_radii, inset},
-        style_values::{Rect, Values, color_value, edges, frame, keyword},
+        style_values::{Rect, Values, color_value, edges, frame},
         text_runs::line_glyphs,
     },
 };
@@ -146,13 +146,8 @@ impl Drawer<'_, '_> {
             raster::mix(pixel, ink, share)
         });
         if deviation > 0.0 {
-            let scale = layer.scale;
-            crate::effect_group::apply(
-                &mut layer,
-                &[crate::color_filter::Step::Blur(deviation)],
-                scale,
-                0,
-            );
+            let blurred = deviation * layer.scale;
+            crate::effect_group::blur(&mut layer, [blurred; 2]);
         }
         // Drawn only outside the border box.
         layer.for_each_in(rect, radii, |pixel, _, share| {
@@ -187,13 +182,8 @@ impl Drawer<'_, '_> {
             });
         }
         if deviation > 0.0 {
-            let scale = layer.scale;
-            crate::effect_group::apply(
-                &mut layer,
-                &[crate::color_filter::Step::Blur(deviation)],
-                scale,
-                0,
-            );
+            let blurred = deviation * layer.scale;
+            crate::effect_group::blur(&mut layer, [blurred; 2]);
         }
         // Drawn only inside the padding box.
         let mut inside = layer.empty_like();
@@ -234,8 +224,7 @@ impl Drawer<'_, '_> {
                 (f32::from(area.size.width), f32::from(area.size.height)),
                 (
                     color_value(&values, "color"),
-                    keyword(&values, "fontFamily")
-                        .map(crate::shared::font_families::svg_font_family),
+                    crate::shared::font_families::svg_text(&values),
                 ),
                 1.0,
             )?;

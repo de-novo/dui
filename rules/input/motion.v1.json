@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "description": "Motion inputs of the platforms and what they become in the model (source model §9). `curves` name an easing, `timings` give duration, delay, repeats and curve, `properties` say which style value an animated property writes, `transitions` are the start and end of appearing and disappearing content, and `widgets` animate their content by themselves. A `call` reads its numbers from arguments; `defaults` are those of the declaration; `same` takes another rule; `open` names the reason in `gaps` why the documentation does not decide the picture. Every number comes from a page in `sources` or was read from the platform's framework (`measured`).",
   "gaps": {
+    "raisedBy": "The application says when the element is drawn above the screen",
+    "heldBy": "The application says when the element has its final place or size",
     "symbolWay": "The symbol itself says which way it moves, and the fact does not name one",
     "symbolLayers": "The effect goes through the layers of the symbol, and the fact does not name their nodes",
     "symbolCount": "The times of this effect were measured for symbols of 3, 4 and 6 layers",
@@ -17,8 +19,11 @@
     "dampedDuration": "Neither the reference nor a measurement says which spring the damping ratio gives here",
     "boundsSize": "The value gives the layer a size of its own; a `change` of its `size` says that its box moves",
     "absolutePlace": "The value is a place in the parent; where layout puts the node is not known",
-    "extend": "The effect repeats the edge pixels of a window, which the model has no item for",
     "custom": "The application builds the transition itself",
+    "overscrollKind": "Android glows at the edge before API level 31 and stretches the content since; the fact does not say which one runs",
+    "builder": "The builder of the application decides what moves; one that returns a transition of the framework is converted",
+    "builtRest": "The built transition does not leave the content as it is laid out",
+    "builtCurve": "The built transition puts a second curve on a change of size",
     "springLength": "The reference does not say how long one repetition of a spring lasts",
     "reversedDelay": "The reference does not say where the delay lies in a repetition that runs backwards",
     "nestedRepeat": "A repeated animation inside another repetition has no single timing in the model",
@@ -95,6 +100,9 @@
       },
       "curves": {
         "LinearEasing": "linear",
+        "$decelerate": {
+          "flipped": {"power": 2}
+        },
         "FastOutSlowInEasing": {
           "bezier": [0.4, 0, 0.2, 1]
         },
@@ -654,9 +662,32 @@
         }
       },
       "widgets": {
+        "overscroll": {
+          "glow": {"color": "glowColor", "radius": 1.2, "opacity": [0.09, 0.15], "curve": "$decelerate", "inset": "drawPadding"},
+          "stretch": "distance", "since": 31,
+          "effect": "overscrollEffect",
+          "effects": {"rememberOverscrollEffect": true, "ScrollableDefaults.overscrollEffect": true, "OverscrollFactory.createOverscrollEffect": true, "withoutEventHandling": true, "withoutVisualEffect": false},
+          "defaults": {"glowColor": "#666666"}
+        },
+        "OverscrollConfiguration": {"same": "overscroll"},
         "basicMarquee": {
           "marquee": {"waits": "before", "whole": true, "rounds": "iterations", "speed": "velocity", "pause": "repeatDelayMillis", "start": "initialDelayMillis", "spacing": "spacing", "mode": "animationMode", "atOnce": "WhileFocused"},
           "defaults": {"iterations": "MarqueeDefaults.Iterations", "velocity": "MarqueeDefaults.Velocity", "repeatDelayMillis": "MarqueeDefaults.RepeatDelayMillis", "spacing": {"type": "MarqueeSpacing.fractionOfContainer", "arguments": {"fraction": 0.3333333333333333}}, "animationMode": "MarqueeAnimationMode.Immediately"}
+        },
+        "renderInSharedTransitionScopeOverlay": {
+          "raises": {"type": "SharedTransitionDefaults.BoundsTransform"},
+          "order": "zIndexInOverlay",
+          "open": {"renderInOverlay": "raisedBy"}
+        },
+        "skipToLookaheadSize": {
+          "holds": "size",
+          "during": {"type": "SharedTransitionDefaults.BoundsTransform"},
+          "open": {"enabled": "heldBy"}
+        },
+        "skipToLookaheadPosition": {
+          "holds": "position",
+          "during": {"type": "SharedTransitionDefaults.BoundsTransform"},
+          "open": {"enabled": "heldBy"}
         },
         "nonInteractiveScrollbar": {
           "mark": "scrollIndicator",
@@ -704,7 +735,7 @@
           "defaults": {"fadeInSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "placementSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "fadeOutSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
         },
         "animateBounds": {
-          "resize": {"timing": "boundsTransform", "changes": "both"},
+          "resize": {"timing": "boundsTransform", "changes": "both", "carried": "animateMotionFrameOfReference"},
           "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "AnimatedContent": {
@@ -749,21 +780,43 @@
         "sharedElement": {
           "timing": "boundsTransform",
           "changes": "both",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition"],
-          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
+          "place": "placeholderSize",
+          "keeps": {"ContentSize": true, "AnimatedSize": false},
+          "overlay": "renderInOverlayDuringTransition",
+          "order": "zIndexInOverlay",
+          "cut": "clipInOverlayDuringTransition",
+          "ignore": ["sharedContentState", "animatedVisibilityScope"],
+          "defaults": {"renderInOverlayDuringTransition": true, "clipInOverlayDuringTransition": "ParentClip", "placeholderSize": "PlaceholderSize.ContentSize", "boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "sharedBounds": {
           "timing": "boundsTransform",
           "changes": "both",
+          "place": "placeholderSize",
+          "keeps": {"ContentSize": true, "AnimatedSize": false},
+          "overlay": "renderInOverlayDuringTransition",
+          "order": "zIndexInOverlay",
+          "cut": "clipInOverlayDuringTransition",
+          "resize": "resizeMode",
           "enter": "enter",
           "exit": "exit",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "resizeMode"],
-          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}, "enter": {"type": "fadeIn", "arguments": {}}, "exit": {"type": "fadeOut", "arguments": {}}}
+          "ignore": ["sharedContentState", "animatedVisibilityScope"],
+          "defaults": {"renderInOverlayDuringTransition": true, "clipInOverlayDuringTransition": "ParentClip", "placeholderSize": "PlaceholderSize.ContentSize", "resizeMode": {"type": "scaleToBounds", "arguments": {}}, "boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}, "enter": {"type": "fadeIn", "arguments": {}}, "exit": {"type": "fadeOut", "arguments": {}}}
         },
         "sharedElementWithCallerManagedVisibility": {
           "same": "sharedElement",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "visible"]
+          "ignore": ["sharedContentState", "animatedVisibilityScope", "visible"]
         }
+      },
+      "resizes": {
+        "scaleToBounds": {
+          "fit": "contentScale",
+          "at": "alignment",
+          "fits": {"FillWidth": "width", "FillHeight": "height", "FillBounds": "fill", "Fit": "contain", "Crop": "cover", "Inside": "scaleDown", "None": "none"},
+          "clips": ["Crop"],
+          "defaults": {"contentScale": "ContentScale.FillWidth", "alignment": "Alignment.Center"}
+        },
+        "ResizeMode": {"same": "scaleToBounds"},
+        "RemeasureToBounds": {"fit": null}
       }
     },
     "ios": {
@@ -1595,6 +1648,7 @@
     },
     "android": {
       "fill": "forwards",
+      "boxes": {"keepsPlace": true, "keepsContent": true},
       "sources": {
         "xml": "https://developer.android.com/guide/topics/resources/animation-resource",
         "property": "https://developer.android.com/guide/topics/graphics/prop-animation",
@@ -1606,7 +1660,12 @@
         "layout": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/animation/LayoutTransition.java",
         "transition": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/transition/",
         "resources": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/",
-        "drawable": "https://android.googlesource.com/platform/frameworks/base/+/main/graphics/java/android/graphics/drawable/DrawableContainer.java"
+        "drawable": "https://android.googlesource.com/platform/frameworks/base/+/main/graphics/java/android/graphics/drawable/DrawableContainer.java",
+        "extend": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/view/animation/ExtendAnimation.java",
+        "pictures": "https://android.googlesource.com/platform/frameworks/base/+/main/graphics/java/android/graphics/drawable/AnimationDrawable.java",
+        "attributes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/attrs.xml",
+        "themes": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/values/themes_material.xml",
+        "levels": "https://developer.android.com/reference/android/graphics/drawable/Drawable#setLevel(int)"
       },
       "prefixes": ["@android:anim/", "@android:interpolator/", "android.view.animation.", "android.animation.", "androidx.interpolator.view.animation.", "android:", "@android:transition/", "@android:animator/", "android.transition."],
       "constants": {},
@@ -1811,7 +1870,7 @@
           "defaults": {"fromDegrees": 0, "toDegrees": 0}
         },
         "extend": {
-          "open": "extend"
+          "extends": "edges"
         }
       },
       "transitions": {
@@ -1847,7 +1906,26 @@
         },
         "pathMotion": {"open": "custom"}
       },
+      "levels": {
+        "rotate": {
+          "ignore": ["drawable", "visible", "fromDegrees", "toDegrees", "pivotX", "pivotY"],
+          "defaults": {"fromDegrees": 0, "toDegrees": 360, "pivotX": 0.5, "pivotY": 0.5}
+        },
+        "clip": {
+          "sides": {
+            "horizontal": {"left": 0, "start": 0, "right": 1, "end": 1},
+            "vertical": {"top": 0, "bottom": 1}
+          },
+          "ignore": ["drawable"],
+          "defaults": {"clipOrientation": "horizontal", "gravity": "left"}
+        }
+      },
       "widgets": {
+        "EdgeEffect": {
+          "glow": {"color": "colorEdgeEffect", "radius": 1.2, "opacity": [0.09, 0.15], "curve": "decelerate_interpolator"},
+          "stretch": "distance", "since": 31,
+          "defaults": {"colorEdgeEffect": "#666666"}
+        },
         "marquee": {
           "marquee": {"waits": "after", "rounds": "marqueeRepeatLimit", "speed": 30, "pause": 1200, "spacing": {"arguments": {"fraction": 0.3333333333333333}}},
           "defaults": {"marqueeRepeatLimit": 3}
@@ -1861,7 +1939,15 @@
             "type": "animation",
             "arguments": {"duration": "$scrollbarFadeDuration", "startOffset": "$scrollbarDefaultDelayBeforeFade", "interpolator": "linear", "fillAfter": true}
           },
-          "defaults": {"scrollbarTrackVertical": "#00000000", "scrollbarFadeDuration": 250, "scrollbarDefaultDelayBeforeFade": 300}
+          "firstShown": {"wait": "scrollbarDefaultDelayBeforeFade", "atLeast": 750},
+          "defaults": {"scrollbarTrackVertical": "#00000000", "scrollbarFadeDuration": 250, "scrollbarDefaultDelayBeforeFade": 400}
+        },
+        "indeterminate": {
+          "level": {"type": "animator", "arguments": {"duration": "$indeterminateDuration", "repeatCount": "infinite", "repeatMode": "$repeatMode", "interpolator": "$interpolator"}},
+          "behavior": "indeterminateBehavior",
+          "repeats": {"repeat": "restart", "cycle": "reverse"},
+          "ignore": ["animationResolution"],
+          "defaults": {"indeterminateBehavior": "repeat", "indeterminateDuration": 3500, "interpolator": "linear"}
         },
         "fade": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
@@ -1890,7 +1976,7 @@
           "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
         },
         "changeBounds.resizeClip": {
-          "resize": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both", "anchor": [0, 0], "clip": true},
+          "resize": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both", "clip": true},
           "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
         },
         "fragment_fade_enter": {
@@ -1908,7 +1994,7 @@
           "defaults": {"duration": 0}
         },
         "animateLayoutChanges": {
-          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 300, "startOffset": 300}}}},
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 300}}}},
           "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 300}}}},
           "resize": {"timing": {"type": "animator", "arguments": {"duration": 300, "interpolator": "decelerate_interpolator"}}, "changes": "both"}
         }
@@ -2353,6 +2439,10 @@
           "same": "AnimationController",
           "defaults": {"duration": 250, "curve": "Curves.easeInOut"}
         },
+        "BouncingScrollPhysics.rubberBandSpring": {
+          "same": "SpringDescription",
+          "defaults": {"mass": 1, "stiffness": 9805163.549351046, "damping": 990220.1600453582}
+        },
         "$cupertinoPopup": {
           "same": "SpringDescription",
           "defaults": {"mass": 1, "stiffness": 522.35, "damping": 45.7099552}
@@ -2360,6 +2450,7 @@
       },
       "reverse": ["RepeatMode.reverse"],
       "properties": {
+        "StretchEffect.stretchStrength": {"stretch": true},
         "opacity": {
           "property": "opacity"
         },
@@ -2474,11 +2565,90 @@
           "timing": "timing",
           "defaults": {"extent": {"fraction": 0}}
         },
+        "$turnIn": {
+          "phase": "enter",
+          "part": "rotate",
+          "turns": true,
+          "end": "turns",
+          "timing": "timing"
+        },
+        "$turnOut": {
+          "phase": "exit",
+          "part": "rotate",
+          "turns": true,
+          "end": "turns",
+          "timing": "timing"
+        },
+        "$unfold": {
+          "phase": "enter",
+          "size": "height",
+          "end": "extent",
+          "anchor": "alignment",
+          "clip": true,
+          "timing": "timing"
+        },
+        "$fold": {
+          "same": "$unfold",
+          "phase": "exit"
+        },
+        "$unfoldAcross": {
+          "same": "$unfold",
+          "size": "width"
+        },
+        "$foldAcross": {
+          "same": "$fold",
+          "size": "width"
+        },
         "$all": {
           "all": "transitions"
         }
       },
+      "builders": {
+        "FadeTransition": {
+          "value": "opacity", "rest": 1, "enter": "$fadeIn", "exit": "$fadeOut", "as": "opacity",
+          "ignore": ["alwaysIncludeSemantics"]
+        },
+        "ScaleTransition": {
+          "value": "scale", "rest": 1, "enter": "$scaleIn", "exit": "$scaleOut", "as": "scale", "with": ["alignment"],
+          "ignore": ["filterQuality"],
+          "defaults": {"alignment": [0.5, 0.5]}
+        },
+        "SlideTransition": {
+          "value": "position", "rest": [0, 0], "enter": "$slideIn", "exit": "$slideOut", "as": "offset",
+          "ignore": ["transformHitTests"]
+        },
+        "RotationTransition": {
+          "value": "turns", "rest": "whole", "enter": "$turnIn", "exit": "$turnOut", "as": "turns",
+          "ignore": ["filterQuality"]
+        },
+        "SizeTransition": {
+          "value": "sizeFactor", "rest": 1, "share": true, "as": "extent", "with": ["alignment"],
+          "by": "axis",
+          "ways": {"vertical": {"enter": "$unfold", "exit": "$fold"}, "horizontal": {"enter": "$unfoldAcross", "exit": "$foldAcross"}},
+          "defaults": {"axis": "Axis.vertical", "alignment": [0.5, 0.5]}
+        }
+      },
+      "drives": {
+        "Tween": {"of": "parent", "begin": "begin", "end": "end", "defaults": {"parent": "animation"}},
+        "CurvedAnimation": {"of": "parent", "curve": "curve", "reverse": "reverseCurve", "defaults": {"parent": "animation"}}
+      },
       "widgets": {
+        "GlowingOverscrollIndicator": {
+          "glow": {"color": "color", "radius": 1.5, "opacity": [0.3, 0.5], "wholeMs": true, "curve": "Curves.decelerate"},
+          "direction": "axisDirection", "shown": {"leading": "showLeading", "trailing": "showTrailing"},
+          "ignore": ["notificationPredicate", "child"],
+          "defaults": {"showLeading": true, "showTrailing": true}
+        },
+        "SliverAppBar": {"pulled": {"bar": {"grow": true}}, "modes": "stretch", "defaults": {"stretch": false}},
+        "CupertinoSliverNavigationBar": {"pulled": {"bar": {"grow": true}, "title": {"magnify": true}}, "modes": "stretch", "defaults": {"stretch": false}},
+        "FlexibleSpaceBar": {
+          "pulled": {"background": {"grow": "zoomBackground", "blur": "blurBackground"}, "title": {"fade": "fadeTitle"}},
+          "modes": "stretchModes", "defaults": {"stretchModes": ["StretchMode.zoomBackground"]}
+        },
+        "StretchingOverscrollIndicator": {
+          "stretch": "strength", "direction": "axisDirection",
+          "ignore": ["notificationPredicate", "clipBehavior", "child"]
+        },
         "RawScrollbar": {
           "mark": "scrollIndicator",
           "trigger": "gesture",
@@ -2563,10 +2733,14 @@
         },
         "CupertinoSearchTextField": {"same": "CupertinoTextField"},
         "AnimatedSwitcher": {
-          "open": {"transitionBuilder": "custom"},
-          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$switchInCurve"}}}},
-          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$switchOutCurve"}}}}}},
-          "defaults": {"switchInCurve": "Curves.linear", "switchOutCurve": "Curves.linear", "reverseDuration": "$duration"}
+          "enter": {"type": "$fadeIn", "arguments": {"timing": "$comes"}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": "$goes"}},
+          "builds": {"enter": {"builder": "transitionBuilder", "timing": "comes"}, "exit": {"builder": "transitionBuilder", "timing": "goes"}},
+          "defaults": {
+            "switchInCurve": "Curves.linear", "switchOutCurve": "Curves.linear", "reverseDuration": "$duration",
+            "comes": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$switchInCurve"}},
+            "goes": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$switchOutCurve"}}}}
+          }
         },
         "AnimatedCrossFade": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$secondCurve"}}}},
@@ -2696,10 +2870,14 @@
           "defaults": {"duration": 500}
         },
         "CupertinoDialogRoute": {
-          "open": {"transitionBuilder": "custom"},
+          "builds": {"enter": {"builder": "transitionBuilder", "timing": "moves"}, "exit": {"builder": "transitionBuilder", "timing": "moves"}},
+          "defaults": {"moves": {"type": "$cupertinoPopup"}},
           "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeIn", "arguments": {"timing": {"type": "$cupertinoPopup"}}}, {"type": "$scaleIn", "arguments": {"scale": 1.3, "timing": {"type": "$cupertinoPopup"}}}]}},
           "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "$cupertinoPopup"}}},
           "ignore": ["transitionDuration"]
+        },
+        "DualTransitionBuilder": {
+          "builds": {"enter": {"builder": "forwardBuilder", "timing": "animation"}, "exit": {"builder": "reverseBuilder", "timing": "animation", "forwards": true}}
         },
         "CupertinoModalPopupRoute": {
           "enter": {"type": "$slideIn", "arguments": {"offset": [0, 1], "timing": {"type": "$cupertinoPopup"}}},
@@ -2792,11 +2970,13 @@
       },
       "shared": {
         "Hero": {
+          "keepsPlace": true,
+          "overlay": true,
           "timing": {"type": "$route", "arguments": {"duration": "$duration", "curve": "$curve", "reverseCurve": "$reverseCurve"}},
           "changes": "both",
           "ignore": ["tag", "reverseCurve", "transitionOnUserGestures"],
           "path": "createRectTween",
-          "open": {"flightShuttleBuilder": "custom", "placeholderBuilder": "custom"},
+          "open": {"flightShuttleBuilder": "builder", "placeholderBuilder": "builder"},
           "defaults": {"createRectTween": "MaterialRectArcTween", "duration": 300, "curve": "Curves.fastOutSlowIn", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "$curve"}}}
         }
       }

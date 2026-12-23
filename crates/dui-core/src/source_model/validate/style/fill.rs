@@ -38,8 +38,43 @@ impl<'a> Check<'a> {
                     self.error(format!("{pointer}/degrees"), "must be a finite number");
                 }
             }
+            F::ColorMatrix { values } => {
+                if values.len() != 20 || !values.iter().all(|value| value.is_finite()) {
+                    self.error(format!("{pointer}/values"), "must be 20 finite numbers");
+                }
+            }
+            F::AlphaThreshold { min, max, color } => {
+                if !(0.0 <= *min && min <= max && *max <= 1.0) {
+                    self.error(format!("{pointer}/min"), "must lie between 0 and `max`");
+                }
+                if !is_hex_color(color) {
+                    self.error(format!("{pointer}/color"), "must be #rrggbb or #rrggbbaa");
+                }
+            }
             F::Blur { radius } => {
                 self.absolute_length_sum(&format!("{pointer}/radius"), radius, true);
+            }
+            F::EdgeStretch { x, y } => {
+                for (name, amount) in [("x", x), ("y", y)] {
+                    if !(-1.0..=1.0).contains(amount) {
+                        self.error(format!("{pointer}/{name}"), "must be from -1 to 1");
+                    }
+                }
+            }
+            F::EdgeExtend {
+                top,
+                right,
+                bottom,
+                left,
+            } => {
+                for (name, length) in [
+                    ("top", top),
+                    ("right", right),
+                    ("bottom", bottom),
+                    ("left", left),
+                ] {
+                    self.absolute_length_sum(&format!("{pointer}/{name}"), length, true);
+                }
             }
             F::DropShadow { x, y, blur, color } => {
                 for (name, length) in [("x", x), ("y", y), ("blur", blur)] {
@@ -198,6 +233,36 @@ impl<'a> Check<'a> {
             if let Some(offset) = &value.offset {
                 self.length_sum(&format!("{pointer}/{axis}/offset"), offset, false);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::source_model::SourceModel;
+    use serde_json::json;
+
+    fn stretched(x: f64, y: f64) -> Result<SourceModel, String> {
+        let location = json!({ "file": "a", "line": 1, "column": 1, "start": 0, "end": 6 });
+        let filter = json!({ "kind": "filters",
+            "operations": [{ "kind": "edgeStretch", "x": x, "y": y }] });
+        let from = json!({ "syntax": "modifier", "text": "a", "location": location });
+        let root = json!({ "kind": "element", "id": "r", "tag": "div", "children": [],
+            "style": [{ "property": "filter", "value": filter, "from": from }],
+            "location": location });
+        let model = json!({ "schemaVersion": 1,
+            "extractor": { "name": "test", "version": "1" },
+            "files": [{ "path": "a", "language": "css", "sha256": "0".repeat(64) }],
+            "components": [{ "id": "c", "name": "C", "location": location, "root": root }] });
+        SourceModel::from_json(&model.to_string()).map_err(|error| format!("{error:?}"))
+    }
+
+    #[test]
+    fn an_edge_stretch_goes_to_the_whole_length() {
+        assert!(stretched(-1.0, 1.0).is_ok());
+        for (x, y, field) in [(1.1, 0.0, "x"), (0.0, -1.5, "y")] {
+            let error = stretched(x, y).expect_err("out of range");
+            assert!(error.contains(&format!("operations/0/{field}")), "{error}");
         }
     }
 }

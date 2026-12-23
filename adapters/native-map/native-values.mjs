@@ -15,6 +15,7 @@ import measured from "../../rules/input/native-values/apple-measured.v1.json" wi
 import { throughFamilies } from "./native-inputs.mjs";
 import { hasOnly, isColor } from "./native-shapes.mjs";
 import { problem, problemOf, typed, typeOf } from "./value-types.mjs";
+import { textTab } from "./tab-stops.mjs";
 import { concat, identity, invert, rotation, scaling, translation } from "./native-matrix.mjs";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -128,7 +129,7 @@ const weightName = (platform, trait) => {
   return Object.keys(weights).find((name) => Math.abs(weights[name].value - trait) < 0.005);
 };
 // A font record. `boldWeight` is what `bold()` turns the weight into, which Apple defines
-// per text style ("emphasized weight") and is not always bold.
+// per text style ("emphasized weight") and is not always bold. `textStyle` names the style.
 function font(fields) {
   const record = {};
   for (const [name, arg] of Object.entries(fields)) if (arg !== undefined) record[name] = arg;
@@ -151,6 +152,7 @@ function textStyle(platform, style, environment, fields = {}) {
     design: { value: "default" },
     weight: { value: weightName(platform, weight) },
     boldWeight: bold === undefined ? undefined : { value: weightName(platform, bold) },
+    textStyle: { value: alias },
     ...fields,
   });
 }
@@ -240,6 +242,7 @@ const RECIPES = {
   },
   // The arguments themselves, under the names of the type's members.
   record: (args, { type }) => typed(type, args),
+  textTab,
   // A record whose members all take one argument.
   uniform: ({ value }, { type, members }) =>
     value && typed(type, Object.fromEntries(members.map((name) => [name, value]))),
@@ -256,6 +259,8 @@ const RECIPES = {
     const base = own(args)?.value;
     if (typeOf(base) !== "font") return;
     if (args.isActive?.value === false) return { value: base };
+    // Only text styles come in several leadings; a font of a given size stays as it is.
+    if (set.leading && !base.textStyle) return { value: base };
     const next = { ...base };
     for (const [field, from] of Object.entries(set)) {
       if (field === "features") {
@@ -607,7 +612,7 @@ export function resolveValues(facts) {
 // A font record names its size `size`, which UIKit calls `pointSize`. Members the entry does
 // not read are dropped only when they say nothing beyond the entry's own members.
 function fontArguments(record, known) {
-  const { boldWeight, size, ...rest } = record;
+  const { boldWeight, size, textStyle: _, ...rest } = record;
   const name = known.has("size") || !known.has("pointSize") ? "size" : "pointSize";
   return {
     ...(size ? { [name]: size } : {}),

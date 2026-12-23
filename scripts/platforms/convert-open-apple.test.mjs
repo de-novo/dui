@@ -1,0 +1,157 @@
+// Apple inputs that had no place in the model before: values, joined inputs and refusals.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { convertElement } from "./convert.mjs";
+
+const from = {
+  syntax: "inline",
+  text: "test",
+  location: { file: "test", line: 1, column: 1, start: 0, end: 4 },
+};
+const fact = (input, value, more = {}) => ({
+  platform: input.slice(0, input.indexOf("/")),
+  path: input.slice(input.indexOf("/") + 1),
+  value,
+  from,
+  ...more,
+});
+const dp = (value) => ({ value, unit: "dp" });
+const bare = (value) => (value.kind === "keyword" || value.kind === "number" ? value.value : value);
+const drawn = (...facts) => {
+  const { style, parts = [] } = convertElement(facts);
+  const all = [...style, ...parts.flatMap((part) => part.style)];
+  return Object.fromEntries(all.map(({ property, value }) => [property, bare(value)]));
+};
+const operations = (...facts) => drawn(...facts).filter?.operations;
+const S = "iOS/SwiftUICore.";
+const U = "iOS/UIKit.";
+const LAYER = "QuartzCore.CALayer.";
+
+test("SwiftUI color effects give the pixels that ImageRenderer draws", () => {
+  // Measured on macOS 26 with sRGB (51, 128, 204): what each effect gives, of 255.
+  const pixel = [51, 128, 204, 255];
+  const channel = (cells) =>
+    cells.reduce((sum, cell, at) => sum + cell * (at === 4 ? 1 : pixel[at] / 255), 0);
+  const apply = ([{ values }]) =>
+    [0, 5, 10, 15].map((row) => Math.round(255 * Math.min(1, channel(values.slice(row, row + 5)))));
+  const near = (given, expected) =>
+    given.forEach((n, at) => assert(Math.abs(n - expected[at]) <= 1, given + " for " + expected));
+  near(apply(operations(fact(S + "View.luminanceToAlpha()", {}))), [0, 0, 0, 117]);
+  near(apply(operations(fact(S + "View.colorMultiply(_:)", [128, 64, 255, 128]))), [26, 32, 204, 128]);
+  const mono = (part, value) => fact("macOS/SwiftUICore._ColorMonochromeEffect." + part, value);
+  const tint = mono("color", [255, 128, 0, 255]);
+  near(apply(operations(tint)), [117, 58, 0, 255]);
+  near(apply(operations(tint, mono("amount", 0.5))), [84, 93, 102, 255]);
+  near(apply(operations(tint, mono("amount", 0.5), mono("bias", 0.2))), [109, 106, 102, 255]);
+  assert.equal(operations(mono("amount", 0.5)), undefined);
+});
+
+test("a shadow style falls under the shape or lies inside it", () => {
+  const style = (type) =>
+    fact(S + "ShapeStyle.shadow(_:)", { type: { value: type }, radius: dp(3), x: dp(1), y: dp(2) });
+  const shadow = { x: dp(1), y: dp(2), blur: dp(6) };
+  assert.deepEqual(operations(style("drop")), [{ kind: "dropShadow", ...shadow, color: "#00000054" }]);
+  assert.equal(drawn(style("inner")).boxShadow, "inset 1px 2px 6px 0px #0000008c");
+});
+
+test("a sublayer transform converts only as a viewer distance", () => {
+  const matrix = (m34, m11 = 1) =>
+    fact("iOS/" + LAYER + "sublayerTransform", [m11, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, m34, 0, 0, 0, 1]);
+  assert.deepEqual(drawn(matrix(-1 / 400)).perspectiveDistance, { kind: "length", ...dp(400) });
+  assert.equal(drawn(matrix(0)).perspectiveDistance, "none");
+  assert.deepEqual(drawn(matrix(-1 / 400, 2)), {});
+});
+
+test("the bottom edge of an antialiasing mask is the one of the least y", () => {
+  const edges = ["layerBottomEdge", "layerLeftEdge"];
+  const mask = (platform, more) =>
+    drawn(fact(platform + "/" + LAYER + "edgeAntialiasingMask", edges, more)).edgeAntialiasing;
+  assert.equal(mask("iOS"), "top left");
+  assert.equal(mask("macOS"), "bottom left");
+  assert.equal(mask("macOS", { yAxis: "down" }), "top left");
+});
+
+test("ticks are shares of the range of the slider", () => {
+  const slider =
+    "iOS/SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)";
+  const ticks = (values, [low, high] = [0, 100]) =>
+    drawn(
+      fact(slider, {
+        ticks: { value: values },
+        "in.lowerBound": { value: low },
+        "in.upperBound": { value: high },
+      }),
+    ).tickMarkPositions;
+  assert.equal(ticks([20, 50]), '"0.2 0.5"');
+  assert.equal(ticks([20, 50], [10, 50]), '"0.25 1"');
+  assert.equal(ticks([120]), undefined);
+});
+
+test("list markers keep their format, and the marker of the list around them", () => {
+  const lists = (...values) => drawn(fact(U + "NSParagraphStyle.textLists", values)).listMarkerFormat;
+  const list = (markerFormat, listOptions = []) => ({ markerFormat, listOptions });
+  assert.equal(lists(list("lowercaseAlpha")), '"{lower-alpha}"');
+  const nested = list("{decimal}.", ["prependEnclosingMarker"]);
+  assert.equal(lists(list("{decimal}"), nested), '"{enclosing}{decimal}."');
+  assert.equal(lists(), "auto");
+  assert.equal(lists(list("{klingon}")), undefined);
+});
+
+test("the two switches of a layout manager join into one set of marks", () => {
+  const shows = (name, value) => fact(U + "NSLayoutManager.shows" + name, value);
+  const marks = (...facts) => drawn(...facts).invisibleCharacterMarks;
+  assert.equal(
+    marks(shows("InvisibleCharacters", true), shows("ControlCharacters", true)),
+    "spaces tabs line-breaks controls",
+  );
+  assert.equal(marks(shows("InvisibleCharacters", false)), "none");
+});
+
+test("two scroll indicators share an edge only when they agree on it", () => {
+  const insets = (bar, bottom) => {
+    const value = { top: dp(1), left: dp(2), bottom: dp(bottom), right: dp(4) };
+    return fact(U + "UIScrollView." + bar + "ScrollIndicatorInsets", value, { direction: "rtl" });
+  };
+  const both = drawn(insets("vertical", 3), insets("horizontal", 3));
+  const sides = ["Start", "End", "Bottom"].map((side) => both["scrollbarInset" + side].value);
+  assert.deepEqual(sides, [4, 2, 3]);
+  assert.deepEqual(drawn(insets("vertical", 3), insets("horizontal", 5)), {});
+});
+
+test("a section header is pinned at the edge its section reaches", () => {
+  const zero = { kind: "length", ...dp(0) };
+  const pinned = { position: "sticky", top: zero, bottom: zero };
+  const item = U + "NSCollectionLayoutBoundarySupplementaryItem.pinToVisibleBounds";
+  const flow = "macOS/AppKit.NSCollectionViewFlowLayout.sectionHeadersPinToVisibleBounds";
+  assert.deepEqual(drawn(fact(item, true)), pinned);
+  assert.deepEqual(drawn(fact(flow, true)), pinned);
+  assert.deepEqual(drawn(fact("macOS/AppKit.NSTableView.floatsGroupRows", false)), {});
+});
+
+test("content priorities name the axis they hold for", () => {
+  const set = (name, priority, axis) =>
+    fact(U + `UIView.setContent${name}Priority(_:for:)`, {
+      priority: { value: priority },
+      axis: { value: axis },
+    });
+  assert.deepEqual(
+    drawn(set("Hugging", 251, "horizontal"), set("CompressionResistance", 749, "vertical")),
+    { contentHuggingX: 251, contentResistanceY: 749 },
+  );
+});
+
+test("a text style carries its leading to the text that takes it", () => {
+  const tight = (font) => ({
+    api: "SwiftUICore.Font.leading(_:)",
+    args: { self: { value: font }, leading: { value: { api: "SwiftUICore.Font.Leading.tight" } } },
+  });
+  const reader = { environment: { contentSize: "large" } };
+  const title = tight({ api: "SwiftUICore.Font.title2" });
+  const style = drawn(fact(S + "View.font(_:)", title, reader));
+  assert.equal(style.fontLeading, "tight");
+  // A font of a given size has one leading (measured with NSFont on macOS 26).
+  const fixed = { api: "SwiftUICore.Font.system(size:weight:design:)", args: { size: dp(17) } };
+  const plain = drawn(fact(S + "View.font(_:)", tight(fixed)));
+  assert.equal(plain.fontLeading, undefined);
+  assert.equal(plain.fontSize.value, 17);
+});

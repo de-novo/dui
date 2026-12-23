@@ -1,6 +1,9 @@
 //! The fonts a family name stands for, on this platform.
 
-use super::text_font;
+use super::{
+    style_values::{keyword, length_px_value, number},
+    text_font,
+};
 use gpui::{Font, FontFallbacks, FontFeatures, FontStyle, FontWeight, WindowTextSystem, px};
 use std::{
     cell::RefCell,
@@ -67,12 +70,37 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
 }
 
 /// A family list as installed names for SVG text, the way the box painter's text reads it.
-pub(super) fn svg_font_family(stack: &str) -> String {
+pub(crate) fn svg_font_family(stack: &str) -> String {
     shared_family_names(stack, true)
         .iter()
         .map(|name| format!("'{}'", name.replace('\'', "")))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// The text styles an inline drawing hands on to its text.
+pub(super) fn svg_text(values: &BTreeMap<String, crate::RValue>) -> crate::inline_svg::RootText {
+    let length = |name| length_px_value(values, name).map(|px| px.to_string());
+    [
+        (
+            "font-family",
+            keyword(values, "fontFamily").map(svg_font_family),
+        ),
+        ("font-size", length("fontSize")),
+        (
+            "font-weight",
+            number(values, "fontWeight").map(|weight| weight.to_string()),
+        ),
+        (
+            "font-style",
+            keyword(values, "fontStyle").map(str::to_owned),
+        ),
+        ("letter-spacing", length("letterSpacing")),
+        ("word-spacing", length("wordSpacing")),
+    ]
+    .into_iter()
+    .filter_map(|(name, value)| Some((name, value?)))
+    .collect()
 }
 
 /// The installed family a generic family name (or, for `""`, the browser's standard font)
@@ -251,7 +279,7 @@ mod tests {
             &node,
             None,
             &RenderEnv::default(),
-            (None, Some(svg_font_family("Arial"))),
+            (None, vec![("font-family", svg_font_family("Arial"))]),
         )
         .expect("serialize");
         assert!(

@@ -1,8 +1,13 @@
 # dui 소스 모델
+> 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`, 주변이 변하는 동안 최종 자리나 크기를 지키는 `holds`, 상자를 바로 데려가는 노드 `movesWith`, 자기를 함께 자르는 노드 `clipWithin`, 내용을 처음부터 최종 크기로 배치해 두는 `keepsContent`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가, 그런 상자를 자기 끝에 그리는 상자의 `topLayerScope`가, `filter`에 상자의 가장자리 픽셀을 밖으로 되풀이하는 `edgeExtend`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영문판에 `listMarkerFormat`, `symbolScale`, `symbolColorRenderingMode`, `shadowOutline`, `imageMinification`, `imageMinificationBias`, `edgeAntialiasing`, `rowStripeColor`, `borderDashLength`, `fontLeading`이 어떻게 그려지는지에 대한 설명이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
 > 2026-12-23: 영어판에서 컨트롤의 `hands`가 고정된 숫자도 안쪽 컨트롤에 넘길 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `gridAutoFlow`의 `row-lanes`·`column-lanes`(엇갈린 격자), `verticalAlign`·`wordBreak`·`replacedContentFit`의 새 값, `blurRamp`의 문법, 필터 `colorMatrix`·`alphaThreshold`, `baselineChild`의 격자 행 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)와 담은 상자의 크기에 대한 백분율로 옮기는 변환 `translateInContainer`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`, 주변이 변하는 동안 최종 자리나 크기를 지키는 `holds`, 상자를 바로 데려가는 노드 `movesWith`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)와 담은 상자의 크기에 대한 백분율로 옮기는 변환 `translateInContainer`, 스크롤 끝에서 내용을 늘이는 필터 함수 `edgeStretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 요소의 콘텐츠를 그리는 `content` 명령, 그림의 `anchor`·`sourceRect`·`interpolation`, 레이어의 `projection`, 선형광 `colorSpace`, 그림 칠과 합성 칠, `shadow`·`alphaThreshold` 필터와 블러의 `past`, `modulate` 합성, 그리고 플랫폼에서 직접 측정한 규칙을 모은 「Measured rules of native drawings」 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 룩 표에 `slot:each:`, 여러 숫자를 보는 `has:a|b`, 반복 `each:NAME`과 슬라이더 표시(`mark-after-N`, `mark-before-N`), 숫자 `each`, `whole`, `hue`, `saturation`, `brightness`, `"as": "hue"`, `"floor"`, 글의 `{accent}`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표에 `slot:each:`, 여러 숫자를 보는 `has:a|b`, 반복 `each:NAME`과 슬라이더 표시(`mark-after-N`, `mark-before-N`), 숫자 `each`, `whole`, `hue`, `saturation`, `brightness`, `"as": "hue"`, `"floor"`, 글의 `{accent}`와 `{opacity}`, 숫자 `opacity`, `wheel-left`, `wheel-right`, `wheel-top`, `wheel-bottom`, 값을 직접 적는 `less:brightness=0.5`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 룩 표의 조건에 앱이 준 색을 보는 `accent:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판의 `pixelSnapping`에 값 `half-down`과 각 값의 뜻이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `weekday:`가 추가되었다. 이 번역은 아직 반영하지 않았다.

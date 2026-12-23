@@ -58,7 +58,13 @@ impl TextMeasurer for Symbols {
         self.0.measure(text, style, width)
     }
 
-    fn symbol_extent(&mut self, _: &sm::Symbol, weight: f64, variant: &str) -> Option<(f64, f64)> {
+    fn symbol_extent(
+        &mut self,
+        _: &sm::Symbol,
+        weight: f64,
+        variant: &str,
+        _: &str,
+    ) -> Option<(f64, f64)> {
         let circled = if variant == "circle" { 1.5 } else { 1.0 };
         Some((circled * weight / 400.0, 0.75))
     }

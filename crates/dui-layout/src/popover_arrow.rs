@@ -4,7 +4,8 @@
 //!
 //! The arrow is a triangle outside the box, in its background: its base lies on the edge and
 //! its tip points away from the box. Its size is GTK 4's popover tail, 24px wide at the base
-//! and 12px high; UIKit and SwiftUI do not publish theirs. Along the edge the arrow is
+//! and 12px high, unless `popoverArrowWidth` and `popoverArrowHeight` give one; UIKit and
+//! SwiftUI do not publish theirs. Along the edge the arrow is
 //! centered on the anchor and kept on the edge; without an anchor it is centered on the
 //! edge. `auto` takes the edge that faces the anchor, and draws no arrow when there is no
 //! anchor or the anchor overlaps the box. dui-layout decides the arrow; the painter only
@@ -47,6 +48,10 @@ pub struct PopoverArrow {
 pub(crate) struct Wanted {
     pub(crate) edge: String,
     pub(crate) rtl: bool,
+    /// `popoverArrowWidth`, `popoverArrowHeight` and `popoverArrowOffset` in pixels.
+    pub(crate) base: Option<f64>,
+    pub(crate) height: Option<f64>,
+    pub(crate) offset: Option<f64>,
 }
 
 type Frame = [f64; 4];
@@ -107,18 +112,23 @@ fn arrow(want: &Wanted, own: Frame, anchor: Option<Frame>) -> Option<PopoverArro
         ArrowEdge::Left | ArrowEdge::Right => (own[1], own[3], anchor.map(|a| (a[1] + a[3]) / 2.0)),
     };
     let length = end - start;
-    if length < ARROW_BASE {
+    let base = want.base.unwrap_or(ARROW_BASE);
+    if length < base {
         return None;
     }
-    let half = ARROW_BASE / 2.0;
-    let center = anchor_middle.map_or(length / 2.0, |middle| {
-        (middle - start).clamp(half, length - half)
-    });
+    let half = base / 2.0;
+    // An offset of its own says where the arrow is; the anchor says it otherwise.
+    let middle = match (want.offset.filter(|offset| *offset != 0.0), anchor_middle) {
+        (Some(offset), _) => length / 2.0 + offset,
+        (None, Some(middle)) => middle - start,
+        (None, None) => length / 2.0,
+    };
+    let center = middle.clamp(half, length - half);
     Some(PopoverArrow {
         edge,
         center,
-        base: ARROW_BASE,
-        height: ARROW_HEIGHT,
+        base,
+        height: want.height.unwrap_or(ARROW_HEIGHT),
     })
 }
 
@@ -145,6 +155,9 @@ mod tests {
         Wanted {
             edge: edge.to_owned(),
             rtl,
+            base: None,
+            height: None,
+            offset: None,
         }
     }
 
@@ -164,6 +177,14 @@ mod tests {
             None
         );
         assert_eq!(super::arrow(&want("auto", false), POPOVER, None), None);
+    }
+
+    #[test]
+    fn a_popover_gives_its_arrow_a_size_and_a_place() {
+        let mut own = want("top", false);
+        (own.base, own.height, own.offset) = (Some(40.0), Some(8.0), Some(-30.0));
+        let arrow = arrow(&own, POPOVER, None).expect("arrow");
+        assert_eq!((arrow.base, arrow.height, arrow.center), (40.0, 8.0, 70.0));
     }
 
     #[test]

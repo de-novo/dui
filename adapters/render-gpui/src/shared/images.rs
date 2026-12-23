@@ -213,7 +213,7 @@ impl SharedPaintContext {
         env: &RenderEnv,
         (columns, rows, unit): (u32, u32, f32),
         content: (f32, f32),
-        (color, family): (Option<u32>, Option<String>),
+        (color, text): (Option<u32>, crate::inline_svg::RootText),
         opacity: f32,
     ) -> Option<Image> {
         // Inline drawings are this model's own, so they stay out of the shared store.
@@ -232,7 +232,7 @@ impl SharedPaintContext {
             return image.clone();
         }
         let root_box = Some((f64::from(content.0), f64::from(content.1)));
-        let loaded = serialized_inline_svg_in_box(node, color, env, (root_box, family))
+        let loaded = serialized_inline_svg_in_box(node, color, env, (root_box, text))
             .ok()
             .and_then(|svg| Vector::read(svg.as_bytes())?.drawing(columns, rows, unit))
             .and_then(|image| crate::image_with_opacity(image, opacity));

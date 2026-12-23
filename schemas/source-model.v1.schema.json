@@ -3242,7 +3242,76 @@
         "borderTopRightRadiusY",
         "borderBottomRightRadiusY",
         "borderBottomLeftRadiusY",
-        "repeatedCopyColor"
+        "repeatedCopyColor",
+        "surfaceReflection",
+        "surfaceRelief",
+        "surfaceLightingBlend",
+        "popoverArrowWidth",
+        "popoverArrowHeight",
+        "popoverArrowOffset",
+        "placementMarginTop",
+        "placementMarginBottom",
+        "placementMarginLeft",
+        "placementMarginRight",
+        "tickMarkPositions",
+        "majorTickMarks",
+        "materialUnionDistance",
+        "dynamicRangeHeadroom",
+        "toneMapping",
+        "listMarkerFormat",
+        "fontLeading",
+        "symbolScale",
+        "symbolColorRenderingMode",
+        "symbolVariableValueMode",
+        "materialActivity",
+        "materialEmphasis",
+        "imageMinification",
+        "imageMinificationBias",
+        "edgeAntialiasing",
+        "glyphHinting",
+        "glyphPlacement",
+        "lensFocusOffsetX",
+        "lensFocusOffsetY",
+        "layoutQuarterTurns",
+        "truncationTighteningLimit",
+        "baselineGroupPosition",
+        "baselineChild",
+        "shadowOutline",
+        "cornerRadiusBasis",
+        "widthStep",
+        "heightStep",
+        "textWidthMeasure",
+        "textBackgroundSpreadTop",
+        "textBackgroundSpreadBottom",
+        "textBackgroundSpreadStart",
+        "textBackgroundSpreadEnd",
+        "textBackgroundJoin",
+        "textBackgroundHeight",
+        "textFitStep",
+        "textFitSizes",
+        "caretLayer",
+        "caretOffsetX",
+        "caretOffsetY",
+        "caretAspectRatio",
+        "fontFallback",
+        "fallbackFontSpacing",
+        "rowStripeColor",
+        "textScale",
+        "cornerFillColor",
+        "trackGap",
+        "borderDashLength",
+        "borderDashGap",
+        "paragraphSpacingBefore",
+        "scrollEdgeLine",
+        "scrollbarThickness",
+        "blurRamp",
+        "textExclusion",
+        "lineHeightMode",
+        "contentHuggingX",
+        "contentHuggingY",
+        "contentResistanceX",
+        "contentResistanceY",
+        "topLayerScope"
       ]
     },
     "length": {
@@ -5924,6 +5993,31 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "translateInContainer"
+          ],
+          "properties": {
+            "translateInContainer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
             "offset"
           ],
           "properties": {
@@ -6686,11 +6780,65 @@
         "anchor": {
           "$ref": "#/$defs/geometryAnchor"
         },
+        "scaled": {
+          "$ref": "#/$defs/geometryScale"
+        },
+        "keepsPlace": {
+          "type": "boolean"
+        },
+        "keepsContent": {
+          "type": "boolean"
+        },
+        "holds": {
+          "type": "boolean"
+        },
+        "movesWith": {
+          "type": "string"
+        },
         "clip": {
           "type": "boolean"
         },
+        "clipRadii": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/length"
+          }
+        },
+        "clipWithin": {
+          "type": "string"
+        },
         "path": {
           "$ref": "#/$defs/geometryPath"
+        }
+      }
+    },
+    "geometryScale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fit",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "fit": {
+          "enum": [
+            "width",
+            "height",
+            "fill",
+            "contain",
+            "cover",
+            "scaleDown",
+            "none"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
         }
       }
     },
@@ -9035,6 +9183,56 @@
                 "additionalProperties": false,
                 "required": [
                   "kind",
+                  "values"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "colorMatrix"
+                  },
+                  "values": {
+                    "type": "array",
+                    "minItems": 20,
+                    "maxItems": 20,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "min",
+                  "max",
+                  "color"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "alphaThreshold"
+                  },
+                  "min": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
                   "radius"
                 ],
                 "properties": {
@@ -9042,6 +9240,58 @@
                     "const": "blur"
                   },
                   "radius": {
+                    "$ref": "#/$defs/lengthSum"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edgeStretch"
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edgeExtend"
+                  },
+                  "top": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "right": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "bottom": {
+                    "$ref": "#/$defs/lengthSum"
+                  },
+                  "left": {
                     "$ref": "#/$defs/lengthSum"
                   }
                 }

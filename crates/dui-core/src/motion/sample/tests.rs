@@ -2,6 +2,11 @@ use super::*;
 use crate::motion::{BoxChange, LaidOutBox};
 use serde_json::{Value, json};
 
+/// Every node lies at its final place.
+fn sample(model: &SourceModel, moment: &Moment) -> Sample {
+    super::sample(model, moment, |_| Places::new())
+}
+
 fn location() -> Value {
     json!({ "file": "a.css", "line": 1, "column": 1, "start": 0, "end": 1 })
 }
@@ -365,3 +370,50 @@ fn a_box_on_an_arc_is_drawn_beside_the_straight_line() {
     assert!((x - (part - 100.0)).abs() < 1e-2 && (y + part).abs() < 1e-2);
     assert_eq!(width, None);
 }
+
+#[test]
+fn a_node_painted_over_the_screen_does_not_move_with_its_parent() {
+    let moving = |id: &str, target: &str, more: serde_json::Value| {
+        let mut item = animation(id, json!({ "geometry": { "changes": "both" } }));
+        item["target"] = json!(target);
+        if let Some(tracks) = more.as_array().filter(|tracks| !tracks.is_empty()) {
+            item["tracks"] = json!(tracks);
+        }
+        item
+    };
+    let painted = json!({ "kind": "keyword", "value": "painted" });
+    for (tracks, expected) in [
+        (json!([]), 5.0),
+        (json!([track("topLayer", painted.clone(), painted)]), -15.0),
+    ] {
+        let animations = vec![
+            moving("a-page", "page", json!([])),
+            moving("b-card", "card", tracks),
+        ];
+        let model = screen(Vec::new(), animations);
+        let mut moment = at(250.0);
+        let place = |x: f64| LaidOutBox {
+            x,
+            y: 0.0,
+            width: 10.0,
+            height: 10.0,
+        };
+        let from_to = |from: f64, to: f64| BoxChange {
+            from: place(from),
+            to: place(to),
+        };
+        // A quarter of the way the parent is 20 left of its place, and the card 15.
+        let boxes = [
+            ("page", from_to(0.0, 80.0 / 3.0)),
+            ("card", from_to(20.0, 40.0)),
+        ];
+        moment.boxes = boxes.map(|(id, change)| (id.to_owned(), change)).into();
+        let sample = sample(&model, &moment);
+        let moved = card_style(&sample, StyleProperty::Transform).expect("a transform");
+        let moved = serde_json::to_value(moved).expect("json");
+        let x = moved["operations"][0]["translate"]["x"]["value"].as_f64();
+        assert!(x.is_some_and(|x| (x - expected).abs() < 1e-9), "{x:?}");
+    }
+}
+
+mod nested;

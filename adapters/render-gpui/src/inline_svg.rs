@@ -17,6 +17,9 @@ pub(crate) mod stroke_apart;
 mod stroke_wave;
 pub(crate) mod text_anchor;
 
+/// Attributes of text and their values, the font families as installed names.
+pub(crate) type RootText = Vec<(&'static str, String)>;
+
 /// State shared by one serialization of an inline SVG drawing.
 #[derive(Default)]
 pub(crate) struct SvgWalk {
@@ -33,8 +36,8 @@ pub(crate) struct SvgWalk {
     pub root_box: Option<(f64, f64)>,
     /// What `use` elements take from the elements they instantiate.
     pub instances: dui_layout::SvgInstances,
-    /// The font families the outermost drawing inherits from the page, as installed names.
-    pub root_font_family: Option<String>,
+    /// The text styles the outermost drawing inherits from the page.
+    pub root_text: RootText,
     /// Elements whose transform is drawn around their own box, by DOM id, for the first
     /// pass to measure.
     pub box_requests: Vec<(String, dui_layout::SvgObjectBox)>,
@@ -1372,7 +1375,7 @@ mod tests {
             &node,
             None,
             &crate::RenderEnv::default(),
-            (Some((32.0, 16.0)), None),
+            (Some((32.0, 16.0)), Vec::new()),
         )
         .expect("serialize");
         let tree = usvg::Tree::from_str(&svg, &crate::svg_options(&svg)).expect("parse");

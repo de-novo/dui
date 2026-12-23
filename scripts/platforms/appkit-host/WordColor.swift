@@ -33,7 +33,7 @@ func wordColor(_ stage: Staged, scene: Scene) throws -> String? {
   settle(stage.window, control)
   stage.window.displayIfNeeded()
   let title = cell.titleRect(forBounds: control.bounds).intersection(control.bounds)
-  let rep = try layerPicture(stage.layers, in: control, size: control.bounds.size, scene: scene, scale: 1)
+  let rep = try layerPicture(stage, scene: scene, scale: 1)
   let (left, right, middle) = (Int(title.minX + margin), Int(title.maxX + margin), Int(title.midY + margin))
   guard left < right else { return nil }
   let ground = pixel(rep, left, Int(title.minY + margin))

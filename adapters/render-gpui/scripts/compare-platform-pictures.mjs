@@ -5,9 +5,10 @@
 //   cargo build --example expand_controls -p dui-core
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
-//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose- or gtk-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default] [--filter a,b]
-//     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
+//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material]
+//     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
+// --look draws the cases in another look than the host's, to see where two looks agree.
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
@@ -21,7 +22,9 @@
 // The color limit hides an edge fainter than it, such as a field's border. So every color
 // the host measured at a point and that differs from the window by less than the limit is
 // checked apart: our picture must have it at that point within 3. A point where the host's
-// own 1x picture does not show the measured color is not checked.
+// own picture does not show the measured color is not checked.
+// The pictures have one pixel for a point, except those of Android: it rounds the sizes of its
+// views to whole pixels, and no device of today has one pixel for a dp, so it is compared at 2x.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -113,6 +116,29 @@ const HOSTS = {
     compared: () => true,
     fonts: () => path.join(repoRoot, "target/gtk-default-host/fonts"),
   },
+  // Android's own views, drawn by layoutlib in the device's own theme; see
+  // scripts/platforms/android-host.
+  android: {
+    measured: "rules/controls/measured/android.v1.json",
+    scale: 2,
+    pictures: "target/android-host/pictures",
+    margin: 8,
+    windowColor: "window",
+    look: () => "android-views",
+    compared: () => true,
+    // The light of a shadow stands above the middle of the screen's top edge.
+    screen: () => measured.system.screen,
+    // Each view sizes itself in the room its frame gives.
+    framesRoom: () => true,
+    fonts: () => path.join(repoRoot, "target/android-host/fonts"),
+  },
+};
+// Material Components for Android, drawn by the same host (android-controls.mjs --material).
+HOSTS["android-material"] = {
+  ...HOSTS.android,
+  measured: "rules/controls/measured/android-material.v1.json",
+  pictures: "target/android-host/material/drawn/pictures",
+  look: () => "android-material",
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
@@ -134,8 +160,9 @@ const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
 const host = HOSTS[look];
+const otherLook = option("--look");
 /// The look a case is drawn in, and the measured color of the window it stands on.
-const lookOf = (one) => host.look?.(one) ?? look;
+const lookOf = (one) => otherLook ?? host.look?.(one) ?? look;
 /// The window around the control: none when the control covers the screen.
 const marginOf = (one) => one.margin ?? host.margin;
 const windowOf = (one, dark) => {
@@ -153,6 +180,8 @@ const contentOf = (dark) => {
 };
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
+/// How many pixels of the compared pictures one point has.
+const scale = host.scale ?? 1;
 const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
@@ -271,7 +300,7 @@ function item(kind, text, at, numbers, parent) {
 /// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
 function textRects(one) {
   if (!one.texts && !one.content && !one.slots && !one.given) return [];
-  return textFrames(one, marginOf(one)).map(({ x, y, width, height }) => {
+  return textFrames(one, marginOf(one), scale).map(({ x, y, width, height }) => {
     const [left, top] = [Math.floor(x) - 1, Math.floor(y) - 1];
     return { left, top, right: Math.ceil(left + width) + 2, bottom: Math.ceil(top + height) + 2 };
   });
@@ -286,7 +315,7 @@ function faintEdges(job, dui, platform, limit) {
   for (const [name, point] of Object.entries(job.case.points ?? {})) {
     const value = measuredHere[name];
     if (typeof value !== "string" || value.length !== 7 || spread(rgb(value), window) >= limit) continue;
-    const [x, y] = [Math.floor(marginOf(job.case) + point.x), Math.floor(marginOf(job.case) + point.y)];
+    const [x, y] = [point.x, point.y].map((value) => Math.floor((marginOf(job.case) + value) * scale));
     if (spread(colorAt(platform, x, y), rgb(value)) > 3) continue;
     found.checked += 1;
     if (spread(colorAt(dui, x, y), rgb(value)) > 3) found.missing.push(name);
@@ -343,7 +372,7 @@ function verdictOf(job, { pixels, texts }, { most, near }) {
   if (texts.missing.length) return "textMissing";
   if (texts.recolored.length) return "textColor";
   if (pixels <= most) return "equal";
-  return pixels <= near * width * height ? "near" : "different";
+  return pixels <= near * width * height * scale ** 2 ? "near" : "different";
 }
 
 function compare(job, limit) {
@@ -362,7 +391,7 @@ function compare(job, limit) {
   });
   const faint = faintEdges(job, dui, platform, limit);
   const textColor = textColorDiffers(job, dui, platform, rects, limit);
-  const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case) });
+  const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale });
   return { pixels, text, textColor, texts, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
@@ -373,12 +402,12 @@ for (const dir of ["models", "expanded", "dui"]) fs.mkdirSync(path.join(out, dir
 for (const [id, one] of Object.entries(measured.cases)) {
   if (!drawn(one) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
   for (const scene of SCENES) {
-    const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@1x.png`);
+    const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@${scale}x.png`);
     if (!fs.existsSync(picture)) continue;
     const { width, height } = readPng(picture);
     const name = `${id}-${scene}`;
     const file = path.join(out, "models", `${name}.json`);
-    fs.writeFileSync(file, JSON.stringify(model(id, one, scene, width, height)));
+    fs.writeFileSync(file, JSON.stringify(model(id, one, scene, Math.ceil(width / scale), Math.ceil(height / scale))));
     jobs.push({ id, scene, case: one, name, width, height, model: file, host: picture,
       expanded: path.join(out, "expanded", `${name}.json`), dui: path.join(out, "dui", `${name}.png`) });
   }
@@ -386,7 +415,12 @@ for (const [id, one] of Object.entries(measured.cases)) {
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
 // The tables as they are on disk, so that a changed look needs no build.
 const looks = ["--looks", path.join(repoRoot, "rules/controls")];
-await run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(jobs.flatMap((job) => [job.model, job.expanded])));
+// A look has thousands of pictures, more than one command line can name.
+const FILES_OF_ONE_RUN = 500;
+await Promise.all(Array.from({ length: Math.ceil(jobs.length / FILES_OF_ONE_RUN) }, (_, at) => {
+  const share = jobs.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
+  return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((job) => [job.model, job.expanded])));
+}));
 if (host.raised) {
   for (const job of jobs) {
     const expanded = JSON.parse(fs.readFileSync(job.expanded, "utf8"));
@@ -395,8 +429,8 @@ if (host.raised) {
   }
 }
 const list = path.join(out, "dui.tsv");
-const screenOf = (job) => host.screen?.(job.case) ?? job;
-fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height].join("\t")).join("\n"));
+const screenOf = (job) => host.screen?.(job.case) ?? { width: Math.ceil(job.width / scale), height: Math.ceil(job.height / scale) };
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;

@@ -136,6 +136,7 @@ mod tests {
             value: progress,
             iteration: 0,
             before: false,
+            ended: false,
             duration_ms: 1000.0,
         };
         let under = StyleValue::Number { value: 10.0 };

@@ -1,6 +1,6 @@
 // Changes that follow an element through a scroll view: `scrollTransition` of SwiftUI as an
 // animation on the view timeline of the element, whose progress the scroll position gives.
-import { curveOf, turned } from "./motion-curves.mjs";
+import { curveOf, flipped } from "./motion-curves.mjs";
 import { argumentsOf, gap, isNode, own, ruleOf } from "./motion-table.mjs";
 
 const AXES = { vertical: "y", horizontal: "x" };
@@ -36,7 +36,7 @@ export function scrolled(fact) {
     frames: [
       { offset: 0, value: bottomTrailing, ...curve(easing) },
       { offset: way, value: identity },
-      { offset: 1 - way, value: identity, ...curve(turned(easing)) },
+      { offset: 1 - way, value: identity, ...curve(flipped(easing)) },
       { offset: 1, value: topLeading },
     ],
   };

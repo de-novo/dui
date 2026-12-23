@@ -289,16 +289,8 @@
      }
     },
     {
-     "input": "Compose/androidx.compose.foundation.BackgroundKt.background",
+     "input": "Compose/androidx.compose.ui.draw.ClipKt.clip",
      "value": {
-      "color": {
-       "value": [
-        1,
-        2,
-        3,
-        255
-       ]
-      },
       "shape": {
        "value": {
         "shape": "RoundedCornerShape",

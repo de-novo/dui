@@ -2,15 +2,8 @@ export declare const defaultNow: number;
 export declare const defaultSeed: number;
 export declare const defaultLocale: string;
 export declare const defaultTimezone: string;
+export declare const hardwareConcurrency: number;
 export declare const determinismSchemaVersion: number;
-
-export declare const defaultDeterminism: Readonly<{
-  schemaVersion: number;
-  fixedNow: number;
-  seed: number;
-  locale: string;
-  timezone: string;
-}>;
 
 export declare const INTEGER_TYPED_ARRAY_TAGS: Set<string>;
 
@@ -27,6 +20,13 @@ export declare function createSeededPrng(
   random: () => number;
 };
 
+export declare function formatUuid(bytes: Uint8Array): string;
+
+export declare function fillSeededBytes<T extends ArrayBufferView>(
+  view: T,
+  nextUint32: () => number,
+): T;
+
 export declare function createDeterministicCrypto(
   baseCrypto: Crypto | null | undefined,
   nextUint32: () => number,
@@ -41,10 +41,3 @@ export declare function createDeterministicCrypto(
   getRandomValues: <T extends ArrayBufferView>(typedArray: T) => T;
   randomUUID: () => string;
 };
-
-export declare function buildChromeDeterminismScript(options?: {
-  fixedNow?: number;
-  seed?: number;
-  locale?: string;
-  performanceNow?: number;
-}): string;

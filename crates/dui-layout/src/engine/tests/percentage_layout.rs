@@ -383,3 +383,61 @@ fn in_flow_percentage_max_width_resolves_against_the_containing_block_width() {
         "{child_box:?}"
     );
 }
+
+/// The sizes are those of Chrome: `max-width` and `max-height` of 100% less a length.
+#[test]
+fn limits_with_a_percentage_resolve_in_boxes_of_a_definite_size() {
+    use sm::StyleProperty as P;
+    let less = |length: f64| {
+        math_expression(math_sum(vec![
+            math_dimension(100.0, sm::LengthUnit::Percent),
+            math_dimension(-length, sm::LengthUnit::Px),
+        ]))
+    };
+    let column = [
+        declaration(P::Display, keyword("flex")),
+        declaration(P::Direction, keyword("column")),
+    ];
+    let absolute = [declaration(P::Position, keyword("absolute"))];
+    let floating = [declaration(P::Float, keyword("left"))];
+    let framed = [
+        declaration(P::PaddingTop, px(10.0)),
+        declaration(P::PaddingStart, px(10.0)),
+        declaration(P::BoxSizing, keyword("border-box")),
+    ];
+    let cases = [
+        (
+            "a column out of the flow",
+            [&absolute[..], &column].concat(),
+            (180.0, 90.0),
+        ),
+        ("a float", floating.to_vec(), (180.0, 90.0)),
+        ("a column", column.to_vec(), (180.0, 90.0)),
+        (
+            "a column with padding",
+            [&column[..], &framed].concat(),
+            (170.0, 80.0),
+        ),
+    ];
+    for (label, styles, expected) in cases {
+        let mut child = element("child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, px(300.0)),
+            declaration(P::Height, px(300.0)),
+            declaration(P::Shrink, sm::StyleValue::Number { value: 0.0 }),
+            declaration(P::MaxWidth, less(20.0)),
+            declaration(P::MaxHeight, less(30.0)),
+        ]);
+        let mut parent = element("parent", "div", vec![sm::Node::Element(child)]);
+        parent.style.extend([
+            declaration(P::Width, px(200.0)),
+            declaration(P::Height, px(120.0)),
+        ]);
+        parent.style.extend(styles);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(parent)]));
+        let child = box_by_id(&tree, "child");
+        let near =
+            (child.width - expected.0).abs() < 0.01 && (child.height - expected.1).abs() < 0.01;
+        assert!(near && child.unresolved.is_empty(), "{label}: {child:?}");
+    }
+}

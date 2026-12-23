@@ -15,7 +15,8 @@ use crate::corner_radii::CornerRadii;
 use crate::engine::{BoxNode, EdgeSizes};
 use crate::transform::{Matrix4, multiply, translation};
 
-/// The element that establishes the containing block of a box with an offset path.
+/// The element that establishes the containing block of a box with an offset path or a move by
+/// the size of that block.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum ContainerRef {
     /// The model id of that element.
@@ -83,6 +84,12 @@ impl Container {
 
     fn content_box(&self) -> Rect {
         self.padding_box().inset(&self.padding)
+    }
+
+    /// The width and the height of the content box.
+    pub(crate) fn content_size(&self) -> (f64, f64) {
+        let content = self.content_box();
+        (content.width, content.height)
     }
 
     /// The box a `<coord-box>` names on a CSS box (CSS Box 4 §3): `fill-box` is the content

@@ -50,7 +50,7 @@ pub(super) fn round_dots(device_width: f32) -> bool {
 }
 
 /// The nominal dash and gap of a dashed line.
-fn dash_and_gap(width: f32, device_width: f32) -> (f32, f32) {
+pub(super) fn dash_and_gap(width: f32, device_width: f32) -> (f32, f32) {
     if device_width < SQUARE_DOTS - NEAR {
         (3.0 * width, 2.0 * width)
     } else {

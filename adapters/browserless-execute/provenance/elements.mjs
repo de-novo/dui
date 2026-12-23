@@ -1,0 +1,166 @@
+// Where each element came from: the shipped document or a creating call in the build.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { xpath } from '../dom/xpath.mjs';
+import { insideRoot } from '../host/artifacts.mjs';
+import { documentScriptsMode, htmlPath } from '../host/options.mjs';
+import { window } from '../host/sandbox.mjs';
+import { lookupOriginal } from './source-maps.mjs';
+
+// Runtime provenance evidence. Only the first artifact frame is retained; full creation
+// stacks are transient evidence inputs, never a per-element live copy.
+export const elementProvenance = new WeakMap();
+export const shellElements = new WeakSet();
+// DOM object identity survives moves and sibling removals. A clone with the
+// same markup has no entry. Index each sibling list once, before app code runs.
+export const shippedPaths = new WeakMap();
+export function indexShippedElements() {
+  {
+    const siblingCounts = new WeakMap();
+    for (const element of window.document.querySelectorAll('*')) {
+      shellElements.add(element);
+      if (!documentScriptsMode) continue;
+      const parent = element.parentNode;
+      let counts = siblingCounts.get(parent);
+      if (!counts) siblingCounts.set(parent, counts = new Map());
+      const tag = element.localName;
+      const index = (counts.get(tag) ?? 0) + 1;
+      counts.set(tag, index);
+      shippedPaths.set(element, (shippedPaths.get(parent) ?? '') + '/' + tag + '[' + index + ']');
+    }
+  }
+}
+
+export function captureGeneratedFrame() {
+  const previousPrepareStackTrace = Error.prepareStackTrace;
+  const holder = {};
+  try {
+    Error.prepareStackTrace = (_error, frames) => frames;
+    Error.captureStackTrace(holder, captureGeneratedFrame);
+  } finally {
+    Error.prepareStackTrace = previousPrepareStackTrace;
+  }
+  if (Array.isArray(holder.stack)) {
+    for (const frame of holder.stack) {
+      try {
+        const fileName = frame.getFileName?.();
+        const line = frame.getLineNumber?.();
+        const column = frame.getColumnNumber?.();
+        if (typeof fileName !== 'string' || typeof line !== 'number' || typeof column !== 'number') continue;
+        const file = fileURLToPath(fileName);
+        if (insideRoot(file)) return { file, line, column };
+      } catch { /* a cross-realm or native frame is not artifact evidence */ }
+    }
+    return null;
+  }
+  return firstArtifactFrame(holder.stack);
+}
+export function installCreationProvenance() {
+  for (const name of ['createElement', 'createElementNS']) {
+    const original = window.document[name].bind(window.document);
+    window.document[name] = function createWithProvenance(...args) {
+      const element = original(...args);
+      elementProvenance.set(element, { mechanism: name, generated: captureGeneratedFrame() });
+      return element;
+    };
+  }
+  if (window.Node?.prototype?.cloneNode) {
+    const originalClone = window.Node.prototype.cloneNode;
+    Object.defineProperty(window.Node.prototype, 'cloneNode', {
+      configurable: true,
+      writable: true,
+      value(deep = false) {
+        const clone = originalClone.call(this, deep);
+        if (clone?.nodeType === 1) {
+          elementProvenance.set(clone, {
+            mechanism: 'cloneNode',
+            inheritedFrom: xpath(this),
+            generated: captureGeneratedFrame(),
+          });
+        }
+        return clone;
+      },
+    });
+  }
+}
+
+function firstArtifactFrame(stack) {
+  for (const line of String(stack ?? '').split('\n')) {
+    const match = /(file:\/\/[^\s)]+):(\d+):(\d+)/.exec(line);
+    if (!match) continue;
+    let file;
+    try {
+      file = fileURLToPath(match[1]);
+    } catch {
+      continue;
+    }
+    if (!insideRoot(file)) continue;
+    return { file, line: Number(match[2]), column: Number(match[3]) };
+  }
+  return null;
+}
+function markerEvidence(element) {
+  for (const name of ['data-dui-component', 'data-component', 'data-source']) {
+    if (element.hasAttribute?.(name)) {
+      return { attribute: name, value: element.getAttribute(name), distance: 0 };
+    }
+  }
+  let depth = 0;
+  let current = element.parentElement;
+  while (current && depth < 8) {
+    depth += 1;
+    for (const name of ['data-dui-component', 'data-component', 'data-source']) {
+      if (current.hasAttribute?.(name)) {
+        return { attribute: name, value: current.getAttribute(name), distance: depth };
+      }
+    }
+    current = current.parentElement;
+  }
+  return null;
+}
+export function provenanceFor(element) {
+  const marker = markerEvidence(element);
+  const created = elementProvenance.get(element);
+  const generated = created?.generated ?? null;
+  const original = generated ? lookupOriginal(generated.file, generated.line, generated.column) : null;
+  if (shellElements.has(element)) {
+    if (marker) {
+      return {
+        label: 'component-marker',
+        confidence: marker.distance === 0 ? 'high' : 'medium',
+        marker,
+        detail: path.resolve(htmlPath),
+      };
+    }
+    return {
+      label: documentScriptsMode ? 'static-html-document' : 'html-shell',
+      confidence: 'high',
+      detail: path.resolve(htmlPath),
+    };
+  }
+  if (original && marker) {
+    return {
+      label: 'source-map+component-marker',
+      confidence: 'high',
+      generated,
+      original,
+      marker,
+    };
+  }
+  if (original) {
+    return { label: 'source-map', confidence: 'high', generated, original };
+  }
+  if (marker) {
+    return {
+      label: 'component-marker',
+      confidence: marker.distance === 0 ? 'high' : 'medium',
+      marker,
+      ...(generated ? { generated } : {}),
+    };
+  }
+  if (generated) {
+    return { label: 'generated-module', confidence: 'medium', generated };
+  }
+  if (created) return { label: 'runtime-created', confidence: 'low', mechanism: created.mechanism };
+  return { label: 'unmapped-runtime', confidence: 'none' };
+}

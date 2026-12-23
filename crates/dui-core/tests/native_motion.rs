@@ -4,7 +4,7 @@
 //! converter still writes them.
 
 use dui_core::motion::timing::progress;
-use dui_core::motion::{BoxChange, LaidOutBox, Moment, MotionNote, MotionNoteKind, sample};
+use dui_core::motion::{BoxChange, LaidOutBox, Moment, MotionNote, MotionNoteKind, Places, sample};
 use dui_core::source_model::animation::{AnimationFill, AnimationTiming, AnimationTrigger};
 use dui_core::source_model::{Element, Node, PresencePhase, SourceModel, StyleProperty};
 use serde::Deserialize;
@@ -57,9 +57,19 @@ struct Animated {
     /// Nodes that the platform adds for the animations.
     #[serde(default)]
     parts: Vec<Part>,
+    /// The width and the height of the container that a move may count from.
+    #[serde(default)]
+    container: [f64; 2],
     /// How far a value may be off: the rounding of a picture, where one was measured.
     tolerance: Option<f64>,
     at: Vec<(f64, Expected)>,
+}
+
+impl Animated {
+    fn boxes(&self, own: [f64; 2]) -> Boxes {
+        let container = self.container;
+        Boxes { own, container }
+    }
 }
 
 #[derive(Deserialize)]
@@ -91,6 +101,18 @@ struct Expected {
     veil: Option<f64>,
     /// The middle of the added circle from that of the box, its radius and how opaque it is.
     circle: Option<[f64; 4]>,
+    /// The slice of color that the platform adds at an edge.
+    part: Option<Slice>,
+    /// How far the picture of the box is pulled from its edges.
+    stretch: Option<[f64; 2]>,
+}
+
+#[derive(Deserialize)]
+struct Slice {
+    opacity: Option<f64>,
+    /// How deep it reaches at shares of the length of the edge.
+    #[serde(default)]
+    depths: Vec<[f64; 2]>,
 }
 
 /// The box the shares of a translation belong to.
@@ -184,6 +206,7 @@ fn drawn(
             boxes: BTreeMap::from([("card".to_owned(), at_rest)]),
             ..Moment::default()
         },
+        |_| Places::new(),
     );
     let open = |note: &&MotionNote| !matches!(note.kind, MotionNoteKind::Waiting);
     assert_eq!(sample.notes.iter().find(open), None, "{}", row.name);
@@ -208,20 +231,33 @@ fn number(value: &Value) -> f64 {
     value.as_f64().expect("a number")
 }
 
-fn operation(operation: &Value, size: [f64; 2]) -> [f64; 6] {
+/// The boxes that the shares of a transform belong to, each as its width and height.
+#[derive(Clone, Copy)]
+struct Boxes {
+    own: [f64; 2],
+    container: [f64; 2],
+}
+
+fn operation(operation: &Value, boxes: Boxes) -> [f64; 6] {
     let (kind, value) = (operation.as_object())
         .and_then(|fields| fields.iter().next())
         .expect("an operation");
     let length = |axis: usize| {
         let length = &value[["x", "y"][axis]];
         match length["unit"].as_str() {
-            Some("percent") => number(&length["value"]) / 100.0 * size[axis],
+            Some("percent") => number(&length["value"]) / 100.0 * boxes.own[axis],
             Some("px" | "dp" | "pt") => number(&length["value"]),
             unit => panic!("a unit the test knows, not {unit:?}"),
         }
     };
     match kind.as_str() {
         "translate" => [1.0, 0.0, 0.0, 1.0, length(0), length(1)],
+        "translateInContainer" => {
+            let [x, y] = [0, 1].map(|axis: usize| {
+                number(&value[["x", "y"][axis]]) / 100.0 * boxes.container[axis]
+            });
+            [1.0, 0.0, 0.0, 1.0, x, y]
+        }
         "scale" => [number(&value["x"]), 0.0, 0.0, number(&value["y"]), 0.0, 0.0],
         "rotate" => {
             let (sin, cos) = number(&value["degrees"]).to_radians().sin_cos();
@@ -237,14 +273,14 @@ fn operation(operation: &Value, size: [f64; 2]) -> [f64; 6] {
     }
 }
 
-fn matrix(transform: Option<Value>, size: [f64; 2]) -> [f64; 6] {
+fn matrix(transform: Option<Value>, boxes: Boxes) -> [f64; 6] {
     let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
     let Some(transform) = transform else {
         return identity;
     };
     let operations = transform["operations"].as_array().expect("operations");
     (operations.iter())
-        .map(|one| operation(one, size))
+        .map(|one| operation(one, boxes))
         .fold(identity, then)
 }
 
@@ -284,11 +320,42 @@ fn circle(row: &Animated, model: &SourceModel, time_ms: f64, id: &str) -> [f64; 
         ]
     } else {
         let width = pixels(&style(StyleProperty::Width).expect("a width"), 0.0);
-        let [scale, .., x, y] = matrix(style(StyleProperty::Transform), [width; 2]);
+        let [scale, .., x, y] = matrix(style(StyleProperty::Transform), row.boxes([width; 2]));
         // The corner stands in the middle of the box.
         [x + width / 2.0, y + width / 2.0, scale * width / 2.0]
     };
     [x, y, radius, opacity]
+}
+
+/// How deep the part `id` reaches into its container at a share of the edge it lies at: a box
+/// with a ratio and a largest size, cut to an ellipse and scaled from the edge.
+fn depth(row: &Animated, model: &SourceModel, time_ms: f64, (id, along): (&str, f64)) -> f64 {
+    let style = |property| drawn(row, model, time_ms, (id, property));
+    let ratio = number(&style(StyleProperty::AspectRatio).expect("a ratio")["value"]);
+    let widest = style(StyleProperty::MaxWidth);
+    // A glow at the left or right edge has a largest width, one at the top or bottom a height.
+    let (ahead, ratio) = if widest.is_some() {
+        (0, ratio)
+    } else {
+        (1, 1.0 / ratio)
+    };
+    let most = widest.or_else(|| style(StyleProperty::MaxHeight));
+    let most = pixels(&most.expect("a largest size"), row.container[ahead]);
+    let deep = (row.container[1 - ahead] * ratio).min(most);
+    let clip = style(StyleProperty::ClipShape).expect("a clip");
+    let ellipse = &clip["clips"][0]["shape"]["ellipse"];
+    let axis = |axis: usize| ["x", "y"][axis];
+    let middle = |of: usize| number(&ellipse["center"][axis(of)]["alignment"]);
+    let radius = |of: usize| pixels(&ellipse[["radiusX", "radiusY"][of]], 1.0);
+    let aside = (along - middle(1 - ahead)) / radius(1 - ahead);
+    let half = radius(ahead) * (1.0 - aside * aside).sqrt();
+    let from_edge = if middle(ahead) > 1.0 {
+        1.0 - (middle(ahead) - half)
+    } else {
+        middle(ahead) + half
+    };
+    let scale = matrix(style(StyleProperty::Transform), row.boxes(SIZE));
+    from_edge.clamp(0.0, 1.0) * deep * [scale[0], scale[3]][ahead]
 }
 
 #[test]
@@ -334,14 +401,14 @@ fn compare(rows: &[Animated]) {
             if let Some(expected) = expected.matrix {
                 let actual = matrix(
                     drawn(row, &model, *time, ("card", StyleProperty::Transform)),
-                    SIZE,
+                    row.boxes(SIZE),
                 );
                 let close = actual.iter().zip(expected).all(|(a, b)| near(*a, b));
                 assert!(close, "{place}: {actual:?}, not {expected:?}");
             }
             if let Some(expected) = expected.copy {
                 let style = |property| drawn(row, &model, *time, ("card", property));
-                let [.., x, _] = matrix(style(StyleProperty::Transform), SIZE);
+                let [.., x, _] = matrix(style(StyleProperty::Transform), row.boxes(SIZE));
                 let copies = style(StyleProperty::RepeatedCopies).expect("copies");
                 let step = style(StyleProperty::RepeatedCopyOffsetX).expect("a step");
                 let actual = x + pixels(&step, 0.0);
@@ -357,13 +424,35 @@ fn compare(rows: &[Animated]) {
                 assert!(near(actual, expected), "{place}: {actual}, not {expected}");
             }
             if let Some(expected) = expected.height {
-                // Content that is revealed from its top is laid out in full and cut below.
+                // Content that is revealed is laid out in full and cut off.
                 let clip = drawn(row, &model, *time, ("card", StyleProperty::ClipShape));
                 let hidden = clip.map_or(0.0, |clip| {
-                    pixels(&clip["clips"][0]["shape"]["inset"]["bottom"], 0.0)
+                    let inset = &clip["clips"][0]["shape"]["inset"];
+                    pixels(&inset["top"], 0.0) + pixels(&inset["bottom"], 0.0)
                 });
                 let actual = 1.0 - hidden / SIZE[1];
                 assert!(near(actual, expected), "{place}: {actual}, not {expected}");
+            }
+            if let Some(slice) = &expected.part {
+                let part = &row.parts.first().expect("a slice").id;
+                if let Some(expected) = slice.opacity {
+                    let actual = drawn(row, &model, *time, (part, StyleProperty::Opacity));
+                    let actual = number(&actual.expect("an opacity")["value"]);
+                    assert!(near(actual, expected), "{place}: {actual}, not {expected}");
+                }
+                for [along, expected] in &slice.depths {
+                    let actual = depth(row, &model, *time, (part, *along));
+                    assert!(near(actual, *expected), "{place}: {actual}, not {expected}");
+                }
+            }
+            if let Some(expected) = expected.stretch {
+                let filter = drawn(row, &model, *time, ("card", StyleProperty::Filter));
+                let actual = filter.map_or([0.0; 2], |filter| {
+                    let stretch = &filter["operations"][0];
+                    ["x", "y"].map(|axis| number(&stretch[axis]))
+                });
+                let same = expected.iter().zip(actual).all(|(a, b)| near(*a, b));
+                assert!(same, "{place}: {actual:?}, not {expected:?}");
             }
             if let Some([x, y, radius, shown]) = expected.circle {
                 let part = &row.parts.first().expect("a splash").id;

@@ -6,6 +6,7 @@ use crate::source_model::animation::{
     Animation, AnimationIterations, AnimationTimeline, AnimationTiming, AnimationTrigger, Easing,
     GeometryChange, GeometryTransition, PathCurve, PathPoints, StepPosition,
 };
+use crate::source_model::length::{Length, LengthUnit};
 use crate::source_model::property::StyleProperty;
 use crate::source_model::reader::ReaderFeature;
 use crate::source_model::validate::features::scan::FeatureScan;
@@ -64,15 +65,85 @@ impl<'a> Check<'a> {
                 self.finite(format!("{at}/x"), Some(anchor.x), false);
                 self.finite(format!("{at}/y"), Some(anchor.y), false);
             }
+            if let Some(scaled) = geometry.scaled {
+                let at = format!("{pointer}/geometry/scaled");
+                self.finite(format!("{at}/x"), Some(scaled.x), false);
+                self.finite(format!("{at}/y"), Some(scaled.y), false);
+                if geometry.anchor.is_some() {
+                    self.error(at, "content at a scale has no point that is held");
+                }
+            }
+            if let Some(radii) = &geometry.clip_radii {
+                self.clip_radii(
+                    format!("{pointer}/geometry/clipRadii"),
+                    radii,
+                    geometry.clip,
+                );
+            }
+            let sized = geometry.changes != GeometryChange::Position;
+            for (name, given) in [
+                ("scaled", geometry.scaled.is_some()),
+                ("keepsPlace", geometry.keeps_place),
+                ("keepsContent", geometry.keeps_content),
+            ] {
+                if given && !sized {
+                    self.error(
+                        format!("{pointer}/geometry/{name}"),
+                        "a box that only moves has one size",
+                    );
+                }
+            }
             for (name, end) in [("from", geometry.from), ("to", geometry.to)] {
                 let Some(end) = end else { continue };
                 let at = format!("{pointer}/geometry/{name}");
                 self.finite(format!("{at}/width"), Some(end.width), true);
                 self.finite(format!("{at}/height"), Some(end.height), true);
             }
+            if geometry.keeps_content && (geometry.anchor.is_some() || geometry.scaled.is_some()) {
+                let at = format!("{pointer}/geometry/keepsContent");
+                self.error(
+                    at,
+                    "an anchor and a scale keep the content at its final size already",
+                );
+            }
+            self.held_box(pointer, geometry);
             self.geometry_path(pointer, geometry);
         }
         self.tracks(pointer, animation);
+    }
+
+    fn held_box(&mut self, pointer: &str, geometry: &GeometryTransition) {
+        let more = geometry.from.is_some()
+            || geometry.to.is_some()
+            || geometry.anchor.is_some()
+            || geometry.scaled.is_some()
+            || geometry.keeps_place
+            || geometry.keeps_content
+            || geometry.clip
+            || geometry.path.is_some()
+            || geometry.moves_with.is_some()
+            || geometry.clip_within.is_some();
+        if geometry.holds && more {
+            let at = format!("{pointer}/geometry/holds");
+            self.error(at, "a box that is held has no other way to its place");
+        }
+        if geometry.moves_with.is_some() && geometry.changes == GeometryChange::Size {
+            let at = format!("{pointer}/geometry/movesWith");
+            self.error(at, "a box that only changes its size moves with its parent");
+        }
+    }
+
+    fn clip_radii(&mut self, pointer: String, radii: &[Length; 4], clips: bool) {
+        let known = radii.iter().all(|radius| {
+            matches!(radius.unit, LengthUnit::Px | LengthUnit::Percent)
+                && radius.value.is_finite()
+                && radius.value >= 0.0
+        });
+        if !known {
+            self.error(pointer, "the radii of a cut are in pixels or percent");
+        } else if !clips {
+            self.error(pointer, "only a cut has corners");
+        }
     }
 
     fn geometry_path(&mut self, pointer: &str, geometry: &GeometryTransition) {

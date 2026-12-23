@@ -291,3 +291,63 @@ fn a_pattern_is_turned_and_scaled_onto_the_way() {
         "past the end",
     );
 }
+
+/// What `ChangeBounds` did on the Android host (scripts/platforms/android-motion.mjs).
+#[derive(Deserialize)]
+struct Host {
+    takes: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+#[test]
+fn a_box_follows_the_path_motions_of_android() {
+    let host: Host = serde_json::from_str(include_str!(
+        "../../../../../fixtures/native-motion/android.json"
+    ))
+    .expect("fixture");
+    let third = 1.0 / 3.0;
+    // `M10 10 L10 30 Q20 30 30 10`, as the way from (0, 0) to (1, 0).
+    let pattern = json!([
+        [0.0, third, 0.0, 2.0 * third, 0.0, 1.0],
+        [third, 1.0, 2.0 * third, 2.0 * third, 1.0, 0.0]
+    ]);
+    let cases = [
+        (
+            "arcMotion",
+            json!({ "kind": "limitedArc", "minAcross": 0, "minDown": 0, "max": 70 }),
+        ),
+        (
+            "arcMotion-limited",
+            json!({ "kind": "limitedArc", "minAcross": 40, "minDown": 30, "max": 80 }),
+        ),
+        (
+            "patternPathMotion",
+            json!({ "kind": "pattern", "segments": pattern }),
+        ),
+    ];
+    for (name, given) in cases {
+        let path = GeometryPath {
+            curve: curve(given),
+            points: PathPoints::Corners,
+        };
+        let take = &host.takes[&format!("changeBounds-{name}")];
+        let frames: Vec<[f64; 5]> =
+            serde_json::from_value(take["frames"].clone()).expect("a time and four edges");
+        let last = frames.last().expect("frames");
+        let from = laid_out([0.0, 0.0, 20.0, 20.0]);
+        let to = laid_out([last[1], last[2], last[3], last[4]]);
+        for [time, edges @ ..] in &frames {
+            // The transition starts two frames after the call and takes 300 ms.
+            let progress = ((time - 40.0) / 300.0).clamp(0.0, 1.0);
+            let eased = (1.0 - (progress * std::f64::consts::PI).cos()) / 2.0;
+            let at = frame(&path, &from, &to, eased);
+            // Android cuts the path into lines within half a pixel of it and puts the view on
+            // whole pixels, which adds as much again. A pixel is half a dp here.
+            near(
+                &[at.x, at.y, at.x + at.width, at.y + at.height],
+                edges,
+                0.5,
+                &format!("{name} at {time}"),
+            );
+        }
+    }
+}

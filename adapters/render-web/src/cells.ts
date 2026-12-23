@@ -100,13 +100,19 @@ export function deriveAcceptance(): {
   const properties = schema.$defs.styleProperty.enum as string[];
   const lengthUnits = schema.$defs.length.properties.unit.enum as string[];
   const roles = schema.$defs.elementRole.enum as string[];
-  // Candidate keywords: every quoted word of the value acceptance code. The validator decides
-  // below which of them each property takes.
-  const accepts = ["accepts.rs", "value_type.rs"]
-    .map((file) =>
-      readFileSync(resolve(repoRoot, "crates/dui-core/src/source_model/validate", file), "utf8"),
-    )
-    .join("\n");
+  // Candidate keywords: every quoted word of the value acceptance code, and every word of the
+  // keyword lists and keyword initials of the simple properties' table, where the words of
+  // most newer properties stand alone. The validator decides below which of them each
+  // property takes.
+  const sourceModel = resolve(repoRoot, "crates/dui-core/src/source_model");
+  const simple = readFileSync(resolve(sourceModel, "simple.rs"), "utf8");
+  const accepts = [
+    ...["accepts.rs", "value_type.rs"].map((file) =>
+      readFileSync(resolve(sourceModel, "validate", file), "utf8"),
+    ),
+    ...[...simple.matchAll(/&\[([^\]]*)\]/g)].map((match) => match[1]),
+    ...[...simple.matchAll(/Keyword\(("[^"]*")\)/g)].map((match) => match[1]),
+  ].join("\n");
   const keywords = [
     ...new Set(
       [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*)"/g)]

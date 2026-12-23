@@ -117,7 +117,8 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 | sm::TransformOperation::Matrix(_)
                 | sm::TransformOperation::Rotate3d(_)
                 | sm::TransformOperation::Matrix3d(_)
-                | sm::TransformOperation::Offset(_) => false,
+                | sm::TransformOperation::Offset(_)
+                | sm::TransformOperation::TranslateInContainer(_) => false,
             })
         }
         sm::StyleValue::ClipShape { clips } => clips

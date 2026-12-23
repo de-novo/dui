@@ -8,9 +8,13 @@ use resvg::tiny_skia::{Pixmap, Transform};
 use std::sync::Arc;
 use usvg::roxmltree;
 
+use crate::svg_baselines::Baselines;
+
 /// An SVG image and what the file says about its size.
 pub(crate) struct Vector {
     tree: usvg::Tree,
+    /// The text of the drawing, which stands on whole pixels of the size it is drawn at.
+    baselines: Option<Baselines>,
     view: Option<View>,
     natural: Natural,
 }
@@ -103,6 +107,14 @@ impl View {
 }
 
 impl Vector {
+    /// Reads a drawing whose text already stands where it is drawn.
+    pub(crate) fn placed(bytes: &[u8]) -> Option<Self> {
+        Some(Self {
+            baselines: None,
+            ..Self::read(bytes)?
+        })
+    }
+
     /// Reads an SVG file, or `None` when the bytes are something else.
     pub(crate) fn read(bytes: &[u8]) -> Option<Self> {
         let text = std::str::from_utf8(bytes).ok()?;
@@ -139,6 +151,7 @@ impl Vector {
             (Some(_), None, None) | (None, Some(_) | None, None) => ((0.0, 0.0), false),
         };
         Some(Self {
+            baselines: Baselines::read(text, &tree),
             tree,
             view,
             natural: Natural {
@@ -190,7 +203,15 @@ impl Vector {
 
     fn draw(&self, columns: u32, rows: u32, transform: Transform) -> Option<Vec<u8>> {
         let mut pixmap = Pixmap::new(columns.max(LEAST_SIDE), rows.max(LEAST_SIDE))?;
-        resvg::render(&self.tree, transform, &mut pixmap.as_mut());
+        let moved = self
+            .baselines
+            .as_ref()
+            .and_then(|text| text.tree(transform));
+        resvg::render(
+            moved.as_ref().unwrap_or(&self.tree),
+            transform,
+            &mut pixmap.as_mut(),
+        );
         let mut data = cut(pixmap, columns, rows);
         for pixel in data.as_chunks_mut::<4>().0 {
             let alpha = u32::from(pixel[3]);

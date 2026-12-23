@@ -30,6 +30,8 @@ impl Placed {
                 self.warped |= deep;
                 self.distorted |= deep;
                 self.turned |= deep;
+            } else if operation.get("translateInContainer").is_some() {
+                // A plain move, whose length layout knows.
             } else if let Some(scale) = operation.get("scale") {
                 let even = scale.get("z").is_none() && scale.get("x") == scale.get("y");
                 let mirrored = scale

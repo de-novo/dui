@@ -7,13 +7,14 @@
 
 mod aliases;
 mod descriptors;
+mod hidden;
 mod matching;
 mod palettes;
 mod plan;
 mod registry;
 mod resolve;
 
-pub(crate) use resolve::{Choice, Request, choose, is_alias};
+pub(crate) use resolve::{Choice, Request, choose, is_alias, is_hidden};
 
 use crate::{RenderEnv, RenderIssue};
 use registry::Page;

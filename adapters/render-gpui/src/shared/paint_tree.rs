@@ -100,7 +100,13 @@ impl SharedPainter<'_> {
             .then(|| self.context.styles.get(&node.id))
             .flatten()
         else {
-            return Effect::default();
+            // A box of layout alone, such as the copied lines of a repeated box, still has the
+            // place and the tint that layout gave it.
+            let placed = node.transform.is_some();
+            return Effect {
+                group: placed || repeated_copy::tint(node).is_some(),
+                holds_fixed: placed,
+            };
         };
         let mut effect = crate::effects::effect(values, self.env);
         effect.group |= self.context.clips.contains_key(&node.id);
@@ -176,6 +182,11 @@ impl<'a> SharedPainter<'a> {
                     }
                 }
                 Step::Outline(of, clips) => {
+                    if of.opacity > 0.0 && !of.node.scroll_edge_lines.is_empty() {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_scroll_edge_lines(of.node, of.opacity, window)
+                        });
+                    }
                     if of.opacity > 0.0 && of.node.scroll_indicators.is_some() {
                         self.within(clips, window, &mut |window| {
                             self.paint_scroll_indicators(of, window)
