@@ -7,6 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module, { registerHooks } from 'node:module';
 import vm from 'node:vm';
+import { applicationStack } from './application-stack.mjs';
 import { wallClockNow } from './host/wall-clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
 import { fixServerInputs } from './server-inputs.mjs';
@@ -541,7 +542,7 @@ try {
       code: error?.code,
       permission: error?.permission,
       resource: error?.resource,
-      stack: error instanceof Error ? error.stack?.split('\n').slice(0, 8) : undefined,
+      stack: typeof error?.stack === 'string' ? applicationStack(error.stack).split('\n').slice(0, 8) : undefined,
     },
     metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss },
   };

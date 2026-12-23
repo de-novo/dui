@@ -36,20 +36,7 @@ fn main() {
         "Install the project's browserless runtime dependencies with npm ci"
     );
     let bundled = out_dir.join("browserless-worker.js");
-    let status = Command::new(&esbuild)
-        .arg(&worker)
-        .args([
-            "--bundle",
-            "--platform=node",
-            "--format=esm",
-            "--minify",
-            "--external:canvas",
-            "--banner:js=import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);",
-        ])
-        .arg(format!("--outfile={}", bundled.display()))
-        .status()
-        .expect("could not run esbuild for the browserless worker");
-    assert!(status.success(), "browserless worker bundle failed");
+    bundle(&esbuild, &worker, &bundled, &["--external:canvas"]);
     let license = fs::read_to_string(root.join("node_modules/jsdom/LICENSE.txt"))
         .expect("jsdom license text");
     let mut source = fs::read_to_string(&bundled).expect("bundled worker");
@@ -60,17 +47,25 @@ fn main() {
 
     let server_worker = root.join("adapters/browserless-execute/server-worker.mjs");
     let server_bundled = out_dir.join("browserless-server-worker.js");
-    let status = Command::new(&esbuild)
-        .arg(&server_worker)
+    bundle(&esbuild, &server_worker, &server_bundled, &[]);
+}
+
+/// Bundles one worker with everything it imports into one file.
+fn bundle(esbuild: &Path, worker: &Path, output: &Path, options: &[&str]) {
+    let status = Command::new(esbuild)
+        .arg(worker)
         .args([
             "--bundle",
             "--platform=node",
             "--format=esm",
             "--minify",
             "--banner:js=import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);",
+            // The name of the bundle in error stacks: its path differs in every execution.
+            "--footer:js=//# sourceURL=dui-runtime",
         ])
-        .arg(format!("--outfile={}", server_bundled.display()))
+        .args(options)
+        .arg(format!("--outfile={}", output.display()))
         .status()
-        .expect("could not run esbuild for the browserless server worker");
-    assert!(status.success(), "browserless server worker bundle failed");
+        .expect("could not run esbuild for a browserless worker");
+    assert!(status.success(), "a browserless worker bundle failed");
 }
