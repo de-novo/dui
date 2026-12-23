@@ -14,6 +14,7 @@ import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
+import { radioGroup, radioItem } from "./radio-group.mjs";
 import { ruler, rulerMarker } from "./rulers.mjs";
 import { scrollbar } from "./scrollbars.mjs";
 import { scrubber, scrubberItem } from "./scrubbers.mjs";
@@ -69,6 +70,8 @@ export const CONTROLS = {
   "progress-bar": progress,
   "progress-ring": ring,
   "radio-button": radio,
+  "radio-group": radioGroup,
+  "radio-item": radioItem,
   "rating-bar": rating,
   "rule-editor": ruleEditor,
   "rule-editor-row": ruleRow,

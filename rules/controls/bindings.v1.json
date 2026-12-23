@@ -2268,10 +2268,11 @@
               "kindWhen": {
                 "segmented": "segmented-control",
                 "radioGroup": "radio-group",
-                "inline": "list",
+                "inline": "radio-group",
                 "palette": "palette"
               }
             },
+            "radioGroupLayout": {"variant": {"horizontal": "horizontal"}},
             "label": {"slot": "caption"}
           }
         },

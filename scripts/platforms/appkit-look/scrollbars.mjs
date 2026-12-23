@@ -38,15 +38,15 @@ export function scrollbar(facts) {
           source: "measured",
           only: ["!disabled"],
           when: track.when,
-          style: { position: "absolute", direction: "column", top: slot.y, height: { percent: 100, plus: -2 * slot.y }, background: colors("slot"), ...track.style },
+          style: { position: "absolute", direction: "column", top: slot.y, bottom: slot.y, background: colors("slot"), ...track.style },
           parts: [
             room("above", "value"),
-            { name: "knob", source: "measured", style: { height: { times: "extent", percent: 100, }, minHeight: least, pixelSnapping: "none", shrink: 0, background: colors("knob"), ...thumb.style }, when: thumb.when },
+            { name: "knob", source: "measured", style: { height: { times: "extent", percent: 100 }, minHeight: least, pixelSnapping: "none", shrink: 0, background: colors("knob"), ...thumb.style }, when: thumb.when },
             room("below", "rest"),
           ],
         },
         // Without anything to scroll the slot alone stays, and an overlay scroller is gone.
-        { name: "slot", source: "measured", only: ["disabled", `!${OVERLAY}`], style: { position: "absolute", top: slot.y, height: { percent: 100, plus: -2 * slot.y }, background: colors("slot"), ...track.style }, when: track.when.filter((entry) => !entry.if.includes(OVERLAY)) },
+        { name: "slot", source: "measured", only: ["disabled", `!${OVERLAY}`], style: { position: "absolute", top: slot.y, bottom: slot.y, background: colors("slot"), ...track.style }, when: track.when.filter((entry) => !entry.if.includes(OVERLAY)) },
       ],
     },
   };

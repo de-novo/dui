@@ -262,6 +262,16 @@
       "gives": {"tag":"SwiftUI.Alert.Button.cancel","control":{"kind":"button","look":"appkit"},"slots":{"label":[{"tag":"SwiftUICore.Text","content":["Keep"]}]}}
     },
     {
+      "widget": {"type":"SwiftUI.Picker","arguments":{"_":"Drink","selection":"b","content":[{"type":"SwiftUICore.Text","arguments":{"_":"Tea"},"modifiers":[{"name":"tag","arguments":{"_":"a"}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Milk"},"modifiers":[{"name":"tag","arguments":{"_":"b"}}]}]},"modifiers":[{"name":"pickerStyle","arguments":{"_":"inline"}}]},
+      "proves": {"modifiers/0":[]},
+      "gives": {"tag":"SwiftUI.Picker","control":{"kind":"radio-group","look":"appkit"},"slots":{"caption":["Drink"]},"content":[{"tag":"radio-item","control":{"look":"appkit","kind":"radio-item"},"content":[{"tag":"SwiftUICore.Text","content":["Tea"]}]},{"tag":"radio-item","control":{"look":"appkit","kind":"radio-item","state":["checked"]},"content":[{"tag":"SwiftUICore.Text","content":["Milk"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.Picker","arguments":{"_":"Drink","selection":"b","content":[{"type":"SwiftUICore.Text","arguments":{"_":"Tea"},"modifiers":[{"name":"tag","arguments":{"_":"a"}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Milk"},"modifiers":[{"name":"tag","arguments":{"_":"b"}}]}]},"modifiers":[{"name":"pickerStyle","arguments":{"_":"radioGroup"}},{"name":"horizontalRadioGroupLayout","arguments":{}}]},
+      "proves": {"modifiers/0":[],"modifiers/1":[]},
+      "gives": {"tag":"SwiftUI.Picker","control":{"kind":"radio-group","look":"appkit","variant":"horizontal"},"slots":{"caption":["Drink"]},"content":[{"tag":"radio-item","control":{"look":"appkit","kind":"radio-item"},"content":[{"tag":"SwiftUICore.Text","content":["Tea"]}]},{"tag":"radio-item","control":{"look":"appkit","kind":"radio-item","state":["checked"]},"content":[{"tag":"SwiftUICore.Text","content":["Milk"]}]}]}
+    },
+    {
       "widget": {"type":"SwiftUI.Picker","arguments":{"_":"Drink","selection":"b","content":[{"type":"SwiftUICore.Text","arguments":{"_":"Tea"},"modifiers":[{"name":"tag","arguments":{"_":"a"}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Milk"},"modifiers":[{"name":"tag","arguments":{"_":"b"}}]}]}},
       "proves": {"arguments/content":[],"arguments/selection":[]},
       "gives": {"tag":"SwiftUI.Picker","control":{"kind":"drop-down-list","look":"appkit"},"slots":{"caption":["Drink"],"label":[{"tag":"SwiftUICore.Text","content":["Milk"]}]}}
