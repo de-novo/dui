@@ -215,28 +215,6 @@ export function simpleCss(
     out.push({ property, css, value: shape });
   }
 
-  // SVG 2 §11.6.2: a marker property names a marker element, `url(#id)` in CSS; the model
-  // keeps the same-document reference `#id`.
-  for (const [property, css] of [
-    ["pathMarkerStart", "marker-start"],
-    ["pathMarkerMid", "marker-mid"],
-    ["pathMarkerEnd", "marker-end"],
-  ]) {
-    const value = values[property];
-    if (!value) continue;
-    const word = value.kind === "keyword" ? String(value.value) : undefined;
-    out.push({
-      property,
-      css,
-      value:
-        word === "none" || word === "inherit"
-          ? word
-          : word?.startsWith("#")
-            ? `url(${word})`
-            : undefined,
-    });
-  }
-
   const size = values.textSizeAdjust;
   if (size)
     out.push({
