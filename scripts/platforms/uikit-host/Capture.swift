@@ -12,6 +12,17 @@ struct Scene {
   }
 }
 
+/// The scene of the picture that is made now. A view that a controller has to lay out in a window
+/// of its own takes its colors there, so that window has the same traits.
+var drawnScene = Scene.all[0]
+
+extension UIWindow {
+  func take(_ scene: Scene) {
+    traitOverrides.userInterfaceStyle = scene.dark ? .dark : .light
+    traitOverrides.activeAppearance = scene.active ? .active : .inactive
+  }
+}
+
 /// Space around the view's frame in every picture, in points.
 let margin: CGFloat = 8
 
@@ -21,8 +32,7 @@ func host(_ view: UIView, in scene: Scene, size: (UIView) -> CGSize) -> UIWindow
   // `init(frame:)` is deprecated for windows that show; this one must never show, and
   // `init(windowScene:)` would attach it to a scene that does.
   let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
-  window.traitOverrides.userInterfaceStyle = scene.dark ? .dark : .light
-  window.traitOverrides.activeAppearance = scene.active ? .active : .inactive
+  window.take(scene)
   let content = UIView(frame: window.bounds)
   content.backgroundColor = .systemBackground
   window.addSubview(content)

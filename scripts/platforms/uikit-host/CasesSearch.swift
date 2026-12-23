@@ -32,6 +32,7 @@ private func activeSearch(_ suggestions: [UISearchSuggestionItem]) -> UIView {
   search.searchSuggestions = suggestions
   root.navigationItem.searchController = search
   let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 400))
+  window.take(drawnScene)
   window.rootViewController = UINavigationController(rootViewController: root)
   window.isHidden = false
   RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))

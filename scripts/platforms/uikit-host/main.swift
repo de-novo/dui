@@ -44,6 +44,7 @@ func record(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String], 
   facts["size"] = size.map(sizeName) ?? spec.size
   var scenes: Facts = [:]
   for scene in Scene.all {
+    drawnScene = scene
     guard let view = build(spec, size: size, states: states) else { return nil }
     let window = host(view, in: scene) { frameSize($0, spec) }
     if scenes.isEmpty {

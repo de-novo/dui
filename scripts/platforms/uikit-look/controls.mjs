@@ -8,9 +8,11 @@ import { emptyState } from "./empty.mjs";
 import { field } from "./fields.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker, splitView } from "./layout.mjs";
 import { listRow } from "./list.mjs";
+import { page } from "./page.mjs";
 import { progressRing } from "./ring.mjs";
 import { search, token } from "./search.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
+import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
 import { tabBar, tabBarItem } from "./tabs.mjs";
 import { table, tableRow } from "./table.mjs";
 import { progress, slider, stepper, toggle } from "./values.mjs";
@@ -27,6 +29,7 @@ export const CONTROLS = {
   "icon-label": iconLabel,
   "labeled-value": labeledValue,
   "list-row": listRow,
+  page,
   "progress-bar": progress,
   "progress-ring": progressRing,
   "search-field": search,
@@ -38,6 +41,8 @@ export const CONTROLS = {
   switch: toggle,
   "tab-bar": tabBar,
   "tab-bar-item": tabBarItem,
+  "tab-sidebar": tabSidebar,
+  "tab-sidebar-item": tabSidebarItem,
   table,
   "table-row": tableRow,
   "text-field": field,

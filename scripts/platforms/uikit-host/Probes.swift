@@ -20,7 +20,8 @@ func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   case "calendar": return calendarProbes
   case "empty-state": return emptyProbes
   case "alert-dialog": return alertProbes
-  case "tab-bar": return tabProbes
+  case "tab-bar": return spec.example == "accessory" ? accessoryProbes : tabProbes
+  case "tab-sidebar": return tabSidebarProbes
   case "table": return tableProbes
   default: return rowProbes
   }

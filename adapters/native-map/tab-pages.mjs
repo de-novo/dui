@@ -1,0 +1,124 @@
+// Pages with a bar of tabs: the entry of each page, the one that is chosen, and what stands
+// around the bar. An iPad shows the entries in a sidebar instead, with a heading over each group.
+import { isDeepStrictEqual } from "node:util";
+import { holds } from "./rule-conditions.mjs";
+
+const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
+const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
+const arePages = (value) => Array.isArray(value) && value.every(isNode);
+const put = (found, slot, items) => (found.slots[slot] ??= []).push(...items);
+const without = (given, names) => Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name)));
+
+const ROW = "tab-sidebar-item";
+
+/** The entry that a page gives itself: a node, a label, or the title and icon it has. */
+function entryOf({ type: pageType, arguments: given = {} }, { entry, type, same = [] }) {
+  const isEntry = pageType === type || same.includes(pageType);
+  const named = given[entry] ?? (isEntry ? undefined : given.title);
+  if (isNode(named)) return named.type.endsWith("Label") ? { ...named, type } : named;
+  if (named) return { type, arguments: { label: named } };
+  if (!isEntry) return;
+  return { type: pageType, arguments: without(given, ["content", "value", "children", "selectedChild"]) };
+}
+
+function tabOf(page, rule, isSelected) {
+  const entry = entryOf(page, rule);
+  if (!entry) return;
+  const badge = page.arguments?.badge;
+  const more = { ...(badge === undefined ? {} : { badge }), ...(isSelected ? { isSelected } : {}) };
+  return { ...entry, arguments: { ...entry.arguments, ...more } };
+}
+
+/** What the page itself shows: all of it without what it says for the bar, or its content. */
+function pageContent(page, { entry, by, page: content = "content" }) {
+  const given = page.arguments ?? {};
+  // A page that is its own entry only names what it shows.
+  if (!own(given, entry)) return [given[content] ?? []].flat();
+  return [{ ...page, arguments: without(given, [entry, "badge", ...by]) }];
+}
+
+// The page that is chosen: by its place, by a value it carries, or the page itself. A bar of
+// tabs always shows one, so it starts with the first.
+function chosenPage(pages, wanted, by) {
+  if (wanted === undefined) return 0;
+  if (Number.isInteger(wanted) && !by.length) return wanted;
+  const isWanted = (page) => isDeepStrictEqual(page, wanted) || by.some((name) => page.arguments?.[name] === wanted);
+  return Math.max(pages.findIndex(isWanted), 0);
+}
+
+// A search tab stands apart from the others, in a circle of its own.
+const isSearch = (page, { search }) => page.type === search?.type || holds({ when: search?.when ?? { role: "\0" } }, page.arguments ?? {});
+const asSearch = (entry) => ({ ...entry, control: { kind: "tab-bar-item", variant: "search" } });
+
+/** The bar with its entries, and the accessory above it. */
+function bar(pages, at, rule, given) {
+  const entries = pages.map((page, index) => tabOf(page, rule, index === at));
+  if (entries.includes(undefined)) return;
+  const slots = {};
+  const apart = pages.findIndex((page) => isSearch(page, rule));
+  if (apart >= 0) slots.search = entries.splice(apart, 1).map(asSearch);
+  const accessory = own(given, rule.accessory);
+  if (accessory && given.isAccessoryEnabled !== false) slots.accessory = [accessory].flat();
+  return { control: { kind: "tab-bar" }, content: entries, slots };
+}
+
+const row = (entry, facts = {}) => ({ ...entry, control: { kind: ROW, ...facts } });
+const childrenOf = ({ arguments: given = {} }, { group }) => own(given, group);
+
+// What the application gave the row of this page in place of its title and icon.
+function ownRow(page, { items = [] }) {
+  const isFor = ({ arguments: given = {} }) => isDeepStrictEqual(given.content ?? given.request?.arguments?.content, page);
+  const { request, content, ...given } = items.find(isFor)?.arguments ?? {};
+  return given;
+}
+
+/** The rows of the sidebar: one for each page, and a heading over the pages of a group. */
+function rowsOf(pages, chosen, rule) {
+  return pages.flatMap((page) => {
+    const inner = rule.groups?.includes(page.type) ? childrenOf(page, rule) : undefined;
+    if (inner) {
+      const heading = { type: page.type, arguments: without(page.arguments, [rule.group, "selectedChild", "isSelected", "image"]) };
+      return [row(heading, { variant: "section", state: ["expanded"] }), ...rowsOf(inner, chosen, rule)];
+    }
+    const { arguments: given = {}, ...entry } = tabOf(page, rule, false) ?? page;
+    const instead = ownRow(page, rule);
+    const kept = instead.contentConfiguration ? without(given, ["title", "image", "subtitle"]) : given;
+    return [row({ ...entry, arguments: { ...kept, ...instead } }, page === chosen ? { state: ["selected"] } : {})];
+  });
+}
+
+// What stands over, under and at the foot of the rows. A content configuration is read as a row.
+function around(given, { parts }) {
+  const read = (value) => (isNode(value) && value.type.endsWith("ContentConfiguration") ? row(value, { variant: "header" }) : { control: { kind: ROW, variant: "header" }, content: [value].flat() });
+  const entries = Object.entries(parts).filter(([, name]) => own(given, name) != null);
+  return Object.fromEntries(entries.map(([slot, name]) => [slot, slot === "bottom-bar" ? [given[name]].flat() : [read(given[name])]]));
+}
+
+const leaves = (pages, rule) => pages.flatMap((page) => (rule.groups?.includes(page.type) ? leaves(childrenOf(page, rule) ?? [], rule) : [page]));
+
+/** The page the choice leads to: of a group, its chosen page or its first one. */
+function shownPage(pages, given, rule) {
+  const every = leaves(pages, rule);
+  const wanted = own(given, rule.selected);
+  const top = pages[chosenPage(pages, wanted, rule.by)];
+  if (every.includes(top)) return every[chosenPage(every, wanted, rule.by)];
+  const inner = leaves([top], rule);
+  return inner[chosenPage(inner, own(top.arguments, "selectedChild"), rule.by)];
+}
+
+/** Pages with a bar of tabs, or with the sidebar that takes its place. */
+export function tabs(found, pages, { rule, given }) {
+  if (!arePages(pages)) return false;
+  const inSidebar = rule.sidebar && holds(rule.sidebar, given);
+  if (!inSidebar && pages.some(({ type }) => rule.split?.includes(type))) return false;
+  const page = pages.length ? shownPage(pages, given, rule) : undefined;
+  if (inSidebar) {
+    const { variant } = rule.sidebar;
+    put(found, "sidebar", [{ control: { kind: "tab-sidebar", ...(variant ? { variant } : {}) }, content: rowsOf(pages, page, { ...rule, items: own(given, rule.sidebar.items) }), slots: around(given, rule.sidebar) }]);
+  } else {
+    const made = bar(pages, chosenPage(pages, given[rule.selected], rule.by), rule, given);
+    if (!made) return false;
+    put(found, "tab-bar", [made]);
+  }
+  if (page) put(found, "content", pageContent(page, rule));
+}

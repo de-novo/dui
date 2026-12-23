@@ -631,6 +631,36 @@
       "dark": "#98989d",
       "source": "catalyst"
     },
+    "tabAccessoryEdge": {
+      "light": "#ffffff",
+      "dark": "#373737",
+      "source": "measured"
+    },
+    "tabAccessoryEdgeInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "catalyst"
+    },
+    "tabAccessoryFill": {
+      "light": "#fdfdfd",
+      "dark": "#1a1a1a",
+      "source": "measured"
+    },
+    "tabAccessoryFillInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "catalyst"
+    },
+    "tabAccessoryText": {
+      "light": "#272727",
+      "dark": "#dcdcdc",
+      "source": "measured"
+    },
+    "tabAccessoryTextInactive": {
+      "light": "#262626",
+      "dark": "#dcdcdc",
+      "source": "catalyst"
+    },
     "tabBadge": {
       "light": "#ff383c",
       "dark": "#ff4245",
@@ -690,6 +720,108 @@
     "tabSelectedInactive": {
       "light": "#e6e6e6",
       "dark": "#3d3d3d",
+      "source": "catalyst"
+    },
+    "tabSidebarArrow": {
+      "light": "#6e6e6e",
+      "dark": "#a4a4a4",
+      "source": "measured"
+    },
+    "tabSidebarArrowInactive": {
+      "light": "#6b6b6b",
+      "dark": "#a9a9a9",
+      "source": "catalyst"
+    },
+    "tabSidebarBadge": {
+      "light": "#6e6e6e",
+      "dark": "#a4a4a4",
+      "source": "measured"
+    },
+    "tabSidebarBadgeInactive": {
+      "light": "#6b6b6b",
+      "dark": "#a9a9a9",
+      "source": "catalyst"
+    },
+    "tabSidebarChosen": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
+    },
+    "tabSidebarChosenIcon": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
+    },
+    "tabSidebarChosenIconInactive": {
+      "light": "#2d9af9",
+      "dark": "#0c80d8",
+      "source": "catalyst"
+    },
+    "tabSidebarChosenInactive": {
+      "light": "#88bfee",
+      "dark": "#235d89",
+      "source": "catalyst"
+    },
+    "tabSidebarEdge": {
+      "light": "#ffffff",
+      "dark": "#3f3f3f",
+      "source": "measured"
+    },
+    "tabSidebarEdgeInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "catalyst"
+    },
+    "tabSidebarFill": {
+      "light": "#fafafa",
+      "dark": "#1b1b1b",
+      "source": "measured"
+    },
+    "tabSidebarFillInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "catalyst"
+    },
+    "tabSidebarGroup": {
+      "light": "#7e7e7e",
+      "dark": "#989898",
+      "source": "measured"
+    },
+    "tabSidebarGroupInactive": {
+      "light": "#7b7b7b",
+      "dark": "#949494",
+      "source": "catalyst"
+    },
+    "tabSidebarIcon": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "tabSidebarIconInactive": {
+      "light": "#5c5c5c",
+      "dark": "#6a6a6a",
+      "source": "catalyst"
+    },
+    "tabSidebarSelected": {
+      "light": "#eeeeee",
+      "dark": "#2a2a2a",
+      "source": "measured"
+    },
+    "tabSidebarSelectedInactive": {
+      "light": "#e3e3e3",
+      "dark": "#3a3a3a",
+      "source": "catalyst"
+    },
+    "tabSidebarText": {
+      "light": "#262626",
+      "dark": "#dcdcdc",
+      "source": "measured"
+    },
+    "tabSidebarTextInactive": {
+      "light": "#7b7b7b",
+      "dark": "#949494",
       "source": "catalyst"
     },
     "tertiaryLabel": {
@@ -801,6 +933,12 @@
       "d": "M0.87 6.5L12.13 6.5M6.5 0.87L6.5 12.13",
       "source": "drawn",
       "stroke": 1.75
+    },
+    "sidebarArrow": {
+      "viewBox": "0 0 12 7",
+      "d": "M0.94 0.94L6.09 6.06L11.06 0.94",
+      "source": "drawn",
+      "stroke": 1.88
     },
     "table-ascending": {
       "viewBox": "0 0 10.5 6",
@@ -2478,6 +2616,77 @@
         ]
       }
     },
+    "page": {
+      "source": "tabs",
+      "open": [
+        {
+          "if": [
+            "slot:sidebar"
+          ],
+          "what": "A page that tiles beside its sidebar, or draws under it on purpose; content stands beside it here"
+        }
+      ],
+      "root": {
+        "name": "page",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "height": "fill",
+          "background": "$systemBackground",
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "slot:sidebar"
+            ],
+            "style": {
+              "paddingStart": 286
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "navigation-bar",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "navigation-bar"
+          },
+          {
+            "name": "content",
+            "type": "body",
+            "style": {
+              "direction": "column",
+              "grow": 1
+            },
+            "slot": "content"
+          },
+          {
+            "name": "tab-bar",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "tab-bar"
+          },
+          {
+            "name": "sidebar",
+            "only": [
+              "slot:sidebar"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "bottom": 0,
+              "direction": "column"
+            },
+            "slot": "sidebar"
+          }
+        ]
+      }
+    },
     "progress-bar": {
       "source": "progress",
       "open": [
@@ -3703,53 +3912,138 @@
         "source": "measured",
         "style": {
           "width": "fill",
-          "height": 72,
-          "justifyContent": "center",
-          "alignItems": "start",
-          "paddingTop": 0
+          "direction": "column"
         },
         "parts": [
           {
-            "name": "platter",
-            "style": {
-              "height": 62,
-              "padding": 3,
-              "borderRadius": 31,
-              "borderWidth": 1,
-              "borderStyle": "solid",
-              "borderColor": "$tabEdge",
-              "background": "$tabFill"
-            },
-            "parts": [
-              {
-                "name": "item",
-                "style": {
-                  "width": 95,
-                  "direction": "column"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "!first"
-                    ],
-                    "style": {
-                      "marginStart": -9.75
-                    }
-                  }
-                ],
-                "repeat": "slot:content",
-                "slot": "item"
-              }
+            "name": "accessory",
+            "only": [
+              "slot:accessory"
             ],
+            "style": {
+              "height": 48,
+              "marginBottom": 8,
+              "marginStart": 10,
+              "marginEnd": 10,
+              "alignItems": "center",
+              "borderRadius": 24,
+              "boxShadow": "inset 0px 0px 0px 1px $tabAccessoryEdge",
+              "background": "$tabAccessoryFill",
+              "color": "$tabAccessoryText"
+            },
+            "slot": "accessory",
             "when": [
               {
                 "if": [
                   "inactive"
                 ],
                 "style": {
-                  "borderColor": "$tabEdgeInactive",
-                  "background": "$tabFillInactive"
+                  "boxShadow": "inset 0px 0px 0px 1px $tabAccessoryEdgeInactive",
+                  "background": "$tabAccessoryFillInactive",
+                  "color": "$tabAccessoryTextInactive"
                 }
+              }
+            ]
+          },
+          {
+            "name": "tabs",
+            "style": {
+              "height": 72,
+              "justifyContent": "center",
+              "alignItems": "start",
+              "paddingTop": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:search"
+                ],
+                "style": {
+                  "paddingX": 10
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "platter",
+                "style": {
+                  "height": 62,
+                  "padding": 3,
+                  "borderRadius": 31,
+                  "borderWidth": 1,
+                  "borderStyle": "solid",
+                  "borderColor": "$tabEdge",
+                  "background": "$tabFill"
+                },
+                "parts": [
+                  {
+                    "name": "item",
+                    "style": {
+                      "width": 95,
+                      "direction": "column"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "!first"
+                        ],
+                        "style": {
+                          "marginStart": -9.75
+                        }
+                      }
+                    ],
+                    "repeat": "slot:content",
+                    "slot": "item"
+                  }
+                ],
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "borderColor": "$tabEdgeInactive",
+                      "background": "$tabFillInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "between",
+                "only": [
+                  "slot:search"
+                ],
+                "style": {
+                  "grow": 1
+                }
+              },
+              {
+                "name": "search",
+                "only": [
+                  "slot:search"
+                ],
+                "style": {
+                  "width": 62,
+                  "height": 62,
+                  "padding": 3,
+                  "borderRadius": 31,
+                  "borderWidth": 1,
+                  "borderStyle": "solid",
+                  "borderColor": "$tabEdge",
+                  "background": "$tabFill"
+                },
+                "slot": "search",
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "borderColor": "$tabEdgeInactive",
+                      "background": "$tabFillInactive"
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -3824,10 +4118,23 @@
               "right": 0,
               "justifyContent": "center"
             },
+            "when": [
+              {
+                "if": [
+                  "variant:search"
+                ],
+                "style": {
+                  "top": 17
+                }
+              }
+            ],
             "slot": "icon"
           },
           {
             "name": "label",
+            "only": [
+              "!variant:search"
+            ],
             "style": {
               "letterSpacing": 0.2441,
               "position": "absolute",
@@ -3884,6 +4191,313 @@
           {
             "name": "content",
             "slot": "content"
+          }
+        ]
+      }
+    },
+    "tab-sidebar": {
+      "source": "tabs",
+      "open": [
+        {
+          "what": "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn"
+        },
+        {
+          "what": "The sizes an iPad gives the sheet and its rows; Mac Catalyst draws the rows as high as a Mac's"
+        }
+      ],
+      "root": {
+        "name": "sidebar",
+        "source": "catalyst",
+        "style": {
+          "width": 286,
+          "height": "100%",
+          "paddingStart": 10.3896,
+          "paddingY": 10
+        },
+        "parts": [
+          {
+            "name": "sheet",
+            "style": {
+              "position": "relative",
+              "direction": "column",
+              "grow": 1,
+              "minWidth": 0,
+              "paddingTop": 9.39,
+              "borderRadius": 28.62,
+              "boxShadow": "inset 0px 0px 0px 1px $tabSidebarEdge",
+              "background": "$tabSidebarFill"
+            },
+            "parts": [
+              {
+                "name": "header",
+                "style": {
+                  "direction": "column",
+                  "marginStart": 13,
+                  "marginEnd": 13
+                },
+                "slot": "header"
+              },
+              {
+                "name": "rows",
+                "style": {
+                  "direction": "column",
+                  "marginStart": 13,
+                  "marginEnd": 13
+                },
+                "slot": "content"
+              },
+              {
+                "name": "footer",
+                "style": {
+                  "direction": "column",
+                  "marginStart": 13,
+                  "marginEnd": 13
+                },
+                "slot": "footer"
+              },
+              {
+                "name": "bottom-bar",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "lineHeight": 20
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:centered"
+                    ],
+                    "style": {
+                      "letterSpacing": 0.3071,
+                      "justifyContent": "center",
+                      "fontSize": 17,
+                      "fontWeight": 500
+                    }
+                  }
+                ],
+                "slot": "bottom-bar"
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "boxShadow": "inset 0px 0px 0px 1px $tabSidebarEdgeInactive",
+                  "background": "$tabSidebarFillInactive"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tab-sidebar-item": {
+      "source": "tabs",
+      "open": [
+        {
+          "if": [
+            "slot:icon"
+          ],
+          "what": "The wider space around a symbol; a picture at its own size is measured"
+        },
+        {
+          "if": [
+            "variant:section",
+            "!expanded"
+          ],
+          "what": "The arrow of a closed group, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "disabled"
+          ],
+          "what": "A tab that is off, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "row",
+        "source": "catalyst",
+        "style": {
+          "letterSpacing": 0.3071,
+          "alignItems": "center",
+          "width": "fill",
+          "minHeight": 41.5,
+          "paddingStart": 7.5,
+          "whiteSpace": "nowrap",
+          "fontSize": 17,
+          "fontWeight": 400,
+          "color": "$tabSidebarText"
+        },
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "color": "$tabSidebarTextInactive"
+            }
+          },
+          {
+            "if": [
+              "selected"
+            ],
+            "style": {
+              "borderRadius": 9.89,
+              "background": "$tabSidebarSelected",
+              "color": "$tabSidebarChosen"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "inactive"
+            ],
+            "style": {
+              "background": "$tabSidebarSelectedInactive",
+              "color": "$tabSidebarChosenInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:header",
+              "slot:content"
+            ],
+            "style": {
+              "minHeight": 0,
+              "paddingY": 8,
+              "lineHeight": 20.5,
+              "color": "$label"
+            }
+          },
+          {
+            "if": [
+              "variant:section"
+            ],
+            "style": {
+              "letterSpacing": 0.2783,
+              "fontSize": 15,
+              "fontWeight": 600,
+              "color": "$tabSidebarGroup",
+              "marginTop": 10.25,
+              "marginBottom": -0.25
+            }
+          },
+          {
+            "if": [
+              "variant:section",
+              "inactive"
+            ],
+            "style": {
+              "color": "$tabSidebarGroupInactive"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "style": {
+              "marginEnd": 7.5,
+              "color": "$tabSidebarIcon"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tabSidebarIconInactive"
+                }
+              },
+              {
+                "if": [
+                  "selected"
+                ],
+                "style": {
+                  "color": "$tabSidebarChosenIcon"
+                }
+              },
+              {
+                "if": [
+                  "selected",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tabSidebarChosenIconInactive"
+                }
+              }
+            ],
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "badge",
+            "style": {
+              "letterSpacing": 0.3071,
+              "whiteSpace": "nowrap",
+              "fontSize": 17,
+              "fontWeight": 400,
+              "color": "$tabSidebarBadge",
+              "marginEnd": 7.9
+            },
+            "slot": "badge",
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tabSidebarBadgeInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "trailing",
+            "slot": "trailing"
+          },
+          {
+            "name": "arrow",
+            "only": [
+              "variant:section",
+              "expanded"
+            ],
+            "glyph": "sidebarArrow",
+            "style": {
+              "width": 12,
+              "height": 7,
+              "marginEnd": 9,
+              "color": "$tabSidebarArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tabSidebarArrowInactive"
+                }
+              }
+            ]
           }
         ]
       }

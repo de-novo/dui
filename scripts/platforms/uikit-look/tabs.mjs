@@ -5,6 +5,7 @@ import { round } from "../look-facts.mjs";
 import { font, ink, label, pair, unmeasured } from "./shared.mjs";
 
 const [THREE, PAIR] = ["tab-bar", "tab-bar.pair"];
+const [ABOVE, APART] = ["tab-bar.accessory", "tab-bar.search"];
 const middle = ({ x, width }) => x + width / 2;
 
 /// The capsule and the item it holds: neighbouring items overlap, so an item is wider than
@@ -18,9 +19,26 @@ function sizes(facts) {
   return { platter, inset, width, step, height: platter.height - 2 * inset, first, second };
 }
 
+/// The accessory above the bar: a capsule of glass as wide as the bar, which the application's
+/// view fills. UIKit stretches that view, so its label says where the capsule is.
+function accessory(facts) {
+  const { frame } = label(facts, ABOVE, "Playing");
+  const bar = round(facts.case(ABOVE).parts.pictures[0].y - facts.case(PAIR).parts.pictures[0].y);
+  return {
+    name: "accessory",
+    only: ["slot:accessory"],
+    style: { height: frame.height, marginBottom: round(bar - frame.y - frame.height), marginStart: frame.x, marginEnd: frame.x, alignItems: "center", borderRadius: frame.height / 2, boxShadow: `inset 0px 0px 0px 1px ${facts.color("tabAccessoryEdge", ABOVE, "accessoryEdge")}`, background: facts.color("tabAccessoryFill", ABOVE, "accessory"), color: facts.color("tabAccessoryText", ABOVE, "ink.Playing", "color") },
+    slot: "accessory",
+  };
+}
+
 export function tabBar(facts) {
   const { height } = facts.frame(THREE);
+  const glass = { borderWidth: 1, borderStyle: "solid", borderColor: facts.color("tabEdge", THREE, "edge"), background: facts.color("tabFill", THREE, "fill") };
   const { platter, inset, width, step } = sizes(facts);
+  // The search tab stands in the middle of a circle as high as the capsule of the others.
+  const search = facts.case(APART).parts.pictures.at(-1);
+  const apart = round(facts.frame(APART).width - middle(search) - platter.height / 2);
   return {
     source: "tabs",
     open: [
@@ -30,11 +48,17 @@ export function tabBar(facts) {
     root: {
       name: "bar",
       source: "measured",
-      style: { width: "fill", height, justifyContent: "center", alignItems: "start", paddingTop: platter.y },
+      style: { width: "fill", direction: "column" },
       parts: [
+        accessory(facts),
+        {
+          name: "tabs",
+          style: { height, justifyContent: "center", alignItems: "start", paddingTop: platter.y },
+          when: [{ if: ["slot:search"], style: { paddingX: apart } }],
+          parts: [
         {
           name: "platter",
-          style: { height: platter.height, padding: inset - 1, borderRadius: platter.height / 2, borderWidth: 1, borderStyle: "solid", borderColor: facts.color("tabEdge", THREE, "edge"), background: facts.color("tabFill", THREE, "fill") },
+          style: { height: platter.height, padding: inset - 1, borderRadius: platter.height / 2, ...glass },
           parts: [
             {
               name: "item",
@@ -43,6 +67,10 @@ export function tabBar(facts) {
               repeat: "slot:content",
               slot: "item",
             },
+          ],
+        },
+        { name: "between", only: ["slot:search"], style: { grow: 1 } },
+        { name: "search", only: ["slot:search"], style: { width: platter.height, height: platter.height, padding: inset - 1, borderRadius: platter.height / 2, ...glass }, slot: "search" },
           ],
         },
       ],
@@ -74,9 +102,10 @@ export function tabBarItem(facts) {
         { if: ["disabled"], style: { color: color("tabDisabled", "icon.281", "color") } },
       ],
       parts: [
-        { name: "icon", style: { position: "absolute", top: from(icon.y), left: 0, right: 0, justifyContent: "center" }, slot: "icon" },
+        { name: "icon", style: { position: "absolute", top: from(icon.y), left: 0, right: 0, justifyContent: "center" }, when: [{ if: ["variant:search"], style: { top: from(facts.case(APART).parts.pictures.at(-1).y) } }], slot: "icon" },
         {
           name: "label",
+          only: ["!variant:search"],
           style: { position: "absolute", top: from(first.frame.y), left: 0, right: 0, justifyContent: "center", whiteSpace: "nowrap", ...font(plain), lineHeight: plain.frame.height },
           when: [{ if: ["selected"], style: font(first) }],
           slot: "label",

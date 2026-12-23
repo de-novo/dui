@@ -36,6 +36,9 @@ func textFacts(in view: UIView) -> [Facts] {
     }
 }
 
+/// The view of a page, which knows how much of it the sidebar covers.
+final class PageView: UIView {}
+
 /// The texts and pictures of a control that holds the application's content, and the corners of
 /// the material behind them.
 func contentFacts(_ view: UIView) -> Facts {
@@ -44,6 +47,7 @@ func contentFacts(_ view: UIView) -> Facts {
     facts["cornerRadius"] = number(radius)
   }
   if let material = firstView(UIVisualEffectView.self, in: view) { facts["cornerRadius"] = number(material.contentView.layer.cornerRadius) }
+  if let page = firstView(PageView.self, in: view) { facts["covered"] = number(page.safeAreaInsets.left) }
   return facts
 }
 

@@ -164,7 +164,7 @@ export function controlTree(root, convert) {
     const drawn = own.symbol ?? own.image;
     const given = node.control ?? own.control;
     const read = given
-      ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: {}, unresolved: Object.keys(own.rest) }
+      ? { control: { look: own.control?.look ?? parent.look ?? lookOf(node.platform), ...given }, slots: node.slots ?? {}, unresolved: Object.keys(own.rest) }
       : drawn
         ? undefined
         : readControl({ ...named, arguments: own.rest });

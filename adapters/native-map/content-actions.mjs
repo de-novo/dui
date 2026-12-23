@@ -4,9 +4,10 @@ import { acceleratorKeys } from "./accelerators.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { iconSymbol } from "./icon-names.mjs";
 import { isAnchored, overlay } from "./overlays.mjs";
-import { stack, tabs } from "./page-bars.mjs";
-import { table } from "./table-rows.mjs";
+import { stack } from "./page-bars.mjs";
 import { particles } from "./particle-facts.mjs";
+import { tabs } from "./tab-pages.mjs";
+import { table } from "./table-rows.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";

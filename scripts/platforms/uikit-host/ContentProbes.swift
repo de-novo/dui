@@ -77,6 +77,40 @@ func tabProbes(_ view: UIView) -> [String: Probe] {
   return probes
 }
 
+/// The glass an accessory stands on above a tab bar, right of its text and on its top row.
+func accessoryProbes(_ view: UIView) -> [String: Probe] {
+  guard let frame = labelFrame("Playing", in: view) else { return [:] }
+  return [
+    "accessory": .color(CGPoint(x: frame.midX, y: frame.midY)),
+    "accessoryEdge": .color(CGPoint(x: frame.midX, y: frame.minY + 0.25)),
+    "ink.Playing": .markOnFill(CGRect(x: frame.minX, y: frame.midY - 10, width: 60, height: 20)),
+  ]
+}
+
+/// The glass of a sidebar of tabs, read right of its texts and on its top row, the shape behind
+/// the chosen row, the arrow of a group, and the colors of the texts and pictures.
+func tabSidebarProbes(_ view: UIView) -> [String: Probe] {
+  guard let chosen = labelFrame("One", in: view) else { return [:] }
+  guard let group = labelFrame("Group", in: view) else {
+    return ["header": .text(CGRect(x: 24, y: 20, width: 120, height: 36), "Header"), "bottom": .text(CGRect(x: 60, y: view.bounds.maxY - 34, width: 180, height: 24), "Bottom")]
+  }
+  var probes: [String: Probe] = [
+    "glass": .extent(CGPoint(x: 200, y: group.midY)),
+    "corner": .extent(CGPoint(x: view.bounds.midX, y: 12)),
+    "edge": .color(CGPoint(x: view.bounds.midX, y: 10.75)),
+    "selected": .extent(CGPoint(x: 200, y: chosen.midY)),
+    "selectedCorner": .extent(CGPoint(x: 200, y: chosen.midY - 20)),
+    "arrow": .markOnFill(CGRect(x: 240, y: group.midY - 12, width: 34, height: 24)),
+  ]
+  for (label, frame) in labelViews(in: view) {
+    if let text = label.text { probes["ink.\(text)"] = .markOnFill(frame.insetBy(dx: -1, dy: 0)) }
+  }
+  for (name, picture) in zip(["icon.One", "icon.Two"], pictureFrames(in: view)) {
+    probes[name] = .color(CGPoint(x: picture.midX, y: picture.midY))
+  }
+  return probes
+}
+
 /// The frame of the glass that floats inside a bar: its first subview that is narrower.
 func platterFrame(_ view: UIView) -> CGRect? {
   view.subviews.first { $0.frame.width < view.bounds.width && $0.frame.height > 20 }?.frame
