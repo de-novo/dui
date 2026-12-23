@@ -1,4 +1,7 @@
 # dui 소스 모델
+> 2026-12-24: 영어판의 `wrapShape` 그림 알파에 JPEG(전체가 불투명)가 추가되고, GIF·WebP·SVG 그림이 알파 없이 보고되는 이유가 적혔다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `embeddedContentSizing`(frame-sizing)은 배치에 영향을 주지 않는다는 설명이 추가되었다. Chrome 161은 이 값으로 프레임 크기를 바꾸지 않는다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `wrapShape`에 그림이나 그라디언트의 알파로 만드는 `image` 값과, 생산자가 `asset` 참조에 적는 `alpha`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 격자 그라데이션 `smoothLevel`에 점 옆의 작은 걸음의 세 배를 넘지 않는 기울기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`), 시스템 재질 `surfaceMaterial`과 `materialActivity`의 측정값, 유리 재질(`glass`, `glass-clear`)과 그 색조·이어짐의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 배경 그림 층의 `resolution`·`filter`와 크기 `scaleDown`, 격자 그라데이션 `meshGradient`, `boxShape`의 상자 경로, 늘어나는 글리프 `stretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.

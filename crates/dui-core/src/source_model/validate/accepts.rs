@@ -73,6 +73,8 @@ fn accepts_structured(value_type: ValueType, value: &StyleValue) -> bool {
         }
         ValueType::WrapShape => {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_float_area))
+                // CSS Shapes 1 §6.1: the alpha of an image or a gradient.
+                || matches!(value, StyleValue::Image { .. })
         }
         ValueType::Rectangle => {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_view_box))

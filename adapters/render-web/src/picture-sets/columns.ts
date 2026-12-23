@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { type Json } from "../cells.js";
 import { type SceneNode } from "../fixturelib.js";
+import { CELL_IMAGES_DIR, cellImageReference, imageCellValue } from "../image-values.js";
 import {
+  files,
   Style,
   el,
   div,
@@ -173,6 +177,34 @@ export function columnPictures(): void {
       "wrapShapeMargin",
       ["0px", "10px", "10%"],
       (style) => floated({ wrapShape: circle(40), ...style }),
+      false,
+    );
+    // Float areas from the alpha of a picture and of gradients (CSS Shapes 1 §6.1), the
+    // picture with a margin, and a ramp cut at two thresholds (§6.2).
+    const asset = cellImageReference();
+    files.set(String(asset.asset), readFileSync(join(CELL_IMAGES_DIR, "cell-triangle.png")));
+    for (const form of ["url", "linearGradient", "radialGradient", "conicGradient"])
+      picture("wrapShape", `image-${form}`, floated({ wrapShape: imageCellValue(form) }));
+    picture(
+      "wrapShapeMargin",
+      "image-6px",
+      floated({ wrapShape: imageCellValue("url"), wrapShapeMargin: "6px" }),
+    );
+    const ramp: Json = {
+      kind: "image",
+      paint: {
+        kind: "linearGradient",
+        angle: 90,
+        stops: [
+          { color: "#000000", start: { value: 0, unit: "percent" } },
+          { color: "#00000000", start: { value: 100, unit: "percent" } },
+        ],
+      },
+    };
+    pictures(
+      "wrapShapeImageThreshold",
+      [0, 0.3, 0.6],
+      (style) => floated({ wrapShape: ramp, ...style }),
       false,
     );
 

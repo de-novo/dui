@@ -17740,19 +17740,53 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=unresolved"
     },
     {
+      "cell": "style.listStyleImage=image:linearGradient",
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:linearGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:linearGradient"
+    },
+    {
+      "cell": "style.listStyleImage=image:radialGradient",
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:radialGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:radialGradient"
+    },
+    {
+      "cell": "style.listStyleImage=image:conicGradient",
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:conicGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:conicGradient"
+    },
+    {
+      "cell": "style.listStyleImage=image:url",
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:url",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:url"
+    },
+    {
       "cell": "style.listStyleImage=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=none"
     },
     {
       "cell": "style.listStyleImage=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=inherit"
     },
     {
       "cell": "style.listStyleImage=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=token"
     },
     {
       "cell": "style.listStyleImage=unresolved",
@@ -30462,38 +30496,52 @@
     },
     {
       "cell": "style.embeddedContentSizing=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=auto"
     },
     {
       "cell": "style.embeddedContentSizing=content-width",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-width",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-width"
     },
     {
       "cell": "style.embeddedContentSizing=content-height",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-height"
     },
     {
       "cell": "style.embeddedContentSizing=content-block-size",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-block-size",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-block-size"
     },
     {
       "cell": "style.embeddedContentSizing=content-inline-size",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-inline-size",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-inline-size"
     },
     {
       "cell": "style.embeddedContentSizing=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=inherit"
     },
     {
       "cell": "style.embeddedContentSizing=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=token"
     },
     {
       "cell": "style.embeddedContentSizing=unresolved",
@@ -30808,18 +30856,24 @@
     },
     {
       "cell": "style.wrapShapeImageThreshold=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeImageThreshold=number"
     },
     {
       "cell": "style.wrapShapeImageThreshold=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeImageThreshold=inherit"
     },
     {
       "cell": "style.wrapShapeImageThreshold=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeImageThreshold=token"
     },
     {
       "cell": "style.wrapShapeImageThreshold=unresolved",
@@ -30884,6 +30938,34 @@
       "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:box",
       "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:box"
+    },
+    {
+      "cell": "style.wrapShape=image:linearGradient",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:linearGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=image:linearGradient"
+    },
+    {
+      "cell": "style.wrapShape=image:radialGradient",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:radialGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=image:radialGradient"
+    },
+    {
+      "cell": "style.wrapShape=image:conicGradient",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:conicGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=image:conicGradient"
+    },
+    {
+      "cell": "style.wrapShape=image:url",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:url",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=image:url"
     },
     {
       "cell": "style.wrapShape=none",

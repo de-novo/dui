@@ -397,8 +397,13 @@ pub(super) fn taffy_style(
         "input" | "select" | "textarea" | "img" | "video" | "canvas"
     ) {
         out.item_is_compressible_replaced = true;
-        out.item_is_replaced = matches!(tag, "img" | "video" | "canvas");
     }
+    // A block-level replaced box keeps its natural width (CSS 2.1 §10.3.4); a frame and a
+    // sound player are replaced too, so Chrome keeps them 300px wide in a narrower block.
+    out.item_is_replaced = matches!(
+        tag,
+        "img" | "video" | "canvas" | "iframe" | "embed" | "audio"
+    );
     if tag == "table"
         || matches!(display, "table" | "inline-table")
         || leaf
