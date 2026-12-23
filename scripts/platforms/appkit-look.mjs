@@ -43,6 +43,8 @@ export const SOURCES = {
   table: `${DOCS}nstableview/style-swift.enum`,
   list: "https://developer.apple.com/documentation/swiftui/list",
   section: "https://developer.apple.com/documentation/swiftui/section",
+  find: `${DOCS}nstextview/usesfindbar`,
+  sheet: "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
   splitView: `${DOCS}nssplitview`,
   tabView: `${DOCS}nstabview`,
   window: `${DOCS}nswindow`,

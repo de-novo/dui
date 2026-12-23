@@ -7,6 +7,7 @@ import { divider, groupBox } from "./containers.mjs";
 import { calendar, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, label, search, textField } from "./fields.mjs";
+import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
@@ -21,6 +22,7 @@ import { progress, ring, slider } from "./values.mjs";
 export const CONTROLS = {
   "alert-dialog": alert,
   "autocomplete-field": combo,
+  "bottom-sheet": sheet,
   button,
   "button-group": buttonGroup,
   calendar,
@@ -28,6 +30,7 @@ export const CONTROLS = {
   "date-picker": datePicker,
   divider,
   "drop-down-list": (facts) => popup(facts),
+  "find-bar": findBar,
   gauge,
   "group-box": groupBox,
   list,

@@ -34,6 +34,8 @@
     "table": "https://developer.apple.com/documentation/appkit/nstableview/style-swift.enum",
     "list": "https://developer.apple.com/documentation/swiftui/list",
     "section": "https://developer.apple.com/documentation/swiftui/section",
+    "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
+    "sheet": "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
     "splitView": "https://developer.apple.com/documentation/appkit/nssplitview",
     "tabView": "https://developer.apple.com/documentation/appkit/nstabview",
     "window": "https://developer.apple.com/documentation/appkit/nswindow",
@@ -485,6 +487,31 @@
     "fieldBorder": {
       "light": "#e8e8e8",
       "dark": "#272727",
+      "source": "measured"
+    },
+    "findField": {
+      "light": "#ffffff",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "findFieldBorder": {
+      "light": "#f3f3f3",
+      "dark": "#282828",
+      "source": "measured"
+    },
+    "findLine": {
+      "light": "#c7c7c7",
+      "dark": "#4f4f4f",
+      "source": "measured"
+    },
+    "findMark": {
+      "light": "#7f7f7f",
+      "dark": "#a0a0a0",
+      "source": "measured"
+    },
+    "findStep": {
+      "light": "#aeaeae",
+      "dark": "#626262",
       "source": "measured"
     },
     "flatListJoint": {
@@ -1961,6 +1988,36 @@
       "source": "drawn",
       "stroke": 1.64
     },
+    "find-magnifier": {
+      "viewBox": "0 0 9.5 10",
+      "d": "M4.29 0.36A3.83 3.83 0 1 1 4.29 8.02A3.83 3.83 0 1 1 4.29 0.36ZM6.83 7.05L9.04 9.54",
+      "source": "drawn",
+      "stroke": 0.92
+    },
+    "find-menuArrow": {
+      "viewBox": "0 0 5.5 3",
+      "d": "M0.47 0.47L2.79 2.53L5.03 0.47",
+      "source": "drawn",
+      "stroke": 0.94
+    },
+    "find-cross": {
+      "viewBox": "0 0 5 4.5",
+      "d": "M0.43 0.43L4.57 4.07M4.57 0.43L0.43 4.07",
+      "source": "drawn",
+      "stroke": 0.87
+    },
+    "find-previous": {
+      "viewBox": "0 0 5 9.5",
+      "d": "M4.51 0.49L0.49 4.83L4.51 9.01",
+      "source": "drawn",
+      "stroke": 0.98
+    },
+    "find-next": {
+      "viewBox": "0 0 5 9",
+      "d": "M0.51 0.51L4.49 4.34L0.51 8.49",
+      "source": "drawn",
+      "stroke": 1.02
+    },
     "menu-button-arrow-mini": {
       "viewBox": "0 0 6 3.5",
       "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
@@ -2850,6 +2907,31 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    "bottom-sheet": {
+      "source": "sheet",
+      "open": [
+        {
+          "what": "The round corners, the shadow and the place of a sheet, which the window server gives it"
+        }
+      ],
+      "root": {
+        "name": "sheet",
+        "style": {
+          "direction": "column",
+          "background": "$window",
+          "color": "$label"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "content"
           }
         ]
       }
@@ -6487,6 +6569,367 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    "find-bar": {
+      "source": "find",
+      "open": [
+        {
+          "what": "The arrows is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "what": "The titles in another language than English: AppKit writes them itself"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "paddingY": 6,
+          "gap": 4,
+          "position": "relative",
+          "background": "$textBackground"
+        },
+        "parts": [
+          {
+            "name": "find",
+            "style": {
+              "alignItems": "center",
+              "gap": 8,
+              "paddingX": 8,
+              "height": 20
+            },
+            "parts": [
+              {
+                "name": "field",
+                "source": "measured",
+                "style": {
+                  "position": "relative",
+                  "grow": 1,
+                  "minWidth": 0,
+                  "height": 22,
+                  "alignItems": "center",
+                  "marginStart": -1,
+                  "marginEnd": -1,
+                  "border": 1,
+                  "fontSize": 11,
+                  "borderColor": "$findFieldBorder",
+                  "background": "$findField",
+                  "color": "$controlText",
+                  "paddingBottom": 1,
+                  "paddingStart": 29,
+                  "borderRadius": 11
+                },
+                "parts": [
+                  {
+                    "name": "magnifier",
+                    "source": "measured",
+                    "glyph": "find-magnifier",
+                    "style": {
+                      "position": "absolute",
+                      "left": 8.5,
+                      "top": 5,
+                      "width": 9.5,
+                      "height": 10,
+                      "color": "$findMark"
+                    }
+                  },
+                  {
+                    "name": "menuArrow",
+                    "source": "measured",
+                    "glyph": "find-menuArrow",
+                    "style": {
+                      "position": "absolute",
+                      "left": 18,
+                      "top": 8.5,
+                      "width": 5.5,
+                      "height": 3,
+                      "color": "$findMark"
+                    }
+                  },
+                  {
+                    "name": "text",
+                    "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "text"
+                  },
+                  {
+                    "name": "placeholder",
+                    "style": {
+                      "color": "$placeholderText"
+                    },
+                    "text": "Find",
+                    "only": [
+                      "!slot:text"
+                    ]
+                  },
+                  {
+                    "name": "clear",
+                    "source": "measured",
+                    "only": [
+                      "slot:text"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": "auto",
+                      "top": 4.5,
+                      "width": 11,
+                      "height": 11,
+                      "right": 6.5,
+                      "borderRadius": 5.5,
+                      "background": "$findMark"
+                    },
+                    "parts": [
+                      {
+                        "name": "cross",
+                        "source": "measured",
+                        "glyph": "find-cross",
+                        "style": {
+                          "position": "absolute",
+                          "left": 3,
+                          "top": 3.5,
+                          "width": 5,
+                          "height": 4.5,
+                          "color": "$findField"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "steps",
+                "source": "measured",
+                "style": {
+                  "position": "relative",
+                  "shrink": 0,
+                  "width": 33,
+                  "height": 20,
+                  "borderRadius": 5.17,
+                  "background": "$segmentTrack"
+                },
+                "parts": [
+                  {
+                    "name": "previous",
+                    "source": "measured",
+                    "glyph": "find-previous",
+                    "style": {
+                      "position": "absolute",
+                      "left": 4.5,
+                      "top": 5.5,
+                      "width": 5,
+                      "height": 9.5,
+                      "color": "$findStep"
+                    }
+                  },
+                  {
+                    "name": "line",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 16,
+                      "top": "50%",
+                      "marginTop": -5.89,
+                      "width": 1,
+                      "height": 11.78,
+                      "background": "$segmentLine"
+                    }
+                  },
+                  {
+                    "name": "next",
+                    "source": "measured",
+                    "glyph": "find-next",
+                    "style": {
+                      "position": "absolute",
+                      "left": 23,
+                      "top": 6,
+                      "width": 5,
+                      "height": 9,
+                      "color": "$findStep"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "done",
+                "style": {
+                  "shrink": 0
+                },
+                "use": {
+                  "kind": "button",
+                  "size": "small",
+                  "inherit": [
+                    "inactive"
+                  ],
+                  "texts": {
+                    "label": "Done"
+                  }
+                }
+              },
+              {
+                "name": "replace",
+                "only": [
+                  "!has:replaces"
+                ],
+                "style": {
+                  "shrink": 0
+                },
+                "use": {
+                  "kind": "checkbox",
+                  "size": "small",
+                  "inherit": [
+                    "inactive"
+                  ],
+                  "state": [],
+                  "texts": {
+                    "label": "Replace"
+                  }
+                }
+              },
+              {
+                "name": "replace",
+                "only": [
+                  "has:replaces"
+                ],
+                "style": {
+                  "shrink": 0
+                },
+                "use": {
+                  "kind": "checkbox",
+                  "size": "small",
+                  "inherit": [
+                    "inactive"
+                  ],
+                  "state": [
+                    "checked"
+                  ],
+                  "texts": {
+                    "label": "Replace"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "replacing",
+            "source": "measured",
+            "only": [
+              "has:replaces"
+            ],
+            "style": {
+              "alignItems": "center",
+              "gap": 8,
+              "paddingStart": 8,
+              "height": 22
+            },
+            "parts": [
+              {
+                "name": "with",
+                "source": "measured",
+                "style": {
+                  "position": "relative",
+                  "grow": 1,
+                  "minWidth": 0,
+                  "height": 24,
+                  "alignItems": "center",
+                  "marginStart": -1,
+                  "marginEnd": -1,
+                  "border": 1,
+                  "fontSize": 11,
+                  "borderColor": "$findFieldBorder",
+                  "background": "$findField",
+                  "color": "$controlText",
+                  "paddingBottom": 1,
+                  "paddingStart": 6,
+                  "borderRadius": 5.23
+                },
+                "parts": [
+                  {
+                    "name": "placeholder",
+                    "style": {
+                      "color": "$placeholderText"
+                    },
+                    "text": "Replace"
+                  }
+                ]
+              },
+              {
+                "name": "buttons",
+                "source": "measured",
+                "style": {
+                  "shrink": 0,
+                  "height": 20,
+                  "width": 92.5,
+                  "marginEnd": 72,
+                  "borderRadius": 5.18,
+                  "background": "$segmentTrack",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "segment",
+                    "style": {
+                      "alignSelf": "stretch",
+                      "direction": "column",
+                      "justifyContent": "center"
+                    },
+                    "use": {
+                      "kind": "segment",
+                      "size": "small",
+                      "inherit": [
+                        "inactive"
+                      ],
+                      "texts": {
+                        "label": "Replace"
+                      }
+                    }
+                  },
+                  {
+                    "name": "line",
+                    "style": {
+                      "width": 1,
+                      "height": 11.78,
+                      "background": "$segmentLine"
+                    }
+                  },
+                  {
+                    "name": "segment",
+                    "style": {
+                      "alignSelf": "stretch",
+                      "direction": "column",
+                      "justifyContent": "center"
+                    },
+                    "use": {
+                      "kind": "segment",
+                      "size": "small",
+                      "inherit": [
+                        "inactive"
+                      ],
+                      "texts": {
+                        "label": "All"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "line",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 0,
+              "height": 1,
+              "background": "$findLine"
+            }
           }
         ]
       }
