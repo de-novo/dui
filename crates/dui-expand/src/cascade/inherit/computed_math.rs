@@ -224,6 +224,25 @@ fn clamp(operands: [ComputedMath; 3]) -> Option<ComputedMath> {
     }))
 }
 
+/// CSS Values and Units 4 §10.3. A step of zero gives no number, so the calculation stays.
+fn round(strategy: sm::RoundStrategy, operands: [ComputedMath; 2]) -> Option<ComputedMath> {
+    if let Some((value, rest)) = same_type(&operands)
+        && let [step] = rest.as_slice()
+        // The basis of a percentage is not known here, and it decides what is whole.
+        && value.unit_powers() != (0, 1)
+        && step.value != 0.0
+    {
+        let rounded = strategy.round(value.value, step.value);
+        return Some(ComputedMath::Numeric(value.with_value(rounded)));
+    }
+    let [value, step] = operands.map(|operand| operand.as_node().map(Box::new));
+    Some(ComputedMath::Symbolic(Node::Round {
+        strategy,
+        value: value?,
+        step: step?,
+    }))
+}
+
 impl ComputedMathContext {
     fn dimension(&self, value: f64, unit: sm::LengthUnit) -> ComputedMath {
         use sm::LengthUnit as U;
@@ -303,6 +322,11 @@ impl ComputedMathContext {
                 preferred,
                 max,
             } => clamp([one(min), one(preferred), one(max)]),
+            Node::Round {
+                strategy,
+                value,
+                step,
+            } => round(*strategy, [one(value), one(step)]),
             // An anchor is known only after in-flow layout, so the calculation stays symbolic.
             Node::Anchor { .. } => None,
         };

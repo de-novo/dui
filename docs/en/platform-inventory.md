@@ -499,9 +499,9 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 
 The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 26.10: GTK 4.24.1, libadwaita 1.10.0, Pango 1.58.0 and Cairo 1.18.4, with the font Adwaita Sans 11 and the blue accent color. GTK and libadwaita are under the LGPL, so the [clean-room rule](../../CONTRIBUTING.md#2-clean-room-rule) limits the host to three sources: the public documentation, what the public API answers at runtime, and the pixels a running GTK draws. No theme file, icon or source text of theirs is read or stored. An icon in a case is the host's own solid square, and the marks of the look are plain geometry.
 
-`GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The look describes libadwaita's style sheet in both schemes. GTK's own default theme, which an app without libadwaita uses, looks different and is not covered: the model has no look of that name. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
+`GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The `adwaita` look describes libadwaita's style sheet in both schemes. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 800 equal, 52 near, 0 different and 4 limited of 856. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 840 equal, 52 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -514,7 +514,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `divider` | 8 | 0 | 0 | 0 |  |
 | `drop-down-list` | 20 | 0 | 0 | 0 |  |
 | `expander` | 12 | 0 | 0 | 0 |  |
-| `gauge` | 12 | 4 | 0 | 0 | a level bar of steps: GTK hands out whole pixels and gives the rest to the last block; a length of the model cannot be rounded, and only the layout knows the width |
+| `gauge` | 24 | 0 | 0 | 0 |  |
 | `group-box` | 4 | 0 | 0 | 0 |  |
 | `icon` | 8 | 0 | 0 | 0 |  |
 | `icon-button` | 20 | 0 | 0 | 0 |  |
@@ -536,17 +536,68 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `scrollbar` | 8 | 0 | 0 | 0 |  |
 | `search-field` | 16 | 0 | 0 | 0 |  |
 | `segmented-control` | 16 | 0 | 0 | 0 |  |
-| `slider` | 100 | 8 | 0 | 0 | the knob that points at marks, when disabled or focused: GTK puts it on a whole point before it turns it, and its ring was not measured apart |
+| `slider` | 116 | 12 | 0 | 0 | the turned knob of a disabled slider with marks: the renderer has no smooth edges for turned content inside a faded group |
 | `status-bar` | 4 | 0 | 0 | 0 |  |
 | `switch` | 40 | 0 | 0 | 0 |  |
-| `table` | 0 | 4 | 0 | 0 | GTK gives each column the width its content asks for and an equal share of what is left. The rows of the look are laid out one by one, so the columns are equal until the layout can share widths between rows |
+| `table` | 12 | 4 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
 | `text-area` | 8 | 0 | 0 | 0 |  |
 | `text-field` | 52 | 0 | 0 | 0 |  |
 | `text-label` | 24 | 0 | 0 | 0 |  |
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, which GTK draws without a widget, so no text frame sets them apart from the picture |
+| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `volume-button` | 12 | 0 | 0 | 0 |  |
+| `window-controls` | 4 | 0 | 0 | 0 |  |
+
+An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
+
+Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 different and 4 limited of 896:
+
+| Kind | Equal | Near | Different | Limited | What differs |
+|---|---|---|---|---|---|
+| `alert-dialog` | 20 | 0 | 0 | 0 |  |
+| `button` | 80 | 0 | 0 | 0 |  |
+| `calendar` | 4 | 4 | 0 | 0 | GTK shares the width between seven columns in whole points, and a column here is a seventh |
+| `checkbox` | 48 | 0 | 0 | 0 |  |
+| `color-button` | 12 | 0 | 0 | 0 |  |
+| `color-picker` | 22 | 2 | 0 | 0 | the smooth corner of a light swatch under a dark edge |
+| `divider` | 8 | 0 | 0 | 0 |  |
+| `drop-down-list` | 20 | 0 | 0 | 0 |  |
+| `expander` | 12 | 0 | 0 | 0 |  |
+| `gauge` | 24 | 0 | 0 | 0 |  |
+| `group-box` | 4 | 0 | 0 | 0 |  |
+| `icon` | 8 | 0 | 0 | 0 |  |
+| `icon-button` | 20 | 0 | 0 | 0 |  |
+| `link` | 24 | 0 | 0 | 0 |  |
+| `list` | 4 | 0 | 0 | 0 |  |
+| `list-row` | 20 | 0 | 0 | 0 |  |
+| `menu` | 4 | 4 | 0 | 0 | the shadow shows through the translucent edge at a rounded corner; the renderer should clip it there |
+| `menu-bar` | 8 | 0 | 0 | 0 |  |
+| `menu-button` | 24 | 0 | 0 | 0 |  |
+| `message-bar` | 20 | 0 | 0 | 0 |  |
+| `navigation-sidebar` | 4 | 0 | 0 | 0 |  |
+| `number-field` | 12 | 0 | 0 | 0 |  |
+| `page` | 4 | 0 | 0 | 0 |  |
+| `password-field` | 12 | 0 | 0 | 0 |  |
+| `popover` | 2 | 2 | 0 | 0 | as for `menu` |
+| `progress-bar` | 12 | 0 | 0 | 0 |  |
+| `progress-ring` | 0 | 0 | 0 | 4 | the spinner turns, and a picture shows one moment |
+| `radio-button` | 40 | 0 | 0 | 0 |  |
+| `scrollbar` | 8 | 0 | 0 | 0 |  |
+| `search-field` | 16 | 0 | 0 | 0 |  |
+| `segmented-control` | 16 | 0 | 0 | 0 |  |
+| `slider` | 110 | 18 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
+| `status-bar` | 4 | 0 | 0 | 0 |  |
+| `switch` | 40 | 0 | 0 | 0 |  |
+| `table` | 10 | 6 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `text-area` | 8 | 0 | 0 | 0 |  |
+| `text-field` | 52 | 0 | 0 | 0 |  |
+| `text-label` | 24 | 0 | 0 | 0 |  |
+| `title-bar` | 4 | 0 | 0 | 0 |  |
+| `toggle-button` | 36 | 0 | 0 | 0 |  |
+| `toolbar` | 4 | 0 | 0 | 0 |  |
+| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 

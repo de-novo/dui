@@ -56,6 +56,7 @@
 > 2026-12-20: 영어판에 document ancestry projection의 레이아웃 입력 규칙이 추가되었다. 증명된 inert 외부 컴포넌트 경계는 상자·선택자 조상·위치 의존성을 만들지 않고 `omittedComponentAncestors`는 출처 증거일 뿐 절대 상자로 구체화하지 않는다(#1035). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 텍스트 장식의 paint-only 기하 규칙(장식 잉크는 크기·위치·줄바꿈·baseline·scrollable overflow에 영향을 주지 않고, propagation은 일반 상속이 아님)이 추가되었다(#1580). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판 §5에 스크롤바 공간 규칙이 추가되었다. 예약은 증명된 환경 사실(overlay/classic과 두께)을 따르고 gutter는 inline 가장자리에만 적용되며, 콘텐츠 overflow에 따라 달라지는 presence는 추측하지 않고 정확한 사유의 unknown으로 남는다(#1585). 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `tableLayout: grow`의 열 너비 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-19: 영어판에 `TextFont::features`/`TextFont::variation_axes` 측정 입력(CSS Fonts 4 §6–7의 해석된 union map)과 아카이브 측정기의 셰이핑 적용 규칙, 그리고 외부 JSON-lines 측정 프로토콜이 두 필드를 싣는다는 규칙이 추가되었다(#1583). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판 업데이트: CSS 수학 함수 `calc()`/`min()`/`max()`/`clamp()`(임의 중첩)가 소스 모델의 타입화된 `lengthExpression` 트리로 레이아웃에 도달하며 텍스트를 다시 파싱하지 않고 뷰포트, 폰트 메트릭, 컨테이너 쿼리와 퍼센트 기준으로 평가된다(#1565). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.

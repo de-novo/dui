@@ -41,6 +41,10 @@ pub enum ReaderFeature {
     Drawing,
     /// `anchor()` and `anchor-size()` nodes in length expressions.
     AnchorFunction,
+    /// `round()` nodes in length expressions.
+    RoundFunction,
+    /// The keyword `grow` of `tableLayout`.
+    TableLayoutGrow,
     /// A [`LengthSum`] of several units.
     LengthSum,
     PlatformControl,
@@ -187,6 +191,8 @@ impl ReaderCapabilities {
             ReaderFeature::DocumentAncestry,
             ReaderFeature::Drawing,
             ReaderFeature::AnchorFunction,
+            ReaderFeature::RoundFunction,
+            ReaderFeature::TableLayoutGrow,
             ReaderFeature::LengthSum,
             ReaderFeature::PlatformControl,
             ReaderFeature::Symbol,
