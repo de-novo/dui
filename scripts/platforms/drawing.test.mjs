@@ -38,6 +38,7 @@ test("the rules name each API once, with a known operation", () => {
     "vectorImage",
     "textBox",
     "points",
+    "vertices",
     "drawLayer",
   ]);
   for (const entry of rules.entries) assert(ops.has(entry.op), entry.input);
@@ -146,7 +147,7 @@ test("a layer ends at the restore of its save, and open saves are closed", () =>
 test("what the model cannot express is named", () => {
   const commands = convertDrawing(
     [
-      fact(`${canvas}.drawVertices`, {}),
+      fact(`${canvas}.enableZ`, {}),
       fact(`${canvas}.clipRect`, { rect, op: "union" }),
       fact(`${scope}.drawPath`, {
         path: { segments: [{ op: "conicTo" }] },
@@ -166,7 +167,7 @@ test("what the model cannot express is named", () => {
   assert.deepEqual(
     commands.map((command) => [command.op, command.name]),
     [
-      ["unsupported", `${canvas}.drawVertices`],
+      ["unsupported", `${canvas}.enableZ`],
       ["unsupported", "clipRect"],
       ["unsupported", "path"],
       ["unsupported", "roundRect"],

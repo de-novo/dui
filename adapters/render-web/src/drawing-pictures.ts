@@ -277,6 +277,10 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       "destination-out",
       "destination-over",
       "copy",
+      "lighter",
+      "xor",
+      "source-atop",
+      "destination-atop",
     ] as const
   ).map((blend): [string, Json[]] => [
     `composite-${blend}`,
@@ -299,6 +303,20 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       { op: "restore" },
     ],
   ],
+  ...(["lighter", "xor", "source-atop"] as const).map((blend): [string, Json[]] => [
+    `composite-${blend}-in-a-clip`,
+    [
+      fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0c0")),
+      { op: "save" },
+      {
+        op: "clip",
+        path: { segments: [arc(120, 60, 40, 0, 6.2831853)] },
+        fillRule: "nonzero",
+      },
+      fill(rect(70, 30, 100, 60), color("#e04040c0", 1, blend)),
+      { op: "restore" },
+    ],
+  ]),
   [
     "composite-tint-in-a-layer",
     [
@@ -412,6 +430,81 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     return [
       `inverse-clip-${name}`,
       [{ op: "save" }, ...clips, fill(rect(0, 0, 200, 120), color("#3070e0ff")), { op: "restore" }],
+    ];
+  }),
+  // Triangle meshes with a color at each vertex, written as the native converter writes
+  // them (scripts/platforms/draw-vertices.mjs): each triangle filled three times, with the
+  // gradient from the side opposite a vertex to the vertex in its color, added in a layer.
+  ...(
+    [
+      [
+        "mesh-triangle",
+        [
+          [
+            [20, 10],
+            [180, 30],
+            [70, 110],
+          ],
+        ],
+        [["#ff0000", "#00ff00", "#0000ff"]],
+      ],
+      [
+        "mesh-quad-of-two",
+        [
+          [
+            [30, 10],
+            [170, 10],
+            [30, 110],
+          ],
+          [
+            [170, 10],
+            [30, 110],
+            [170, 110],
+          ],
+        ],
+        [
+          ["#ffd000", "#2060ff", "#20c060"],
+          ["#2060ff", "#20c060", "#e02080"],
+        ],
+      ],
+    ] as [string, number[][][], string[][]][]
+  ).map(([name, triangles, colors]): [string, Json[]] => {
+    const fills = triangles.flatMap((points, t) =>
+      points.map(([vx, vy], k) => {
+        const [[ax, ay], [bx, by]] = [points[(k + 1) % 3], points[(k + 2) % 3]];
+        const [dx, dy] = [bx - ax, by - ay];
+        const along = ((vx - ax) * dx + (vy - ay) * dy) / (dx * dx + dy * dy);
+        const c = colors[t][k];
+        return fill(
+          {
+            segments: [
+              move(...(points[0] as [number, number])),
+              lineTo(...(points[1] as [number, number])),
+              lineTo(...(points[2] as [number, number])),
+              close,
+            ],
+          },
+          {
+            source: {
+              kind: "linearGradient",
+              x0: ax + along * dx,
+              y0: ay + along * dy,
+              x1: vx,
+              y1: vy,
+              stops: [
+                { offset: 0, color: `${c}00` },
+                { offset: 1, color: `${c}ff` },
+              ],
+            },
+            opacity: 1,
+            blend: "lighter",
+          },
+        );
+      }),
+    );
+    return [
+      name,
+      [{ op: "beginLayer", opacity: 1, blend: "source-over" }, ...fills, { op: "endLayer" }],
     ];
   }),
   // Gradients that repeat or reflect their stops past their ends.

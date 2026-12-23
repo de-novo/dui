@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版的绘图（Drawings）一节新增了 GPUI 用 SVG 滤镜绘制 `lighter`、`xor`、`source-atop`、`destination-atop` 合成的规则，以及带顶点颜色的三角网格（`drawVertices`，`vertices` 事实）的转换规则。本译文尚未同步。
 > 2026-12-23：英文版 `pathMarkerStart`、`pathMarkerMid`、`pathMarkerEnd` 一行新增了继承、弧上中间标记的差异以及上下文绘制（context paint）的说明。本译文尚未同步。
 > 2026-12-23：英文版外观表新增 `uikit` 外观、只允许一层的 `extends` 及将借用条目写入 `open` 的规则，以及 `system` 字段。本译文尚未同步。
 > 2026-12-23：英文版新增了在一条边上切出圆形缺口的 `edgeCutoutEdge`、`edgeCutoutCenter`、`edgeCutoutRadius`、`edgeCutoutMargin`、`edgeCutoutFilletRadius`、`edgeCutoutOffset` 及布局结果 `edgeCutout` 的说明。本译文尚未同步。

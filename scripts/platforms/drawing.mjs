@@ -15,7 +15,8 @@
 //             paths computed from paths (boolean operations, reversed, trimmed, stroke
 //             outlines) follow path-operations.mjs
 // A vector image (ImageVector, VectorDrawable) is one `vectorImage` fact: vector-image.mjs.
-// Points drawn by a point mode are one `points` fact: draw-points.mjs. A replayed graphics
+// Points drawn by a point mode are one `points` fact: draw-points.mjs. A triangle mesh is
+// one `vertices` fact: draw-vertices.mjs. A replayed graphics
 // layer is one `drawLayer` fact holding its recorded facts: graphics-layer.mjs.
 // Text the platform lays out (drawText, NSString draw(in:)) is a `textBox`: text-box.mjs.
 // Scopes (`withSave`, `withTransform`, SwiftUI context copies, layer closures) are written
@@ -31,6 +32,7 @@ import {
   shapeOf,
 } from "./path-operations.mjs";
 import { pointCommands } from "./draw-points.mjs";
+import { vertexCommands } from "./draw-vertices.mjs";
 import { graphicsLayerCommands } from "./graphics-layer.mjs";
 import {
   layerFilters,
@@ -478,6 +480,8 @@ function contentCommands(op, v, rule, size) {
       return textBoxCommands(v, { source, unsupported });
     case "points":
       return pointCommands(v, { painted, unsupported });
+    case "vertices":
+      return vertexCommands(v, { painted, unsupported, blends: BLENDS });
     case "drawLayer": {
       const blend = v.layer?.blendMode ?? "source-over";
       if (!BLENDS.has(blend))
