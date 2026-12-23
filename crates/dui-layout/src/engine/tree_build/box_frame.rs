@@ -13,7 +13,7 @@ use crate::{
         constraint_layout,
         container_units::axis::ScrollbarGutterRisk,
         element_style::default_display,
-        fitting_alternative, float_shape, max_items_per_line, multicol,
+        fitting_alternative, float_shape, lane_grid, max_items_per_line, multicol,
         percentages::length_evidence::height_basis_uses_percentage,
         reasons::push_scrollbar_reason,
         safe_area, scroll,
@@ -96,6 +96,9 @@ impl Builder<'_> {
                 offset: length(sm::StyleProperty::PopoverArrowOffset),
             };
             self.popover_arrows.insert(id.to_owned(), wanted);
+        }
+        if let Some(stack) = lane_grid::Stack::of(&style.values) {
+            self.lane_grids.insert(id.to_owned(), stack);
         }
         if let Some(limit) = max_items_per_line::of(&style.values) {
             self.max_items_per_line.insert(id.to_owned(), limit);

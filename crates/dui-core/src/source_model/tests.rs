@@ -654,6 +654,7 @@ fn added_keywords_require_a_new_reader_only_on_their_own_property() {
         ("replacedContentFit", "fit-width", true),
         ("verticalAlign", "text-middle", true),
         ("wordBreak", "auto-phrase", true),
+        ("gridAutoFlow", "row-lanes", true),
     ] {
         let style = &mut doc["components"][0]["root"]["style"][0];
         style["property"] = json!(property);

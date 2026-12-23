@@ -42,6 +42,7 @@ mod initial_letter;
 mod inline;
 mod inline_align;
 mod intrinsic_limits;
+mod lane_grid;
 mod layout_pass;
 mod leaf_context;
 mod line_clamp;

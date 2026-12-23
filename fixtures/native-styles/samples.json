@@ -10971,6 +10971,976 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "rows": {
+    "value": {
+     "cells": "Fixed",
+     "count": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "gridTemplateRows",
+    {
+     "kind": "tracks",
+     "tracks": [
+      {
+       "min": {
+        "value": 0,
+        "unit": "px"
+       },
+       "max": {
+        "fr": 1
+       }
+      },
+      {
+       "min": {
+        "value": 0,
+        "unit": "px"
+       },
+       "max": {
+        "fr": 1
+       }
+      }
+     ]
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "horizontalItemSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "verticalArrangement": {
+    "value": "SpaceBetween"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "alignContent",
+    {
+     "kind": "keyword",
+     "value": "spaceBetween"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "verticalArrangement.space": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "verticalArrangement.alignment": {
+    "value": "SpaceBetween"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "alignContent",
+    {
+     "kind": "keyword",
+     "value": "spaceBetween"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "contentPadding.start": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "contentPadding.top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "contentPadding.end": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+  "value": {
+   "contentPadding.bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "column-lanes"
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "columns": {
+    "value": {
+     "cells": "Fixed",
+     "count": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "gridTemplateColumns",
+    {
+     "kind": "tracks",
+     "tracks": [
+      {
+       "min": {
+        "value": 0,
+        "unit": "px"
+       },
+       "max": {
+        "fr": 1
+       }
+      },
+      {
+       "min": {
+        "value": 0,
+        "unit": "px"
+       },
+       "max": {
+        "fr": 1
+       }
+      }
+     ]
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "verticalItemSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "horizontalArrangement": {
+    "value": "SpaceBetween"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "justifyContent",
+    {
+     "kind": "keyword",
+     "value": "spaceBetween"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "horizontalArrangement.space": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "horizontalArrangement.alignment": {
+    "value": "SpaceBetween"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "justifyContent",
+    {
+     "kind": "keyword",
+     "value": "spaceBetween"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "contentPadding.start": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "contentPadding.top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "contentPadding.end": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+  "value": {
+   "contentPadding.bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "grid"
+    }
+   ],
+   [
+    "gridAutoFlow",
+    {
+     "kind": "keyword",
+     "value": "row-lanes"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "scroll"
+    }
+   ],
+   [
+    "scrollbarWidth",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.FullLine",
+  "parent": "column",
+  "value": true,
+  "style": [
+   [
+    "gridColumnStart",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "gridColumnEnd",
+    {
+     "kind": "number",
+     "value": -1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.FullLine",
+  "parent": "row",
+  "value": true,
+  "style": [
+   [
+    "gridRowStart",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "gridRowEnd",
+    {
+     "kind": "number",
+     "value": -1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.SingleLane",
+  "parent": "column",
+  "value": true,
+  "style": [
+   [
+    "gridColumnSpan",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.SingleLane",
+  "parent": "row",
+  "value": true,
+  "style": [
+   [
+    "gridRowSpan",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.foundation.pager.PagerKt.HorizontalPager",
   "value": {
    "pageSpacing": {

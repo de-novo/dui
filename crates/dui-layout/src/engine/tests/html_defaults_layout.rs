@@ -299,7 +299,10 @@ fn an_image_can_have_its_middle_on_that_of_the_line_or_of_the_text() {
     // above it.
     let (height, over, baseline) = laid_out("text-middle", 10.0);
     assert_eq!(height, 20.0);
-    assert!((over + 5.0 - (baseline - 3.6)).abs() < 0.01, "{over} {baseline}");
+    assert!(
+        (over + 5.0 - (baseline - 3.6)).abs() < 0.01,
+        "{over} {baseline}"
+    );
 }
 
 #[test]

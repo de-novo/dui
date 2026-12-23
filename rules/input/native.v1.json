@@ -5275,6 +5275,244 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
+      "writes": [
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "grid",
+          "always": true
+        },
+        {
+          "property": "gridAutoFlow",
+          "kind": "constant",
+          "constant": "column-lanes",
+          "always": true
+        },
+        {
+          "property": "gridTemplateRows",
+          "kind": "composeCells",
+          "field": "rows"
+        },
+        {
+          "property": "overflowX",
+          "kind": "constant",
+          "constant": "scroll",
+          "always": true
+        },
+        {
+          "property": "scrollbarWidth",
+          "kind": "constant",
+          "constant": "none",
+          "always": true
+        },
+        {
+          "property": "columnGap",
+          "kind": "dp",
+          "field": "horizontalItemSpacing"
+        },
+        {
+          "property": "alignContent",
+          "kind": "composeArrange",
+          "field": "verticalArrangement",
+          "axis": "vertical"
+        },
+        {
+          "property": "rowGap",
+          "kind": "dp",
+          "field": "verticalArrangement.space"
+        },
+        {
+          "property": "alignContent",
+          "kind": "composeArrange",
+          "field": "verticalArrangement.alignment",
+          "axis": "vertical"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "contentPadding.start"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "contentPadding.top"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "contentPadding.end"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "contentPadding.bottom"
+        }
+      ],
+      "ignore": [
+        "state",
+        "flingBehavior",
+        "userScrollEnabled",
+        "overscrollEffect",
+        "modifier",
+        "content",
+        "cacheWindow"
+      ],
+      "accepts": {
+        "reverseLayout": [
+          false
+        ]
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
+      "writes": [
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "grid",
+          "always": true
+        },
+        {
+          "property": "gridAutoFlow",
+          "kind": "constant",
+          "constant": "row-lanes",
+          "always": true
+        },
+        {
+          "property": "gridTemplateColumns",
+          "kind": "composeCells",
+          "field": "columns"
+        },
+        {
+          "property": "overflowY",
+          "kind": "constant",
+          "constant": "scroll",
+          "always": true
+        },
+        {
+          "property": "scrollbarWidth",
+          "kind": "constant",
+          "constant": "none",
+          "always": true
+        },
+        {
+          "property": "rowGap",
+          "kind": "dp",
+          "field": "verticalItemSpacing"
+        },
+        {
+          "property": "justifyContent",
+          "kind": "composeArrange",
+          "field": "horizontalArrangement",
+          "axis": "horizontal"
+        },
+        {
+          "property": "columnGap",
+          "kind": "dp",
+          "field": "horizontalArrangement.space"
+        },
+        {
+          "property": "justifyContent",
+          "kind": "composeArrange",
+          "field": "horizontalArrangement.alignment",
+          "axis": "horizontal"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "contentPadding.start"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "contentPadding.top"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "contentPadding.end"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "contentPadding.bottom"
+        }
+      ],
+      "ignore": [
+        "state",
+        "flingBehavior",
+        "userScrollEnabled",
+        "overscrollEffect",
+        "modifier",
+        "content",
+        "cacheWindow"
+      ],
+      "accepts": {
+        "reverseLayout": [
+          false
+        ]
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.FullLine",
+      "writes": [
+        {
+          "property": "gridColumnStart",
+          "kind": "constant",
+          "constant": 1,
+          "by": {
+            "input": "@parent",
+            "cases": {
+              "column": {
+                "property": "gridColumnStart"
+              },
+              "row": {
+                "property": "gridRowStart"
+              }
+            }
+          }
+        },
+        {
+          "property": "gridColumnEnd",
+          "kind": "constant",
+          "constant": -1,
+          "by": {
+            "input": "@parent",
+            "cases": {
+              "column": {
+                "property": "gridColumnEnd"
+              },
+              "row": {
+                "property": "gridRowEnd"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.Companion.SingleLane",
+      "writes": [
+        {
+          "property": "gridColumnSpan",
+          "kind": "constant",
+          "constant": 1,
+          "by": {
+            "input": "@parent",
+            "cases": {
+              "column": {
+                "property": "gridColumnSpan"
+              },
+              "row": {
+                "property": "gridRowSpan"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.foundation.pager.PagerKt.HorizontalPager",
       "writes": [
         {

@@ -394,7 +394,7 @@ impl ValueType {
             P::BoxSizing => keywords(&["content-box", "border-box"]),
             P::Isolation => keywords(&["auto", "isolate"]),
             P::FontOpticalSize => length(&["auto"]),
-            P::GridAutoFlow => keywords(&["row", "column"]),
+            P::GridAutoFlow => keywords(&["row", "column", "row-lanes", "column-lanes"]),
             P::ContainerType => keywords(&["normal", "size", "inline-size"]),
             // CSS Overflow 4 §max-lines: only positive integers; `none` is the absence of a limit.
             P::MaxLines => number(&["none"]),

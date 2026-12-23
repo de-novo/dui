@@ -907,7 +907,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `aspectRatio` | positive number, or keyword `auto` | Preferred width-to-height ratio used when one axis is automatic; `auto` follows any intrinsic replaced-element ratio |
 | `gridTemplateColumns`, `gridTemplateRows` | `tracks` | The ordered list of column or row tracks |
 | `gridTemplateAreas` | `gridAreas`, or keyword `none` | Rectangular matrix of named grid areas and `null` empty cells (CSS Grid 1 §7.3); every named area must form one filled rectangle |
-| `gridAutoFlow` | `keyword` | Sparse placement in `row` or `column` order |
+| `gridAutoFlow` | `keyword` | Sparse placement in `row` or `column` order. `row-lanes` stacks the items down the columns and `column-lanes` along the rows, without tracks across them: each item goes to the lane that ends first (Compose `LazyVerticalStaggeredGrid` and `LazyHorizontalStaggeredGrid`) |
 | `gridAutoColumns`, `gridAutoRows` | `tracks` | Repeating sizes for implicit columns or rows |
 | `gridColumnStart`, `gridRowStart` | nonzero integer number, `gridLine`, or keyword `auto` or `span N` with a positive integer `N` | The starting grid line or named area/line where a child is placed, or span evidence contributed by that edge (CSS Grid 1 §8.3) |
 | `gridColumnEnd`, `gridRowEnd` | nonzero integer number, `gridLine`, or keyword `auto` or `span N` with a positive integer `N` | The ending grid line or named area/line; negative lines count back from the explicit-grid end edge; `span N` or a spanning `gridLine` is span evidence contributed by that edge (CSS Grid 1 §8.3) |

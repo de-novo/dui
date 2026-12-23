@@ -46,8 +46,8 @@ pub enum ReaderFeature {
     /// The keyword `grow` of `tableLayout`.
     TableLayoutGrow,
     /// The keywords that native text and images added: `fit-width` and `fit-height` of
-    /// `replacedContentFit`, `text-middle` and `line-middle` of `verticalAlign`, and
-    /// `auto-phrase` of `wordBreak`.
+    /// `replacedContentFit`, `text-middle` and `line-middle` of `verticalAlign`,
+    /// `auto-phrase` of `wordBreak`, and `row-lanes` and `column-lanes` of `gridAutoFlow`.
     NativeStyleKeyword,
     /// A [`LengthSum`] of several units.
     LengthSum,

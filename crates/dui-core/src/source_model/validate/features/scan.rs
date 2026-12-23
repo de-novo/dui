@@ -65,6 +65,16 @@ pub(super) fn added_keyword(
             ReaderFeature::NativeStyleKeyword,
         ),
         (
+            StyleProperty::GridAutoFlow,
+            "row-lanes",
+            ReaderFeature::NativeStyleKeyword,
+        ),
+        (
+            StyleProperty::GridAutoFlow,
+            "column-lanes",
+            ReaderFeature::NativeStyleKeyword,
+        ),
+        (
             StyleProperty::Wrap,
             "wrap-reverse",
             ReaderFeature::FlexWrapReverse,
