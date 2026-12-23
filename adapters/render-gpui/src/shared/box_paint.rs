@@ -9,6 +9,7 @@ use super::{
     clips::with_clip,
     control_text, control_value,
     decorated_box::{around_legend, decorated_box},
+    drawing::Part,
     fragment_parts, gap_rule,
     image_paint::{paint_image_node, paint_missing},
     light_shadow, line_style, native_paint,
@@ -34,6 +35,7 @@ impl<'a> SharedPainter<'a> {
         node: &'a BoxNode,
         parent_opacity: f32,
         window: &mut Window,
+        cx: &App,
     ) {
         let Some(last) = node.inline_fragments.len().checked_sub(1) else {
             return;
@@ -76,6 +78,7 @@ impl<'a> SharedPainter<'a> {
             );
             with_clip(window, clip, Default::default(), paint);
         }
+        self.paint_drawing_side(&Painted { node, opacity }, Part::Under, window, cx);
     }
 
     /// The shadow a raised box casts from its light source, under its other shadows.
@@ -323,6 +326,7 @@ impl<'a> SharedPainter<'a> {
             }
         };
         match self.cells_of_row(node, values) {
+            _ if self.background_is_covered(node, values) => {}
             Some(cells) => {
                 for cell in cells {
                     with_clip(window, cell, Default::default(), &mut fill);
@@ -375,14 +379,15 @@ impl<'a> SharedPainter<'a> {
         parent: &'a BoxNode,
         opacity: f32,
         window: &mut Window,
+        cx: &App,
     ) {
         for child in &parent.children {
             if child.inline_fragments.is_empty() || self.raised.borrow().contains(&child.id) {
                 continue;
             }
-            self.paint_inline_box(child, opacity, window);
+            self.paint_inline_box(child, opacity, window, cx);
             let opacity = self.opacity(child).unwrap_or(opacity);
-            self.paint_inline_boxes(child, opacity, window);
+            self.paint_inline_boxes(child, opacity, window, cx);
         }
     }
 

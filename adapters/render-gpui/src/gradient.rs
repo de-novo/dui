@@ -253,7 +253,8 @@ fn signed(value: f32, transfer: impl Fn(f32) -> f32) -> f32 {
     transfer(value.abs()).copysign(value)
 }
 
-fn decode(value: f32) -> f32 {
+/// sRGB to linear light.
+pub(crate) fn decode(value: f32) -> f32 {
     signed(value, |value| {
         if value <= 0.04045 {
             value / 12.92
@@ -263,7 +264,8 @@ fn decode(value: f32) -> f32 {
     })
 }
 
-fn encode(value: f32) -> f32 {
+/// Linear light to sRGB.
+pub(crate) fn encode(value: f32) -> f32 {
     signed(value, |value| {
         if value <= 0.0031308 {
             value * 12.92

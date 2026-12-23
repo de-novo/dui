@@ -94,6 +94,43 @@ pub(crate) fn prepare(face: &[u8], changes: &FaceChanges) -> Result<PreparedFace
     })
 }
 
+/// A variable font as one face for each hundred of its weight axis, all of the font's own
+/// family, or `None` for a font without that axis. GPUI finds a font by its family and weight
+/// and draws a variable one only at its default instance. `file` is a plain OpenType file.
+pub fn weight_faces(file: &[u8]) -> Result<Option<Vec<Vec<u8>>>, String> {
+    let face = ttf_parser::Face::parse(file, 0)
+        .map_err(|error| format!("the font does not parse: {error}"))?;
+    let Some(axis) = face
+        .variation_axes()
+        .into_iter()
+        .find(|axis| axis.tag == ttf_parser::Tag::from_bytes(b"wght"))
+    else {
+        return Ok(None);
+    };
+    let named = |id: u16| {
+        let mut names = face.names().into_iter().filter(|name| name.name_id == id);
+        names.find_map(|name| name.to_string())
+    };
+    let family = named(ttf_parser::name_id::TYPOGRAPHIC_FAMILY)
+        .or_else(|| named(ttf_parser::name_id::FAMILY))
+        .ok_or("the font has no family name")?;
+    let slanted = if face.is_italic() { " Italic" } else { "" };
+    let weights = (1..=9u16).map(|hundred| f32::from(hundred * 100));
+    weights
+        .filter(|weight| (axis.min_value..=axis.max_value).contains(weight))
+        .map(|weight| {
+            let mut tables = sfnt::Tables::read(file, 0)?;
+            outlines::apply(file, &mut tables, &[(*b"wght", weight)], Shape::default())?;
+            let style = format!("{weight}{slanted}");
+            let face = format!("{family}-{style}").replace(' ', "");
+            let names = naming::table_of(&family, &style, &face);
+            tables.tables.insert(*b"name", names);
+            Ok(tables.write())
+        })
+        .collect::<Result<Vec<_>, String>>()
+        .map(Some)
+}
+
 /// A name that only this file prepared with these changes has.
 fn family_name(face: &[u8], changes: &FaceChanges) -> String {
     let mut hash = Sha256::new();

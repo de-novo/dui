@@ -92,22 +92,25 @@ fn box_pass(raster: &mut Raster, size: i32, shift: i32, horizontal: bool) {
 
 /// A Gaussian with transparent edges. From a deviation of 2 on, the three box blurs that
 /// Filter Effects 1 §feGaussianBlur allows keep the cost per pixel constant.
-fn blur(raster: &mut Raster, deviation: f32) {
+pub(crate) fn blur(raster: &mut Raster, [across, down]: [f32; 2]) {
+    blur_along(raster, across, true);
+    blur_along(raster, down, false);
+}
+
+fn blur_along(raster: &mut Raster, deviation: f32, horizontal: bool) {
     if deviation < 0.05 {
         return;
     }
     if deviation >= 2.0 {
         let d = (deviation * 3.0 * (2.0 * std::f32::consts::PI).sqrt() / 4.0 + 0.5).floor() as i32;
-        for horizontal in [true, false] {
-            if d % 2 == 1 {
-                for _ in 0..3 {
-                    box_pass(raster, d, 0, horizontal);
-                }
-            } else {
-                box_pass(raster, d, -1, horizontal);
-                box_pass(raster, d, 1, horizontal);
-                box_pass(raster, d + 1, 0, horizontal);
+        if d % 2 == 1 {
+            for _ in 0..3 {
+                box_pass(raster, d, 0, horizontal);
             }
+        } else {
+            box_pass(raster, d, -1, horizontal);
+            box_pass(raster, d, 1, horizontal);
+            box_pass(raster, d + 1, 0, horizontal);
         }
         return;
     }
@@ -120,33 +123,29 @@ fn blur(raster: &mut Raster, deviation: f32) {
         *weight /= total;
     }
     let (width, height) = (raster.width, raster.height);
-    let pass = |source: &[Pixel], horizontal: bool| -> Vec<Pixel> {
-        let mut out = vec![[0.0; 4]; source.len()];
-        for row in 0..height {
-            for column in 0..width {
-                let mut sum = [0.0; 4];
-                for (index, weight) in kernel.iter().enumerate() {
-                    let offset = index as i32 - radius;
-                    let (x, y) = if horizontal {
-                        (column + offset, row)
-                    } else {
-                        (column, row + offset)
-                    };
-                    if x < 0 || y < 0 || x >= width || y >= height {
-                        continue;
-                    }
-                    let pixel = source[(y * width + x) as usize];
-                    for (sum, value) in sum.iter_mut().zip(pixel) {
-                        *sum += weight * value;
-                    }
+    let mut out = vec![[0.0; 4]; raster.pixels.len()];
+    for row in 0..height {
+        for column in 0..width {
+            let mut sum = [0.0; 4];
+            for (index, weight) in kernel.iter().enumerate() {
+                let offset = index as i32 - radius;
+                let (x, y) = if horizontal {
+                    (column + offset, row)
+                } else {
+                    (column, row + offset)
+                };
+                if x < 0 || y < 0 || x >= width || y >= height {
+                    continue;
                 }
-                out[(row * width + column) as usize] = sum;
+                let pixel = raster.pixels[(y * width + x) as usize];
+                for (sum, value) in sum.iter_mut().zip(pixel) {
+                    *sum += weight * value;
+                }
             }
+            out[(row * width + column) as usize] = sum;
         }
-        out
-    };
-    let across = pass(&raster.pixels, true);
-    raster.pixels = pass(&across, false);
+    }
+    raster.pixels = out;
 }
 
 /// Applies `steps` in order. `scale` turns CSS pixels into device pixels; `current` is the
@@ -166,7 +165,7 @@ pub(crate) fn apply(raster: &mut Raster, steps: &[Step], scale: f32, current: u3
                     *pixel = pixel.map(|value| value * amount);
                 }
             }
-            Step::Blur(deviation) => blur(raster, deviation * scale),
+            Step::Blur(deviation) => blur(raster, [deviation * scale; 2]),
             Step::DropShadow {
                 x,
                 y,
@@ -191,7 +190,7 @@ pub(crate) fn apply(raster: &mut Raster, steps: &[Step], scale: f32, current: u3
                             tint.map(|value| value * alpha);
                     }
                 }
-                blur(&mut shadow, deviation * scale);
+                blur(&mut shadow, [deviation * scale; 2]);
                 for (under, input) in shadow.pixels.iter_mut().zip(&raster.pixels) {
                     over(under, *input);
                 }

@@ -246,6 +246,10 @@
    "op": "roundRect"
   },
   {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.ContentDrawScope.drawContent",
+   "op": "content"
+  },
+  {
    "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawArc",
    "op": "arc",
    "angles": "degrees"
@@ -343,8 +347,24 @@
    "op": "drawLayer"
   },
   {
+   "input": "Compose/androidx.compose.ui.graphics.shadow.ShadowContext.createDropShadowPainter",
+   "op": "dropShadow"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.shadow.ShadowContext.createInnerShadowPainter",
+   "op": "innerShadow"
+  },
+  {
    "input": "Compose/androidx.compose.ui.graphics.vector.VNode.draw",
    "op": "vectorImage"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.DrawAnnotation.drawBehind",
+   "op": "background"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.DrawAnnotation.drawOver",
+   "op": "foreground"
   },
   {
    "input": "Compose/androidx.compose.ui.text.MultiParagraph.paint",
@@ -371,20 +391,72 @@
    "op": "clipPath"
   },
   {
+   "input": "Flutter/rendering.ClipRSuperellipseLayer.clipRSuperellipse",
+   "op": "clipPath"
+  },
+  {
    "input": "Flutter/rendering.ClipRectLayer.clipRect",
    "op": "clipPath"
+  },
+  {
+   "input": "Flutter/rendering.RenderCustomPaint.foregroundPainter",
+   "op": "foreground"
+  },
+  {
+   "input": "Flutter/rendering.RenderEditable.foregroundPainter",
+   "op": "foreground"
+  },
+  {
+   "input": "Flutter/rendering.RenderEditable.painter",
+   "op": "background"
+  },
+  {
+   "input": "Flutter/rendering.ShaderMaskLayer.shader",
+   "op": "contentMask"
+  },
+  {
+   "input": "Flutter/widgets.CustomPaint.foregroundPainter",
+   "op": "foreground"
+  },
+  {
+   "input": "Flutter/widgets.SnapshotWidget.painter",
+   "op": "calls"
+  },
+  {
+   "input": "iOS/SwiftUICore.Canvas.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.addFilter(_:options:)",
+   "op": "addFilter"
   },
   {
    "input": "iOS/SwiftUICore.GraphicsContext.clip(to:style:options:)",
    "op": "clipPath"
   },
   {
+   "input": "iOS/SwiftUICore.GraphicsContext.clipToLayer(opacity:options:content:)",
+   "op": "clipToLayer"
+  },
+  {
    "input": "iOS/SwiftUICore.GraphicsContext.concatenate(_:)",
    "op": "concat"
   },
   {
+   "input": "iOS/SwiftUICore.GraphicsContext.draw(_:at:anchor:)",
+   "op": "image"
+  },
+  {
    "input": "iOS/SwiftUICore.GraphicsContext.draw(_:in:)",
    "op": "image"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.draw(_:in:style:)",
+   "op": "image"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.draw(_:options:)",
+   "op": "text"
   },
   {
    "input": "iOS/SwiftUICore.GraphicsContext.drawLayer(content:)",
@@ -397,6 +469,14 @@
   {
    "input": "iOS/SwiftUICore.GraphicsContext.translateBy(x:y:)",
    "op": "translate"
+  },
+  {
+   "input": "iOS/SwiftUICore.GraphicsContext.withCGContext(content:)",
+   "op": "calls"
+  },
+  {
+   "input": "iOS/SwiftUICore.ImageRenderer.colorMode",
+   "op": "colorMode"
   },
   {
    "input": "iOS/UIKit.NSAttributedString.draw(at:)",
@@ -451,6 +531,10 @@
    "op": "image"
   },
   {
+   "input": "iOS/UIKit.UIImage.drawAsPattern(in:)",
+   "op": "pattern"
+  },
+  {
    "input": "iOS/UIKit.UILabel.drawText(in:)",
    "op": "textBox"
   },
@@ -483,6 +567,10 @@
    "op": "textBox"
   },
   {
+   "input": "iOS/UIKit.UITextView.drawTextHighlightBackground(for:origin:)",
+   "op": "path"
+  },
+  {
    "input": "macOS/AppKit.CoreFoundation.CGRect.clip()",
    "op": "clipRect"
   },
@@ -491,16 +579,40 @@
    "op": "clipRect"
   },
   {
+   "input": "macOS/SwiftUICore.Canvas.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.addFilter(_:options:)",
+   "op": "addFilter"
+  },
+  {
    "input": "macOS/SwiftUICore.GraphicsContext.clip(to:style:)",
    "op": "clipPath"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.clipToLayer(opacity:options:)",
+   "op": "clipToLayer"
   },
   {
    "input": "macOS/SwiftUICore.GraphicsContext.concatenate(_:)",
    "op": "concat"
   },
   {
+   "input": "macOS/SwiftUICore.GraphicsContext.draw(_:at:anchor:)",
+   "op": "image"
+  },
+  {
    "input": "macOS/SwiftUICore.GraphicsContext.draw(_:in:)",
    "op": "image"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.draw(_:in:style:)",
+   "op": "image"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.draw(_:options:)",
+   "op": "text"
   },
   {
    "input": "macOS/SwiftUICore.GraphicsContext.drawLayer(content:)",
@@ -513,6 +625,22 @@
   {
    "input": "macOS/SwiftUICore.GraphicsContext.translateBy(x:y:)",
    "op": "translate"
+  },
+  {
+   "input": "macOS/SwiftUICore.GraphicsContext.withCGContext(content:)",
+   "op": "calls"
+  },
+  {
+   "input": "macOS/SwiftUICore.ImageRenderer.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "macOS/SwiftUICore._DrawingGroupEffect.colorMode",
+   "op": "colorMode"
+  },
+  {
+   "input": "macOS/SwiftUICore._RendererConfiguration.colorMode",
+   "op": "colorMode"
   }
  ]
 }

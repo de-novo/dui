@@ -9090,7 +9090,8 @@
               "direction": "column",
               "alignSelf": "stretch"
             },
-            "slot": "below"
+            "slot": "below",
+            "stretch": true
           },
           {
             "name": "scopes",
@@ -12683,7 +12684,8 @@
                     }
                   }
                 ],
-                "slot": "pane"
+                "slot": "pane",
+                "stretch": true
               }
             ]
           },
@@ -12990,9 +12992,11 @@
                     "name": "pane",
                     "style": {
                       "direction": "column",
-                      "grow": 1
+                      "grow": 1,
+                      "alignSelf": "stretch"
                     },
-                    "slot": "item"
+                    "slot": "item",
+                    "stretch": true
                   }
                 ]
               }
@@ -13038,6 +13042,7 @@
                   "boxShadow": "inset 0px 0px 0px 0.5px $inspectorRim, inset 0px 0px 0px 1px $inspectorRimInner"
                 },
                 "slot": "inspector",
+                "stretch": true,
                 "when": [
                   {
                     "if": [

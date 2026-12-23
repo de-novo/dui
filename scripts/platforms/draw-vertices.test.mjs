@@ -83,6 +83,28 @@ test("the paint meets the colors by the documented blend", () => {
   assert.equal(multiplied.at(-1).op, "endLayer");
 });
 
+test("texture coordinates place the paint's shader on each triangle", () => {
+  const paint = {
+    alpha: 0.5,
+    shader: { kind: "image", image: { asset: "a.png" } },
+  };
+  const commands = draw({
+    positions: [10, 10, 90, 10, 10, 90],
+    colors,
+    colorBlend: "src",
+    textureCoordinates: [0, 0, 40, 0, 0, 20],
+    paint,
+  });
+  assert.deepEqual(
+    commands.map(({ op }) => op),
+    ["beginLayer", "save", "transform", "fill", "restore", "endLayer"],
+  );
+  assert.equal(commands[0].opacity, 0.5);
+  assert.deepEqual(commands[2].matrix, [2, 0, 0, 4, 10, 10]);
+  assert.deepEqual(commands[3].path.segments[1], { kind: "line", x: 40, y: 0 });
+  assert.equal(commands[3].paint.source.kind, "image");
+});
+
 test("what a sum cannot draw is reported by name", () => {
   const reason = (value) => draw({ positions, colors, ...value })[0].reason;
   assert.match(
@@ -90,8 +112,8 @@ test("what a sum cannot draw is reported by name", () => {
     /alpha/,
   );
   assert.match(
-    reason({ textureCoordinates: [0, 0, 1, 0, 0, 1] }),
-    /image shader/,
+    reason({ textureCoordinates: [0, 0, 1, 0] }),
+    /texture coordinate/,
   );
   assert.match(
     reason({

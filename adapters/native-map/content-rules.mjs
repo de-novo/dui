@@ -6,6 +6,13 @@ const { platforms } = JSON.parse(
 );
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
+/** The classes of a platform with those of the platform it builds on. A class with `$also`
+ * changes only some of the rules that it has there. */
+function typesOf(base, own) {
+  const changed = Object.entries(own).map(([name, { $also, ...rules }]) => [name, $also ? { ...base[name], ...rules } : rules]);
+  return { ...base, ...Object.fromEntries(changed), "*": { ...base["*"], ...own["*"] } };
+}
+
 /** The rules of a platform, with those of the platform it builds on. */
 function tableOf(platform) {
   const table = own(platforms, platform);
@@ -13,7 +20,7 @@ function tableOf(platform) {
   const base = tableOf(table.extends);
   return {
     prefixes: [...(table.prefixes ?? []), ...(base.prefixes ?? [])],
-    types: { ...base.types, ...table.types, "*": { ...base.types["*"], ...table.types["*"] } },
+    types: typesOf(base.types, table.types),
     kinds: { ...base.kinds, ...table.kinds },
     calls: { ...base.calls, ...table.calls },
     modifiers: { ...base.modifiers, ...table.modifiers },

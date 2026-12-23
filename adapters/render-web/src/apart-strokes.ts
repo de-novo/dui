@@ -19,13 +19,50 @@
  */
 export function drawStrokesApart(root: ParentNode): void {
   const SVG = "http://www.w3.org/2000/svg";
+  // The ends of a `line`, or of a path of one straight segment, in user units.
+  const straightLine = (element: SVGElement): [number, number, number, number] | undefined => {
+    const number = "(-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e-?\\d+)?)";
+    const attribute = (name: string) => Number(element.getAttribute(name) ?? 0);
+    if (element.tagName === "line")
+      return [attribute("x1"), attribute("y1"), attribute("x2"), attribute("y2")];
+    if (element.tagName !== "path" || element.style.getPropertyValue("d")) return undefined;
+    const data = element.getAttribute("d") ?? "";
+    const match = data.match(
+      new RegExp(`^\\s*M\\s*${number}[\\s,]+${number}\\s*L\\s*${number}[\\s,]+${number}\\s*$`),
+    );
+    return match
+      ? ([1, 2, 3, 4].map((index) => Number(match[index])) as [number, number, number, number])
+      : undefined;
+  };
+  // The computed stroke of the outline, on the path that draws it apart, unfilled.
+  const copyStroke = (wave: SVGElement, computed: CSSStyleDeclaration) => {
+    for (const property of [
+      "stroke",
+      "stroke-width",
+      "stroke-opacity",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "stroke-miterlimit",
+      "stroke-dasharray",
+      "stroke-dashoffset",
+    ])
+      wave.style.setProperty(property, computed.getPropertyValue(property));
+    wave.style.fill = "none";
+  };
   // A CSS length in pixels on the element: `text-indent` computes any length absolute and,
-  // unlike `outline-offset`, keeps its fraction of a pixel.
+  // unlike `outline-offset`, keeps its fraction of a pixel. The typed object model reads the
+  // computed number whole: `getComputedStyle` writes it with six significant digits, and a
+  // wavelength off by that much moves a wave's later points by a ten-thousandth of a pixel,
+  // enough to change how Chrome covers a pixel.
   const pixels = (element: SVGElement, css: string | undefined): number => {
     if (css === undefined) return Number.NaN;
     const before = element.style.getPropertyValue("text-indent");
     element.style.setProperty("text-indent", css);
-    const out = Number.parseFloat(getComputedStyle(element).textIndent);
+    const typed = element.computedStyleMap().get("text-indent");
+    const out =
+      typed instanceof CSSUnitValue && typed.unit === "px"
+        ? typed.value
+        : Number.parseFloat(getComputedStyle(element).textIndent);
     element.style.setProperty("text-indent", before);
     return out;
   };
@@ -95,6 +132,28 @@ export function drawStrokesApart(root: ParentNode): void {
       stroke.style.strokeWidth = String(2 * width);
       stroke.setAttribute(side === "inside" ? "clip-path" : "mask", `url(#${id})`);
       group.append(holder, stroke);
+    } else if (amplitude > 0 && wavelength > 0 && straightLine(element)) {
+      // Along a straight outline the wave is a sine of unit amplitude and period, 96 straight
+      // segments a period, scaled by the two lengths and turned along the outline, with a
+      // stroke width the scale leaves alone. Chrome resolves the lengths in the transform
+      // itself, so no number of the lengths goes through a page script.
+      const [x1, y1, x2, y2] = straightLine(element) ?? [0, 0, 0, 0];
+      const periods = Math.hypot(x2 - x1, y2 - y1) / wavelength;
+      if (periods * 96 > 100000) continue;
+      const fixed = (value: number) => String(Number(value.toFixed(6))).replace(/^(-?)0\./, "$1.");
+      const points: string[] = [];
+      for (let index = 0; index / 96 < periods; index++) {
+        const u = index / 96;
+        points.push(`${fixed(u)} ${fixed(Math.sin(2 * Math.PI * u))}`);
+      }
+      points.push(`${fixed(periods)} ${fixed(Math.sin(2 * Math.PI * periods))}`);
+      const wave = document.createElementNS(SVG, "path");
+      wave.setAttribute("d", `M${points.join("L")}`);
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      wave.style.transform = `translate(${x1}px, ${y1}px)${angle ? ` rotate(${angle}rad)` : ""} scale(calc(${element.dataset.duiWaveLength} / 1px), calc(${element.dataset.duiWaveAmplitude} / 1px))`;
+      wave.style.vectorEffect = "non-scaling-stroke";
+      copyStroke(wave, computed);
+      group.append(wave);
     } else if (amplitude > 0 && wavelength > 0) {
       // 96 straight segments a period: their chords stay within 0.0005 amplitudes of the
       // sine at any wavelength, and the points are where a period's 96ths fall.
@@ -117,22 +176,13 @@ export function drawStrokesApart(root: ParentNode): void {
       }
       const wave = document.createElementNS(SVG, "path");
       wave.setAttribute("d", `M${points.join("L")}`);
-      const transform = element.getAttribute("transform");
-      if (transform) wave.setAttribute("transform", transform);
-      for (const property of [
-        "stroke",
-        "stroke-width",
-        "stroke-opacity",
-        "stroke-linecap",
-        "stroke-linejoin",
-        "stroke-miterlimit",
-        "stroke-dasharray",
-        "stroke-dashoffset",
-      ])
-        wave.style.setProperty(property, computed.getPropertyValue(property));
-      wave.style.fill = "none";
+      copyStroke(wave, computed);
       group.append(wave);
     } else continue;
+    // A wave takes the outline's own transform on its group.
+    const transform = element.getAttribute("transform");
+    if (transform && side !== "inside" && side !== "outside")
+      group.setAttribute("transform", transform);
     // The copies took the computed values; the rule now hides only the element's own.
     element.setAttribute("data-dui-stroke-hidden", "");
     element.after(group);

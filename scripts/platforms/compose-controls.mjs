@@ -31,7 +31,7 @@ const SHARES = 3;
 
 const run = promisify(execFile);
 
-function gradle() {
+export function gradle() {
   const command = process.env.DUI_GRADLE;
   if (!command) throw new Error("DUI_GRADLE must name the gradle command of an installed Gradle");
   if (!process.env.JAVA_HOME) throw new Error("JAVA_HOME must name a JDK 21");
@@ -53,7 +53,7 @@ export function fonts() {
 }
 
 /// Builds the host in target/compose-host/project and returns the class path that starts it.
-function build(command) {
+export function build(command) {
   const project = join(TARGET, "project");
   rmSync(join(project, "src"), { recursive: true, force: true });
   mkdirSync(project, { recursive: true });
@@ -91,7 +91,7 @@ async function measure(command, kinds) {
 }
 
 /// The host's pinned versions, read from its build file, and the JDK's.
-function source() {
+export function source() {
   const build = readFileSync(join(HOST, "build.gradle.kts"), "utf8");
   const kotlin = build.match(/kotlin\("jvm"\) version "([^"]+)"/)?.[1];
   const compose = build.match(/id\("org.jetbrains.compose"\) version "([^"]+)"/)?.[1];

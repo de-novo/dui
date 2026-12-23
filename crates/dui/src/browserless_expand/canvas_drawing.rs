@@ -40,6 +40,7 @@ pub(super) fn drawing(frame: &Value) -> Result<sm::Drawing, String> {
         width,
         height,
         commands: context.commands,
+        color_space: sm::DrawColorSpace::Srgb,
     })
 }
 
@@ -264,6 +265,8 @@ impl Context {
                 opacity: self.style.alpha,
                 blend,
                 shadow,
+                antialias: true,
+                dither: false,
             }),
             Err(reason) => {
                 let reason = reason.clone();
@@ -359,6 +362,7 @@ impl Context {
             paint,
             stroke: stroke.then(|| self.style.line.clone()),
             max_width,
+            exact_positions: false,
         });
         Ok(())
     }
@@ -406,8 +410,12 @@ impl Context {
             },
             x,
             y,
-            width,
-            height,
+            width: Some(width),
+            height: Some(height),
+            anchor: [0.0, 0.0],
+            pixels_per_unit: 1.0,
+            source_rect: None,
+            interpolation: sm::DrawInterpolation::Low,
             opacity: self.style.alpha,
             blend,
         };
@@ -708,6 +716,7 @@ fn gradient(
             stops,
             // Canvas 2D gradients keep their end colors past their ends.
             spread: sm::DrawSpread::Pad,
+            color_space: sm::DrawColorSpace::Srgb,
         },
         (Some("radial"), &[x0, y0, r0, x1, y1, r1]) => P::RadialGradient {
             x0,
@@ -718,8 +727,15 @@ fn gradient(
             r1,
             stops,
             spread: sm::DrawSpread::Pad,
+            color_space: sm::DrawColorSpace::Srgb,
         },
-        (Some("conic"), &[angle, x, y]) => P::ConicGradient { angle, x, y, stops },
+        (Some("conic"), &[angle, x, y]) => P::ConicGradient {
+            angle,
+            x,
+            y,
+            stops,
+            color_space: sm::DrawColorSpace::Srgb,
+        },
         _ => return Err("the gradient's kind and coordinates do not match".into()),
     })
 }

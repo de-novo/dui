@@ -9,6 +9,7 @@ use super::style_values::{Values, color_value, keyword, with_opacity};
 use crate::{
     glyph_outline::{self, Form, Ink, Line, Synthesis},
     glyph_paint::Edges,
+    glyph_tone::thickened_by_gpui,
     hsla,
 };
 use dui_layout::TextStyle;
@@ -121,6 +122,7 @@ impl GlyphInk<'_> {
             {
                 Edges::Plain
             }
+            Some(_) | None if thickened_by_gpui(ink) => Edges::Toned,
             Some(_) | None => return false,
         };
         if crate::transform::active() {

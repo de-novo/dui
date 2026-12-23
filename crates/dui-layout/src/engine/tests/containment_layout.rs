@@ -486,15 +486,15 @@ fn a_fixed_box_inside_a_filtered_or_transformed_box_is_placed_in_it() {
 }
 
 #[test]
-fn layout_containment_keeps_child_margins_inside() {
+fn a_flow_root_and_layout_containment_keep_child_margins_inside() {
     use sm::StyleProperty as P;
-    let height = |kind: &str| {
+    let height = |property: P, kind: &str| {
         let tree = laid_out(block(
             "root",
             vec![declaration(P::Width, px(200.0))],
             vec![block(
                 "box",
-                vec![declaration(P::Containment, keyword(kind))],
+                vec![declaration(property, keyword(kind))],
                 vec![block(
                     "child",
                     vec![
@@ -507,9 +507,12 @@ fn layout_containment_keeps_child_margins_inside() {
         ));
         box_by_id(&tree, "box").height
     };
-    assert_eq!(height("style"), 20.0);
-    assert_eq!(height("layout"), 32.0);
-    assert_eq!(height("paint"), 32.0);
+    assert_eq!(height(P::Containment, "style"), 20.0);
+    assert_eq!(height(P::Containment, "layout"), 32.0);
+    assert_eq!(height(P::Containment, "paint"), 32.0);
+    // CSS Display 3 §2.2: `flow-root` is a block formatting context of its own.
+    assert_eq!(height(P::Display, "block"), 20.0);
+    assert_eq!(height(P::Display, "flow-root"), 32.0);
 }
 
 fn contained_grid_case(in_flex: bool) -> sm::Element {

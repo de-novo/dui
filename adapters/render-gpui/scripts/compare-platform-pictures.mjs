@@ -15,6 +15,9 @@
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
 // whose host picture has a capture limit is reported as limited, with the reason. A text whose
 // strongest ink differs by more than N is reported per kind as a text color difference.
+// A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
+// or with a text the model has no place for, is `textMissing`, and one whose text shows in
+// another color is `textColor`, whatever the pixels around it say.
 // The color limit hides an edge fainter than it, such as a field's border. So every color
 // the host measured at a point and that differs from the window by less than the limit is
 // checked apart: our picture must have it at that point within 3. A point where the host's
@@ -27,6 +30,7 @@ import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
 import { marks } from "./picture-diff.mjs";
+import { colorAt, compareTexts, spread, textFrames } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
@@ -284,29 +288,16 @@ function item(kind, text, at, numbers, parent) {
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }
 
-/// The rects where the toolkit draws the title or the labels, one pixel wider on each side. A
-/// host that names every label answers for the whole control.
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
 function textRects(one) {
-  const title = one.parts?.labels ? undefined : one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
-  // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
-  const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
-  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame), ...words.map(([, mark]) => mark)].filter(Boolean);
   if (!one.texts && !one.content && !one.slots && !one.given) return [];
-  const inset = one.geometry?.alignmentRectInsets ?? {};
-  return rects.map((rect) => {
-    const left = Math.floor((marginOf(one) + rect.x - (inset.left ?? 0)) * scale) - 1;
-    const top = Math.floor((marginOf(one) + rect.y - (inset.top ?? 0)) * scale) - 1;
-    return { left, top, right: Math.ceil(left + rect.width * scale) + 2, bottom: Math.ceil(top + rect.height * scale) + 2 };
+  return textFrames(one, marginOf(one), scale).map(({ x, y, width, height }) => {
+    const [left, top] = [Math.floor(x) - 1, Math.floor(y) - 1];
+    return { left, top, right: Math.ceil(left + width) + 2, bottom: Math.ceil(top + height) + 2 };
   });
 }
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-const spread = (a, b) => Math.max(...a.map((value, at) => Math.abs(value - b[at])));
-const at = (picture, x, y) => {
-  const offset = (y * picture.width + x) * picture.channels;
-  return [0, 1, 2].map((channel) => picture.pixels[offset + channel]);
-};
-
 /// The faint colors of one case and scene that our picture lacks, of those checked.
 function faintEdges(job, dui, platform, limit) {
   const measuredHere = job.case.scenes[job.scene]?.measured ?? {};
@@ -316,9 +307,9 @@ function faintEdges(job, dui, platform, limit) {
     const value = measuredHere[name];
     if (typeof value !== "string" || value.length !== 7 || spread(rgb(value), window) >= limit) continue;
     const [x, y] = [point.x, point.y].map((value) => Math.floor((marginOf(job.case) + value) * scale));
-    if (spread(at(platform, x, y), rgb(value)) > 3) continue;
+    if (spread(colorAt(platform, x, y), rgb(value)) > 3) continue;
     found.checked += 1;
-    if (spread(at(dui, x, y), rgb(value)) > 3) found.missing.push(name);
+    if (spread(colorAt(dui, x, y), rgb(value)) > 3) found.missing.push(name);
   }
   return found;
 }
@@ -328,7 +319,7 @@ function ink(picture, rect, window) {
   let best = { spread: -1, color: window };
   for (let y = Math.max(rect.top, 0); y < Math.min(rect.bottom, picture.height); y += 1) {
     for (let x = Math.max(rect.left, 0); x < Math.min(rect.right, picture.width); x += 1) {
-      const color = at(picture, x, y);
+      const color = colorAt(picture, x, y);
       const away = spread(color, window);
       if (away > best.spread) best = { spread: away, color };
     }
@@ -361,6 +352,20 @@ function raise(node, factor) {
   for (const child of node.children ?? []) raise(child, factor);
 }
 
+const rootOf = (job) => JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root;
+
+/// What the comparison of one case says. A text that is missing or has another color decides
+/// before the pixels around it do.
+function verdictOf(job, { pixels, texts }, { most, near }) {
+  const { width, height } = job.case.geometry.frame;
+  if (job.case.captureLimit) return "limited";
+  if (pixels < 0) return "error";
+  if (texts.missing.length) return "textMissing";
+  if (texts.recolored.length) return "textColor";
+  if (pixels <= most) return "equal";
+  return pixels <= near * width * height * scale ** 2 ? "near" : "different";
+}
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
@@ -377,7 +382,8 @@ function compare(job, limit) {
   });
   const faint = faintEdges(job, dui, platform, limit);
   const textColor = textColorDiffers(job, dui, platform, rects, limit);
-  return { pixels, text, textColor, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case), scale });
+  return { pixels, text, textColor, texts, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -420,26 +426,26 @@ const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));
 const near = Number(option("--near", "2")) / 100;
 const rows = jobs.map((job) => {
-  const shown = JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root.children[0];
+  const shown = rootOf(job).children[0];
   const open = (shown.control ?? shown.children[0].control).open ?? [];
   const found = compare(job, limit);
-  const frame = job.case.geometry.frame;
-  const verdict = job.case.captureLimit ? "limited" : found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height * scale ** 2 ? "near" : "different";
-  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict, ...found, open, captureLimit: job.case.captureLimit };
+  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit };
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, limited: 0, error: 0, text: 0, textColor: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, inkDiffers: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
-  entry.textColor += row.textColor && row.verdict !== "limited" ? 1 : 0;
+  entry.unchecked += row.texts?.unchecked ?? 0;
+  entry.inkDiffers += row.textColor && row.verdict !== "limited" ? 1 : 0;
   entry.faint += row.faint?.checked ?? 0;
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
 for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
-  const more = [count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
+  const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
-  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.textColor}${faint}`);
+  const unchecked = count.unchecked ? `; ${count.unchecked} texts without a recorded place` : "";
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.inkDiffers}${faint}${unchecked}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);

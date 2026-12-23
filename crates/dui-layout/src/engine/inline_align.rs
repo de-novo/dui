@@ -51,7 +51,7 @@ impl Default for Align {
 const SCRIPT_GAP: f64 = 1.0;
 
 /// Chrome lays lines out in units of 1/64 px and rounds a baseline shift down to them.
-fn layout_unit(value: f64) -> f64 {
+pub(super) fn layout_unit(value: f64) -> f64 {
     (value * 64.0).floor() / 64.0
 }
 

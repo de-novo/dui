@@ -4,26 +4,31 @@
 //! table, §"Name IDs" 1, 2, 3, 4, 6, 16 and 17).
 
 /// The name IDs the new table carries, with the text each one gets.
-fn records(family: &str) -> [(u16, &str); 7] {
+fn records<'a>(family: &'a str, style: &'a str, face: &'a str) -> [(u16, &'a str); 7] {
     [
         (1, family),
-        (2, "Regular"),
-        (3, family),
-        (4, family),
-        (6, family),
+        (2, style),
+        (3, face),
+        (4, face),
+        (6, face),
         (16, family),
-        (17, "Regular"),
+        (17, style),
     ]
 }
 
 /// A `name` table (format 0) that names the face `family`, in Windows (UTF-16) and Macintosh
 /// (Roman) records. `family` is ASCII without spaces, so it is also a valid PostScript name.
 pub(crate) fn table(family: &str) -> Vec<u8> {
+    table_of(family, "Regular", family)
+}
+
+/// As [`table`], for one `style` of a family. `face` is the PostScript name of the face.
+pub(crate) fn table_of(family: &str, style: &str, face: &str) -> Vec<u8> {
     let mut strings = Vec::new();
     let mut entries = Vec::new();
     // Windows Unicode BMP, US English; Macintosh Roman, English. Records sort by platform.
     for (platform, encoding, language) in [(1u16, 0u16, 0u16), (3, 1, 0x409)] {
-        for (id, text) in records(family) {
+        for (id, text) in records(family, style, face) {
             let bytes: Vec<u8> = if platform == 3 {
                 text.encode_utf16().flat_map(u16::to_be_bytes).collect()
             } else {

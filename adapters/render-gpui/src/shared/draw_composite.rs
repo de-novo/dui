@@ -69,7 +69,8 @@ impl Operator {
             | B::Hue
             | B::Saturation
             | B::Color
-            | B::Luminosity => None,
+            | B::Luminosity
+            | B::Modulate => None,
         }
     }
 }

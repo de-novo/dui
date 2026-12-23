@@ -66,6 +66,7 @@ export function graphicsLayerCommands(v, { convert, unsupported }) {
   if (reason) return [unsupported("drawLayer", reason)];
   const filters = layerFilters({
     effect: layer.renderEffect,
+    area: layer.size,
     color: layer.colorFilter,
   });
   if (typeof filters === "string")
