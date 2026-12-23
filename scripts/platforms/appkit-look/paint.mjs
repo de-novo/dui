@@ -8,11 +8,14 @@ const hexByte = (value) => Math.round(value * 255).toString(16).padStart(2, "0")
 const SCHEMES = ["light", "dark"];
 const ORDER = ["Far", "Near"];
 
+/// The shadows of the layers of one case, light and dark.
+export const shadowsOf = (facts, id) => SCHEMES.map((scheme) => facts.case(id).scenes[scheme].shadows ?? []);
+
 /// The shadows that the layers of a control cast in its picture `id`, as a `boxShadow`. Core
 /// Animation blurs by the deviation of its curve and CSS by twice that. A shadow that only
 /// one scheme has is clear in the other.
-export function layerShadows(facts, token, id) {
-  const [light, dark] = SCHEMES.map((scheme) => facts.case(id).scenes[scheme].shadows ?? []);
+export function layerShadows(facts, token, id, seen = shadowsOf(facts, id)) {
+  const [light, dark] = seen;
   const shown = light.length ? light : dark;
   if (!shown.length || shown.length > ORDER.length) throw new Error(`${id} casts ${shown.length} shadows`);
   const color = (one) => (one ? `${one.color}${hexByte(one.alpha)}` : "#00000000");

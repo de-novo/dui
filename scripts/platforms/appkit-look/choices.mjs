@@ -1,7 +1,7 @@
 // Checkboxes, radio buttons and switches.
 import { round, sized } from "./facts.mjs";
 import { DRAWN, markParts } from "./marks.mjs";
-import { layerShadows } from "./paint.mjs";
+import { layerShadows, shadowsOf } from "./paint.mjs";
 import { check } from "../shapes.mjs";
 import { plain, text, without } from "./shared.mjs";
 
@@ -148,6 +148,10 @@ export function toggle(facts) {
     };
   });
   const knobStyle = (style) => without(style, "checkedLeft");
+  // In the dark AppKit draws the knob in one layer with its shadow, which then no layer names. That
+  // layer is as much larger than the knob as the light shadow reaches, and the picture darkens by
+  // the same tenth.
+  const [cast] = shadowsOf(facts, id("regular"));
   const fill = (token, name, ...states) => facts.color(token, id("regular", ...states), name);
   return {
     source: "switch",
@@ -169,7 +173,7 @@ export function toggle(facts) {
         {
           name: "knob",
           source: "measured",
-          style: { position: "absolute", background: facts.color("switchKnob", id("regular"), "knob", "color"), boxShadow: layerShadows(facts, "knobShadow", id("regular")), ...knobStyle(knob.regular) },
+          style: { position: "absolute", background: facts.color("switchKnob", id("regular"), "knob", "color"), boxShadow: layerShadows(facts, "switchShadow", id("regular"), [cast, cast]), ...knobStyle(knob.regular) },
           when: [
             ...knob.entries.map((entry) => ({ if: entry.if, style: knobStyle(entry.style) })),
             {
