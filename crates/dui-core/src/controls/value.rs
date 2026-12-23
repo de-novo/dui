@@ -42,6 +42,10 @@ fn is_factor(property: P) -> bool {
             | P::Order
             | P::ZIndex
             | P::FontWeight
+            | P::CornerTopLeftShape
+            | P::CornerTopRightShape
+            | P::CornerBottomRightShape
+            | P::CornerBottomLeftShape
             | P::AspectRatio
             | P::MaxLines
             | P::GridColumnStart

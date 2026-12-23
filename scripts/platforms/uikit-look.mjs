@@ -13,9 +13,12 @@ import { fileURLToPath } from "node:url";
 import { Facts } from "./look-facts.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { CONTROLS } from "./uikit-look/controls.mjs";
+import { PANELS } from "./uikit-look/panels.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/uikit.v1.json");
+/// The panels that iOS itself lays out, from pictures of a simulated iPhone.
+const PANELS_MEASURED = path("rules/controls/measured/ios-panels.v1.json");
 const OUTPUT = path("rules/controls/uikit.v1.json");
 const DOCS = "https://developer.apple.com/documentation/";
 
@@ -54,6 +57,7 @@ export const SOURCES = {
   navigation: `${DOCS}uikit/uinavigationbar`,
   tabs: `${DOCS}uikit/uitabbar`,
   table: `${DOCS}swiftui/table`,
+  formats: `${DOCS}uikit/uitextformattingviewcontroller`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
 };
 
@@ -112,11 +116,22 @@ function spaced(part, spacing) {
 /// pixels: a table view, a bar, a search field and SwiftUI place their parts there.
 const WHOLE_PIXELS = ["chip", "list", "list-row", "navigation-bar", "search-field", "slider", "toolbar-button"];
 
-export function table(measured) {
+/// The facts of the panels, which share the colors and the shapes of the table. An iPhone has no
+/// inactive window.
+function panelFacts(facts, measured) {
+  const panels = new Facts(measured, facts.system);
+  Object.assign(panels, { tokens: facts.tokens, glyphs: facts.glyphs, inactive: facts.inactive });
+  panels.color = (token, id, name, field, under) => Facts.prototype.color.call(panels, token, id, name, field, under, { inactive: false });
+  return panels;
+}
+
+export function table(measured, measuredPanels) {
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
   const controls = {};
   for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = build(facts);
+  const panels = panelFacts(facts, measuredPanels);
+  for (const [kind, build] of Object.entries(PANELS)) controls[kind] = build(panels);
   const { spacing } = measured.system;
   for (const look of Object.values(controls)) look.root = spaced(withInactive(look.root, facts.inactive), spacing);
   for (const kind of WHOLE_PIXELS) controls[kind].root.style = { ...controls[kind].root.style, pixelSnapping: "auto" };
@@ -138,7 +153,7 @@ export function table(measured) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = `${JSON.stringify(table(JSON.parse(readFileSync(MEASURED, "utf8"))), null, 2)}\n`;
+  const text = `${JSON.stringify(table(...[MEASURED, PANELS_MEASURED].map((file) => JSON.parse(readFileSync(file, "utf8")))), null, 2)}\n`;
   if (process.argv.includes("--write")) {
     writeFileSync(OUTPUT, text);
     console.log("wrote rules/controls/uikit.v1.json");

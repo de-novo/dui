@@ -822,6 +822,18 @@ fn drawn_level(root: Value, numbers: Value) -> Element {
 }
 
 #[test]
+fn the_bend_of_a_corner_is_a_plain_number() {
+    let sheet = drawn_level(
+        json!({ "style": { "borderTopLeftRadius": 48, "cornerTopLeftShape": 1.5 } }),
+        json!({}),
+    );
+    assert_eq!(
+        value(&sheet, P::CornerTopLeftShape),
+        &V::Number { value: 1.5 }
+    );
+}
+
+#[test]
 fn a_level_counts_whole_units_from_its_minimum() {
     let level = drawn_level(
         json!({ "parts": [{ "name": "place", "repeat": "units", "when": [

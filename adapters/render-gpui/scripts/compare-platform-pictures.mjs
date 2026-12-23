@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|ios-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 // --look draws the cases in another look than the host's, to see where two looks agree.
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
@@ -57,6 +57,16 @@ const HOSTS = {
     compared: (one) => Boolean(one.slots) || !one.source.startsWith("SwiftUI."),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
     framesRoom: (one) => one.given?.inset !== undefined,
+  },
+  // The panels that iOS lays out itself, cut from pictures of a simulated iPhone; see
+  // scripts/platforms/ios-panels.mjs. A panel reaches to the sides of the screen.
+  "ios-panels": {
+    measured: "rules/controls/measured/ios-panels.v1.json",
+    scale: 3,
+    pictures: "target/ios-panels/pictures",
+    margin: 0,
+    look: () => "uikit",
+    compared: () => true,
   },
   // One host draws two looks: each case names its own, and stands on that look's window.
   flutter: {
@@ -280,7 +290,9 @@ function model(id, one, scene, width, height) {
       ...contentOf(dark),
       declare("direction", { kind: "keyword", value: "column" }),
       declare("alignItems", { kind: "keyword", value: "start" }),
-      ...["paddingTop", "paddingEnd", "paddingBottom", "paddingStart"].map((side) => declare(side, px(marginOf(one)))),
+      ...["paddingEnd", "paddingBottom", "paddingStart"].map((side) => declare(side, px(marginOf(one)))),
+      // `lower`: the part of a pixel by which the control starts below the picture's own first row.
+      declare("paddingTop", px(marginOf(one) + (one.lower ?? 0))),
     ],
     children: [room],
   };
