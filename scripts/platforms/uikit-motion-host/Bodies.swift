@@ -139,6 +139,18 @@ private let warmed: Void = {
   wait(0.5)
 }()
 
+/// What the application does while the animator runs.
+private func apply(_ change: Facts, to animator: UIDynamicAnimator, _ items: [UIDynamicItem], _ behaviors: [UIDynamicBehavior], in parent: UIDynamicBehavior?) {
+  if let removed = change["removes"] as? [Int] {
+    return removed.map { behaviors[$0] }.forEach { if let parent { parent.removeChildBehavior($0) } else { animator.removeBehavior($0) } }
+  }
+  if change["removes"] != nil { return animator.removeAllBehaviors() }
+  let item = items[change["item"] as! Int]
+  if let center = point(change["center"]) { item.center = center }
+  if let angle = change["angle"] as? Double { item.transform = CGAffineTransform(rotationAngle: angle * .pi / 180) }
+  animator.updateItem(usingCurrentState: item)
+}
+
 /// The places of the items after each frame.
 func bodies(_ given: Facts) throws -> Facts {
   _ = warmed
@@ -148,12 +160,19 @@ func bodies(_ given: Facts) throws -> Facts {
   let behaviors = try (given["behaviors"] as! [Facts]).map { try behavior($0, items) }
   var times: [Double] = []
   var places: [[[Double]]] = items.map { _ in [] }
-  behaviors[0].action = {
+  var changes = given["changes"] as? [Facts] ?? []
+  // One behavior can hold the others.
+  let parent = given["isNested"] as? Bool == true ? UIDynamicBehavior() : nil
+  let recorder = changes.isEmpty ? behaviors[0] : UIDynamicBehavior()
+  recorder.action = {
     guard animator.elapsedTime != times.last else { return }
     times.append(animator.elapsedTime)
     for (index, body) in items.enumerated() { places[index].append(placeOf(body)) }
+    while let next = changes.first, times.last! > (next["at"] as! Double) - 0.004 { apply(changes.removeFirst(), to: animator, items, behaviors, in: parent) }
   }
-  behaviors.forEach(animator.addBehavior)
+  behaviors.forEach { if let parent { parent.addChildBehavior($0) } else { animator.addBehavior($0) } }
+  if let parent { animator.addBehavior(parent) }
+  if recorder !== behaviors[0] { animator.addBehavior(recorder) }
   let end = Date(timeIntervalSinceNow: 5)
   while (times.last ?? 0) < given["seconds"] as! Double, Date() < end { wait(0.02) }
   return ["name": given["name"]!, "times": times.map { rounded($0) }, "places": places, "rests": !animator.isRunning]
