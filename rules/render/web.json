@@ -30482,38 +30482,52 @@
     },
     {
       "cell": "style.embeddedContentSizing=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=auto"
     },
     {
       "cell": "style.embeddedContentSizing=content-width",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-width",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-width"
     },
     {
       "cell": "style.embeddedContentSizing=content-height",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-height"
     },
     {
       "cell": "style.embeddedContentSizing=content-block-size",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-block-size",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-block-size"
     },
     {
       "cell": "style.embeddedContentSizing=content-inline-size",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-inline-size",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-inline-size"
     },
     {
       "cell": "style.embeddedContentSizing=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=inherit"
     },
     {
       "cell": "style.embeddedContentSizing=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=token"
     },
     {
       "cell": "style.embeddedContentSizing=unresolved",
