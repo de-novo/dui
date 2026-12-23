@@ -1,5 +1,6 @@
 // The color panel with its wheel. AppKit paints the wheel from the hue, the saturation and the
 // brightness of the color, in the color space of the display; here that is sRGB.
+import { glass, radius, rim } from "./bars.mjs";
 import { MIDDLE, percent, seeThrough } from "./colors.mjs";
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
@@ -132,6 +133,30 @@ export const toolLights = (facts, left, top) => ({
 /// The line over what stands at the foot of a panel.
 export const panelLine = (facts) => ({ name: "line", source: "measured", style: { height: 1, shrink: 0, background: facts.color("panelLine", WHITE, "line") } });
 
+/// The buttons of the pickers, each with the picture its picker gives. The first one is chosen.
+function pickers(facts) {
+  const own = glass(facts);
+  const plate = facts.probe("color-picker-bare-pickers", "shape", "dark");
+  const [side, corner] = [24, radius(plate)];
+  return {
+    name: "pickers",
+    source: "measured",
+    only: [`!${ONE}`],
+    style: { position: "absolute", left: 0, right: 0, top: 31, justifyContent: "center", gap: 20 },
+    parts: [
+      {
+        name: "picker",
+        style: { position: "relative", width: side, height: side, alignItems: "center", justifyContent: "center" },
+        repeat: "slot:pickers",
+        parts: [
+          { name: "plate", source: "measured", only: ["first"], style: { position: "absolute", left: (side - plate.width) / 2, top: plate.y - 31, width: plate.width, height: plate.height, borderRadius: corner, background: own.fill, boxShadow: own.shadow }, when: [{ if: ["inactive"], style: { boxShadow: "none" } }], parts: [rim(own.rim, corner)] },
+          { name: "picture", style: { position: "relative" }, slot: "item" },
+        ],
+      },
+    ],
+  };
+}
+
 export function colorPanel(facts) {
   const { width, height } = facts.frame(WHITE);
   const tall = facts.frame("color-picker-pickers").height;
@@ -141,7 +166,7 @@ export function colorPanel(facts) {
     defaults: { saturation: 0, brightness: 1, "wheel-left": 0.5, "wheel-right": 0.5, "wheel-top": 0.5, "wheel-bottom": 0.5, opacity: 1 },
     open: [
       { if: ["!accent:any"], what: "The chosen color unless the app gives one: a new panel starts with white" },
-      { if: [`!${ONE}`], what: "The pictures on the buttons of the pickers are Apple's own artwork, and no public API names them" },
+      { if: [`!${ONE}`, "!slot:pickers"], what: "The pictures on the buttons of the system's pickers are Apple's own artwork, and no public API names them" },
       { what: "The colors that the user keeps in the panel, and a picker other than the wheel" },
       DRAWN("The pipette"),
     ],
@@ -159,6 +184,7 @@ export function colorPanel(facts) {
           parts: [
             toolLights(facts, 8, 8),
             { name: "title", source: "measured", style: { position: "absolute", left: 0, right: 0, top: 5, justifyContent: "center", fontSize: 11, lineHeight: 14, whiteSpace: "nowrap", color: facts.color("toolTitle", WHITE, "title", "color") }, text: "Colors" },
+            pickers(facts),
           ],
         },
         {

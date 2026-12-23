@@ -11,7 +11,7 @@ const id = (name) => `${PLAIN}-${name}`;
 /// What makes AppKit draw the tall bar.
 const TOOLS = ["slot:leading|trailing|toolbar"];
 /// The radius of a filled box from the area it covers.
-const radius = ({ width, height, area }) => round(Math.sqrt((width * height - area) / (4 - Math.PI)));
+export const radius = ({ width, height, area }) => round(Math.sqrt((width * height - area) / (4 - Math.PI)));
 const labelled = (facts, name, text) => facts.case(name).parts.labels.find((label) => label.text === text);
 
 const GLASS = { what: "The glass of the items: the content behind the bar that shows through it, the light along its edge, of which one measured color is drawn, and a shadow that keeps its strength around a small item" };
@@ -21,12 +21,12 @@ const GLASS = { what: "The glass of the items: the content behind the bar that s
 const shadow = (facts) => castShadow(facts, id("swiftui-wide"), { top: 8, bottom: 44 });
 
 /// The glass under an item: its fill, and the light at its edge as a line half a point wide.
-const glass = (facts, name = "texts", token = "glass") => ({
+export const glass = (facts, name = "texts", token = "glass") => ({
   shadow: shadow(facts),
   fill: facts.color(`${token}Fill`, id(name), "iconFill"),
   rim: facts.color(`${token}Rim`, id(name), "iconRim"),
 });
-const rim = (color, corner, only, when = []) => ({
+export const rim = (color, corner, only, when = []) => ({
   name: "rim",
   source: "measured",
   ...(only ? { only } : {}),

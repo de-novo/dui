@@ -26976,9 +26976,10 @@
         },
         {
           "if": [
-            "!has:single"
+            "!has:single",
+            "!slot:pickers"
           ],
-          "what": "The pictures on the buttons of the pickers are Apple's own artwork, and no public API names them"
+          "what": "The pictures on the buttons of the system's pickers are Apple's own artwork, and no public API names them"
         },
         {
           "what": "The colors that the user keeps in the panel, and a picker other than the wheel"
@@ -27117,6 +27118,100 @@
                     "style": {
                       "color": "$toolTitleInactive"
                     }
+                  }
+                ]
+              },
+              {
+                "name": "pickers",
+                "source": "measured",
+                "only": [
+                  "!has:single"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 31,
+                  "justifyContent": "center",
+                  "gap": 20
+                },
+                "parts": [
+                  {
+                    "name": "picker",
+                    "style": {
+                      "position": "relative",
+                      "width": 24,
+                      "height": 24,
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "repeat": "slot:pickers",
+                    "parts": [
+                      {
+                        "name": "plate",
+                        "source": "measured",
+                        "only": [
+                          "first"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "left": -10,
+                          "top": -3,
+                          "width": 44,
+                          "height": 29,
+                          "borderRadius": 7.38,
+                          "background": "$glassFill",
+                          "boxShadow": "0px 7.5px 33px 0px #00000012"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "inactive"
+                            ],
+                            "style": {
+                              "background": "$glassFillInactive"
+                            }
+                          },
+                          {
+                            "if": [
+                              "inactive"
+                            ],
+                            "style": {
+                              "boxShadow": "none"
+                            }
+                          }
+                        ],
+                        "parts": [
+                          {
+                            "name": "rim",
+                            "source": "measured",
+                            "style": {
+                              "inset": 0,
+                              "border": 0.5,
+                              "borderColor": "$glassRim",
+                              "borderRadius": 7.38
+                            },
+                            "when": [
+                              {
+                                "if": [
+                                  "inactive"
+                                ],
+                                "style": {
+                                  "borderColor": "$glassRimInactive"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "picture",
+                        "style": {
+                          "position": "relative"
+                        },
+                        "slot": "item"
+                      }
+                    ]
                   }
                 ]
               }

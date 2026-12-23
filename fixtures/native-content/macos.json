@@ -427,6 +427,11 @@
       "gives": {"tag":"AppKit.NSColorPanel","control":{"kind":"color-picker","look":"appkit","numbers":{"opaque":1}},"slots":{"accessory":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Fill"]}]},"style":{"accentColor":"#ff0000"}}
     },
     {
+      "widget": {"type":"AppKit.NSColorPanel","arguments":{"pickers":[{"type":"AppKit.NSColorPicker","arguments":{"provideNewButtonImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"swatchpalette"}}}},{"type":"AppKit.NSColorPicker","arguments":{"provideNewButtonImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"slider.horizontal.3"}}}}]}},
+      "proves": {"arguments/pickers/0/arguments/provideNewButtonImage":["AppKit.NSColorPicker.provideNewButtonImage"]},
+      "gives": {"tag":"AppKit.NSColorPanel","control":{"kind":"color-picker","look":"appkit"},"slots":{"pickers":[{"tag":"AppKit.NSColorPicker","content":[{"tag":"AppKit.NSImage","symbol":"swatchpalette"}]},{"tag":"AppKit.NSColorPicker","content":[{"tag":"AppKit.NSImage","symbol":"slider.horizontal.3"}]}]}}
+    },
+    {
       "widget": {"type":"AppKit.NSDrawer","arguments":{"state":"closedState","preferredEdge":"minX","contentView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Notes"}}}},
       "proves": {"arguments/contentView":["AppKit.NSDrawer.contentView"],"arguments/state":["AppKit.NSDrawer.state"]},
       "gives": {"tag":"AppKit.NSDrawer","control":{"kind":"drawer","look":"appkit","variant":"left","numbers":{"closed":1}},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Notes"]}]}
