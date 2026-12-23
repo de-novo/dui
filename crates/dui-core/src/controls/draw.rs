@@ -42,6 +42,7 @@ pub(super) fn control(
     let moving = animations.len();
     match chain.control(&control.kind) {
         Some((table, look)) => {
+            chain.know_colors(control.colors.keys())?;
             let mut scene = Scene {
                 chain: &chain,
                 table,
@@ -226,6 +227,10 @@ impl Context for Scene<'_> {
             && let Some(V::Color { value, .. }) = self.author(property(name)?)
         {
             return color(&value, self);
+        }
+        let themed = self.control.colors.get(token);
+        if let Some(value) = themed.and_then(|themed| themed.of(self.scheme)) {
+            return color(value, self);
         }
         let value = match self.scheme {
             ColorScheme::Light => &found.light,
@@ -543,6 +548,7 @@ impl Scene<'_> {
             size: inner.size.clone(),
             state,
             numbers: numbers?,
+            colors: self.control.colors.clone(),
             ..Control::default()
         };
         Scene {

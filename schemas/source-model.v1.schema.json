@@ -1978,6 +1978,10 @@
       "maxLength": 64,
       "pattern": "^[a-z][a-z0-9-]*$"
     },
+    "controlColor": {
+      "type": "string",
+      "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+    },
     "control": {
       "type": "object",
       "description": "The platform control this element stands for. The expansion replaces the element's children with drawn parts and then writes open.",
@@ -2028,6 +2032,27 @@
           "type": "object",
           "additionalProperties": {
             "type": "number"
+          }
+        },
+        "colors": {
+          "type": "object",
+          "description": "Colors that the theme of the app sets, by the color of the look that each replaces. A scheme that a color leaves out keeps the color of the look.",
+          "propertyNames": {
+            "maxLength": 64,
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "light": {
+                "$ref": "#/$defs/controlColor"
+              },
+              "dark": {
+                "$ref": "#/$defs/controlColor"
+              }
+            }
           }
         },
         "slots": {
