@@ -387,8 +387,7 @@
                       "disabled"
                     ],
                     "style": {
-                      "background": "$onSurface/0.38 over $surface",
-                      "elevation": 0
+                      "background": "$onSurface/0.38 over $surface"
                     }
                   }
                 ]
@@ -1712,7 +1711,7 @@
                       "flexBasis": 0,
                       "marginX": 4,
                       "maxWidth": 36,
-                      "height": 36,
+                      "aspectRatio": 1,
                       "borderRadius": 9999
                     },
                     "when": [
@@ -3744,7 +3743,7 @@
           "borderRadius": 22,
           "background": "$selectionToolbar",
           "color": "$ink",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026",
+          "elevation": 1,
           "overflow": "hidden"
         },
         "when": [
@@ -3771,7 +3770,7 @@
               "height": "auto",
               "borderRadius": 2,
               "background": "$surface",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "elevation": 2
             }
           }
         ],

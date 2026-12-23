@@ -501,6 +501,7 @@
                     "style": {
                       "background": "#00000000",
                       "color": "$checkDisabled",
+                      "borderColor": "$checkDisabledBorder",
                       "fillLayers": {
                         "kind": "fillLayers",
                         "layers": [
@@ -2328,6 +2329,7 @@
                   "width": 51,
                   "height": 31,
                   "borderRadius": 15.5,
+                  "overflow": "hidden",
                   "background": "$secondarySystemFill"
                 },
                 "when": [

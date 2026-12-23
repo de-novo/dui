@@ -156,13 +156,14 @@ export function slider(facts, paint = plainPaint(facts)) {
       { if: ["variant:vertical"], style: { width: facts.size("slider-vertical").width, minWidth: 0, height: "fill", minHeight: 100, paddingX: 0 } },
     ],
     parts: [
+      // The knob and the ring lie over the marks.
+      ...Object.keys(MARKED).map((side) => marks(facts, side)),
       centered(beside(facts, "left"), tops.left),
       { ...track(facts, paint, ["!variant:vertical|value-top|value-bottom|value-left|value-right"], trough.y), when: moves },
       ...VALUES.map((side) => track(facts, paint, [`variant:value-${side}`], tops[side])),
       centered(beside(facts, "right"), tops.right),
       following(facts, "top"),
       following(facts, "bottom"),
-      ...Object.keys(MARKED).map((side) => marks(facts, side)),
       upright(facts, paint),
     ],
   };
