@@ -12,6 +12,7 @@ import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
+import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { ruler, rulerMarker } from "./rulers.mjs";
 import { scrollbar } from "./scrollbars.mjs";
@@ -55,12 +56,16 @@ export const CONTROLS = {
   list,
   "list-row": listRow,
   "list-section": listSection,
+  menu,
   "menu-button": pullDown,
+  "menu-item": menuItem,
+  "menu-separator": menuSeparator,
   "navigation-bar": navigationBar,
   page,
   "password-field": passwordField,
   "path-control": pathControl,
   "path-item": pathItem,
+  popover,
   "progress-bar": progress,
   "progress-ring": ring,
   "radio-button": radio,

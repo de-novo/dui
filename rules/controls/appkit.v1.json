@@ -17,6 +17,9 @@
     "checkbox": "https://developer.apple.com/documentation/appkit/nsbutton/init(checkboxwithtitle:target:action:)",
     "radio": "https://developer.apple.com/documentation/appkit/nsbutton/init(radiobuttonwithtitle:target:action:)",
     "switch": "https://developer.apple.com/documentation/appkit/nsswitch",
+    "menu": "https://developer.apple.com/documentation/appkit/nsmenu",
+    "menuItem": "https://developer.apple.com/documentation/appkit/nsmenuitem",
+    "popover": "https://developer.apple.com/documentation/appkit/nspopover",
     "scrollbar": "https://developer.apple.com/documentation/appkit/nsscroller",
     "slider": "https://developer.apple.com/documentation/appkit/nsslider",
     "progress": "https://developer.apple.com/documentation/appkit/nsprogressindicator",
@@ -1197,6 +1200,41 @@
       "dark": "#565656",
       "source": "measured"
     },
+    "menuBadge": {
+      "light": "#e3e3e3",
+      "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "menuChosen": {
+      "light": "#46a1ff",
+      "dark": "#1457bb",
+      "source": "measured"
+    },
+    "menuChosenInk": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "menuFill": {
+      "light": "#fcfcfc",
+      "dark": "#252525",
+      "source": "measured"
+    },
+    "menuLine": {
+      "light": "#e2e2e2",
+      "dark": "#434343",
+      "source": "measured"
+    },
+    "menuRim": {
+      "light": "#ffffff",
+      "dark": "#444444",
+      "source": "measured"
+    },
+    "menuRimInner": {
+      "light": "#ffffff",
+      "dark": "#363636",
+      "source": "measured"
+    },
     "minimizeButton": {
       "light": "#fac800",
       "dark": "#fac800",
@@ -1276,6 +1314,11 @@
       "light": "#0000007f",
       "dark": "#ffffff8c",
       "source": "colors"
+    },
+    "popoverFill": {
+      "light": "#f4f4f4",
+      "dark": "#2e2e2e",
+      "source": "measured"
     },
     "progressFilled": {
       "light": "#007aff",
@@ -2938,6 +2981,24 @@
       "source": "drawn",
       "stroke": 1.74
     },
+    "menu-check": {
+      "viewBox": "-0.5 0 10 9",
+      "d": "M0.86 4.85L3.66 8.14L8.64 0.96",
+      "source": "drawn",
+      "stroke": 1.72
+    },
+    "menu-mixed": {
+      "viewBox": "-0.5 -0.5 9 2",
+      "d": "M0.82 0.75L7.68 0.75",
+      "source": "drawn",
+      "stroke": 1.63
+    },
+    "menu-arrow": {
+      "viewBox": "0 0 6 9",
+      "d": "M0.86 0.86L4.64 4.38L0.86 8.14",
+      "source": "drawn",
+      "stroke": 1.71
+    },
     "window-button": {
       "viewBox": "0 0 14 14",
       "d": "M7 0.5A6.5 6.5 0 1 1 7 13.5A6.5 6.5 0 1 1 7 0.5Z",
@@ -2984,6 +3045,26 @@
       "d": "M0.79 0.79L3.54 3.51L6.28 0.79",
       "source": "drawn",
       "stroke": 1.58
+    },
+    "popover-arrow-bottom": {
+      "viewBox": "0 0 28 11",
+      "d": "M0 0A2.35 2.35 0 0 1 1.66 0.69L9.69 8.71A6.1 6.1 0 0 0 18.31 8.71L26.34 0.69A2.35 2.35 0 0 1 28 0Z",
+      "source": "drawn"
+    },
+    "popover-arrow-top": {
+      "viewBox": "0 -0.5 28 11",
+      "d": "M0 10.5A2.39 2.39 0 0 0 1.69 9.8L9.71 1.78A6.06 6.06 0 0 1 18.29 1.78L26.31 9.8A2.39 2.39 0 0 0 28 10.5Z",
+      "source": "drawn"
+    },
+    "popover-arrow-right": {
+      "viewBox": "0 0 11 28",
+      "d": "M0 0A2.43 2.43 0 0 0 0.71 1.72L8.74 9.75A6.02 6.02 0 0 1 8.74 18.25L0.71 26.28A2.43 2.43 0 0 0 0 28Z",
+      "source": "drawn"
+    },
+    "popover-arrow-left": {
+      "viewBox": "-0.5 0 11 28",
+      "d": "M10.5 0A2.43 2.43 0 0 1 9.79 1.72L1.76 9.75A6.02 6.02 0 0 0 1.76 18.25L9.79 26.28A2.43 2.43 0 0 1 10.5 28Z",
+      "source": "drawn"
     },
     "star": {
       "viewBox": "0 0 12 12",
@@ -10616,6 +10697,42 @@
         ]
       }
     },
+    "menu": {
+      "source": "menu",
+      "hands": [
+        "number:state-column"
+      ],
+      "open": [
+        {
+          "what": "What shines through the glass from behind the window; it is drawn as over a plain window"
+        }
+      ],
+      "root": {
+        "name": "menu",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "paddingY": 5,
+          "background": "$menuFill",
+          "color": "$label",
+          "boxShadow": "inset 0px 0px 0px 0.5px $menuRim, inset 0px 0px 0px 1px $menuRimInner, 0px 8.5px 36px 0px #0000001a",
+          "borderRadius": 12,
+          "cornerTopLeftShape": "continuous",
+          "cornerTopRightShape": "continuous",
+          "cornerBottomRightShape": "continuous",
+          "cornerBottomLeftShape": "continuous"
+        },
+        "parts": [
+          {
+            "name": "items",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "menu-button": {
       "source": "popup",
       "plain": [
@@ -10879,6 +10996,443 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    "menu-item": {
+      "source": "menuItem",
+      "defaults": {
+        "indentation": 0
+      },
+      "open": [
+        {
+          "if": [
+            "checked"
+          ],
+          "what": "The check mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
+            "has:submenu"
+          ],
+          "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
+            "slot:state-icon"
+          ],
+          "what": "The size of the image, which moves the words; it is drawn as large as the check mark of AppKit"
+        },
+        {
+          "if": [
+            "slot:shortcut"
+          ],
+          "what": "The font of the keys, which AppKit keeps for itself; the system font is drawn"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "alignItems": "center",
+          "width": "fill",
+          "height": 24,
+          "paddingStart": {
+            "times": "indentation",
+            "by": 12,
+            "plus": 16
+          },
+          "paddingEnd": 16,
+          "whiteSpace": "nowrap",
+          "textWidthRounding": "whole"
+        },
+        "when": [
+          {
+            "if": [
+              "has:state-column"
+            ],
+            "style": {
+              "paddingStart": {
+                "times": "indentation",
+                "by": 12,
+                "plus": 24
+              }
+            }
+          },
+          {
+            "if": [
+              "slot:subtitle"
+            ],
+            "style": {
+              "height": 36
+            }
+          },
+          {
+            "if": [
+              "slot:shortcut"
+            ],
+            "style": {
+              "paddingEnd": 10
+            }
+          },
+          {
+            "if": [
+              "slot:badge"
+            ],
+            "style": {
+              "paddingEnd": 15
+            }
+          },
+          {
+            "if": [
+              "has:submenu"
+            ],
+            "style": {
+              "paddingEnd": 47
+            }
+          },
+          {
+            "if": [
+              "variant:section-header"
+            ],
+            "style": {
+              "fontSize": 11,
+              "fontWeight": 600,
+              "color": "$tertiaryLabel",
+              "paddingTop": 4
+            }
+          },
+          {
+            "if": [
+              "slot:content"
+            ],
+            "style": {
+              "height": "auto",
+              "paddingStart": 0,
+              "paddingEnd": 0
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$tertiaryLabel"
+            }
+          },
+          {
+            "if": [
+              "hovered",
+              "!disabled"
+            ],
+            "style": {
+              "color": "$menuChosenInk"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "highlight",
+            "source": "measured",
+            "only": [
+              "hovered",
+              "!disabled"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 5,
+              "right": 5,
+              "top": 0,
+              "bottom": 0,
+              "background": "$menuChosen",
+              "borderRadius": 5.82
+            }
+          },
+          {
+            "name": "check",
+            "source": "measured",
+            "only": [
+              "checked",
+              "!slot:state-icon"
+            ],
+            "glyph": "menu-check",
+            "style": {
+              "position": "absolute",
+              "left": 10,
+              "top": 8,
+              "width": 10,
+              "height": 9
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:icon"
+                ],
+                "style": {
+                  "left": 9
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "if": [
+                  "hovered",
+                  "!disabled"
+                ],
+                "style": {
+                  "color": "$menuChosenInk"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mixed",
+            "source": "measured",
+            "only": [
+              "mixed",
+              "!slot:state-icon"
+            ],
+            "glyph": "menu-mixed",
+            "style": {
+              "position": "absolute",
+              "left": 11,
+              "top": 11,
+              "width": 9,
+              "height": 2
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:icon"
+                ],
+                "style": {
+                  "left": 10
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "if": [
+                  "hovered",
+                  "!disabled"
+                ],
+                "style": {
+                  "color": "$menuChosenInk"
+                }
+              }
+            ]
+          },
+          {
+            "name": "state-icon",
+            "source": "measured",
+            "only": [
+              "slot:state-icon"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 9,
+              "top": 6,
+              "width": 13,
+              "height": 13
+            },
+            "slot": "state-icon"
+          },
+          {
+            "name": "icon",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "width": 16,
+              "height": 16,
+              "marginEnd": 6
+            },
+            "slot": "icon"
+          },
+          {
+            "name": "words",
+            "only": [
+              "slot:label"
+            ],
+            "style": {
+              "grow": 1,
+              "direction": "column"
+            },
+            "parts": [
+              {
+                "name": "label",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "label"
+              },
+              {
+                "name": "subtitle",
+                "only": [
+                  "slot:subtitle"
+                ],
+                "style": {
+                  "fontSize": 11,
+                  "lineHeight": 14,
+                  "color": "$secondaryLabel"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$tertiaryLabel"
+                    }
+                  },
+                  {
+                    "if": [
+                      "hovered",
+                      "!disabled"
+                    ],
+                    "style": {
+                      "color": "$menuChosenInk"
+                    }
+                  }
+                ],
+                "slot": "subtitle"
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "only": [
+              "slot:content"
+            ],
+            "style": {
+              "grow": 1,
+              "direction": "column"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "shortcut",
+            "source": "measured",
+            "only": [
+              "slot:shortcut"
+            ],
+            "style": {
+              "marginStart": 21,
+              "minWidth": 31,
+              "justifyContent": "center",
+              "color": "$tertiaryLabel"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "if": [
+                  "hovered",
+                  "!disabled"
+                ],
+                "style": {
+                  "color": "$menuChosenInk"
+                }
+              }
+            ],
+            "slot": "shortcut"
+          },
+          {
+            "name": "badge",
+            "source": "measured",
+            "only": [
+              "slot:badge"
+            ],
+            "style": {
+              "marginStart": 30.5,
+              "height": 16,
+              "borderRadius": 8,
+              "paddingX": 8,
+              "alignItems": "center",
+              "textWidthRounding": "none",
+              "fontSize": 10,
+              "fontWeight": 500,
+              "background": "$menuBadge"
+            },
+            "slot": "badge"
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "has:submenu"
+            ],
+            "glyph": "menu-arrow",
+            "style": {
+              "position": "absolute",
+              "top": 8,
+              "width": 6,
+              "height": 9,
+              "right": 17
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "if": [
+                  "hovered",
+                  "!disabled"
+                ],
+                "style": {
+                  "color": "$menuChosenInk"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "menu-separator": {
+      "source": "menuItem",
+      "root": {
+        "name": "room",
+        "source": "measured",
+        "style": {
+          "width": "fill",
+          "height": 11,
+          "paddingTop": 5,
+          "paddingX": 16
+        },
+        "parts": [
+          {
+            "name": "line",
+            "source": "measured",
+            "style": {
+              "height": 1,
+              "grow": 1,
+              "background": "$menuLine"
+            }
           }
         ]
       }
@@ -12243,6 +12797,122 @@
             "name": "content",
             "style": {
               "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "popover": {
+      "source": "popover",
+      "plain": [
+        "above"
+      ],
+      "open": [
+        {
+          "what": "The shadow and the light around the glass, which the window server draws, and what shines through it"
+        },
+        {
+          "what": "Where along its side the arrow stands follows the view it points at; it is drawn in the middle"
+        }
+      ],
+      "root": {
+        "name": "popover",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "padding": 13,
+          "color": "$label"
+        },
+        "parts": [
+          {
+            "name": "body",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "inset": 13,
+              "background": "$popoverFill",
+              "borderRadius": 20,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous"
+            }
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "!variant:below|left|right"
+            ],
+            "glyph": "popover-arrow-bottom",
+            "style": {
+              "position": "absolute",
+              "width": 28,
+              "height": 11,
+              "bottom": 2,
+              "left": "50%",
+              "marginStart": -14,
+              "color": "$popoverFill"
+            }
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "variant:below"
+            ],
+            "glyph": "popover-arrow-top",
+            "style": {
+              "position": "absolute",
+              "width": 28,
+              "height": 11,
+              "top": 2,
+              "left": "50%",
+              "marginStart": -14,
+              "color": "$popoverFill"
+            }
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "variant:left"
+            ],
+            "glyph": "popover-arrow-right",
+            "style": {
+              "position": "absolute",
+              "width": 11,
+              "height": 28,
+              "right": 2,
+              "top": "50%",
+              "marginTop": -14,
+              "color": "$popoverFill"
+            }
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "variant:right"
+            ],
+            "glyph": "popover-arrow-left",
+            "style": {
+              "position": "absolute",
+              "width": 11,
+              "height": 28,
+              "left": 2,
+              "top": "50%",
+              "marginTop": -14,
+              "color": "$popoverFill"
+            }
+          },
+          {
+            "name": "content",
+            "style": {
+              "position": "relative",
+              "direction": "column"
             },
             "slot": "content"
           }
