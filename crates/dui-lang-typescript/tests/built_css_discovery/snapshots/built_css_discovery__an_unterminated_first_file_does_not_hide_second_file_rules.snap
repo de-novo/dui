@@ -1,5 +1,5 @@
 ---
-source: crates/dui-lang-typescript/tests/built_css_discovery.rs
+source: crates/dui-lang-typescript/tests/built_css_discovery/main.rs
 expression: model
 ---
 {

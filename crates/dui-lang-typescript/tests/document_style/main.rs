@@ -1,8 +1,14 @@
 //! Document colors authored with `@apply` and `@theme` across local stylesheets.
-use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
-use dui_lang_typescript::{ParseCache, extract, extract_incremental};
+
+mod incremental;
+mod typography;
+
+use dui_core::source_model as m;
+use dui_core::source_model::{StyleProperty as P, StyleValue as V};
+use dui_lang_typescript::extract;
 use std::fs;
 use std::path::Path;
+use typography::{declarations, extract_document};
 
 fn write(root: &Path, path: &str, text: &str) {
     let file = root.join(path);
@@ -409,60 +415,6 @@ fn built_css_is_the_only_cascade_evidence_when_present() {
     );
 }
 
-#[test]
-fn imported_css_edits_match_a_fresh_extraction() {
-    let dir = tempfile::tempdir().expect("temp");
-    let root = dir.path();
-    project(root, &paper_theme(""), TOKENS);
-    let entry = root.join("src/App.tsx");
-    let mut cache = ParseCache::default();
-    let (initial, _) = extract_incremental(root, &entry, &mut cache).expect("initial");
-    let initial_background = color_value(
-        initial
-            .document_style
-            .as_ref()
-            .and_then(|document| document.body.as_ref())
-            .expect("body"),
-        P::Background,
-    )
-    .clone();
-    write(
-        root,
-        "src/tokens.css",
-        ":root {\n  --surface: #102030;\n  --ink: #f7f4ee;\n}\n",
-    );
-    let (updated, stats) = extract_incremental(root, &entry, &mut cache).expect("updated");
-    let fresh = extract(root, &entry).expect("fresh");
-    assert_eq!(updated, fresh);
-    assert_ne!(
-        color_value(
-            updated
-                .document_style
-                .as_ref()
-                .and_then(|document| document.body.as_ref())
-                .expect("body"),
-            P::Background,
-        ),
-        &initial_background
-    );
-    assert!(
-        stats.parsed.iter().any(|path| path == "src/tokens.css"),
-        "imported stylesheet must be reparsed: {:?}",
-        stats.parsed
-    );
-    expect_color(
-        updated
-            .document_style
-            .as_ref()
-            .unwrap()
-            .body
-            .as_ref()
-            .unwrap(),
-        P::Background,
-        "#102030",
-    );
-}
-
 fn scheme_decl(
     style: &m::DocumentElementStyle,
     property: P,
@@ -754,108 +706,6 @@ body { color: var(--ink); }
 }
 
 #[test]
-fn unchanged_sheets_reuse_document_style_and_css_edits_match_cold() {
-    let dir = tempfile::tempdir().expect("temp");
-    let root = dir.path();
-    let mut imports = String::new();
-    for index in 0..32 {
-        write(
-            root,
-            &format!("src/extra-{index}.css"),
-            &format!(
-                ".extra-{index} {{ color: #112233; background-color: #445566; }}\n:root {{ --extra-{index}: #010203; }}\n"
-            ),
-        );
-        imports.push_str(&format!("@import \"./extra-{index}.css\";\n"));
-    }
-    write(root, "src/tokens.css", TOKENS);
-    write(root, "src/app.css", &paper_theme(&imports));
-    write(
-        root,
-        "src/App.tsx",
-        &screen("./app.css", "<main>Paper</main>"),
-    );
-    let entry = root.join("src/App.tsx");
-    let log_path = root.join("phases.jsonl");
-    struct StopLog;
-    impl Drop for StopLog {
-        fn drop(&mut self) {
-            dui_lang_typescript::set_extract_phase_log(None);
-        }
-    }
-    let _stop = StopLog;
-    dui_lang_typescript::set_extract_phase_log(Some(log_path.clone()));
-
-    let mut cache = ParseCache::default();
-    let (initial, _) = extract_incremental(root, &entry, &mut cache).expect("initial");
-    write(
-        root,
-        "src/App.tsx",
-        &screen("./app.css", "<main>Paper edited</main>"),
-    );
-    let (edited, stats) = extract_incremental(root, &entry, &mut cache).expect("edited");
-    assert_eq!(edited.document_style, initial.document_style);
-    assert!(
-        stats.parsed.iter().any(|path| path == "src/App.tsx"),
-        "the text edit must be parsed: {:?}",
-        stats.parsed
-    );
-    assert!(
-        stats.reused.iter().any(|path| path == "src/tokens.css"),
-        "unchanged sheets stay parsed: {:?}",
-        stats.reused
-    );
-    let cold_text = extract(root, &entry).expect("cold text");
-    assert_eq!(cold_text.document_style, edited.document_style);
-
-    write(
-        root,
-        "src/tokens.css",
-        ":root {\n  --surface: #102030;\n  --ink: #f7f4ee;\n}\n",
-    );
-    let (css_warm, _) = extract_incremental(root, &entry, &mut cache).expect("css warm");
-    let css_cold = extract(root, &entry).expect("css cold");
-    assert_eq!(css_warm.document_style, css_cold.document_style);
-    expect_color(
-        css_warm
-            .document_style
-            .as_ref()
-            .and_then(|document| document.body.as_ref())
-            .expect("body"),
-        P::Background,
-        "#102030",
-    );
-
-    let log = fs::read_to_string(&log_path).expect("phase log");
-    let supplement = phase_ms(&log, "document_style_supplement");
-    let totals = phase_ms(&log, "document_style");
-    assert!(
-        supplement.len() >= 5,
-        "expected five document walks, got {supplement:?}\n{log}"
-    );
-    let cached_text = supplement[1];
-    let uncached_text = supplement[2];
-    eprintln!(
-        "document_style_ms initial={} cached_text={} uncached_text={} css_warm={} css_cold={}",
-        totals.first().copied().unwrap_or(0.0),
-        totals.get(1).copied().unwrap_or(0.0),
-        totals.get(2).copied().unwrap_or(0.0),
-        totals.get(3).copied().unwrap_or(0.0),
-        totals.get(4).copied().unwrap_or(0.0),
-    );
-    eprintln!(
-        "document_style_supplement_ms initial={} cached_text={cached_text} uncached_text={uncached_text} css_warm={} css_cold={}",
-        supplement.first().copied().unwrap_or(0.0),
-        supplement[3],
-        supplement[4]
-    );
-    assert!(
-        cached_text < uncached_text,
-        "unchanged sheets still solved the cascade: cached {cached_text} ms, cold {uncached_text} ms"
-    );
-}
-
-#[test]
 fn lookalike_at_keywords_and_layer_lists_do_not_prove_a_body_color() {
     let stolen = tempfile::tempdir().expect("stolen");
     write(
@@ -926,22 +776,6 @@ body { background-color: #243044; color: #f7f4ee; }
     expect_color(&body, P::Color, "#f7f4ee");
 }
 
-fn phase_ms(log: &str, phase: &str) -> Vec<f64> {
-    let needle = format!("\"phase\":\"{phase}\"");
-    log.lines()
-        .filter_map(|line| {
-            if !line.contains(&needle) {
-                return None;
-            }
-            let marker = "\"ms\":";
-            let start = line.find(marker)? + marker.len();
-            let rest = &line[start..];
-            let end = rest.find([',', '}']).unwrap_or(rest.len());
-            rest[..end].parse().ok()
-        })
-        .collect()
-}
-
 #[test]
 fn build_time_utility_at_rule_is_not_applied_without_a_build() {
     let dir = tempfile::tempdir().expect("temp");
@@ -995,142 +829,6 @@ fn build_time_utility_at_rule_is_not_applied_without_a_build() {
     );
 }
 
-fn extract_document(root: &Path) -> m::DocumentStyle {
-    let model = extract(root, Path::new("src/App.tsx")).expect("extract");
-    model.document_style.expect("document style")
-}
-
-fn declarations(style: &m::DocumentElementStyle, property: P) -> Vec<&m::StyleDeclaration> {
-    style
-        .style
-        .iter()
-        .filter(|declaration| declaration.property == property)
-        .collect()
-}
-
-#[test]
-fn escaped_utility_selectors_do_not_make_the_document_font_size_uncertain() {
-    let dir = tempfile::tempdir().expect("temp");
-    project(
-        dir.path(),
-        concat!(
-            ":root { --text-body: 13px; --foreground: #111111; }\n",
-            "html, body { font-size: var(--text-body); color: var(--foreground); }\n",
-            ".text-\\[17px\\] { font-size: 17px; }\n",
-            ".leading-\\[18px\\] { line-height: 18px; }\n",
-        ),
-        TOKENS,
-    );
-    let document = extract_document(dir.path());
-    for part in [&document.root, &document.body] {
-        let part = part.as_ref().expect("root or body");
-        let font_sizes = declarations(part, P::FontSize);
-        assert_eq!(font_sizes.len(), 1, "{font_sizes:#?}");
-        assert_eq!(
-            font_sizes[0].value,
-            V::Length {
-                value: 13.0,
-                unit: m::LengthUnit::Px,
-            }
-        );
-    }
-}
-
-#[test]
-fn viewport_conditional_document_font_sizes_keep_their_when_conditions() {
-    let dir = tempfile::tempdir().expect("temp");
-    project(
-        dir.path(),
-        concat!(
-            "html { font-size: 14px; }\n",
-            "@media (min-width: 768px) { html { font-size: 15px; } }\n",
-            "@media (min-width: 1024px) { html { font-size: 16px; } }\n",
-        ),
-        TOKENS,
-    );
-    let document = extract_document(dir.path());
-    let root = document.root.as_ref().expect("root");
-    let font_sizes = declarations(root, P::FontSize);
-    assert_eq!(font_sizes.len(), 3, "{font_sizes:#?}");
-    assert!(font_sizes.iter().any(|declaration| {
-        declaration.when.is_none()
-            && declaration.value
-                == V::Length {
-                    value: 14.0,
-                    unit: m::LengthUnit::Px,
-                }
-    }));
-    for (width, size) in [(768.0, 15.0), (1024.0, 16.0)] {
-        assert!(font_sizes.iter().any(|declaration| {
-            declaration
-                .when
-                .as_ref()
-                .and_then(|when| when.min_width.as_ref())
-                .is_some_and(|min| min.value == width && min.unit == m::LengthUnit::Px)
-                && declaration.value
-                    == V::Length {
-                        value: size,
-                        unit: m::LengthUnit::Px,
-                    }
-        }));
-    }
-}
-
-#[test]
-fn font_shorthand_proves_body_size_line_height_and_family() {
-    let dir = tempfile::tempdir().expect("temp");
-    project(
-        dir.path(),
-        "body { font: .875rem/1.45 system-ui, sans-serif; }\n",
-        TOKENS,
-    );
-    let document = extract_document(dir.path());
-    let body = document.body.as_ref().expect("body");
-    assert!(declarations(body, P::FontSize).iter().any(|declaration| {
-        declaration.value
-            == V::Length {
-                value: 0.875,
-                unit: m::LengthUnit::Rem,
-            }
-    }));
-    assert!(
-        declarations(body, P::LineHeight)
-            .iter()
-            .any(|declaration| { declaration.value == V::Number { value: 1.45 } })
-    );
-    assert!(declarations(body, P::FontFamily).iter().any(|declaration| {
-        declaration.value
-            == V::Keyword {
-                value: "system-ui, sans-serif".into(),
-            }
-    }));
-}
-
-#[test]
-fn nested_tailwind_var_fallback_proves_document_line_height() {
-    let dir = tempfile::tempdir().expect("temp");
-    project(
-        dir.path(),
-        concat!(
-            "@layer properties { *, :before, :after, ::backdrop { --tw-leading: initial; } }\n",
-            ":root { --text-body--line-height: 18px; }\n",
-            "html, body { line-height: var(--tw-leading, var(--text-body--line-height)); }\n",
-        ),
-        TOKENS,
-    );
-    let document = extract_document(dir.path());
-    for part in [&document.root, &document.body] {
-        let part = part.as_ref().expect("root or body");
-        assert!(declarations(part, P::LineHeight).iter().any(|declaration| {
-            declaration.value
-                == V::Length {
-                    value: 18.0,
-                    unit: m::LengthUnit::Px,
-                }
-        }));
-    }
-}
-
 #[test]
 fn document_color_scheme_is_proven_as_a_keyword() {
     let dir = tempfile::tempdir().expect("temp");
@@ -1146,27 +844,5 @@ fn document_color_scheme_is_proven_as_a_keyword() {
                         value: "dark".into(),
                     }
             })
-    );
-}
-
-#[test]
-fn document_links_are_read_once_per_extraction() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    project(dir.path(), &paper_theme(""), TOKENS);
-    write(
-        dir.path(),
-        "index.html",
-        "<html><head><link rel=\"stylesheet\" href=\"./print.css\"></head><body></body></html>",
-    );
-    let log = dir.path().join("phases.jsonl");
-    dui_lang_typescript::set_extract_phase_log(Some(log.clone()));
-    let extracted = extract(dir.path(), Path::new("src/App.tsx"));
-    dui_lang_typescript::set_extract_phase_log(None);
-    extracted.expect("extract");
-    let phases = fs::read_to_string(log).expect("phases");
-    assert_eq!(
-        phases.matches("\"external_stylesheet_scan\"").count(),
-        1,
-        "{phases}"
     );
 }
