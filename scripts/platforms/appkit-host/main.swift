@@ -109,7 +109,7 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
   let probes = spec.probes(view)
   drawn["shadows"] = shadows(view)
   for scale in scales {
-    let rep = try layerPicture(stage.layers, in: view, size: view.bounds.size, scene: scene, scale: scale)
+    let rep = try layerPicture(stage, scene: scene, scale: scale)
     let file = "\(name)-\(scene.name)@\(Int(scale))x.png"
     try write(rep, to: pictures.appendingPathComponent(file))
     drawn["picture@\(Int(scale))x"] = file
@@ -138,7 +138,7 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
   facts["size"] = size.map(controlSizeName)
   facts["captureLimit"] = spec.limit(states)
   var scenes: Facts = [:]
-  for scene in Scene.all {
+  for scene in spec.scenes {
     guard let stage = staged(spec, size: size, states: states, scene: scene) else { return nil }
     if scenes.isEmpty { facts.merge(answers(spec, stage.frame)) { $1 } }
     var drawn = try draw(stage, spec, name: name, scene: scene)

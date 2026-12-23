@@ -12,6 +12,7 @@ fn canonical(mode: &str) -> &str {
         "hard-light" => "hardLight",
         "soft-light" => "softLight",
         "plus-lighter" => "plusLighter",
+        "plus-darker" => "plusDarker",
         other => other,
     }
 }
@@ -146,6 +147,17 @@ pub(crate) fn composite(destination: &mut Pixel, source: Pixel, mode: &str) {
         }
         return;
     }
+    if canonical(mode) == "plusDarker" {
+        // What each of the two lacks to white is added up: `ao = min(1, as + ab)`,
+        // `co = max(0, ao − ((as − cs) + (ab − cb)))`.
+        let alpha = (source[3] + destination[3]).min(1.0);
+        for channel in 0..3 {
+            let lacking = (source[3] - source[channel]) + (destination[3] - destination[channel]);
+            destination[channel] = (alpha - lacking).max(0.0);
+        }
+        destination[3] = alpha;
+        return;
+    }
     let (source_alpha, backdrop_alpha) = (source[3], destination[3]);
     let Some(mixed) = mix(mode, straight(*destination), straight(source)) else {
         crate::raster::over(destination, source);
@@ -161,7 +173,8 @@ pub(crate) fn composite(destination: &mut Pixel, source: Pixel, mode: &str) {
 
 /// Whether the painter knows `mode`.
 pub(crate) fn known(mode: &str) -> bool {
-    canonical(mode) == "plusLighter" || mix(mode, [0.5; 3], [0.5; 3]).is_some()
+    matches!(canonical(mode), "plusLighter" | "plusDarker")
+        || mix(mode, [0.5; 3], [0.5; 3]).is_some()
 }
 
 #[cfg(test)]
@@ -193,7 +206,8 @@ mod tests {
             assert!(at(keyword).is_some());
         }
         assert!(known("plus-lighter") && known("plusLighter"));
-        assert!(!known("plus-darker"));
+        assert!(known("plus-darker") && known("plusDarker"));
+        assert!(!known("dodge"));
     }
 
     #[test]
@@ -205,6 +219,20 @@ mod tests {
         let mut pixel = [0.25, 0.0, 0.0, 0.5];
         composite(&mut pixel, [0.0, 0.25, 0.0, 0.25], "plus-lighter");
         assert_eq!(pixel, [0.25, 0.25, 0.0, 0.75]);
+    }
+
+    #[test]
+    fn plus_darker_adds_what_each_color_lacks() {
+        // The cross of AppKit's color wheel: a gray of 124 takes 131 from each channel.
+        let mut pixel = [0.75, 0.5, 0.25, 1.0];
+        composite(&mut pixel, [0.5, 0.5, 0.5, 1.0], "plus-darker");
+        assert_eq!(pixel, [0.25, 0.0, 0.0, 1.0]);
+        // Half of the ink takes half as much, and what shows nothing changes nothing.
+        let mut pixel = [0.75, 0.5, 0.25, 1.0];
+        composite(&mut pixel, [0.25, 0.25, 0.25, 0.5], "plus-darker");
+        assert_eq!(pixel, [0.5, 0.25, 0.0, 1.0]);
+        composite(&mut pixel, [0.0; 4], "plus-darker");
+        assert_eq!(pixel, [0.5, 0.25, 0.0, 1.0]);
     }
 
     #[test]

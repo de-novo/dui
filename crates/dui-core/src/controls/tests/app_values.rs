@@ -145,3 +145,39 @@ fn a_well_shows_black_and_white_only_under_a_color_that_lets_something_through()
         assert_eq!(all(&model, "under").len(), under, "{chosen}");
     }
 }
+
+/// The color panel of macOS with the color that the app gives it, if it gives one: the sides that
+/// hold the cross of the wheel, how the cross mixes, and whether the panel says `share`.
+fn color_panel(color: Option<&str>, share: &str) -> ([bool; 4], String, bool) {
+    let own = color.map(|color| {
+        json!({ "property": "accentColor", "value": { "kind": "color", "value": color },
+                "from": { "syntax": "inline", "text": "app", "location": location() } })
+    });
+    let control = json!({ "kind": "color-picker", "look": "appkit" });
+    let mut panel = model(control, &[], json!(own.into_iter().collect::<Vec<_>>()));
+    expand(&mut panel, ColorScheme::Light).expect("the panel is drawn");
+    let cross = all(&panel, "cross")[0];
+    let holds = [P::Left, P::Right, P::Top, P::Bottom]
+        .map(|side| cross.style.iter().any(|one| one.property == side));
+    let V::Keyword { value: blend } = value(cross, P::BlendMode) else {
+        panic!("the cross mixes");
+    };
+    let words = serde_json::to_string(all(&panel, "share")[0]).expect("json");
+    (holds, blend.clone(), words.contains(&format!("{share:?}")))
+}
+
+#[test]
+fn a_color_panel_shows_the_opacity_and_the_place_of_its_color() {
+    let darker = |sides| (sides, "plus-darker".to_owned(), true);
+    // Red lies at the right end, and its cross is cut toward the middle from the left.
+    let red = color_panel(Some("#ff0000"), "100%");
+    assert_eq!(red, darker([true, false, true, false]));
+    // Cyan lies at the left end.
+    let cyan = color_panel(Some("#00ffff80"), "50%");
+    assert_eq!(cyan, darker([false, true, true, false]));
+    // On the dark half of the brightness the cross is light.
+    assert_eq!(color_panel(Some("#400000"), "100%").1, "plus-lighter");
+    // A new panel has white, in the middle.
+    let new = color_panel(None, "100%");
+    assert_eq!(new, darker([true, false, true, false]));
+}
