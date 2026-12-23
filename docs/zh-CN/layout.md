@@ -1,9 +1,10 @@
 # 共享布局引擎
+> 2026-12-23：英文版 §5 的 `pixelSnapping` 说明改为按取值标记盒子。本译文尚未同步。
 > 2026-12-23：英文版 §5 的竖排说明新增了字体的竖排字形（`vert`、`vhal`）、竖排子树中另有书写模式的盒子、替换元素的自然尺寸与百分比尺寸，以及行内盒的 `cutTop`、`cutBottom`。本译文尚未同步。
 > 2026-12-23：英文版新增了文字宽度向上取整到 1/64 px 的规则，以及按 `contentLanguage` 处理大小写的规则。本译文尚未同步。
 > 2026-12-23：英文版竖排说明中，行内框按中央基线对齐的规则，以及竖排子树可包含已声明宽高的图像、`svg`、`canvas`、`video` 的规则已更改。本译文尚未同步。
 > 2026-12-23：英文版 §5 的 `edgeConstraint` 说明中，约束求解器改为 dui-layout 自带的 Cassowary 单纯形求解器，并新增了平局规则（Bland 规则，按模型顺序取第一个顶点）。本译文尚未同步。
-> 2026-12-23：英文版 §5 新增了 `wheelCurvature`、`lensMagnification`（滚轮圆柱投影与放大镜）、`depthAlignment`（深度对齐）和 `repeatedCopies`（重复副本及其步进）的说明。本译文尚未同步。
+> 2026-12-23：英文版 §5 新增了 `wheelCurvature`、`lensMagnification`（滚轮圆柱投影与放大镜，含 `wheelOffAxis`、`wheelCompactness`、`wheelPerspective` 以及行转角的规则）、`depthAlignment`（深度对齐）和 `repeatedCopies`（重复副本及其步进）的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了 `initialLetterSize`、`initialLetterSink` 首字下沉的布局规则，以及相对定位的浮动按其原位置缩短旁边各行的规则。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `scrollbarPlacement` 与 `scrollbarInset*`（滚动条位置及轨道、滑块的绘制）的说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `slotPlacement`（栏位槽）的布局说明。本译文尚未同步。

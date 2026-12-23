@@ -8,6 +8,7 @@ use super::{
 use crate::{
     containing_block::PositionedContainer,
     measure::{TextMeasurer, TextStyle},
+    pixel_snapping::PixelSnapping,
     style::QueryContainers,
 };
 use dui_core::source_model as sm;
@@ -196,10 +197,9 @@ pub struct BoxNode {
     /// The arrow of a popover, pointing at its source ([`crate::PopoverArrow`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub popover_arrow: Option<crate::PopoverArrow>,
-    /// `pixelSnapping: round`: the painter puts the edges of this box on whole device pixels
-    /// ([`crate::pixel_snapping`]).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub pixel_snapped: bool,
+    /// How the painter puts the edges of this box on device pixels.
+    #[serde(default, skip_serializing_if = "PixelSnapping::is_auto")]
+    pub pixel_snapping: PixelSnapping,
     /// The classic scroll indicators of a scroll container in the frame a still capture
     /// shows ([`scroll::ScrollIndicators`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -261,7 +261,7 @@ impl BoxNode {
             scroll_shift: None,
             placement_hidden: false,
             popover_arrow: None,
-            pixel_snapped: false,
+            pixel_snapping: PixelSnapping::Auto,
             scroll_indicators: None,
             placed_transform: None,
             copy_tint: None,
@@ -367,12 +367,18 @@ pub struct NodeLayoutFacts {
     /// it is a query container whose size is proven.
     #[serde(skip)]
     pub query_container: Option<QueryContainers>,
-    /// The margins across the line of an atomic box in it, top and bottom, which `margin`
-    /// leaves out.
+    /// What the engine keeps for turning a vertical subtree; it says nothing to callers.
     #[serde(skip)]
+    pub turning: TurningFacts,
+}
+
+/// What the engine notes on a node of a vertical subtree until the subtree is turned.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TurningFacts {
+    /// The margins across the line of an atomic box in it, top and bottom, which
+    /// [`NodeLayoutFacts::margin`] leaves out.
     pub(crate) line_margins: (f64, f64),
-    /// The boxes of a horizontal box in a vertical subtree, until the subtree is turned.
-    #[serde(skip)]
+    /// The boxes of a horizontal box in a vertical subtree.
     pub(crate) upright: Option<Box<Upright>>,
 }
 

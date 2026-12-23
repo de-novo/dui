@@ -40,8 +40,10 @@ function hasPlace([look, kind, place]) {
     placesByControl.set(key, found && placesOf(found.control));
   }
   const places = placesByControl.get(key);
-  // `index-2` is the second of several places that `index` names.
-  return Boolean(places) && (place === "kind" || places.has(place.replace(/^(number index)-\d+$/, "$1")));
+  // `index-2` is the second of several places that `index` names, and `mark-after-2` is drawn
+  // as `mark-after-1` is.
+  const first = place.replace(/^(number index)-\d+$/, "$1").replace(/-\d+$/, "-1");
+  return Boolean(places) && (place === "kind" || places.has(place) || places.has(first));
 }
 const inWords = ([look, kind, place]) => (!look ? "child elements" : place === "kind" ? `control ${kind}` : `control ${kind}: ${place}`);
 

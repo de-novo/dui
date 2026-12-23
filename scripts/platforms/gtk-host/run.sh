@@ -1,0 +1,46 @@
+#!/bin/sh
+# Runs the host in the release that setup.sh unpacked, at both scales and in parallel shares.
+#   run.sh ROOT OUT [host.py options]
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+root=$1 out=$2
+shift 2
+shares=${DUI_GTK_SHARES:-3}
+sudo rm -rf "$root/host" "$root/out"
+sudo cp -r "$here" "$root/host"
+mountpoint -q "$root/proc" || sudo mount -t proc proc "$root/proc"
+mountpoint -q "$root/dev" || sudo mount --bind /dev "$root/dev"
+cat <<'INNER' | sudo tee "$root/host/draw.sh" >/dev/null
+set -eu
+export HOME=/tmp GDK_BACKEND=x11 GTK_A11Y=none ADW_DISABLE_PORTAL=1 GSETTINGS_BACKEND=memory LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
+shares=$1
+shift
+pids= status=0
+for scale in 1 2; do
+  for share in $(seq 0 $((shares - 1))); do
+    display=$((90 + scale * 10 + share))
+    Xvfb ":$display" -screen 0 2560x2048x24 -nolisten tcp >/dev/null 2>&1 &
+    server=$!
+    (sleep 1; status=0
+     DISPLAY=:$display GDK_SCALE=$scale python3 /host/host.py /out --scale "$scale" --share "$share/$shares" "$@" || status=$?
+     kill "$server"; exit "$status") &
+    pids="$pids $!"
+  done
+done
+for pid in $pids; do wait "$pid" || status=$?; done
+# The animations run alone, so that every frame comes in time.
+Xvfb :130 -screen 0 1280x1024x24 -nolisten tcp >/dev/null 2>&1 &
+server=$!
+sleep 1
+DISPLAY=:130 python3 /host/motion.py /out || status=$?
+kill "$server"
+mkdir -p /out/fonts
+cp /usr/share/fonts/truetype/adwaita*/*.ttf /out/fonts/ 2>/dev/null || find /usr/share/fonts -name 'Adwaita*' -exec cp {} /out/fonts/ \;
+dpkg-query -W libgtk-4-1 libadwaita-1-0 libpango-1.0-0 libcairo2 adwaita-icon-theme fonts-adwaita-sans > /out/packages.txt
+exit "$status"
+INNER
+status=0
+sudo chroot "$root" sh /host/draw.sh "$shares" "$@" 2>&1 | grep -v 'Gtk-Message\|G[dt]k-WARNING\|MESA-EGL\|fallback .C. locale\|^$' || true
+sudo chown -R "$(id -u):$(id -g)" "$root/out"
+rm -rf "$out"
+cp -r "$root/out" "$out"

@@ -2,7 +2,7 @@
 // `variant outlined`, `size small`. A fact of a control without a place in its look reaches
 // the model but changes no picture, so it is not converted.
 
-const STATES_OF_REPEATS = { first: [], last: [], current: ["number index"], filled: ["number value"] };
+const STATES_OF_REPEATS = { first: [], last: [], odd: [], current: ["number index"], filled: ["number value"] };
 // Outside a repetition the control itself is one of several, and its numbers say which one.
 const OWN_PLACE = ["number index", "number count"];
 // Conditions that compare a repetition with a number of the control.
@@ -13,18 +13,27 @@ function ofCondition(condition, repeated = true) {
   if (names === undefined && !repeated && (field === "first" || field === "last")) return OWN_PLACE;
   if (names === undefined) return STATES_OF_REPEATS[field] ?? [`state ${field}`];
   if (COMPARED.includes(field)) return [`number ${names}`];
-  if (field === "has") return [`number ${names}`];
+  if (field === "has") return names.split("|").map((name) => `number ${name}`);
   if (field === "more") return [`slot ${names.split("=")[0]}`];
   if (field === "is") return [`number ${names.split("=")[0]}`];
+  if (field === "odd") return [`slot ${names}`];
   if (field === "above") return ["number value", ...(Number.isNaN(Number(names)) ? [`number ${names}`] : [])];
   if (field === "less") return names.split("=").map((name) => `number ${name}`);
   if (field === "reaches") return numberPlaces(names.split("=")[0]);
   if (field === "column") return [`number ${names.split("/")[0]}`];
-  return names.split("|").map((name) => `${field} ${name}`);
+  return names.split("|").flatMap((name) => placeOf(field, name));
+}
+
+// `slot:each:mark-after` asks for one of the slots `mark-after-1`, `mark-after-2` and so on;
+// inside a repetition over them the one of its own is called `each`.
+function placeOf(field, name) {
+  if (field !== "slot") return [`${field} ${name}`];
+  if (name.startsWith("each:")) return [`slot ${name.slice(5)}-1`];
+  return name === "each" ? [] : [`slot ${name}`];
 }
 
 // The numbers of the control that a computed number of a look comes from.
-const NUMBERS = { rest: ["value"], span: ["start"], level: ["value"], units: ["minimum", "maximum"] };
+const NUMBERS = { rest: ["value"], span: ["start"], secondaryShare: ["secondary"], whole: ["value"], each: [], hue: [], saturation: [], brightness: [], level: ["value"], units: ["minimum", "maximum"] };
 const numberPlaces = (name) => (NUMBERS[name] ?? [name]).map((one) => `number ${one}`);
 // A number of the control inside a length, wherever a style, an arc or a use has one.
 function* numbersIn(value) {
@@ -33,11 +42,19 @@ function* numbersIn(value) {
   for (const inner of Object.values(value)) yield* numbersIn(inner);
 }
 
+// `each:mark-after` repeats over the numbers `mark-after-1`, `mark-after-2` and so on, each with
+// a slot of its name.
+function repeatPlaces(repeat) {
+  const [kind, name] = repeat.split(":");
+  if (kind === "each") return [`number ${name}-1`, `slot ${name}-1`];
+  return kind === "slot" ? [`slot ${name}`] : numberPlaces(repeat);
+}
+
 function* ofPart(part, outer = false) {
   const repeated = outer || part.repeat !== undefined;
   for (const condition of [...(part.only ?? []), ...(part.when ?? []).flatMap((when) => when.if)]) yield* ofCondition(condition, repeated);
-  if (part.slot) yield `slot ${part.slot}`;
-  if (typeof part.repeat === "string") yield* part.repeat.startsWith("slot:") ? [`slot ${part.repeat.slice(5)}`] : numberPlaces(part.repeat);
+  if (part.slot) yield* placeOf("slot", part.slot);
+  if (typeof part.repeat === "string") yield* repeatPlaces(part.repeat);
   for (const slot of Object.values(part.use?.slots ?? {})) yield `slot ${slot}`;
   for (const state of part.use?.inherit ?? []) yield `state ${state}`;
   for (const number of part.use?.shared ?? []) yield `number ${number}`;

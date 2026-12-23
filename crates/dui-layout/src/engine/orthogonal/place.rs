@@ -72,7 +72,7 @@ impl Turner<'_> {
         if let Some(upright) = self
             .facts
             .get(&node.id)
-            .and_then(|fact| fact.upright.as_ref())
+            .and_then(|fact| fact.turning.upright.as_ref())
         {
             return self.stand(node, &upright.tree, (x, y));
         }

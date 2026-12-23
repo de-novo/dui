@@ -6,9 +6,34 @@ import { corners } from "./shapes.mjs";
 const GROUP = "menu-group-compose";
 const PLACES = { "-only": ["first", "last"], "-first": ["first", "!last"], "-middle": ["!first", "!last"], "-last": ["!first", "last"] };
 
-export function menu(entry) {
+const TEXT = "menu.text-compose";
+/// The colors of a text's menu, under a name of their own when Material has none like it.
+const textColor = (facts, tokens, part) => tokens.of(answer(facts, TEXT, (one) => one.colors[part]), `textMenu${part[0].toUpperCase()}${part.slice(1)}`);
+const onText = (style) => ({ if: ["variant:text"], style });
+
+/// A popup of groups has no container of its own. The menu of a selected text is a container
+/// of Compose Foundation, which does not know Material's colors.
+export function menu(entry, facts, tokens) {
+  const said = (name) => size(facts, TEXT, (one) => one[name]);
+  const made = extend(entry, ({ root }) => {
+    (root.when ??= []).push(
+      { if: ["variant:grouped"], style: { background: "#00000000", elevation: 0, paddingY: 0, borderRadius: 0 } },
+      onText({
+        minWidth: said("minWidth"), maxWidth: said("maxWidth"), elevation: said("elevation"), borderRadius: said("corner"),
+        background: textColor(facts, tokens, "container"), color: textColor(facts, tokens, "text"),
+      }),
+    );
+  });
+  (made.open ??= []).push({ if: ["variant:text"], what: "Android takes the colors of the app's platform theme, and draws its own toolbar for a finger" });
+  return made;
+}
+
+/// The line between the items of a text's menu runs from edge to edge.
+export function menuSeparator(entry, facts, tokens) {
+  const said = (name) => size(facts, TEXT, (one) => one[name]);
   return extend(entry, ({ root }) => {
-    (root.when ??= []).push({ if: ["variant:grouped"], style: { background: "#00000000", elevation: 0, paddingY: 0, borderRadius: 0 } });
+    (root.when ??= []).push(onText({ paddingY: said("dividerRoom") }));
+    (part(root, "line").when ??= []).push(onText({ height: said("divider"), background: textColor(facts, tokens, "icon") }));
   });
 }
 
@@ -49,5 +74,8 @@ export function menuItem(entry, facts, tokens) {
   return extend(entry, ({ root }) => {
     const color = tokens.of(answer(facts, "menu-item-compose", (one) => one.colors.disabledTrailing));
     for (const name of ["icon", "shortcut", "trailing-icon"]) (part(root, name).when ??= []).push({ if: ["disabled"], style: { color } });
+    const pair = (rest, disabled) => [onText({ color: textColor(facts, tokens, rest) }), { if: ["variant:text", "disabled"], style: { color: textColor(facts, tokens, disabled) } }];
+    root.when.push(...pair("text", "disabledText"));
+    part(root, "icon").when.push(...pair("icon", "disabledIcon"));
   });
 }

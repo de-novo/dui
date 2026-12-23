@@ -41,6 +41,9 @@ pub(super) const PROPERTIES: &[&str] = &[
     // dui-layout wraps a wheel's rows around its cylinder and enlarges the row under its
     // lens; the painter draws them through their transforms.
     "wheelCurvature",
+    "wheelOffAxis",
+    "wheelCompactness",
+    "wheelPerspective",
     "lensMagnification",
     // dui-layout moves the box along its container's depth.
     "depthAlignment",

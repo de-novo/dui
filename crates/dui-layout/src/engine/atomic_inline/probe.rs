@@ -488,10 +488,12 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
     // formatting context inside the independent atomic box.
     let own = facts.remove(&element.id);
     // A horizontal box in a vertical line has its finished boxes there.
-    if let Some(upright) = own.and_then(|fact| fact.upright) {
+    if let Some(turning) = own.map(|fact| fact.turning)
+        && turning.upright.is_some()
+    {
         let fact = NodeLayoutFacts {
             inline_item: Some(true),
-            upright: Some(upright),
+            turning,
             ..NodeLayoutFacts::default()
         };
         facts.insert(element.id.clone(), fact);

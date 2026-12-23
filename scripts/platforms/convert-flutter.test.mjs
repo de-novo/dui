@@ -428,6 +428,14 @@ test("Flutter wheels, magnifiers, slider marks, image scales and anchored menus 
   // if it is used".
   const W = "widgets.ListWheelScrollView.";
   assert.deepEqual(resolved("Flutter", [[W + "diameterRatio", 1.5]]), { wheelCurvature: number(1.5) });
+  // offAxisFraction: "How much the wheel is horizontally off-center, as a fraction of its
+  // width"; squeeze: "The angular compactness of the children on the wheel".
+  const seen = [[W + "offAxisFraction", -0.3], [W + "squeeze", 1.25], [W + "perspective", 0.002]];
+  assert.deepEqual(resolved("Flutter", seen), {
+    wheelOffAxis: number(-0.3),
+    wheelCompactness: number(1.25),
+    wheelPerspective: number(0.002),
+  });
   assert.deepEqual(resolved("Flutter", [[W + "useMagnifier", true], [W + "magnification", 1.4]]), {
     lensMagnification: number(1.4),
   });

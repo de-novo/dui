@@ -8,7 +8,7 @@ import { isAnchored, overlay } from "./overlays.mjs";
 import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
-import { tabs } from "./tab-pages.mjs";
+import { buttons, tabs } from "./tab-pages.mjs";
 import { rows, table } from "./table-rows.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -81,6 +81,7 @@ const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height
 export const ACTIONS = {
   tabs,
   stack,
+  buttons,
   table,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
@@ -150,15 +151,25 @@ export const ACTIONS = {
     if (keyword === null) return;
     found.style.push([rule.keyword, keyword]);
   },
+  // A named value that is several style properties, for a text of `oneLine`: while none of these
+  // arguments asks for more lines.
+  styles(found, value, { rule, given }) {
+    const styles = own(rule.styles, value);
+    if (!styles || (rule.oneLine ?? []).some((name) => given[name] > 1)) return false;
+    found.style.push(...Object.entries(styles));
+  },
   // A color of the widget itself, such as the one a color button holds.
   color(found, value, { rule }) {
     if (!isText(value) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) return false;
     found.style.push([rule.color, { kind: "color", value: value.toLowerCase() }]);
   },
-  // A number written as text, with as many decimals as another argument says.
+  // A number written as text, with as many decimals as another argument says, or `else`. It
+  // is the value itself or the argument `of`, and it can give the control a `variant`.
   written(found, value, { rule, given }) {
-    if (!Number.isFinite(value)) return false;
-    put(found, rule.written, [value.toFixed(given[rule.decimals] ?? 0)]);
+    const number = rule.of ? given[rule.of] : value;
+    if (!Number.isFinite(number)) return false;
+    put(found, rule.written, [number.toFixed(given[rule.decimals] ?? rule.else ?? 0)]);
+    if (rule.variant) found.variant ??= rule.variant;
   },
   // The keys of a shortcut, one after the other.
   keys(found, value, { rule }) {
@@ -224,6 +235,20 @@ export const ACTIONS = {
       found.numbers[name] = Number(number);
     }
   },
+  // The marks of a slider, each with its value, its side and perhaps a text in markup. The first
+  // on a side is the number `NAME-1` of the control, and its text the slot of that name.
+  ticks(found, value, { rule, given }) {
+    if (!Array.isArray(value)) return false;
+    const counts = {};
+    for (const { arguments: tick } of value) {
+      const side = own(rule.ticks, tick?.[rule.at]);
+      if (!side || !Number.isFinite(tick.value)) return false;
+      const name = `${side}-${(counts[side] = (counts[side] ?? 0) + 1)}`;
+      found.numbers[name] = tick.value;
+      const text = tick[rule.text];
+      if (text != null && ACTIONS.markup(found, text, { rule: { markup: name }, given }) === false) return false;
+    }
+  },
   // A named entry of the platform, with the text, the icon, the numbers, the variant or the part
   // of a date control it always has. Several arguments can take their names from one list of the platform.
   stands(found, value, { platform, rule }) {
@@ -254,8 +279,8 @@ export const ACTIONS = {
       found.replaced.add(rule.slot);
       found.slots[rule.slot] = [];
     }
-    // Content of a class that has a place of its own in the control.
-    const placeOf = (item) => own(rule.typed, isNode(item) ? lastName(item.type) : undefined) ?? rule.slot;
+    // Content of a class, or a text of one character, that has a place of its own in the control.
+    const placeOf = (item) => (isText(item) && [...item].length === 1 ? rule.letter : own(rule.typed, isNode(item) ? lastName(item.type) : undefined)) ?? rule.slot;
     // A picture behind the content of the control fills its place as another argument says.
     const fit = rule.fitted && own(FITS, lastName(given[rule.fitted] ?? "scaleToFill"));
     if (rule.fitted && !fit) return false;

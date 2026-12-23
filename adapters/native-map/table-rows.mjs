@@ -17,19 +17,27 @@ function contentOf(cell, { rows: names, faded: [argument, opacity] = [] }) {
   return { type: cell.type, declares: [["opacity", opacity]], children: [content] };
 }
 
-/** The column a table is sorted by, as a number of its header: `ascending` or `descending`. */
-function sortOf({ sorted: [column, ascending] = [] }, given) {
+/** The column a table is sorted by, as a number of its header: `ascending` or `descending`. The
+ * table names the column (`sorted`), or the column says so itself (`sortedBy`). */
+function sortOf({ sorted: [column, ascending] = [], sortedBy }, given, columns) {
+  if (sortedBy) return sortOfColumns(columns, sortedBy);
   const at = own(given, column) ?? null;
   if (at === null) return {};
   const name = (own(given, ascending) ?? true) ? "ascending" : "descending";
   return Number.isInteger(at) ? { [name]: at } : undefined;
 }
 
+function sortOfColumns(columns, { column, order, descending }) {
+  const at = columns.findIndex((one) => own(one?.arguments, column) === true);
+  if (at < 0) return {};
+  return { [descending.includes(own(columns[at].arguments, order)) ? "descending" : "ascending"]: at };
+}
+
 /** A row of a table, or a list of them. `cells` names the argument that holds the cells. */
 export function rows(found, value, { platform, rule, given }) {
   if (!Array.isArray(value)) return false;
   const lines = rule.cells ? value.map((row) => [inside(row, [rule.cells]) ?? [], row.arguments?.selected]) : [[value]];
-  const numbers = sortOf(rule, given);
+  const numbers = sortOf(rule, given, value);
   if (!numbers) return false;
   for (const [cells, selected] of lines) {
     const content = cells.map((cell) => contentOf(cell, rule));

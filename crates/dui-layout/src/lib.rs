@@ -36,8 +36,8 @@ pub use engine::{
     GlyphTurn, IndicatorRect, InlineBoxFragment, LayoutError, LayoutFacts, LayoutInput,
     LayoutMeasurer, LengthUnits, LengthUnitsById, ListMarkerSymbol, NodeLayoutFacts,
     ScrollIndicator, ScrollIndicators, ScrollPosition, SelectionBox, Size2, TextLineFragment,
-    TextSelectionBoxes, broken_image_id, control_text_id, date_time_icon, default_display,
-    fieldset_content_id, layout_model, layout_model_with_facts,
+    TextSelectionBoxes, TurningFacts, broken_image_id, control_text_id, date_time_icon,
+    default_display, fieldset_content_id, layout_model, layout_model_with_facts,
     layout_model_with_inline_containment, layout_model_with_units, list_line_height, mask_text,
     resolved_text_style, scrolled, text_selection_boxes,
 };
@@ -48,6 +48,7 @@ pub use measure::{
     TextMeasurer, TextStyle, UprightForm, inline_leading_metrics, is_word_separator,
     measure_with_advances, measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
+pub use pixel_snapping::PixelSnapping;
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};
 pub use repeated_copies::CopyTint;
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
