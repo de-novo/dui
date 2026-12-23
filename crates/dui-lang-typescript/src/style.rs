@@ -170,252 +170,217 @@ fn css_property_name(name: &str) -> String {
     }
     css_name
 }
-fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, V)> {
-    let name = f.name(pair, "key")?;
-    let raw = field(pair, "value")?;
-    if name == "flexGrow" {
-        let source = f.text(raw);
-        let value = match unwrap_expr(raw).kind() {
-            "string" => value_text.and_then(grow_factor),
-            "number" | "unary_expression" => grow_factor(f.text(unwrap_expr(raw))),
+/// One `name: value` pair of a style object. React spells standard CSS properties in camelCase
+/// and numeric lengths in logical pixels.
+struct InlinePair<'a> {
+    file: &'a File,
+    name: &'a str,
+    css_name: String,
+    raw: Ast<'a>,
+    /// The text of a string value without its importance.
+    text: Option<&'a str>,
+}
+
+fn px(value: f64) -> V {
+    V::Length {
+        value,
+        unit: m::LengthUnit::Px,
+    }
+}
+
+impl<'a> InlinePair<'a> {
+    fn source(&self) -> &'a str {
+        self.file.text(self.raw)
+    }
+
+    fn literal(&self) -> Option<serde_json::Value> {
+        crate::symbols::literal(self.file, self.raw)
+    }
+
+    fn unresolved(&self, reason: &str) -> V {
+        V::Unresolved {
+            text: self.source().into(),
+            reason: reason.into(),
+            refinement: None,
+        }
+    }
+
+    fn flex_grow(&self) -> V {
+        let value = unwrap_expr(self.raw);
+        match value.kind() {
+            "string" => self.text.and_then(grow_factor),
+            "number" | "unary_expression" => grow_factor(self.file.text(value)),
             _ => None,
         }
-        .unwrap_or_else(|| V::Unresolved {
-            text: source.into(),
-            reason: "Expected a nonnegative flex grow factor".into(),
-            refinement: None,
-        });
-        return Some((vec![P::Grow], value));
+        .unwrap_or_else(|| self.unresolved("Expected a nonnegative flex grow factor"))
     }
-    // React spells standard CSS properties in camelCase and numeric lengths in logical pixels.
-    let css_name = css_property_name(name);
-    if let Some(props) = spacing(&css_name) {
-        let value = match crate::symbols::literal(f, raw) {
-            Some(serde_json::Value::String(_)) => spacing_value(&css_name, value_text?)?,
-            _ if matches!(raw.kind(), "number" | "unary_expression") => {
-                let n = f.text(raw).parse::<f64>().ok().filter(|v| v.is_finite())?;
-                if css_name.starts_with("padding") && n < 0. {
-                    return None;
-                }
-                V::Length {
-                    value: n,
-                    unit: m::LengthUnit::Px,
-                }
-            }
-            _ => return None,
-        };
-        return Some((props.to_vec(), value));
-    }
-    let literal = crate::symbols::literal(f, raw);
-    if let Some(property) = size_property(&css_name) {
-        let value = literal
-            .as_ref()
-            .and_then(|v| {
-                if let Some(n) = v.as_f64().filter(|n| *n >= 0.) {
-                    Some(V::Length {
-                        value: n,
-                        unit: m::LengthUnit::Px,
-                    })
-                } else if v.is_string() {
-                    size_value(property, value_text?)
-                } else {
-                    None
-                }
-            })
-            .unwrap_or_else(|| V::Unresolved {
-                text: f.text(raw).into(),
-                reason: "Unsupported size value".into(),
-                refinement: None,
-            });
-        return Some((vec![property], value));
-    }
-    if let Some(parts) = alignment_shorthand(&css_name, value_text.unwrap_or("")) {
-        return Some((parts.iter().map(|(p, _)| *p).collect(), {
-            let first = parts[0].1.clone();
-            if parts.iter().all(|(_, value)| *value == first) {
-                first
-            } else {
-                unresolved_alignment(f.text(raw))
-            }
-        }));
-    }
-    if let Some(mapped) = flex_keyword(&css_name, value_text, f.text(raw)) {
-        return Some(mapped);
-    }
-    if matches!(name, "letterSpacing" | "wordSpacing") {
-        let word = name == "wordSpacing";
-        let expr = unwrap_expr(raw);
-        let value = match expr.kind() {
-            "number" | "unary_expression" => f
-                .text(expr)
-                .parse::<f64>()
-                .ok()
-                .filter(|n| n.is_finite())
-                .map(|value| V::Length {
-                    value,
-                    unit: m::LengthUnit::Px,
-                }),
-            _ if word => value_text.and_then(dui_css::value::word_spacing),
-            _ => value_text.and_then(letter_spacing),
+
+    fn spacing(&self) -> Option<V> {
+        if let Some(serde_json::Value::String(_)) = self.literal() {
+            return spacing_value(&self.css_name, self.text?);
         }
-        .unwrap_or_else(|| V::Unresolved {
-            text: f.text(raw).into(),
-            reason: if word {
+        if !matches!(self.raw.kind(), "number" | "unary_expression") {
+            return None;
+        }
+        let value = self.source().parse::<f64>().ok()?;
+        let allowed = value.is_finite() && (value >= 0. || !self.css_name.starts_with("padding"));
+        allowed.then(|| px(value))
+    }
+
+    fn size(&self, property: P) -> V {
+        self.literal()
+            .and_then(|value| match value.as_f64().filter(|n| *n >= 0.) {
+                Some(value) => Some(px(value)),
+                None if value.is_string() => size_value(property, self.text?),
+                None => None,
+            })
+            .unwrap_or_else(|| self.unresolved("Unsupported size value"))
+    }
+
+    fn letter_or_word_spacing(&self, property: P) -> V {
+        let value = unwrap_expr(self.raw);
+        let word = property == P::WordSpacing;
+        match value.kind() {
+            "number" | "unary_expression" => {
+                let number = self.file.text(value).parse::<f64>().ok();
+                number.filter(|n| n.is_finite()).map(px)
+            }
+            _ if word => self.text.and_then(dui_css::value::word_spacing),
+            _ => self.text.and_then(letter_spacing),
+        }
+        .unwrap_or_else(|| {
+            self.unresolved(if word {
                 "Unsupported word spacing"
             } else {
                 "Unsupported letter spacing"
+            })
+        })
+    }
+
+    /// The properties whose value has to be a literal.
+    fn literal_value(&self) -> Option<(Vec<P>, V)> {
+        let literal = self.literal()?;
+        let number = literal.as_f64();
+        let nonnegative = number.filter(|n| *n >= 0.);
+        let (property, value) = match self.name {
+            "gap" => (
+                P::Gap,
+                match nonnegative {
+                    Some(value) => px(value),
+                    None => uniform_gap(self.text?)?,
+                },
+            ),
+            "borderRadius" | "fontSize" => (
+                if self.name == "fontSize" {
+                    P::FontSize
+                } else {
+                    P::BorderRadius
+                },
+                match number {
+                    Some(value) => px(value),
+                    None => length(self.text?)?,
+                },
+            ),
+            "color" => (P::Color, color(self.text?)?),
+            "backgroundColor" => (P::Background, color(self.text?)?),
+            "order" => {
+                let order = literal
+                    .as_i64()
+                    .and_then(|n| i32::try_from(n).ok())
+                    .or_else(|| self.text?.trim().parse::<i32>().ok())?;
+                (
+                    P::Order,
+                    V::Number {
+                        value: f64::from(order),
+                    },
+                )
             }
-            .into(),
-            refinement: None,
-        });
-        return Some((
-            vec![if word {
-                P::WordSpacing
-            } else {
-                P::LetterSpacing
-            }],
-            value,
-        ));
+            "fontWeight" => (P::FontWeight, V::Number { value: number? }),
+            "opacity" => (P::Opacity, V::Number { value: number? }),
+            "visibility" | "columnFill" | "columnSpan" | "breakInside" | "columnCount"
+            | "columnWidth" | "tabSize" => match (self.name, nonnegative) {
+                ("columnCount", Some(value)) if value >= 1. && value.fract() == 0. => {
+                    (P::ColumnCount, V::Number { value })
+                }
+                ("columnWidth", Some(value)) => (P::ColumnWidth, px(value)),
+                ("tabSize", Some(value)) => (P::TabSize, V::Number { value }),
+                _ => return dui_css::declaration(&self.css_name, self.text?),
+            },
+            _ => return None,
+        };
+        Some((vec![property], value))
     }
-    if name == "lineHeight" {
-        let value =
-            line_height(value_text.unwrap_or(f.text(raw))).unwrap_or_else(|| V::Unresolved {
-                text: f.text(raw).into(),
-                reason: "Unsupported line height".into(),
-                refinement: None,
-            });
-        return Some((vec![P::LineHeight], value));
+}
+
+fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, V)> {
+    let name = f.name(pair, "key")?;
+    let pair = InlinePair {
+        file: f,
+        name,
+        css_name: css_property_name(name),
+        raw: field(pair, "value")?,
+        text: value_text,
+    };
+    if name == "flexGrow" {
+        return Some((vec![P::Grow], pair.flex_grow()));
     }
-    if css_name == "text-shadow" {
-        let value = value_text
-            .and_then(dui_css::evaluation::text_shadow)
-            .unwrap_or_else(|| V::Unresolved {
-                text: f.text(raw).into(),
-                reason: "Unsupported or unresolved text shadow".into(),
-                refinement: None,
-            });
-        return Some((vec![P::TextShadow], value));
+    let css_name = pair.css_name.as_str();
+    if let Some(properties) = spacing(css_name) {
+        return Some((properties.to_vec(), pair.spacing()?));
     }
-    // The model stores one canonical `boxShadow` list. `typed_value` is the same
-    // grammar as built CSS: `[inset ]Xpx Ypx [blur [spread]] #hex`, layers joined
-    // by `", "`. A missing color, `currentcolor`, or a font- or viewport-relative
-    // length stays unresolved instead of dropping a layer or keeping `rgb()`.
-    if css_name == "box-shadow" {
-        let raw = value_text?;
-        return Some((
-            vec![P::BoxShadow],
-            dui_css::cascade::typed_value("box-shadow", raw),
-        ));
+    if let Some(property) = size_property(css_name) {
+        return Some((vec![property], pair.size(property)));
     }
-    if let Some(properties) = dui_css::font_shaping_inline_properties(&css_name) {
-        return Some((
-            properties,
-            V::Unresolved {
-                text: value_text.unwrap_or_else(|| f.text(raw)).into(),
+    if let Some(parts) = alignment_shorthand(css_name, value_text.unwrap_or("")) {
+        let first = parts[0].1.clone();
+        let value = if parts.iter().all(|(_, value)| *value == first) {
+            first
+        } else {
+            unresolved_alignment(pair.source())
+        };
+        return Some((parts.iter().map(|(property, _)| *property).collect(), value));
+    }
+    if let Some(mapped) = flex_keyword(css_name, value_text, pair.source()) {
+        return Some(mapped);
+    }
+    let (property, value) = match name {
+        "letterSpacing" => (
+            P::LetterSpacing,
+            pair.letter_or_word_spacing(P::LetterSpacing),
+        ),
+        "wordSpacing" => (P::WordSpacing, pair.letter_or_word_spacing(P::WordSpacing)),
+        "lineHeight" => (
+            P::LineHeight,
+            line_height(value_text.unwrap_or(pair.source()))
+                .unwrap_or_else(|| pair.unresolved("Unsupported line height")),
+        ),
+        "textShadow" | "text-shadow" => (
+            P::TextShadow,
+            value_text
+                .and_then(dui_css::evaluation::text_shadow)
+                .unwrap_or_else(|| pair.unresolved("Unsupported or unresolved text shadow")),
+        ),
+        // The model stores one canonical `boxShadow` list. `typed_value` is the same
+        // grammar as built CSS: `[inset ]Xpx Ypx [blur [spread]] #hex`, layers joined
+        // by `", "`. A missing color, `currentcolor`, or a font- or viewport-relative
+        // length stays unresolved instead of dropping a layer or keeping `rgb()`.
+        "boxShadow" | "box-shadow" => (
+            P::BoxShadow,
+            dui_css::cascade::typed_value("box-shadow", value_text?),
+        ),
+        _ => {
+            let Some(properties) = dui_css::font_shaping_inline_properties(css_name) else {
+                return pair.literal_value();
+            };
+            let value = V::Unresolved {
+                text: value_text.unwrap_or(pair.source()).into(),
                 reason: dui_css::FONT_SHAPING_PENDING_REASON.into(),
                 refinement: None,
-            },
-        ));
-    }
-    let val = literal?;
-    let props = match name {
-        "gap" => {
-            let value = if let Some(n) = val.as_f64().filter(|n| *n >= 0.) {
-                V::Length {
-                    value: n,
-                    unit: m::LengthUnit::Px,
-                }
-            } else {
-                uniform_gap(value_text?)?
             };
-            return Some((vec![P::Gap], value));
+            return Some((properties, value));
         }
-        "borderRadius" => vec![P::BorderRadius],
-        "fontSize" => vec![P::FontSize],
-        "color" | "backgroundColor" => {
-            return Some((
-                vec![if name == "color" {
-                    P::Color
-                } else {
-                    P::Background
-                }],
-                color(value_text?)?,
-            ));
-        }
-        "order" => {
-            let n = val
-                .as_i64()
-                .and_then(|n| i32::try_from(n).ok())
-                .or_else(|| value_text?.trim().parse::<i32>().ok())?;
-            return Some((
-                vec![P::Order],
-                V::Number {
-                    value: f64::from(n),
-                },
-            ));
-        }
-        "fontWeight" | "opacity" => {
-            return Some((
-                vec![if name == "opacity" {
-                    P::Opacity
-                } else {
-                    P::FontWeight
-                }],
-                V::Number {
-                    value: val.as_f64()?,
-                },
-            ));
-        }
-        "visibility" => {
-            return dui_css::declaration("visibility", value_text?);
-        }
-        "columnCount" => {
-            if let Some(n) = val
-                .as_f64()
-                .filter(|n| n.is_finite() && *n >= 1.0 && n.fract() == 0.0)
-            {
-                return Some((vec![P::ColumnCount], V::Number { value: n }));
-            }
-            return dui_css::declaration("column-count", value_text?);
-        }
-        "columnWidth" => {
-            if let Some(n) = val.as_f64().filter(|n| n.is_finite() && *n >= 0.0) {
-                return Some((
-                    vec![P::ColumnWidth],
-                    V::Length {
-                        value: n,
-                        unit: m::LengthUnit::Px,
-                    },
-                ));
-            }
-            return dui_css::declaration("column-width", value_text?);
-        }
-        "columnFill" => {
-            return dui_css::declaration("column-fill", value_text?);
-        }
-        "columnSpan" => {
-            return dui_css::declaration("column-span", value_text?);
-        }
-        "breakInside" => {
-            return dui_css::declaration("break-inside", value_text?);
-        }
-        "tabSize" => {
-            if let Some(n) = val.as_f64().filter(|n| n.is_finite() && *n >= 0.0) {
-                return Some((vec![P::TabSize], V::Number { value: n }));
-            }
-            return dui_css::declaration("tab-size", value_text?);
-        }
-        _ => return None,
     };
-    let value = if let Some(n) = val.as_f64() {
-        V::Length {
-            value: n,
-            unit: m::LengthUnit::Px,
-        }
-    } else {
-        length(value_text?)?
-    };
-    Some((props, value))
+    Some((vec![property], value))
 }
 /// Lower one class or inline-style value when its source syntax is already known.
 /// JSX attributes call this through `attribute`; package render rules use the same
@@ -429,125 +394,134 @@ pub(crate) fn value_attribute(
     stylesheet_needs_build: bool,
     element: &mut m::Element,
 ) {
-    let syntax = if class {
-        m::StyleSyntax::Class
-    } else {
-        m::StyleSyntax::Inline
-    };
-    let unresolved_reason = if class && stylesheet_needs_build {
-        crate::css_source::NEEDS_BUILD_REASON
-    } else {
-        "Unsupported style syntax"
-    };
-    let mut record = |text: &str,
-                      location: m::Location,
-                      mapped: Option<(Vec<P>, V)>,
-                      importance: Option<bool>| {
-        if let Some((props, value)) = mapped {
-            for property in props {
-                element.style.push(m::StyleDeclaration {
-                    important: importance,
-                    property,
-                    value: export_value(value.clone(), text),
-                    when: None,
-                    provenance: None,
-                    cascade: None,
-                    font_size_evidence: None,
-                    from: m::StyleSource {
-                        syntax,
-                        text: text.into(),
-                        location: location.clone(),
-                    },
-                })
-            }
+    let mut recorder = StyleRecorder {
+        syntax: if class {
+            m::StyleSyntax::Class
         } else {
-            element.unresolved_style.push(m::UnresolvedStyle {
-                css_property: None,
-                syntax,
-                text: text.into(),
-                reason: unresolved_reason.into(),
-                location,
-            })
-        }
+            m::StyleSyntax::Inline
+        },
+        unresolved_reason: if class && stylesheet_needs_build {
+            crate::css_source::NEEDS_BUILD_REASON
+        } else {
+            "Unsupported style syntax"
+        },
+        element,
     };
-    if let Some(value) = value {
-        if class && value.kind() == "string" {
-            let quoted = f.text(value);
-            let mut at = 1;
-            for word in quoted[1..quoted.len() - 1].split_whitespace() {
-                let offset = at + quoted[at..].find(word).unwrap_or(0);
-                let mut loc = f.loc(value);
-                let before = &quoted[..offset];
-                let lines = before.matches('\n').count() as u32;
-                if let Some((_, last)) = before.rsplit_once('\n') {
-                    loc.line += lines;
-                    loc.column = 1 + last.chars().count() as u32
-                } else {
-                    loc.column += before.chars().count() as u32
-                }
-                loc.start += offset as u32;
-                loc.end = loc.start + word.len() as u32;
-                record(word, loc, None, None);
-                at = offset + word.len();
-            }
-            return;
+    match value {
+        Some(value) if class && value.kind() == "string" => {
+            recorder.class_words(f, value);
         }
-        if !class && first(value).is_some() && unwrap_expr(value).kind() == "object" {
+        Some(value)
+            if !class && first(value).is_some() && unwrap_expr(value).kind() == "object" =>
+        {
             for pair in children(unwrap_expr(value)) {
-                let literal = field(pair, "value").and_then(|raw| crate::symbols::literal(f, raw));
-                let (value_text, importance) = match literal.as_ref() {
-                    Some(serde_json::Value::String(text)) => {
-                        let (stripped, importance) =
-                            dui_css::syntax::split_declaration_importance(text);
-                        (Some(stripped), importance)
-                    }
-                    Some(_) => (None, Some(false)),
-                    None => (None, None),
-                };
-                let expanded = f
-                    .name(pair, "key")
-                    .and_then(|name| shorthand(&css_property_name(name), value_text?));
-                if importance == Some(true) {
-                    // A style object is script data handed to a UI runtime, not CSS
-                    // text: the `!important` suffix is not declaration syntax here.
-                    let properties = expanded
-                        .map(|sides| sides.into_iter().map(|(property, _)| property).collect())
-                        .or_else(|| inline(f, pair, value_text).map(|(properties, _)| properties));
-                    let unresolved = V::Unresolved {
-                        text: f.text(pair).into(),
-                        reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
-                        refinement: None,
-                    };
-                    record(
-                        f.text(pair),
-                        f.loc(pair),
-                        properties.map(|properties| (properties, unresolved)),
-                        None,
-                    );
-                    continue;
-                }
-                if let Some(sides) = expanded {
-                    for (property, value) in sides {
-                        record(
-                            f.text(pair),
-                            f.loc(pair),
-                            Some((vec![property], value)),
-                            importance,
-                        )
-                    }
-                } else {
-                    record(
-                        f.text(pair),
-                        f.loc(pair),
-                        inline(f, pair, value_text),
-                        importance,
-                    )
-                }
+                recorder.style_pair(f, pair);
             }
-            return;
+        }
+        _ => recorder.unresolved(source_text, source_location),
+    }
+}
+
+/// Adds the declarations of one style attribute to an element.
+struct StyleRecorder<'a> {
+    syntax: m::StyleSyntax,
+    unresolved_reason: &'static str,
+    element: &'a mut m::Element,
+}
+
+impl StyleRecorder<'_> {
+    fn unresolved(&mut self, text: &str, location: m::Location) {
+        self.element.unresolved_style.push(m::UnresolvedStyle {
+            css_property: None,
+            syntax: self.syntax,
+            text: text.into(),
+            reason: self.unresolved_reason.into(),
+            location,
+        });
+    }
+
+    /// Classes get their values from the built stylesheet, so every word stays unresolved here.
+    fn class_words(&mut self, f: &File, value: Ast<'_>) {
+        let quoted = f.text(value);
+        let mut at = 1;
+        for word in quoted[1..quoted.len() - 1].split_whitespace() {
+            let offset = at + quoted[at..].find(word).unwrap_or(0);
+            let mut loc = f.loc(value);
+            let before = &quoted[..offset];
+            if let Some((_, last)) = before.rsplit_once('\n') {
+                loc.line += before.matches('\n').count() as u32;
+                loc.column = 1 + last.chars().count() as u32
+            } else {
+                loc.column += before.chars().count() as u32
+            }
+            loc.start += offset as u32;
+            loc.end = loc.start + word.len() as u32;
+            self.unresolved(word, loc);
+            at = offset + word.len();
         }
     }
-    record(source_text, source_location, None, None)
+
+    fn style_pair(&mut self, f: &File, pair: Ast<'_>) {
+        let literal = field(pair, "value").and_then(|raw| crate::symbols::literal(f, raw));
+        let (value_text, importance) = match literal.as_ref() {
+            Some(serde_json::Value::String(text)) => {
+                let (stripped, importance) = dui_css::syntax::split_declaration_importance(text);
+                (Some(stripped), importance)
+            }
+            Some(_) => (None, Some(false)),
+            None => (None, None),
+        };
+        let expanded = f
+            .name(pair, "key")
+            .and_then(|name| shorthand(&css_property_name(name), value_text?));
+        let declarations: Option<Vec<(P, V)>> = expanded.or_else(|| {
+            let (properties, value) = inline(f, pair, value_text)?;
+            Some(properties.into_iter().map(|p| (p, value.clone())).collect())
+        });
+        let Some(declarations) = declarations else {
+            self.unresolved(f.text(pair), f.loc(pair));
+            return;
+        };
+        for (property, value) in declarations {
+            if importance == Some(true) {
+                // A style object is script data handed to a UI runtime, not CSS
+                // text: the `!important` suffix is not declaration syntax here.
+                let value = V::Unresolved {
+                    text: f.text(pair).into(),
+                    reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
+                    refinement: None,
+                };
+                self.declaration(f, pair, property, value, None);
+            } else {
+                self.declaration(f, pair, property, value, importance);
+            }
+        }
+    }
+
+    fn declaration(
+        &mut self,
+        f: &File,
+        pair: Ast<'_>,
+        property: P,
+        value: V,
+        important: Option<bool>,
+    ) {
+        let text = f.text(pair);
+        self.element.style.push(m::StyleDeclaration {
+            important,
+            property,
+            value: export_value(value, text),
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: m::StyleSource {
+                syntax: self.syntax,
+                text: text.into(),
+                location: f.loc(pair),
+            },
+        });
+    }
 }
 
 pub fn attribute(f: &File, attr: Ast<'_>, stylesheet_needs_build: bool, element: &mut m::Element) {

@@ -132,11 +132,9 @@ impl Context<'_> {
         }
         let n = unwrap_expr(node);
         let next = depth + 1;
-        if n.kind() == "non_null_expression" {
-            return self.collection_expression(first(n)?, next);
-        }
-        if n.kind() == "array" || n.kind() == "object" {
-            if n.kind() == "array" {
+        match n.kind() {
+            "non_null_expression" => return self.collection_expression(first(n)?, next),
+            "array" => {
                 let items = children(n)
                     .into_iter()
                     .filter(|c| c.kind() != "comment")
@@ -144,145 +142,151 @@ impl Context<'_> {
                     .collect::<Option<Vec<_>>>()?;
                 return Some(m::Expr::Array { items });
             }
-            let mut properties = BTreeMap::new();
-            for pair in children(n).into_iter().filter(|c| c.kind() != "comment") {
-                let (key, val) = if pair.kind() == "pair" {
-                    (
-                        object_key(self.file, field(pair, "key")?)?,
-                        field(pair, "value")?,
-                    )
-                } else if pair.kind() == "shorthand_property_identifier" {
-                    (self.file.text(pair).into(), pair)
-                } else {
+            "object" => return self.collection_object(n, next),
+            "new_expression" if self.is_new_map(n) => {
+                let args = children(field(n, "arguments")?);
+                let [entries] = args.as_slice() else {
                     return None;
                 };
-                properties.insert(key, self.collection_expression(val, next)?);
+                return self.collection_entries(*entries, next);
             }
-            return Some(m::Expr::Object { properties });
-        }
-        if n.kind() == "new_expression"
-            && self.file.name(n, "constructor") == Some("Map")
-            && !self.shadowed_builtin("Map", n)
-        {
-            let args = children(field(n, "arguments")?);
-            let [entries] = args.as_slice() else {
-                return None;
-            };
-            return Some(m::Expr::Entries {
-                source: Box::new(self.collection_expression(*entries, next)?),
-            });
-        }
-        if n.kind() == "call_expression" {
-            let fun = field(n, "function")?;
-            let args = children(field(n, "arguments")?);
-            if self
-                .file
-                .bindings
-                .get(self.file.text(fun))
-                .is_some_and(|(m, k)| m == "react" && k == "useMemo")
-            {
-                let callback = *args.first()?;
-                if !self.parameter_nodes(callback).is_empty() || callback.kind() != "arrow_function"
-                {
-                    return None;
-                }
-                let body = field(callback, "body")?;
-                if body.kind() == "statement_block" {
-                    return None;
-                }
-                return self.collection_expression(body, next);
-            }
-            if fun.kind() == "member_expression" {
-                let object = field(fun, "object")?;
-                let method = self.file.name(fun, "property")?;
-                match (method, args.as_slice()) {
-                    ("map", [callback]) if callback.kind() == "arrow_function" => {
-                        let params = self.parameter_nodes(*callback);
-                        let [param] = params.as_slice() else {
-                            return None;
-                        };
-                        let m::BindingPattern::Identifier { name: parameter } =
-                            self.binding_pattern(*param)?
-                        else {
-                            return None;
-                        };
-                        let body = field(*callback, "body")?;
-                        if body.kind() == "statement_block" {
-                            return None;
-                        }
-                        let source = Box::new(self.collection_expression(object, next)?);
-                        self.bindings
-                            .push(std::collections::BTreeSet::from([parameter.clone()]));
-                        let body = self.collection_expression(body, next);
-                        self.bindings.pop();
-                        return Some(m::Expr::Project {
-                            source,
-                            parameter,
-                            body: Box::new(body?),
-                        });
-                    }
-                    ("fromEntries", [entries])
-                        if self.file.text(object) == "Object"
-                            && !self.shadowed_builtin("Object", n) =>
+            "call_expression" => {
+                let fun = field(n, "function")?;
+                let args = children(field(n, "arguments")?);
+                if self.is_use_memo(fun) {
+                    let callback = *args.first()?;
+                    if callback.kind() != "arrow_function"
+                        || !self.parameter_nodes(callback).is_empty()
                     {
-                        return Some(m::Expr::Entries {
-                            source: Box::new(self.collection_expression(*entries, next)?),
-                        });
+                        return None;
                     }
-                    ("get", [key]) if object.kind() == "identifier" => {
-                        let declaration = enclosing_const(self.file, n, self.file.text(object))
-                            .or_else(|| {
-                                let slot = self
-                                    .slots
-                                    .iter()
-                                    .find(|slot| slot.name == self.file.text(object))?;
-                                if self.bindings.iter().any(|layer| layer.contains(&slot.name)) {
-                                    return None;
-                                }
-                                let root = self.file.tree.root_node();
-                                let declarator = root.descendant_for_byte_range(
-                                    slot.location.start as usize,
-                                    slot.location.end as usize,
-                                )?;
-                                let mut candidate = Some(declarator);
-                                while let Some(node) = candidate {
-                                    if node.kind() == "variable_declarator" {
-                                        return field(node, "value");
-                                    }
-                                    candidate = node.parent();
-                                }
-                                None
-                            })?;
-                        let initializer = if declaration.kind() == "call_expression" {
-                            let callee = field(declaration, "function")?;
-                            if !self
-                                .file
-                                .bindings
-                                .get(self.file.text(callee))
-                                .is_some_and(|(m, k)| m == "react" && k == "useMemo")
-                            {
-                                return None;
-                            }
-                            unwrap_expr(field(first(field(declaration, "arguments")?)?, "body")?)
-                        } else {
-                            declaration
-                        };
-                        if initializer.kind() == "new_expression"
-                            && self.file.name(initializer, "constructor") == Some("Map")
-                            && !self.shadowed_builtin("Map", initializer)
+                    return self.collection_expression(expression_body(callback)?, next);
+                }
+                if fun.kind() == "member_expression" {
+                    let object = field(fun, "object")?;
+                    match (self.file.name(fun, "property")?, args.as_slice()) {
+                        ("map", [callback]) if callback.kind() == "arrow_function" => {
+                            return self.collection_projection(object, *callback, next);
+                        }
+                        ("fromEntries", [entries])
+                            if self.file.text(object) == "Object"
+                                && !self.shadowed_builtin("Object", n) =>
+                        {
+                            return self.collection_entries(*entries, next);
+                        }
+                        ("get", [key])
+                            if object.kind() == "identifier" && self.holds_map(n, object)? =>
                         {
                             return Some(m::Expr::Index {
                                 object: Box::new(self.binding(object)?),
                                 key: Box::new(self.collection_expression(*key, next)?),
                             });
                         }
+                        _ => {}
                     }
-                    _ => {}
                 }
             }
+            _ => {}
         }
         let value = self.expr(n);
         (!matches!(value, m::Expr::Opaque { .. })).then_some(value)
+    }
+
+    fn collection_object(&mut self, object: Ast<'_>, depth: usize) -> Option<m::Expr> {
+        let mut properties = BTreeMap::new();
+        for pair in children(object)
+            .into_iter()
+            .filter(|c| c.kind() != "comment")
+        {
+            let (key, value) = match pair.kind() {
+                "pair" => (
+                    object_key(self.file, field(pair, "key")?)?,
+                    field(pair, "value")?,
+                ),
+                "shorthand_property_identifier" => (self.file.text(pair).into(), pair),
+                _ => return None,
+            };
+            properties.insert(key, self.collection_expression(value, depth)?);
+        }
+        Some(m::Expr::Object { properties })
+    }
+
+    fn collection_entries(&mut self, entries: Ast<'_>, depth: usize) -> Option<m::Expr> {
+        Some(m::Expr::Entries {
+            source: Box::new(self.collection_expression(entries, depth)?),
+        })
+    }
+
+    fn collection_projection(
+        &mut self,
+        object: Ast<'_>,
+        callback: Ast<'_>,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        let params = self.parameter_nodes(callback);
+        let [param] = params.as_slice() else {
+            return None;
+        };
+        let m::BindingPattern::Identifier { name: parameter } = self.binding_pattern(*param)?
+        else {
+            return None;
+        };
+        let body = expression_body(callback)?;
+        let source = Box::new(self.collection_expression(object, depth)?);
+        self.bindings
+            .push(std::collections::BTreeSet::from([parameter.clone()]));
+        let body = self.collection_expression(body, depth);
+        self.bindings.pop();
+        Some(m::Expr::Project {
+            source,
+            parameter,
+            body: Box::new(body?),
+        })
+    }
+
+    /// Whether the variable starts as a new `Map`, directly or inside `useMemo`. None when its
+    /// initial value cannot be read.
+    fn holds_map(&self, reference: Ast<'_>, variable: Ast<'_>) -> Option<bool> {
+        let name = self.file.text(variable);
+        let declared =
+            enclosing_const(self.file, reference, name).or_else(|| self.slot_initializer(name))?;
+        let initializer = if declared.kind() == "call_expression" {
+            if !self.is_use_memo(field(declared, "function")?) {
+                return None;
+            }
+            unwrap_expr(field(first(field(declared, "arguments")?)?, "body")?)
+        } else {
+            declared
+        };
+        Some(self.is_new_map(initializer))
+    }
+
+    fn slot_initializer(&self, name: &str) -> Option<Ast<'_>> {
+        let slot = self.slots.iter().find(|slot| slot.name == name)?;
+        if self.bindings.iter().any(|layer| layer.contains(&slot.name)) {
+            return None;
+        }
+        let declarator = self
+            .file
+            .tree
+            .root_node()
+            .descendant_for_byte_range(slot.location.start as usize, slot.location.end as usize)?;
+        std::iter::successors(Some(declarator), |node| node.parent())
+            .find(|node| node.kind() == "variable_declarator")
+            .and_then(|node| field(node, "value"))
+    }
+
+    fn is_new_map(&self, n: Ast<'_>) -> bool {
+        n.kind() == "new_expression"
+            && self.file.name(n, "constructor") == Some("Map")
+            && !self.shadowed_builtin("Map", n)
+    }
+
+    fn is_use_memo(&self, callee: Ast<'_>) -> bool {
+        self.file
+            .bindings
+            .get(self.file.text(callee))
+            .is_some_and(|(module, export)| module == "react" && export == "useMemo")
     }
 
     fn shadowed_builtin(&self, name: &str, n: Ast<'_>) -> bool {
@@ -695,4 +699,9 @@ fn module_const_object<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
         }
     }
     found
+}
+
+/// The body of an arrow function that is one expression.
+fn expression_body(function: Ast<'_>) -> Option<Ast<'_>> {
+    field(function, "body").filter(|body| body.kind() != "statement_block")
 }

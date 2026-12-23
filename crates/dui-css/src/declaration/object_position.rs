@@ -9,7 +9,7 @@ pub(super) fn object_position_value(raw: &str) -> V {
             value: keyword.to_owned(),
         };
     }
-    crate::fill::parse_position(raw).map_or_else(
+    crate::position::parse_position(raw).map_or_else(
         || V::Unresolved {
             text: raw.into(),
             reason: "Unsupported object-position value".into(),

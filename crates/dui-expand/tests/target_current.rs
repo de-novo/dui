@@ -197,6 +197,23 @@ fn the_only_marker_with_a_target_is_current() {
 }
 
 #[test]
+fn a_target_that_appears_in_the_next_expansion_is_noticed() {
+    // The two trees differ only in an `id`, which no selector reads.
+    let with_target = |id: &str| {
+        expand(
+            vec![
+                group("g@0", vec![link("c1", "#one")]),
+                node("t@0", "div", &[("id", id)], vec![]),
+            ],
+            auto(),
+        )
+    };
+    assert_widths(&with_target("other"), &[("#one", Some(10.0))]);
+    assert_widths(&with_target("one"), &[("#one", Some(42.0))]);
+    assert_widths(&with_target("other"), &[("#one", Some(10.0))]);
+}
+
+#[test]
 fn a_link_outside_any_group_never_matches() {
     let model = expand(
         vec![

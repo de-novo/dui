@@ -137,11 +137,11 @@
       "issue": "#530",
       "reason": "Registry class-helper and class-merge evaluator kept until execution covers static Obora/demo/Next.js screens",
       "maxLines": {
-        "clsx": 15,
+        "clsx": 14,
         "cva": 4,
         "tailwind": 5,
         "utility-group-emulation": 2,
-        "utility-prefix-semantics": 29
+        "utility-prefix-semantics": 27
       }
     }
   }

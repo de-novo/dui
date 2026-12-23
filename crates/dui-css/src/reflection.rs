@@ -6,7 +6,7 @@
 //! needs the offset before it. `none` is the initial value only; as a declared value it
 //! is invalid.
 
-use crate::fill::components;
+use crate::css_text::components;
 use dui_core::source_model as m;
 
 fn direction(word: &str) -> Option<m::ReflectionDirection> {

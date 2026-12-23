@@ -1,49 +1,10 @@
 //! OpenType features composed from the `font-variant` longhands and `font-feature-settings`.
 
+use super::composition::Composition;
 use super::states::{FontInputState, effective_style_declaration};
 use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
-
-pub(super) fn font_composition_fallback_source(
-    element: &sm::Element,
-    text: &str,
-) -> sm::StyleSource {
-    sm::StyleSource {
-        syntax: sm::StyleSyntax::UserAgent,
-        text: text.into(),
-        location: element.location.clone(),
-    }
-}
-
-fn feature_input_problem(
-    css_property: &str,
-    reason: impl Into<String>,
-    from: Option<sm::StyleSource>,
-) -> (String, Option<sm::StyleSource>) {
-    (
-        format!(
-            "{css_property} could not be composed into font features: {}",
-            reason.into()
-        ),
-        from,
-    )
-}
-
-fn insert_feature_settings(
-    entries: &mut BTreeMap<String, u32>,
-    primary_source: &mut Option<sm::StyleSource>,
-    settings: &[sm::FontFeatureSetting],
-    from: &sm::StyleSource,
-) {
-    if settings.is_empty() {
-        return;
-    }
-    for setting in settings {
-        entries.insert(setting.tag.clone(), setting.value);
-    }
-    *primary_source = Some(from.clone());
-}
 
 #[derive(Clone, Debug)]
 pub(in crate::cascade) enum FontScalar<T> {
@@ -211,165 +172,75 @@ pub(super) fn compose_font_features(
         "font-variant-emoji",
     ];
     let state = states.get(element_index)?;
-    let mut entries = BTreeMap::<String, u32>::new();
-    let mut primary_source: Option<sm::StyleSource> = None;
-    let mut problem: Option<(String, Option<sm::StyleSource>)> = None;
+    let mut features = Composition::new("font features");
     for css_property in ORDER {
-        let Some(input) = state.get(css_property) else {
-            continue;
-        };
-        let (value, from) = match input {
-            FontInputState::Value { value, from } => (value, from),
-            FontInputState::Unresolved { reason, from } => {
-                problem = Some((reason.clone(), from.clone()));
-                continue;
-            }
-        };
-        match (css_property, value) {
-            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "auto" => {}
-            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "normal" => {
-                insert_feature_settings(
-                    &mut entries,
-                    &mut primary_source,
-                    &[sm::FontFeatureSetting {
-                        tag: "kern".into(),
-                        value: 1,
-                    }],
-                    from,
-                );
-            }
-            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "none" => {
-                insert_feature_settings(
-                    &mut entries,
-                    &mut primary_source,
-                    &[sm::FontFeatureSetting {
-                        tag: "kern".into(),
-                        value: 0,
-                    }],
-                    from,
-                );
-            }
-            ("font-variant-emoji", sm::StyleValue::Keyword { value }) if value == "normal" => {}
-            ("font-variant-emoji", sm::StyleValue::Keyword { value }) => {
-                problem = Some(feature_input_problem(
-                    css_property,
-                    format!(
-                        "`{value}` selects text or emoji presentation outside the OpenType feature model"
-                    ),
-                    Some(from.clone()),
-                ));
-            }
-            (_, sm::StyleValue::Keyword { value }) if value == "normal" => {}
-            (_, sm::StyleValue::FontFeatures { settings }) => {
-                insert_feature_settings(&mut entries, &mut primary_source, settings, from);
-            }
-            _ => {
-                problem = Some(feature_input_problem(
-                    css_property,
-                    "the input value is not a resolved feature map or `normal`",
-                    Some(from.clone()),
-                ));
-            }
+        if let Some(input) = state.get(css_property) {
+            add_feature_input(&mut features, css_property, input);
         }
     }
 
     // CSS Fonts 4 §7.2: letter-spacing is not normal disables every ligature
     // feature, at the high-level precedence step before font-variant-alternates.
-    match &scalars.letter_spacing_nonzero {
-        FontScalar::Value(true, from) => {
-            insert_feature_settings(
-                &mut entries,
-                &mut primary_source,
-                &[
-                    sm::FontFeatureSetting {
-                        tag: "liga".into(),
-                        value: 0,
-                    },
-                    sm::FontFeatureSetting {
-                        tag: "clig".into(),
-                        value: 0,
-                    },
-                    sm::FontFeatureSetting {
-                        tag: "dlig".into(),
-                        value: 0,
-                    },
-                    sm::FontFeatureSetting {
-                        tag: "hlig".into(),
-                        value: 0,
-                    },
-                ],
-                from,
-            );
-        }
-        FontScalar::Value(false, _) => {}
-        // Ligature disabling is a projection of the letter-spacing scalar. When the
-        // scalar is unresolved its own letterSpacing declaration already degrades
-        // measurement; no separate union error is fabricated.
-        FontScalar::Unresolved => {}
+    // Ligature disabling is a projection of the letter-spacing scalar. When the
+    // scalar is unresolved its own letterSpacing declaration already degrades
+    // measurement; no separate union error is fabricated.
+    if let FontScalar::Value(true, from) = &scalars.letter_spacing_nonzero {
+        let disabled = ["liga", "clig", "dlig", "hlig"].map(|tag| (tag.to_owned(), 0));
+        features.insert(disabled, from);
     }
 
     // CSS Fonts 4 §7.2 gives low-level font-feature-settings precedence over
     // every high-level and letter-spacing feature input. Apply it last in the
     // tag-keyed map.
     if let Some(input) = state.get("font-feature-settings") {
-        match input {
-            FontInputState::Value {
-                value: sm::StyleValue::FontFeatures { settings },
-                from,
-            } => insert_feature_settings(&mut entries, &mut primary_source, settings, from),
-            FontInputState::Value {
-                value: sm::StyleValue::Keyword { value },
-                ..
-            } if value == "normal" => {}
-            FontInputState::Value { from, .. } => {
-                problem = Some(feature_input_problem(
-                    "font-feature-settings",
+        add_feature_input(&mut features, "font-feature-settings", input);
+    }
+    features.finish(element, |entries| sm::StyleValue::FontFeatures {
+        settings: entries
+            .into_iter()
+            .map(|(tag, value)| sm::FontFeatureSetting { tag, value })
+            .collect(),
+    })
+}
+
+fn add_feature_input(features: &mut Composition<u32>, css_property: &str, input: &FontInputState) {
+    let (value, from) = match input {
+        FontInputState::Value { value, from } => (value, from),
+        FontInputState::Unresolved { reason, from } => {
+            features.unresolved(reason.clone(), from.clone());
+            return;
+        }
+    };
+    let keyword = if let sm::StyleValue::Keyword { value } = value {
+        Some(value.as_str())
+    } else {
+        None
+    };
+    match (css_property, keyword) {
+        ("font-kerning", Some("auto")) => {}
+        ("font-kerning", Some("normal")) => features.insert([("kern".to_owned(), 1)], from),
+        ("font-kerning", Some("none")) => features.insert([("kern".to_owned(), 0)], from),
+        (_, Some("normal")) => {}
+        ("font-variant-emoji", Some(presentation)) => features.reject(
+            css_property,
+            &format!(
+                "`{presentation}` selects text or emoji presentation outside the OpenType feature model"
+            ),
+            from,
+        ),
+        _ => {
+            if let sm::StyleValue::FontFeatures { settings } = value {
+                let settings = settings
+                    .iter()
+                    .map(|setting| (setting.tag.clone(), setting.value));
+                features.insert(settings, from);
+            } else {
+                features.reject(
+                    css_property,
                     "the input value is not a resolved feature map or `normal`",
-                    Some(from.clone()),
-                ));
-            }
-            FontInputState::Unresolved { reason, from } => {
-                problem = Some((reason.clone(), from.clone()));
+                    from,
+                );
             }
         }
     }
-
-    if entries.is_empty() && problem.is_none() {
-        return None;
-    }
-    let source = problem
-        .as_ref()
-        .and_then(|(_, from)| from.clone())
-        .or_else(|| primary_source.clone())
-        .unwrap_or_else(|| font_composition_fallback_source(element, "font features: initial"));
-    if let Some((reason, from)) = problem {
-        let settings = entries
-            .iter()
-            .map(|(tag, value)| sm::FontFeatureSetting {
-                tag: tag.clone(),
-                value: *value,
-            })
-            .collect::<Vec<_>>();
-        return Some((
-            sm::StyleValue::Unresolved {
-                text: from
-                    .as_ref()
-                    .map(|from| from.text.clone())
-                    .unwrap_or_else(|| "font features".into()),
-                reason,
-                refinement: (!settings.is_empty())
-                    .then(|| Box::new(sm::StyleValue::FontFeatures { settings })),
-            },
-            from.unwrap_or(source),
-        ));
-    }
-    Some((
-        sm::StyleValue::FontFeatures {
-            settings: entries
-                .into_iter()
-                .map(|(tag, value)| sm::FontFeatureSetting { tag, value })
-                .collect(),
-        },
-        source,
-    ))
 }

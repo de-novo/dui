@@ -224,3 +224,22 @@ fn angle_degrees(raw: &str) -> Option<f64> {
         AngleCalcValue::Angle(_) | AngleCalcValue::Number(_) => None,
     }
 }
+
+/// `<angle>` in degrees. A unitless zero is accepted, as gradients do.
+pub(crate) fn angle_or_zero(raw: &str) -> Option<f64> {
+    let raw = raw.trim().to_ascii_lowercase();
+    let degrees = if let Some(value) = raw.strip_suffix("deg") {
+        value.parse::<f64>().ok()?
+    } else if let Some(value) = raw.strip_suffix("grad") {
+        value.parse::<f64>().ok()? * 0.9
+    } else if let Some(value) = raw.strip_suffix("rad") {
+        value.parse::<f64>().ok()?.to_degrees()
+    } else if let Some(value) = raw.strip_suffix("turn") {
+        value.parse::<f64>().ok()? * 360.0
+    } else if raw.parse::<f64>().ok()? == 0.0 {
+        0.0
+    } else {
+        return None;
+    };
+    degrees.is_finite().then_some(degrees)
+}

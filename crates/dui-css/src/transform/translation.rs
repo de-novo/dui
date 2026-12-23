@@ -3,7 +3,7 @@
 //! A model length has one unit. Translations in a row add up, so each unit of the sum
 //! becomes a translation of its own and the drawing stays exact.
 
-use super::{depth, px, translate};
+use super::operations::{depth, px, translate};
 use dui_core::source_model as m;
 
 /// The translations of one function whose offsets need more than one unit.
@@ -95,7 +95,8 @@ fn summands(sum: &str) -> Option<Vec<(f64, &str)>> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{parse_list, px, translate, translate_property};
+    use super::super::operations::{px, translate};
+    use super::super::{parse_list, translate_property};
     use crate::declaration::numeric_or_calc_length as length;
     use dui_core::source_model::{Length, LengthUnit, StyleValue, TransformOperation};
 

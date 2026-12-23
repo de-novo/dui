@@ -1,9 +1,10 @@
 //! CSS Images 4 gradient notation (<https://www.w3.org/TR/css-images-4/#gradients>) into
 //! the platform-neutral gradient paints. Notation this module cannot read stays
 //! unresolved upstream; no stop, angle or colour space is guessed.
-use crate::fill::{center_position, parse_position, split_top, words};
+use crate::css_text::{split_top, words};
 use crate::length_sum::{has_percentage, length, length_from_zero};
-use crate::value::color;
+use crate::position::{center_position, parse_position};
+use crate::value::{angle_or_zero, color};
 use dui_core::source_model::{self as m, StyleValue as V};
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -79,7 +80,7 @@ pub(crate) fn parse(raw: &str) -> Option<m::FillPaint> {
             let (from, center) = split_center(&geometry)?;
             let from_angle = match from {
                 [] => 0.0,
-                [keyword, value] if keyword == "from" => angle(value)?,
+                [keyword, value] if keyword == "from" => angle_or_zero(value)?,
                 _ => return None,
             };
             Some(m::FillPaint::ConicGradient {
@@ -91,25 +92,6 @@ pub(crate) fn parse(raw: &str) -> Option<m::FillPaint> {
             })
         }
     }
-}
-
-/// `<angle>` in degrees. A unitless zero is accepted, as gradients do.
-pub(crate) fn angle(raw: &str) -> Option<f64> {
-    let raw = raw.trim().to_ascii_lowercase();
-    let degrees = if let Some(value) = raw.strip_suffix("deg") {
-        value.parse::<f64>().ok()?
-    } else if let Some(value) = raw.strip_suffix("grad") {
-        value.parse::<f64>().ok()? * 0.9
-    } else if let Some(value) = raw.strip_suffix("rad") {
-        value.parse::<f64>().ok()?.to_degrees()
-    } else if let Some(value) = raw.strip_suffix("turn") {
-        value.parse::<f64>().ok()? * 360.0
-    } else if raw.parse::<f64>().ok()? == 0.0 {
-        0.0
-    } else {
-        return None;
-    };
-    degrees.is_finite().then_some(degrees)
 }
 
 fn split_interpolation(prelude: &[String]) -> Option<(Vec<String>, Option<m::FillInterpolation>)> {
@@ -157,7 +139,7 @@ fn line_direction(geometry: &[String]) -> Option<(f64, Option<m::FillCorner>)> {
     use m::FillCorner as C;
     match geometry {
         [] => Some((180.0, None)),
-        [value] => Some((angle(value)?, None)),
+        [value] => Some((angle_or_zero(value)?, None)),
         [to, side] if to == "to" => Some((
             match side.as_str() {
                 "top" => 0.0,
@@ -248,7 +230,7 @@ fn radial_ending(
 
 fn stop_position(raw: &str, shape: Shape) -> Option<m::LengthSum> {
     if shape == Shape::Conic {
-        if let Some(degrees) = angle(raw) {
+        if let Some(degrees) = angle_or_zero(raw) {
             return Some(m::LengthSum::Length(m::Length {
                 value: degrees / 3.6,
                 unit: m::LengthUnit::Percent,

@@ -2,11 +2,12 @@
 
 use super::color::{color, light_dark};
 use super::flex::{flex_flow, flex_wrap};
-use super::length::{export_value, length, needs_refinement, numeric_length};
+use super::length::{export_value, length, needs_refinement};
 use super::spacing::gap_shorthand;
 use super::transform::{
     svg_transform_attribute_value, transform_origin, transform_value, translate_value,
 };
+use super::unit::numeric_length;
 use dui_core::source_model as m;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 

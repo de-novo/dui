@@ -384,88 +384,82 @@ pub(crate) fn resolve_css_import(
     if clean.is_empty() || clean.contains(['\\', '\0']) {
         return CssImportResolution::MissingLocal;
     }
-    let Ok(canonical_root) = root.canonicalize() else {
+    let Ok(root) = root.canonicalize() else {
         return CssImportResolution::MissingLocal;
     };
-
-    if clean.starts_with('.') {
-        let Some(parent) = canonical_root.join(from).parent().map(Path::to_owned) else {
-            return CssImportResolution::MissingLocal;
-        };
-        return classify_contained_file(&canonical_root, &canonical_root, &parent.join(clean))
-            .unwrap_or(CssImportResolution::MissingLocal);
-    }
-
     if let Some(stripped) = clean.strip_prefix('/') {
-        let mut bases = Vec::new();
-        if let Some(public_root) = from
-            .split('/')
-            .next()
-            .filter(|part| matches!(*part, "dist" | "build"))
-        {
-            bases.push(canonical_root.join(public_root).join(stripped));
-        }
-        bases.push(canonical_root.join(stripped));
-        for base in bases {
-            if let Some(found) = classify_contained_file(&canonical_root, &canonical_root, &base) {
-                return found;
-            }
-        }
-        return CssImportResolution::MissingLocal;
+        return resolve_from_site_root(&root, from, stripped);
     }
 
     // Standard CSS allows unprefixed relative sibling imports such as `@import "tokens.css";`.
-    if let Some(parent) = canonical_root.join(from).parent()
-        && let Some(found) =
-            classify_contained_file(&canonical_root, &canonical_root, &parent.join(clean))
-    {
+    let importer = root.join(from);
+    let folder = importer.parent();
+    let sibling =
+        folder.and_then(|folder| classify_contained_file(&root, &root, &folder.join(clean)));
+    if let Some(found) = sibling {
         return found;
+    }
+    if clean.starts_with('.') {
+        return CssImportResolution::MissingLocal;
     }
 
     let Some((package_name, subpath)) = parse_package_specifier(clean) else {
         return CssImportResolution::MissingLocal;
     };
-
-    if let Some(parent) = canonical_root.join(from).parent() {
-        for dir in parent
-            .ancestors()
-            .take_while(|ancestor| ancestor.starts_with(&canonical_root))
-        {
-            let candidate = dir.join("node_modules").join(package_name);
-            if fs::symlink_metadata(&candidate).is_err() {
-                continue;
-            }
-            let Ok(package_dir) = candidate.canonicalize() else {
-                continue;
-            };
-            if !package_dir.starts_with(&canonical_root) || !package_dir.is_dir() {
-                continue;
-            }
-            let manifest = read_manifest(&package_dir);
-            if let Some(declared_name) = manifest
-                .as_ref()
-                .and_then(|value| value.get("name"))
-                .and_then(Value::as_str)
-                && declared_name != package_name
-            {
-                continue;
-            }
-            return resolve_in_package(&canonical_root, &package_dir, manifest.as_ref(), subpath);
-        }
+    if let Some((package_dir, manifest)) =
+        folder.and_then(|folder| installed_package(&root, folder, package_name))
+    {
+        return resolve_in_package(&root, &package_dir, manifest.as_ref(), subpath);
     }
-
-    let declared = declared_workspace
-        .get_or_insert_with(|| crate::workspace_scope::declared_packages(&canonical_root));
+    let declared =
+        declared_workspace.get_or_insert_with(|| crate::workspace_scope::declared_packages(&root));
     if let Some(Some(workspace_dir)) = declared.get(package_name)
-        && let Ok(package_dir) = workspace_dir.canonicalize()
-        && package_dir.starts_with(&canonical_root)
-        && package_dir.is_dir()
+        && let Some(package_dir) = contained_dir(&root, workspace_dir)
     {
         let manifest = read_manifest(&package_dir);
-        return resolve_in_package(&canonical_root, &package_dir, manifest.as_ref(), subpath);
+        return resolve_in_package(&root, &package_dir, manifest.as_ref(), subpath);
     }
-
     CssImportResolution::UnresolvedBarePackage
+}
+
+/// `/file.css` names a file of the served folder: the build output the importer is in, or
+/// the project.
+fn resolve_from_site_root(root: &Path, from: &str, stripped: &str) -> CssImportResolution {
+    let output = from
+        .split('/')
+        .next()
+        .filter(|part| matches!(*part, "dist" | "build"))
+        .map(|output| root.join(output).join(stripped));
+    output
+        .into_iter()
+        .chain([root.join(stripped)])
+        .find_map(|file| classify_contained_file(root, root, &file))
+        .unwrap_or(CssImportResolution::MissingLocal)
+}
+
+/// The nearest `node_modules` package of that name from `folder` up to `root`.
+fn installed_package(root: &Path, folder: &Path, name: &str) -> Option<(PathBuf, Option<Value>)> {
+    folder
+        .ancestors()
+        .take_while(|ancestor| ancestor.starts_with(root))
+        .find_map(|ancestor| {
+            let package_dir = contained_dir(root, &ancestor.join("node_modules").join(name))?;
+            let manifest = read_manifest(&package_dir);
+            let declared = manifest
+                .as_ref()
+                .and_then(|value| value.get("name"))
+                .and_then(Value::as_str);
+            declared
+                .is_none_or(|declared| declared == name)
+                .then_some((package_dir, manifest))
+        })
+}
+
+/// The real path of a folder that lies inside `root`.
+fn contained_dir(root: &Path, dir: &Path) -> Option<PathBuf> {
+    dir.canonicalize()
+        .ok()
+        .filter(|dir| dir.starts_with(root) && dir.is_dir())
 }
 
 /// Standard browser-applied CSS at-rules defined by CSS specifications.
@@ -546,99 +540,80 @@ pub(crate) fn unknown_at_rules(path: &str, src: &str) -> Vec<BuildTimeFinding> {
             continue;
         }
         if bytes[index..].starts_with(b"/*") {
-            let Some(end) = bytes[index + 2..]
-                .windows(2)
-                .position(|window| window == b"*/")
-            else {
+            let Some(end) = src[index + 2..].find("*/") else {
                 break;
             };
             index += end + 4;
             continue;
         }
-        if byte == b'\\' {
-            at_statement_start = false;
-            index = (index + 2).min(bytes.len());
-            continue;
-        }
-        if matches!(byte, b'"' | b'\'') {
-            let quote = byte;
-            at_statement_start = false;
-            index += 1;
-            while index < bytes.len() {
-                if bytes[index] == b'\\' {
-                    index = (index + 2).min(bytes.len());
-                } else if bytes[index] == quote {
-                    index += 1;
-                    break;
-                } else {
-                    index += 1;
-                }
-            }
-            continue;
-        }
-        if byte == b'(' {
-            paren_depth += 1;
-            at_statement_start = false;
-            index += 1;
-            continue;
-        }
-        if byte == b')' {
-            paren_depth = paren_depth.saturating_sub(1);
-            at_statement_start = false;
-            index += 1;
-            continue;
-        }
-        if paren_depth == 0 {
-            if byte == b'{' {
-                block_stack.push(pending_block.take().unwrap_or(BlockKind::Normal));
-                at_statement_start = true;
-                index += 1;
+        let starts_statement = std::mem::take(&mut at_statement_start);
+        match byte {
+            b'\\' => {
+                index = (index + 2).min(bytes.len());
                 continue;
             }
-            if byte == b'}' {
+            b'"' | b'\'' => {
+                index = string_end(bytes, index);
+                continue;
+            }
+            b'(' => paren_depth += 1,
+            b')' => paren_depth = paren_depth.saturating_sub(1),
+            _ if paren_depth > 0 => {}
+            b'{' => {
+                block_stack.push(pending_block.take().unwrap_or(BlockKind::Normal));
+                at_statement_start = true;
+            }
+            b'}' => {
                 block_stack.pop();
                 pending_block = None;
                 at_statement_start = true;
-                index += 1;
-                continue;
             }
-            if byte == b';' {
+            b';' => {
                 pending_block = None;
                 at_statement_start = true;
-                index += 1;
-                continue;
             }
-            if at_statement_start && byte == b'@' {
-                let start = index;
-                index += 1;
-                while index < bytes.len() && is_ident_char(bytes[index]) {
-                    index += 1;
+            b'@' if starts_statement => {
+                let length = bytes[index + 1..]
+                    .iter()
+                    .take_while(|byte| is_ident_char(**byte))
+                    .count();
+                let keyword = &src[index..index + 1 + length];
+                if keyword.eq_ignore_ascii_case("@page")
+                    || keyword.eq_ignore_ascii_case("@font-feature-values")
+                {
+                    pending_block = Some(BlockKind::PageOrFontFeature);
+                } else if length > 0
+                    && block_stack.last() != Some(&BlockKind::PageOrFontFeature)
+                    && !is_standard_at_rule(keyword)
+                {
+                    findings.push(BuildTimeFinding {
+                        summary: format!("unknown CSS at-rule {keyword}"),
+                        location: location_for_span(path, src, index, index + 1 + length),
+                    });
                 }
-                if index > start + 1 {
-                    let keyword = &src[start..index];
-                    let in_special = block_stack
-                        .last()
-                        .is_some_and(|kind| *kind == BlockKind::PageOrFontFeature);
-                    if keyword.eq_ignore_ascii_case("@page")
-                        || keyword.eq_ignore_ascii_case("@font-feature-values")
-                    {
-                        pending_block = Some(BlockKind::PageOrFontFeature);
-                    } else if !in_special && !is_standard_at_rule(keyword) {
-                        findings.push(BuildTimeFinding {
-                            summary: format!("unknown CSS at-rule {keyword}"),
-                            location: location_for_span(path, src, start, index),
-                        });
-                    }
-                }
-                at_statement_start = false;
-                continue;
+                index += length;
             }
+            _ => {}
         }
-        at_statement_start = false;
         index += 1;
     }
 
     findings
+}
+
+/// Where the string that opens at `start` ends, past its closing quote.
+fn string_end(bytes: &[u8], start: usize) -> usize {
+    let mut index = start + 1;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' {
+            index += 2;
+        } else if bytes[index] == bytes[start] {
+            return index + 1;
+        } else {
+            index += 1;
+        }
+    }
+    bytes.len()
 }
 
 #[cfg(test)]

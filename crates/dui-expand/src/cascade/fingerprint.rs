@@ -132,5 +132,5 @@ pub(super) fn tree_cascade_fingerprint(
             svg_namespace: element.svg_namespace,
         })
         .collect();
-    serde_json::to_vec(&rows).unwrap_or_default()
+    serde_json::to_vec(&(rows, &tree.scroll_markers)).unwrap_or_default()
 }
