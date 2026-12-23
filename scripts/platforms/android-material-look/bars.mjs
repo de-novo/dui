@@ -91,6 +91,7 @@ export function listRow({ base, facts }) {
     );
     root.style = {
       ...root.style,
+      background: facts.paint("list-row", "fill", "#00000000"),
       minHeight: 0,
       paddingX: words.x,
       paddingY: words.y,
@@ -112,6 +113,8 @@ export function listRow({ base, facts }) {
       rule(["disabled"], { color: "$onSurface/0.38" }),
       rule(["hovered"], {
         elevation: facts.node("list-row-hovered", "ListItemCardView").elevation,
+        // The card is a `MaterialShapeDrawable`, whose outline is opaque even where it is clear.
+        elevationUnderBox: "band",
       }),
     ];
     for (const name of ["hover", "press", "focus"]) part(root, name).style.borderRadius = "inherit";

@@ -3,6 +3,7 @@
   "look": "android-material",
   "system": "Material Components for Android 1.14.0",
   "extends": "material3",
+  "base": {"glyphAdvanceRounding": "device-pixel", "textWidthRounding": "device-pixel"},
   "sources": {
     "measured": "rules/controls/measured/android-material.v1.json (scripts/platforms/android-host --material: the library's own views, drawn by layoutlib)",
     "drawn": "scripts/platforms/android-material-look/controls.mjs: plain geometry at the places the host shows"
@@ -2509,6 +2510,7 @@
           "paddingY": 10,
           "gap": 16,
           "color": "$onSurface",
+          "background": "#00000000",
           "borderRadius": 16
         },
         "when": [
@@ -2590,7 +2592,10 @@
             "style": {"background": "$secondaryContainer"}
           },
           {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}},
-          {"if": ["hovered"], "style": {"elevation": 1}}
+          {
+            "if": ["hovered"],
+            "style": {"elevation": 1, "elevationUnderBox": "band"}
+          }
         ],
         "parts": [
           {

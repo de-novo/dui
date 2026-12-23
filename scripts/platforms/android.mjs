@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
+import { outlined } from "./android-outline.mjs";
 import { convertElement } from "./convert.mjs";
 
 const LITERALS = { true: true, false: false };
@@ -122,6 +123,12 @@ function directions(elements, direction) {
 // The parent places these with its own direction. A view reads all others with its own.
 const PLACED = /^R\.attr\.layout_(gravity|align|to(Left|Right|Start|End)Of|above|below)/;
 
+/// A text view rounds the advance of each glyph to a pixel of the screen, and its width up to one.
+const ROUNDED = ["glyphAdvanceRounding", "textWidthRounding"].map((property) => ({
+  property,
+  value: { kind: "keyword", value: "device-pixel" },
+}));
+
 // `options.theme` is the name of the app's theme, such as `Theme.Material3.DayNight`.
 // `options.direction` is the text direction of the locale and `options.values` holds the
 // values of the app's theme under names such as `R.attr.colorPrimary`.
@@ -152,7 +159,7 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
   const siblings = siblingFacts(elements, sides);
   const library = withLibrary(elements, theme);
   return elements.map((source, index) => {
-    const { facts: _facts, literals: _literals, ...element } = source;
+    const { facts: _facts, literals: _literals, words, ...element } = source;
     const parent = elements[element.parent];
     const container = parent && { tag: parent.tag, orientation: parent.literals.orientation };
     const known = siblings.facts[index].map((fact) => ({
@@ -168,7 +175,13 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
         from: constraint.from,
         value: { kind: "keyword", value: `"${constraint.text}"` },
       });
-    return { ...element, ...controlOf(library[index]), ...converted };
+    const drawn = controlOf(library[index]);
+    // The look of a control has the outline and the text of its own view.
+    if (!drawn.control) {
+      outlined(element, converted);
+      if (words) converted.style.push(...ROUNDED.map((one) => ({ ...one, from: words })));
+    }
+    return { ...element, ...drawn, ...converted };
   });
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

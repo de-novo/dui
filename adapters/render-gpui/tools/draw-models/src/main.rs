@@ -49,9 +49,10 @@ fn draw(
     let model = fs::read_to_string(model)
         .map_err(|error| error.to_string())
         .and_then(|text| valid_model(&text))?;
-    let env = card_env(&model, width, height, asset_dir);
+    let mut env = card_env(&model, width, height, asset_dir);
     let report = cx
         .update_window(window.into(), |view, window, cx| {
+            env.device_scale = window.scale_factor();
             let card = Card::lay_out(&model, &env, None, window.text_system().clone())?;
             let report = card.report.clone();
             let view = view

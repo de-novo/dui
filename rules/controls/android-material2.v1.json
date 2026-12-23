@@ -3,6 +3,7 @@
   "look": "android-material2",
   "system": "Material Components for Android 1.14.0, the design before Material 3",
   "extends": "material3",
+  "base": {"glyphAdvanceRounding": "device-pixel", "textWidthRounding": "device-pixel"},
   "sources": {
     "measured": "rules/controls/measured/android-material2.v1.json (scripts/platforms/android-host --material --older: the library's own views, drawn by layoutlib)",
     "drawn": "scripts/platforms/android-material2-look/controls.mjs: plain geometry at the places the host shows",
