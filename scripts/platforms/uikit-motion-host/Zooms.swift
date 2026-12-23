@@ -20,6 +20,18 @@ private func color(_ hex: String) -> UIColor {
   return UIColor(red: part(24), green: part(16), blue: part(8), alpha: part(0))
 }
 
+private let styles: [String: UIBlurEffect.Style] = ["extraLight": .extraLight, "light": .light, "dark": .dark, "regular": .regular, "prominent": .prominent]
+
+/// What an effect does to what is behind it and how much of its own color it lays over that:
+/// `[blur, saturation, share of the color]`. Only its filters and its last layer say so.
+private func effect(_ shade: CALayer) -> [Double]? {
+  let own = (shade.sublayers ?? []).map { $0.presentation() ?? $0 }
+  let filters = own.flatMap { ($0.filters ?? []) as! [NSObject] }
+  let given = { (type: String, name: String) in filters.first { $0.value(forKey: "type") as? String == type }?.value(forKey: name) as? Double }
+  guard let blur = given("gaussianBlur", "inputRadius"), let saturation = given("colorSaturate", "inputAmount"), let tint = own.last else { return nil }
+  return [blur, saturation, Double(tint.opacity)].map { rounded($0) }
+}
+
 /// The layers of the views with this class name, in the order in which they are drawn.
 private func named(_ name: String, _ layer: CALayer) -> [CALayer] {
   let own = layer.delegate.map { String(describing: type(of: $0)) } == name ? [layer] : []
@@ -57,7 +69,8 @@ private final class Frames: NSObject {
     }
     let parts = { (color: CGColor?) in (color?.components ?? []).map { rounded(Double($0)) } }
     let box = [outer.frame.minX, outer.frame.minY, outer.frame.width, outer.frame.height, radii[0] * scale].map { rounded(Double($0), 1e3) }
-    rows.append([link.timestamp, ["box": box, "under": content(contents[0]), "over": content(contents[1]), "shade": parts((shade.presentation() ?? shade).backgroundColor), "ground": parts(ground.backgroundColor)]])
+    let behind = effect(shade).map { ["effect": $0] } ?? [:]
+    rows.append([link.timestamp, ["box": box, "under": content(contents[0]), "over": content(contents[1]), "shade": parts((shade.presentation() ?? shade).backgroundColor), "ground": parts(ground.backgroundColor)].merging(behind) { $1 }])
   }
 }
 
@@ -78,6 +91,9 @@ private func uikit(_ fact: Facts, enters: Bool) -> (UIWindow, () -> Void) {
   let given = (fact["transition"] as? Facts)?["arguments"] as? Facts ?? [:]
   let options = UIViewController.Transition.ZoomOptions()
   if let shade = given["dimmingColor"] as? String { options.dimmingColor = color(shade) }
+  if let effect = (given["dimmingVisualEffect"] as? Facts)?["arguments"] as? Facts {
+    options.dimmingVisualEffect = UIBlurEffect(style: styles[(effect["style"] as! String).components(separatedBy: ".").last!]!)
+  }
   if let area = given["alignmentRectProvider"] as? Facts { options.alignmentRectProvider = { _ in rect(area) } }
   above.modalPresentationStyle = .fullScreen
   above.preferredTransition = .zoom(options: options) { _ in element }

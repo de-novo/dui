@@ -31,7 +31,7 @@
     "addedTexts": "The old and the new text add up where they overlap and what they share moves; the model has no group around the two contents",
     "movingGlyphs": "Every glyph that changes moves, blurs and scales on a spring of its own, and the glyphs of a text are no nodes of the model",
     "ownPicture": "The sequence takes the place of a picture that the element has of its own, which the model cannot leave out for a time",
-    "dimmingEffect": "The effect blurs and saturates the screen below as far as the way has gone, and the model has no saturation behind an element",
+    "dimmingMaterial": "Mac Catalyst draws the materials of the Mac here, so the blur and the colors of an iPhone are not measured",
     "keyframeSpeed": "SwiftUI gives no usable speed for the end of the curve that meets this keyframe",
     "trackValues": "A cubic or spring keyframe needs numbers in its whole track, with the value at its start",
     "pastSpeed": "UIKit's spring for a positive start speed did not follow one rule in the measurements",
@@ -1451,11 +1451,21 @@
           "over": 0.65,
           "shade": "dimmingColor",
           "aligned": "alignmentRectProvider",
-          "open": {"dimmingVisualEffect": "dimmingEffect"},
+          "effect": "dimmingVisualEffect",
+          "effects": {
+            "styles": {
+              "extraLight": {"blur": 20, "saturate": 1.8, "color": "#f7f7f7cc"},
+              "light": {"blur": 30, "saturate": 1.8, "color": "#ffffff4d"},
+              "dark": {"blur": 20, "saturate": 1.8, "color": "#1c1c1cba"},
+              "regular": {"light": {"blur": 30, "saturate": 1.8, "color": "#ffffff4d"}, "dark": {"blur": 20, "saturate": 1.8, "color": "#1c1c1cba"}},
+              "prominent": {"light": {"blur": 20, "saturate": 1.8, "color": "#f7f7f7cc"}, "dark": {"blur": 20, "saturate": 1.8, "color": "#1c1c1cba"}}
+            },
+            "unmeasured": ["systemUltraThinMaterial", "systemThinMaterial", "systemMaterial", "systemThickMaterial", "systemChromeMaterial", "systemUltraThinMaterialLight", "systemThinMaterialLight", "systemMaterialLight", "systemThickMaterialLight", "systemChromeMaterialLight", "systemUltraThinMaterialDark", "systemThinMaterialDark", "systemMaterialDark", "systemThickMaterialDark", "systemChromeMaterialDark"]
+          },
           "defaults": {"dimmingColor": "#00000026"}
         },
-        "UIViewController.Transition.zoom.source": {"timed": "$spec", "of": "$way", "ignore": ["dimmingColor", "alignmentRectProvider"], "defaults": {"$way": "$zoomHidden", "$spec": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 341.5088, "damping": 34.00312}}}},
-        "UIViewController.Transition.zoom.presenting": {"timed": "$spec", "of": "$way", "ignore": ["dimmingColor", "alignmentRectProvider"], "defaults": {"$way": "$zoomBelow", "$spec": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 341.5088, "damping": 34.00312}}}},
+        "UIViewController.Transition.zoom.source": {"timed": "$spec", "of": "$way", "ignore": ["dimmingColor", "dimmingVisualEffect", "alignmentRectProvider"], "defaults": {"$way": "$zoomHidden", "$spec": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 341.5088, "damping": 34.00312}}}},
+        "UIViewController.Transition.zoom.presenting": {"timed": "$spec", "of": "$way", "ignore": ["dimmingColor", "dimmingVisualEffect", "alignmentRectProvider"], "defaults": {"$way": "$zoomBelow", "$spec": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 341.5088, "damping": 34.00312}}}},
         "$zoomHidden": {"phase": "both", "holds": 0},
         "$zoomBelow": {"phase": "both", "holds": 1},
         "NavigationTransition.zoom": {"same": "UIViewController.Transition.zoom", "shrinks": 34.666667, "seconds": 0.7, "ignore": ["sourceID", "in"]},
