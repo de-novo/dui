@@ -643,13 +643,27 @@
           },
           {
             "if": ["variant:outlined"],
-            "style": {"background": "#00000000", "color": "$primary", "border": 1, "borderColor": "$outline"}
+            "style": {
+              "background": "#00000000",
+              "color": "$primary",
+              "border": 1,
+              "borderColor": "$outline",
+              "paddingX": 23
+            }
           },
           {
             "if": ["variant:text"],
             "style": {"background": "#00000000", "color": "$primary", "paddingX": 12}
           },
           {"if": ["variant:text", "slot:icon"], "style": {"paddingEnd": 16}},
+          {
+            "if": ["hovered", "!pressed", "!variant:elevated|outlined|text"],
+            "style": {"boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"}
+          },
+          {
+            "if": ["hovered", "!pressed", "variant:elevated"],
+            "style": {"boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"}
+          },
           {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "boxShadow": "none"}},
           {"if": ["disabled", "!variant:text|outlined"], "style": {"background": "$onSurface/0.12"}},
           {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
