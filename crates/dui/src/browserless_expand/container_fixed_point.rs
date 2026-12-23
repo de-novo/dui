@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 /// What layout answers need from the expansion report, so that they never depend on expansion.
 pub(super) fn cascade_decisions(
     report: &dui_expand::BuiltCssCascadeReport,
-) -> crate::layout_reads::CascadeDecisions<'_> {
-    crate::layout_reads::CascadeDecisions {
+) -> dui_layout_reads::CascadeDecisions<'_> {
+    dui_layout_reads::CascadeDecisions {
         undecided_container_elements: report
             .undecided_container_rules
             .keys()
@@ -51,8 +51,8 @@ fn layout_proven_container_sizes(
         .executed_document
         .as_ref()
         .and_then(|document| document.time.as_ref());
-    let evidence = crate::layout_reads::geometry_evidence(root);
-    let index = crate::layout_reads::measurement_elements(
+    let evidence = dui_layout_reads::geometry_evidence(root);
+    let index = dui_layout_reads::measurement_elements(
         &evidence,
         model.built_css_cascade.as_ref(),
         cascade_report.map(cascade_decisions).as_ref(),
@@ -65,7 +65,7 @@ fn layout_proven_container_sizes(
         &index.inline_containment,
     )
     .map_err(|error| format!("layout-unavailable: {error}"))?;
-    Ok(crate::layout_reads::proven_container_inline_sizes(
+    Ok(dui_layout_reads::proven_container_inline_sizes(
         index,
         &tree,
         &facts,

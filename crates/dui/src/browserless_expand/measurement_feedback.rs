@@ -60,7 +60,7 @@ fn probe_rectangles(
     };
     if texts.len() > 256 || !matches!(element.children.as_slice(),[sm::Node::Text(_)])
         || !matches!(element.tag.as_str(), "span" | "div" | "p")
-        || [html, body, element].iter().any(|e| !crate::layout_reads::text_probe_style_proven(e))
+        || [html, body, element].iter().any(|e| !dui_layout_reads::text_probe_style_proven(e))
         || matches!(property(P::Display), Some(sm::StyleValue::Keyword { value }) if !matches!(value.as_str(), "block" | "inline" | "inline-block"))
         || !matches!(property(P::Position), Some(sm::StyleValue::Keyword { value }) if value == "absolute")
         || [P::Width,P::Height,P::MinWidth,P::MaxWidth,P::MinHeight,P::MaxHeight,
@@ -161,8 +161,8 @@ pub(super) fn measurement_feedback(
         .executed_document
         .as_ref()
         .and_then(|document| document.time.as_ref());
-    let evidence = crate::layout_reads::geometry_evidence(root);
-    let index = crate::layout_reads::measurement_elements(
+    let evidence = dui_layout_reads::geometry_evidence(root);
+    let index = dui_layout_reads::measurement_elements(
         &evidence,
         model.built_css_cascade.as_ref(),
         cascade_report.map(cascade_decisions).as_ref(),
@@ -203,12 +203,12 @@ pub(super) fn measurement_feedback(
         .map(|(id, rect)| {
             (
                 id,
-                rect.map(|rect| crate::layout_reads::VisualRect {
+                rect.map(|rect| dui_layout_reads::VisualRect {
                     x: rect.x,
                     y: rect.y,
                     width: rect.width,
                     height: rect.height,
-                    matrix: rect.matrix.map(|matrix| crate::layout_reads::VisualMatrix {
+                    matrix: rect.matrix.map(|matrix| dui_layout_reads::VisualMatrix {
                         a: matrix.a,
                         b: matrix.b,
                         c: matrix.c,
@@ -221,9 +221,9 @@ pub(super) fn measurement_feedback(
         })
         .collect();
     let (mut boxes, mut unresolved, invariance) =
-        crate::layout_reads::measurement_boxes_with_invariance(
+        dui_layout_reads::measurement_boxes_with_invariance(
             index,
-            &crate::layout_reads::MeasurementInputs {
+            &dui_layout_reads::MeasurementInputs {
                 tree: &tree,
                 facts: &facts,
                 visuals: &visuals,
