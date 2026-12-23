@@ -19,17 +19,15 @@ const REFERENCE_REL_TOKENS = new Map([
   ['area', new Set(['noopener', 'noreferrer', 'opener'])],
 ]);
 export function installReferenceRelTokens() {
-  {
-    const tokenListImpl = Object.getPrototypeOf(idlUtils.implForWrapper(window.document.createElement('link').relList));
-    const validationSteps = tokenListImpl._validationSteps;
-    tokenListImpl._validationSteps = function (token) {
-      const owner = this._element;
-      const tokens = this._attributeLocalName === 'rel' && owner?._namespaceURI === 'http://www.w3.org/1999/xhtml'
-        ? REFERENCE_REL_TOKENS.get(owner._localName) : undefined;
-      if (!tokens) return validationSteps.call(this, token);
-      return tokens.has(token.replace(/[A-Z]/g, (letter) => letter.toLowerCase()));
-    };
-  }
+  const tokenListImpl = Object.getPrototypeOf(idlUtils.implForWrapper(window.document.createElement('link').relList));
+  const validationSteps = tokenListImpl._validationSteps;
+  tokenListImpl._validationSteps = function (token) {
+    const owner = this._element;
+    const tokens = this._attributeLocalName === 'rel' && owner?._namespaceURI === 'http://www.w3.org/1999/xhtml'
+      ? REFERENCE_REL_TOKENS.get(owner._localName) : undefined;
+    if (!tokens) return validationSteps.call(this, token);
+    return tokens.has(token.replace(/[A-Z]/g, (letter) => letter.toLowerCase()));
+  };
 }
 
 // Preload and prefetch links that name a file in the served build load from it. The
