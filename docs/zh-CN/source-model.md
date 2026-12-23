@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版新增了滚动起始位置 `initialScrollOffsetX`、`initialScrollOffsetY`，以及 `initialScrollTarget` 的 `into-view`。本译文尚未同步。
 > 2026-12-24：英文版的盒子变化（`geometry`）新增 `clipsFading`：在不透明度低于 1 期间按变化中的盒子裁剪内容。本译文尚未同步。
 > 2026-12-24：英文版的 `wrapShape` 图片 alpha 新增 JPEG（整体不透明），并写明 GIF、WebP、SVG 图片没有 alpha 而被报告的原因。本译文尚未同步。
 > 2026-12-24：英文版说明 `embeddedContentSizing`（frame-sizing）不影响布局：Chrome 161 不会按此值调整框架大小。本译文尚未同步。

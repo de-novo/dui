@@ -106,6 +106,7 @@ pub const SNAP_ALIGNMENTS: &[&str] = &[
 ];
 
 /// CSS Scroll Snap 1 §6.1: `auto | <length-percentage [0,∞]>`, percentages of the scrollport.
+/// `initialScrollOffsetX` and `initialScrollOffsetY` take the same values.
 pub(super) const SCROLL_PADDING: SimpleValue = SimpleValue::Length {
     negative: false,
     percent: true,

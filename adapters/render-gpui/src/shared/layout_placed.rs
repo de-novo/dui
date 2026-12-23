@@ -147,6 +147,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     // dui-layout gives scroll containers their initial offset and places sticky boxes.
     "initialScrollTarget",
     "initialScrollPosition",
+    "initialScrollOffsetX",
+    "initialScrollOffsetY",
     "scrollSnapType",
     "scrollSnapAlign",
     "scrollPaddingTop",
