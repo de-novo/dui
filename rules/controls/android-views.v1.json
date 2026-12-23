@@ -39,7 +39,23 @@
     "dividerShape": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/list_divider_material.xml",
     "tooltip": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/tooltip.xml",
     "dimensMain": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens.xml",
-    "elevations": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens_material.xml: button_elevation_material 2dp, action_bar_elevation_material 4dp, floating_window_z 16dp; dimens.xml: toast_elevation 2dp, default_magnifier_elevation 4dp"
+    "elevations": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens_material.xml: button_elevation_material 2dp, action_bar_elevation_material 4dp, floating_window_z 16dp; dimens.xml: toast_elevation 2dp, default_magnifier_elevation 4dp",
+    "clockDial": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-nodpi/clock_dial.xml",
+    "clockHour": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-nodpi/clock_hand_hour.xml",
+    "clockMinute": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-nodpi/clock_hand_minute.xml",
+    "clock": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/AnalogClock.java",
+    "systemColors": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/colors.xml",
+    "zoom": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/zoom_controls.xml",
+    "zoomButton": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/ZoomButton.java",
+    "zoomIn": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-xhdpi/btn_zoom_up_normal.9.png",
+    "zoomOut": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-xhdpi/btn_zoom_down_normal.9.png",
+    "keyboard": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/inputmethodservice/KeyboardView.java",
+    "keyboardSize": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/inputmethodservice/Keyboard.java",
+    "keyboardBackground": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-xhdpi/keyboard_background.9.png",
+    "key": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-xhdpi/btn_keyboard_key_normal.9.png",
+    "keyPressed": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-xhdpi/btn_keyboard_key_pressed.9.png",
+    "keyPreview": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/keyboard_key_preview.xml",
+    "keyFeedback": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable-xhdpi/keyboard_key_feedback_background.9.png"
   },
   "colors": {
     "textPrimary": {"light": "#000000de", "dark": "#ffffff", "source": "colors"},
@@ -60,7 +76,16 @@
     "thumbDisabled": {"light": "#bdbdbd", "dark": "#616161", "source": "colors"},
     "error": {"light": "#ff5722", "dark": "#ff7043", "source": "colors"},
     "highlight": {"light": "#0000001f", "dark": "#ffffff33", "source": "themes"},
-    "foreground": {"light": "#000000", "dark": "#ffffff", "source": "colors"}
+    "foreground": {"light": "#000000", "dark": "#ffffff", "source": "colors"},
+    "clockDial": {"light": "#c6c6cd", "dark": "#c6c6cd", "source": "systemColors"},
+    "clockHour": {"light": "#2f4578", "dark": "#2f4578", "source": "systemColors"},
+    "clockMinute": {"light": "#70778b", "dark": "#70778b", "source": "systemColors"},
+    "zoomSign": {"light": "#6b6b6b", "dark": "#6b6b6b", "source": "zoomIn"},
+    "zoomBar": {"light": "#505050", "dark": "#505050", "source": "zoomIn"},
+    "key": {"light": "#272727", "dark": "#272727", "source": "key"},
+    "keyText": {"light": "#ffffff", "dark": "#ffffff", "source": "keyboard"},
+    "keyPreviewText": {"light": "#000000de", "dark": "#000000de", "source": "themes"},
+    "keyPreviewRing": {"light": "#6b6b6b", "dark": "#6b6b6b", "source": "keyFeedback"}
   },
   "text": {
     "button": {"style": {"fontSize": 14, "fontWeight": 500, "textTransform": "uppercase"}, "source": "styles"},
@@ -74,7 +99,11 @@
     "large": {"style": {"fontSize": 22, "fontWeight": 400}, "source": "dimens"},
     "time": {"style": {"fontSize": 60, "fontWeight": 400}, "source": "dimens"},
     "date": {"style": {"fontSize": 34, "fontWeight": 500}, "source": "dimens"},
-    "ampm": {"style": {"fontSize": 16, "fontWeight": 500}, "source": "dimens"}
+    "ampm": {"style": {"fontSize": 16, "fontWeight": 500}, "source": "dimens"},
+    "key": {"style": {"fontSize": 22, "fontWeight": 400, "textShadow": {"kind": "textShadows", "layers": [{"x": {"value": 0, "unit": "dp"}, "y": {"value": 0, "unit": "dp"}, "blur": {"value": 4.18, "unit": "dp"}, "color": "#000000bb"}]}}, "source": "keyboard"},
+    "keyLabel": {"style": {"fontSize": 14, "fontWeight": 700, "textShadow": {"kind": "textShadows", "layers": [{"x": {"value": 0, "unit": "dp"}, "y": {"value": 0, "unit": "dp"}, "blur": {"value": 4.18, "unit": "dp"}, "color": "#000000bb"}]}}, "source": "keyboard"},
+    "keyPreview": {"style": {"fontSize": 40, "fontWeight": 400}, "source": "keyPreview"},
+    "keyPreviewLabel": {"style": {"fontSize": 22, "fontWeight": 700}, "source": "keyboard"}
   },
   "glyphs": {
     "check": {"viewBox": "0 0 18 18", "d": "M3.5 9.2L7.2 13L14.5 5.6", "source": "checkbox", "stroke": 2},
@@ -115,7 +144,11 @@
     "previous": {"viewBox": "0 0 24 24", "d": "M6 6H8V18H6ZM18 6V18L9.5 12Z", "source": "media"},
     "next": {"viewBox": "0 0 24 24", "d": "M16 6H18V18H16ZM6 6V18L14.5 12Z", "source": "media"},
     "rewind": {"viewBox": "0 0 24 24", "d": "M11 6V18L2.5 12ZM20 6V18L11.5 12Z", "source": "media"},
-    "forward": {"viewBox": "0 0 24 24", "d": "M4 6V18L12.5 12ZM13 6V18L21.5 12Z", "source": "media"}
+    "forward": {"viewBox": "0 0 24 24", "d": "M4 6V18L12.5 12ZM13 6V18L21.5 12Z", "source": "media"},
+    "clockDial": {"viewBox": "0 0 380 380", "d": "M177.389,2.803C185.381,-0.934 194.619,-0.934 202.611,2.803L231.193,16.169C234.358,17.649 237.76,18.56 241.242,18.861L272.677,21.577C281.467,22.336 289.468,26.956 294.52,34.188L312.59,60.054C314.591,62.919 317.081,65.409 319.946,67.41L345.812,85.48C353.044,90.533 357.664,98.533 358.423,107.323L361.139,138.758C361.44,142.24 362.351,145.642 363.832,148.807L377.197,177.389C380.934,185.381 380.934,194.619 377.197,202.611L363.832,231.193C362.351,234.359 361.44,237.76 361.139,241.242L358.423,272.677C357.664,281.467 353.044,289.468 345.812,294.52L319.946,312.59C317.081,314.591 314.591,317.081 312.59,319.946L294.52,345.812C289.468,353.044 281.467,357.664 272.677,358.423L241.242,361.139C237.76,361.44 234.359,362.351 231.193,363.832L202.611,377.197C194.619,380.934 185.381,380.934 177.389,377.197L148.807,363.832C145.642,362.351 142.24,361.44 138.758,361.139L107.323,358.423C98.533,357.664 90.533,353.044 85.48,345.812L67.41,319.946C65.409,317.081 62.919,314.591 60.054,312.59L34.188,294.52C26.956,289.468 22.336,281.467 21.577,272.677L18.861,241.242C18.56,237.76 17.649,234.359 16.169,231.193L2.803,202.611C-0.934,194.619 -0.934,185.381 2.803,177.389L16.169,148.807C17.649,145.642 18.56,142.24 18.861,138.758L21.577,107.323C22.336,98.533 26.956,90.533 34.188,85.48L60.054,67.41C62.919,65.409 65.409,62.919 67.41,60.054L85.48,34.188C90.533,26.956 98.533,22.336 107.323,21.577L138.758,18.861C142.24,18.56 145.642,17.649 148.807,16.169L177.389,2.803Z", "source": "clockDial"},
+    "clockHour": {"viewBox": "0 0 380 380", "d": "M190,96L190,96A16,16 0,0 1,206 112L206,190A16,16 0,0 1,190 206L190,206A16,16 0,0 1,174 190L174,112A16,16 0,0 1,190 96z", "source": "clockHour"},
+    "clockMinute": {"viewBox": "0 0 380 380", "d": "M190,60L190,60A16,16 0,0 1,206 76L206,190A16,16 0,0 1,190 206L190,206A16,16 0,0 1,174 190L174,76A16,16 0,0 1,190 60z", "source": "clockMinute"},
+    "zoomHandle": {"viewBox": "0 0 40 40", "d": "M27.85 24.88L39.9 36.9L36.9 39.9L24.88 27.85Z", "source": "zoomIn"}
   },
   "controls": {
     "alert-dialog": {
@@ -1895,6 +1928,97 @@
         "parts": [
           {"name": "text", "type": "caption", "slot": "text"},
           {"name": "content", "type": "caption", "slot": "content"}
+        ]
+      }
+    },
+    "clock": {
+      "source": "clock",
+      "open": [
+        {"if": ["!has:hour"], "what": "The hands of the clock; the time of the screen is not known"},
+        {"what": "A device draws the dial and the hands in colors it takes from the wallpaper; these are the system's own"}
+      ],
+      "root": {
+        "name": "clock", "style": {"width": 380, "maxWidth": "100%", "aspectRatio": 1},
+        "parts": [
+          {"name": "dial", "style": {"inset": 0, "color": "$clockDial"}, "glyph": "clockDial"},
+          {
+            "name": "hours", "only": ["has:hour"], "style": {"inset": 0, "transform": {"rotate": {"times": "hour", "by": 30}}},
+            "parts": [{"name": "hourHand", "style": {"inset": 0, "color": "$clockHour", "transform": {"rotate": {"times": "minute", "by": 0.5}}}, "glyph": "clockHour"}]
+          },
+          {"name": "minuteHand", "only": ["has:minute"], "style": {"inset": 0, "color": "$clockMinute", "transform": {"rotate": {"times": "minute", "by": 6}}}, "glyph": "clockMinute"}
+        ]
+      }
+    },
+    "zoom-controls": {
+      "source": "zoom",
+      "open": [{"if": ["pressed"], "what": "The orange face of the button under the finger"}],
+      "root": {
+        "name": "row",
+        "parts": [
+          {
+            "name": "zoomOut", "style": {"width": 80, "height": 48.5},
+            "parts": [{
+              "name": "face",
+              "style": {"position": "absolute", "left": 4.65, "right": 0.66, "top": 6.75, "height": 30.05, "borderRadius": [15, 0, 0, 15], "overflow": "hidden", "boxShadow": "0px 0.27px 0.92px 0.7px #00000099", "fillLayers": {"kind": "fillLayers", "layers": [{"paint": {"kind": "linearGradient", "angle": 180, "stops": [{"color": "#f3f3f3", "start": {"value": 2.0, "unit": "percent"}}, {"color": "#d8d8d8", "start": {"value": 38.0, "unit": "percent"}}, {"color": "#c8c8c8", "start": {"value": 55.0, "unit": "percent"}}, {"color": "#bababa", "start": {"value": 75.0, "unit": "percent"}}, {"color": "#bdbdbd", "start": {"value": 90.0, "unit": "percent"}}, {"color": "#cacaca", "start": {"value": 95.0, "unit": "percent"}}, {"color": "#d3d3d3", "start": {"value": 98.0, "unit": "percent"}}]}}]}},
+              "parts": [{"name": "sign", "style": {"position": "absolute", "left": 6.349999999999998, "top": 4.9, "square": 21, "borderRadius": 10.5, "border": 3.3, "borderColor": "$zoomSign"}}, {"name": "handle", "style": {"position": "absolute", "left": -3.15, "top": -4.6, "square": 40, "color": "$zoomSign"}, "glyph": "zoomHandle"}, {"name": "bar", "style": {"position": "absolute", "left": 11.25, "top": 14.45, "width": 11, "height": 2, "background": "$zoomBar"}}]
+            }]
+          },
+          {
+            "name": "zoomIn", "style": {"width": 80, "height": 48.5},
+            "parts": [{
+              "name": "face",
+              "style": {"position": "absolute", "left": 0.66, "right": 4.65, "top": 6.75, "height": 30.05, "borderRadius": [0, 15, 15, 0], "overflow": "hidden", "boxShadow": "0px 0.27px 0.92px 0.7px #00000099", "fillLayers": {"kind": "fillLayers", "layers": [{"paint": {"kind": "linearGradient", "angle": 180, "stops": [{"color": "#f3f3f3", "start": {"value": 2.0, "unit": "percent"}}, {"color": "#d8d8d8", "start": {"value": 38.0, "unit": "percent"}}, {"color": "#c8c8c8", "start": {"value": 55.0, "unit": "percent"}}, {"color": "#bababa", "start": {"value": 75.0, "unit": "percent"}}, {"color": "#bdbdbd", "start": {"value": 90.0, "unit": "percent"}}, {"color": "#cacaca", "start": {"value": 95.0, "unit": "percent"}}, {"color": "#d3d3d3", "start": {"value": 98.0, "unit": "percent"}}]}}]}},
+              "parts": [{"name": "sign", "style": {"position": "absolute", "left": 47.24000000000001, "top": 4.9, "square": 21, "borderRadius": 10.5, "border": 3.3, "borderColor": "$zoomSign"}}, {"name": "handle", "style": {"position": "absolute", "left": 37.74, "top": -4.6, "square": 40, "color": "$zoomSign"}, "glyph": "zoomHandle"}, {"name": "upright", "style": {"position": "absolute", "left": 56.54, "top": 9.9, "width": 2.2, "height": 11, "background": "$zoomSign"}}, {"name": "bar", "style": {"position": "absolute", "left": 52.14, "top": 14.45, "width": 11, "height": 2, "background": "$zoomBar"}}]
+            }]
+          }
+        ]
+      }
+    },
+    "zoom-button": {
+      "source": "zoomButton",
+      "root": {"name": "button", "style": {"alignItems": "center", "justifyContent": "center"}, "parts": [{"name": "content", "slot": "content"}]}
+    },
+    "keyboard": {
+      "source": "keyboard",
+      "plain": ["keys"],
+      "root": {
+        "name": "keyboard", "style": {"direction": "column", "width": "fill"},
+        "when": [{"if": ["!variant:keys"], "style": {"background": "$key", "paddingTop": 1.5}}],
+        "parts": [
+          {"name": "edge", "source": "keyboardBackground", "only": ["!variant:keys"], "style": {"position": "absolute", "left": 0, "right": 0, "top": 0, "height": 2, "fillLayers": {"kind": "fillLayers", "layers": [{"paint": {"kind": "linearGradient", "angle": 180, "stops": [{"color": "#090909", "start": {"value": 12.5, "unit": "percent"}}, {"color": "#161616", "start": {"value": 37.5, "unit": "percent"}}, {"color": "#222222", "start": {"value": 62.5, "unit": "percent"}}, {"color": "#272727", "start": {"value": 87.5, "unit": "percent"}}]}}]}}},
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"}
+        ]
+      }
+    },
+    "keyboard-row": {"source": "keyboardSize", "root": {"name": "row", "style": {"width": "fill"}, "parts": [{"name": "content", "style": {"width": "fill"}, "slot": "content"}]}},
+    "keyboard-key": {
+      "source": "keyboard",
+      "open": [
+        {"if": ["slot:label"], "what": "A key that types several characters in turn sets its label as large as a single one"},
+        {"if": ["checked"], "what": "The light of a key that stays down"}
+      ],
+      "root": {
+        "name": "key",
+        "style": {"alignItems": "center", "justifyContent": "center", "width": "10%", "aspectRatio": 1, "paddingX": 4, "paddingTop": 6, "paddingBottom": 4, "color": "$keyText", "background": "$key"},
+        "parts": [
+          {
+            "name": "keyPreview", "source": "keyPreview", "only": ["pressed", "slot:letter|label|icon"],
+            "style": {"position": "absolute", "left": -18, "right": -18, "top": -92, "height": 80, "alignItems": "center", "justifyContent": "center", "paddingTop": 11, "paddingBottom": 16.5, "color": "$keyPreviewText"},
+            "parts": [
+              {"name": "bubble", "source": "keyFeedback", "style": {"position": "absolute", "left": 7.45, "right": 7.1, "top": 4.65, "bottom": 10.4, "borderRadius": 5, "border": 2, "borderColor": "$keyPreviewRing", "background": "#ffffff", "boxShadow": "0px 0.2px 2.6px 0px #5e5e5e"}},
+              {"name": "letter", "type": "keyPreview", "slot": "letter", "copies": true},
+              {"name": "label", "type": "keyPreviewLabel", "slot": "label", "copies": true},
+              {"name": "icon", "only": ["!slot:letter", "!slot:label"], "slot": "icon", "copies": true}
+            ]
+          },
+          {
+            "name": "face", "source": "key",
+            "style": {"position": "absolute", "left": 2, "right": 2, "top": 4, "bottom": 2, "borderRadius": 1.5, "boxShadow": "0px 0.25px 0.5px 0.65px #00000073, inset 0px 0px 2.5px 0px #ffffff61", "fillLayers": {"kind": "fillLayers", "layers": [{"paint": {"kind": "linearGradient", "angle": 180, "stops": [{"color": "#666666", "start": {"value": 5.0, "unit": "percent"}}, {"color": "#484848", "start": {"value": 50.0, "unit": "percent"}}, {"color": "#444444", "start": {"value": 64.0, "unit": "percent"}}, {"color": "#454545", "start": {"value": 73.0, "unit": "percent"}}, {"color": "#515151", "start": {"value": 90.0, "unit": "percent"}}, {"color": "#565656", "start": {"value": 100, "unit": "percent"}}]}}]}},
+            "when": [{"if": ["pressed"], "style": {"fillLayers": {"kind": "fillLayers", "layers": [{"paint": {"kind": "linearGradient", "angle": 180, "stops": [{"color": "#a9a9a9", "start": {"value": 5.0, "unit": "percent"}}, {"color": "#939393", "start": {"value": 28.0, "unit": "percent"}}, {"color": "#7c7c7c", "start": {"value": 50.0, "unit": "percent"}}, {"color": "#737373", "start": {"value": 64.0, "unit": "percent"}}, {"color": "#727272", "start": {"value": 88.0, "unit": "percent"}}, {"color": "#747474", "start": {"value": 94.0, "unit": "percent"}}, {"color": "#7c7c7c", "start": {"value": 100, "unit": "percent"}}]}}]}}}]
+          },
+          {"name": "letter", "type": "key", "style": {"textAlign": "center", "marginTop": 1.6}, "slot": "letter"},
+          {"name": "label", "type": "keyLabel", "style": {"textAlign": "center", "marginTop": 1}, "slot": "label"},
+          {"name": "icon", "only": ["!slot:letter", "!slot:label"], "slot": "icon"}
         ]
       }
     }

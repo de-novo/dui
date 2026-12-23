@@ -2,9 +2,9 @@
 
 use super::{
     radii::{EllipticalRadii, contour_point, corner_inset, elliptical_radii, inset, warp_contour},
-    style_values::{Rect, Values, edges, frame, keyword, length_px_value},
+    style_values::{HAIR, Rect, Values, edges, frame, keyword, length_px_value},
 };
-use dui_layout::BoxNode;
+use dui_layout::{BoxNode, PixelSnapping};
 use gpui::{Bounds, ContentMask, Edges, Pixels, Window, point, px};
 
 /// The clip edge of a box with `clip` overflow.
@@ -85,6 +85,9 @@ pub(super) fn overflow_clip(
         area.origin.y = parent.origin.y;
         area.size.height = parent.size.height;
     }
+    if node.pixel_snapping == PixelSnapping::HalfDown {
+        area = before_halves(area);
+    }
     Some((
         area,
         if x && y {
@@ -93,6 +96,12 @@ pub(super) fn overflow_clip(
             EllipticalRadii::default()
         },
     ))
+}
+
+/// `area` a hair before its place, so that [`on_pixels`] puts an edge halfway between two
+/// pixels on the nearer one.
+fn before_halves(area: Rect) -> Rect {
+    area - point(px(HAIR as f32), px(HAIR as f32))
 }
 
 /// `area` with its edges on the nearest device pixels, as Chrome clips; GPUI's own mask keeps
@@ -165,7 +174,7 @@ mod tests {
             tests::{rect, values_with_radius},
         },
     };
-    use dui_layout::BoxNode;
+    use dui_layout::{BoxNode, PixelSnapping};
     use gpui::{px, size};
     use serde_json::json;
     use std::collections::BTreeMap;

@@ -60,6 +60,11 @@ func laidOut(_ frame: NSView) -> Facts {
           let top = frame.isFlipped ? title.minY : frame.bounds.height - title.maxY
           labels.append(["text": button.title, "frame": rect(NSRect(x: title.minX, y: top, width: title.width, height: title.height))])
         }
+      case let header as NSTableHeaderView:
+        for (at, column) in (header.tableView?.tableColumns ?? []).enumerated() {
+          let title = header.convert(column.headerCell.titleRect(forBounds: header.headerRect(ofColumn: at)).insetBy(dx: 6, dy: 5), to: frame)
+          labels.append(["text": column.title, "frame": rect(title)])
+        }
       case is NSImageView:
         images.append(["frame": rect(place(child, in: frame))])
       default: break

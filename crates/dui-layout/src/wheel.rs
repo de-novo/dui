@@ -1,19 +1,24 @@
-//! `wheelCurvature` and `lensMagnification`: the rows of a wheel picker drawn as if they
-//! were wrapped around a cylinder and seen from in front of it (Flutter
-//! `ListWheelScrollView`), and the row under the picker's lens enlarged.
+//! `wheelCurvature` with `wheelOffAxis`, `wheelCompactness` and `wheelPerspective`: the rows
+//! of a wheel picker drawn as if they were wrapped around a cylinder and seen from in front
+//! of it (Flutter `ListWheelScrollView`); and `lensMagnification`: the row under the picker's
+//! lens enlarged.
 //!
-//! The rule, as Flutter's API reference documents it:
+//! The rule, as Flutter's API reference documents it and its own pictures measure
+//! (`date-picker+date-cupertino` in rules/controls/measured/flutter.v1.json):
 //! - the cylinder's diameter is `wheelCurvature` times the viewport's size along the scroll
 //!   axis (`diameterRatio`); its front touches the screen at the viewport's center line;
-//! - the rows keep their laid-out size along the cylinder's surface, so a row whose center
-//!   is `s` from the viewport's center along the scroll axis turns by `s / radius`;
-//! - the cylinder is seen in perspective from the viewport's center, with Flutter's default
-//!   `perspective` of 0.003 (the inverse of the viewer's distance in pixels);
-//! - a row turned a quarter turn or more faces away and is not drawn.
+//! - the viewport shows the part of the cylinder whose front has the viewport's size, so a
+//!   row at the viewport's edge turns by `asin(1 / ratio)`, a quarter turn when the cylinder
+//!   is smaller, and the rows between turn in proportion to their distance from the center;
+//! - `wheelCompactness` (`squeeze`) divides that turn: twice as compact, twice as many rows;
+//! - the cylinder is seen in perspective, from `1 / wheelPerspective` px (`perspective`) in
+//!   front of the viewport's center, or from in front of the point that lies `wheelOffAxis`
+//!   times its size across the scroll axis before the center (`offAxisFraction`);
+//! - a row turned past a quarter turn faces away and is not drawn.
 //!
 //! `lensMagnification` enlarges the row whose center is at the center of the viewport by
-//! that factor, around its center (Flutter `magnification`): a picker at rest has its chosen
-//! row there. A lens across two rows, and a lens with no rows under it (which would enlarge
+//! that factor, around the point the wheel is seen from (Flutter `magnification`): a picker
+//! at rest has its chosen row there. A lens across two rows, and a lens with no rows under it (which would enlarge
 //! what is behind it), are reported.
 
 use std::collections::BTreeMap;
@@ -39,6 +44,13 @@ pub(crate) const LENS_WITHOUT_ROWS: &str = "lensMagnification: no row is under t
 pub(crate) struct Wheel {
     /// `wheelCurvature`, `None` for a flat list.
     pub(crate) ratio: Option<f64>,
+    /// `wheelCompactness`: how much closer the rows are than on a wheel of 1.
+    pub(crate) compactness: f64,
+    /// `wheelOffAxis`: how far before the center the wheel is seen from, across the scroll
+    /// axis, as a part of the viewport's size there.
+    pub(crate) off_axis: f64,
+    /// `wheelPerspective`: the inverse of the viewer's distance in pixels.
+    pub(crate) perspective: f64,
     pub(crate) magnification: f64,
     /// Whether the rows run across, as they do when only the inline axis scrolls.
     pub(crate) across: bool,
@@ -58,6 +70,10 @@ impl Wheel {
         if ratio.is_none() && magnification == 1.0 {
             return None;
         }
+        let off_axis = match values.get(&P::WheelOffAxis) {
+            Some(sm::StyleValue::Number { value }) if value.is_finite() => *value,
+            _ => 0.0,
+        };
         let scrolls = |property| {
             matches!(
                 values.get(&property),
@@ -66,15 +82,23 @@ impl Wheel {
         };
         Some(Self {
             ratio,
+            compactness: number(P::WheelCompactness).unwrap_or(1.0),
+            off_axis,
+            perspective: number(P::WheelPerspective).unwrap_or(PERSPECTIVE),
             magnification,
             across: scrolls(P::OverflowX) && !scrolls(P::OverflowY),
         })
     }
 }
 
-/// The viewport of a wheel: its padding box less its scrollbar gutters, as the center on
-/// each axis and the size along the scroll axis.
-fn viewport(node: &BoxNode, across: bool) -> ((f64, f64), f64) {
+/// The viewport of a wheel: its padding box less its scrollbar gutters, as the point it is
+/// seen from and the size along the scroll axis.
+fn viewport(
+    node: &BoxNode,
+    Wheel {
+        across, off_axis, ..
+    }: Wheel,
+) -> ((f64, f64), f64) {
     let left = node.x + node.border.left + node.scrollbar.left;
     let top = node.y + node.border.top + node.scrollbar.top;
     let width = node.width
@@ -87,33 +111,44 @@ fn viewport(node: &BoxNode, across: bool) -> ((f64, f64), f64) {
         - node.border.bottom
         - node.scrollbar.top
         - node.scrollbar.bottom;
-    let center = (left + width / 2.0, top + height / 2.0);
-    (center, if across { width } else { height })
+    if across {
+        let center = (left + width / 2.0, top + height * (0.5 - off_axis));
+        (center, width)
+    } else {
+        let center = (left + width * (0.5 - off_axis), top + height / 2.0);
+        (center, height)
+    }
+}
+
+/// How far a row turns whose center is `s` from the center of a viewport of `extent`.
+fn turn(s: f64, extent: f64, ratio: f64, compactness: f64) -> f64 {
+    let at_edge = if ratio < 1.0 {
+        FRAC_PI_2
+    } else {
+        (1.0 / ratio).asin()
+    };
+    s / (extent / 2.0) * at_edge / compactness
 }
 
 /// The page matrix that puts a row whose center is `s` from the viewport center along the
-/// scroll axis onto the cylinder, or `None` when it faces away.
-fn projection(center: (f64, f64), s: f64, radius: f64, across: bool) -> Option<Matrix4> {
-    let angle = s / radius;
-    if angle.abs() >= FRAC_PI_2 {
-        return None;
-    }
-    let (dx, dy) = if across { (s, 0.0) } else { (0.0, s) };
+/// scroll axis onto the cylinder, turned by `angle`.
+fn projection(wheel: Wheel, center: (f64, f64), s: f64, angle: f64, radius: f64) -> Matrix4 {
+    let (dx, dy) = if wheel.across { (s, 0.0) } else { (0.0, s) };
     // The row is moved to the viewport center, wrapped onto the cylinder there, and seen
     // from in front of the center.
     let flat = crate::transform::translation(-center.0 - dx, -center.1 - dy, 0.0);
     let onto = multiply(
         &crate::transform::translation(0.0, 0.0, -radius),
         &multiply(
-            &tilt(angle, !across),
+            &tilt(angle, !wheel.across),
             &crate::transform::translation(0.0, 0.0, radius),
         ),
     );
     let seen = multiply(
         &crate::transform::translation(center.0, center.1, 0.0),
-        &perspective(1.0 / PERSPECTIVE),
+        &perspective(1.0 / wheel.perspective),
     );
-    Some(multiply(&seen, &multiply(&onto, &flat)))
+    multiply(&seen, &multiply(&onto, &flat))
 }
 
 /// Project the rows of every wheel in the tree and enlarge the rows under their lenses.
@@ -130,7 +165,7 @@ pub(crate) fn apply(node: &mut BoxNode, wheels: &BTreeMap<String, Wheel>) {
 }
 
 fn place_rows(node: &mut BoxNode, wheel: Wheel) {
-    let (center, extent) = viewport(node, wheel.across);
+    let (center, extent) = viewport(node, wheel);
     let mut lens = (wheel.magnification != 1.0).then_some(false);
     let mut problems = Vec::new();
     for row in &mut node.children {
@@ -146,20 +181,25 @@ fn place_rows(node: &mut BoxNode, wheel: Wheel) {
             && start + length > 0.0
         {
             if s.abs() <= CENTERED {
-                page = around(&scaling(wheel.magnification), row_x, row_y, 0.0);
+                let from = if wheel.across {
+                    (row_x, center.1)
+                } else {
+                    (center.0, row_y)
+                };
+                page = around(&scaling(wheel.magnification), from.0, from.1, 0.0);
             } else {
                 problems.push(LENS_ACROSS_ROWS.to_owned());
             }
             *found = true;
         }
         if let Some(ratio) = wheel.ratio {
-            match projection(center, s, ratio * extent / 2.0, wheel.across) {
-                Some(projected) => page = multiply(&projected, &page),
-                None => {
-                    row.placement_hidden = true;
-                    continue;
-                }
+            let angle = turn(s, extent, ratio, wheel.compactness);
+            if angle.abs() > FRAC_PI_2 {
+                row.placement_hidden = true;
+                continue;
             }
+            let radius = ratio * extent / 2.0;
+            page = multiply(&projection(wheel, center, s, angle, radius), &page);
         }
         if page != IDENTITY {
             let local = around(&page, -row.x, -row.y, 0.0);

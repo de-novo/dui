@@ -45,6 +45,7 @@ mod refusals;
 mod shaped_box;
 mod subtree;
 use blending::{blend_into, clip_into, over_into, sub_raster, work};
+pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
 use filter_passes::backdrop;
 use masks::reflection;

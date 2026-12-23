@@ -9,11 +9,15 @@ mod condition;
 mod copy;
 mod draw;
 mod hands;
+mod hsv;
+mod numbers;
 mod repetition;
 mod shapes;
 mod table;
 mod value;
 
+#[cfg(test)]
+mod row_tests;
 #[cfg(test)]
 mod tests;
 
