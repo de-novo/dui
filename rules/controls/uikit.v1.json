@@ -1001,6 +1001,16 @@
       "dark": "#222222",
       "source": "measured"
     },
+    "listBadge": {
+      "light": "#ff383c",
+      "dark": "#ff4245",
+      "source": "measured"
+    },
+    "listBadgeText": {
+      "light": "#939393",
+      "dark": "#898989",
+      "source": "measured"
+    },
     "listIcon": {
       "light": "#0088ff",
       "dark": "#0091ff",
@@ -7798,6 +7808,47 @@
                   "marginEnd": 2.5,
                   "color": "$tertiaryLabel"
                 }
+              },
+              {
+                "name": "badge",
+                "only": [
+                  "slot:badge"
+                ],
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
+                  "fontSize": 17,
+                  "color": "$listBadgeText",
+                  "whiteSpace": "nowrap",
+                  "shrink": 0
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:chevron"
+                    ],
+                    "style": {
+                      "marginStart": 10
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:prominentBadge"
+                    ],
+                    "style": {
+                      "height": 24,
+                      "borderRadius": 12,
+                      "alignItems": "center",
+                      "paddingX": 6,
+                      "background": "$listBadge",
+                      "color": "#ffffff"
+                    }
+                  }
+                ],
+                "slot": "badge"
               },
               {
                 "name": "line",

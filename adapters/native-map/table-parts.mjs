@@ -92,6 +92,17 @@ function inSections(items, type, control) {
   return output;
 }
 
+const PROMINENCE = "badgeProminence";
+
+/** The badge a row shows at its end, which SwiftUI keeps on the view of the row. A list or a
+ * section can say for all its rows how strong a badge is; zero is no badge. */
+function badgeOf(one, usual) {
+  const [[badge], bare] = takenOut(one, ["badge"]);
+  const [[prominence = usual], rest] = takenOut(bare, [PROMINENCE]);
+  if (badge === undefined || badge === null || badge === 0) return { rest };
+  return { rest, badge: typeof badge === "number" ? String(badge) : badge, numbers: lastName(prominence) === "increased" ? { prominentBadge: 1 } : {} };
+}
+
 /** A list with a row around each child that is none. Only inside a list a section is a control: its
  * children are rows under its title. A group that says nothing else stands for its children. */
 function rowed(list, rule, kindOf) {
@@ -99,23 +110,34 @@ function rowed(list, rule, kindOf) {
   const chosen = [given[rule.chosen] ?? []].flat();
   const variant = rule.styles?.[lastName(given.listStyle)] ?? rule.usual;
   const control = { kind: "list-section", ...(variant ? { variant } : {}) };
-  const sectionOf = (one) => {
+  const sectionOf = (one, usual) => {
     const [title, untitled] = takenOut(one, ["_", "header"]);
     const [footer, rest] = takenOut(untitled, ["footer"]);
     const slots = Object.fromEntries(Object.entries({ title, footer }).filter(([, items]) => items.length));
-    return { ...withRows(rest), control, slots };
+    return { ...withRows(rest, usual), control, slots };
   };
-  const rowsOf = (one) => {
-    if (rule.groups.includes(one.type) && isBare(one)) return childrenOf(one)[1].flatMap(rowsOf);
-    if (rule.sections.includes(one.type)) return [sectionOf(one)];
+  const rowOf = (one, usual) => {
     const states = chosen.includes(one.arguments?.tag) ? ["selected"] : [];
-    if (isEntry(one) && kindOf(one) === "list-row") return [{ ...one, gives: { ...one.gives, states } }];
+    const { rest, badge, numbers } = rule.badges && isNode(one) ? badgeOf(one, usual) : { rest: one };
+    const isRow = isEntry(one) && kindOf(one) === "list-row";
+    const gives = { ...one.gives, states, ...(numbers ? { numbers } : {}) };
+    if (isRow) return { ...rest, ...(badge ? { arguments: { ...rest.arguments, badge } } : {}), gives };
     const label = rule.links?.[one.type];
-    return [{ ...partOf(one, "list-row", states), ...(label ? { content: takenOut(one, label)[0] } : {}) }];
+    const row = { ...partOf(rest, "list-row", states), ...(label ? { content: takenOut(rest, label)[0] } : {}) };
+    return badge ? { ...row, control: { ...row.control, ...(numbers.prominentBadge ? { numbers } : {}) }, slots: { badge: [badge] } } : row;
   };
-  const withRows = (node) => withChildren(node, (items) => items.flatMap(rowsOf));
+  const rowsOf = (usual) => (one) => {
+    if (rule.groups.includes(one.type) && isBare(one)) return childrenOf(one)[1].flatMap(rowsOf(usual));
+    if (rule.sections.includes(one.type)) return [sectionOf(one, usual)];
+    return [rowOf(one, usual)];
+  };
+  function withRows(node, usual) {
+    const [[own = usual], rest] = takenOut(node, rule.badges ? [PROMINENCE] : []);
+    return withChildren(rest, (items) => items.flatMap(rowsOf(own)));
+  }
   if (!rule.loose) return withRows(list);
-  const filled = withChildren(list, (items) => inSections(items.flatMap(rowsOf), rule.sections[0], control));
+  const [[usual], rest] = takenOut(list, rule.badges ? [PROMINENCE] : []);
+  const filled = withChildren(rest, (items) => inSections(items.flatMap(rowsOf(usual)), rule.sections[0], control));
   return { ...filled, gives: { variant, numbers: { sections: 1 } } };
 }
 

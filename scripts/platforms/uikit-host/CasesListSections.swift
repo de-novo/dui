@@ -124,7 +124,26 @@ private func cases(_ variant: String) -> [Spec] {
   ]
 }
 
-let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap(cases)
+/// Rows with a badge at their end: its text alone, or white on red when it is `increased`.
+private let badged: [Spec] = {
+  let row = { (title: String, badge: String, numbers: Facts) in inner("list-row", ["content": [title], "badge": [badge]]).merging(["numbers": numbers]) { $1 } }
+  let rows = [row("Alpha", "5", [:]), row("Beta", "12", ["prominentBadge": 1]), row("Gamma", "New", ["prominentBadge": 1]), row("Delta", "New", [:]), row("Link", "7", ["chevron": 1])]
+  return [
+    list("inset-grouped", "badges", [section("inset-grouped", ["content": rows])]) {
+      NavigationStack {
+        List {
+          Text("Alpha").badge(5)
+          Text("Beta").badge(12).badgeProminence(.increased)
+          Text("Gamma").badge("New").badgeProminence(.increased)
+          Text("Delta").badge("New").badgeProminence(.decreased)
+          NavigationLink("Link") { EmptyView() }.badge(7)
+        }.toolbar(.hidden)
+      }
+    }
+  ]
+}()
+
+let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap(cases) + badged
 
 /// The titles, the footers, the lines and the grounds of a list of SwiftUI.
 func listSectionProbes(_ list: HostedList) -> [String: Probe] {
@@ -138,6 +157,10 @@ func listSectionProbes(_ list: HostedList) -> [String: Probe] {
   ]
   if let one = headers.first { probes["header"] = .mark(one.insetBy(dx: 12, dy: 2), background: CGPoint(x: one.midX, y: one.midY)) }
   if let one = footers.first { probes["words.footer"] = .text(one.insetBy(dx: 12, dy: 1), "Foot") }
+  if rows.count == 5 {
+    for (row, name) in zip(rows, ["badge.0", "badge.1", "badge.2", "badge.3", "badge.4"]) { probes[name] = .fill(CGRect(x: 200, y: row.minY + 4, width: row.maxX - 201, height: row.height - 8), background: CGPoint(x: 200, y: row.midY)) }
+    for (at, text) in [(0, "5"), (3, "New")] { probes["words.badge.\(at)"] = .text(CGRect(x: 200, y: rows[at].minY + 4, width: rows[at].maxX - 201, height: rows[at].height - 8), text) }
+  }
   if headers.isEmpty { probes["content"] = .extent(CGPoint(x: 200, y: rows[1].midY)) }
   if rows.count > 1 { probes["chosen"] = .extent(CGPoint(x: 200, y: rows[1].minY + 8)) }
   return probes
