@@ -366,19 +366,18 @@ impl Drawer<'_, '_> {
             // The page root's group starts from the canvas.
             over_into(&mut layer, out, 1.0);
         }
-        match Behind::of(&values) {
-            Ok(Some(Behind::Blurred(deviation))) if !root => {
-                let place = (border_box, painter.css_pixel(&node.id));
-                backdrop(&mut layer, out, place, &values, deviation);
+        let place = (border_box, painter.css_pixel(&node.id));
+        match Behind::of(raw, painter.env) {
+            Ok(Some(Behind::Filtered(filter))) if !root => {
+                backdrop(&mut layer, out, place, &values, &filter);
             }
             Ok(Some(Behind::Lens(lens))) if !root => {
-                let place = (border_box, painter.scale);
                 behind::magnify(&mut layer, out, place, &values, lens);
             }
             Ok(Some(Behind::Ramp(blur))) if !root => {
                 let on = ramp::Placed {
                     frame: border_box,
-                    unit: painter.css_pixel(&node.id),
+                    unit: place.1,
                 };
                 ramp::backdrop(&mut layer, out, on, &values, &blur);
             }
@@ -655,7 +654,7 @@ impl SharedPainter<'_> {
             return;
         };
         let source = (pending.backdrop.iter())
-            .map(|(element, behind)| behind.area(frame(element), self.scale))
+            .map(|(element, behind)| behind.area(frame(element), self.css_pixel(&element.id)))
             .fold(area, |all, read| all.union(&read));
         if let Some(reason) = check(self, steps, 0, Some(source)) {
             raster::report(property, reason);
