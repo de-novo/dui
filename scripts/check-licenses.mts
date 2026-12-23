@@ -8,7 +8,7 @@
 // they are skipped with an explicit printed reason.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Permissive licenses (decided 2026-12-18: Unicode-3.0, CC0-1.0 and 0BSD joined the original five).
@@ -497,6 +497,21 @@ function gitLsFiles(pattern: string): string[] {
     .sort();
 }
 
+/** A script and every module of this repository it imports, so that no part of it is missed. */
+export function sourceWithLocalImports(path: string, read: (path: string) => string): string {
+  const sources = new Map<string, string>();
+  const pending = [path];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    if (sources.has(next)) continue;
+    const source = read(next);
+    sources.set(next, source);
+    for (const [, target] of source.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)) {
+      if (target !== undefined) pending.push(posix.join(posix.dirname(next), target));
+    }
+  }
+  return [...sources.values()].join("\n");
+}
+
 /** The build script of the binary: `build.rs` and the modules beside it that it may be split into. */
 function buildScriptSource(): string {
   return gitLsFiles("crates/dui/*.rs")
@@ -650,7 +665,9 @@ function main(): void {
   ];
   failures.push(
     ...checkBuildOnlyExclusion({
-      packageReleaseSource: readFileSync("scripts/package-release.mts", "utf8"),
+      packageReleaseSource: sourceWithLocalImports("scripts/package-release.mts", (path) =>
+        readFileSync(path, "utf8"),
+      ),
       buildRsSource: buildScriptSource(),
       manifests,
       builtAssetFiles,
