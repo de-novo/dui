@@ -142,7 +142,7 @@ final class MaterialWindows {
 
   static Stream<Spec> all() {
     return Stream.of(
-        snackBar(null), snackBar("Action"), item("", "disabled", "hovered", "pressed", "focused"), menu(), wavy("progress-bar", "LinearProgressIndicator", 160), wavy("progress-ring", "CircularProgressIndicator", null), alert(),
+        snackBar(null), snackBar("Action"), item("", "disabled", "hovered", "pressed", "focused"), menu(), wavy("progress-bar", "LinearProgressIndicator", 160), wavy("progress-bar", "LinearProgressIndicator", 190).form("uneven"), wavy("progress-ring", "CircularProgressIndicator", null), alert(),
         progress("progress-bar", "LinearProgressIndicator", 160), progress("progress-ring", "CircularProgressIndicator", null),
         loading("morphing", "LoadingIndicator"), loading("morphing-contained", "LoadingIndicator.Contained"));
   }
