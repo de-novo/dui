@@ -23730,6 +23730,48 @@
     },
     {
       "affectsGeometry": true,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": false,
+      "property": "overflowClipRadius",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 37
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
       "canonicalCssProperty": "resize",
       "cssInputNames": [
         "all",
@@ -31791,8 +31833,8 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
       "viewerCssProperty": null
@@ -42525,8 +42567,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 536,
-    "modelPropertiesWithoutRendererSupport": 185,
+    "modelProperties": 537,
+    "modelPropertiesWithoutRendererSupport": 186,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42553,8 +42595,8 @@
         "total": 1552
       },
       "web": {
-        "supported": 5567,
-        "total": 8612
+        "supported": 5568,
+        "total": 8650
       }
     },
     "unmappedChromeProperties": 135

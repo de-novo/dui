@@ -3009,6 +3009,7 @@
         "emptyCells",
         "overflowClipBox",
         "overflowClipMargin",
+        "overflowClipRadius",
         "resizeHandle",
         "perspectiveDistance",
         "perspectiveOriginX",

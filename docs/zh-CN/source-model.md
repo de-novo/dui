@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版的 `opacityCompositing` 新增了阴影单独淡化的 `shadow-apart`，§6 的表格新增了决定内容裁剪边缘圆角的 `overflowClipRadius`。本译文尚未同步。
 > 2026-12-24：英文版新增了填充 `ripple`：从按下处扩散的光及其边缘的闪光。本译文尚未同步。
 > 2026-12-23：英文版新增了去掉行首行尾字距的 `letterSpacingEdges`，以及 `pathTrimOffset` 越过轮廓终点后从起点继续的规则。本译文尚未同步。
 > 2026-12-23：英文版的 `backdropBlur` 除长度外还可以是 `filters` 列表（`backdrop-filter: saturate(180%) blur(20px)`）。本译文尚未同步。

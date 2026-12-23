@@ -5,6 +5,7 @@
 // padding, with clip, opacity and transform around all of it. This module rewrites the
 // chains that the fixed order can express and leaves the rest unresolved with the reason.
 import { withLayerCuts } from "./layer-cuts.mjs";
+import { withLayerShadows } from "./layer-shadows.mjs";
 import { ruleFor } from "./style-facts.mjs";
 
 const PAINTS = new Set(["background", "fillLayers", "boxShadow", "elevation", "outlineWidth"]);
@@ -70,7 +71,7 @@ const PLACED =
 
 // Returns the rewritten results and the facts that `padding` and size order still read.
 export function arrangeModifiers(results, facts) {
-  results = withLayerCuts(appended(results));
+  results = withLayerShadows(withLayerCuts(appended(results)));
   const chain = results.filter((r) => r.style && !r.placeholder && outer(r));
   if (!chain.length) return { results, facts };
   const replaced = new Map();

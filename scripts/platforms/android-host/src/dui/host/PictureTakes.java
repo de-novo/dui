@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.view.View;
 import android.widget.EdgeEffect;
+import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -104,9 +105,35 @@ final class PictureTakes {
     return new Take("glow-picture-" + distance, Map.of("pulled", distance, "container", List.of(WIDTH, HEIGHT), "scale", read(edge, "mGlowScaleY"), "alpha", read(edge, "mGlowAlpha"), "light", full / 255), List.of("across", "depth"), rows);
   }
 
+  /**
+   * A raised view that fades as one picture with another view inside it. The rows are the light
+   * of red, green and blue in the middle row of the view, which stands on a white page.
+   */
+  private static Take faded(Stage stage, float alpha) throws Exception {
+    FrameLayout view = stage.show(WIDTH, WIDTH, context -> {
+      FrameLayout made = new FrameLayout(context);
+      made.setBackgroundColor(Color.RED);
+      made.setElevation(stage.pixels(BAND));
+      made.setAlpha(alpha);
+      View inside = new View(context);
+      inside.setBackgroundColor(Color.BLUE);
+      made.addView(inside, new FrameLayout.LayoutParams(stage.pixels(WIDTH / 2), stage.pixels(WIDTH)));
+      return made;
+    });
+    stage.run(() -> stage.page.setBackgroundColor(Color.WHITE));
+    stage.step(0);
+    BufferedImage image = stage.picture(view);
+    List<double[]> rows = new ArrayList<>();
+    for (int x = 0; x < WIDTH; x += BAND / 2) {
+      Color shown = Color.valueOf(image.getRGB(stage.pixels(x), image.getHeight() / 2));
+      rows.add(new double[] {x, shown.red() * 255, shown.green() * 255, shown.blue() * 255});
+    }
+    return new Take("faded-picture-" + alpha, Map.of("alpha", alpha, "elevation", BAND, "container", List.of(WIDTH, WIDTH), "page", List.of(stage.dp(stage.page.getWidth()), stage.dp(stage.page.getHeight()))), List.of("across", "red", "green", "blue"), rows);
+  }
+
   static List<Take> all(Stage stage) {
     try {
-      return List.of(stretch(stage, 0.1), stretch(stage, 0.5), stretch(stage, 1), glow(stage, 0.1), glow(stage, 0.5));
+      return List.of(faded(stage, 0.5f), faded(stage, 0.75f), stretch(stage, 0.1), stretch(stage, 0.5), stretch(stage, 1), glow(stage, 0.1), glow(stage, 0.5));
     } catch (Exception error) {
       throw new IllegalStateException(error);
     }
