@@ -66,15 +66,6 @@ let choiceSpecs: [Spec] = [
        make: { NSButton(radioButtonWithTitle: "Radio", target: nil, action: nil) }),
   Spec(kind: "switch", variant: nil, source: "NSSwitch()", sizes: allSizes,
        states: [[], ["checked"], ["disabled"], ["checked", "disabled"]], make: { NSSwitch() }),
-  Spec(kind: "segmented-control", variant: nil,
-       source: "NSSegmentedControl(labels:trackingMode:target:action:)", sizes: allSizes,
-       states: [[], ["disabled"]],
-       make: {
-         let control = NSSegmentedControl(
-           labels: ["One", "Two", "Three"], trackingMode: .selectOne, target: nil, action: nil)
-         control.selectedSegment = 0
-         return control
-       }),
 ]
 
 let valueSpecs: [Spec] = [
@@ -224,7 +215,7 @@ func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   return row
 }
 
-let specs = (buttonSpecs + choiceSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + choiceSpecs + segmentSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

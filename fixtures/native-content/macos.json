@@ -590,6 +590,16 @@
       "widget": {"type":"SwiftUI.Gauge","arguments":{"value":4,"in":[0,10],"label":{"type":"SwiftUI.Text","arguments":{"content":"Heat"}},"currentValueLabel":{"type":"SwiftUI.Text","arguments":{"content":"4"}}}},
       "proves": {},
       "gives": {"tag":"SwiftUI.Gauge","control":{"kind":"gauge","look":"appkit","variant":"linear","numbers":{"value":4,"minimum":0,"maximum":10}},"slots":{"label":[{"tag":"SwiftUI.Text","content":["Heat"]}],"value-label":[{"tag":"SwiftUI.Text","content":["4"]}]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSSegmentedControl","arguments":{"labels":["Day","Week"],"cell":{"type":"AppKit.NSSegmentedCell","arguments":{"selectedSegment":1}}}},
+      "proves": {"arguments/cell/arguments/selectedSegment":["AppKit.NSSegmentedCell.selectedSegment"]},
+      "gives": {"tag":"AppKit.NSSegmentedControl","control":{"kind":"segmented-control","look":"appkit"},"content":[{"tag":"segment","control":{"look":"appkit","kind":"segment"},"content":["Day"]},{"tag":"segment","control":{"look":"appkit","kind":"segment","state":["selected"]},"content":["Week"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.Picker","arguments":{"selection":"b","content":[{"type":"SwiftUI.Text","arguments":{"content":"Day"},"modifiers":[{"name":"tag","arguments":{"_":"a"}}]},{"type":"SwiftUI.Text","arguments":{"content":"Week"},"modifiers":[{"name":"tag","arguments":{"_":"b"}}]}],"pickerStyle":"segmented"}},
+      "proves": {},
+      "gives": {"tag":"SwiftUI.Picker","control":{"kind":"segmented-control","look":"appkit"},"content":[{"tag":"segment","control":{"look":"appkit","kind":"segment"},"content":[{"tag":"SwiftUI.Text","content":["Day"]}]},{"tag":"segment","control":{"look":"appkit","kind":"segment"},"content":[{"tag":"SwiftUI.Text","content":["Week"]}]}]}
     }
   ]
 }

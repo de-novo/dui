@@ -21,6 +21,7 @@
     "level": "https://developer.apple.com/documentation/appkit/nslevelindicator",
     "field": "https://developer.apple.com/documentation/appkit/nstextfield",
     "popup": "https://developer.apple.com/documentation/appkit/nspopupbutton",
+    "segmented": "https://developer.apple.com/documentation/appkit/nssegmentedcontrol",
     "stepper": "https://developer.apple.com/documentation/appkit/nsstepper",
     "datePicker": "https://developer.apple.com/documentation/appkit/nsdatepicker",
     "search": "https://developer.apple.com/documentation/appkit/nssearchfield",
@@ -769,6 +770,26 @@
       "dark": "#4c4c4c",
       "source": "measured"
     },
+    "segmentFill": {
+      "light": "#0077f9",
+      "dark": "#067dff",
+      "source": "measured"
+    },
+    "segmentFillDisabled": {
+      "light": "#83b7ef",
+      "dark": "#1f528c",
+      "source": "measured"
+    },
+    "segmentFillDisabledInactive": {
+      "light": "#dcdcdc",
+      "dark": "#3e3e3e",
+      "source": "measured"
+    },
+    "segmentFillInactive": {
+      "light": "#cdcdcd",
+      "dark": "#4a4a4a",
+      "source": "measured"
+    },
     "segmentInk": {
       "light": "#464646",
       "dark": "#ececec",
@@ -777,6 +798,46 @@
     "segmentInkInactive": {
       "light": "#9e9e9f",
       "dark": "#8d8d8e",
+      "source": "measured"
+    },
+    "segmentLine": {
+      "light": "#d4d4d4",
+      "dark": "#444444",
+      "source": "measured"
+    },
+    "segmentOnFill": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "segmentOnFillDisabled": {
+      "light": "#c1dbf7",
+      "dark": "#8fa8c5",
+      "source": "measured"
+    },
+    "segmentOnFillDisabledInactive": {
+      "light": "#a3a3a3",
+      "dark": "#6e6e6e",
+      "source": "measured"
+    },
+    "segmentOnFillInactive": {
+      "light": "#1f1f1f",
+      "dark": "#e3e3e3",
+      "source": "measured"
+    },
+    "segmentText": {
+      "light": "#242424",
+      "dark": "#dfdfdf",
+      "source": "measured"
+    },
+    "segmentTextDisabled": {
+      "light": "#aeaeae",
+      "dark": "#636363",
+      "source": "measured"
+    },
+    "segmentTrack": {
+      "light": "#ebebeb",
+      "dark": "#303030",
       "source": "measured"
     },
     "selectedContent": {
@@ -7861,6 +7922,370 @@
                 "style": {
                   "background": "$barMarkInactive"
                 }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "segment": {
+      "source": "segmented",
+      "plain": [
+        "regular"
+      ],
+      "root": {
+        "name": "segment",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "grow": 1,
+          "gap": 8,
+          "minWidth": 24,
+          "borderRadius": 6.14,
+          "fontSize": 13,
+          "color": "$segmentText"
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "minWidth": 16,
+              "borderRadius": 4.13,
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "minWidth": 20,
+              "borderRadius": 5.17,
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "minWidth": 28,
+              "borderRadius": 14
+            }
+          },
+          {
+            "if": [
+              "size:extra-large"
+            ],
+            "style": {
+              "minWidth": 36,
+              "borderRadius": 18
+            }
+          },
+          {
+            "if": [
+              "slot:label"
+            ],
+            "style": {
+              "paddingX": 10
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:mini"
+            ],
+            "style": {
+              "paddingX": 7
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:small"
+            ],
+            "style": {
+              "paddingX": 9
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:large"
+            ],
+            "style": {
+              "paddingX": 12
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "size:extra-large"
+            ],
+            "style": {
+              "paddingX": 16
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label"
+            ],
+            "style": {
+              "paddingStart": 4
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label",
+              "size:mini"
+            ],
+            "style": {
+              "paddingStart": 1
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label",
+              "size:small"
+            ],
+            "style": {
+              "paddingStart": 3
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label",
+              "size:large"
+            ],
+            "style": {
+              "paddingStart": 6
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label",
+              "size:extra-large"
+            ],
+            "style": {
+              "paddingStart": 10
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$segmentTextDisabled"
+            }
+          },
+          {
+            "if": [
+              "selected"
+            ],
+            "style": {
+              "background": "$segmentFill",
+              "color": "$segmentOnFill"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "inactive"
+            ],
+            "style": {
+              "background": "$segmentFillInactive",
+              "color": "$segmentOnFillInactive"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "disabled"
+            ],
+            "style": {
+              "background": "$segmentFillDisabled",
+              "color": "$segmentOnFillDisabled"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "background": "$segmentFillDisabledInactive",
+              "color": "$segmentOnFillDisabledInactive"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "segmented-control": {
+      "source": "segmented",
+      "hands": [
+        "size",
+        "disabled",
+        "inactive"
+      ],
+      "plain": [
+        "regular"
+      ],
+      "root": {
+        "name": "track",
+        "source": "measured",
+        "style": {
+          "height": 24,
+          "borderRadius": 6.14,
+          "alignItems": "stretch",
+          "background": "$segmentTrack"
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 16,
+              "borderRadius": 4.13
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 20,
+              "borderRadius": 5.17
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 28,
+              "borderRadius": 14
+            }
+          },
+          {
+            "if": [
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 36,
+              "borderRadius": 18
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "place",
+            "repeat": "slot:content",
+            "style": {
+              "grow": 1,
+              "alignItems": "center"
+            },
+            "parts": [
+              {
+                "name": "line",
+                "source": "measured",
+                "only": [
+                  "!first"
+                ],
+                "style": {
+                  "width": 1,
+                  "height": 13.78,
+                  "background": "$segmentLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:mini"
+                    ],
+                    "style": {
+                      "height": 9.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:small"
+                    ],
+                    "style": {
+                      "height": 11.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "height": 17.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:extra-large"
+                    ],
+                    "style": {
+                      "height": 19.78
+                    }
+                  },
+                  {
+                    "if": [
+                      "item:selected"
+                    ],
+                    "style": {
+                      "background": "#00000000"
+                    }
+                  },
+                  {
+                    "if": [
+                      "previous:selected"
+                    ],
+                    "style": {
+                      "background": "#00000000"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "segment",
+                "style": {
+                  "grow": 1,
+                  "direction": "column",
+                  "alignSelf": "stretch"
+                },
+                "slot": "item",
+                "stretch": true
               }
             ]
           }

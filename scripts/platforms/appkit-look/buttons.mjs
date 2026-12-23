@@ -27,7 +27,7 @@ const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperC
 /// The corner of a filled shape from the area it covers: a rounded rect of w × h with radius
 /// r leaves (4 − π)r² of its box uncovered. A title lighter than the window also leaves
 /// pixels uncovered, so the scheme that gives the smaller corner is the one to trust.
-function shapeRadius(facts, id) {
+export function shapeRadius(facts, id) {
   const radius = (scheme) => {
     const box = facts.probe(id, "shape", scheme);
     return Math.sqrt(Math.max(0, (box.width * box.height - box.area) / (4 - Math.PI)));

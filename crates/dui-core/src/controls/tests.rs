@@ -491,6 +491,65 @@ fn a_condition_counts_what_a_slot_holds() {
     assert_eq!(direction(&["a", "b", "c"]), keyword("column"));
 }
 
+#[test]
+fn segments_take_their_size_and_a_chosen_one_hides_the_lines_beside_it() {
+    let names = ["a", "b", "c", "d"];
+    let mut model = model(
+        json!({ "kind": "segmented-control", "look": "appkit", "size": "mini", "state": ["disabled"] }),
+        &names,
+        json!([]),
+    );
+    let Node::Element(element) = &mut model.components[0].root else {
+        panic!("the control is an element");
+    };
+    element.control.as_mut().expect("a control").slots = BTreeMap::new();
+    element.children = names
+        .iter()
+        .map(|name| {
+            let state = if *name == "b" {
+                json!(["selected"])
+            } else {
+                json!([])
+            };
+            serde_json::from_value(
+                json!({ "kind": "element", "id": name, "tag": "Segment", "location": location(),
+                "control": { "kind": "segment", "look": "appkit", "state": state } }),
+            )
+            .expect("a segment")
+        })
+        .collect();
+    expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+    let lines: Vec<_> = root(&model)
+        .children
+        .iter()
+        .filter_map(|place| match place {
+            Node::Element(place) => place.children.first(),
+            _ => None,
+        })
+        .filter_map(|line| match line {
+            Node::Element(line) if line.children.is_empty() => Some(paint(line) != "#00000000"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines, [false, false, true]);
+    let mut sizes = Vec::new();
+    for place in &root(&model).children {
+        let Node::Element(place) = place else {
+            continue;
+        };
+        let Some(Node::Element(holder)) = place.children.last() else {
+            continue;
+        };
+        let Some(Node::Element(segment)) = holder.children.first() else {
+            continue;
+        };
+        let control = segment.control.as_ref().expect("a segment");
+        assert!(control.state.contains(&ControlState::Disabled));
+        sizes.push(control.size.clone());
+    }
+    assert_eq!(sizes, vec![Some("mini".to_owned()); 4]);
+}
+
 /// A gauge drawn from a table of its own, with a picture for its places.
 fn drawn_level(root: Value, numbers: Value) -> Element {
     let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },

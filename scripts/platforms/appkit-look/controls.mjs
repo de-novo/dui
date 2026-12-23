@@ -8,6 +8,7 @@ import { calendar, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, label, search, textField } from "./fields.mjs";
 import { gauge, rating } from "./levels.mjs";
+import { segment, segmentedControl } from "./segments.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {
@@ -31,6 +32,8 @@ export const CONTROLS = {
   "radio-button": radio,
   "rating-bar": rating,
   "search-field": (facts) => withToolbarSearch(search(facts), facts),
+  segment,
+  "segmented-control": segmentedControl,
   slider,
   stepper,
   switch: toggle,

@@ -120,9 +120,6 @@ func texts(_ view: NSView) -> Facts {
     let labels = view.subviews.compactMap { ($0 as? NSTextField)?.stringValue }
     if !labels.isEmpty { texts["content"] = labels }
   }
-  if let segments = view as? NSSegmentedControl {
-    texts["segments"] = (0..<segments.segmentCount).map { segments.label(forSegment: $0) ?? "" }
-  }
   return texts
 }
 

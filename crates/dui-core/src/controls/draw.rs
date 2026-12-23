@@ -3,6 +3,7 @@
 use super::{
     Chain, Looks, app_size,
     copy::copies,
+    hands::is_in,
     table::{Amount, Arc, Look, Part, Repeat, Table, Use},
     value::{Context, Style, amount, apply, color, property, rounded},
 };
@@ -46,6 +47,7 @@ pub(super) fn control(
                 open: &mut open,
                 depth: 0,
                 item: None,
+                selected: Vec::new(),
             };
             match scene.root(&element.id, &mut slots) {
                 Ok((style, children)) => {
@@ -189,6 +191,8 @@ pub(super) struct Scene<'a> {
     depth: usize,
     /// The repetition a part belongs to, with the number of repetitions.
     pub(super) item: Option<(usize, usize)>,
+    /// Whether each node of the repeated slot is a selected control.
+    pub(super) selected: Vec<bool>,
 }
 
 impl Context for Scene<'_> {
@@ -370,6 +374,9 @@ impl Scene<'_> {
             Repeat::Named(name) if name.starts_with("slot:") => {
                 let items = slots.take(name.trim_start_matches("slot:"));
                 let count = items.len();
+                let is_selected = |item| is_in(item, ControlState::Selected);
+                let outer =
+                    std::mem::replace(&mut self.selected, items.iter().map(is_selected).collect());
                 for (index, item) in items.into_iter().enumerate() {
                     self.item = Some((index, count));
                     let before = slots.nodes.insert("item".to_owned(), vec![item]);
@@ -379,6 +386,7 @@ impl Scene<'_> {
                         .nodes
                         .extend(before.map(|nodes| ("item".to_owned(), nodes)));
                 }
+                self.selected = outer;
             }
             Repeat::Named(_) | Repeat::Times(_) => {
                 let count = match repeat {
@@ -480,6 +488,7 @@ impl Scene<'_> {
             open: self.open,
             depth: self.depth + 1,
             item: None,
+            selected: Vec::new(),
         }
         .root(id, &mut Slots::new(nodes))
     }

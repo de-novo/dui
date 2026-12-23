@@ -92,6 +92,16 @@ impl Scene<'_> {
                 let from = self.number(from)? as usize;
                 item(&|index, _| (index + from) % columns == wanted)
             }
+            // The node of a repeated slot, or the one before it, is a selected control.
+            Some(("item", "selected")) => {
+                item(&|index, _| self.selected.get(index).is_some_and(|one| *one))
+            }
+            Some(("previous", "selected")) => item(&|index, _| {
+                let previous = index.checked_sub(1);
+                previous
+                    .and_then(|at| self.selected.get(at))
+                    .is_some_and(|one| *one)
+            }),
             // `is:hour=7`: a number of the control has this value.
             Some(("is", test)) => {
                 let (name, wanted) = test

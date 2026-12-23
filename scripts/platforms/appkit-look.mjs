@@ -30,6 +30,7 @@ export const SOURCES = {
   level: `${DOCS}nslevelindicator`,
   field: `${DOCS}nstextfield`,
   popup: `${DOCS}nspopupbutton`,
+  segmented: `${DOCS}nssegmentedcontrol`,
   stepper: `${DOCS}nsstepper`,
   datePicker: `${DOCS}nsdatepicker`,
   search: `${DOCS}nssearchfield`,

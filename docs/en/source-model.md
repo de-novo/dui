@@ -797,7 +797,7 @@ One table per look, `rules/controls/<look>.v1.json`, holds the data:
 | `sources` | Short name to the official page. Every color, text style, glyph and control names one |
 | `colors` | Token to `light` and `dark`. `author` names the style property, such as `accentColor`, with which an app replaces the color on one control |
 | `text`, `glyphs` | Text styles, and shapes with a view box |
-| `controls` | Kind to `parts` tree, `defaults` for numbers the app leaves out, `open` notes, and `plain`, the variants and sizes that the unconditional parts draw. Any other name that no condition mentions is reported in the control's `open` |
+| `controls` | Kind to `parts` tree, `defaults` for numbers the app leaves out, `open` notes, `hands`, the size and the states that the controls inside take from this one, and `plain`, the variants and sizes that the unconditional parts draw. Any other name that no condition mentions is reported in the control's `open` |
 
 A part has `style`, `when` (more style while conditions hold), `only` (the part exists while they hold), and one kind of content: `slot`, `text`, `glyph`, `arc`, `use` (another control of the look) or `parts`. `repeat` makes one part per number or per slotted child. `stretch` makes the controls in a slot as wide as the part. `copies` shows the content of a slot in every repetition, as a rating shows its picture.
 
@@ -815,6 +815,7 @@ Conditions, with `!` for not:
 | `scheme:dark` | The control is drawn in the dark scheme |
 | `first`, `last` | Inside `repeat`: the first or last part |
 | `before:number`, `after:number` | Inside `repeat`: the part lies before or after the one that the number names |
+| `item:selected`, `previous:selected` | Inside `repeat` over a slot: the control in this part, or in the part before it, is selected |
 | `reaches:number=0.5` | Inside `repeat`: the number covers this share of the part, counting whole parts from 0 |
 | `column:number/7=0` | Inside `repeat`: the parts fill rows of 7, the first part in the column that the number names, and this part is in column 0 |
 | `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |

@@ -193,18 +193,6 @@ func field(_ view: NSView) -> [String: Probe] {
   ]
 }
 
-/// The selected first segment, the track and the divider between unselected segments.
-func segments(_ view: NSView) -> [String: Probe] {
-  guard let control = view as? NSSegmentedControl else { return [:] }
-  let size = view.frame.size
-  return [
-    "selectedEnd": .edgeStart(y: 3, x: 4, at: (size.width - 3, 3)),
-    "selected": .color(4, size.height / 2),
-    "track": .color(size.width - 3, size.height / 2),
-    "corner": .corner(fill: (size.height / 2, size.height / 2), column: control.width(forSegment: 0) / 2 + 4),
-  ]
-}
-
 /// A box's content area: its fill and corner. AppKit gives `borderRect`.
 func box(_ view: NSView) -> [String: Probe] {
   guard let box = view as? NSBox else { return [:] }
