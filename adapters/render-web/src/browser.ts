@@ -20,6 +20,7 @@ declare const restoreElementScroll: typeof import("./element-scroll.js").restore
 declare const pseudoRule: typeof import("./pseudo-rules.js").pseudoRule;
 declare const drawStrokesApart: typeof import("./apart-strokes.js").drawStrokesApart;
 declare const stackLaneGrids: typeof import("./lane-grids.js").stackLaneGrids;
+declare const growTableColumns: typeof import("./table-grow.js").growTableColumns;
 
 type RenderInput = {
   component?: string;
@@ -3649,8 +3650,21 @@ function applyResolvedStyle(
   setKeyword("text-underline-position", "textUnderlinePosition");
   setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
-  setKeyword("table-layout", "tableLayout");
-  reportKeywordsBeyondCss(values, unresolved);
+  // `grow` is laid out automatically, and `growTableColumns` shares the room left over.
+  const growing = keywordCss(values.tableLayout) === "grow";
+  if (growing && element instanceof HTMLTableElement) {
+    element.dataset.duiTableGrow = "";
+    style.tableLayout = "auto";
+  } else {
+    delete element.dataset.duiTableGrow;
+    if (growing)
+      unresolved.push({
+        property: "tableLayout",
+        text: "tableLayout: grow",
+        reason: "only the columns of a table element grow",
+      });
+    else setKeyword("table-layout", "tableLayout");
+  }
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   const verticalAlign = keywordCss(values.verticalAlign);
@@ -4070,25 +4084,6 @@ function markLaneGrid(element: HTMLElement, values: StyleValues, unresolved: Unr
   }
   element.style.gridAutoFlow = down ? "row" : "column";
   element.dataset.duiLanes = down ? "down" : "along";
-}
-
-/** Keywords of the model that CSS has no word for and that this renderer does not draw yet. */
-const KEYWORDS_BEYOND_CSS: Record<string, Record<string, string>> = {
-  tableLayout: { grow: "columns that share the room left over" },
-};
-
-/** Reports each value that the browser would drop without a word. */
-function reportKeywordsBeyondCss(values: StyleValues, unresolved: UnresolvedIssue[]): void {
-  for (const [property, words] of Object.entries(KEYWORDS_BEYOND_CSS)) {
-    const word = keywordCss(values[property]);
-    const what = word === undefined ? undefined : words[word];
-    if (what === undefined) continue;
-    unresolved.push({
-      property,
-      text: `${property}: ${word}`,
-      reason: `render-web cannot draw ${what} yet`,
-    });
-  }
 }
 
 /**
@@ -5147,6 +5142,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     if (!input.nativeColumns) layoutMulticolContainers(mount);
     drawStrokesApart(mount);
     stackLaneGrids(mount);
+    growTableColumns(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

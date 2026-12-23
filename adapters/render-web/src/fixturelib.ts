@@ -842,7 +842,9 @@ export function referenceCssFor(
       pushKeyword(css, "border-collapse", value);
       break;
     case "tableLayout":
-      pushKeyword(css, "table-layout", value);
+      // `grow` writes its column widths on the cells (growTableNode).
+      if (keywordValue === "grow") push(css, "table-layout", "auto");
+      else pushKeyword(css, "table-layout", value);
       break;
     case "borderSpacing":
       push(css, "border-spacing", borderSpacingCss(value, view));
@@ -1547,12 +1549,78 @@ function laneGridHtml(
   return { css, children: placed };
 }
 
+/**
+ * A table with `tableLayout: grow` as an automatic table whose cells declare the widths of
+ * their columns: each column as wide as its widest cell asks for (the declared pixel width of
+ * the cell's blocks, its side borders and paddings), and the table's width less its border
+ * spacing and those widths shared by the largest `grow` of the column's cells.
+ */
+function growTableNode(node: SceneNode): SceneNode {
+  const last = [...(node.style ?? [])].reverse().find((entry) => entry.property === "tableLayout");
+  if (node.tag !== "table" || last?.value?.kind !== "keyword" || last.value.value !== "grow")
+    return node;
+  const rows = (node.children ?? []).filter((child) => child.tag === "tr");
+  const spacingValue = [...(node.style ?? [])]
+    .reverse()
+    .find((entry) => entry.property === "borderSpacing")?.value;
+  const spacing = Number(spacingValue?.horizontal?.value ?? Number.NaN);
+  const width = declaredPx(node, "width");
+  if (!rows.length || !Number.isFinite(spacing) || width === undefined)
+    throw new Error("growing table references need rows, a pixel width and border spacing");
+  const edges = (cell: SceneNode) =>
+    ["paddingStart", "paddingEnd"].reduce((sum, side) => sum + (declaredPx(cell, side) ?? 0), 0) +
+    2 * (declaredPx(cell, "borderWidth") ?? 0);
+  const count = rows[0].children?.length ?? 0;
+  const wanted = Array.from({ length: count }, (_, column) =>
+    Math.max(
+      ...rows.map((row) => {
+        const cell = row.children?.[column];
+        if (!cell) throw new Error("growing table references need full rows");
+        const blocks = (cell.children ?? []).map((block) => declaredPx(block, "width") ?? 0);
+        return Math.max(0, ...blocks) + edges(cell);
+      }),
+    ),
+  );
+  const shares = Array.from({ length: count }, (_, column) =>
+    Math.max(
+      ...rows.map((row) => {
+        const grow = row.children?.[column]?.style?.find((entry) => entry.property === "grow");
+        return grow?.value?.kind === "number" ? Number(grow.value.value) : 0;
+      }),
+    ),
+  );
+  const room = width - spacing * (count + 1) - wanted.reduce((sum, each) => sum + each, 0);
+  const shared = shares.reduce((sum, share) => sum + share, 0);
+  if (room <= 0 || shared <= 0) throw new Error("growing table references need room to share");
+  return {
+    ...node,
+    children: (node.children ?? []).map((row) =>
+      row.tag !== "tr"
+        ? row
+        : {
+            ...row,
+            children: (row.children ?? []).map((cell, column) => ({
+              ...cell,
+              style: [
+                ...(cell.style ?? []),
+                decl(
+                  "width",
+                  length(wanted[column] + (room * shares[column]) / shared - edges(cell)),
+                ),
+              ],
+            })),
+          },
+    ),
+  };
+}
+
 function referenceHtmlNode(
-  node: SceneNode,
+  sceneNode: SceneNode,
   parentValues: Record<string, Json>,
   tokens: Map<string, Json>,
   view: View,
 ): string {
+  const node = growTableNode(sceneNode);
   const { values, css, attributes } = referenceNodeCss(node, parentValues, tokens, view);
   const tag = referenceTag(node);
   const pseudo = referencePseudoRules(node, values, tokens, view);

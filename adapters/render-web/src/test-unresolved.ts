@@ -1324,6 +1324,75 @@ async function laneGridTest(cdp: ChromeCdp, scratch: string): Promise<void> {
   await cdp.closePage(page);
 }
 
+/**
+ * `tableLayout: grow` gives each column its widest cell and shares the room left by the
+ * columns' largest `grow`; without room a table keeps its automatic widths; with room and
+ * no growing column it is reported.
+ */
+async function tableGrowTest(cdp: ChromeCdp, scratch: string): Promise<void> {
+  const cell = (id: string, width: number, grow?: number): SceneNode => ({
+    id,
+    tag: "td",
+    style: [
+      decl("paddingStart", length(0)),
+      decl("paddingEnd", length(0)),
+      ...(grow === undefined ? [] : [decl("grow", { kind: "number", value: grow })]),
+    ],
+    children: [{ id: id + "block", tag: "div", style: [decl("width", length(width))] }],
+  });
+  const spacing = { kind: "dimension", value: 0, unit: "px" };
+  const table = (id: string, width: number, shares: [number, number]): SceneNode => ({
+    id,
+    tag: "table",
+    style: [
+      decl("width", length(width)),
+      decl("tableLayout", keyword("grow")),
+      decl("borderSpacing", { kind: "borderSpacing", horizontal: spacing, vertical: spacing }),
+    ],
+    children: [
+      {
+        id: id + "head",
+        tag: "tr",
+        children: [cell(id + "a", 35, shares[0]), cell(id + "b", 47, shares[1])],
+      },
+      { id: id + "body", tag: "tr", children: [cell(id + "c", 29), cell(id + "d", 10)] },
+    ],
+  });
+  const scene: SceneNode = {
+    id: "tables",
+    tag: "div",
+    children: [
+      table("even", 240, [1, 1]),
+      table("one", 240, [0, 1]),
+      table("none", 240, [0, 0]),
+      table("narrow", 80, [1, 1]),
+    ],
+  };
+  const { page } = await openModel(cdp, scratch, "table-grow", baseModel(scene), {
+    unresolvedLabels: false,
+  });
+  const result = (await cdp.evaluate(
+    page,
+    `(() => {
+    const result = {};
+    for (const table of document.querySelectorAll('[data-dui-node="tables"] > table')) {
+      result[table.dataset.duiNode] = {
+        unresolved: table.dataset.duiUnresolved ?? "",
+        widths: Array.from(table.rows[0].cells, cell => cell.getBoundingClientRect().width),
+      };
+    }
+    return result;
+  })()`,
+  )) as Json;
+  assert.deepEqual(result.even.widths, [114, 126]);
+  assert.deepEqual(result.one.widths, [35, 205]);
+  assert.doesNotMatch(result.even.unresolved, /tableLayout/);
+  assert.match(result.none.unresolved, /tableLayout/);
+  assert.doesNotMatch(result.narrow.unresolved, /tableLayout/);
+  assert.deepEqual(result.narrow.widths, [35, 47]);
+  await cdp.closePage(page);
+}
+
 async function overflowWrapTest(cdp: ChromeCdp, scratch: string): Promise<void> {
   const wrap = (value: string) => decl("overflowWrap", keyword(value));
   const row = (id: string, style: SceneDecl[] = [], width = 80): SceneNode => ({
@@ -1714,6 +1783,7 @@ async function main(): Promise<void> {
     await elementScrollTest(cdp, scratch);
     await implicitGridTest(cdp, scratch);
     await laneGridTest(cdp, scratch);
+    await tableGrowTest(cdp, scratch);
     await overflowWrapTest(cdp, scratch);
     await rootStyleTest(cdp, scratch);
     await simpleStyleTest(cdp, scratch);

@@ -1135,6 +1135,66 @@ function laneGridScene(down: boolean): SceneNode {
   };
 }
 
+/**
+ * A table with room left over and two columns whose cells ask for blocks of different widths
+ * and grow by different shares, the widest block of a column in another row than its share.
+ */
+function growTableScene(): SceneNode {
+  const cell = (id: string, block: number, fill: string, grow?: number): SceneNode => ({
+    id,
+    tag: "td",
+    style: [
+      decl("borderWidth", length(2)),
+      decl("borderStyle", keyword("solid")),
+      decl("borderColor", color("#0000ff")),
+      decl("paddingStart", length(0)),
+      decl("paddingEnd", length(0)),
+      decl("background", color("#eeeeee")),
+      ...(grow === undefined ? [] : [decl("grow", number(grow))]),
+    ],
+    children: [
+      {
+        id: `${id}block`,
+        tag: "div",
+        style: [
+          decl("width", length(block)),
+          decl("height", length(16)),
+          decl("background", color(fill)),
+        ],
+      },
+    ],
+  });
+  const spacing = { kind: "dimension", value: 4, unit: "px" };
+  return {
+    id: "root",
+    tag: "div",
+    style: [decl("width", length(160)), decl("height", length(100))],
+    children: [
+      {
+        id: "table",
+        tag: "table",
+        target: true,
+        style: [
+          decl("width", length(160)),
+          decl("borderSpacing", { kind: "borderSpacing", horizontal: spacing, vertical: spacing }),
+        ],
+        children: [
+          {
+            id: "first",
+            tag: "tr",
+            children: [cell("a", 30, "#ff0000", 1), cell("b", 20, "#008000", 3)],
+          },
+          {
+            id: "second",
+            tag: "tr",
+            children: [cell("c", 10, "#aa00aa"), cell("d", 30, "#aa5500")],
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function sceneFor(property: string, test?: Json): SceneNode {
   if (
     property === "gridAutoFlow" &&
@@ -1242,6 +1302,8 @@ function sceneFor(property: string, test?: Json): SceneNode {
     return textScene([decl("textDecorationLine", keyword("underline"))]);
   }
   if (TEXT.has(property)) return textScene();
+  if (property === "tableLayout" && test?.kind === "keyword" && test.value === "grow")
+    return growTableScene();
   if (property === "tableLayout") {
     const scene = tableScene();
     const table = scene.children?.[0];
@@ -1658,13 +1720,10 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   // The web adapter does not emit list-style-image yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
   const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
-  // CSS has no word for these, and the adapter reports them (KEYWORDS_BEYOND_CSS).
-  const unimplementedCells = new Set(["style.tableLayout=grow"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
-    unimplementedCells.has(cell.id) ||
-    (cell.group === "style" &&
-      cell.value?.kind !== "unresolved" &&
-      unimplementedProperties.has(cell.property ?? ""));
+    cell.group === "style" &&
+    cell.value?.kind !== "unresolved" &&
+    unimplementedProperties.has(cell.property ?? "");
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   // Properties without a CSS counterpart or a visible drawing (src/cell-rows/without-proof.ts).
   const isWithoutProof = (cell: Cell): boolean =>
