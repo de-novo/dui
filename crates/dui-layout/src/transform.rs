@@ -284,6 +284,8 @@ pub fn operation_matrix(
         T::Perspective(op) => {
             if let Some(distance) = &op.perspective.distance {
                 m = perspective(lengths.px(distance, 0.0)?);
+            } else if let Some(sides) = op.perspective.longer_sides {
+                m = perspective(sides * width.max(height));
             }
         }
         T::Matrix3d(op) => {
@@ -1285,5 +1287,23 @@ mod tests {
         let (x, y) = map_point(&plane(&m), 10.0, 4.0).expect("point");
         assert!(close(x, 20.0) && close(y, 8.0), "{x} {y}");
         assert!(close(perspective(0.0)[3][2], -1.0));
+    }
+
+    #[test]
+    fn a_distance_in_longer_sides_follows_the_box() {
+        let depth = |longer_sides| {
+            sm::TransformOperation::Perspective(sm::PerspectiveOperation {
+                perspective: sm::PerspectiveDepth {
+                    distance: None,
+                    longer_sides,
+                },
+            })
+        };
+        for (width, height) in [(120.0, 80.0), (60.0, 120.0)] {
+            let m = operation_matrix(&depth(Some(2.0)), width, height, &resolve);
+            assert_eq!(m, Some(perspective(240.0)));
+        }
+        let none = operation_matrix(&depth(None), 120.0, 80.0, &resolve);
+        assert_eq!(none, Some(IDENTITY));
     }
 }

@@ -73,6 +73,15 @@ impl<'a> Check<'a> {
                         "must be a finite nonnegative number",
                     );
                 }
+                if let Some(sides) = perspective.perspective.longer_sides
+                    && (!(sides.is_finite() && sides > 0.0)
+                        || perspective.perspective.distance.is_some())
+                {
+                    self.error(
+                        format!("{pointer}/perspective/longerSides"),
+                        "must be a finite positive number without a distance beside it",
+                    );
+                }
             }
             TransformOperation::Matrix3d(matrix) => {
                 if matrix.matrix3d.len() != 16 || !matrix.matrix3d.iter().all(|v| v.is_finite()) {

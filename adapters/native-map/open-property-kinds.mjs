@@ -111,6 +111,25 @@ export function layerPerspective(value, unit) {
   return value[11] === 0 ? word("none") : { kind: "length", value: tidy(-1 / value[11]), unit: "dp" };
 }
 
+/** SwiftUI `rotation3DEffect`, measured with `ImageRenderer` on macOS 26: the view turns about
+ * `axis` through a point `anchorZ` in front of it, which then lies in the plane of the screen,
+ * and is seen from the longer side of its box divided by `perspective`. */
+export function depthTurn(value, unit) {
+  const { angle, x = { value: 0 }, y = { value: 0 }, z = { value: 0 }, anchorZ = { value: 0 }, perspective = { value: 1 } } = value;
+  const axis = [x, y, z].map(number);
+  const [degrees, front, depth] = [angle, anchorZ, perspective].map(number);
+  if (unit !== undefined || axis.includes(undefined) || [degrees, front, depth].includes(undefined) || depth < 0) return;
+  const zero = { value: 0, unit: "px" };
+  return {
+    kind: "transforms",
+    operations: [
+      ...(front ? [{ translate: { x: zero, y: zero, z: { value: tidy(-front), unit: "dp" } } }] : []),
+      { rotate3d: { x: axis[0], y: axis[1], z: axis[2], degrees } },
+      ...(depth ? [{ perspective: { longerSides: tidy(1 / depth) } }] : []),
+    ],
+  };
+}
+
 const EDGES = ["top", "right", "bottom", "left"];
 /** `CALayer.edgeAntialiasingMask`. Its bottom edge is the one of the least y, which is drawn
  * at the top where y grows downwards. */
@@ -295,6 +314,7 @@ export const OPEN_PROPERTY_KINDS = {
   layerPerspective,
   smoothedEdges,
   styleShadow,
+  depthTurn,
   gridColor,
   byteMatrix,
   backdropBlur,

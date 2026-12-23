@@ -48721,6 +48721,113 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+  "value": {
+   "angle.degrees": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "axis.x": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "axis.y": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "axis.z": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "anchorZ": {
+    "value": 4,
+    "unit": "dp"
+   },
+   "perspective": {
+    "value": 4,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 0,
+         "unit": "px"
+        },
+        "y": {
+         "value": 0,
+         "unit": "px"
+        },
+        "z": {
+         "value": -4,
+         "unit": "dp"
+        }
+       }
+      },
+      {
+       "rotate3d": {
+        "x": 4,
+        "y": 4,
+        "z": 4,
+        "degrees": 4
+       }
+      },
+      {
+       "perspective": {
+        "longerSides": 0.25
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+  "value": {
+   "anchor.x": {
+    "value": 0.25
+   }
+  },
+  "style": [
+   [
+    "transformOriginX",
+    {
+     "kind": "length",
+     "value": 25,
+     "unit": "percent"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+  "value": {
+   "anchor.y": {
+    "value": 0.25
+   }
+  },
+  "style": [
+   [
+    "transformOriginY",
+    {
+     "kind": "length",
+     "value": 25,
+     "unit": "percent"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.rotationEffect(_:anchor:)",
   "value": {
    "angle.degrees": {

@@ -1883,7 +1883,8 @@
     {
      "as": "SwiftUICore.View.blendMode(_:)",
      "inputs": [
-      "SwiftUICore.GraphicsContext.blendMode"
+      "SwiftUICore.GraphicsContext.blendMode",
+      "SwiftUICore.ShapeStyle.blendMode(_:)"
      ]
     },
     {
@@ -3963,13 +3964,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "fillLayerBlend: a blend mode of one fill",
-     "inputs": [
-      "SwiftUICore.ShapeStyle.blendMode(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "imageCrop: the part of an image that is drawn",
      "inputs": [
       "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
@@ -4015,16 +4009,8 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "rotation in depth about an axis with a perspective relative to the element's size",
-     "inputs": [
-      "SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
-      "SwiftUICore.VisualEffect.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "safeAreaInsets: space the system reserves at the edges",
+     "reason": "element",
+     "needs": "the bar beside the view, which takes room from it (`modifiers.safeAreaInset`)",
      "inputs": [
       "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:content:)"
      ]
@@ -6340,7 +6326,16 @@
      "as": "SwiftUICore.View.blendMode(_:)",
      "from": "iOS",
      "inputs": [
+      "SwiftUICore.ShapeStyle.blendMode(_:)",
       "SwiftUICore._BlendModeEffect.blendMode"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.View.rotation3DEffect(_:axis:y:z:)",
+      "SwiftUICore.VisualEffect.rotation3DEffect(_:axis:y:z:)"
      ]
     },
     {
@@ -7706,13 +7701,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "fillLayerBlend: a blend mode of one fill",
-     "inputs": [
-      "SwiftUICore.ShapeStyle.blendMode(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "minificationSampling: how an image is drawn smaller than its pixels",
      "inputs": [
       "QuartzCore.CAEmitterCell.minificationFilter",
@@ -7734,16 +7722,8 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "rotation in depth about an axis with a perspective relative to the element's size",
-     "inputs": [
-      "SwiftUICore.View.rotation3DEffect(_:axis:y:z:)",
-      "SwiftUICore.VisualEffect.rotation3DEffect(_:axis:y:z:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "safeAreaInsets: space the system reserves at the edges",
+     "reason": "element",
+     "needs": "the bar beside the view, which takes room from it (`modifiers.safeAreaInset`)",
      "inputs": [
       "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:)"
      ]

@@ -5973,6 +5973,11 @@
               "properties": {
                 "distance": {
                   "$ref": "#/$defs/length"
+                },
+                "longerSides": {
+                  "description": "The distance as a multiple of the longer side of the box, in place of distance.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
                 }
               }
             }

@@ -25471,7 +25471,12 @@
         "hue": "hue",
         "saturation": "saturation",
         "color": "color",
-        "luminosity": "luminosity"
+        "luminosity": "luminosity",
+        "sourceAtop": "source-atop",
+        "destinationOver": "destination-over",
+        "destinationOut": "destination-out",
+        "plusDarker": "plus-darker",
+        "plusLighter": "plus-lighter"
       },
       "modifier": "inner-first"
     },
@@ -26790,6 +26795,51 @@
         "placeholder": "placeholder",
         "privacy": "privacy"
       },
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
+      "writes": [
+        {
+          "property": "transform",
+          "kind": "depthTurn",
+          "fields": {
+            "angle": "angle.degrees",
+            "x": "axis.x",
+            "y": "axis.y",
+            "z": "axis.z",
+            "anchorZ": "anchorZ",
+            "perspective": "perspective"
+          },
+          "defaults": {
+            "x": {
+              "value": 0
+            },
+            "y": {
+              "value": 0
+            },
+            "z": {
+              "value": 0
+            },
+            "anchorZ": {
+              "value": 0
+            },
+            "perspective": {
+              "value": 1
+            }
+          }
+        },
+        {
+          "property": "transformOriginX",
+          "kind": "share",
+          "field": "anchor.x"
+        },
+        {
+          "property": "transformOriginY",
+          "kind": "share",
+          "field": "anchor.y"
+        }
+      ],
       "modifier": "inner-first"
     },
     {
@@ -32446,7 +32496,12 @@
         "hue": "hue",
         "saturation": "saturation",
         "color": "color",
-        "luminosity": "luminosity"
+        "luminosity": "luminosity",
+        "sourceAtop": "source-atop",
+        "destinationOver": "destination-over",
+        "destinationOut": "destination-out",
+        "plusDarker": "plus-darker",
+        "plusLighter": "plus-lighter"
       },
       "modifier": "inner-first"
     },

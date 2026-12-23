@@ -82,22 +82,37 @@ function presented(rule, given) {
   return made === undefined ? undefined : overlay(place, [made].flat());
 }
 
+const isText = (node) => typeof node === "string" || node.type?.endsWith(".Text");
+
+/** The space of the platform between a view and a bar beside it: none between two texts, and
+ * between others that of the rule. `undefined` beside one text, whose font decides. */
+function ownSpace(edge, sides, { gap, texts = gap }) {
+  if (!["top", "bottom"].includes(edge) || texts === gap) return gap;
+  const count = sides.filter(isText).length;
+  return [gap, undefined, texts][count];
+}
+
 /** The view with a bar at one of its edges. The platform has its own space between them when
- * the application gives none. */
+ * the application gives none, and `isGuess` says that the space is not known. */
 function barred(node, rule, { content, spacing, alignment, ...given }) {
   if (content === undefined) return;
-  const place = { edge: nameOf(given[rule.beside]), alignment: nameOf(alignment ?? undefined), gap: spacing ?? rule.gap };
-  return beside(node, [content].flat(), place);
+  const [edge, bar] = [nameOf(given[rule.beside]), [content].flat()];
+  const gap = spacing ?? ownSpace(edge, [node, bar[0]], rule);
+  const made = beside(node, bar, { edge, alignment: nameOf(alignment ?? undefined), gap: gap ?? rule.gap });
+  return made && { made, isGuess: gap === undefined };
 }
 
 /** What a modifier makes around the view: another widget, or a box with something over it or beside it. The view
  * itself when that is not shown, and `undefined` for arguments that are not understood. */
-function boxed(view, rule, given) {
+function boxed(view, name, rule, given) {
   if (rule.around) return surrounded(view, rule, given);
-  const made = rule.beside ? barred(view, rule, given) : presented(rule, given);
+  if (rule.beside) {
+    const held = barred(view, rule, given);
+    return held && { type: "modified", arguments: {}, unread: held.isGuess ? [`${name} without spacing`] : [], children: [held.made] };
+  }
+  const made = presented(rule, given);
   if (!made) return;
-  if (!isShown(rule, given)) return view;
-  return { type: "modified", arguments: {}, unread: [], children: rule.beside ? [made] : [view, made] };
+  return isShown(rule, given) ? { type: "modified", arguments: {}, unread: [], children: [view, made] } : view;
 }
 
 /** The view in the widget that a modifier puts around it, such as the split view of an
@@ -124,7 +139,7 @@ function withModifiers(node, rules) {
     const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
     const known = rule && Object.keys(given).every((label) => explained(rule).has(label));
     const isBox = known && (rule.over || rule.beside || rule.around);
-    const box = isBox ? boxed(output, rule, given) : undefined;
+    const box = isBox ? boxed(output, name, rule, given) : undefined;
     if (!known || (isBox && !box)) output.unread.push(name);
     else if (box) output = box;
     else {
