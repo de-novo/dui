@@ -1,6 +1,9 @@
 //! The confined server worker.
 
-use super::*;
+use super::run_timer_fixture;
+use crate::BrowserlessRenderer;
+use dui_ports::{BrowserlessServerRenderJob, Renderer as _};
+use std::{fs, time::Duration};
 
 fn server_fixture(entry_source: &str) -> (tempfile::TempDir, BrowserlessServerRenderJob) {
     let directory = tempfile::tempdir().expect("fixture");

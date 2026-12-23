@@ -1,7 +1,7 @@
 //! The framed pipe that answers live layout requests.
 
-use super::*;
 use crate::snapshot::{decode_snapshot, snapshot_exchange};
+use serde_json::Value;
 
 #[test]
 fn compressed_snapshot_rejects_corruption_and_excess_decoded_data() {

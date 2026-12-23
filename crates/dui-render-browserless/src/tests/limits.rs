@@ -1,6 +1,13 @@
 //! Heap, RSS and locale limits of a worker process.
 
-use super::*;
+use super::tree_node_with_id;
+use crate::{
+    BrowserlessRenderer,
+    client::posix_locale,
+    process::{old_space_mebibytes, rss_safety_cap_bytes},
+};
+use dui_ports::{BrowserlessExecutionJob, Renderer as _};
+use std::{fs, time::Duration};
 
 #[test]
 fn old_space_leaves_headroom_inside_the_heap_cap() {
