@@ -58,9 +58,6 @@ let buttonSpecs: [Spec] = [
   Spec(kind: "toggle-button", variant: nil, source: "NSButton.ButtonType.pushOnPushOff",
        sizes: allSizes, states: [[], ["checked"], ["disabled"], ["checked", "disabled"]],
        make: { let b = button("Button", .push); b.setButtonType(.pushOnPushOff); return b }),
-  Spec(kind: "expander", variant: nil, source: "NSButton.BezelStyle.disclosure",
-       sizes: allSizes, states: [[], ["expanded"], ["disabled"]],
-       make: { let b = button("", .disclosure); b.setButtonType(.onOff); return b }),
 ]
 
 let choiceSpecs: [Spec] = [
@@ -242,7 +239,7 @@ private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-
   return wide
 }
 
-let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

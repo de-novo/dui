@@ -182,6 +182,16 @@
       "gives": {"tag":"AppKit.NSTextField","control":{"kind":"text-field","look":"appkit"},"slots":{"placeholder":["Name"]}}
     },
     {
+      "widget": {"type":"AppKit.NSButton","arguments":{"state":"on","bezelStyle":"disclosure","buttonType":"onOff"}},
+      "proves": {"arguments/bezelStyle":["AppKit.NSButton.bezelStyle"]},
+      "gives": {"tag":"AppKit.NSButton","control":{"kind":"expander","look":"appkit","state":["expanded"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.DisclosureGroup","arguments":{"_":"More","isExpanded":true,"content":[{"type":"SwiftUICore.Text","arguments":{"_":"All"}}]}},
+      "proves": {"":["SwiftUI.DisclosureGroup"]},
+      "gives": {"tag":"SwiftUI.DisclosureGroup","control":{"kind":"expander","look":"appkit","variant":"group","state":["expanded"]},"slots":{"title":["More"]},"content":[{"tag":"SwiftUICore.Text","content":["All"]}]}
+    },
+    {
       "widget": {"type":"AppKit.NSFormCell","arguments":{"placeholderString":"Name"}},
       "proves": {"arguments/placeholderString":["AppKit.NSFormCell.placeholderString"]},
       "gives": {"tag":"AppKit.NSFormCell","control":{"kind":"text-field","look":"appkit","variant":"form"},"slots":{"placeholder":["Name"]}}

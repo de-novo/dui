@@ -1726,14 +1726,24 @@
           "arguments": {
             "checkboxWithTitle": {"kind": "checkbox", "slot": "label"},
             "radioButtonWithTitle": {"kind": "radio-button", "slot": "label"},
+            "keyEquivalent": {"variant": {"\r": "default"}},
+            "buttonType": {
+              "kindWhen": {
+                "switch": "checkbox",
+                "radio": "radio-button",
+                "pushOnPushOff": "toggle-button",
+                "toggle": "toggle-button",
+                "onOff": "toggle-button"
+              }
+            },
             "bezelStyle": {
+              "kindWhen": {"disclosure": "expander"},
               "variant": {
                 "push": "push",
                 "rounded": "push",
                 "automatic": "automatic",
                 "flexiblePush": "flexible-push",
                 "regularSquare": "flexible-push",
-                "disclosure": "disclosure",
                 "circular": "circular",
                 "helpButton": "help",
                 "smallSquare": "small-square",
@@ -1750,16 +1760,6 @@
                 "badge": "badge",
                 "inline": "badge",
                 "glass": "glass"
-              }
-            },
-            "keyEquivalent": {"variant": {"\r": "default"}},
-            "buttonType": {
-              "kindWhen": {
-                "switch": "checkbox",
-                "radio": "radio-button",
-                "pushOnPushOff": "toggle-button",
-                "toggle": "toggle-button",
-                "onOff": "toggle-button"
               }
             },
             "allowsMixedState": null,
@@ -1773,14 +1773,24 @@
           "arguments": {
             "checkboxWithTitle": {"kind": "checkbox", "slot": "label"},
             "radioButtonWithTitle": {"kind": "radio-button", "slot": "label"},
+            "keyEquivalent": {"variant": {"\r": "default"}},
+            "buttonType": {
+              "kindWhen": {
+                "switch": "checkbox",
+                "radio": "radio-button",
+                "pushOnPushOff": "toggle-button",
+                "toggle": "toggle-button",
+                "onOff": "toggle-button"
+              }
+            },
             "bezelStyle": {
+              "kindWhen": {"disclosure": "expander"},
               "variant": {
                 "push": "push",
                 "rounded": "push",
                 "automatic": "automatic",
                 "flexiblePush": "flexible-push",
                 "regularSquare": "flexible-push",
-                "disclosure": "disclosure",
                 "circular": "circular",
                 "helpButton": "help",
                 "smallSquare": "small-square",
@@ -1797,16 +1807,6 @@
                 "badge": "badge",
                 "inline": "badge",
                 "glass": "glass"
-              }
-            },
-            "keyEquivalent": {"variant": {"\r": "default"}},
-            "buttonType": {
-              "kindWhen": {
-                "switch": "checkbox",
-                "radio": "radio-button",
-                "pushOnPushOff": "toggle-button",
-                "toggle": "toggle-button",
-                "onOff": "toggle-button"
               }
             },
             "allowsMixedState": null,
@@ -1972,6 +1972,7 @@
             "role": {"variant": {}}
           }
         },
+        "SwiftUI.DisclosureGroup": {"kind": "expander", "variant": "group", "arguments": {"label": {"slot": "title"}}},
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.Gauge": {
           "kind": "gauge",
@@ -2057,7 +2058,8 @@
         "isEnabled": {"state": "disabled", "when": false},
         "disabled": {"state": "disabled"},
         "isOn": {"state": "checked"},
-        "state": {"states": {"on": "checked", "mixed": "mixed"}},
+        "isExpanded": {"state": "expanded"},
+        "state": {"by": "kind", "default": {"states": {"on": "checked", "mixed": "mixed"}}, "expander": {"states": {"on": "expanded"}}},
         "isSelected": {"state": "selected"},
         "isHighlighted": {"state": "pressed"},
         "controlSize": {

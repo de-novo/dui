@@ -35,6 +35,7 @@
     "table": "https://developer.apple.com/documentation/appkit/nstableview/style-swift.enum",
     "list": "https://developer.apple.com/documentation/swiftui/list",
     "section": "https://developer.apple.com/documentation/swiftui/section",
+    "disclosure": "https://developer.apple.com/documentation/swiftui/disclosuregroup",
     "browser": "https://developer.apple.com/documentation/appkit/nsbrowser",
     "rules": "https://developer.apple.com/documentation/appkit/nsruleeditor",
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
@@ -545,6 +546,11 @@
       "dark": "#ffffff3f",
       "source": "colors"
     },
+    "disclosure": {
+      "light": "#bfbfbf",
+      "dark": "#808080",
+      "source": "measured"
+    },
     "disclosureArrow": {
       "light": "#242424",
       "dark": "#dfdfdf",
@@ -553,6 +559,11 @@
     "disclosureArrowDisabled": {
       "light": "#b6b6b6",
       "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "disclosureDisabled": {
+      "light": "#e5e5e5",
+      "dark": "#404040",
       "source": "measured"
     },
     "drawerBand": {
@@ -995,6 +1006,16 @@
       "dark": "#292929",
       "source": "measured"
     },
+    "groupDisclosure": {
+      "light": "#bfbfbf",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "groupDisclosureDisabled": {
+      "light": "#bfbfbf",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "groupLine": {
       "light": "#f2f2f2",
       "dark": "#3a3a3a",
@@ -1003,6 +1024,11 @@
     "groupLineInactive": {
       "light": "#eaeaea",
       "dark": "#3d3d3d",
+      "source": "measured"
+    },
+    "groupTitleDisabled": {
+      "light": "#939393",
+      "dark": "#7e7e7e",
       "source": "measured"
     },
     "headerText": {
@@ -2745,6 +2771,30 @@
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.7
+    },
+    "disclosure-right": {
+      "viewBox": "-0.5 0 6 8",
+      "d": "M0.71 0.71L4.29 4.2L0.71 7.29",
+      "source": "drawn",
+      "stroke": 1.42
+    },
+    "disclosure-down": {
+      "viewBox": "0 -0.5 8 5",
+      "d": "M0.76 0.76L4 3.74L7.24 0.76",
+      "source": "drawn",
+      "stroke": 1.53
+    },
+    "groupDisclosure-right": {
+      "viewBox": "-0.5 -0.5 6 9",
+      "d": "M0.71 0.71L4.29 4.2L0.71 7.29",
+      "source": "drawn",
+      "stroke": 1.42
+    },
+    "groupDisclosure-down": {
+      "viewBox": "0 0 8 5",
+      "d": "M0.76 0.76L4 3.74L7.24 0.76",
+      "source": "drawn",
+      "stroke": 1.53
     },
     "drop-down-list-upArrow-mini": {
       "viewBox": "0 0 6 3",
@@ -7654,6 +7704,189 @@
               "height": 1,
               "background": "$separator"
             }
+          }
+        ]
+      }
+    },
+    "expander": {
+      "source": "disclosure",
+      "open": [
+        {
+          "what": "The triangle is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        }
+      ],
+      "root": {
+        "name": "expander",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "color": "$label",
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "!variant:group"
+            ],
+            "style": {
+              "width": 13,
+              "height": 13
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "mark-right",
+            "source": "measured",
+            "only": [
+              "!variant:group",
+              "!expanded"
+            ],
+            "glyph": "disclosure-right",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "top": 2,
+              "width": 6,
+              "height": 8,
+              "color": "$disclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$disclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-down",
+            "source": "measured",
+            "only": [
+              "!variant:group",
+              "expanded"
+            ],
+            "glyph": "disclosure-down",
+            "style": {
+              "position": "absolute",
+              "left": 2,
+              "top": 4,
+              "width": 8,
+              "height": 5,
+              "color": "$disclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$disclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-right",
+            "source": "measured",
+            "only": [
+              "variant:group",
+              "!expanded"
+            ],
+            "glyph": "groupDisclosure-right",
+            "style": {
+              "position": "absolute",
+              "left": 1,
+              "top": 7,
+              "width": 6,
+              "height": 9,
+              "color": "$groupDisclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupDisclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-down",
+            "source": "measured",
+            "only": [
+              "variant:group",
+              "expanded"
+            ],
+            "glyph": "groupDisclosure-down",
+            "style": {
+              "position": "absolute",
+              "left": -1,
+              "top": 10,
+              "width": 8,
+              "height": 5,
+              "color": "$groupDisclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupDisclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "header",
+            "source": "measured",
+            "only": [
+              "variant:group"
+            ],
+            "style": {
+              "alignItems": "center",
+              "height": 24,
+              "paddingStart": 11.5
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupTitleDisabled"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "title",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "title"
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "only": [
+              "variant:group",
+              "expanded"
+            ],
+            "style": {
+              "direction": "column",
+              "alignItems": "center"
+            },
+            "slot": "content"
           }
         ]
       }
