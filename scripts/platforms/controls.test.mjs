@@ -6,6 +6,7 @@ import { bindingFor, controlTree, readControl } from "../../adapters/native-map/
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
+import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
@@ -98,6 +99,15 @@ test("Flutter widgets take the look of their library", () => {
   assert.equal(read("cupertino.CupertinoSwitch", { value: false }).look, "cupertino");
   assert.deepEqual(read("material.Checkbox", { value: null }).state, ["mixed"]);
   assert.deepEqual(read("material.CircularProgressIndicator", {}).state, ["indeterminate"]);
+});
+
+test("the cupertino look holds the colors and inks the Flutter host measured", () => {
+  const text = readFileSync(new URL("../../rules/controls/cupertino.v1.json", import.meta.url), "utf8");
+  const measured = read("rules/controls/measured/flutter.v1.json");
+  assert.equal(cupertinoLook(text, measured), text);
+  const colors = JSON.parse(text).colors;
+  assert.deepEqual([colors.systemBlue.light, colors.systemBlue.dark], ["#007aff", "#0a84ff"]);
+  assert.deepEqual([colors.checkFill.dark, colors.checkMark.dark], ["#3264d7", "#dee8f8"]);
 });
 
 test("an argument that is not understood is reported, not dropped", () => {
