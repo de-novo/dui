@@ -63,6 +63,20 @@ test('the timers of a server entry run in virtual time, after the work of the ho
     order: ['none:request@1', 'interval@5', 'promisified@10', 'interval@10', 'value@20', 'second:request@1000', 'hour:request@3000000'],
     host: ['file@0', 'key@0'],
     failed: ['AbortError', 'TimeoutError'],
-    clocks: [defaultNow, [0, 1_999_995], 3000.002],
+    clocks: [defaultNow + 3_000_002, [0, 1_999_995], 3000.002],
   });
+});
+
+test('every clock of a server entry follows its timers', () => {
+  const report = renderOnServer(`
+    const first = new Event('first');
+    exports.handler = (_, res) => setTimeout(() => {
+      const later = new Event('later');
+      setTimeout(() => res.end(JSON.stringify([
+        first.timeStamp, later.timeStamp, later.timeStamp, new Event('last').timeStamp, performance.now(),
+        Date.now() - performance.timeOrigin, new Date().getTime() - performance.timeOrigin,
+        later instanceof Event, Object.keys(Event.prototype).includes('timeStamp'),
+      ])), 250);
+    }, 100);`);
+  assert.deepEqual(rendered(report), [0, 100, 100, 350, 350, 350, 350, true, true]);
 });

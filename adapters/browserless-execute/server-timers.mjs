@@ -5,6 +5,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import timers from 'node:timers';
 import timersPromises from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { wallClockNow } from './host/wall-clock.mjs';
 import { hostIsWorking } from './server-host-work.mjs';
 
 const { setImmediate: hostImmediate, setTimeout: hostTimeout } = timers;
@@ -16,6 +17,16 @@ const active = new Map();
 let nextId = 1;
 let running = false;
 export let serverNow = 0;
+
+// When each virtual time began on the clock of the host, for what the host stamps itself.
+const beginnings = [{ hostTime: 0, time: 0 }];
+function advanceTo(time) {
+  if (time <= serverNow) return;
+  serverNow = time;
+  beginnings.push({ hostTime: wallClockNow(), time });
+}
+/** The virtual time at a time of the host. */
+export const serverTimeAt = (hostTime) => beginnings.findLast((beginning) => beginning.hostTime <= hostTime).time;
 
 class VirtualTimeout {
   #id = nextId++;
@@ -78,7 +89,7 @@ function run() {
       immediatePasses = 0;
       hostImmediate(pass);
       const timer = earliestTimer();
-      serverNow = Math.max(serverNow, timer.due);
+      advanceTo(timer.due);
       timer.fire();
     }
   };
