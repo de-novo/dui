@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
 import { createHash } from 'node:crypto';
-import {
-  existsSync, lstatSync, mkdirSync, readFileSync, readSync, readdirSync, realpathSync,
-  writeFileSync, writeSync,
-} from 'node:fs';
+import { mkdirSync, readFileSync, readSync, readdirSync, writeFileSync, writeSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { deflateSync } from 'node:zlib';
 import { JSDOM } from 'jsdom';
@@ -14,9 +11,7 @@ import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
 import { CanvasFrame, observeCanvasCalls } from './canvas-frame.mjs';
 import { defaultLocale, defaultTimezone, determinismSchemaVersion } from './determinism.mjs';
-import {
-  checkIntegrity, classicScriptUrl, executableClassicScript, recordedScripts,
-} from './document-scripts.mjs';
+import { classicScriptUrl, executableClassicScript, recordedScripts } from './document-scripts.mjs';
 import { installPopoverSupport } from './popover.mjs';
 import { imageResponseDecision, remoteStylesheetDecision } from './remote-rules.mjs';
 import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
@@ -26,8 +21,8 @@ import {
   shellClassicScriptsMode, started, width,
 } from './host/options.mjs';
 import {
-  artifactConflict, artifactReads, assetPrefix, html, insideRoot, moduleFileError, moduleLoadError,
-  mountedAsset, readArtifact, rootReal, servedContentType, state,
+  artifactConflict, artifactReads, assetPrefix, html, insideRoot, moduleLoadError, readArtifact,
+  rootReal, servedContentType, state,
 } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint, memoryEvidence } from './host/memory.mjs';
@@ -114,6 +109,14 @@ import {
   offscreenSizes, recordCanvasCall, recordCanvasExport, resetCanvasContextBitmap, sortedCountMap,
   trackedCanvases,
 } from './canvas/canvas-records.mjs';
+import {
+  asFileUrl, asWebUrl, instantiateModule, linkInlineModule, linkModule, loadDynamicHtmlModule,
+  moduleCache, moduleRecords, resolveSpecifier,
+} from './scripts/module-graph.mjs';
+import {
+  documentScriptCounts, documentScriptFailures, executeExternalClassicScript, executeInlineScript,
+  installScriptObserver, readScriptRecord,
+} from './scripts/classic-scripts.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -4960,269 +4963,6 @@ function collectStylesheets() {
   return out;
 }
 
-const moduleCache = new Map();
-const moduleRecords = new WeakMap();
-function asFileUrl(file) {
-  return pathToFileURL(file).href;
-}
-function asWebUrl(file) {
-  const normalized = path.normalize(file);
-  if (insideRoot(normalized)) {
-    const relative = path.relative(assetPrefix ? rootReal : root, normalized).split(path.sep).map(encodeURIComponent).join('/');
-    return new URL((assetPrefix ?? '/') + relative, baseUrl).href;
-  }
-  throw new Error('module URL lies outside the artifact root');
-}
-function resolveSpecifier(specifier, referrerFile, moduleRole = 'dependency') {
-  if (assetPrefix) {
-    const referrer = referrerFile && referrerFile !== path.resolve(htmlPath)
-      ? asWebUrl(referrerFile) : window.document.baseURI || baseUrl;
-    if (!/^(?:\.{1,2}\/|\/|https?:)/.test(specifier) || specifier.includes('\\')) {
-      throw moduleLoadError('unsupported mounted module specifier');
-    }
-    const url = new URL(specifier, referrer);
-    const file = !url.search && !url.hash && mountedAsset(url, moduleRole);
-    if (!file) throw moduleLoadError('module unavailable under the declared asset prefix');
-    return file;
-  }
-  if (specifier.startsWith('file:')) {
-    try { return fileURLToPath(specifier); } catch { return specifier; }
-  }
-  if (/^(node:|https?:|data:|blob:)/.test(specifier)) return specifier;
-  if (specifier.startsWith('/')) return path.join(root, specifier);
-  const base = referrerFile ? path.dirname(referrerFile) : root;
-  return path.resolve(base, specifier);
-}
-function resolveHtmlModuleSpecifier(specifier, htmlFile) {
-  const direct = resolveSpecifier(specifier, htmlFile);
-  if (!/^(node:|https?:|data:|blob:)/.test(direct)) {
-    const file = path.normalize(direct);
-    if (insideRoot(file) && existsSync(file)) return direct;
-  }
-  try {
-    const url = new URL(specifier, baseUrl);
-    if (url.origin === new URL(baseUrl).origin) return path.join(root, decodeURIComponent(url.pathname));
-  } catch { /* fall through to the direct resolution error */ }
-  return direct;
-}
-function instantiateResolvedModule(resolved) {
-  if (assetPrefix) return instantiateModule(asWebUrl(resolved));
-  const file = path.normalize(resolved);
-  if (!/^(node:|https?:|data:|blob:)/.test(resolved) && insideRoot(file)) {
-    return instantiateModule(`/${path.relative(root, file).split(path.sep).join('/')}`);
-  }
-  return instantiateModule(resolved);
-}
-function moduleRequestSpecifier(request) {
-  return typeof request === 'string' ? request : request.specifier;
-}
-function registerModule(file, mod) {
-  const record = { file, mod, dependencies: new Map(), linkPromise: null, evalPromise: null };
-  moduleCache.set(file, record);
-  moduleRecords.set(mod, record);
-  return record;
-}
-// An import resolved to an absolute file can also lack a referrer. Only
-// the document entry loop can designate a request as an entry.
-function instantiateModule(specifier, referrerFile = null, role = 'dependency') {
-  const resolved = resolveSpecifier(specifier, referrerFile, role);
-  if (/^(node:|https?:|data:|blob:)/.test(resolved)) throw new Error(`unsupported external module ${resolved}`);
-  const file = path.normalize(resolved);
-  const cached = moduleCache.get(file);
-  if (cached) return cached.mod;
-  if (!insideRoot(file) || !existsSync(file)) throw moduleFileError(file, role);
-  if (/\.css($|\?)/.test(file)) {
-    const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
-    registerModule(file, mod);
-    return mod;
-  }
-  const source = readArtifact(file, 'utf8');
-  const mod = new vm.SourceTextModule(source, {
-    context,
-    identifier: asFileUrl(file),
-    initializeImportMeta(meta) {
-      // VM identifiers are private filesystem keys. Built client code resolves
-      // assets against the public module URL, including at nested routes.
-      meta.url = asWebUrl(file);
-      meta.resolve = (spec) => {
-        const r = resolveSpecifier(spec, file);
-        return /^[a-z]+:/.test(r) ? r : asWebUrl(r);
-      };
-    },
-    importModuleDynamically: async (spec, _referencingModule) => loadDynamicModule(spec, file),
-  });
-  const record = registerModule(file, mod);
-  for (const request of mod.moduleRequests) {
-    const childSpecifier = moduleRequestSpecifier(request);
-    record.dependencies.set(childSpecifier, instantiateModule(childSpecifier, file));
-  }
-  return mod;
-}
-function dependencyFor(specifier, referencingModule, fallbackRecord) {
-  const record = moduleRecords.get(referencingModule) ?? fallbackRecord;
-  const dependency = record?.dependencies.get(specifier);
-  if (!dependency) throw new Error(`module dependency was not instantiated: ${specifier}`);
-  return dependency;
-}
-// Linking one root also links its static dependencies, even when those
-// records have no linkPromise of their own. Let that graph finish before
-// starting another root. Never queue evaluation: it can await a nested import.
-let linkTail = Promise.resolve();
-function linkRegisteredModule(record) {
-  if (!record) throw new Error('module dependency was not instantiated');
-  if (!record.linkPromise) {
-    record.linkPromise = linkTail.then(async () => {
-      if (record.mod.status === 'unlinked') {
-        await record.mod.link((specifier, referencingModule) =>
-          dependencyFor(specifier, referencingModule, record),
-        );
-      }
-      if (record.mod.status === 'errored') throw record.mod.error;
-      return record.mod;
-    });
-    // A rejection belongs to this graph, not the next independent request.
-    linkTail = record.linkPromise.then(() => {}, () => {});
-  }
-  return record.linkPromise;
-}
-function linkModule(mod) {
-  return linkRegisteredModule(moduleRecords.get(mod));
-}
-function evaluateRegisteredModule(record) {
-  if (!record) throw new Error('module dependency was not instantiated');
-  if (record.mod.status === 'evaluated') return Promise.resolve(record.mod);
-  if (!record.evalPromise) {
-    record.evalPromise = record.mod.evaluate();
-  }
-  return record.evalPromise;
-}
-function evaluateModule(mod) {
-  return evaluateRegisteredModule(moduleRecords.get(mod));
-}
-async function finishDynamicModule(dynamic) {
-  // Node's vm implementation exposes instantiated-but-not-yet-evaluated hoisted
-  // exports if the callback only links the module, and throws ERR_VM_MODULE_STATUS
-  // if a concurrent dynamic import returns a module that is still linking.
-  // Share both link and evaluate promises across concurrent importers.
-  if (dynamic.status === 'unlinked' || dynamic.status === 'linking') await linkModule(dynamic);
-  if (dynamic.status === 'linked' || dynamic.status === 'evaluating') await evaluateModule(dynamic);
-  return dynamic;
-}
-async function loadDynamicModule(spec, referrerFile) {
-  // import(new URL("./chunk.js", import.meta.url)) now supplies a web URL.
-  // Resolve only same-origin build files through the normal local module loader.
-  if (/^https?:/.test(spec)) {
-    const url = new URL(spec);
-    if (!url.username && !url.password && !url.search && !url.hash &&
-        url.origin === new URL(baseUrl).origin) {
-      return finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, referrerFile)));
-    }
-  }
-  return finishDynamicModule(instantiateModule(spec, referrerFile));
-}
-async function loadDynamicHtmlModule(spec, htmlFile) {
-  return finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, htmlFile)));
-}
-async function linkInlineModule(mod, referrerFile) {
-  const dependencies = new Map();
-  for (const request of mod.moduleRequests) {
-    const childSpecifier = moduleRequestSpecifier(request);
-    dependencies.set(childSpecifier, instantiateModule(childSpecifier, referrerFile));
-  }
-  const inlineRecord = { file: referrerFile, mod, dependencies, linkPromise: null, evalPromise: null };
-  moduleRecords.set(mod, inlineRecord);
-  await linkRegisteredModule(inlineRecord);
-}
-
-const executedScripts = new WeakSet();
-const documentScriptFailures = [];
-const documentScriptCounts = { inline: 0, external: 0, deferred: 0 };
-function runWithCurrentScript(script, source, filename, recorded = false) {
-  const ownCurrentScript = Object.getOwnPropertyDescriptor(window.document, 'currentScript');
-  Object.defineProperty(window.document, 'currentScript', {
-    configurable: true,
-    get: () => script,
-  });
-  try {
-    return vm.runInContext(source, context, {
-      filename,
-      importModuleDynamically: async (spec) => {
-        if (recorded) {
-          documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-import-unproven' });
-          throw new TypeError('Recorded classic scripts cannot import modules');
-        }
-        return loadDynamicHtmlModule(spec, filename);
-      },
-    });
-  } finally {
-    if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
-    else delete window.document.currentScript;
-  }
-}
-function executeInlineScript(script, source = null) {
-  if (executedScripts.has(script)) return;
-  if (!executableClassicScript(script)) return;
-  executedScripts.add(script);
-  try {
-    runWithCurrentScript(script, source ?? script.textContent ?? '', path.resolve(htmlPath));
-    if (documentScriptsMode) documentScriptCounts.inline += 1;
-  } catch (error) {
-    const serialized = serializeError(error, { type: 'script-error' });
-    errors.push(serialized);
-    if (documentScriptsMode) documentScriptFailures.push({ ...serialized, type: 'inline-script-error' });
-  }
-}
-function executeExternalClassicScript(script, initialUrl, recorded, deferred = false) {
-  if (executedScripts.has(script) || !executableClassicScript(script)) return;
-  executedScripts.add(script);
-  const src = script.getAttribute('src') ?? '';
-  const base = initialUrl === undefined ? null : window.document.querySelector('base[href]');
-  const url = classicScriptUrl(script, base, window, baseUrl);
-  if (documentScriptsMode && initialUrl !== undefined && url?.href !== initialUrl) {
-    documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-url-changed' });
-    return;
-  }
-  if (!url || url.username || url.password ||
-      (recorded ? url.href !== recorded.href : url.origin !== new URL(baseUrl).origin)) {
-    network.pending.push({ url: src, type: 'script', source: 'unavailable' });
-    documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
-    return;
-  }
-  const file = recorded ? url.href : resolveLocal(url.href, documentScriptsMode);
-  if (!file) {
-    network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
-    documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
-    return;
-  }
-  try {
-    let source = recorded?.source;
-    if (deferred) {
-      const bytes = readArtifact(file);
-      checkIntegrity(bytes, script.getAttribute('integrity'));
-      source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    }
-    network.answered.push(recorded
-      ? { url: url.href, type: 'script', source: 'recorded-script', sha256: recorded.sha256 }
-      : { url: url.href, type: 'script', source: 'local-file', file });
-    runWithCurrentScript(script, source ?? readArtifact(file, 'utf8'), file, !!recorded);
-    if (deferred) documentScriptCounts.deferred += 1;
-    documentScriptCounts.external += 1;
-  } catch (error) {
-    const serialized = serializeError(error, { type: 'script-error', src });
-    errors.push(serialized);
-    documentScriptFailures.push({ ...serialized, type: 'external-script-error' });
-  }
-}
-function readScriptRecord(name, limit) {
-  const dir = path.join(rootReal, 'dui-scripts');
-  const file = path.join(dir, name);
-  if (!lstatSync(dir).isDirectory() || realpathSync(file) !== file) throw new Error('script-path');
-  const info = lstatSync(file);
-  if (!info.isFile() || info.size > limit) throw new Error('script-size');
-  const bytes = readArtifact(file);
-  if (bytes.length !== info.size) throw new Error('script-size');
-  return bytes;
-}
 // The sandbox finishes loading the shipped DOM and local CSS before guest
 // execution. One virtual readiness sequence covers every execution mode:
 // parser-blocking classics run at `loading`, deferred classics and module
@@ -5450,25 +5190,7 @@ async function executeDocumentLifecycle(plan) {
     else delete doc.readyState;
   }
 }
-function installScriptObserver() {
-  const scriptObserver = new window.MutationObserver((records) => {
-    const added = [];
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (node?.nodeType !== 1) continue;
-        if (node.localName === 'script') added.push(node);
-        if (node.querySelectorAll) added.push(...node.querySelectorAll('script'));
-      }
-    }
-    for (const script of added) {
-      if (script.src) {
-        if (shellClassicScriptsMode) executeExternalClassicScript(script);
-        else network.pending.push({ url: script.src, type: 'script' });
-      } else executeInlineScript(script);
-    }
-  });
-  scriptObserver.observe(window.document, { childList: true, subtree: true });
-}
+
 installScriptObserver();
 installWindowErrorHandlers();
 
