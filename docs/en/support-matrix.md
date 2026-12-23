@@ -24,6 +24,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
 - Model properties with zero supported renderer cells anywhere: 176
+- Model properties with zero supported renderer cells anywhere: 174
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -35,6 +36,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
 | `web` | 5637/8672 |
+| `web` | 5671/8634 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -486,7 +488,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `selectionHighlightWidth` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | — |
 | `tickMarks` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
 | `tickMarkSide` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | — |
-| `minInteractiveSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `minInteractiveSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout |
 | `pathData` | `all`, `d` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
 | `vectorViewBox` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
 | `strokeAlignment` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |

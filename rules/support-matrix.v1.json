@@ -13752,7 +13752,7 @@
       "effectClasses": [],
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
-      "inherited": true,
+      "inherited": false,
       "property": "fontOpticalSize",
       "renderers": {
         "android": {
@@ -23730,48 +23730,6 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": null,
-      "cssInputNames": [],
-      "directChromeCssInputNames": [],
-      "effectClasses": [],
-      "effectDetails": [],
-      "effectiveChromeCssInputNames": [],
-      "inherited": false,
-      "property": "overflowClipRadius",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 0,
-          "total": 0
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 0,
-          "total": 37
-        }
-      },
-      "viewerCssProperty": null
-    },
-    {
-      "affectsGeometry": true,
       "canonicalCssProperty": "resize",
       "cssInputNames": [
         "all",
@@ -31833,8 +31791,8 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
-          "total": 6
+          "supported": 4,
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -35845,7 +35803,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -42567,8 +42525,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 537,
-    "modelPropertiesWithoutRendererSupport": 176,
+    "modelProperties": 536,
+    "modelPropertiesWithoutRendererSupport": 174,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42595,8 +42553,8 @@
         "total": 1552
       },
       "web": {
-        "supported": 5637,
-        "total": 8672
+        "supported": 5671,
+        "total": 8634
       }
     },
     "unmappedChromeProperties": 135

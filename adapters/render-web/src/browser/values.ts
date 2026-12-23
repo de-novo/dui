@@ -30,6 +30,8 @@ export declare const raisePaintedTopLayers: typeof import("../top-layer-paint.js
 export declare const clearGlyphRounding: typeof import("../glyph-advance-rounding.js").clearGlyphRounding;
 export declare const roundGlyphAdvances: typeof import("../glyph-advance-rounding.js").roundGlyphAdvances;
 export declare const magnifyLensRows: typeof import("../lens-magnification.js").magnifyLensRows;
+export declare const clearInteractiveFrames: typeof import("../interactive-frame.js").clearInteractiveFrames;
+export declare const frameInteractiveAreas: typeof import("../interactive-frame.js").frameInteractiveAreas;
 export declare const clearDecorationLayers: typeof import("../decoration-area.js").clearDecorationLayers;
 export declare const paintOnDecorationAreas: typeof import("../decoration-area.js").paintOnDecorationAreas;
 
