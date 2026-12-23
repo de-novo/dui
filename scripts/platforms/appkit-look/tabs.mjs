@@ -1,6 +1,7 @@
 // Tab views: a page in a box, with the segments that choose it over one side of the box.
 import { round, sized } from "./facts.mjs";
 import { corner, glassShadow, rings } from "./splits.mjs";
+import { besideSidebar } from "./tab-sidebar.mjs";
 import { segment, segmentedControl, segmentHeight } from "./segments.mjs";
 
 const SIDES = ["left", "right"];
@@ -207,8 +208,9 @@ export function page(facts) {
       parts: [
         { ...box, only: ["slot:tab-bar", `!${boxed}`] },
         { ...box, only: [boxed] },
-        { name: "content", only: ["!slot:tab-bar", `!${boxed}`], style: { direction: "column", grow: 1 }, slot: "content" },
+        { name: "content", only: ["!slot:tab-bar", `!${boxed}`], style: { direction: "column", grow: 1 }, when: [{ if: ["slot:sidebar"], style: { marginStart: besideSidebar(facts) } }], slot: "content" },
         tabsStyle(facts),
+        { name: "sidebar", only: ["slot:sidebar"], style: { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 1 }, slot: "sidebar" },
       ],
     },
   };

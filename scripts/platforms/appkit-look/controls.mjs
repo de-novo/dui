@@ -14,6 +14,7 @@ import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
 import { stepper } from "./steppers.mjs";
 import { table, tableColumn, tableRow } from "./tables.mjs";
+import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
@@ -52,6 +53,8 @@ export const CONTROLS = {
   switch: toggle,
   "tab-bar": tabBar,
   "tab-bar-item": tabItem,
+  "tab-sidebar": tabSidebar,
+  "tab-sidebar-item": tabSidebarItem,
   table,
   "table-column": tableColumn,
   "table-row": tableRow,
