@@ -1152,7 +1152,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `elevationUnderBox` | keyword: `none`, `band`, `whole` | What the shadow of a `window` or `overhead` light draws under the box itself, which shows when the box is see-through, as [Elevation shadows](#elevation-shadows) defines it. |
 | `contentTintColor` | color, or keyword `none` or `currentcolor` | The color that recolors an image or symbol (Android `tint`, UIKit `tintColor` on template images). |
 | `contentTintMode` | keyword: `source-in`, `source-atop`, `source-over`, `multiply`, `screen`, `plus` | How `contentTintColor` combines with the image (Android `tintMode`). |
-| `surfaceMaterial` | keyword: `none`, `ultra-thin`, `thin`, `regular`, `thick`, `ultra-thick`, `bar`, `chrome`, `glass`, `glass-clear` | The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`). |
+| `surfaceMaterial` | keyword: `none`, `ultra-thin`, `thin`, `regular`, `thick`, `ultra-thick`, `bar`, `chrome`, `glass`, `glass-clear` | The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`). See [System materials](#system-materials). |
 | `surfaceMaterialTint` | color, or keyword `none` | The tint of `surfaceMaterial`. |
 | `contentVibrancy` | keyword: `none`, `label`, `secondary-label`, `tertiary-label`, `quaternary-label`, `fill`, `secondary-fill`, `tertiary-fill`, `separator` | Inherited. How content on a material takes color from it (UIKit `UIVibrancyEffectStyle`). |
 | `shadowBlurStyle` | keyword: `normal`, `solid`, `outer`, `inner` | Which parts of a blurred box shadow are drawn around the outline (Flutter `BlurStyle`): fuzzy on both sides, solid inside and fuzzy outside, fuzzy outside only, or fuzzy inside only. |
@@ -1213,7 +1213,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `symbolColorRenderingMode` | keyword: `auto`, `flat`, `gradient` | Inherited. Whether each layer of a symbol is filled with a flat color or with a gradient made from it (SwiftUI `symbolColorRenderingMode(_:)`). The gradient is the one the system makes of the color, over the height that the symbol inks. |
 | `symbolVariableValueMode` | keyword: `auto`, `color`, `draw` | Inherited. How a variable symbol shows its value: by coloring its layers or by drawing part of its outline (SwiftUI `symbolVariableValueMode(_:)`). |
 | `materialActivity` | keyword: `auto`, `match-window`, `active`, `inactive` | Inherited. Whether a system material looks as in an active or an inactive window (SwiftUI `materialActiveAppearance(_:)`). |
-| `materialEmphasis` | keyword: `normal`, `emphasized` | Whether a system material is the emphasized one of its kind (`NSVisualEffectView.isEmphasized`). |
+| `materialEmphasis` | keyword: `normal`, `emphasized` | Whether a system material is the emphasized one of its kind (`NSVisualEffectView.isEmphasized`). On macOS 26.5 only the material of a selected row changes, and `surfaceMaterial` has no such value. |
 | `imageMinification` | keyword: `auto`, `smooth`, `pixelated`, `mipmap` | How an image drawn smaller than its pixels is resampled (Core Animation `minificationFilter`). `smooth` mixes the four nearest pixels of the image. `mipmap` reads copies that are each half as large, at the level log2 of the reduction, and mixes the two nearest levels. `auto` leaves the choice to the renderer. |
 | `imageMinificationBias` | number | The bias of the level of detail that `mipmap` picks (Core Animation `minificationFilterBias`). It is added to the level. |
 | `edgeAntialiasing` | keyword `auto`, `none`, or an ordered set of `top`, `right`, `bottom`, `left` | The edges of a box that are smoothed when they do not fall on device pixels (Core Animation `edgeAntialiasingMask`). An edge that is not listed goes to the nearest whole device pixel. A box under a rotation is always smoothed. |
@@ -1399,6 +1399,24 @@ Built-CSS `outline` is a shorthand for the three longhands `outline-color`, `out
 Built-CSS `transform-origin` is one authored declaration that feeds both model axes, so the cascade table keeps it atomic until the per-instance winner and custom-property substitution are known. Expansion then projects the one-, two- and three-value grammar in CSS Transforms 1 §6 into `transformOriginX` and `transformOriginY`; a valid non-percentage third length is the z component and is outside the two-dimensional model. Absent axes use the CSS initial center. An invalid or unproven origin remains `unresolved` and is never replaced by center. The web and macOS renderers consume resolved origins and omit the dependent transform when the origin is unresolved; GPUI documents paint transforms as unsupported because it has no public transform API.
 
 `Start` and `end` are the leading and trailing sides in the writing direction.
+
+<a id="system-materials"></a>
+
+**System materials.** A `surfaceMaterial` shows what is behind the box in three steps: it blurs it, makes its colors more saturated and lays a grey over it. A last limit keeps every channel at or below a value in a light window (`darken`) and at or above one in a dark window (`lighten`). The colors are mixed in Display P3, and only what is behind the box itself is read.
+
+| Value | Blur (standard deviation) | Light: saturation, opacity of grey 0.9646, at most | Dark: saturation, opacity of grey 0.1569, at least |
+|---|---|---|---|
+| `ultra-thin` | 60px | 1.8, 0.36, 0.975 | 1.6, 0.40, 0.08 |
+| `thin` | 60px | 1.9, 0.48, 0.96 | 1.8, 0.50, 0.095 |
+| `regular` | 60px | 2.0, 0.60, 0.945 | 2.0, 0.60, 0.11 |
+| `thick` | 60px | 2.1, 0.72, 0.93 | 2.2, 0.70, 0.125 |
+| `ultra-thick` | 60px | 2.2, 0.84, 0.915 | 2.4, 0.80, 0.14 |
+| `bar` | 60px | 1, 0.80 of white, none | 1, 0.80 of grey 0.1176, none |
+| `chrome` | 30px | 1, 0.80 of grey 0.9922, none | 1, 0.80 of grey 0.2353, none |
+
+With `materialActivity: inactive` the material is one opaque grey: 0.9412 in a light window and 0.1569 in a dark one, and for `bar` its own grey. `auto` and `match-window` show an active window. `chrome` has no inactive look.
+
+These are the values of SwiftUI on macOS 26.5, and for `chrome` those of UIKit in Mac Catalyst 26.5. They were not checked on an iPhone. macOS also lays 5% of the color of the desktop picture over a material (10% over some in a dark window); a model has no desktop picture, so a renderer leaves it out. `glass`, `glass-clear` and `surfaceMaterialTint` have no measured values yet, and a renderer reports them.
 
 ### Elevation shadows
 

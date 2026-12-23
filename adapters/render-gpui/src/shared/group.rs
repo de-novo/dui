@@ -41,6 +41,7 @@ mod description;
 mod filter_passes;
 mod isolation;
 mod masks;
+mod material;
 mod own_shadow;
 mod plan;
 mod ramp;
@@ -53,6 +54,7 @@ pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
 use filter_passes::backdrop;
 use masks::reflection;
+pub(crate) use material::is_drawn as draws_material;
 use plan::effect;
 pub(super) use plan::{Memo, clip_areas, layer, own_effect, pending_effect};
 use plan::{
@@ -374,6 +376,10 @@ impl Drawer<'_, '_> {
             Ok(Some(Behind::Filtered(filter))) if !root => {
                 backdrop(&mut layer, out, place, &values, &filter);
             }
+            Ok(Some(Behind::Material(material))) if !root => {
+                let steps = material.steps(painter.dark(&node.id));
+                backdrop(&mut layer, out, place, &values, &steps);
+            }
             Ok(Some(Behind::Lens(lens))) if !root => {
                 behind::magnify(&mut layer, out, place, &values, lens);
             }
@@ -533,6 +539,7 @@ impl SharedPainter<'_> {
                     | "surfaceLightingBlend"
                     | "backdropBlur"
                     | "lensMagnification"
+                    | "surfaceMaterial"
             ) {
                 // A coarser group would blur crisp content; the GPU path keeps it sharp.
                 raster::report(property, TOO_LARGE);

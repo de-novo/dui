@@ -427,7 +427,8 @@ pub(crate) fn support(
                 Ok(())
             }
         }
-        "lensMagnification" | "lensFocusOffsetX" | "lensFocusOffsetY" => {
+        "surfaceMaterial" if !crate::shared::draws_material(values) => return None,
+        "lensMagnification" | "lensFocusOffsetX" | "lensFocusOffsetY" | "surfaceMaterial" => {
             if group_refusal(node, values) {
                 Err(BACKDROP_REASON)
             } else {

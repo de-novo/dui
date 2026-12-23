@@ -286,6 +286,17 @@ const FROM_P3: Matrix = [
     [-0.042_056_955, 1.042_057, 0.0],
     [-0.019_637_555, -0.078_636_05, 1.098_273_6],
 ];
+
+/// An sRGB color in Display P3.
+pub(crate) fn to_display_p3(color: [f32; 3]) -> [f32; 3] {
+    multiply(&TO_P3, color.map(decode)).map(encode)
+}
+
+/// A Display P3 color in sRGB; a channel may lie outside `[0, 1]`.
+pub(crate) fn from_display_p3(color: [f32; 3]) -> [f32; 3] {
+    multiply(&FROM_P3, color.map(decode)).map(encode)
+}
+
 const TO_A98: Matrix = [
     [0.715_125_6, 0.284_874_4, 0.0],
     [0.0, 1.0, 0.0],
@@ -498,7 +509,7 @@ impl Space {
         match self {
             Self::Srgb => srgb,
             Self::SrgbLinear => linear(),
-            Self::DisplayP3 => multiply(&TO_P3, linear()).map(encode),
+            Self::DisplayP3 => to_display_p3(srgb),
             Self::A98 => multiply(&TO_A98, linear()).map(|v| signed(v, |v| v.powf(256.0 / 563.0))),
             Self::Prophoto => multiply(&PROPHOTO_FROM_XYZ_D50, multiply(&TO_XYZ_D50, linear()))
                 .map(|v| {
@@ -541,7 +552,7 @@ impl Space {
         match self {
             Self::Srgb => value,
             Self::SrgbLinear => value.map(encode),
-            Self::DisplayP3 => from(&FROM_P3, value.map(decode)),
+            Self::DisplayP3 => from_display_p3(value),
             Self::A98 => from(
                 &FROM_A98,
                 value.map(|v| signed(v, |v| v.powf(563.0 / 256.0))),

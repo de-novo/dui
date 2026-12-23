@@ -1707,3 +1707,26 @@ fn images_sample_between_texels() {
     let middle = sample_bgra(&bytes, 2, 1, 1.0, 0.5);
     assert!((middle[0] - 0.5).abs() < 1.0e-6 && middle[3] == 1.0);
 }
+
+/// A material shows what is behind the box, and only that: the red beside it stays out.
+#[test]
+fn a_material_covers_the_blurred_colors_behind_the_box() {
+    let shown = |word: &str| {
+        let keyword = |value: &str| json!({"kind":"keyword","value":value});
+        let style = json!({"surfaceMaterial": keyword("ultra-thin"),
+            "materialActivity": keyword(word)});
+        let grey = json!({"backgroundColor":{"kind":"color","value":"#333333"}});
+        let specs = [
+            ("g", None, [0.0, 0.0, 60.0, 20.0, 0.0], json!({})),
+            ("a", Some("g"), [0.0, 0.0, 20.0, 20.0, 0.0], red()),
+            ("b", Some("g"), [20.0, 0.0, 40.0, 20.0, 0.0], grey),
+            ("m", Some("g"), [20.0, 0.0, 40.0, 20.0, 0.0], style),
+        ];
+        let out = draw_on(&specs, area(60.0, 20.0), 1.0, Some(0xffffffff));
+        assert_eq!(at(&out, 10, 10), [1.0, 0.0, 0.0, 1.0]);
+        at(&out, 22, 10).map(|part| (part * 255.0).round())
+    };
+    // 36 % of the grey 246 over 64 % of the grey 51.
+    assert_eq!(shown("auto"), [121.0, 121.0, 121.0, 255.0]);
+    assert_eq!(shown("inactive"), [240.0, 240.0, 240.0, 255.0]);
+}

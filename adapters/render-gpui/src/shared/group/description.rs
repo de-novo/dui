@@ -84,6 +84,10 @@ pub(super) fn describe(
         node.inline_fragments,
         node.transform,
     );
+    let material = super::plan::own(painter, node).is_some_and(super::material::is_drawn);
+    if material && painter.dark(&node.id) {
+        out.push_str("|dark");
+    }
     out.push_str(&painter.light_key(node).unwrap_or_default());
     for fragment in &node.text_lines {
         let owner = fragment.node_id.as_deref().unwrap_or(&node.id);

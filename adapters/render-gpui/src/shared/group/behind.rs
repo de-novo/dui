@@ -5,7 +5,7 @@
 //! lies `1 / magnification` as far from the center, moved by the focus offset
 //! (`_MagnifierPainter`, `packages/flutter/lib/src/widgets/magnifier.dart`, BSD-3-Clause).
 
-use super::{Ramp, Raster, Rect, Values, clip_into, sub_raster};
+use super::{Ramp, Raster, Rect, Values, clip_into, material::Material, sub_raster};
 use crate::{
     RenderEnv,
     color_filter::Step,
@@ -31,6 +31,8 @@ pub(super) enum Behind {
     /// The filters of a list in their order; a blur alone is a list of one.
     Filtered(Vec<Step>),
     Lens(Lens),
+    /// Under a system material.
+    Material(Material),
     /// Blurred more in one place than in another.
     Ramp(Ramp),
 }
@@ -87,6 +89,9 @@ impl Behind {
         if !steps.is_empty() {
             return Ok(Some(Self::Filtered(steps)));
         }
+        if let Some(material) = Material::of(values) {
+            return Ok(Some(Self::Material(material)));
+        }
         let ramp = Ramp::of(values)?.filter(|ramp| ramp.backdrop);
         Ok(ramp
             .map(Self::Ramp)
@@ -98,6 +103,7 @@ impl Behind {
         match self {
             Self::Filtered(_) => "backdropBlur",
             Self::Lens(_) => "lensMagnification",
+            Self::Material(_) => "surfaceMaterial",
             Self::Ramp(_) => "blurRamp",
         }
     }
@@ -110,6 +116,7 @@ impl Behind {
                 border_box.dilate(px(reach * scale))
             }
             Self::Lens(lens) => lens.area(border_box, scale).dilate(px(1.0)),
+            Self::Material(_) => border_box,
             // A sample on the edge of the box lies between a pixel inside and one outside.
             Self::Ramp(_) => border_box.dilate(px(1.0)),
         }
