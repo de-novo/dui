@@ -28,6 +28,12 @@ for scale in 1 2; do
   done
 done
 for pid in $pids; do wait "$pid" || status=$?; done
+# The animations run alone, so that every frame comes in time.
+Xvfb :130 -screen 0 1280x1024x24 -nolisten tcp >/dev/null 2>&1 &
+server=$!
+sleep 1
+DISPLAY=:130 python3 /host/motion.py /out || status=$?
+kill "$server"
 mkdir -p /out/fonts
 cp /usr/share/fonts/truetype/adwaita*/*.ttf /out/fonts/ 2>/dev/null || find /usr/share/fonts -name 'Adwaita*' -exec cp {} /out/fonts/ \;
 dpkg-query -W libgtk-4-1 libadwaita-1-0 libpango-1.0-0 libcairo2 adwaita-icon-theme fonts-adwaita-sans > /out/packages.txt

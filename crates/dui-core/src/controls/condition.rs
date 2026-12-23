@@ -67,7 +67,16 @@ impl Scene<'_> {
         Ok(Some(match field {
             "variant" => one_of(self.control.variant.as_ref(), test),
             "size" => one_of(self.control.size.as_ref(), test),
-            "slot" => test.split('|').any(|name| slots.present.contains_key(name)),
+            // `slot:each:mark-after`: one of the slots `mark-after-1`, `mark-after-2` and so on.
+            "slot" => test
+                .split('|')
+                .any(|name| match name.strip_prefix("each:") {
+                    Some(family) => slots.present.keys().any(|slot| {
+                        slot.strip_prefix(family)
+                            .is_some_and(|rest| rest.starts_with('-'))
+                    }),
+                    None => slots.present.contains_key(name),
+                }),
             // `more:actions=2`: the slot holds more nodes than this.
             "more" => {
                 let (name, most) = sides::<usize>(test)?;
@@ -75,7 +84,9 @@ impl Scene<'_> {
             }
             "odd" => slots.present.get(test).is_some_and(|count| count % 2 == 1),
             // The app states the number, so a default of the look does not count.
-            "has" => self.control.numbers.contains_key(test),
+            "has" => test
+                .split('|')
+                .any(|name| self.control.numbers.contains_key(name)),
             "scheme" if test == "dark" => self.scheme == ColorScheme::Dark,
             // `accent:#3584e4|#1c71d8`: the accent color the app gives the control is one of
             // these. `accent:any` holds for every color.

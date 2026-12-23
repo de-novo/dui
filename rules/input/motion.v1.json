@@ -2300,21 +2300,110 @@
     },
     "gtk": {
       "sources": {
-        "revealer": "https://docs.gtk.org/gtk4/property.Revealer.transition-duration.html",
-        "stack": "https://docs.gtk.org/gtk4/enum.StackTransitionType.html"
+        "revealer": "https://docs.gtk.org/gtk4/enum.RevealerTransitionType.html",
+        "stack": "https://docs.gtk.org/gtk4/enum.StackTransitionType.html",
+        "durations": "https://docs.gtk.org/gtk4/property.Revealer.transition-duration.html"
       },
+      "measured": "rules/controls/measured/gtk-motion.v1.json",
       "prefixes": ["Gtk"],
+      "fill": "both",
       "constants": {},
-      "curves": {},
-      "timings": {},
+      "curves": {
+        "linear": "linear",
+        "ease-out-cubic": {"flipped": {"power": 3}}
+      },
+      "timings": {
+        "transition": {"kind": "tween", "unit": "ms", "duration": "duration", "easing": "easing"}
+      },
       "properties": {},
-      "transitions": {},
+      "transitions": {
+        "$none": {"all": []},
+        "$fade": {"phase": "both", "property": "opacity", "end": 0},
+        "$growWidth": {"phase": "both", "size": "width", "end": 0, "anchor": "anchor", "clip": true},
+        "$growHeight": {"phase": "both", "size": "height", "end": 0, "anchor": "anchor", "clip": true},
+        "$push": {"phase": "both", "part": "translate", "end": "from", "oppositeExit": true},
+        "$hold": {"phase": "exit", "holds": true},
+        "$cover": {"phase": "enter", "part": "translate", "end": "from", "raised": true},
+        "$uncover": {"phase": "exit", "part": "translate", "end": "to", "raised": true},
+        "$revealer": {
+          "of": "type",
+          "named": {
+            "none": {"type": "$none"},
+            "crossfade": {"type": "$fade", "timing": "move"},
+            "slide-right": {"type": "$growWidth", "arguments": {"anchor": [1, 0.5]}, "timing": "move"},
+            "slide-left": {"type": "$growWidth", "arguments": {"anchor": [0, 0.5]}, "timing": "move"},
+            "slide-up": {"type": "$growHeight", "arguments": {"anchor": [0.5, 0]}, "timing": "move"},
+            "slide-down": {"type": "$growHeight", "arguments": {"anchor": [0.5, 1]}, "timing": "move"},
+            "swing-right": {"open": "depth"},
+            "swing-left": {"open": "depth"},
+            "swing-up": {"open": "depth"},
+            "swing-down": {"open": "depth"},
+            "fade-slide-right": [{"type": "$growWidth", "arguments": {"anchor": [1, 0.5]}, "timing": "move"}, {"type": "$fade", "timing": "move"}],
+            "fade-slide-left": [{"type": "$growWidth", "arguments": {"anchor": [0, 0.5]}, "timing": "move"}, {"type": "$fade", "timing": "move"}],
+            "fade-slide-up": [{"type": "$growHeight", "arguments": {"anchor": [0.5, 0]}, "timing": "move"}, {"type": "$fade", "timing": "move"}],
+            "fade-slide-down": [{"type": "$growHeight", "arguments": {"anchor": [0.5, 1]}, "timing": "move"}, {"type": "$fade", "timing": "move"}]
+          }
+        },
+        "$stack": {
+          "of": "type",
+          "named": {
+            "none": {"type": "$none"},
+            "crossfade": {"type": "$fade", "timing": "fade"},
+            "slide-right": {"type": "$push", "arguments": {"from": "left"}, "timing": "move"},
+            "slide-left": {"type": "$push", "arguments": {"from": "right"}, "timing": "move"},
+            "slide-up": {"type": "$push", "arguments": {"from": "bottom"}, "timing": "move"},
+            "slide-down": {"type": "$push", "arguments": {"from": "top"}, "timing": "move"},
+            "over-up": [{"type": "$cover", "arguments": {"from": "bottom"}, "timing": "move"}, {"type": "$hold", "timing": "move"}],
+            "under-up": {"type": "$uncover", "arguments": {"to": "top"}, "timing": "move"},
+            "over-down": [{"type": "$cover", "arguments": {"from": "top"}, "timing": "move"}, {"type": "$hold", "timing": "move"}],
+            "under-down": {"type": "$uncover", "arguments": {"to": "bottom"}, "timing": "move"},
+            "over-left": [{"type": "$cover", "arguments": {"from": "right"}, "timing": "move"}, {"type": "$hold", "timing": "move"}],
+            "under-left": {"type": "$uncover", "arguments": {"to": "left"}, "timing": "move"},
+            "over-right": [{"type": "$cover", "arguments": {"from": "left"}, "timing": "move"}, {"type": "$hold", "timing": "move"}],
+            "under-right": {"type": "$uncover", "arguments": {"to": "right"}, "timing": "move"},
+            "rotate-left": {"open": "depth"},
+            "rotate-right": {"open": "depth"},
+            "rotate-left-right": {"open": "depth"},
+            "slide-left-right": {"type": "$push", "arguments": {"from": "right"}, "timing": "move"},
+            "slide-up-down": {"type": "$push", "arguments": {"from": "bottom"}, "timing": "move"},
+            "over-up-down": [{"type": "$cover", "arguments": {"from": "bottom"}, "timing": "move"}, {"type": "$hold", "timing": "move"}],
+            "over-down-up": [{"type": "$cover", "arguments": {"from": "top"}, "timing": "move"}, {"type": "$hold", "timing": "move"}],
+            "over-left-right": [{"type": "$cover", "arguments": {"from": "right"}, "timing": "move"}, {"type": "$hold", "timing": "move"}],
+            "over-right-left": [{"type": "$cover", "arguments": {"from": "left"}, "timing": "move"}, {"type": "$hold", "timing": "move"}]
+          }
+        },
+        "$stackBack": {
+          "of": "type",
+          "else": "$stack",
+          "ignore": ["fade"],
+          "named": {
+            "slide-left-right": {"type": "$push", "arguments": {"from": "left"}, "timing": "move"},
+            "slide-up-down": {"type": "$push", "arguments": {"from": "top"}, "timing": "move"},
+            "over-up-down": {"type": "$uncover", "arguments": {"to": "bottom"}, "timing": "move"},
+            "over-down-up": {"type": "$uncover", "arguments": {"to": "top"}, "timing": "move"},
+            "over-left-right": {"type": "$uncover", "arguments": {"to": "right"}, "timing": "move"},
+            "over-right-left": {"type": "$uncover", "arguments": {"to": "left"}, "timing": "move"}
+          }
+        }
+      },
       "widgets": {
         "Revealer": {
-          "open": "noCurve"
+          "enter": {"type": "$revealer", "arguments": {"type": "$transition-type", "move": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "ease-out-cubic"}}}},
+          "exit": {"type": "$revealer", "arguments": {"type": "$transition-type", "move": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "ease-out-cubic"}}}},
+          "ignore": ["reveal-child"],
+          "defaults": {"transition-type": "slide-down", "transition-duration": 250}
         },
         "Stack": {
-          "open": "noCurve"
+          "enter": {"type": "$stack", "arguments": {"type": "$transition-type", "move": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "ease-out-cubic"}}, "fade": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "linear"}}}},
+          "exit": {"type": "$stack", "arguments": {"type": "$transition-type", "move": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "ease-out-cubic"}}, "fade": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "linear"}}}},
+          "resize": {"when": "interpolate-size", "unless": {"transition-type": "none"}, "timing": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "ease-out-cubic"}}, "changes": "size", "anchor": [0, 0], "clip": true},
+          "back": {
+            "enter": {"type": "$stackBack", "arguments": {"type": "$transition-type", "move": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "ease-out-cubic"}}, "fade": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "linear"}}}},
+            "exit": {"type": "$stackBack", "arguments": {"type": "$transition-type", "move": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "ease-out-cubic"}}, "fade": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "linear"}}}},
+            "resize": {"when": "interpolate-size", "unless": {"transition-type": "none"}, "timing": {"type": "transition", "arguments": {"duration": "$transition-duration", "easing": "ease-out-cubic"}}, "changes": "size", "anchor": [0, 0], "clip": true}
+          },
+          "ignore": ["hhomogeneous", "vhomogeneous", "visible-child", "visible-child-name"],
+          "defaults": {"transition-type": "none", "transition-duration": 200, "interpolate-size": false}
         }
       }
     },

@@ -9,6 +9,8 @@ mod condition;
 mod copy;
 mod draw;
 mod hands;
+mod hsv;
+mod numbers;
 mod repetition;
 mod shapes;
 mod table;

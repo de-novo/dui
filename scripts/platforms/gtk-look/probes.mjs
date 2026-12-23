@@ -189,13 +189,22 @@ const swatch = (shot, one) => {
   return { ...box(shot, one), swatch: shot.paint(centre(inner)), swatchRadius: shot.radius(inner) };
 };
 
+/// The palette of the color chooser, or its editor: the corners of the color and of the field, and
+/// a line of the plane where the plane is black.
+const chooser = (shot, one) => {
+  if (!nodesOf(one, "plane").length) return nodesOf(one, "grid").length && nodesOf(one, "label").length ? { radius: shot.radius(nodeOf(one, "overlay")), add: shot.paint({ x: 10, y: nodeOf(one, "box", 1).y + 5 }) } : {};
+  const [plane, entry] = [nodeOf(one, "plane"), nodeOf(one, "entry")];
+  const lines = shot.runs("y", plane.x + 0.5, plane.y, plane.y + plane.height).filter(([, , color]) => color !== "#000000");
+  return { swatchRadius: shot.radius(nodeOf(one, "colorswatch")), entry: shot.paint({ x: entry.x + 5, y: entry.y + 3.5 }), entryRadius: shot.radius(entry), line: lines[0]?.at(-1) };
+};
+
 export const PROBES = {
   "alert-dialog": dialog,
   button: box,
   calendar,
   checkbox: choice("check"),
   "color-button": swatch,
-  "color-picker": (shot, one) => (nodesOf(one, "grid").length && nodesOf(one, "label").length ? { radius: shot.radius(nodeOf(one, "overlay")), add: shot.paint({ x: 10, y: nodeOf(one, "box", 1).y + 5 }) } : {}),
+  "color-picker": chooser,
   divider: (shot, one) => ({ line: shot.paint(centre(whole(one))) }),
   "drop-down-list": (shot, one) => ({ ...box(shot, one), arrow: shot.mark(nodeOf(one, "arrow")) }),
   expander: (shot, one) => ({ arrow: shot.mark(nodeOf(one, "expander")) }),

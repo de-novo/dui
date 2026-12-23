@@ -1,10 +1,19 @@
 // Controls that show a number as a length.
 import { FAINT, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
+import { round } from "../look-facts.mjs";
 import { disabled } from "./buttons.mjs";
 
 const VALUES = ["top", "bottom", "left", "right"];
 const caseOf = (side) => `slider-value-${side}-value-${side}-1`;
 const share = { times: "value", percent: 100 };
+
+/// How far the middle of the knob, and a mark, stays inside the ends of the trough.
+const inset = (facts) => facts.node("slider-marks", "indicator").x - facts.node("slider-marks", "trough").x;
+/// A place along the trough: `name` is the share of the range.
+const along = (facts, name, less = 0) => ({ times: name, percent: 100, by: -2 * inset(facts), plus: inset(facts) - less });
+/// The middle of the knob. GTK puts it on a whole point, rounded down. The trough has its length
+/// only in the layout, which rounds nothing, so the knob stands where rounding puts it on average.
+const middle = (facts, less = 0) => along(facts, "value", 0.5 + less);
 
 /// A slider that is held looks like one that is pointed at.
 const moved = (style) => ["hovered", "pressed"].map((state) => ({ if: [state], style: style(state) }));
@@ -21,12 +30,14 @@ function track(facts, conditions, top) {
     parts: [
       { name: "track", style: { ...bar, right: 0, background: facts.share("slider", "trough") }, when: moved((state) => ({ background: facts.share(`slider-${state}`, "trough") })) },
       { name: "level", only: ["has:secondary"], style: { ...bar, width: { times: "secondaryShare", percent: 100 }, background: facts.paint("slider-fill", "level", "$text/0.15", { ground: facts.share("slider", "trough") }) } },
-      { name: "fill", style: { ...bar, width: share, background: facts.paint("slider", "highlight", "$accent") }, when: moved((state) => ({ background: facts.paint(`slider-${state}`, "highlight", "#ffffff/0.1 over $accent") })) },
+      { name: "fill", style: { ...bar, width: middle(facts), background: facts.paint("slider", "highlight", "$accent") }, when: moved((state) => ({ background: facts.paint(`slider-${state}`, "highlight", "#ffffff/0.1 over $accent") })) },
       {
         name: "knob",
-        style: { position: "absolute", top: top + (height - knob.height) / 2, left: { ...share, plus: -knob.width / 2 }, square: knob.width, borderRadius: knob.width / 2, background: facts.paint("slider", "knob", "$knob"), boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` },
+        style: { position: "absolute", top: top + (height - knob.height) / 2, left: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, background: facts.paint("slider", "knob", "$knob"), boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` },
         when: [
           ...moved((state) => ({ background: facts.paint(`slider-${state}`, "knob", "#ffffff") })),
+          { if: ["has:mark-after-1", "!has:mark-before-1"], style: pointed(knob, "borderBottomRightRadius") },
+          { if: ["has:mark-before-1", "!has:mark-after-1"], style: pointed(knob, "borderTopLeftRadius") },
           { if: ["disabled"], style: { boxShadow: "none" } },
         ],
       },
@@ -34,12 +45,37 @@ function track(facts, conditions, top) {
   };
 }
 
+/// Marks on one side give the knob a corner that points at them: a square with one sharp corner,
+/// turned by an eighth. Its shadow still falls down, so it is turned back.
+const pointed = (knob, corner) => ({ [corner]: 0, transform: { rotate: 45 }, boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW.replace("0px 2px", `${round(2 * Math.SQRT1_2)}px ${round(2 * Math.SQRT1_2)}px`)}` });
+
+/// The marks on one side of the trough: a line at each number `mark-after-N` or `mark-before-N`
+/// and its text beyond it.
+function marks(facts, side) {
+  const [plain, worded] = MARKED[side];
+  const [trough, line] = [facts.node(plain, "trough"), facts.node(plain, "indicator")];
+  const [label, mark] = [facts.label(worded).frame, facts.node(worded, "indicator")];
+  const ink = { background: "$text", opacity: FAINT };
+  const words = { name: "words", only: ["slot:each"], type: "body", style: { position: "absolute", left: 0, top: label.y - mark.y, height: label.height, width: 0, justifyContent: "center", whiteSpace: "nowrap", opacity: FAINT }, slot: "each" };
+  return {
+    name: side,
+    only: [`has:${side}-1`, "!variant:vertical"],
+    style: { position: "absolute", left: trough.x, right: trough.x, top: line.y },
+    // The texts above the trough move everything down.
+    when: [{ if: ["slot:each:mark-before"], style: { top: line.y + wordsAbove(facts) } }],
+    parts: [{ name: "mark", repeat: `each:${side}`, style: { position: "absolute", left: along(facts, "each"), width: line.width, height: line.height }, parts: [{ name: "line", style: { inset: 0, ...ink } }, words] }],
+  };
+}
+const wordsAbove = (facts) => facts.node(MARKED["mark-before"][1], "trough").y - facts.node(MARKED["mark-before"][0], "trough").y;
+/// The measured sliders with marks on a side: without texts, and with them.
+const MARKED = { "mark-after": ["slider-marks", "slider-marks-labels"], "mark-before": ["slider-marks-before", "slider-marks-before-labels"] };
+
 /// The number above or below the knob, centered on it.
 const following = (facts, side) => ({
   name: `value-${side}`,
   only: [`variant:value-${side}`],
-  style: { position: "absolute", left: 0, right: 0, top: facts.node(caseOf(side), "value").y },
-  parts: [{ name: "at", style: { position: "absolute", left: share, width: 0, justifyContent: "center" }, parts: [{ name: "value", type: "body", style: { whiteSpace: "nowrap", opacity: FAINT }, slot: "value" }] }],
+  style: { position: "absolute", left: facts.node("slider", "trough").x, right: facts.node("slider", "trough").x, top: facts.node(caseOf(side), "value").y },
+  parts: [{ name: "at", style: { position: "absolute", left: middle(facts), width: 0, justifyContent: "center" }, parts: [{ name: "value", type: "body", style: { whiteSpace: "nowrap", opacity: FAINT }, slot: "value" }] }],
 });
 
 /// The number at one end of the trough, a fixed gap away from it.
@@ -60,8 +96,8 @@ function upright(facts) {
     parts: [
       { name: "track", style: { ...bar, bottom: 0, background: "$text/0.15" } },
       { name: "level", only: ["has:secondary"], style: { ...bar, height: { times: "secondaryShare", percent: 100 }, background: "$text/0.15" } },
-      { name: "fill", style: { ...bar, height: share, background: "$accent" } },
-      { name: "knob", style: { position: "absolute", left: knob.x, top: { ...share, plus: -knob.width / 2 }, square: knob.width, borderRadius: knob.width / 2, background: "$knob", boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` } },
+      { name: "fill", style: { ...bar, height: middle(facts), background: "$accent" } },
+      { name: "knob", style: { position: "absolute", left: knob.x, top: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, background: "$knob", boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` } },
     ],
   };
 }
@@ -69,6 +105,14 @@ function upright(facts) {
 export function slider(facts) {
   const frame = facts.size("slider");
   const trough = facts.node("slider", "trough");
+  const [marked, above] = [facts.node(MARKED["mark-after"][0], "trough").y, wordsAbove(facts)];
+  const ANY = "has:mark-after-1|mark-before-1";
+  // With marks the trough stands higher, and below the texts of the marks above it.
+  const moves = [
+    { if: [ANY], style: { marginTop: marked - trough.y } },
+    { if: ["slot:each:mark-before"], style: { marginTop: marked + above - trough.y } },
+  ];
+  const height = (rows) => facts.size(MARKED["mark-after"][0]).height + rows * above;
   const tops = Object.fromEntries(VALUES.map((side) => [side, facts.node(caseOf(side), "trough").y]));
   const root = {
     name: "root",
@@ -76,15 +120,19 @@ export function slider(facts) {
     when: [
       disabled,
       ...VALUES.map((side) => ({ if: [`variant:value-${side}`], style: { height: facts.size(caseOf(side)).height, ...(side === "left" || side === "right" ? { alignItems: "stretch" } : {}) } })),
+      { if: [ANY], style: { height: height(0) } },
+      { if: ["slot:each:mark-after|each:mark-before"], style: { height: height(1) } },
+      { if: ["slot:each:mark-after", "slot:each:mark-before"], style: { height: height(2) } },
       { if: ["variant:vertical"], style: { width: facts.size("slider-vertical").width, minWidth: 0, height: "fill", minHeight: 100, paddingX: 0 } },
     ],
     parts: [
       centered(beside(facts, "left"), tops.left),
-      track(facts, ["!variant:vertical|value-top|value-bottom|value-left|value-right"], trough.y),
+      { ...track(facts, ["!variant:vertical|value-top|value-bottom|value-left|value-right"], trough.y), when: moves },
       ...VALUES.map((side) => track(facts, [`variant:value-${side}`], tops[side])),
       centered(beside(facts, "right"), tops.right),
       following(facts, "top"),
       following(facts, "bottom"),
+      ...Object.keys(MARKED).map((side) => marks(facts, side)),
       upright(facts),
     ],
   };
@@ -116,11 +164,14 @@ function cellBar(facts) {
   const id = "tree-progress-center";
   const cover = { position: "absolute", top: 0, bottom: 0, left: 0 };
   const room = (name, after) => ({ name: `${after ? "after" : "before"}-${name}`, style: { grow: after ? { times: name, by: -1, plus: 1 } : { times: name } } });
-  const row = { name: "line", parts: [room("textX", false), { name: "words", type: "body", style: { whiteSpace: "nowrap" }, slot: "text" }, room("textX", true)] };
+  const words = { name: "words", type: "body", style: { whiteSpace: "nowrap" }, slot: "text", copies: true };
+  const place = [room("textY", false), { name: "line", parts: [room("textX", false), words, room("textX", true)] }, room("textY", true)];
+  // The text again in white, as wide as the cell, cut where the part that is done ends.
+  const white = { name: "white", style: { ...cover, direction: "column", width: { times: "whole", percent: 100 }, color: "$onAccent" }, parts: place };
   return [
     { name: "cell", only: [CELL], style: { ...cover, right: 0, background: facts.paint(id, "track", "$text/0.1", { ground: "$view" }) } },
-    { name: "done", only: [CELL, "has:value", "!indeterminate"], style: { ...cover, width: share, background: facts.paint(id, "fill", "$accent") } },
-    { name: "place", only: [CELL], style: { direction: "column", grow: 1 }, parts: [room("textY", false), row, room("textY", true)] },
+    { name: "place", only: [CELL], style: { direction: "column", grow: 1 }, parts: place },
+    { name: "done", only: [CELL, "has:value", "!indeterminate"], style: { ...cover, width: share, overflow: "hidden", background: facts.paint(id, "fill", "$accent") }, parts: [white] },
   ];
 }
 const CELL = "variant:cell";
@@ -144,7 +195,6 @@ export function progress(facts) {
       },
       [
         { if: ["indeterminate"], what: "The moving block of an unknown progress is motion" },
-        { if: [CELL, "slot:text"], what: "GTK draws the text white where it lies on the part that is done" },
       ],
     ),
     // GTK documents the middle as the place of a cell's text.

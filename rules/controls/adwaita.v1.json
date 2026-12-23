@@ -664,7 +664,10 @@
       "source": "measured",
       "open": [
         {"if": ["!slot:month"], "what": "The month to show is not known"},
-        {"what": "The days of the months before and after"}
+        {
+          "if": ["!slot:before|after"],
+          "what": "The days of the months before and after"
+        }
       ],
       "root": {
         "name": "box",
@@ -822,6 +825,20 @@
             "style": {"width": 280, "marginStart": 1.5, "wrap": "wrap"},
             "parts": [
               {
+                "name": "before",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 37,
+                  "height": 24,
+                  "marginX": 1.5,
+                  "marginY": 1.5,
+                  "color": "$text/0.3"
+                },
+                "repeat": "slot:before",
+                "slot": "item"
+              },
+              {
                 "name": "day",
                 "style": {
                   "alignItems": "center",
@@ -834,7 +851,7 @@
                 },
                 "when": [
                   {
-                    "if": ["first"],
+                    "if": ["first", "!slot:before"],
                     "style": {
                       "marginStart": {
                         "times": "firstWeekday",
@@ -853,6 +870,20 @@
                 ],
                 "repeat": "days",
                 "text": "{n}"
+              },
+              {
+                "name": "after",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 37,
+                  "height": 24,
+                  "marginX": 1.5,
+                  "marginY": 1.5,
+                  "color": "$text/0.3"
+                },
+                "repeat": "slot:after",
+                "slot": "item"
               }
             ]
           }
@@ -1032,9 +1063,10 @@
     "color-picker": {
       "source": "measured",
       "open": [
-        {"what": "The colors the user saved"},
+        {"if": ["!variant:editor"], "what": "The colors the user saved"},
         {
           "if": [
+            "!variant:editor",
             "accent:any",
             "!accent:#99c1f1|#62a0ea|#3584e4|#1c71d8|#1a5fb4|#8ff0a4|#57e389|#33d17a|#2ec27e|#26a269|#f9f06b|#f8e45c|#f6d32d|#f5c211|#e5a50a|#ffbe6f|#ffa348|#ff7800|#e66100|#c64600|#f66151|#ed333b|#e01b24|#c01c28|#a51d2d|#dc8add|#c061cb|#9141ac|#813d9c|#613583|#cdab8f|#b5835a|#986a44|#865e3c|#63452c|#ffffff|#f6f5f4|#deddda|#c0bfbc|#9a9996|#77767b|#5e5c64|#3d3846|#241f31|#000000"
           ],
@@ -1046,7 +1078,262 @@
         "style": {"direction": "column", "color": "$text"},
         "parts": [
           {
+            "name": "editor",
+            "only": ["variant:editor"],
+            "style": {
+              "width": 392,
+              "height": 346,
+              "justifyContent": "center",
+              "color": "$text"
+            },
+            "parts": [
+              {
+                "name": "grid",
+                "style": {"width": 332, "height": 346},
+                "parts": [
+                  {
+                    "name": "color",
+                    "style": {
+                      "position": "absolute",
+                      "left": 32,
+                      "top": 0,
+                      "width": 159,
+                      "height": 34,
+                      "borderRadius": 9,
+                      "background": {
+                        "author": "accentColor",
+                        "else": "#00000000"
+                      }
+                    }
+                  },
+                  {
+                    "name": "entry",
+                    "type": "body",
+                    "style": {
+                      "position": "absolute",
+                      "left": 203,
+                      "top": 0,
+                      "width": 129,
+                      "height": 34,
+                      "alignItems": "center",
+                      "paddingX": 9,
+                      "borderRadius": 9,
+                      "background": "$text/0.1",
+                      "whiteSpace": "nowrap"
+                    },
+                    "text": "{accent}"
+                  },
+                  {
+                    "name": "hues",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 46,
+                      "width": 20,
+                      "height": 300,
+                      "borderRadius": 10,
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [
+                                {
+                                  "color": "#ff0000"
+                                },
+                                {
+                                  "color": "#ffff00"
+                                },
+                                {
+                                  "color": "#00ff00"
+                                },
+                                {
+                                  "color": "#00ffff"
+                                },
+                                {
+                                  "color": "#0000ff"
+                                },
+                                {
+                                  "color": "#ff00ff"
+                                },
+                                {
+                                  "color": "#ff0000"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "parts": [
+                      {
+                        "name": "knob",
+                        "only": [
+                          "accent:any"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "left": 0,
+                          "top": {
+                            "times": "hue",
+                            "by": 280,
+                            "floor": true
+                          },
+                          "square": 20,
+                          "borderRadius": 10,
+                          "background": "#ffffff/0.8",
+                          "boxShadow": "0px 0px 0px 1px #0000001a, 0px 2px 4px 0px #00000033"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "plane",
+                    "style": {
+                      "position": "absolute",
+                      "left": 32,
+                      "top": 46,
+                      "width": 300,
+                      "height": 300,
+                      "background": {
+                        "author": "accentColor",
+                        "as": "hue",
+                        "else": "#ff0000"
+                      }
+                    },
+                    "parts": [
+                      {
+                        "name": "white",
+                        "style": {
+                          "inset": 0,
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "linearGradient",
+                                  "angle": 180,
+                                  "stops": [
+                                    {
+                                      "color": "#ffffff00"
+                                    },
+                                    {
+                                      "color": "#ffffff"
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "black",
+                        "style": {
+                          "inset": 0,
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "linearGradient",
+                                  "angle": 90,
+                                  "stops": [
+                                    {
+                                      "color": "#000000"
+                                    },
+                                    {
+                                      "color": "#00000000"
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "across",
+                        "only": [
+                          "accent:any"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "background": "#cccccc/0.8",
+                          "left": 0,
+                          "right": 0,
+                          "height": 1,
+                          "transform": {
+                            "kind": "transforms",
+                            "operations": [
+                              {
+                                "translate": {
+                                  "x": {
+                                    "value": 0,
+                                    "unit": "dp"
+                                  },
+                                  "y": {
+                                    "value": -0.5,
+                                    "unit": "dp"
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "top": {
+                            "times": "saturation",
+                            "by": -300,
+                            "plus": 300,
+                            "floor": true
+                          }
+                        }
+                      },
+                      {
+                        "name": "down",
+                        "only": [
+                          "accent:any"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "background": "#cccccc/0.8",
+                          "top": 0,
+                          "bottom": 0,
+                          "width": 1,
+                          "transform": {
+                            "kind": "transforms",
+                            "operations": [
+                              {
+                                "translate": {
+                                  "x": {
+                                    "value": -0.5,
+                                    "unit": "dp"
+                                  },
+                                  "y": {
+                                    "value": 0,
+                                    "unit": "dp"
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "left": {
+                            "times": "brightness",
+                            "by": 300,
+                            "floor": true
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "name": "palette",
+            "only": ["!variant:editor"],
             "style": {"gap": 4},
             "parts": [
               {
@@ -2187,12 +2474,14 @@
           },
           {
             "name": "custom",
+            "only": ["!variant:editor"],
             "type": "body",
             "style": {"marginTop": 12, "marginBottom": 12},
             "text": "Custom"
           },
           {
             "name": "own",
+            "only": ["!variant:editor"],
             "style": {"gap": 4},
             "parts": [
               {
@@ -5425,10 +5714,6 @@
         {
           "if": ["indeterminate"],
           "what": "The moving block of an unknown progress is motion"
-        },
-        {
-          "if": ["variant:cell", "slot:text"],
-          "what": "GTK draws the text white where it lies on the part that is done"
         }
       ],
       "root": {
@@ -5503,18 +5788,6 @@
             }
           },
           {
-            "name": "done",
-            "only": ["variant:cell", "has:value", "!indeterminate"],
-            "style": {
-              "position": "absolute",
-              "top": 0,
-              "bottom": 0,
-              "left": 0,
-              "width": {"times": "value", "percent": 100},
-              "background": "$accent"
-            }
-          },
-          {
             "name": "place",
             "only": ["variant:cell"],
             "style": {"direction": "column", "grow": 1},
@@ -5540,7 +5813,8 @@
                     "style": {
                       "whiteSpace": "nowrap"
                     },
-                    "slot": "text"
+                    "slot": "text",
+                    "copies": true
                   },
                   {
                     "name": "after-textX",
@@ -5563,6 +5837,88 @@
                     "plus": 1
                   }
                 }
+              }
+            ]
+          },
+          {
+            "name": "done",
+            "only": ["variant:cell", "has:value", "!indeterminate"],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "width": {"times": "value", "percent": 100},
+              "overflow": "hidden",
+              "background": "$accent"
+            },
+            "parts": [
+              {
+                "name": "white",
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "left": 0,
+                  "direction": "column",
+                  "width": {
+                    "times": "whole",
+                    "percent": 100
+                  },
+                  "color": "$onAccent"
+                },
+                "parts": [
+                  {
+                    "name": "before-textY",
+                    "style": {
+                      "grow": {
+                        "times": "textY"
+                      }
+                    }
+                  },
+                  {
+                    "name": "line",
+                    "parts": [
+                      {
+                        "name": "before-textX",
+                        "style": {
+                          "grow": {
+                            "times": "textX"
+                          }
+                        }
+                      },
+                      {
+                        "name": "words",
+                        "type": "body",
+                        "style": {
+                          "whiteSpace": "nowrap"
+                        },
+                        "slot": "text",
+                        "copies": true
+                      },
+                      {
+                        "name": "after-textX",
+                        "style": {
+                          "grow": {
+                            "times": "textX",
+                            "by": -1,
+                            "plus": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "after-textY",
+                    "style": {
+                      "grow": {
+                        "times": "textY",
+                        "by": -1,
+                        "plus": 1
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -5944,6 +6300,15 @@
             "if": ["variant:value-right"],
             "style": {"height": 42, "alignItems": "stretch"}
           },
+          {"if": ["has:mark-after-1|mark-before-1"], "style": {"height": 28}},
+          {
+            "if": ["slot:each:mark-after|each:mark-before"],
+            "style": {"height": 46}
+          },
+          {
+            "if": ["slot:each:mark-after", "slot:each:mark-before"],
+            "style": {"height": 64}
+          },
           {
             "if": ["variant:vertical"],
             "style": {
@@ -6027,7 +6392,9 @@
                   "borderRadius": 2,
                   "width": {
                     "times": "value",
-                    "percent": 100
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 1.5
                   },
                   "background": "$accent"
                 },
@@ -6054,7 +6421,8 @@
                   "left": {
                     "times": "value",
                     "percent": 100,
-                    "plus": -10
+                    "by": -4,
+                    "plus": -8.5
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6069,6 +6437,32 @@
                   {
                     "if": ["pressed"],
                     "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": [
+                      "has:mark-after-1",
+                      "!has:mark-before-1"
+                    ],
+                    "style": {
+                      "borderBottomRightRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:mark-before-1",
+                      "!has:mark-after-1"
+                    ],
+                    "style": {
+                      "borderTopLeftRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
                   },
                   {
                     "if": ["disabled"],
@@ -6087,6 +6481,16 @@
                     }
                   }
                 ]
+              }
+            ],
+            "when": [
+              {
+                "if": ["has:mark-after-1|mark-before-1"],
+                "style": {"marginTop": -3}
+              },
+              {
+                "if": ["slot:each:mark-before"],
+                "style": {"marginTop": 15}
               }
             ]
           },
@@ -6147,7 +6551,9 @@
                   "borderRadius": 2,
                   "width": {
                     "times": "value",
-                    "percent": 100
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 1.5
                   },
                   "background": "$accent"
                 },
@@ -6174,7 +6580,8 @@
                   "left": {
                     "times": "value",
                     "percent": 100,
-                    "plus": -10
+                    "by": -4,
+                    "plus": -8.5
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6189,6 +6596,32 @@
                   {
                     "if": ["pressed"],
                     "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": [
+                      "has:mark-after-1",
+                      "!has:mark-before-1"
+                    ],
+                    "style": {
+                      "borderBottomRightRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:mark-before-1",
+                      "!has:mark-after-1"
+                    ],
+                    "style": {
+                      "borderTopLeftRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
                   },
                   {
                     "if": ["disabled"],
@@ -6267,7 +6700,9 @@
                   "borderRadius": 2,
                   "width": {
                     "times": "value",
-                    "percent": 100
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 1.5
                   },
                   "background": "$accent"
                 },
@@ -6294,7 +6729,8 @@
                   "left": {
                     "times": "value",
                     "percent": 100,
-                    "plus": -10
+                    "by": -4,
+                    "plus": -8.5
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6309,6 +6745,32 @@
                   {
                     "if": ["pressed"],
                     "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": [
+                      "has:mark-after-1",
+                      "!has:mark-before-1"
+                    ],
+                    "style": {
+                      "borderBottomRightRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:mark-before-1",
+                      "!has:mark-after-1"
+                    ],
+                    "style": {
+                      "borderTopLeftRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
                   },
                   {
                     "if": ["disabled"],
@@ -6387,7 +6849,9 @@
                   "borderRadius": 2,
                   "width": {
                     "times": "value",
-                    "percent": 100
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 1.5
                   },
                   "background": "$accent"
                 },
@@ -6414,7 +6878,8 @@
                   "left": {
                     "times": "value",
                     "percent": 100,
-                    "plus": -10
+                    "by": -4,
+                    "plus": -8.5
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6429,6 +6894,32 @@
                   {
                     "if": ["pressed"],
                     "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": [
+                      "has:mark-after-1",
+                      "!has:mark-before-1"
+                    ],
+                    "style": {
+                      "borderBottomRightRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:mark-before-1",
+                      "!has:mark-after-1"
+                    ],
+                    "style": {
+                      "borderTopLeftRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
                   },
                   {
                     "if": ["disabled"],
@@ -6507,7 +6998,9 @@
                   "borderRadius": 2,
                   "width": {
                     "times": "value",
-                    "percent": 100
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 1.5
                   },
                   "background": "$accent"
                 },
@@ -6534,7 +7027,8 @@
                   "left": {
                     "times": "value",
                     "percent": 100,
-                    "plus": -10
+                    "by": -4,
+                    "plus": -8.5
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6549,6 +7043,32 @@
                   {
                     "if": ["pressed"],
                     "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": [
+                      "has:mark-after-1",
+                      "!has:mark-before-1"
+                    ],
+                    "style": {
+                      "borderBottomRightRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:mark-before-1",
+                      "!has:mark-after-1"
+                    ],
+                    "style": {
+                      "borderTopLeftRadius": 0,
+                      "transform": {
+                        "rotate": 45
+                      },
+                      "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
+                    }
                   },
                   {
                     "if": ["disabled"],
@@ -6587,8 +7107,8 @@
             "only": ["variant:value-top"],
             "style": {
               "position": "absolute",
-              "left": 0,
-              "right": 0,
+              "left": 12,
+              "right": 12,
               "top": 12
             },
             "parts": [
@@ -6598,7 +7118,9 @@
                   "position": "absolute",
                   "left": {
                     "times": "value",
-                    "percent": 100
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 1.5
                   },
                   "width": 0,
                   "justifyContent": "center"
@@ -6622,8 +7144,8 @@
             "only": ["variant:value-bottom"],
             "style": {
               "position": "absolute",
-              "left": 0,
-              "right": 0,
+              "left": 12,
+              "right": 12,
               "top": 28
             },
             "parts": [
@@ -6633,7 +7155,9 @@
                   "position": "absolute",
                   "left": {
                     "times": "value",
-                    "percent": 100
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 1.5
                   },
                   "width": 0,
                   "justifyContent": "center"
@@ -6647,6 +7171,124 @@
                       "opacity": 0.55
                     },
                     "slot": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "mark-after",
+            "only": ["has:mark-after-1", "!variant:vertical"],
+            "style": {
+              "position": "absolute",
+              "left": 12,
+              "right": 12,
+              "top": 22
+            },
+            "when": [
+              {
+                "if": ["slot:each:mark-before"],
+                "style": {"top": 40}
+              }
+            ],
+            "parts": [
+              {
+                "name": "mark",
+                "repeat": "each:mark-after",
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "times": "each",
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 2
+                  },
+                  "width": 1,
+                  "height": 6
+                },
+                "parts": [
+                  {
+                    "name": "line",
+                    "style": {
+                      "inset": 0,
+                      "background": "$text",
+                      "opacity": 0.55
+                    }
+                  },
+                  {
+                    "name": "words",
+                    "only": ["slot:each"],
+                    "type": "body",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 6,
+                      "height": 18,
+                      "width": 0,
+                      "justifyContent": "center",
+                      "whiteSpace": "nowrap",
+                      "opacity": 0.55
+                    },
+                    "slot": "each"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "mark-before",
+            "only": ["has:mark-before-1", "!variant:vertical"],
+            "style": {
+              "position": "absolute",
+              "left": 12,
+              "right": 12,
+              "top": 0
+            },
+            "when": [
+              {
+                "if": ["slot:each:mark-before"],
+                "style": {"top": 18}
+              }
+            ],
+            "parts": [
+              {
+                "name": "mark",
+                "repeat": "each:mark-before",
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "times": "each",
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 2
+                  },
+                  "width": 1,
+                  "height": 6
+                },
+                "parts": [
+                  {
+                    "name": "line",
+                    "style": {
+                      "inset": 0,
+                      "background": "$text",
+                      "opacity": 0.55
+                    }
+                  },
+                  {
+                    "name": "words",
+                    "only": ["slot:each"],
+                    "type": "body",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": -18,
+                      "height": 18,
+                      "width": 0,
+                      "justifyContent": "center",
+                      "whiteSpace": "nowrap",
+                      "opacity": 0.55
+                    },
+                    "slot": "each"
                   }
                 ]
               }
@@ -6701,7 +7343,9 @@
                   "borderRadius": 2,
                   "height": {
                     "times": "value",
-                    "percent": 100
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 1.5
                   },
                   "background": "$accent"
                 }
@@ -6714,7 +7358,8 @@
                   "top": {
                     "times": "value",
                     "percent": 100,
-                    "plus": -10
+                    "by": -4,
+                    "plus": -8.5
                   },
                   "square": 20,
                   "borderRadius": 10,

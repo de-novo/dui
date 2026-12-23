@@ -65,10 +65,12 @@ export function weekStartOf(locale) {
   return firstDay === undefined ? undefined : firstDay % 7;
 }
 
-/** The days of the month before and of the month after that fill `weeks` rows. */
-export function daysAround(shown, { days, firstWeekday }, weeks) {
+/** The days of the month before and of the month after that fill `weeks` rows. With `leads` a
+ * month that begins on the first day of a week still comes after a week of the month before. */
+export function daysAround(shown, { days, firstWeekday }, { weeks, leads }) {
   const start = monthStart(shown);
-  const before = Array.from({ length: firstWeekday }, (_, at) => String(new Date(start - (firstWeekday - at) * DAY).getUTCDate()));
-  const after = Array.from({ length: weeks * 7 - firstWeekday - days }, (_, at) => String(at + 1));
+  const lead = leads && firstWeekday === 0 ? 7 : firstWeekday;
+  const before = Array.from({ length: lead }, (_, at) => String(new Date(start - (lead - at) * DAY).getUTCDate()));
+  const after = Array.from({ length: weeks * 7 - lead - days }, (_, at) => String(at + 1));
   return Object.fromEntries(Object.entries({ before, after }).filter(([, list]) => list.length));
 }
