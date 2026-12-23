@@ -56,6 +56,7 @@ impl SharedPainter<'_> {
             shift: Point::default(),
             page: None,
             cull: None,
+            resampled: false,
         };
         let web = self.context.web;
         let glyphs = &mut WindowGlyphs { window, cx, web };

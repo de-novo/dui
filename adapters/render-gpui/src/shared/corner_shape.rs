@@ -23,9 +23,13 @@
 //! radius box; `superellipse(-2)` of 60px × 40px under an 8px outline 6px out crosses
 //! y = 117.5 at 57px and y = 123.5 at 48px from the outer edge).
 //!
-//! The Apple continuous curve has no published equation; `continuous` stays unsupported.
+//! `continuous` is no superellipse; its curve is in [`super::continuous_corner`].
 
-use super::{radii::EllipticalRadius, style_values::Values};
+use super::{
+    continuous_corner::{self, Reach},
+    radii::EllipticalRadius,
+    style_values::Values,
+};
 use crate::RValue;
 
 pub(super) const PROPERTIES: [&str; 4] = [
@@ -35,12 +39,36 @@ pub(super) const PROPERTIES: [&str; 4] = [
     "cornerBottomLeftShape",
 ];
 
-/// The superellipse exponent `n` a corner shape asks for; `None` is the round curve.
-pub(super) fn exponent(values: &Values, property: &str) -> Option<f32> {
+/// A corner that is not round.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Curve {
+    /// The superellipse with this exponent `n`.
+    Power(f32),
+    /// Apple's continuous corner, and how far it reaches.
+    Continuous(Reach),
+}
+
+impl Curve {
+    /// Numbers that differ for curves that differ.
+    pub(super) fn key(self) -> [u32; 2] {
+        match self {
+            Self::Power(n) => [n.to_bits(), 0],
+            Self::Continuous(reach) => [reach.across, reach.down].map(f32::to_bits),
+        }
+    }
+}
+
+/// The curve a corner shape asks for; `None` is the round one.
+pub(super) fn curve(values: &Values, property: &str) -> Option<Curve> {
     match values.get(property) {
-        Some(RValue::Number(k)) if *k != 1.0 && k.is_finite() => Some(2f32.powf(*k as f32)),
-        Some(RValue::Keyword(name)) if name == "square" => Some(f32::INFINITY),
-        Some(RValue::Keyword(name)) if name == "notch" => Some(0.0),
+        Some(RValue::Number(k)) if *k != 1.0 && k.is_finite() => {
+            Some(Curve::Power(2f32.powf(*k as f32)))
+        }
+        Some(RValue::Keyword(name)) if name == "square" => Some(Curve::Power(f32::INFINITY)),
+        Some(RValue::Keyword(name)) if name == "notch" => Some(Curve::Power(0.0)),
+        Some(RValue::Keyword(name)) if name == "continuous" => {
+            Some(Curve::Continuous(Reach::PLAIN))
+        }
         _ => None,
     }
 }
@@ -51,10 +79,16 @@ pub(super) fn round(radius: EllipticalRadius) -> bool {
 
 /// The point of the curve at the angle `a` of the unit circle around the corner's center.
 /// The round curve keeps the circle's point.
-pub(super) fn point_at(a: f32, curve: Option<f32>) -> (f32, f32) {
+fn point_at(a: f32, curve: Option<Curve>) -> (f32, f32) {
     let (x, y) = (a.cos(), a.sin());
-    let Some(n) = curve else {
-        return (x, y);
+    let n = match curve {
+        None => return (x, y),
+        Some(Curve::Power(n)) => n,
+        Some(Curve::Continuous(reach)) => {
+            let (sx, sy) = quadrant(a);
+            let (across, down) = reach.at(a);
+            return (sx * across, sy * down);
+        }
     };
     if n > 0.0 && n < 1.0 {
         // The mirror of the convex curve with exponent 1/n, around the outer corner. The
@@ -111,6 +145,7 @@ pub(super) fn inset(radius: EllipticalRadius, x: f32, y: f32) -> EllipticalRadiu
             beyond: (bx, by),
         };
     }
+    let radius = continuous_corner::plain(radius);
     EllipticalRadius {
         horizontal: (radius.horizontal - x).max(0.0),
         vertical: (radius.vertical - y).max(0.0),
@@ -146,6 +181,7 @@ pub(super) fn grown(radius: EllipticalRadius, expansion: f32) -> EllipticalRadiu
             ..radius
         };
     }
+    let radius = continuous_corner::plain(radius);
     EllipticalRadius {
         horizontal: (radius.horizontal + expansion).max(0.),
         vertical: (radius.vertical + expansion).max(0.),
@@ -154,19 +190,23 @@ pub(super) fn grown(radius: EllipticalRadius, expansion: f32) -> EllipticalRadiu
 }
 
 /// Whether a curve bends toward the box's inside.
-pub(super) fn concave(curve: Option<f32>) -> bool {
-    curve.is_some_and(|n| n < 1.0)
+pub(super) fn concave(curve: Option<Curve>) -> bool {
+    matches!(curve, Some(Curve::Power(n)) if n < 1.0)
 }
 
 /// Whether a curve is the notch, whose insets keep the radius.
-pub(super) fn notch(curve: Option<f32>) -> bool {
-    curve == Some(0.0)
+pub(super) fn notch(curve: Option<Curve>) -> bool {
+    curve == Some(Curve::Power(0.0))
 }
 
 /// The extent of the curve along one axis where the other axis is at `t` (0 at the corner's
 /// center, 1 at its edge), as a fraction of the radius.
-pub(super) fn span(t: f32, curve: Option<f32>) -> f32 {
-    let n = curve.unwrap_or(2.0);
+fn span(t: f32, curve: Option<Curve>) -> f32 {
+    let n = match curve {
+        None => 2.0,
+        Some(Curve::Power(n)) => n,
+        Some(Curve::Continuous(reach)) => return reach.span(t),
+    };
     if n == 2.0 {
         return (1.0 - t * t).max(0.0).sqrt();
     }
@@ -182,7 +222,9 @@ pub(super) fn span(t: f32, curve: Option<f32>) -> f32 {
 pub(super) fn paints(values: &Values, property: &str) -> bool {
     match values.get(property) {
         Some(RValue::Number(k)) => k.is_finite(),
-        Some(RValue::Keyword(name)) => matches!(name.as_str(), "square" | "notch"),
+        Some(RValue::Keyword(name)) => {
+            matches!(name.as_str(), "square" | "notch" | "continuous")
+        }
         _ => false,
     }
 }
@@ -198,14 +240,20 @@ mod tests {
 
     #[test]
     fn keywords_and_numbers_become_superellipse_exponents() {
-        let of = |value| exponent(&shape(value), "cornerTopLeftShape");
+        let of = |value| curve(&shape(value), "cornerTopLeftShape");
         assert_eq!(of(RValue::Number(1.0)), None);
-        assert_eq!(of(RValue::Number(2.0)), Some(4.0));
-        assert_eq!(of(RValue::Number(0.0)), Some(1.0));
-        assert_eq!(of(RValue::Number(-1.0)), Some(0.5));
-        assert_eq!(of(RValue::Keyword("square".into())), Some(f32::INFINITY));
-        assert_eq!(of(RValue::Keyword("notch".into())), Some(0.0));
-        assert_eq!(of(RValue::Keyword("continuous".into())), None);
+        assert_eq!(of(RValue::Number(2.0)), Some(Curve::Power(4.0)));
+        assert_eq!(of(RValue::Number(0.0)), Some(Curve::Power(1.0)));
+        assert_eq!(of(RValue::Number(-1.0)), Some(Curve::Power(0.5)));
+        assert_eq!(
+            of(RValue::Keyword("square".into())),
+            Some(Curve::Power(f32::INFINITY))
+        );
+        assert_eq!(of(RValue::Keyword("notch".into())), Some(Curve::Power(0.0)));
+        assert_eq!(
+            of(RValue::Keyword("continuous".into())),
+            Some(Curve::Continuous(Reach::PLAIN))
+        );
     }
 
     #[test]
@@ -213,39 +261,39 @@ mod tests {
         // Round: the quarter circle.
         assert!((span(0.6, None) - 0.8).abs() < 1e-6);
         // Bevel: a straight line.
-        assert!((span(0.25, Some(1.0)) - 0.75).abs() < 1e-6);
+        assert!((span(0.25, Some(Curve::Power(1.0))) - 0.75).abs() < 1e-6);
         // Scoop curves inward: less than the bevel, on the circle around the outer corner.
-        assert!(span(0.25, Some(0.5)) < 0.75);
-        let scoop = span(0.25, Some(0.5));
+        assert!(span(0.25, Some(Curve::Power(0.5))) < 0.75);
+        let scoop = span(0.25, Some(Curve::Power(0.5)));
         assert!(((1.0 - scoop).powi(2) + 0.75f32.powi(2) - 1.0).abs() < 1e-5);
         // Square fills the radius box; notch removes it.
-        assert_eq!(span(0.5, Some(f32::INFINITY)), 1.0);
-        assert_eq!(span(0.5, Some(0.0)), 0.0);
+        assert_eq!(span(0.5, Some(Curve::Power(f32::INFINITY))), 1.0);
+        assert_eq!(span(0.5, Some(Curve::Power(0.0))), 0.0);
     }
 
     #[test]
     fn points_bend_toward_the_corner_or_the_center() {
         let diagonal = std::f32::consts::FRAC_PI_4;
-        let (x, y) = point_at(diagonal, Some(1.0));
+        let (x, y) = point_at(diagonal, Some(Curve::Power(1.0)));
         assert!((x - 0.5).abs() < 1e-6 && (y - 0.5).abs() < 1e-6);
-        let (x, _) = point_at(diagonal, Some(f32::INFINITY));
+        let (x, _) = point_at(diagonal, Some(Curve::Power(f32::INFINITY)));
         assert_eq!(x, 1.0);
-        let (x, _) = point_at(diagonal, Some(0.0));
+        let (x, _) = point_at(diagonal, Some(Curve::Power(0.0)));
         assert_eq!(x, 0.0);
         // Scoop: the quarter circle around the outer corner (regression: it was flatter).
-        let (x, y) = point_at(std::f32::consts::PI * 1.25, Some(0.5));
+        let (x, y) = point_at(std::f32::consts::PI * 1.25, Some(Curve::Power(0.5)));
         assert!(
             ((x + 1.0).powi(2) + (y + 1.0).powi(2) - 1.0).abs() < 1e-5,
             "{x} {y}"
         );
-        let (x, y) = point_at(std::f32::consts::PI, Some(0.5));
+        let (x, y) = point_at(std::f32::consts::PI, Some(Curve::Power(0.5)));
         assert!((x + 1.0).abs() < 1e-6 && y.abs() < 1e-6);
         let (x, y) = point_at(diagonal, None);
         assert!((x - diagonal.cos()).abs() < 1e-6 && (y - diagonal.sin()).abs() < 1e-6);
     }
 
     #[test]
-    fn only_curves_without_an_equation_or_an_inner_edge_are_unsupported() {
+    fn every_curve_is_drawn() {
         let mut values = shape(RValue::Number(0.0));
         assert!(paints(&values, "cornerTopLeftShape"));
         // A blurred shadow follows the corner shape too.
@@ -254,7 +302,7 @@ mod tests {
             RValue::Keyword("0px 0px 4px #000000".into()),
         );
         assert!(paints(&values, "cornerTopLeftShape"));
-        assert!(!paints(
+        assert!(paints(
             &shape(RValue::Keyword("continuous".into())),
             "cornerTopLeftShape"
         ));
@@ -277,7 +325,7 @@ mod tests {
         let outer = EllipticalRadius {
             horizontal: radius,
             vertical: radius,
-            curve: Some(curve),
+            curve: Some(Curve::Power(curve)),
             beyond: (0.0, 0.0),
         };
         let inner = inset(outer, left, top);
@@ -322,7 +370,7 @@ mod tests {
         let corner = EllipticalRadius {
             horizontal: radius.0,
             vertical: radius.1,
-            curve: Some(curve),
+            curve: Some(Curve::Power(curve)),
             beyond: (0.0, 0.0),
         };
         inset_at(grown(corner, expansion), distance)
@@ -354,7 +402,7 @@ mod tests {
             EllipticalRadius {
                 horizontal: 60.0,
                 vertical: 60.0,
-                curve: Some(0.5),
+                curve: Some(Curve::Power(0.5)),
                 beyond: (0.0, 0.0),
             },
             10.0,

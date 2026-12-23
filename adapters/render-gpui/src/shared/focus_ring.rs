@@ -7,6 +7,7 @@
 
 use super::{
     background::quad,
+    continuous_corner,
     painter::SharedPainter,
     radii::EllipticalRadii,
     style_values::{Rect, Values, color_value, with_opacity},
@@ -63,6 +64,7 @@ impl SharedPainter<'_> {
             radii.bottom_right,
             radii.bottom_left,
         ]
+        .map(continuous_corner::plain)
         .map(|corner| {
             let radius = corner.horizontal.min(corner.vertical) / unit;
             middle(offset, radius, bordered, native)

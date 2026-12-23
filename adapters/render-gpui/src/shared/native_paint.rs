@@ -122,13 +122,7 @@ fn follow(node: &BoxNode, outer: Option<(Rect, [f32; 4])>, context: &mut SharedP
             }
         }
         let own = elliptical_radii(values, rect);
-        let own = [
-            own.top_left,
-            own.top_right,
-            own.bottom_right,
-            own.bottom_left,
-        ]
-        .map(|corner| corner.horizontal);
+        let own = own.across();
         if own.iter().any(|radius| *radius > 0.0) {
             around = Some((rect, own));
         }
