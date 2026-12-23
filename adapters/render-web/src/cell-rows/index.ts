@@ -11,6 +11,7 @@ import { motionRows } from "./motion.js";
 import { scrollRows } from "./scroll.js";
 import { effectRows } from "./effects.js";
 import { textRows } from "./text.js";
+import { typesettingRows } from "./typesetting.js";
 import { vectorRows } from "./vector.js";
 
 let rows: Map<string, CellRow> | undefined;
@@ -27,6 +28,7 @@ function build(): Map<string, CellRow> {
     motionRows(),
     scrollRows(),
     anchorRows(),
+    typesettingRows(),
   ]) {
     for (const [property, entry] of Object.entries(table)) {
       if (out.has(property)) throw new Error(`two cell rows for ${property}`);

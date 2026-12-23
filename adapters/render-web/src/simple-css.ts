@@ -230,13 +230,21 @@ export function simpleCss(
       ? values.textFitMaximumSize
       : values.textFitMinimumSize;
     const plain = !limit || limit.value === "none" || !/^(grow|shrink)\b/.test(fit.value ?? "");
+    // The limit is a percentage of the font size; `1em` is that size (CSS Values 4 §6.1.1).
+    const share = plain
+      ? ""
+      : limit.unit === "percent"
+        ? text(limit)
+        : limit.unit === "em"
+          ? `${Number(limit.value) * 100}%`
+          : undefined;
     out.push({
       property: "textFit",
       css: "text-fit",
       value:
-        fit.value?.startsWith("grow-shrink") || (!plain && limit.unit !== "percent")
+        fit.value?.startsWith("grow-shrink") || share === undefined
           ? undefined
-          : [text(fit), plain ? "" : text(limit)].join(" ").trim(),
+          : [text(fit), share].join(" ").trim(),
     });
   }
 
