@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版补充了 `listMarkerFormat`、`symbolScale`、`symbolColorRenderingMode`、`shadowOutline`、`imageMinification`、`imageMinificationBias`、`edgeAntialiasing`、`rowStripeColor`、`borderDashLength` 与 `fontLeading` 的绘制说明。本译文尚未同步。
 > 2026-12-23：英文版中控件的 `hands` 现在也可以把固定的数字交给内部控件。本译文尚未同步。
 > 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`）。本译文尚未同步。
 > 2026-12-23：英文版新增了 `gridAutoFlow` 的 `row-lanes` 与 `column-lanes`（交错网格）、`verticalAlign`、`wordBreak` 与 `replacedContentFit` 的新取值、`blurRamp` 的语法、滤镜 `colorMatrix` 与 `alphaThreshold`，以及 `baselineChild` 对网格行的说明。本译文尚未同步。

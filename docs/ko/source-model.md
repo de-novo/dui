@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영문판에 `listMarkerFormat`, `symbolScale`, `symbolColorRenderingMode`, `shadowOutline`, `imageMinification`, `imageMinificationBias`, `edgeAntialiasing`, `rowStripeColor`, `borderDashLength`, `fontLeading`이 어떻게 그려지는지에 대한 설명이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
 > 2026-12-23: 영어판에서 컨트롤의 `hands`가 고정된 숫자도 안쪽 컨트롤에 넘길 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 `gridAutoFlow`의 `row-lanes`·`column-lanes`(엇갈린 격자), `verticalAlign`·`wordBreak`·`replacedContentFit`의 새 값, `blurRamp`의 문법, 필터 `colorMatrix`·`alphaThreshold`, `baselineChild`의 격자 행 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
