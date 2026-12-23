@@ -147,6 +147,7 @@ export const WITHOUT_PROOF: Group[] = [
       "opticalInsetBottom",
       "opticalInsetStart",
       "opticalInsetEnd",
+      "decorationArea",
       "pixelSnapping",
       "initialScrollPosition",
       "contentHuggingX",

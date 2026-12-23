@@ -3311,7 +3311,8 @@
         "contentHuggingY",
         "contentResistanceX",
         "contentResistanceY",
-        "topLayerScope"
+        "topLayerScope",
+        "decorationArea"
       ]
     },
     "length": {

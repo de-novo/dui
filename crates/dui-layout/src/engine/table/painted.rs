@@ -160,7 +160,9 @@ fn attach(
     shared: &mut BTreeMap<String, Vec<CollapsedBorder>>,
     areas: &mut BTreeMap<String, BoxArea>,
 ) {
-    node.decoration_area = areas.remove(&node.id);
+    if let Some(area) = areas.remove(&node.id) {
+        node.decoration_area = Some(area);
+    }
     if let Some(lines) = shared.remove(&node.id) {
         node.collapsed_borders = Some(lines);
     }

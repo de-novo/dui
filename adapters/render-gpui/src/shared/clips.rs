@@ -1,6 +1,7 @@
 //! Clips to the padding box of a scroll container and to clip rectangles.
 
 use super::{
+    decorated_box::decorated_box,
     radii::{EllipticalRadii, contour_point, corner_inset, elliptical_radii, inset, warp_contour},
     style_values::{HAIR, Rect, Values, edges, frame, keyword, length_px_value},
 };
@@ -9,7 +10,11 @@ use gpui::{Bounds, ContentMask, Edges, Pixels, Window, point, px};
 
 /// The clip edge of a box with `clip` overflow.
 fn clip_edge(node: &BoxNode, values: &Values) -> (Rect, EllipticalRadii) {
-    let rect = frame(node);
+    // The padding box moves with the borders of a box that is painted on another rectangle.
+    let area = values
+        .contains_key("decorationArea")
+        .then(|| decorated_box(node));
+    let rect = frame(area.as_deref().unwrap_or(node));
     let radii = elliptical_radii(values, rect);
     let (border, padding) = (edges(node.border), edges(node.padding));
     let widths = match keyword(values, "overflowClipBox") {

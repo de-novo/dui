@@ -19,6 +19,7 @@ mod box_sizes_layout;
 mod clone_edges_layout;
 mod container_unit_layout;
 mod containment_layout;
+mod decoration_area_layout;
 mod depth_alignment_layout;
 mod display_layout;
 mod edge_constraint_layout;

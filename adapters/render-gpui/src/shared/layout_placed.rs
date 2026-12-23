@@ -159,6 +159,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     // dui-layout crops the natural size of an img and gives the view box to the image
     // painter; on other elements it reports the crop as unresolved.
     "imageCrop",
+    // The box tree gives the painter the area of the decoration.
+    "decorationArea",
     // The text lines hold these too. What layout cannot place it reports on the box.
     "firstBaselineOffset",
     "lastBaselineOffset",

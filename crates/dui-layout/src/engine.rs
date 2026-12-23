@@ -23,6 +23,7 @@ mod container_units;
 mod containment;
 mod content_box;
 mod controls;
+mod decoration_area;
 mod document_scope;
 mod element_style;
 mod facts;

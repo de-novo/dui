@@ -1321,4 +1321,10 @@ pub enum StyleProperty {
     /// its clip and opacity and below what follows it, and not above the whole document
     /// (Compose `SharedTransitionLayout`, whose overlay holds its shared elements).
     TopLayerScope,
+    /// The rectangle that takes the place of the border box for what a box paints itself: its
+    /// background, borders, outline and shadows. `none`, or a clip shape list of one `inset()`,
+    /// `xywh()` or `rect()` with no reference box, resolved against the border box. The content
+    /// keeps its layout (an Android view on its way to another size, whose children are laid out
+    /// once).
+    DecorationArea,
 }
