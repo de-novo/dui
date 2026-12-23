@@ -3,6 +3,14 @@
  "description": "Native drawing APIs whose recorded calls scripts/platforms/drawing.mjs converts into the model drawing (docs/en/source-model.md, Drawings). op names the converter operation; angles is the unit of the API's angles.",
  "entries": [
   {
+   "input": "Compose/androidx.compose.foundation.particles.ParticlesKt.particles",
+   "op": "particles"
+  },
+  {
+   "input": "Compose/androidx.compose.foundation.particles.ParticlesRendererKt.drawParticles",
+   "op": "particles"
+  },
+  {
    "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.clipPath",
    "op": "clipPath"
   },
@@ -79,6 +87,10 @@
   {
    "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.saveLayer",
    "op": "saveLayer"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.scale",
+   "op": "scale"
   },
   {
    "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.skew",
@@ -330,6 +342,10 @@
    "angles": "degrees"
   },
   {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransform.scale",
+   "op": "scale"
+  },
+  {
    "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransform.translate",
    "op": "translate"
   },
@@ -341,6 +357,10 @@
    "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransformKt.rotateRad",
    "op": "rotate",
    "angles": "radians"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransformKt.scale",
+   "op": "scale"
   },
   {
    "input": "Compose/androidx.compose.ui.graphics.layer.GraphicsLayerKt.drawLayer",
@@ -383,6 +403,112 @@
    "op": "textBox"
   },
   {
+   "input": "Flutter/dart:ui.Canvas.clipPath",
+   "op": "clipPath"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.clipRRect",
+   "op": "clipPath"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.clipRSuperellipse",
+   "op": "clipPath"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.clipRect",
+   "op": "clipRect"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawArc",
+   "op": "arc",
+   "angles": "radians"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawCircle",
+   "op": "circle"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawColor",
+   "op": "color"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawImage",
+   "op": "image"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawImageRect",
+   "op": "image"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawLine",
+   "op": "line"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawOval",
+   "op": "oval"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawPaint",
+   "op": "color"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawPath",
+   "op": "path"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawRRect",
+   "op": "roundRect"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawRSuperellipse",
+   "op": "path"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawRect",
+   "op": "rect"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.drawVertices",
+   "op": "vertices"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.restore",
+   "op": "restore"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.rotate",
+   "op": "rotate",
+   "angles": "radians"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.save",
+   "op": "save"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.saveLayer",
+   "op": "saveLayer"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.scale",
+   "op": "scale"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.skew",
+   "op": "skew"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.transform",
+   "op": "concat"
+  },
+  {
+   "input": "Flutter/dart:ui.Canvas.translate",
+   "op": "translate"
+  },
+  {
    "input": "Flutter/rendering.ClipPathLayer.clipPath",
    "op": "clipPath"
   },
@@ -411,12 +537,20 @@
    "op": "background"
   },
   {
+   "input": "Flutter/rendering.RenderShaderMask.shaderCallback",
+   "op": "contentMask"
+  },
+  {
    "input": "Flutter/rendering.ShaderMaskLayer.shader",
    "op": "contentMask"
   },
   {
    "input": "Flutter/widgets.CustomPaint.foregroundPainter",
    "op": "foreground"
+  },
+  {
+   "input": "Flutter/widgets.ShaderMask.shaderCallback",
+   "op": "contentMask"
   },
   {
    "input": "Flutter/widgets.SnapshotWidget.painter",

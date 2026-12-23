@@ -7,12 +7,28 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { convertElement } from "./convert.mjs";
+import { convertDrawing } from "./drawing.mjs";
 
 const folder = new URL("../../fixtures/native-surroundings/", import.meta.url);
 const from = { syntax: "inline", text: "app", location: { file: "app", line: 1, column: 1, start: 0, end: 1 } };
 
-/** What an element converts to, in a short form: its declarations and the reasons of the rest. */
-export function convertCase({ platform, facts, around = [] }) {
+const reasonsIn = (value) => {
+  if (value === null || typeof value !== "object") return [];
+  return value.op === "unsupported" ? [value.reason] : Object.values(value).flatMap(reasonsIn);
+};
+
+/** The drawing of recorded calls, on a surface of `size`. */
+function convertCalls({ platform, facts, size }) {
+  const { commands } = convertDrawing(facts.map(([path, value]) => ({ platform, path, value })), size);
+  const open = reasonsIn(commands);
+  return [{ commands, ...(open.length ? { open } : {}) }];
+}
+
+/** What an element converts to, in a short form: its declarations and the reasons of the rest.
+ * A case with a `size` is a drawing of that size. */
+export function convertCase(entry) {
+  if (entry.size) return convertCalls(entry);
+  const { platform, facts, around = [] } = entry;
   const full = ([path, value, more]) => ({ platform, path, value, from, ...more });
   const short = ({ on, state, style, unresolvedStyle }) => ({
     ...(on ? { on } : {}),
