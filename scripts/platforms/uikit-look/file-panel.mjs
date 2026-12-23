@@ -63,7 +63,7 @@ export function filePanel(facts) {
   color("filesTitle", PANEL, "words.title", "color");
   color("filesMark", PANEL, "more", "color");
   color("filesTools", PANEL, "tools");
-  const title = (name, text, style, more = {}) => ({ name, text, source: "measured", style: { ...words(style), position: "absolute" }, ...more });
+  const title = (name, text, style, more = {}) => ({ name, ...(text === undefined ? {} : { text }), source: "measured", style: { ...words(style), position: "absolute" }, ...more });
   const large = { fontSize: 34, lineHeight: 41, fontWeight: 700, left: 16, top: 57 };
   return {
     source: "filePanel",

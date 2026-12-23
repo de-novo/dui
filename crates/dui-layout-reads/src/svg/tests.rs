@@ -123,7 +123,6 @@ fn box_node(
         particle_view: None,
         copy_tint: None,
         gaps: Vec::new(),
-        formula_lines: Vec::new(),
         text_lines: Vec::new(),
         formula_lines: Vec::new(),
         children,
