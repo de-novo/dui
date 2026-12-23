@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync, mkdtempSync, readFileSync, rmSync, readdirSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -31,10 +39,14 @@ try {
   );
   const project = join(root, "dist");
   mkdirSync(project);
+  // The export of the product showcase ships these two pictures, and stops without them.
+  const pictures = ["tea.svg", "rice.svg"];
+  for (const name of pictures)
+    copyFileSync(join("examples/locale-products/public", name), join(project, name));
   for (const name of ["index", "about"]) {
     writeFileSync(
       join(project, name + ".html"),
-      `<!doctype html><html><head><link rel="stylesheet" href="app.css"></head><body><main><a href="about.html">About</a><button class="narrow">Menu</button><button class="wide">Full navigation</button></main></body></html>`,
+      `<!doctype html><html><head><link rel="stylesheet" href="app.css"></head><body><main><a href="about.html">About</a><button class="narrow">Menu</button><button class="wide">Full navigation</button>${pictures.map((name) => `<img src="/${name}" alt="">`).join("")}</main></body></html>`,
     );
   }
   writeFileSync(
@@ -85,6 +97,7 @@ try {
   );
   assert.deepEqual(graph.cells[0].renderTree, renderTree);
   assert.equal(graph.sourceInputs, undefined);
+  assert.equal(readdirSync(dest).filter((name) => /^asset-.*\.svg$/.test(name)).length, 2);
   for (const name of ["snapshot.json", "browserless-next", "source-inputs.json"])
     assert(!readdirSync(dest).includes(name));
   assert.deepEqual(graph.viewportModels, [
