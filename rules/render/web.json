@@ -29806,18 +29806,24 @@
     },
     {
       "cell": "style.balancedLineCount=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=number"
     },
     {
       "cell": "style.balancedLineCount=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=inherit"
     },
     {
       "cell": "style.balancedLineCount=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS flex-line-count of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.balancedLineCount=token"
     },
     {
       "cell": "style.balancedLineCount=unresolved",
@@ -30457,37 +30463,37 @@
     {
       "cell": "style.embeddedContentSizing=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-width",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-height",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-block-size",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=content-inline-size",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.embeddedContentSizing=unresolved",
@@ -30499,28 +30505,38 @@
     },
     {
       "cell": "style.marginTrim=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=none"
     },
     {
       "cell": "style.marginTrim=block-start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=block-start"
     },
     {
       "cell": "style.marginTrim=block-end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=block-end"
     },
     {
       "cell": "style.marginTrim=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=inherit"
     },
     {
       "cell": "style.marginTrim=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS margin-trim of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTrim=token"
     },
     {
       "cell": "style.marginTrim=unresolved",
@@ -30793,17 +30809,17 @@
     {
       "cell": "style.wrapShapeImageThreshold=number",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.wrapShapeImageThreshold=unresolved",
@@ -38871,23 +38887,31 @@
     },
     {
       "cell": "style.lineStrutFontFamily=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=auto"
     },
     {
       "cell": "style.lineStrutFontFamily=system-ui",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=system-ui",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=system-ui"
     },
     {
       "cell": "style.lineStrutFontFamily=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=inherit"
     },
     {
       "cell": "style.lineStrutFontFamily=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=token"
     },
     {
       "cell": "style.lineStrutFontFamily=unresolved",
@@ -45348,18 +45372,24 @@
     },
     {
       "cell": "style.lensMagnification=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=number"
     },
     {
       "cell": "style.lensMagnification=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=inherit"
     },
     {
       "cell": "style.lensMagnification=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=token"
     },
     {
       "cell": "style.lensMagnification=unresolved",
@@ -56628,23 +56658,31 @@
     },
     {
       "cell": "style.glyphAdvanceRounding=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=none"
     },
     {
       "cell": "style.glyphAdvanceRounding=device-pixel",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=device-pixel",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=device-pixel"
     },
     {
       "cell": "style.glyphAdvanceRounding=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=inherit"
     },
     {
       "cell": "style.glyphAdvanceRounding=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=token"
     },
     {
       "cell": "style.glyphAdvanceRounding=unresolved",

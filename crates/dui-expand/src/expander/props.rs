@@ -2,11 +2,9 @@
 
 use super::state::Expander;
 use crate::dom_facts::DomFacts;
-use crate::runtime::js_value::runtime_string;
 use crate::runtime::json::exact_json_runtime;
 use crate::runtime::value::{Eval, RuntimeObject, RuntimeValue, Scope};
 use dui_core::source_model as sm;
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -116,26 +114,7 @@ impl<'a> Expander<'a> {
                     self.dom_facts
                         .insert(element.id.clone(), DomFacts::default());
                 }
-                let render_class = element.props.get("className").and_then(Self::expr_runtime);
-                if let Some(internal_class) = delegated.get("className") {
-                    let merged = match (render_class, internal_class.clone()) {
-                        (Some(render), internal) => RuntimeValue::Array(vec![render, internal]),
-                        (None, internal) => internal,
-                    };
-                    if let Some(expr) = Self::literal_expr(&merged) {
-                        element.props.insert("className".into(), expr);
-                    }
-                    if element.module.is_none() {
-                        element.unresolved_style.push(sm::UnresolvedStyle {
-                            css_property: None,
-                            syntax: sm::StyleSyntax::Class,
-                            text: "useRender merged className".into(),
-                            reason: "Delegated classes were not part of the source element cascade"
-                                .into(),
-                            location: element.location.clone(),
-                        });
-                    }
-                }
+                Self::merge_delegated_class(&mut element, delegated);
                 if class_unproven {
                     element.unresolved_style.push(sm::UnresolvedStyle {
                         css_property: None,
@@ -145,80 +124,14 @@ impl<'a> Expander<'a> {
                         location: element.location.clone(),
                     });
                 }
-                match (delegated.get("style"), element.props.get("style").cloned()) {
-                    (Some(internal), Some(render_expr)) => {
-                        let render = Self::expr_runtime(&render_expr);
-                        let merged = match (internal, render) {
-                            (
-                                RuntimeValue::Object(internal),
-                                Some(RuntimeValue::Object(render)),
-                            ) => {
-                                let mut fields = internal.fields.clone();
-                                fields.extend(render.fields.clone());
-                                RuntimeValue::Object(Rc::new(RuntimeObject {
-                                    excluded_keys: BTreeSet::new(),
-                                    fields,
-                                    closed: internal.closed && render.closed,
-                                }))
-                            }
-                            (internal, _) => internal.clone(),
-                        };
-                        if let Some(expr) = Self::literal_expr(&merged) {
-                            element.props.insert("style".into(), expr);
-                        }
-                    }
-                    (Some(internal), None) => {
-                        if let Some(expr) = Self::literal_expr(internal) {
-                            element.props.insert("style".into(), expr);
-                        }
-                    }
-                    _ => {}
-                }
-                for (key, value) in delegated {
-                    if matches!(key.as_str(), "className" | "style" | "children" | "ref")
-                        || key.starts_with("...")
-                        || (key.starts_with("on")
-                            && key.chars().nth(2).is_some_and(|c| c.is_uppercase()))
-                    {
-                        continue;
-                    }
-                    if element.props.contains_key(key) {
-                        continue;
-                    }
-                    if let Some(expr) = Self::literal_expr(value) {
-                        element.props.insert(key.clone(), expr);
-                    }
-                }
+                Self::merge_delegated_style(&mut element, delegated);
+                Self::merge_delegated_attributes(&mut element, delegated);
                 if element.children.is_empty()
-                    && let Some(children) = delegated.get("children")
+                    && let Some(content) = delegated.get("children")
+                    && let Some(children) =
+                        self.children_content(content, &element.id, &element.location, contexts)
                 {
-                    match children {
-                        RuntimeValue::NodeContent(content) => {
-                            element.children = self.expand_content(content, contexts);
-                        }
-                        RuntimeValue::String(text) => {
-                            element.children = vec![sm::Node::Text(sm::Text {
-                                id: format!("{}/children", element.id),
-                                parts: vec![sm::Expr::Literal {
-                                    value: Value::String(text.clone()),
-                                }],
-                                location: element.location.clone(),
-                            })];
-                        }
-                        RuntimeValue::Number(number) => {
-                            element.children = vec![sm::Node::Text(sm::Text {
-                                id: format!("{}/children", element.id),
-                                parts: vec![sm::Expr::Literal {
-                                    value: Value::String(
-                                        runtime_string(&RuntimeValue::Number(*number))
-                                            .unwrap_or_default(),
-                                    ),
-                                }],
-                                location: element.location.clone(),
-                            })];
-                        }
-                        _ => {}
-                    }
+                    element.children = children;
                 }
                 sm::Node::Element(element)
             }
@@ -239,6 +152,77 @@ impl<'a> Expander<'a> {
                 sm::Node::Fragment(fragment)
             }
             other => other,
+        }
+    }
+
+    fn merge_delegated_class(
+        element: &mut sm::Element,
+        delegated: &BTreeMap<String, RuntimeValue>,
+    ) {
+        let Some(internal_class) = delegated.get("className").cloned() else {
+            return;
+        };
+        let merged = match element.props.get("className").and_then(Self::expr_runtime) {
+            Some(render) => RuntimeValue::Array(vec![render, internal_class]),
+            None => internal_class,
+        };
+        if let Some(expr) = Self::literal_expr(&merged) {
+            element.props.insert("className".into(), expr);
+        }
+        if element.module.is_none() {
+            element.unresolved_style.push(sm::UnresolvedStyle {
+                css_property: None,
+                syntax: sm::StyleSyntax::Class,
+                text: "useRender merged className".into(),
+                reason: "Delegated classes were not part of the source element cascade".into(),
+                location: element.location.clone(),
+            });
+        }
+    }
+
+    /// The element's own fields win over the delegated ones.
+    fn merge_delegated_style(
+        element: &mut sm::Element,
+        delegated: &BTreeMap<String, RuntimeValue>,
+    ) {
+        let Some(internal) = delegated.get("style") else {
+            return;
+        };
+        let render = element.props.get("style").and_then(Self::expr_runtime);
+        let merged = match (internal, render) {
+            (RuntimeValue::Object(internal), Some(RuntimeValue::Object(render))) => {
+                let mut fields = internal.fields.clone();
+                fields.extend(render.fields.clone());
+                RuntimeValue::Object(Rc::new(RuntimeObject {
+                    excluded_keys: BTreeSet::new(),
+                    fields,
+                    closed: internal.closed && render.closed,
+                }))
+            }
+            (internal, _) => internal.clone(),
+        };
+        if let Some(expr) = Self::literal_expr(&merged) {
+            element.props.insert("style".into(), expr);
+        }
+    }
+
+    fn merge_delegated_attributes(
+        element: &mut sm::Element,
+        delegated: &BTreeMap<String, RuntimeValue>,
+    ) {
+        for (key, value) in delegated {
+            if matches!(key.as_str(), "className" | "style" | "children" | "ref")
+                || key.starts_with("...")
+                || (key.starts_with("on") && key.chars().nth(2).is_some_and(|c| c.is_uppercase()))
+            {
+                continue;
+            }
+            if element.props.contains_key(key) {
+                continue;
+            }
+            if let Some(expr) = Self::literal_expr(value) {
+                element.props.insert(key.clone(), expr);
+            }
         }
     }
 

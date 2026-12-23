@@ -4,6 +4,7 @@ import AppKit
 func parts(_ view: NSView) -> Facts {
   switch view {
   case let slider as NSSlider: return sliderParts(slider)
+  case let progress as NSProgressIndicator where progress.style == .bar: return barParts(progress)
   case let scroller as NSScroller:
     return ["knob": rect(scroller.rect(for: .knob)), "knobSlot": rect(scroller.rect(for: .knobSlot))]
   case let search as NSSearchField:
@@ -38,6 +39,15 @@ func parts(_ view: NSView) -> Facts {
   default:
     return [:]
   }
+}
+
+/// The layers of a bar: the track, and the filled part, which a layer around it cuts at the
+/// track's shape.
+func barParts(_ bar: NSProgressIndicator) -> Facts {
+  guard let all = bar.layer?.sublayers?.first, let layers = all.sublayers, layers.count > 1 else { return [:] }
+  var facts: Facts = ["track": rect(layers[0].frame.offsetBy(dx: all.frame.minX, dy: all.frame.minY)), "radius": number(layers[0].cornerRadius)]
+  if let filled = layers[1].sublayers?.last, !filled.isHidden { facts["filled"] = rect(filled.frame) }
+  return facts
 }
 
 func sliderParts(_ slider: NSSlider) -> Facts {

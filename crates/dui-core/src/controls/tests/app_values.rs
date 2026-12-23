@@ -181,3 +181,34 @@ fn a_color_panel_shows_the_opacity_and_the_place_of_its_color() {
     let new = color_panel(None, "100%");
     assert_eq!(new, darker([true, false, true, false]));
 }
+
+#[test]
+fn a_look_counts_a_part_of_the_range_and_draws_a_square_end() {
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "slider": { "source": "own", "root": {
+            "name": "root",
+            "parts": [
+                { "name": "before", "style": { "width": { "times": "whole-start", "by": 100 } } },
+                { "name": "after", "style": { "width": { "times": "start-rest", "by": 100 } } },
+                { "name": "ring", "arc": { "size": 40, "stroke": 4, "square": true, "from": 0, "to": 0.5 } },
+            ],
+        } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let width = |start: f64, name: &str| {
+        let control = json!({ "kind": "slider", "look": "test", "numbers": { "start": start, "minimum": 0, "maximum": 8 } });
+        let mut model = model(control, &[], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the slider is drawn");
+        let ring = json!(all(&model, "ring")[0]).to_string();
+        assert!(ring.contains(r#""square""#), "{ring}");
+        match value(all(&model, name)[0], P::Width) {
+            V::Length { value, .. } => *value,
+            other => panic!("{other:?} is no length"),
+        }
+    };
+    assert_eq!((width(2.0, "before"), width(2.0, "after")), (400.0, 75.0));
+    // None of the range never fits into it.
+    assert_eq!((width(0.0, "before"), width(0.0, "after")), (0.0, 100.0));
+}

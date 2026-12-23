@@ -39,6 +39,9 @@ pub struct ExecutionDeterminismEvidence {
     pub clock_reads: u64,
     #[serde(default)]
     pub random_reads: u64,
+    /// Operations whose random results no seed reaches. Another run gives other values.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unseeded: Vec<String>,
 }
 
 /// One selectable virtual-time execution state. `timeMs` is virtual time since document

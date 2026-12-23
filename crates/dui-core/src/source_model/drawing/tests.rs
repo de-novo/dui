@@ -163,3 +163,20 @@ fn the_optional_parts_read_and_write_only_when_they_are_used() {
         0.0.into()
     ));
 }
+
+#[test]
+fn a_mesh_names_its_own_points_and_colors_each_of_them() {
+    let first_invalid = |change: fn(&mut DrawMesh)| {
+        let mut mesh = DrawMesh {
+            points: vec![[0.0, 0.0], [4.0, 0.0], [0.0, 4.0]],
+            colors: vec!["#ff0000ff".to_owned(); 3],
+            triangles: vec![[0, 1, 2]],
+        };
+        change(&mut mesh);
+        mesh.first_invalid()
+    };
+    assert_eq!(first_invalid(|_| {}), None);
+    assert!(first_invalid(|mesh| mesh.triangles[0][2] = 3).is_some());
+    assert!(first_invalid(|mesh| mesh.colors.truncate(2)).is_some());
+    assert!(first_invalid(|mesh| mesh.colors[1] = "red".to_owned()).is_some());
+}

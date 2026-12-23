@@ -370,8 +370,10 @@ fn name_projects(archive: &Path) -> Result<(), (u8, Value)> {
                 && let Some(root_path) = meta["projectRoot"].as_str()
             {
                 let id = ProjectId::from_primary_root_bytes(root_path.as_bytes());
-                if directory.file_name().and_then(|n| n.to_str()) == Some(id.as_str()) {
-                    let _ = project_name(&directory, Path::new(root_path))?;
+                if directory.file_name().and_then(|n| n.to_str()) == Some(id.as_str())
+                    && !directory.join("project.json").try_exists().map_err(io)?
+                {
+                    project_name(&directory, Path::new(root_path))?;
                 }
             }
         }
@@ -380,17 +382,22 @@ fn name_projects(archive: &Path) -> Result<(), (u8, Value)> {
 }
 
 pub(crate) fn history() -> Reply {
+    history_in(&root()?)
+}
+
+fn history_in(home: &Path) -> Reply {
     use dui_core::storage::{RunFilter, RunRepository, WorkspaceRepository};
 
-    let home = root()?;
     let archive = home.join("projects");
     fs::create_dir_all(&archive).map_err(io)?;
     name_projects(&archive)?;
 
-    let (mut store, _) = crate::sqlite_store::SqliteStore::open(&home).map_err(io)?;
-    store.import_disk_archive(&archive).map_err(io)?;
+    let (mut store, _) = crate::sqlite_store::SqliteStore::open(home).map_err(io)?;
+    let import = store.import_disk_archive(&archive).map_err(io)?;
 
-    let summaries = store.list_runs(&RunFilter::default()).map_err(io)?;
+    let (summaries, damaged) = store
+        .list_readable_runs(&RunFilter::default())
+        .map_err(io)?;
     let mut runs = Vec::with_capacity(summaries.len());
     for summary in summaries {
         let run = &summary.run;
@@ -406,11 +413,7 @@ pub(crate) fn history() -> Reply {
             .join(run.project_id().as_str())
             .join("runs")
             .join(run.id().as_str());
-        // A run whose report cannot be read must at least load from the store.
-        if !read(&out.join("report.json")).is_ok_and(|report| report["cells"].is_array()) {
-            store.load_run(run.id()).map_err(io)?;
-        }
-        runs.push(json!({
+        let mut entry = json!({
             "projectId": run.project_id().as_str(),
             "projectName": project.display_name(),
             "projectRoot": project.primary_root(),
@@ -422,8 +425,23 @@ pub(crate) fn history() -> Reply {
             "id": run.id().as_str(),
             "timestampMs": run.created_at_ms(),
             "output": out,
-        }));
+        });
+        // A run whose report cannot be read must at least load from the store.
+        if !read(&out.join("report.json")).is_ok_and(|report| report["cells"].is_array())
+            && let Err(error) = store.load_run(run.id())
+        {
+            entry["unreadable"] = json!(error.to_string());
+        }
+        runs.push(entry);
     }
+    runs.extend(damaged.into_iter().chain(import.unreadable).map(|run| {
+        json!({
+            "projectId": run.project_id,
+            "id": run.id,
+            "output": archive.join(&run.project_id).join("runs").join(&run.id),
+            "unreadable": run.reason,
+        })
+    }));
     Ok(json!({"snapshots": runs}))
 }
 
@@ -473,6 +491,90 @@ mod tests {
         assert_eq!(remove_abandoned_staging(runs.path()), 1);
         assert!(!dead.exists());
         assert!(live.exists() && fresh.exists() && published.exists());
+    }
+
+    /// Archives a run as a capture leaves it on disk; the answer is its directory.
+    fn archived_run(home: &Path, project_root: &str, id: &str, timestamp: i64) -> PathBuf {
+        let project = ProjectId::from_primary_root_bytes(project_root.as_bytes());
+        let directory = home.join("projects").join(project.as_str());
+        let run = directory.join("runs").join(id);
+        fs::create_dir_all(&run).expect("run");
+        let snapshot = json!({
+            "id": id, "projectId": project.as_str(), "projectName": "demo",
+            "projectRoot": project_root, "worktree": project_root, "app": "", "branch": "main",
+            "commit": "abcdef123456", "dirty": false, "timestampMs": timestamp,
+        });
+        let report = json!({"os": "macos", "cells": [{
+            "path": "/", "scenario": "default", "state": "s0", "width": 1280, "planIndex": 0,
+            "status": "unverified", "reason": "not captured",
+        }]});
+        fs::write(run.join("snapshot.json"), snapshot.to_string()).expect("snapshot");
+        fs::write(run.join("report.json"), report.to_string()).expect("report");
+        run
+    }
+
+    #[test]
+    fn history_shows_the_other_runs_beside_an_unreadable_one() {
+        let home = tempfile::tempdir().expect("home");
+        let home = home.path();
+        let lost = archived_run(home, "/repo/a", "0001-lost", 1000);
+        archived_run(home, "/repo/a", "0002-good", 2000);
+        let listed = |body: &Value| -> Vec<(String, bool)> {
+            body["snapshots"]
+                .as_array()
+                .expect("snapshots")
+                .iter()
+                .map(|run| {
+                    let unreadable = run["unreadable"].as_str().is_some_and(|r| !r.is_empty());
+                    (run["id"].as_str().expect("id").to_owned(), unreadable)
+                })
+                .collect()
+        };
+        assert_eq!(
+            listed(&history_in(home).expect("history")),
+            [("0002-good".into(), false), ("0001-lost".into(), false)]
+        );
+
+        // The store's copy of one run is damaged and its report is gone.
+        fs::remove_file(lost.join("report.json")).expect("remove");
+        let database = rusqlite::Connection::open(home.join("dui.db")).expect("database");
+        database
+            .execute("UPDATE screens SET origin_json = '{}'", [])
+            .expect("damage");
+        drop(database);
+        // Two runs the store never read: a cut-off report and a cut-off snapshot.
+        let cut = archived_run(home, "/repo/b", "0003-cut", 3000);
+        fs::write(cut.join("report.json"), "{\"cells\": [").expect("cut");
+        let blank = archived_run(home, "/repo/b", "0004-blank", 4000);
+        fs::write(blank.join("snapshot.json"), "").expect("blank");
+        archived_run(home, "/repo/b", "0005-good", 5000);
+
+        let body = history_in(home).expect("history");
+        assert_eq!(
+            listed(&body),
+            [
+                ("0005-good".into(), false),
+                ("0002-good".into(), false),
+                ("0001-lost".into(), true),
+                ("0003-cut".into(), true),
+                ("0004-blank".into(), true),
+            ]
+        );
+        assert_eq!(body["snapshots"][3]["output"], json!(cut));
+    }
+
+    #[test]
+    fn history_shows_the_runs_of_a_project_with_a_damaged_name() {
+        let home = tempfile::tempdir().expect("home");
+        let run = archived_run(home.path(), "/repo/a", "0001-good", 1000);
+        let record = run
+            .ancestors()
+            .nth(2)
+            .expect("project")
+            .join("project.json");
+        fs::write(record, "{").expect("damage");
+        let body = history_in(home.path()).expect("history");
+        assert_eq!(body["snapshots"][0]["projectName"], "demo");
     }
 
     #[test]

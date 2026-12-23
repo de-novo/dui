@@ -54,6 +54,36 @@ test("a shadow style falls under the shape or lies inside it", () => {
   assert.equal(drawn(style("inner")).boxShadow, "inset 1px 2px 6px 0px #0000008c");
 });
 
+test("a turn in depth is seen from the longer side of the box", () => {
+  // crates/dui-layout checks these operations against the places that SwiftUI draws.
+  const turn = (more, input = S + "View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)") =>
+    drawn(fact(input, { "angle.degrees": { value: 40 }, "axis.y": { value: 1 }, ...more }));
+  const rotate3d = { x: 0, y: 1, z: 0, degrees: 40 };
+  assert.deepEqual(turn({}).transform.operations, [{ rotate3d }, { perspective: { longerSides: 1 } }]);
+  const near = turn({ anchorZ: dp(30), perspective: { value: 0.5 }, "anchor.x": { value: 0 } });
+  const zero = { value: 0, unit: "px" };
+  assert.deepEqual(near.transform.operations, [
+    { translate: { x: zero, y: zero, z: dp(-30) } },
+    { rotate3d },
+    { perspective: { longerSides: 2 } },
+  ]);
+  assert.equal(near.transformOriginX.value, 0);
+  const flat = { perspective: { value: 0 } };
+  assert.deepEqual(turn(flat).transform.operations, [{ rotate3d }]);
+  for (const owner of ["View", "VisualEffect"]) {
+    const input = `macOS/SwiftUICore.${owner}.rotation3DEffect(_:axis:y:z:)`;
+    assert.deepEqual(turn(flat, input), turn(flat));
+  }
+});
+
+test("a style blends as the view it fills does", () => {
+  for (const platform of ["iOS", "macOS"]) {
+    const blend = (mode) => drawn(fact(platform + "/SwiftUICore.ShapeStyle.blendMode(_:)", mode));
+    assert.equal(blend("multiply").blendMode, "multiply");
+    assert.equal(blend("plusLighter").blendMode, "plus-lighter");
+  }
+});
+
 test("a sublayer transform converts only as a viewer distance", () => {
   const matrix = (m34, m11 = 1) =>
     fact("iOS/" + LAYER + "sublayerTransform", [m11, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, m34, 0, 0, 0, 1]);

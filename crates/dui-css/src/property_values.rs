@@ -33,184 +33,128 @@ struct CssPropertyValues {
 /// code stays free of serialization dependencies. Table string values never contain
 /// quotes, backslashes or newlines.
 fn parse_table() -> CssPropertyValues {
-    let text = CSS_PROPERTY_VALUES_JSON;
-    let mut properties = BTreeMap::new();
-    let mut types = BTreeMap::new();
-    let mut functions = BTreeMap::new();
-    let mut legacy_aliases = BTreeMap::new();
-    let mut section = "";
-    let mut current_property: Option<String> = None;
-    let mut initial: Option<String> = None;
-    let mut inherited: Option<String> = None;
-    let mut href: Option<String> = None;
-    let mut syntax: Option<String> = None;
-    let mut longhands: Vec<String> = Vec::new();
-    let mut in_longhands = false;
-
-    // The `types` and `functions` sections share one flat shape: every entry is an object
-    // with a `syntax` string and an optional `href`. Only the syntax is kept.
-    let mut grammar_name: Option<String> = None;
-    let mut grammar_syntax: Option<String> = None;
-
-    for raw_line in text.lines() {
-        let line = raw_line.trim();
+    let mut table = CssPropertyValues {
+        properties: BTreeMap::new(),
+        types: BTreeMap::new(),
+        functions: BTreeMap::new(),
+        legacy_aliases: BTreeMap::new(),
+    };
+    let mut lines = CSS_PROPERTY_VALUES_JSON.lines().map(str::trim);
+    while let Some(line) = lines.next() {
         if line.starts_with("\"properties\":") {
-            section = "properties";
-            continue;
-        }
-        if line.starts_with("\"types\":") {
-            section = "types";
-            continue;
-        }
-        if line.starts_with("\"functions\":") {
-            section = "functions";
-            continue;
-        }
-        if line.starts_with("\"legacyAliases\":") {
-            section = "legacyAliases";
-            continue;
-        }
-        match section {
-            "types" | "functions" => {
-                if grammar_name.is_none() {
-                    if line.starts_with('}') {
-                        section = "";
-                        continue;
-                    }
-                    if let Some(rest) = line.strip_prefix('"')
-                        && let Some((name, after)) = rest.split_once("\": {")
-                        && after.trim().is_empty()
-                    {
-                        grammar_name = Some(name.to_owned());
-                        grammar_syntax = None;
-                    }
-                    continue;
-                }
-                if line.starts_with('}') {
-                    if let (Some(name), Some(text)) = (grammar_name.take(), grammar_syntax.take()) {
-                        if section == "types" {
-                            types.insert(name, text);
-                        } else {
-                            functions.insert(name, text);
-                        }
-                    }
-                    continue;
-                }
-                let cleaned = line.trim_end_matches(',');
-                if let Some((key, value)) = cleaned.split_once(": ")
-                    && key.trim_matches('"') == "syntax"
-                    && let Some(text) = value
-                        .strip_prefix('"')
-                        .and_then(|rest| rest.strip_suffix('"'))
-                {
-                    grammar_syntax = Some(text.to_owned());
-                }
-            }
-            "properties" => {
-                if in_longhands {
-                    if line.starts_with(']') {
-                        in_longhands = false;
-                    } else if let Some(longhand) = line
-                        .trim_end_matches(',')
-                        .strip_prefix('"')
-                        .and_then(|rest| rest.strip_suffix('"'))
-                    {
-                        longhands.push(longhand.to_owned());
-                    }
-                    continue;
-                }
-                if current_property.is_none() {
-                    if line.starts_with('}') {
-                        section = "";
-                        continue;
-                    }
-                    if let Some(rest) = line.strip_prefix('"')
-                        && let Some((name, after)) = rest.split_once("\": {")
-                        && after.trim().is_empty()
-                    {
-                        current_property = Some(name.to_owned());
-                        initial = None;
-                        inherited = None;
-                        href = None;
-                        syntax = None;
-                        longhands = Vec::new();
-                    }
-                    continue;
-                }
-                if line.starts_with('}') {
-                    if let (Some(name), Some(initial), Some(inherited), Some(href), Some(syntax)) = (
-                        current_property.take(),
-                        initial.take(),
-                        inherited.take(),
-                        href.take(),
-                        syntax.take(),
-                    ) {
-                        properties.insert(
-                            name,
-                            CssPropertyValueFacts {
-                                initial,
-                                inherited,
-                                href,
-                                longhands: std::mem::take(&mut longhands),
-                                syntax,
-                            },
-                        );
-                    }
-                    continue;
-                }
-                let cleaned = line.trim_end_matches(',');
-                if let Some((key, value)) = cleaned.split_once(": ") {
-                    match key.trim_matches('"') {
-                        "initial" | "inherited" | "href" | "syntax" => {
-                            if let Some(text) = value
-                                .strip_prefix('"')
-                                .and_then(|rest| rest.strip_suffix('"'))
-                            {
-                                let text = text.to_owned();
-                                match key.trim_matches('"') {
-                                    "initial" => initial = Some(text),
-                                    "inherited" => inherited = Some(text),
-                                    "syntax" => syntax = Some(text),
-                                    _ => href = Some(text),
-                                }
-                            }
-                        }
-                        "longhands" if value.trim() == "[" => in_longhands = true,
-                        _ => {}
-                    }
-                }
-            }
-            "legacyAliases" => {
-                if line.starts_with('}') {
-                    section = "";
-                    continue;
-                }
-                let cleaned = line.trim_end_matches(',');
-                if let Some((key, value)) = cleaned.split_once(": ")
-                    && let Some(alias) = key
-                        .trim()
-                        .strip_prefix('"')
-                        .and_then(|rest| rest.strip_suffix('"'))
-                    && let Some(target) = value
-                        .strip_prefix('"')
-                        .and_then(|rest| rest.strip_suffix('"'))
-                {
-                    legacy_aliases.insert(alias.to_owned(), target.to_owned());
-                }
-            }
-            _ => {}
+            table.properties = read_properties(&mut lines);
+        } else if line.starts_with("\"types\":") {
+            table.types = read_grammars(&mut lines);
+        } else if line.starts_with("\"functions\":") {
+            table.functions = read_grammars(&mut lines);
+        } else if line.starts_with("\"legacyAliases\":") {
+            table.legacy_aliases = lines
+                .by_ref()
+                .take_while(|line| !line.starts_with('}'))
+                .filter_map(|line| {
+                    let (alias, target) = member(line)?;
+                    Some((alias.to_owned(), quoted(target)?.to_owned()))
+                })
+                .collect();
         }
     }
     assert!(
-        !properties.is_empty() && !types.is_empty() && !functions.is_empty(),
+        !table.properties.is_empty() && !table.types.is_empty() && !table.functions.is_empty(),
         "embedded css-property-values.v1.json must parse"
     );
-    CssPropertyValues {
-        properties,
-        types,
-        functions,
-        legacy_aliases,
+    table
+}
+
+/// The name and the value of a line like `"name": value,`.
+fn member(line: &str) -> Option<(&str, &str)> {
+    let (name, value) = line.trim_end_matches(',').split_once(": ")?;
+    Some((quoted(name.trim())?, value))
+}
+
+fn quoted(text: &str) -> Option<&str> {
+    text.strip_prefix('"')?.strip_suffix('"')
+}
+
+/// The name of the entry a line like `"name": {` opens.
+fn opened_entry(line: &str) -> Option<&str> {
+    let (name, value) = member(line)?;
+    (value == "{").then_some(name)
+}
+
+/// The `types` and `functions` sections share one flat shape: every entry is an object
+/// with a `syntax` string and an optional `href`. Only the syntax is kept.
+fn read_grammars<'a>(lines: &mut impl Iterator<Item = &'a str>) -> BTreeMap<String, String> {
+    let mut grammars = BTreeMap::new();
+    while let Some(line) = lines.next().filter(|line| !line.starts_with('}')) {
+        let Some(name) = opened_entry(line) else {
+            continue;
+        };
+        let syntax = lines
+            .by_ref()
+            .take_while(|line| !line.starts_with('}'))
+            .filter_map(member)
+            .filter(|(key, _)| *key == "syntax")
+            .filter_map(|(_, value)| quoted(value))
+            .last();
+        if let Some(syntax) = syntax {
+            grammars.insert(name.to_owned(), syntax.to_owned());
+        }
     }
+    grammars
+}
+
+fn read_properties<'a>(
+    lines: &mut impl Iterator<Item = &'a str>,
+) -> BTreeMap<String, CssPropertyValueFacts> {
+    let mut properties = BTreeMap::new();
+    while let Some(line) = lines.next().filter(|line| !line.starts_with('}')) {
+        if let Some(name) = opened_entry(line)
+            && let Some(facts) = read_property_facts(lines)
+        {
+            properties.insert(name.to_owned(), facts);
+        }
+    }
+    properties
+}
+
+/// `None` when the entry lacks one of the facts.
+fn read_property_facts<'a>(
+    lines: &mut impl Iterator<Item = &'a str>,
+) -> Option<CssPropertyValueFacts> {
+    let (mut initial, mut inherited, mut href, mut syntax) = (None, None, None, None);
+    let mut longhands = Vec::new();
+    while let Some(line) = lines.next().filter(|line| !line.starts_with('}')) {
+        let Some((key, value)) = member(line) else {
+            continue;
+        };
+        let fact = match key {
+            "initial" => &mut initial,
+            "inherited" => &mut inherited,
+            "href" => &mut href,
+            "syntax" => &mut syntax,
+            "longhands" if value == "[" => {
+                longhands.extend(
+                    lines
+                        .by_ref()
+                        .take_while(|line| !line.starts_with(']'))
+                        .filter_map(|line| quoted(line.trim_end_matches(',')))
+                        .map(str::to_owned),
+                );
+                continue;
+            }
+            _ => continue,
+        };
+        if let Some(text) = quoted(value) {
+            *fact = Some(text.to_owned());
+        }
+    }
+    Some(CssPropertyValueFacts {
+        initial: initial?,
+        inherited: inherited?,
+        href: href?,
+        longhands,
+        syntax: syntax?,
+    })
 }
 
 fn table() -> &'static CssPropertyValues {

@@ -6,7 +6,8 @@
 //! list-item, opaque and runtime values never become assertions.
 
 use crate::source_model::{
-    Component, Expr, Location, Node, SlotKind, SourceModel, StyleProperty, StyleValue, TypeRef,
+    Component, Element, Expr, Instance, Location, Node, SlotKind, SourceModel, StyleProperty,
+    StyleValue, Text, TypeRef,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -269,204 +270,169 @@ struct CollectFrame {
     cond_hidden: usize,
 }
 
-fn collect_node(
-    node: &Node,
-    component: &Component,
-    components: &BTreeMap<&str, &Component>,
-    env: &Env,
-    visiting: &mut BTreeSet<String>,
-    frame: CollectFrame,
-    out: &mut Vec<Candidate>,
-) {
-    if frame.depth > 24 {
-        return;
+impl CollectFrame {
+    fn deeper(self) -> Self {
+        Self {
+            depth: self.depth + 1,
+            ..self
+        }
     }
-    match node {
-        Node::Text(text) => {
-            if let Some(value) = resolve_text(&text.parts, env) {
-                let len = value.chars().count().min(80) as u32;
-                let base = 40 + len + if frame.heading { 120 } else { 0 };
-                out.push(Candidate {
-                    fact: AssertionFact::Text {
-                        text: value,
-                        source: AssertionSource::new(&text.location, &component.id, &text.id),
-                    },
-                    score: base,
-                    penalty: (frame.opaque as u32) * 40 + (frame.cond_hidden as u32) * 2000,
-                });
-            }
+
+    fn penalty(self) -> u32 {
+        (self.opaque as u32) * 40 + (self.cond_hidden as u32) * 2000
+    }
+}
+
+/// A component and the values its slots have where it stands.
+#[derive(Clone, Copy)]
+struct Scope<'a> {
+    component: &'a Component,
+    env: &'a Env,
+}
+
+struct Collector<'a> {
+    components: &'a BTreeMap<&'a str, &'a Component>,
+    visiting: BTreeSet<String>,
+    out: Vec<Candidate>,
+}
+
+impl Collector<'_> {
+    fn node(&mut self, node: &Node, scope: Scope<'_>, frame: CollectFrame) {
+        if frame.depth > 24 {
+            return;
         }
-        Node::Element(element) => {
-            if unconditionally_hidden(element) {
-                return;
-            }
-            // Opaque library elements are not real DOM nodes: their own attributes prove
-            // nothing, but their light-DOM children may still be rendered. Traversal
-            // continues with a score penalty; runtime visibility is the empirical gate.
-            let opaque_here = frame.opaque + usize::from(element.module.is_some());
-            let cond_here = frame.cond_hidden + usize::from(conditionally_hidden(element));
-            if element.module.is_none() {
-                for (name, expr) in &element.props {
-                    if let Some(mut candidate) = attribute_assertion(
-                        component,
-                        &element.id,
-                        &element.location,
-                        name,
-                        expr,
-                        env,
-                    ) {
-                        candidate.penalty = (frame.opaque as u32) * 40 + (cond_here as u32) * 2000;
-                        out.push(candidate);
-                    }
+        match node {
+            Node::Text(text) => self.text(text, scope, frame),
+            Node::Element(element) => self.element(element, scope, frame),
+            Node::Fragment(fragment) => self.children(&fragment.children, scope, frame),
+            Node::Layer(layer) => self.children(&layer.children, scope, frame),
+            Node::CreateElement(element) => self.children(&element.children, scope, frame),
+            Node::Instance(instance) => self.instance(instance, scope, frame),
+            // Branches, lists, render functions and invocations are data-dependent. They can add
+            // evidence at runtime, but they never prove that the screen always contains a fact.
+            Node::Branch(_)
+            | Node::List(_)
+            | Node::Outlet(_)
+            | Node::RenderFunction(_)
+            | Node::Invoke(_)
+            | Node::Placeholder(_) => {}
+        }
+    }
+
+    /// The children of a node with this frame, one level deeper.
+    fn children(&mut self, children: &[Node], scope: Scope<'_>, frame: CollectFrame) {
+        for child in children {
+            self.node(child, scope, frame.deeper());
+        }
+    }
+
+    fn text(&mut self, text: &Text, scope: Scope<'_>, frame: CollectFrame) {
+        let Some(value) = resolve_text(&text.parts, scope.env) else {
+            return;
+        };
+        let len = value.chars().count().min(80) as u32;
+        self.out.push(Candidate {
+            fact: AssertionFact::Text {
+                text: value,
+                source: AssertionSource::new(&text.location, &scope.component.id, &text.id),
+            },
+            score: 40 + len + if frame.heading { 120 } else { 0 },
+            penalty: frame.penalty(),
+        });
+    }
+
+    fn element(&mut self, element: &Element, scope: Scope<'_>, frame: CollectFrame) {
+        if unconditionally_hidden(element) {
+            return;
+        }
+        // Opaque library elements are not real DOM nodes: their own attributes prove
+        // nothing, but their light-DOM children may still be rendered. Traversal
+        // continues with a score penalty; runtime visibility is the empirical gate.
+        let own = CollectFrame {
+            cond_hidden: frame.cond_hidden + usize::from(conditionally_hidden(element)),
+            ..frame
+        };
+        if element.module.is_none() {
+            for (name, expr) in &element.props {
+                if let Some(mut candidate) = attribute_assertion(
+                    scope.component,
+                    &element.id,
+                    &element.location,
+                    name,
+                    expr,
+                    scope.env,
+                ) {
+                    candidate.penalty = own.penalty();
+                    self.out.push(candidate);
                 }
             }
-            let role = element
-                .props
-                .get("role")
-                .and_then(|expr| literal_string(expr, env));
-            let child_heading = frame.heading || is_heading(&element.tag, role.as_deref());
-            for child in &element.children {
-                collect_node(
-                    child,
-                    component,
-                    components,
-                    env,
-                    visiting,
-                    CollectFrame {
-                        depth: frame.depth + 1,
-                        heading: child_heading,
-                        opaque: opaque_here,
-                        cond_hidden: cond_here,
-                    },
-                    out,
-                );
-            }
         }
-        Node::Fragment(fragment) => {
-            for child in &fragment.children {
-                collect_node(
-                    child,
-                    component,
-                    components,
-                    env,
-                    visiting,
-                    CollectFrame {
-                        depth: frame.depth + 1,
-                        ..frame
-                    },
-                    out,
-                );
-            }
+        let role = element
+            .props
+            .get("role")
+            .and_then(|expr| literal_string(expr, scope.env));
+        let inner = CollectFrame {
+            heading: frame.heading || is_heading(&element.tag, role.as_deref()),
+            opaque: frame.opaque + usize::from(element.module.is_some()),
+            ..own
+        };
+        self.children(&element.children, scope, inner);
+    }
+
+    fn instance(&mut self, instance: &Instance, scope: Scope<'_>, frame: CollectFrame) {
+        let Some(target) = self.components.get(instance.component.as_str()).copied() else {
+            return;
+        };
+        if !self.visiting.insert(target.id.clone()) {
+            return;
         }
-        Node::Layer(layer) => {
-            for child in &layer.children {
-                collect_node(
-                    child,
-                    component,
-                    components,
-                    env,
-                    visiting,
-                    CollectFrame {
-                        depth: frame.depth + 1,
-                        ..frame
-                    },
-                    out,
-                );
-            }
+        let env = instance_env(instance, target, scope.env);
+        let inner = Scope {
+            component: target,
+            env: &env,
+        };
+        self.node(&target.root, inner, frame.deeper());
+        let children_rendered = target
+            .slots
+            .iter()
+            .filter(|slot| slot.kind == SlotKind::Prop && matches!(slot.ty, TypeRef::Node))
+            .any(|slot| {
+                uses_node_slot(
+                    &target.root,
+                    &slot.id,
+                    self.components,
+                    &mut self.visiting,
+                    frame.depth + 1,
+                )
+            });
+        if children_rendered {
+            self.children(&instance.children, scope, frame);
         }
-        Node::CreateElement(element) => {
-            for child in &element.children {
-                collect_node(
-                    child,
-                    component,
-                    components,
-                    env,
-                    visiting,
-                    CollectFrame {
-                        depth: frame.depth + 1,
-                        ..frame
-                    },
-                    out,
-                );
-            }
+        self.visiting.remove(&target.id);
+    }
+}
+
+/// The literal values of the props an instance gets, over those already known.
+fn instance_env(instance: &Instance, target: &Component, env: &Env) -> Env {
+    let mut inner = env.clone();
+    for slot in &target.slots {
+        if slot.kind != SlotKind::Prop {
+            continue;
         }
-        Node::Instance(instance) => {
-            let Some(target) = components.get(instance.component.as_str()).copied() else {
-                return;
-            };
-            if !visiting.insert(target.id.clone()) {
-                return;
-            }
-            let mut child_env = env.clone();
-            for slot in &target.slots {
-                if slot.kind != SlotKind::Prop {
-                    continue;
-                }
-                let value = instance
-                    .props
-                    .get(&slot.name)
+        let value = instance
+            .props
+            .get(&slot.name)
+            .and_then(|expr| literal_value(expr, env, 0))
+            .or_else(|| {
+                slot.initial
+                    .as_ref()
                     .and_then(|expr| literal_value(expr, env, 0))
-                    .or_else(|| {
-                        slot.initial
-                            .as_ref()
-                            .and_then(|expr| literal_value(expr, env, 0))
-                    });
-                if let Some(value) = value {
-                    child_env.values.insert(slot.id.clone(), value);
-                }
-            }
-            collect_node(
-                &target.root,
-                target,
-                components,
-                &child_env,
-                visiting,
-                CollectFrame {
-                    depth: frame.depth + 1,
-                    ..frame
-                },
-                out,
-            );
-            let children_rendered = target
-                .slots
-                .iter()
-                .filter(|slot| slot.kind == SlotKind::Prop && matches!(slot.ty, TypeRef::Node))
-                .any(|slot| {
-                    uses_node_slot(
-                        &target.root,
-                        &slot.id,
-                        components,
-                        visiting,
-                        frame.depth + 1,
-                    )
-                });
-            if children_rendered {
-                for child in &instance.children {
-                    collect_node(
-                        child,
-                        component,
-                        components,
-                        env,
-                        visiting,
-                        CollectFrame {
-                            depth: frame.depth + 1,
-                            ..frame
-                        },
-                        out,
-                    );
-                }
-            }
-            visiting.remove(&target.id);
+            });
+        if let Some(value) = value {
+            inner.values.insert(slot.id.clone(), value);
         }
-        // Branches, lists, render functions and invocations are data-dependent. They can add
-        // evidence at runtime, but they never prove that the screen always contains a fact.
-        Node::Branch(_)
-        | Node::List(_)
-        | Node::Outlet(_)
-        | Node::RenderFunction(_)
-        | Node::Invoke(_)
-        | Node::Placeholder(_) => {}
     }
+    inner
 }
 
 fn screen_candidates(
@@ -480,21 +446,23 @@ fn screen_candidates(
     let Some(component) = components.get(screen.component.as_str()).copied() else {
         return Vec::new();
     };
-    let mut out = Vec::new();
-    collect_node(
-        &component.root,
-        component,
+    let mut collector = Collector {
         components,
-        &Env::default(),
-        &mut BTreeSet::from([component.id.clone()]),
-        CollectFrame {
-            depth: 0,
-            heading: false,
-            opaque: 0,
-            cond_hidden: 0,
-        },
-        &mut out,
-    );
+        visiting: BTreeSet::from([component.id.clone()]),
+        out: Vec::new(),
+    };
+    let scope = Scope {
+        component,
+        env: &Env::default(),
+    };
+    let frame = CollectFrame {
+        depth: 0,
+        heading: false,
+        opaque: 0,
+        cond_hidden: 0,
+    };
+    collector.node(&component.root, scope, frame);
+    let mut out = collector.out;
     out.sort_by(|a, b| a.fact.cmp(&b.fact).then(a.score.cmp(&b.score)));
     out.dedup_by(|a, b| a.fact == b.fact);
     out

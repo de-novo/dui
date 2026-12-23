@@ -1,10 +1,15 @@
 # dui 源码模型
 > 2026-12-24：英文版新增了表示公式层级的 `mathDepth`，以及 `fontSize` 的 `math`、`textTransform` 的 `math-auto`、`display` 的 `math` 和 `block math`，并修改了“不布局公式”的说明。本翻译尚未同步。
+> 2026-12-24：英文版新增了外观的数值 `start-rest` 和 `whole-名称`，以及弧线的方形端点 `square`。本译文尚未同步。
+
+> 2026-12-24：英文版的 `executedDocument.determinism` 新增 `unseeded`：列出种子无法覆盖、结果仍为随机的操作（页面与服务器渲染）。存在该字段时会附加 `random-values-unseeded` 诊断，界面保持未验证。本译文尚未同步。
 > 2026-12-24：英文版的 `opacityCompositing` 新增了阴影单独淡化的 `shadow-apart`，§6 的表格新增了决定内容裁剪边缘圆角的 `overflowClipRadius`。本译文尚未同步。
 > 2026-12-24：英文版新增了填充 `ripple`：从按下处扩散的光及其边缘的闪光。本译文尚未同步。
 > 2026-12-24：英文版的 `topLayerScope` 新增说明：Web 渲染器隔离该方框，并把其中的 `painted` 方框提升到其层叠上下文的最上方绘制。此译文尚未同步。
+> 2026-12-24：英文版的变换 `perspective` 新增了 `longerSides`，以盒子较长边的倍数表示距离。本译文尚未同步。
 > 2026-12-23：英文版新增了去掉行首行尾字距的 `letterSpacingEdges`，以及 `pathTrimOffset` 越过轮廓终点后从起点继续的规则。本译文尚未同步。
 > 2026-12-23：英文版的 `backdropBlur` 除长度外还可以是 `filters` 列表（`backdrop-filter: saturate(180%) blur(20px)`）。本译文尚未同步。
+> 2026-12-24：英文版中外观的部件可以带有自行运动的 `moves`（例如未知进度的进度条）。本译文尚未同步。
 > 2026-12-23：英文版新增了半透明盒子下方的阴影 `elevationUnderBox`、把字形宽度取整到设备像素的 `glyphAdvanceRounding`、把整段文本宽度向上取整的 `textWidthRounding`，以及文本背景、`glyphPlacement` 和 `rowStripeColor` 的详细规则。本译文尚未同步。
 > 2026-12-23：英文版的 `geometry` 新增了以完整尺寸布局内容并按方框尺寸缩放绘制的 `scaled`，让周围方框始终看到最终尺寸的 `keepsPlace`，裁剪方框的圆角 `clipRadii`，在周围方框变化时保持最终位置或尺寸的 `holds`，立即带动方框的节点 `movesWith`，同时裁剪该方框的节点 `clipWithin`，以及内容始终按最终尺寸布局的 `keepsContent`；`topLayer` 新增了保留布局位置、只在屏幕上层绘制的 `painted`；并新增了在自身末尾绘制这类方框的 `topLayerScope`，以及在 `filter` 中把方框边缘像素向外重复的 `edgeExtend`。本译文尚未同步。
 > 2026-12-23：英文版补充了 `listMarkerFormat`、`symbolScale`、`symbolColorRenderingMode`、`shadowOutline`、`imageMinification`、`imageMinificationBias`、`edgeAntialiasing`、`rowStripeColor`、`borderDashLength` 与 `fontLeading` 的绘制说明。本译文尚未同步。
@@ -62,6 +67,7 @@
 > 2026-12-23：英文版新增了 `dui expand --at-time MS,MS,…`（一次把多个时刻输出到文件夹）的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了圆角的垂直半径属性 `borderTopLeftRadiusY`、`borderTopRightRadiusY`、`borderBottomRightRadiusY`、`borderBottomLeftRadiusY`。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。
+> 2026-12-24：英文版的绘图（Drawings）新增了在三角形各顶点带颜色的填充 `mesh`，以及 SwiftUI 网格渐变的测量规则。本译文尚未同步。
 > 2026-12-23：英文版为字体面新增了 `order`、`settings`、`local()` 与 `tech()` 来源、字体集合文件（`ttc`、`otc`）和 `fontPaletteValues`。本译文尚未同步。
 > 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了由路径计算出的路径（布尔组合、反向、裁剪、展平、描边轮廓、另一区域内外的线条）的绘制规则，以及矢量图像路径裁剪的规则。本译文尚未同步。

@@ -54,12 +54,17 @@ test("the buttons in a toolbar take its colors", () => {
     look,
     variant: "toolbar-vibrant",
   });
+  // A button without a style of its own takes that of the bar.
+  const plain = view("dockedtoolbar.DockedToolbarLayout", "", view("button.MaterialButton"));
+  assert.equal(controls(plain)[1].variant, "toolbar");
 });
 
 test("the bar below a page and the styles that follow the mode have variants of their own", () => {
   assert.deepEqual(controls(view("bottomappbar.BottomAppBar")), [
     { kind: "toolbar", look, variant: "bottom" },
   ]);
+  const legacy = 'style="@style/Widget.Material3.BottomAppBar.Legacy"';
+  assert.equal(controls(view("bottomappbar.BottomAppBar", legacy))[0].variant, "bottom-legacy");
   const styled = (type, style) =>
     controls(view(type, `style="@style/Widget.MaterialComponents.${style}"`))[0];
   for (const [type, style, kind, variant = "primary-surface"] of [

@@ -1,5 +1,7 @@
 // Controls that show a value: sliders and progress indicators.
 import { round, SIZES, sized, sizeName } from "./facts.mjs";
+import { spinner, spinnerSizes } from "./spinner.mjs";
+import { movingBar } from "./moving-bar.mjs";
 import { layerShadows } from "./paint.mjs";
 import { plain } from "./shared.mjs";
 
@@ -139,13 +141,18 @@ export function slider(facts) {
   };
 }
 
-/// A determinate bar: the track, and the filled part as long as the value.
+/// A bar: the track, and the filled part as long as the value or the pill of an unknown one.
 export function progress(facts) {
   const id = (size) => ["progress-bar", size].join("-");
-  const track = sized((size) => {
-    const ink = facts.case(id(size)).scenes.light.ink;
-    return { top: ink.y, height: ink.height, borderRadius: facts.probe(id(size), "corner") };
-  });
+  const parts = (size, part = "") => facts.case(`progress-bar${part}-${size}`).parts;
+  const track = sized((size) => ({ top: parts(size).track.y, height: parts(size).track.height, borderRadius: parts(size).radius }));
+  // The filled part begins before the track, which cuts it. One that is too short for its round
+  // ends is pressed together with them.
+  const filled = sized((size) => ({
+    left: parts(size).filled.x,
+    minWidth: parts(["mini", "small"].includes(size) ? "small" : "regular", "-empty").filled.width,
+    borderRadius: parts(size).radius,
+  }));
   const root = sized((size) => ({ height: facts.frame(id(size)).height }));
   const color = (token, name) => facts.color(token, id("regular"), name);
   return {
@@ -164,17 +171,21 @@ export function progress(facts) {
           when: track.entries,
         },
         {
-          name: "filled",
+          name: "inside",
           source: "measured",
-          style: {
-            position: "absolute",
-            left: 0,
-            width: { times: "value", percent: 100 },
-            background: color("progressFilled", "filled"),
-            ...track.regular,
-          },
+          only: ["!indeterminate"],
+          style: { position: "absolute", left: 0, right: 0, overflow: "hidden", ...track.regular },
           when: track.entries,
+          parts: [
+            {
+              name: "filled",
+              source: "measured",
+              style: { position: "absolute", top: 0, bottom: 0, width: { times: "value", percent: 100 }, background: color("progressFilled", "filled"), ...filled.regular },
+              when: [...filled.entries, { if: ["!above:0"], style: { borderRadius: "50%" } }],
+            },
+          ],
         },
+        movingBar(facts, track, color("progressFilled", "filled")),
       ],
     },
   };
@@ -201,7 +212,8 @@ function arcGroups(arcOf) {
   );
 }
 
-/// A determinate spinner: a track and the filled arc, at each size's own frame and stroke.
+/// A spinner: a track and the filled arc, at each size's own frame and stroke, or the turning
+/// spokes of an unknown progress.
 export function ring(facts) {
   const id = (size) => ["progress-ring.determinate", size].join("-");
   const size = (one) => facts.frame(id(one)).width;
@@ -212,7 +224,7 @@ export function ring(facts) {
     const part = (name, token, to) => ({
       name,
       source: "measured",
-      ...(only.length ? { only } : {}),
+      only: ["!indeterminate", ...only],
       style: { position: "absolute", left: 0, top: 0, square: "100%", color: color(token, name === "track" ? "rest" : "filled") },
       arc: { ...arcOf(one), to },
     });
@@ -221,14 +233,13 @@ export function ring(facts) {
   return {
     source: "progress",
     defaults: { minimum: 0, maximum: 100, value: 0 },
-    // The ring is always determinate: the spinner of an indeterminate one is the activity indicator.
     plain: [...plain(entries), "determinate"],
     root: {
       name: "ring",
       source: "measured",
       style: { position: "relative", ...regular },
-      when: entries,
-      parts,
+      when: [...entries, ...spinnerSizes(facts, regular.square)],
+      parts: [...parts, spinner(facts)],
     },
   };
 }

@@ -58,5 +58,6 @@ test("a text view of any class rounds the advances of its glyphs", () => {
   const view = "androidx.appcompat.widget.AppCompatTextView";
   assert.equal(style('android:text="a"', view).glyphAdvanceRounding, "device-pixel");
   assert.equal(style('android:hint="a"', view).glyphAdvanceRounding, "device-pixel");
+  assert.equal(style('android:text="a"', view).letterSpacingEdges, "trim");
   assert.equal(style("").glyphAdvanceRounding, undefined);
 });

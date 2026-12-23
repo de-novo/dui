@@ -11,7 +11,7 @@ import { wallClockNow } from './host/wall-clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
 import { trackHostWork } from './server-host-work.mjs';
 import { fixServerInputs } from './server-inputs.mjs';
-import { stopServerTimers } from './server-timers.mjs';
+import { endlessTimers, stopServerTimers } from './server-timers.mjs';
 import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {
@@ -474,6 +474,14 @@ async function renderWebStyle(handler, owner) {
   await Promise.allSettled(pending);
   return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss } };
 }
+/** What the entry gives, unless its timers reach their bound first. */
+function beforeEndlessTimers(work) {
+  return Promise.race([work, endlessTimers.then(() => {
+    const error = new Error('the server entry gave no answer before its recurring timers reached their bound');
+    error.code = 'endless-timers';
+    throw error;
+  })]);
+}
 let result;
 try {
   await memoryCheckpoint('worker-start');
@@ -486,7 +494,7 @@ try {
   fixServerInputs((name) => {
     diagnostics.unseeded = [...new Set([...(diagnostics.unseeded ?? []), name])].sort();
   });
-  const mod = await loadServerEntryModule(entry);
+  const mod = await beforeEndlessTimers(loadServerEntryModule(entry));
   await memoryCheckpoint('entry-loaded');
   let manifest;
   if (contract.manifest && typeof contract.manifest === 'object') {
@@ -515,22 +523,22 @@ try {
     else if (contract.construct === 'class') server = new exported(...args);
     else throw new Error('declared built server construction kind is unsupported');
     if (contract.initialize && typeof server?.init === 'function') {
-      await server.init({
+      await beforeEndlessTimers(server.init({
         env: state.serverEnv ?? {},
         read: contract.assetReader ? serverAsset : undefined,
-      });
+      }));
     }
     await memoryCheckpoint('server-constructed');
     if (contract.invoke === 'node') {
       const handler = typeof server === 'function' ? server : server?.handler;
       if (typeof handler !== 'function') throw new Error('declared built server object has no node request handler');
-      result = await renderNodeStyle(handler);
+      result = await beforeEndlessTimers(renderNodeStyle(handler));
     } else {
       const invoke = String(contract.invoke ?? 'respond');
       const owner = server && typeof server === 'object' ? server : mod;
       const handler = typeof server === 'function' && invoke === 'respond' ? server : owner?.[invoke];
       if (typeof handler !== 'function') throw new Error('declared built server object has no web request handler');
-      result = await renderWebStyle(handler, owner);
+      result = await beforeEndlessTimers(renderWebStyle(handler, owner));
     }
     await memoryCheckpoint('render-complete');
   }

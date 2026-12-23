@@ -33,7 +33,7 @@ import {
   applyReflection,
   filterCss,
 } from "./fills.js";
-import { transformCss } from "./transforms-clips.js";
+import { seenFromLongerSide, transformCss } from "./transforms-clips.js";
 import { applyPathTrim, applyVectorPaint, markStrokeApart } from "./vector-paint.js";
 import { applyBoxShape, applyClipShape, applyImageCrop, applyWrapShape } from "./shapes.js";
 import { ownLengthPx } from "./element-lengths.js";
@@ -299,6 +299,30 @@ export function applyResolvedStyle(
   if (rounding) {
     style.setProperty("--dui-text-width-rounding", rounding);
     element.dataset.duiTextWidthRounding = rounding;
+  }
+  // Read by the pass of src/glyph-advance-rounding.ts, also inherited.
+  const glyphRounding = keywordCss(values.glyphAdvanceRounding);
+  if (glyphRounding) {
+    style.setProperty("--dui-glyph-advance-rounding", glyphRounding);
+    element.dataset.duiGlyphAdvanceRounding = glyphRounding;
+  } else delete element.dataset.duiGlyphAdvanceRounding;
+  // Read by the pass of src/lens-magnification.ts; the rows of a wheel are not curved here.
+  const lens = values.lensMagnification;
+  delete element.dataset.duiLensMagnification;
+  delete element.dataset.duiWheelOffAxis;
+  if (lens?.kind === "number" && lens.value !== 1) {
+    const curved = values.wheelCurvature && keywordCss(values.wheelCurvature) !== "none";
+    if (curved)
+      unresolved.push({
+        property: "lensMagnification",
+        text: `lensMagnification: ${lens.value}`,
+        reason: "the lens of a wheel enlarges a row on the cylinder, which is not drawn",
+      });
+    else {
+      element.dataset.duiLensMagnification = String(lens.value);
+      const offAxis = values.wheelOffAxis;
+      if (offAxis?.kind === "number") element.dataset.duiWheelOffAxis = String(offAxis.value);
+    }
   }
   // Read by the pass of src/shrink-order.ts, which serves the items one after the other.
   const order = keywordCss(values.shrinkOrder);
@@ -605,7 +629,15 @@ export function applyResolvedStyle(
     }
   }
 
-  const transform = transformCss(values.transform, input);
+  const sized = seenFromLongerSide(values.transform);
+  if (sized) {
+    unresolved.push({
+      property: "transform",
+      text: JSON.stringify(values.transform),
+      reason: "render-web cannot write a perspective whose distance follows the box",
+    });
+  }
+  const transform = sized ? undefined : transformCss(values.transform, input);
   const unknownOrigin = unresolved.some(
     (issue) => issue.property === "transformOriginX" || issue.property === "transformOriginY",
   );

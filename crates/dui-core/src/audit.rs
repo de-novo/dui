@@ -136,135 +136,22 @@ fn pct(numerator: u64, denominator: u64) -> f64 {
 
 pub fn evaluate(input: &AuditInput) -> AuditReport {
     let goal = input.goal_percent.clamp(0.0, 100.0);
+    let AuditedCells {
+        mut by_screen,
+        not_captured,
+        imported_recordings,
+    } = audit_cells(input.cells.clone());
+    let open_comments = attach_open_comments(&input.comments, &mut by_screen);
 
-    let mut total_cells = 0usize;
-    let mut captured_cells = 0usize;
-    let mut captured_renderable_cells = 0usize;
-    let mut not_captured_cells = 0usize;
-    let mut verified_cells = 0usize;
-    let mut unverified_cells = 0usize;
-    let mut unrenderable_cells = 0usize;
-    let mut imported_recording_cells = 0usize;
-    let mut imported_recordings = Vec::new();
-    let mut gaps = Vec::new();
-    let mut not_captured = Vec::new();
-    let mut by_screen: BTreeMap<String, ScreenAudit> = BTreeMap::new();
-
-    let mut sorted_cells = input.cells.clone();
-    sorted_cells.sort_by(|a, b| {
-        a.path
-            .cmp(&b.path)
-            .then_with(|| a.width.cmp(&b.width))
-            .then_with(|| a.state.cmp(&b.state))
-            .then_with(|| a.locale.cmp(&b.locale))
-    });
-
-    for cell in sorted_cells {
-        total_cells += 1;
-        let screen = by_screen
-            .entry(cell.path.clone())
-            .or_insert_with(|| ScreenAudit {
-                path: cell.path.clone(),
-                total_cells: 0,
-                captured_cells: 0,
-                captured_renderable_cells: 0,
-                not_captured_cells: 0,
-                verified_cells: 0,
-                renderable_cells: 0,
-                unverified_cells: 0,
-                unrenderable_cells: 0,
-                verified_percent: 0.0,
-                open_comments: 0,
-                unresolved_comments: Vec::new(),
-                gaps: Vec::new(),
-            });
-        screen.total_cells += 1;
-
-        match cell.status.as_str() {
-            "verified" => {
-                verified_cells += 1;
-                captured_cells += 1;
-                captured_renderable_cells += 1;
-                screen.verified_cells += 1;
-                screen.captured_cells += 1;
-                screen.captured_renderable_cells += 1;
-                screen.renderable_cells += 1;
-            }
-            "unrenderable" => {
-                unrenderable_cells += 1;
-                screen.unrenderable_cells += 1;
-                let gap = AuditGap {
-                    path: cell.path,
-                    state: cell.state,
-                    width: cell.width,
-                    status: "unrenderable".into(),
-                    reason: cell
-                        .reason
-                        .filter(|s| !s.trim().is_empty())
-                        .unwrap_or_else(|| "unrenderable".into()),
-                    locale: cell.locale,
-                };
-                screen.gaps.push(gap.clone());
-                gaps.push(gap);
-            }
-            _ => {
-                let reason = cell
-                    .reason
-                    .filter(|s| !s.trim().is_empty())
-                    .unwrap_or_else(|| "missing-verification-evidence".into());
-                let gap = AuditGap {
-                    path: cell.path,
-                    state: cell.state,
-                    width: cell.width,
-                    status: if crate::model::capture::is_uncaptured_reason(&reason) {
-                        "not-captured".into()
-                    } else {
-                        "unverified".into()
-                    },
-                    reason,
-                    locale: cell.locale,
-                };
-                if is_imported_native_recording_reason(&gap.reason) {
-                    imported_recording_cells += 1;
-                    imported_recordings.push(gap);
-                    continue;
-                }
-                screen.renderable_cells += 1;
-                if gap.status == "not-captured" {
-                    not_captured_cells += 1;
-                    screen.not_captured_cells += 1;
-                    not_captured.push(gap);
-                } else {
-                    unverified_cells += 1;
-                    captured_cells += 1;
-                    captured_renderable_cells += 1;
-                    screen.unverified_cells += 1;
-                    screen.captured_cells += 1;
-                    screen.captured_renderable_cells += 1;
-                    screen.gaps.push(gap.clone());
-                    gaps.push(gap);
-                }
-            }
-        }
+    let mut screens: Vec<ScreenAudit> = by_screen.into_values().collect();
+    for s in &mut screens {
+        s.verified_percent = pct(s.verified_cells as u64, s.captured_renderable_cells as u64);
     }
-
-    let mut open_comments = 0usize;
-    let mut resolved_comments = 0usize;
-    let mut sorted_comments = input.comments.clone();
-    sorted_comments.sort_by(|a, b| a.id.cmp(&b.id));
-    for comment in sorted_comments {
-        if comment.status == "open" {
-            open_comments += 1;
-            if let Some(ref p) = comment.path
-                && let Some(screen) = by_screen.get_mut(p)
-            {
-                screen.open_comments += 1;
-                screen.unresolved_comments.push(comment);
-            }
-        } else {
-            resolved_comments += 1;
-        }
-    }
+    let total = |count: fn(&ScreenAudit) -> usize| screens.iter().map(count).sum::<usize>();
+    let total_cells = total(|s| s.total_cells);
+    let captured_renderable_cells = total(|s| s.captured_renderable_cells);
+    let verified_cells = total(|s| s.verified_cells);
+    let unrenderable_cells = total(|s| s.unrenderable_cells);
 
     let renderable_cells = total_cells.saturating_sub(unrenderable_cells);
     let verified_percent = pct(verified_cells as u64, captured_renderable_cells as u64);
@@ -282,11 +169,6 @@ pub fn evaluate(input: &AuditInput) -> AuditReport {
         && verified_percent >= goal
         && (input.branch_outcomes == 0 || branch_percent >= goal);
 
-    let mut screens: Vec<ScreenAudit> = by_screen.into_values().collect();
-    for s in &mut screens {
-        s.verified_percent = pct(s.verified_cells as u64, s.captured_renderable_cells as u64);
-    }
-
     let mut runtime_only_branches = input.runtime_only_branches.clone();
     runtime_only_branches.sort();
     runtime_only_branches.dedup();
@@ -297,14 +179,14 @@ pub fn evaluate(input: &AuditInput) -> AuditReport {
         summary: AuditSummary {
             total_cells,
             planned_cells: total_cells,
-            captured_cells,
+            captured_cells: total(|s| s.captured_cells),
             captured_renderable_cells,
-            not_captured_cells,
+            not_captured_cells: not_captured.len(),
             verified_cells,
             renderable_cells,
-            unverified_cells,
+            unverified_cells: total(|s| s.unverified_cells),
             unrenderable_cells,
-            imported_recording_cells,
+            imported_recording_cells: imported_recordings.len(),
             verified_percent,
             renderable_percent,
             branch_outcomes: input.branch_outcomes,
@@ -312,14 +194,134 @@ pub fn evaluate(input: &AuditInput) -> AuditReport {
             missing_branch_outcomes,
             branch_percent,
             open_comments,
-            resolved_comments,
+            resolved_comments: input.comments.len() - open_comments,
         },
         runtime_only_branches,
-        gaps,
+        // The cells are in the order of their screens, so these are too.
+        gaps: screens.iter().flat_map(|s| s.gaps.clone()).collect(),
         not_captured,
         imported_recordings,
         screens,
     }
+}
+
+struct AuditedCells {
+    by_screen: BTreeMap<String, ScreenAudit>,
+    not_captured: Vec<AuditGap>,
+    imported_recordings: Vec<AuditGap>,
+}
+
+/// Counts every cell on its screen and lists what is missing.
+fn audit_cells(mut cells: Vec<AuditCellInput>) -> AuditedCells {
+    cells.sort_by(|a, b| {
+        a.path
+            .cmp(&b.path)
+            .then_with(|| a.width.cmp(&b.width))
+            .then_with(|| a.state.cmp(&b.state))
+            .then_with(|| a.locale.cmp(&b.locale))
+    });
+    let mut audited = AuditedCells {
+        by_screen: BTreeMap::new(),
+        not_captured: Vec::new(),
+        imported_recordings: Vec::new(),
+    };
+    for cell in cells {
+        let screen = audited
+            .by_screen
+            .entry(cell.path.clone())
+            .or_insert_with(|| empty_screen(&cell.path));
+        screen.total_cells += 1;
+        match cell.status.as_str() {
+            "verified" => {
+                screen.verified_cells += 1;
+                screen.captured_cells += 1;
+                screen.captured_renderable_cells += 1;
+                screen.renderable_cells += 1;
+            }
+            "unrenderable" => {
+                screen.unrenderable_cells += 1;
+                screen.gaps.push(AuditGap {
+                    status: "unrenderable".into(),
+                    ..gap(cell, "unrenderable")
+                });
+            }
+            _ => {
+                let gap = gap(cell, "missing-verification-evidence");
+                if is_imported_native_recording_reason(&gap.reason) {
+                    audited.imported_recordings.push(gap);
+                    continue;
+                }
+                screen.renderable_cells += 1;
+                if gap.status == "not-captured" {
+                    screen.not_captured_cells += 1;
+                    audited.not_captured.push(gap);
+                } else {
+                    screen.unverified_cells += 1;
+                    screen.captured_cells += 1;
+                    screen.captured_renderable_cells += 1;
+                    screen.gaps.push(gap);
+                }
+            }
+        }
+    }
+    audited
+}
+
+fn empty_screen(path: &str) -> ScreenAudit {
+    ScreenAudit {
+        path: path.to_owned(),
+        total_cells: 0,
+        captured_cells: 0,
+        captured_renderable_cells: 0,
+        not_captured_cells: 0,
+        verified_cells: 0,
+        renderable_cells: 0,
+        unverified_cells: 0,
+        unrenderable_cells: 0,
+        verified_percent: 0.0,
+        open_comments: 0,
+        unresolved_comments: Vec::new(),
+        gaps: Vec::new(),
+    }
+}
+
+/// A cell without a verified picture. `reason` stands in for a missing one.
+fn gap(cell: AuditCellInput, reason: &str) -> AuditGap {
+    let reason = cell
+        .reason
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| reason.into());
+    AuditGap {
+        path: cell.path,
+        state: cell.state,
+        width: cell.width,
+        status: if crate::model::capture::is_uncaptured_reason(&reason) {
+            "not-captured".into()
+        } else {
+            "unverified".into()
+        },
+        reason,
+        locale: cell.locale,
+    }
+}
+
+/// Lists the open comments on their screens, and returns how many there are on any screen.
+fn attach_open_comments(
+    comments: &[AuditCommentInput],
+    by_screen: &mut BTreeMap<String, ScreenAudit>,
+) -> usize {
+    let mut open: Vec<_> = comments.iter().filter(|c| c.status == "open").collect();
+    open.sort_by(|a, b| a.id.cmp(&b.id));
+    let count = open.len();
+    for comment in open {
+        if let Some(path) = &comment.path
+            && let Some(screen) = by_screen.get_mut(path)
+        {
+            screen.open_comments += 1;
+            screen.unresolved_comments.push(comment.clone());
+        }
+    }
+    count
 }
 
 #[cfg(test)]

@@ -1,7 +1,9 @@
 package dui.host;
 
+import android.view.ViewGroup;
 import android.widget.CalendarView;
 import android.widget.DatePicker;
+import android.widget.FrameLayout;
 import android.widget.NumberPicker;
 import android.widget.TimePicker;
 import java.util.Calendar;
@@ -24,7 +26,10 @@ final class PickerCases {
       picker.setMinValue(1);
       picker.setMaxValue(9);
       picker.setValue(5);
-      return picker;
+      // The view draws its lines past its edge; a parent of its size cuts them, as any does.
+      FrameLayout parent = new FrameLayout(context);
+      parent.addView(picker, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+      return parent;
     }).slot("content", "1", "2", "3", "4", "5", "6", "7", "8", "9").number("index", 4).states("", "disabled");
   }
 

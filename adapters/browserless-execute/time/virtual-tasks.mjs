@@ -171,10 +171,14 @@ export function cancelVirtualTask(id, kinds) {
 function timerLong(value) {
   return value | 0;
 }
-/** Puts the timers and the frames of one window on the virtual task queue. */
-export function installTimers(target = window) {
-  define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, false, false, target), target);
-  define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, true, false, target), target);
+/** Puts the timers and the frames of one window on the virtual task queue. `handlerOf` turns text into a function. */
+export function installTimers(target, handlerOf) {
+  const schedule = (repeat) => (handler, delay, ...args) => {
+    const callback = typeof handler === 'function' ? handler : handlerOf(handler);
+    return scheduleVirtual(callback, timerLong(delay), args, repeat, false, target);
+  };
+  define('setTimeout', schedule(false), target);
+  define('setInterval', schedule(true), target);
   define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]), target);
   define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]), target);
   define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true, target), target);

@@ -9,11 +9,17 @@
 //                                        SwiftUI `Shading.tiledImage`, whose `sourceRect`
 //                                        is a part of the image from 0 to 1
 //   { kind: composite, dst, src, blend }  Compose `CompositeShader`, Android `ComposeShader`
+//   { kind: mesh, ... }                   SwiftUI `MeshGradient`: mesh-gradient.mjs
+//   { kind: triangles, points: [[x, y]], colors, triangles: [[a, b, c]] }
+//                                        `drawVertices`: draw-vertices.mjs
 //   { kind: backdrop }                    SwiftUI `Shading.backdrop`
 // A <picture> is { asset } | { element } | { drawing: { facts, width, height } } |
 // { atlas: { width, height, sprites: [{ rect, ...<picture> }] } }, with its
 // size { width, height } in the units it is drawn in where the call depends on it.
 // `antialias` and `dither` are the paint's settings of the same names.
+
+import { color } from "../../adapters/native-map/color-values.mjs";
+import { meshSource } from "../../adapters/native-map/mesh-gradient.mjs";
 
 const TILES = {
   clamp: "pad",
@@ -22,24 +28,6 @@ const TILES = {
   decal: "decal",
 };
 const FILTERS = new Set(["none", "low", "medium", "high"]);
-
-const hex = (n) =>
-  Math.round(Math.min(255, Math.max(0, n)))
-    .toString(16)
-    .padStart(2, "0");
-
-/** A recorded color as `#rrggbbaa`. */
-export function color(value) {
-  if (
-    Array.isArray(value) &&
-    value.length === 4 &&
-    value.every(Number.isFinite)
-  )
-    return "#" + value.map(hex).join("");
-  if (typeof value === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value))
-    return (value.length === 7 ? value + "ff" : value).toLowerCase();
-  return undefined;
-}
 
 function stops(shader) {
   const colors = (shader.colors ?? []).map(color);
@@ -57,11 +45,7 @@ function spreadOf(shader) {
   const options = shader.options ?? [];
   const mode =
     shader.tileMode ??
-    (options.includes("mirror")
-      ? "mirror"
-      : options.includes("repeat")
-        ? "repeated"
-        : "clamp");
+    (options.includes("mirror") ? "mirror" : options.includes("repeat") ? "repeated" : "clamp");
   return TILES[mode];
 }
 
@@ -69,16 +53,13 @@ function gradient(shader) {
   const list = stops(shader);
   if (!list) return "its gradient colors and stops do not match";
   const spread = spreadOf(shader);
-  if (!spread)
-    return `the ${shader.tileMode} tile mode of a gradient is not modeled`;
+  if (!spread) return `the ${shader.tileMode} tile mode of a gradient is not modeled`;
   if (shader.kind === "sweep" && spread !== "pad")
     return "a sweep gradient that repeats is not modeled";
   const more = {
     stops: list,
     ...(spread === "pad" ? {} : { spread }),
-    ...((shader.options ?? []).includes("linearColor")
-      ? { colorSpace: "srgb-linear" }
-      : {}),
+    ...((shader.options ?? []).includes("linearColor") ? { colorSpace: "srgb-linear" } : {}),
   };
   if (shader.kind === "linear")
     return {
@@ -126,12 +107,9 @@ function atlas({ atlas: { width, height, sprites } }, nested) {
 
 /** The model's name of a picture, or the reason there is none. */
 export function pictureOf(value, nested) {
-  if (typeof value?.asset === "string")
-    return { kind: "asset", asset: value.asset };
-  if (typeof value?.element === "string")
-    return { kind: "element", element: value.element };
-  if (value?.drawing)
-    return { kind: "drawing", drawing: nested(value.drawing) };
+  if (typeof value?.asset === "string") return { kind: "asset", asset: value.asset };
+  if (typeof value?.element === "string") return { kind: "element", element: value.element };
+  if (value?.drawing) return { kind: "drawing", drawing: nested(value.drawing) };
   if (value?.atlas) return { kind: "drawing", drawing: atlas(value, nested) };
   return "the picture was not recorded";
 }
@@ -139,13 +117,10 @@ export function pictureOf(value, nested) {
 function imageShader(shader, nested) {
   const image = pictureOf(shader.image, nested);
   if (typeof image === "string") return image;
-  const [tileX, tileY] = [shader.tileX, shader.tileY].map(
-    (mode) => TILES[mode ?? "clamp"],
-  );
+  const [tileX, tileY] = [shader.tileX, shader.tileY].map((mode) => TILES[mode ?? "clamp"]);
   if (!tileX || !tileY) return "the tile mode of an image is not modeled";
   const quality = interpolation(shader.filterQuality);
-  if (!quality)
-    return `the filter quality ${shader.filterQuality} is not modeled`;
+  if (!quality) return `the filter quality ${shader.filterQuality} is not modeled`;
   return {
     kind: "image",
     image,
@@ -201,9 +176,7 @@ export function paintSource(paint, { nested, blends }) {
   const shader = paint.shader;
   if (!shader) {
     const c = color(paint.color ?? [0, 0, 0, 255]);
-    return c
-      ? { kind: "color", color: c }
-      : "its color is not a recorded color";
+    return c ? { kind: "color", color: c } : "its color is not a recorded color";
   }
   switch (shader.kind) {
     case "linear":
@@ -214,16 +187,20 @@ export function paintSource(paint, { nested, blends }) {
       return imageShader(shader, nested);
     case "tiledImage":
       return tiledImage(shader, nested);
+    case "mesh":
+      return meshSource(shader);
+    case "triangles": {
+      const { points, triangles } = shader;
+      return { kind: "mesh", points, colors: shader.colors.map(color), triangles };
+    }
     case "backdrop":
       return { kind: "backdrop" };
     case "composite": {
-      if (!blends.has(shader.blend))
-        return `the blend ${shader.blend} is not modeled`;
+      if (!blends.has(shader.blend)) return `the blend ${shader.blend} is not modeled`;
       const [destination, source] = [shader.dst, shader.src].map((inner) =>
         paintSource({ shader: inner }, { nested, blends }),
       );
-      for (const part of [destination, source])
-        if (typeof part === "string") return part;
+      for (const part of [destination, source]) if (typeof part === "string") return part;
       return { kind: "composite", destination, source, blend: shader.blend };
     }
     default:

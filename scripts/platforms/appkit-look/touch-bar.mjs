@@ -15,6 +15,16 @@ const HEIGHT = 30;
 const CORNER = 6;
 /// Where AppKit draws the wheel of colors, and how thick its ring is.
 const WHEEL = { left: 12.25, top: 5, side: 14, ring: 1.25 };
+/// How much of the pale middle of the wheel is left on the way out, in percents of its radius.
+const PALE = [[1, 0], [0.55, 14], [0.24, 28], [0.08, 43], [0.03, 57], [0, 75]];
+/// The part of that middle at a distance from it, in points.
+function paleAt(distance) {
+  const at = (100 * distance) / (WHEEL.side / 2);
+  const next = PALE.findIndex(([, stop]) => stop > at);
+  if (next < 0) return 0;
+  const [[part, from], [after, to]] = [PALE[next - 1], PALE[next]];
+  return part + ((after - part) * (at - from)) / (to - from);
+}
 const FILL = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
 
 /// The bar is as high as its items may be; what is around them, it does not show here.
@@ -154,9 +164,10 @@ function colors(facts) {
   const around = hues(facts, "touchHue", COLOR);
   const pale = facts.color("touchHueMiddle", COLOR, "middle");
   const conic = wheel(around);
-  const glow = { paint: { kind: "radialGradient", shape: "circle", extent: "closestSide", center: MIDDLE, stops: [{ color: pale, start: percent(0) }, { color: `${pale}/0`, start: percent(75) }] } };
+  const glow = { paint: { kind: "radialGradient", shape: "circle", extent: "closestSide", center: MIDDLE, stops: PALE.map(([part, at]) => ({ color: part === 1 ? pale : `${pale}/${part}`, start: percent(at) })) } };
   const { left, top, side, ring } = WHEEL;
   const fill = facts.color("touchButton", COLOR, "fill");
+  const idle = facts.color("touchButtonDisabled", `${COLOR}-disabled`, "fill");
   const fades = [{ if: ["disabled"], style: { opacity: 0.5 } }];
   const circle = { position: "absolute", pixelSnapping: "half-down", left, top, width: side, height: side, borderRadius: side / 2 };
   return {
@@ -166,28 +177,31 @@ function colors(facts) {
     style: { position: "relative", width: facts.frame(COLOR).width, height: facts.frame(COLOR).height, borderRadius: CORNER, background: fill },
     when: [
       { if: ["variant:color-text"], style: { width: facts.frame(id("color-text")).width } },
-      { if: ["disabled"], style: { background: facts.color("touchButtonDisabled", `${COLOR}-disabled`, "fill") } },
+      { if: ["disabled"], style: { background: idle } },
     ],
     parts: [
-      { name: "wheel", source: "measured", only: ["variant:color"], when: fades, style: { ...circle, fillLayers: { kind: "fillLayers", layers: [conic, glow] } } },
+      { name: "wheel", source: "measured", only: ["variant:color"], style: { ...circle, fillLayers: { kind: "fillLayers", layers: [conic, glow] } } },
+      // Half of the button over the whole wheel: two layers of paint that each fade are not the same.
+      { name: "faded", source: "measured", only: ["variant:color", "disabled"], style: { position: "absolute", left: left - 1, top: top - 1, width: side + 2, height: side + 2, background: `${idle}/0.5` } },
       { name: "ring", source: "measured", only: ["variant:color-stroke"], when: fades, style: { ...circle, fillLayers: { kind: "fillLayers", layers: [conic] } } },
       { name: "inside", source: "measured", only: ["variant:color-stroke"], style: { position: "absolute", left: left + ring, top: top + ring, width: side - 2 * ring, height: side - 2 * ring, borderRadius: side / 2 - ring, background: fill } },
-      ...letter(facts, around).map((part) => ({ ...part, when: fades })),
+      ...letter(facts, around, pale).map((part) => ({ ...part, when: fades })),
     ],
   };
 }
 
 /// The strokes of a letter A in short pieces, each in the color that the wheel has in its
-/// direction from the middle of the letter.
-function letter(facts, around) {
+/// direction from the middle of the letter, and over it the part of the pale middle there.
+function letter(facts, around, pale) {
   const [left, top, width, height] = [13, 6, 9, 12];
-  const [middle, pieces] = [{ x: 4.5, y: 5.75 }, 5];
+  const [middle, pieces] = [{ x: 5, y: 5.9 }, 8];
   const strokes = [
     [0.9, 11, 4.5, 0.9],
     [4.5, 0.9, 8.1, 11],
     [2, 7.7, 7, 7.7],
   ];
-  const byHue = new Map();
+  const [byHue, byPale] = [new Map(), new Map()];
+  const add = (map, key, d) => map.set(key, (map.get(key) ?? "") + d);
   for (const [x, y, endX, endY] of strokes) {
     const at = (share) => [round(x + (endX - x) * share), round(y + (endY - y) * share)];
     for (let piece = 0; piece < pieces; piece += 1) {
@@ -195,13 +209,19 @@ function letter(facts, around) {
       const turn = Math.atan2(atX - middle.x, middle.y - atY) / (2 * Math.PI);
       const step = Math.round((turn + 1) * 12) % 12;
       const d = `M${at(piece / pieces).join(" ")}L${at((piece + 1) / pieces).join(" ")}`;
-      byHue.set(step, (byHue.get(step) ?? "") + d);
+      add(byHue, step, d);
+      const part = Math.round(10 * paleAt(Math.hypot(atX - middle.x, atY - middle.y))) / 10;
+      if (part) add(byPale, part, d);
     }
   }
-  return [...byHue].map(([step, d]) => {
-    const glyph = `touch-letter-${step}`;
+  const colored = [
+    ...[...byHue].map(([step, d]) => ({ name: step, d, color: around[step] })),
+    ...[...byPale].map(([part, d]) => ({ name: `pale-${10 * part}`, d, color: `${pale}/${part}` })),
+  ];
+  return colored.map(({ name, d, color }) => {
+    const glyph = `touch-letter-${name}`;
     facts.glyph(glyph, { viewBox: `0 0 ${width} ${height}`, d, source: "drawn", stroke: 1.25 });
-    return { name: "letter", source: "measured", only: ["variant:color-text"], glyph, style: { position: "absolute", left, top, width, height, color: around[step] } };
+    return { name: "letter", source: "measured", only: ["variant:color-text"], glyph, style: { position: "absolute", left, top, width, height, color } };
   });
 }
 

@@ -5,13 +5,30 @@ import { createHook } from 'node:async_hooks';
 const requests = new Set();
 let promised = 0;
 
+// A codec of `node:zlib` lives longer than its work: each asynchronous write is a request,
+// which ends when the codec calls back. The classes of the codecs are not public, so each
+// is found by its first object.
+const codecClasses = new WeakSet();
+function watchCodec(codec) {
+  const prototype = Object.getPrototypeOf(codec);
+  if (codecClasses.has(prototype)) return;
+  codecClasses.add(prototype);
+  const { write } = prototype;
+  prototype.write = function trackedWrite(...args) {
+    requests.add(this.getAsyncId());
+    return Reflect.apply(write, this, args);
+  };
+}
+
 export function watchHostWork() {
   createHook({
     trackPromises: false,
-    init(id, type) {
+    init(id, type, _trigger, resource) {
       if (type.startsWith('FSREQ') || type.endsWith('REQUEST')) requests.add(id);
+      else if (type === 'ZLIB') watchCodec(resource);
     },
-    after(id) { requests.delete(id); },
+    // The callback of a codec can start its next write.
+    before(id) { requests.delete(id); },
     destroy(id) { requests.delete(id); },
   }).enable();
 }

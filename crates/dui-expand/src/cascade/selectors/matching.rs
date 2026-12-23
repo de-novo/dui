@@ -203,53 +203,12 @@ fn match_pseudo(
         }
         "empty" => element.empty,
         "first-child" | "last-child" | "only-child" | "first-of-type" | "last-of-type"
-        | "only-of-type" => {
-            if element.positional_unknown {
-                return Tri::Maybe;
-            }
-            let of_type = pseudo.name.ends_with("of-type");
-            let Some((position, count)) = sibling_position(tree, index, of_type) else {
-                return Tri::No;
-            };
-            let matched = match pseudo.name.as_str() {
-                "first-child" | "first-of-type" => position == 1,
-                "last-child" | "last-of-type" => position == count,
-                _ => count == 1,
-            };
-            if matched { Tri::Yes } else { Tri::No }
-        }
+        | "only-of-type" => edge_child_state(pseudo, tree, index),
         "nth-child" | "nth-last-child" | "nth-of-type" | "nth-last-of-type" => {
-            if element.positional_unknown {
-                return Tri::Maybe;
-            }
-            let Some(argument) = pseudo.argument.as_deref() else {
-                return Tri::Maybe;
-            };
-            let of_type = pseudo.name.contains("of-type");
-            let last = pseudo.name.starts_with("nth-last");
-            let Some((position, count)) = sibling_position(tree, index, of_type) else {
-                return Tri::No;
-            };
-            match nth_matches(position, count, argument, last) {
-                Some(true) => Tri::Yes,
-                Some(false) => Tri::No,
-                None => Tri::Maybe,
-            }
+            nth_child_state(pseudo, tree, index)
         }
-        "disabled" | "enabled" => {
-            let disabled =
-                attr_presence_state(element, "disabled").or(disabled_by_ancestor(tree, index));
-            let supported = matches!(
-                element.tag.as_str(),
-                "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
-            );
-            let state = if supported { disabled } else { Tri::No };
-            if pseudo.name == "disabled" {
-                state
-            } else {
-                state.not()
-            }
-        }
+        "disabled" => disabled_state(tree, index),
+        "enabled" => disabled_state(tree, index).not(),
         "checked" => observed_control_flag(element, "data-dui-control-checked")
             .or_else(|| observed_control_flag(element, "data-dui-control-selected"))
             .unwrap_or_else(|| {
@@ -273,49 +232,9 @@ fn match_pseudo(
         "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
         "popover-open" => popover_open_state(element),
         "modal" => dialog_modal_state(element),
-        "dir" => {
-            let Some(argument) = pseudo.argument.as_deref() else {
-                return Tri::Maybe;
-            };
-            let expected = argument.trim().to_ascii_lowercase();
-            match (selector_directionality(tree, index), expected.as_str()) {
-                (SelectorDirectionality::Unknown, _) => Tri::Maybe,
-                (SelectorDirectionality::Ltr, "ltr") | (SelectorDirectionality::Rtl, "rtl") => {
-                    Tri::Yes
-                }
-                (_, "ltr" | "rtl") => Tri::No,
-                _ => Tri::Maybe,
-            }
-        }
-        "is" | "where" => {
-            pseudo
-                .selectors
-                .iter()
-                .enumerate()
-                .fold(Tri::No, |state, (nested_index, selector)| {
-                    state.or(match_complex(
-                        selector,
-                        nested_selector_identity(compound_identity, pseudo_index, nested_index),
-                        tree,
-                        index,
-                        depth + 1,
-                    ))
-                })
-        }
-        "not" => pseudo
-            .selectors
-            .iter()
-            .enumerate()
-            .fold(Tri::No, |state, (nested_index, selector)| {
-                state.or(match_complex(
-                    selector,
-                    nested_selector_identity(compound_identity, pseudo_index, nested_index),
-                    tree,
-                    index,
-                    depth + 1,
-                ))
-            })
-            .not(),
+        "dir" => direction_state(pseudo, tree, index),
+        "is" | "where" => any_selector(pseudo, tree, index, depth, compound_identity, pseudo_index),
+        "not" => any_selector(pseudo, tree, index, depth, compound_identity, pseudo_index).not(),
         "has" => match_has(
             pseudo,
             tree,
@@ -326,6 +245,91 @@ fn match_pseudo(
         ),
         _ => Tri::Maybe,
     }
+}
+
+fn edge_child_state(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize) -> Tri {
+    if tree.element(index).positional_unknown {
+        return Tri::Maybe;
+    }
+    let of_type = pseudo.name.ends_with("of-type");
+    let Some((position, count)) = sibling_position(tree, index, of_type) else {
+        return Tri::No;
+    };
+    let matched = match pseudo.name.as_str() {
+        "first-child" | "first-of-type" => position == 1,
+        "last-child" | "last-of-type" => position == count,
+        _ => count == 1,
+    };
+    if matched { Tri::Yes } else { Tri::No }
+}
+
+fn nth_child_state(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize) -> Tri {
+    if tree.element(index).positional_unknown {
+        return Tri::Maybe;
+    }
+    let Some(argument) = pseudo.argument.as_deref() else {
+        return Tri::Maybe;
+    };
+    let of_type = pseudo.name.contains("of-type");
+    let last = pseudo.name.starts_with("nth-last");
+    let Some((position, count)) = sibling_position(tree, index, of_type) else {
+        return Tri::No;
+    };
+    match nth_matches(position, count, argument, last) {
+        Some(true) => Tri::Yes,
+        Some(false) => Tri::No,
+        None => Tri::Maybe,
+    }
+}
+
+/// Only form controls and their groups are ever disabled.
+fn disabled_state(tree: &ElementTree, index: usize) -> Tri {
+    let element = tree.element(index);
+    if matches!(
+        element.tag.as_str(),
+        "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
+    ) {
+        attr_presence_state(element, "disabled").or(disabled_by_ancestor(tree, index))
+    } else {
+        Tri::No
+    }
+}
+
+fn direction_state(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize) -> Tri {
+    let Some(argument) = pseudo.argument.as_deref() else {
+        return Tri::Maybe;
+    };
+    let expected = argument.trim().to_ascii_lowercase();
+    match (selector_directionality(tree, index), expected.as_str()) {
+        (SelectorDirectionality::Unknown, _) => Tri::Maybe,
+        (SelectorDirectionality::Ltr, "ltr") | (SelectorDirectionality::Rtl, "rtl") => Tri::Yes,
+        (_, "ltr" | "rtl") => Tri::No,
+        _ => Tri::Maybe,
+    }
+}
+
+/// Whether one of the selectors in the argument matches the element.
+fn any_selector(
+    pseudo: &sm::CssPseudoClass,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+    compound_identity: usize,
+    pseudo_index: usize,
+) -> Tri {
+    pseudo
+        .selectors
+        .iter()
+        .enumerate()
+        .fold(Tri::No, |state, (nested_index, selector)| {
+            state.or(match_complex(
+                selector,
+                nested_selector_identity(compound_identity, pseudo_index, nested_index),
+                tree,
+                index,
+                depth + 1,
+            ))
+        })
 }
 
 fn match_compound_uncached(
@@ -455,160 +459,90 @@ fn match_complex_uncached(
     if depth > MAX_SELECTOR_DEPTH || selector.compounds.is_empty() {
         return Tri::Maybe;
     }
+    let state = ComplexMatch {
+        selector,
+        selector_identity,
+        tree,
+    }
+    .through(selector.compounds.len() - 1, index, depth);
     // CSS selectors are conjunctions. Even when a parser error leaves part of the
     // selector opaque, a definite mismatch in a parsed required compound is enough to
     // disprove the whole selector; only a potentially matching partial parse stays uncertain.
-    let partially_opaque = selector.parse_error;
-    fn rec(
-        selector: &sm::CssSelectorAst,
-        selector_identity: usize,
-        tree: &ElementTree,
-        compound_index: usize,
-        element_index: usize,
-        depth: usize,
-    ) -> Tri {
-        let own = match_compound(
-            &selector.compounds[compound_index],
-            selector_compound_identity(selector_identity, compound_index),
-            tree,
-            element_index,
+    if selector.parse_error && state != Tri::No {
+        Tri::Maybe
+    } else {
+        state
+    }
+}
+
+struct ComplexMatch<'a> {
+    selector: &'a sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &'a ElementTree,
+}
+
+impl ComplexMatch<'_> {
+    fn compound(&self, compound_index: usize, element: usize, depth: usize) -> Tri {
+        match_compound(
+            &self.selector.compounds[compound_index],
+            selector_compound_identity(self.selector_identity, compound_index),
+            self.tree,
+            element,
             depth + 1,
-        );
-        if own == Tri::No {
-            return Tri::No;
-        }
-        if compound_index == 0 {
+        )
+    }
+
+    /// Whether the element matches this compound and every one before it.
+    fn through(&self, compound_index: usize, element: usize, depth: usize) -> Tri {
+        let own = self.compound(compound_index, element, depth);
+        if own == Tri::No || compound_index == 0 {
             return own;
         }
-        let combinator = selector.combinators[compound_index - 1];
-        let rest = match combinator {
-            sm::CssCombinator::Child => tree
-                .element(element_index)
-                .parent
-                .map(|parent| {
-                    let left = match_compound(
-                        &selector.compounds[compound_index - 1],
-                        selector_compound_identity(selector_identity, compound_index - 1),
-                        tree,
-                        parent,
-                        depth + 1,
-                    );
-                    if left == Tri::No {
-                        Tri::No
-                    } else {
-                        left.and(rec(
-                            selector,
-                            selector_identity,
-                            tree,
-                            compound_index - 1,
-                            parent,
-                            depth + 1,
-                        ))
-                    }
-                })
-                .unwrap_or(Tri::No),
+        let tree = self.tree;
+        let rest = match self.selector.combinators[compound_index - 1] {
+            sm::CssCombinator::Child => {
+                self.any_left(compound_index - 1, tree.element(element).parent, depth)
+            }
             sm::CssCombinator::Descendant => {
-                let mut out = Tri::No;
-                for ancestor in tree.ancestors(element_index) {
-                    let left = match_compound(
-                        &selector.compounds[compound_index - 1],
-                        selector_compound_identity(selector_identity, compound_index - 1),
-                        tree,
-                        ancestor,
-                        depth + 1,
-                    );
-                    if left != Tri::No {
-                        out = out.or(left.and(rec(
-                            selector,
-                            selector_identity,
-                            tree,
-                            compound_index - 1,
-                            ancestor,
-                            depth + 1,
-                        )));
-                        if out == Tri::Yes {
-                            break;
-                        }
-                    }
-                }
-                out
+                self.any_left(compound_index - 1, tree.ancestors(element), depth)
+            }
+            sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+                if tree.element(element).positional_unknown =>
+            {
+                Tri::Maybe
             }
             sm::CssCombinator::AdjacentSibling => {
-                if tree.element(element_index).positional_unknown {
-                    Tri::Maybe
-                } else if let Some(previous) = previous_sibling(tree, element_index) {
-                    let left = match_compound(
-                        &selector.compounds[compound_index - 1],
-                        selector_compound_identity(selector_identity, compound_index - 1),
-                        tree,
-                        previous,
-                        depth + 1,
-                    );
-                    if left == Tri::No {
-                        Tri::No
-                    } else {
-                        left.and(rec(
-                            selector,
-                            selector_identity,
-                            tree,
-                            compound_index - 1,
-                            previous,
-                            depth + 1,
-                        ))
-                    }
-                } else if tree.element(element_index).positional_unknown {
-                    Tri::Maybe
-                } else {
-                    Tri::No
-                }
+                self.any_left(compound_index - 1, previous_sibling(tree, element), depth)
             }
             sm::CssCombinator::GeneralSibling => {
-                if tree.element(element_index).positional_unknown {
-                    Tri::Maybe
-                } else {
-                    let mut out = Tri::No;
-                    let mut current = previous_sibling(tree, element_index);
-                    while let Some(previous) = current {
-                        let left = match_compound(
-                            &selector.compounds[compound_index - 1],
-                            selector_compound_identity(selector_identity, compound_index - 1),
-                            tree,
-                            previous,
-                            depth + 1,
-                        );
-                        if left != Tri::No {
-                            out = out.or(left.and(rec(
-                                selector,
-                                selector_identity,
-                                tree,
-                                compound_index - 1,
-                                previous,
-                                depth + 1,
-                            )));
-                            if out == Tri::Yes {
-                                break;
-                            }
-                        }
-                        current = previous_sibling(tree, previous);
-                    }
-                    out
-                }
+                let siblings = std::iter::successors(previous_sibling(tree, element), |sibling| {
+                    previous_sibling(tree, *sibling)
+                });
+                self.any_left(compound_index - 1, siblings, depth)
             }
         };
         own.and(rest)
     }
-    let state = rec(
-        selector,
-        selector_identity,
-        tree,
-        selector.compounds.len() - 1,
-        index,
-        depth,
-    );
-    if partially_opaque && state != Tri::No {
-        Tri::Maybe
-    } else {
-        state
+
+    /// Whether one of the elements the combinator reaches matches the compounds on its left.
+    fn any_left(
+        &self,
+        compound_index: usize,
+        elements: impl IntoIterator<Item = usize>,
+        depth: usize,
+    ) -> Tri {
+        let mut out = Tri::No;
+        for element in elements {
+            let left = self.compound(compound_index, element, depth);
+            if left == Tri::No {
+                continue;
+            }
+            out = out.or(left.and(self.through(compound_index, element, depth + 1)));
+            if out == Tri::Yes {
+                break;
+            }
+        }
+        out
     }
 }
 

@@ -60,7 +60,7 @@ fn identity_of(op: &Op) -> Op {
             },
         }),
         Op::Perspective(_) => Op::Perspective(PerspectiveOperation {
-            perspective: PerspectiveDepth { distance: None },
+            perspective: PerspectiveDepth::default(),
         }),
         Op::Matrix3d(_) => deep_operation(&IDENTITY),
         Op::Offset(op) => Op::Offset(op.clone()),
@@ -120,6 +120,9 @@ fn matrix_of(op: &Op) -> Option<Matrix> {
             [out[3][0], out[3][1]] = [m.e, m.f];
         }
         Op::Perspective(op) => {
+            if op.perspective.longer_sides.is_some() {
+                return None;
+            }
             if let Some(distance) = &op.perspective.distance {
                 out[2][3] = -1.0 / pixels(distance)?.max(1.0);
             }
@@ -246,6 +249,33 @@ fn blend_turns(a: &Op, b: &Op, p: f64) -> Option<Op> {
     Some(around(unit([x, y, z]), (2.0 * half).to_degrees()))
 }
 
+/// Two distances of the viewer. The matrix entry is the inverse of the distance, and zero
+/// without one, so the inverse blends.
+fn blend_depth(a: &PerspectiveDepth, b: &PerspectiveDepth, p: f64) -> Option<PerspectiveDepth> {
+    let blended = |inverses: [f64; 2]| {
+        let value = mix(inverses[0], inverses[1], p);
+        (value > 0.0).then(|| 1.0 / value)
+    };
+    let sides = [a.longer_sides, b.longer_sides];
+    if sides.iter().any(Option::is_some) {
+        if a.distance.is_some() || b.distance.is_some() {
+            return None;
+        }
+        return Some(PerspectiveDepth {
+            distance: None,
+            longer_sides: blended(sides.map(|sides| sides.map_or(0.0, |sides| 1.0 / sides))),
+        });
+    }
+    let inverse = |depth: &PerspectiveDepth| match &depth.distance {
+        None => Some(0.0),
+        Some(distance) => (distance.unit == LengthUnit::Px).then(|| 1.0 / distance.value.max(1.0)),
+    };
+    Some(PerspectiveDepth {
+        distance: blended([inverse(a)?, inverse(b)?]).map(px),
+        longer_sides: None,
+    })
+}
+
 /// Two operations of one kind, or `None` when their kinds differ.
 fn blend_pair(a: &Op, b: &Op, p: f64) -> Option<Vec<Op>> {
     Some(match (a, b) {
@@ -273,19 +303,8 @@ fn blend_pair(a: &Op, b: &Op, p: f64) -> Option<Vec<Op>> {
             },
         })],
         (Op::Perspective(from), Op::Perspective(to)) => {
-            // The matrix entry is the inverse of the distance; `none` is zero there.
-            let inverse = |op: &PerspectiveOperation| match &op.perspective.distance {
-                None => Some(0.0),
-                Some(distance) => {
-                    (distance.unit == LengthUnit::Px).then(|| 1.0 / distance.value.max(1.0))
-                }
-            };
-            let value = mix(inverse(from)?, inverse(to)?, p);
-            vec![Op::Perspective(PerspectiveOperation {
-                perspective: PerspectiveDepth {
-                    distance: (value > 0.0).then(|| px(1.0 / value)),
-                },
-            })]
+            let perspective = blend_depth(&from.perspective, &to.perspective, p)?;
+            vec![Op::Perspective(PerspectiveOperation { perspective })]
         }
         (Op::Matrix(_) | Op::Matrix3d(_), Op::Matrix(_) | Op::Matrix3d(_)) => {
             vec![blend_matrices(&matrix_of(a)?, &matrix_of(b)?, p)?]

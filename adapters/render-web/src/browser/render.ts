@@ -10,6 +10,9 @@ import {
   roundTextWidths,
   serveItemsInOrder,
   raisePaintedTopLayers,
+  magnifyLensRows,
+  clearGlyphRounding,
+  roundGlyphAdvances,
   clearDecorationLayers,
   paintOnDecorationAreas,
   hostDrawing,
@@ -164,6 +167,7 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
 
   const reapply = () => {
     clearDecorationLayers(mount);
+    clearGlyphRounding(mount);
     if (rootElement) carryRootStyle(rootElement);
     for (const entry of rendered) {
       const computed = computeStyleValues(
@@ -229,9 +233,11 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
     growTableColumns(mount);
     trimLetterSpacingEdges(mount);
     roundTextWidths(mount);
+    roundGlyphAdvances(mount);
     serveItemsInOrder(mount);
     paintOnDecorationAreas(mount);
     raisePaintedTopLayers(mount);
+    magnifyLensRows(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

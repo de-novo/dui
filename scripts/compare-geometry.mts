@@ -29,6 +29,7 @@ import {
   LAYOUT_READ_UNKNOWN_REASON,
   modelAlignmentElements,
   NEVER_SETTLED_TIME_DEPENDENT_REASON,
+  RANDOM_VALUES_UNSEEDED_REASON,
   SCRIPT_ANIMATION_REASON,
   unverifiedExecutionScreen,
   type Json,
@@ -737,6 +738,9 @@ function main(): void {
     const unverifiedScriptAnimationCount = rows.filter(
       (row) => row.unverified === SCRIPT_ANIMATION_REASON,
     ).length;
+    const unverifiedRandomValuesCount = rows.filter(
+      (row) => row.unverified === RANDOM_VALUES_UNSEEDED_REASON,
+    ).length;
     const unverifiedNeverSettledTimeDependentCount = rows.filter(
       (row) => row.unverified === NEVER_SETTLED_TIME_DEPENDENT_REASON,
     ).length;
@@ -886,6 +890,7 @@ function main(): void {
         rendererMissing,
         unverifiedLayoutReadUnknown: unverifiedLayoutReadUnknownCount,
         unverifiedScriptAnimation: unverifiedScriptAnimationCount,
+        unverifiedRandomValues: unverifiedRandomValuesCount,
         unverifiedNeverSettledTimeDependent: unverifiedNeverSettledTimeDependentCount,
         unverifiedLegacyUnseededReference: unverifiedLegacyUnseededReferenceCount,
         unverifiedFontEvidence,
@@ -937,7 +942,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; unverified (never-settled time-dependent) ${unverifiedNeverSettledTimeDependentCount}; unverified (script animation) ${unverifiedScriptAnimationCount}; unverified (legacy unseeded reference) ${unverifiedLegacyUnseededReferenceCount}; unverified (unresolved position) ${unverifiedPositionCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; relative compared ${relativeRows.length}; relative within 4px all ${pct(report.summary.relative.within4px.all.share)}; relative exclusions ${relativeExclusions.length}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; unverified (never-settled time-dependent) ${unverifiedNeverSettledTimeDependentCount}; unverified (script animation) ${unverifiedScriptAnimationCount}; unverified (random values) ${unverifiedRandomValuesCount}; unverified (legacy unseeded reference) ${unverifiedLegacyUnseededReferenceCount}; unverified (unresolved position) ${unverifiedPositionCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; relative compared ${relativeRows.length}; relative within 4px all ${pct(report.summary.relative.within4px.all.share)}; relative exclusions ${relativeExclusions.length}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(

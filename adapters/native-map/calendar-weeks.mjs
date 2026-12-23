@@ -1,5 +1,7 @@
 // The weeks of a month on show: on which weekday it begins, what stands above its columns and
 // which days of the months around it fill its rows. Everything counts in UTC.
+import { minimalDaysOf } from "./cldr-facts.mjs";
+
 export const DAY = 86_400_000;
 
 const monthStart = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
@@ -17,9 +19,21 @@ function rangeOf(selected, end, [start, next], isFilled) {
 
 /** The numbers of the grid of days. A day outside the month on show has none. `hasRows` counts
  * the weeks of the month, and `isFilled` is a month with the days around it. */
-export function daysOf({ shown, selected, others = [], end, today, first, last, weekStart = 0, hasRows, isFilled }) {
+export function daysOf({
+  shown,
+  selected,
+  others = [],
+  end,
+  today,
+  first,
+  last,
+  weekStart = 0,
+  hasRows,
+  isFilled,
+}) {
   const [start, next] = [monthStart(shown), nextMonth(shown)];
-  const place = (date) => (date && date >= start && date < next ? date.getUTCDate() - 1 : undefined);
+  const place = (date) =>
+    date && date >= start && date < next ? date.getUTCDate() - 1 : undefined;
   const days = (next - start) / DAY;
   const firstWeekday = (start.getUTCDay() - weekStart + 7) % 7;
   const chosen = [selected, ...others].map(place).filter((number) => number !== undefined);
@@ -45,7 +59,12 @@ export function daysOf({ shown, selected, others = [], end, today, first, last, 
 export function following({ shown, ...values }) {
   const next = nextMonth(shown);
   const numbers = daysOf({ ...values, shown: next });
-  return { shown: next, numbers: Object.fromEntries(Object.entries(numbers).map(([name, number]) => [`next-${name}`, number])) };
+  return {
+    shown: next,
+    numbers: Object.fromEntries(
+      Object.entries(numbers).map(([name, number]) => [`next-${name}`, number]),
+    ),
+  };
 }
 
 /** The names above the days: one letter, or as many as `letters` says for the language, or in
@@ -53,8 +72,13 @@ export function following({ shown, ...values }) {
  * Thursday, so its fourth day is a Sunday. */
 export function weekdayNames(start, locale, { letters = {}, weekday = "narrow", upper } = {}) {
   const count = letters[new Intl.Locale(locale).language];
-  const writer = new Intl.DateTimeFormat(locale, { weekday: count ? "short" : weekday, timeZone: "UTC" });
-  const names = Array.from({ length: 7 }, (_, day) => writer.format(new Date((3 + start + day) * DAY)).slice(0, count));
+  const writer = new Intl.DateTimeFormat(locale, {
+    weekday: count ? "short" : weekday,
+    timeZone: "UTC",
+  });
+  const names = Array.from({ length: 7 }, (_, day) =>
+    writer.format(new Date((3 + start + day) * DAY)).slice(0, count),
+  );
   return upper ? names.map((name) => name.toLocaleUpperCase(locale)) : names;
 }
 
@@ -72,8 +96,7 @@ export function weekStartOf(locale) {
 /** The first and the last day of a week of the year, as the calendar of a region counts them: the
  * first week has at least as many days of the year as the region asks for. */
 export function weekOf({ weekOfYear, yearForWeekOfYear }, locale, weekStart = weekStartOf(locale)) {
-  const { minimalDays } = weekInfoOf(locale);
-  if (minimalDays === undefined) return {};
+  const minimalDays = minimalDaysOf(locale);
   const newYear = Date.UTC(yearForWeekOfYear, 0, 1);
   const before = (new Date(newYear).getUTCDay() - weekStart + 7) % 7;
   const first = newYear - before * DAY + (7 - before < minimalDays ? 7 * DAY : 0);
@@ -86,11 +109,17 @@ export function weekOf({ weekOfYear, yearForWeekOfYear }, locale, weekStart = we
 export function daysAround(shown, { days, firstWeekday }, { weeks, leads }) {
   const start = monthStart(shown);
   const lead = leads && firstWeekday === 0 ? 7 : firstWeekday;
-  const before = Array.from({ length: lead }, (_, at) => String(new Date(start - (lead - at) * DAY).getUTCDate()));
+  const before = Array.from({ length: lead }, (_, at) =>
+    String(new Date(start - (lead - at) * DAY).getUTCDate()),
+  );
   const after = Array.from({ length: weeks * 7 - lead - days }, (_, at) => String(at + 1));
   return Object.fromEntries(Object.entries({ before, after }).filter(([, list]) => list.length));
 }
 
 /** The slot of each day of the month on show that the application decorates. */
 export const decorationsOf = (shown, decorations) =>
-  Object.fromEntries(decorations.filter(({ date }) => date >= monthStart(shown) && date < nextMonth(shown)).map(({ date, decoration }) => [`decoration-${date.getUTCDate()}`, [decoration]]));
+  Object.fromEntries(
+    decorations
+      .filter(({ date }) => date >= monthStart(shown) && date < nextMonth(shown))
+      .map(({ date, decoration }) => [`decoration-${date.getUTCDate()}`, [decoration]]),
+  );
