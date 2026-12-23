@@ -1,6 +1,6 @@
 // Elements whose laid-out box moves or resizes: shared elements of two screens, items that
 // take another place, and containers that take the size of their new content.
-import { argumentsOf, gap, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, own, ruleOf } from "./motion-table.mjs";
 import { pathOf } from "./motion-path.mjs";
 import { changeTiming } from "./motion-timing.mjs";
 import { pointOf } from "./motion-places.mjs";
@@ -29,6 +29,24 @@ export function boxChange(platform, rule, values, spec, { rtl, matched, backward
   return { trigger: { kind: "change" }, ...bent(platform, geometry, changeTiming(platform, spec, backwards), wayOf(rule, values), options) };
 }
 
+const nameOf = (value) => String(value).replace(/^.*\./, "");
+
+/** How the content of a shared element takes the size of its box, and whether the place it
+ * leaves keeps its final size. */
+function fitting(platform, rule, values, rtl) {
+  const keepsPlace = rule.keepsPlace ?? own(rule.keeps ?? {}, nameOf(values[rule.place])) ?? (rule.place && gap("The size of the place of a shared element is not known"));
+  const kept = keepsPlace ? { keepsPlace } : {};
+  if (!rule.resize) return kept;
+  const mode = values[rule.resize];
+  const resize = ruleOf(platform, "resizes", nameOf(isNode(mode) ? mode.type : mode)) ?? gap("How the content takes the size of its box is not known");
+  if (!resize.fit) return kept;
+  const given = argumentsOf(resize, mode.arguments);
+  const named = nameOf(given[resize.fit]);
+  const fit = own(resize.fits, named) ?? gap("How the content takes the size of its box is not known", named);
+  const [x, y] = pointOf(given[resize.at], rtl);
+  return { scaled: { fit, x, y }, ...kept, ...(resize.clips.includes(named) ? { clip: true } : {}) };
+}
+
 /** An element that comes from the box of `matched`, the node with its key on the screen
  * before. Its anchor matters only when one side of the box alone is shared. */
 export function sharedElement({ platform, type, arguments: given, matched, spec, backwards }, rtl, filled, options) {
@@ -38,5 +56,6 @@ export function sharedElement({ platform, type, arguments: given, matched, spec,
   if (rule.anchor && String(values[rule.changes]).endsWith("position") && pointOf(values[rule.anchor], rtl).some((share) => share !== 0.5))
     gap("The model matches positions by the centre only");
   const timing = filled(typeof rule.timing === "string" ? "$" + rule.timing.replace(/^\$/, "") : rule.timing, { ...values, spec });
-  return { values, rule, change: boxChange(platform, rule, values, timing, { ...options, rtl, matched, backwards }) };
+  const change = boxChange(platform, rule, values, timing, { ...options, rtl, matched, backwards });
+  return { values, rule, change: { ...change, geometry: { ...change.geometry, ...fitting(platform, rule, values, rtl) } } };
 }

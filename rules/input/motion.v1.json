@@ -743,21 +743,37 @@
         "sharedElement": {
           "timing": "boundsTransform",
           "changes": "both",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition"],
-          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
+          "place": "placeholderSize",
+          "keeps": {"ContentSize": true, "AnimatedSize": false},
+          "ignore": ["sharedContentState", "animatedVisibilityScope", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition"],
+          "defaults": {"placeholderSize": "PlaceholderSize.ContentSize", "boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "sharedBounds": {
           "timing": "boundsTransform",
           "changes": "both",
+          "place": "placeholderSize",
+          "keeps": {"ContentSize": true, "AnimatedSize": false},
+          "resize": "resizeMode",
           "enter": "enter",
           "exit": "exit",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "resizeMode"],
-          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}, "enter": {"type": "fadeIn", "arguments": {}}, "exit": {"type": "fadeOut", "arguments": {}}}
+          "ignore": ["sharedContentState", "animatedVisibilityScope", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition"],
+          "defaults": {"placeholderSize": "PlaceholderSize.ContentSize", "resizeMode": {"type": "scaleToBounds", "arguments": {}}, "boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}, "enter": {"type": "fadeIn", "arguments": {}}, "exit": {"type": "fadeOut", "arguments": {}}}
         },
         "sharedElementWithCallerManagedVisibility": {
           "same": "sharedElement",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "visible"]
+          "ignore": ["sharedContentState", "animatedVisibilityScope", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "visible"]
         }
+      },
+      "resizes": {
+        "scaleToBounds": {
+          "fit": "contentScale",
+          "at": "alignment",
+          "fits": {"FillWidth": "width", "FillHeight": "height", "FillBounds": "fill", "Fit": "contain", "Crop": "cover", "Inside": "scaleDown", "None": "none"},
+          "clips": ["Crop"],
+          "defaults": {"contentScale": "ContentScale.FillWidth", "alignment": "Alignment.Center"}
+        },
+        "ResizeMode": {"same": "scaleToBounds"},
+        "RemeasureToBounds": {"fit": null}
       }
     },
     "ios": {
@@ -2680,6 +2696,7 @@
       },
       "shared": {
         "Hero": {
+          "keepsPlace": true,
           "timing": {"type": "$route", "arguments": {"duration": "$duration", "curve": "$curve", "reverseCurve": "$reverseCurve"}},
           "changes": "both",
           "ignore": ["tag", "reverseCurve", "transitionOnUserGestures"],

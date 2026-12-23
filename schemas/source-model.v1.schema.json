@@ -6711,11 +6711,45 @@
         "anchor": {
           "$ref": "#/$defs/geometryAnchor"
         },
+        "scaled": {
+          "$ref": "#/$defs/geometryScale"
+        },
+        "keepsPlace": {
+          "type": "boolean"
+        },
         "clip": {
           "type": "boolean"
         },
         "path": {
           "$ref": "#/$defs/geometryPath"
+        }
+      }
+    },
+    "geometryScale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fit",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "fit": {
+          "enum": [
+            "width",
+            "height",
+            "fill",
+            "contain",
+            "cover",
+            "scaleDown",
+            "none"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
         }
       }
     },

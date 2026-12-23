@@ -45,7 +45,8 @@ test("each spec has the timing the sampler is checked with", () => {
 });
 
 test("each fact has the animations the sampler is checked with", () => {
-  for (const { name, platform, facts, animations: expected, parts: added = [], options } of read("fixtures/native-motion/frames.json")) {
+  const rows = ["frames", "shared"].flatMap((file) => read(`fixtures/native-motion/${file}.json`));
+  for (const { name, platform, facts, animations: expected, parts: added = [], options } of rows) {
     const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card", ...options });
     assert.deepEqual(unresolved, [], name);
     close(actual, expected, name);
@@ -190,12 +191,18 @@ test("shared elements and moved items change their box", () => {
   const shared = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more })[0];
   const hero = shared("Flutter", "Hero", { tag: "a" });
   // An application with Material heroes bends their way; a linear one says so.
-  assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" } });
-  assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other" });
+  assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" }, keepsPlace: true });
+  assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other", keepsPlace: true });
   assert.deepEqual([hero.timing.durationMs, hero.timing.easing.points], [300, [0.4, 0, 0.2, 1]]);
   assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1, properties: ".position" }, { spec: "smooth" }).geometry, { changes: "position", matched: "other" });
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
   assert.equal(shared("Compose", "sharedElement", {}).timing.easing.stiffness, 400);
+  const bounds = (given) => shared("Compose", "sharedBounds", given).geometry;
+  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true };
+  assert.deepEqual(bounds({}), wide);
+  assert.deepEqual(bounds({ resizeMode: "SharedTransitionDefaults.ResizeMode" }), wide);
+  const covering = call("ResizeMode.scaleToBounds", { contentScale: "ContentScale.Crop", alignment: "Alignment.TopStart" });
+  assert.deepEqual(bounds({ resizeMode: covering }), { ...wide, scaled: { fit: "cover", x: 0, y: 0 }, clip: true });
   const item = animations({ platform: "Compose", motion: "widget", type: "animateItem", arguments: {} });
   assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
   const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });

@@ -64,6 +64,26 @@ impl<'a> Check<'a> {
                 self.finite(format!("{at}/x"), Some(anchor.x), false);
                 self.finite(format!("{at}/y"), Some(anchor.y), false);
             }
+            if let Some(scaled) = geometry.scaled {
+                let at = format!("{pointer}/geometry/scaled");
+                self.finite(format!("{at}/x"), Some(scaled.x), false);
+                self.finite(format!("{at}/y"), Some(scaled.y), false);
+                if geometry.anchor.is_some() {
+                    self.error(at, "content at a scale has no point that is held");
+                }
+            }
+            let sized = geometry.changes != GeometryChange::Position;
+            for (name, given) in [
+                ("scaled", geometry.scaled.is_some()),
+                ("keepsPlace", geometry.keeps_place),
+            ] {
+                if given && !sized {
+                    self.error(
+                        format!("{pointer}/geometry/{name}"),
+                        "a box that only moves has one size",
+                    );
+                }
+            }
             for (name, end) in [("from", geometry.from), ("to", geometry.to)] {
                 let Some(end) = end else { continue };
                 let at = format!("{pointer}/geometry/{name}");

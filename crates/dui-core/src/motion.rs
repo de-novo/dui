@@ -12,6 +12,7 @@ pub mod interpolate;
 pub mod layout_sizes;
 mod moment;
 mod path;
+mod placement;
 mod running;
 mod sample;
 pub mod spring;

@@ -441,6 +441,14 @@ pub struct GeometryTransition {
     /// out in the changing box.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchor: Option<GeometryAnchor>,
+    /// The content is laid out at its full size and drawn at the size of the changing box.
+    /// Absent means the content is laid out in the changing box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scaled: Option<GeometryScale>,
+    /// The boxes around the node see it at its final size all the way. Absent means that they
+    /// see the changing size.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub keeps_place: bool,
     /// The content is cut at the changing box.
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,
@@ -527,6 +535,37 @@ pub struct GeometryAnchor {
     pub x: f64,
     #[serde(serialize_with = "number")]
     pub y: f64,
+}
+
+/// How content of a fixed size is drawn in a changing box. What is left over lies before and
+/// behind the content in the shares `x` and `y`, from the left and from the top.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeometryScale {
+    pub fit: GeometryFit,
+    #[serde(serialize_with = "number")]
+    pub x: f64,
+    #[serde(serialize_with = "number")]
+    pub y: f64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GeometryFit {
+    /// As wide as the box, with the ratio of the content.
+    Width,
+    /// As high as the box, with the ratio of the content.
+    Height,
+    /// As wide and as high as the box.
+    Fill,
+    /// The largest that fits in the box.
+    Contain,
+    /// The smallest that covers the box.
+    Cover,
+    /// The largest that fits in the box, but not above its full size.
+    ScaleDown,
+    /// Its full size.
+    None,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

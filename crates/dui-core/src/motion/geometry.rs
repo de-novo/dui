@@ -3,36 +3,35 @@
 use crate::motion::interpolate::mix;
 use crate::motion::moment::{BoxChange, LaidOutBox};
 use crate::motion::path;
+use crate::motion::placement::{Placement, fitted};
 use crate::source_model::animation::{
-    GeometryAnchor, GeometryChange, GeometryFraction, GeometryTransition,
+    GeometryAnchor, GeometryChange, GeometryFraction, GeometryScale, GeometryTransition,
 };
 use crate::source_model::{
     ClipShape, ClipShapeClip, ClipShapeInset, ClipShapeInsets, ClipShapeReferenceBox, Length,
-    LengthUnit, StyleProperty as P, StyleValue as V, TransformOperation, TranslateAxes,
-    TranslateOperation,
+    LengthUnit, StyleProperty as P, StyleValue as V,
 };
 
-/// How far a node is drawn from its laid-out place.
-pub type Shift = (f64, f64);
-
-/// Where the node of `change` stands `p` of the way, relative to its place in the layout.
-pub fn shift(transition: &GeometryTransition, change: &BoxChange, p: f64) -> Shift {
-    if transition.changes == GeometryChange::Size {
-        return (0.0, 0.0);
-    }
+/// Where the node of `change` is drawn `p` of the way.
+pub fn placement(transition: &GeometryTransition, change: &BoxChange, p: f64) -> Placement {
     let to = &change.to;
-    // A box that only moves has its final size all the way.
-    let from = LaidOutBox {
-        width: to.width,
-        height: to.height,
-        ..change.from
-    };
     let from = match transition.changes {
-        GeometryChange::Position => from,
-        GeometryChange::Both | GeometryChange::Size => change.from,
+        GeometryChange::Size => *to,
+        // A box that only moves has its final size all the way.
+        GeometryChange::Position => LaidOutBox {
+            width: to.width,
+            height: to.height,
+            ..change.from
+        },
+        GeometryChange::Both => change.from,
     };
     let at = frame(transition, &from, to, p);
-    (at.x - to.x, at.y - to.y)
+    let Some(scaled) = &transition.scaled else {
+        return Placement::onto(to, (1.0, 1.0), (at.x, at.y));
+    };
+    let into = extent(transition, change, p);
+    let (scale, rest) = fitted(scaled, (to.width, to.height), into);
+    Placement::onto(to, scale, (at.x + rest.0, at.y + rest.1))
 }
 
 /// The box between two others, `p` of the way.
@@ -80,8 +79,15 @@ pub fn size(
     let mut styles = Vec::new();
     if transition.changes != GeometryChange::Position {
         let size = extent(transition, change, p);
+        let full = (change.to.width, change.to.height);
         if let Some(anchor) = transition.anchor {
-            return anchored(anchor, transition.clip, size, &change.to, own);
+            return anchored(anchor, transition.clip, size, full, own);
+        }
+        if let Some(scaled) = &transition.scaled {
+            return drawn_at_scale(scaled, transition, size, full, own);
+        }
+        if transition.keeps_place {
+            styles = margins([0.0, size.0 - full.0, size.1 - full.1, 0.0], &own)?;
         }
         styles.extend([
             (P::Width, px(size.0)),
@@ -103,25 +109,64 @@ fn anchored(
     anchor: GeometryAnchor,
     clip: bool,
     size: (f64, f64),
-    full: &LaidOutBox,
+    full: (f64, f64),
     own: impl Fn(P) -> Option<V>,
 ) -> Result<Vec<(P, V)>, &'static str> {
-    let (across, down) = (full.width - size.0, full.height - size.1);
+    let (across, down) = (full.0 - size.0, full.1 - size.1);
     let (left, top) = (across * anchor.x, down * anchor.y);
+    let cuts = [top, across - left, down - top, left];
+    let mut styles = margins(cuts, &own)?;
+    if clip {
+        styles.push(cut(cuts, own)?);
+    }
+    Ok(styles)
+}
+
+/// The full box, which [`placement`] draws at the scale of the changing one.
+fn drawn_at_scale(
+    scaled: &GeometryScale,
+    transition: &GeometryTransition,
+    size: (f64, f64),
+    full: (f64, f64),
+    own: impl Fn(P) -> Option<V>,
+) -> Result<Vec<(P, V)>, &'static str> {
+    let mut styles = Vec::new();
+    if !transition.keeps_place {
+        styles = margins([0.0, full.0 - size.0, full.1 - size.1, 0.0], &own)?;
+    }
+    let (scale, rest) = fitted(scaled, full, size);
+    if transition.clip && scale.0 > 0.0 && scale.1 > 0.0 {
+        let (left, top) = (-rest.0 / scale.0, -rest.1 / scale.1);
+        let cuts = [
+            top,
+            full.0 - size.0 / scale.0 - left,
+            full.1 - size.1 / scale.1 - top,
+            left,
+        ];
+        styles.push(cut(cuts, own)?);
+    }
+    Ok(styles)
+}
+
+/// The margins of a box that is `cuts` smaller for the boxes around it: at the top, the right,
+/// the bottom and the left.
+fn margins(
+    [top, right, bottom, left]: [f64; 4],
+    own: &impl Fn(P) -> Option<V>,
+) -> Result<Vec<(P, V)>, &'static str> {
     let right_to_left = own(P::WritingDirection) == Some(keyword("rtl"));
     let (start, end) = if right_to_left {
         (P::MarginEnd, P::MarginStart)
     } else {
         (P::MarginStart, P::MarginEnd)
     };
-    let hidden = [
-        (P::MarginTop, top),
-        (end, across - left),
-        (P::MarginBottom, down - top),
-        (start, left),
-    ];
     let mut styles = Vec::new();
-    for (property, cut) in hidden {
+    for (property, cut) in [
+        (P::MarginTop, top),
+        (end, right),
+        (P::MarginBottom, bottom),
+        (start, left),
+    ] {
         let margin = match own(property) {
             None => 0.0,
             Some(V::Length {
@@ -132,15 +177,50 @@ fn anchored(
         };
         styles.push((property, px(margin - cut)));
     }
-    if clip {
-        if own(P::ClipShape).is_some_and(|value| value != keyword("none")) {
-            return Err("a changing box cuts a node that has a clip of its own");
-        }
-        let edge = |(_, cut): (P, f64)| length(cut);
-        let [top, right, bottom, left] = hidden.map(edge);
-        styles.push((P::ClipShape, inset(top, right, bottom, left)));
-    }
     Ok(styles)
+}
+
+/// A clip that takes `cuts` from the border box.
+fn cut(cuts: [f64; 4], own: impl Fn(P) -> Option<V>) -> Result<(P, V), &'static str> {
+    if own(P::ClipShape).is_some_and(|value| value != keyword("none")) {
+        return Err("a changing box cuts a node that has a clip of its own");
+    }
+    let [top, right, bottom, left] = cuts.map(length);
+    Ok((P::ClipShape, inset(top, right, bottom, left)))
+}
+
+/// The point of the laid-out screen that transforms of the node turn around.
+pub fn origin(
+    transition: &GeometryTransition,
+    change: &BoxChange,
+    p: f64,
+    own: impl Fn(P) -> Option<V>,
+) -> Result<(f64, f64), &'static str> {
+    let place = &change.to;
+    let full = transition.changes == GeometryChange::Position
+        || transition.anchor.is_some()
+        || transition.scaled.is_some();
+    let size = if full {
+        (place.width, place.height)
+    } else {
+        extent(transition, change, p)
+    };
+    let along = |property, size: f64| match own(property) {
+        None => Ok(size / 2.0),
+        Some(V::Length {
+            value,
+            unit: LengthUnit::Percent,
+        }) => Ok(value / 100.0 * size),
+        Some(V::Length {
+            value,
+            unit: LengthUnit::Px,
+        }) => Ok(value),
+        Some(_) => Err("the transform origin of a changing box is not known"),
+    };
+    Ok((
+        place.x + along(P::TransformOriginX, size.0)?,
+        place.y + along(P::TransformOriginY, size.1)?,
+    ))
 }
 
 fn inset(top: Length, right: Length, bottom: Length, left: Length) -> V {
@@ -178,19 +258,4 @@ fn keyword(value: &str) -> V {
     V::Keyword {
         value: value.into(),
     }
-}
-
-/// The transform list `under` seen from a place `shift` away.
-pub fn moved(shift: Shift, under: V) -> V {
-    let V::Transforms { mut operations } = under else {
-        return under;
-    };
-    operations.push(TransformOperation::Translate(TranslateOperation {
-        translate: TranslateAxes {
-            x: length(shift.0),
-            y: length(shift.1),
-            z: None,
-        },
-    }));
-    V::Transforms { operations }
 }
