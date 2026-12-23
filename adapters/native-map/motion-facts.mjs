@@ -13,6 +13,8 @@ import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, rule
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { framesAlong } from "./motion-along.mjs";
+import { extentOf } from "./motion-container.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
@@ -57,7 +59,20 @@ function ends({ from, by, to } = {}) {
   return gap("The distance starts from a value that only the running application has");
 }
 
+/** The properties that take the first and the second coordinate of a path as it is followed. */
+function follow(fact, options) {
+  const { timing, frames } = timingOf(fact.platform, fact.spec);
+  if (frames) gap("A path of values has no keyframes of its own");
+  const along = framesAlong(options.segments(fact.pathData));
+  const tracks = (fact.inputs ?? []).flatMap((input, axis) =>
+    input ? tracksOf({ ...fact, input }, along.map(({ offset, value }) => ({ offset, value: value[axis] })), options) : [],
+  );
+  if (!tracks.length) gap("The properties that follow the path are not known");
+  return [{ trigger: fact.trigger, timing: held(fact.platform, timing), tracks }];
+}
+
 function animate(fact, options) {
+  if (fact.pathData !== undefined) return follow(fact, options);
   const { timing, frames, smooth, path, distance: by } = isSimulation(fact.platform, fact.spec) ? simulated(fact.platform, fact.spec) : timingOf(fact.platform, fact.spec);
   if (path) gap("curvedPath");
   const values = ends(by === undefined ? fact.values : { by, ...fact.values });
@@ -67,10 +82,13 @@ function animate(fact, options) {
   return [{ trigger: fact.trigger, timing: held(fact.platform, timing), tracks }];
 }
 
-const contextOf = ({ platform, spec, unit }, options) => ({
+const contextOf = ({ platform, spec, unit, sizes, arguments: given }, options) => ({
   platform,
   unit,
   timing: spec,
+  sizes,
+  // Where the container of a widget places its content.
+  alignment: given?.contentAlignment,
   rtl: isRtl(options),
   origin: options.transformOrigin,
 });
@@ -145,11 +163,13 @@ function widget(fact, options) {
 }
 
 /** A number or percentage of an Android animation resource. */
-function resourceValue(value, what) {
+function resourceValue(value, what, { sizes, axis } = {}) {
   if (typeof value !== "string") return value;
   const share = value.match(/^(-?[\d.]+)%(p?)$/);
   if (!share) return Number.isFinite(Number(value)) ? Number(value) : gap("A motion value is not known", what);
-  return share[2] ? gap("parentShare", what) : { fraction: Number(share[1]) / 100 };
+  const fraction = Number(share[1]) / 100;
+  if (!share[2]) return { fraction };
+  return axis ? { value: fraction * extentOf(sizes, "container", axis), unit: "px" } : gap("parentShare", what);
 }
 
 function pivotOf(rule, given) {
@@ -165,7 +185,7 @@ function effectTracks(platform, name, rule, given, context) {
   for (const need of rule.needs ?? []) if (given[need] === undefined) gap("A motion value is not known", need);
   const read = (field) => {
     const names = rule[field];
-    const value = (key) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key);
+    const value = (key, index) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate" ? { sizes: context.sizes, axis: "xy"[index] } : {});
     return Array.isArray(names) ? names.map(value) : value(names);
   };
   const frames = [{ offset: 0, value: read("from") }, { offset: 1, value: read("to") }];

@@ -1,14 +1,13 @@
 // Content too long for its box that runs past it, followed by a copy of itself. The target is
 // the node around the content, inside the box that cuts it: `repeatedCopies` draws its children
 // once more, and both move together. The widths decide how far and how long it runs.
-import { argumentsOf, gap, isRecord, numberOf } from "./motion-table.mjs";
+import { extentOf } from "./motion-container.mjs";
+import { argumentsOf, isRecord, numberOf } from "./motion-table.mjs";
 import { transform } from "./motion-tracks.mjs";
 
 const px = (value) => ({ kind: "length", value, unit: "px" });
 const constant = (property, value) => ({ property, discrete: true, keyframes: [0, 1].map((offset) => ({ offset, value })) });
 const moved = (x) => transform({ translate: { x: { value: x, unit: "px" }, y: { value: 0, unit: "px" } } });
-
-const widthOf = (sizes, name) => (Number.isFinite(sizes?.[name]) ? sizes[name] : gap("The distance and the time follow from the widths of the content and its box", name));
 
 function spaceOf(platform, given, box) {
   const { fraction, spacing } = isRecord(given) ? (given.arguments ?? {}) : { spacing: given };
@@ -27,7 +26,7 @@ export function marqueeMotion(platform, rule, given, { sizes, trigger }, rtl) {
   const values = argumentsOf(rule, given);
   const { marquee } = rule;
   const read = (name) => numberOf(platform, values[marquee[name]] ?? marquee[name], name);
-  const [content, box] = [widthOf(sizes, "content"), widthOf(sizes, "box")];
+  const [content, box] = ["content", "container"].map((name) => extentOf(sizes, name, "x"));
   const rounds = read("rounds");
   if (content <= box || rounds === 0) return [];
   const space = spaceOf(platform, values[marquee.spacing] ?? marquee.spacing, box);

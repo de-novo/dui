@@ -1,31 +1,13 @@
 // Transitions of content that appears or goes away: where each one starts or ends.
 // The result is a list of effects `{ phase, tracks?, geometry?, timing }`; one of a node that the
 // platform adds has that node as `part`.
+import { throughContainer, toContainerEdge } from "./motion-container.mjs";
+import { pointOf } from "./motion-places.mjs";
 import { partTrack, transform } from "./motion-tracks.mjs";
 import { veilEffect } from "./motion-veils.mjs";
 import { argumentsOf, gap, isNode, isRecord, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const CENTER = [0.5, 0.5];
-const HORIZONTAL = { left: 0, center: 0.5, right: 1 };
-const VERTICAL = { top: 0, center: 0.5, bottom: 1 };
-
-/** A point of the node as shares of its size, from a name such as `topLeading`,
- * `BottomEnd` or `centerRight`, or from its two numbers. */
-export function pointOf(value, rtl) {
-  if (Array.isArray(value)) return value;
-  if (isRecord(value)) {
-    const [x, y] = [value.x ?? value.pivotFractionX, value.y ?? value.pivotFractionY];
-    // A bias alignment counts from −1 to 1.
-    if ("horizontalBias" in value) return [(value.horizontalBias * (rtl ? -1 : 1) + 1) / 2, (value.verticalBias + 1) / 2];
-    return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : gap("The point is not known");
-  }
-  const name = String(value).replace(/^.*\./, "").toLowerCase();
-  const physical = name.replace(/leading|start/, rtl ? "right" : "left").replace(/trailing|end/, rtl ? "left" : "right");
-  const pick = (sides) => Object.entries(sides).find(([side]) => side !== "center" && physical.includes(side))?.[1] ?? sides.center;
-  if (!/^(top|bottom|center|left|right|vertically|horizontally)+$/.test(physical)) gap("The point is not known", name);
-  return [pick(HORIZONTAL), pick(VERTICAL)];
-}
-
 const OPPOSITE = { leading: "trailing", trailing: "leading", left: "right", right: "left", top: "bottom", bottom: "top" };
 const sideOf = (value) => String(isRecord(value) ? value.edge : value).replace(/^.*\./, "").replace(/^from/, "").toLowerCase();
 
@@ -91,6 +73,8 @@ function endOf(rule, values, phase) {
 function effectOf(rule, values, phase, context) {
   const { platform, rtl } = context;
   if (rule.veil) return veilEffect(rule, values, phase);
+  const moves = rule.through ? throughContainer(rule.through, values, phase, context) : rule.toEdge && toContainerEdge(rule.toEdge, values, context);
+  if (moves) return { tracks: [partTrack(platform, rule, both(phase, moves))] };
   const end = endOf(rule, values, phase);
   if (rule.size) return sizeEffect(rule, values, phase, end, context);
   if (rule.property) return { tracks: [{ property: rule.property, keyframes: both(phase, { kind: "number", value: numberOf(platform, end, "end") }) }] };

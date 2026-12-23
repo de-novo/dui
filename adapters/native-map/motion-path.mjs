@@ -11,6 +11,9 @@ const CUBICS = {
   quad: ({ x1, y1, x, y }, from) => [from.x + 2 * (x1 - from.x) * THIRD, from.y + 2 * (y1 - from.y) * THIRD, x + 2 * (x1 - x) * THIRD, y + 2 * (y1 - y) * THIRD, x, y],
 };
 
+/** A segment as the six numbers of a cubic. */
+export const cubicOf = (segment, from) => (own(CUBICS, segment.kind) ?? gap("A segment of this kind has no form in the model", segment.kind))(segment, from);
+
 /** The pattern of a path, turned and scaled so that it runs from (0, 0) to (1, 0). */
 function patternOf(segments) {
   if (typeof segments === "string") gap(segments);
@@ -18,8 +21,7 @@ function patternOf(segments) {
   if (first?.kind !== "move" || !rest.length) gap("A pattern of movement needs path data that starts at a point");
   let from = first;
   const cubics = rest.map((segment) => {
-    const cubic = own(CUBICS, segment.kind) ?? gap("A pattern of movement of this kind has no form in the model", segment.kind);
-    const points = cubic(segment, from);
+    const points = cubicOf(segment, from);
     from = segment;
     return points;
   });
