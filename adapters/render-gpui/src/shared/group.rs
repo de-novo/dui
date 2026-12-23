@@ -491,7 +491,11 @@ impl SharedPainter<'_> {
         let texels = device
             * match upright {
                 Some(upright) => upright.k as f32,
-                None => projected_layer::raster_scale(node),
+                // Near the viewer a plane is stretched without bound.
+                None => {
+                    let finest = raster::finest_scale(area).map_or(1.0, |most| most / device);
+                    projected_layer::raster_scale(node).min(finest.floor().max(1.0))
+                }
             };
         let Some(scale) = raster::fitting_scale(area, texels) else {
             raster::report(property, TOO_LARGE);

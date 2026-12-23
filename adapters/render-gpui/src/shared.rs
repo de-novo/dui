@@ -29,6 +29,7 @@ pub(crate) mod control_text;
 mod control_value;
 mod controls;
 mod corner_shape;
+mod covered_background;
 mod decorated_box;
 mod draw_composite;
 mod draw_filter;

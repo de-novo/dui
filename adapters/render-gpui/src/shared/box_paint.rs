@@ -326,6 +326,7 @@ impl<'a> SharedPainter<'a> {
             }
         };
         match self.cells_of_row(node, values) {
+            _ if self.background_is_covered(node, values) => {}
             Some(cells) => {
                 for cell in cells {
                     with_clip(window, cell, Default::default(), &mut fill);

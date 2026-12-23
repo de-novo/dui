@@ -228,9 +228,24 @@ pub(super) fn names(value: Option<&str>) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Both tracks of a `placementArea` value. A single keyword that names its own axis spans the
+/// other one, and one that fits both axes stands for both (CSS Anchor Positioning 1
+/// §position-area).
+fn both_tracks(value: &str) -> (&str, &str) {
+    if let Some(both) = value.split_once(' ') {
+        return both;
+    }
+    match value {
+        "center" | "span-all" => (value, value),
+        "left" | "right" | "span-left" | "span-right" | "inline-start" | "inline-end"
+        | "span-inline-start" | "span-inline-end" => ("span-all", value),
+        _ => (value, "span-all"),
+    }
+}
+
 /// The physical tracks of a model `placementArea` value.
 fn area(value: &str, rtl: bool) -> Option<[Track; 2]> {
-    let (row, column) = value.split_once(' ')?;
+    let (row, column) = both_tracks(value);
     let row = match row {
         "top" | "block-start" => Track::Start,
         "center" => Track::Center,
