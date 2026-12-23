@@ -1101,6 +1101,12 @@
      ]
     },
     {
+     "as": "androidx.compose.ui.draw.BlurScope.grainIntensity",
+     "inputs": [
+      "androidx.compose.ui.draw.BackdropBlurScope.grainIntensity"
+     ]
+    },
+    {
      "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
      "on": "ripple",
      "state": "dragged",
@@ -1139,6 +1145,7 @@
     {
      "as": "androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
      "inputs": [
+      "androidx.compose.animation.TransformScope.alpha",
       "androidx.compose.ui.graphics.layer.GraphicsLayer.alpha"
      ]
     },
@@ -1345,6 +1352,12 @@
      "as": "androidx.compose.ui.graphics.GraphicsLayerScope.spotShadowColor",
      "inputs": [
       "androidx.compose.ui.graphics.layer.GraphicsLayer.spotShadowColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.GraphicsLayerScope.transformOrigin",
+     "inputs": [
+      "androidx.compose.animation.TransformScope.transformOrigin"
      ]
     },
     {
@@ -1609,6 +1622,12 @@
      "on": "navigationIcon",
      "inputs": [
       "androidx.compose.material3.TopAppBarColors.navigationIconContentColor"
+     ]
+    },
+    {
+     "as": "androidx.compose.ui.graphics.vector.VectorPath.pathData",
+     "inputs": [
+      "androidx.compose.ui.graphics.vector.VectorKt.PathData"
      ]
     },
     {
@@ -2476,18 +2495,6 @@
      "as": "androidx.compose.ui.text.style.LineHeightStyle.alignment",
      "inputs": [
       "androidx.compose.ui.text.style.LineHeightStyle.Alignment.topRatio"
-     ]
-    },
-    {
-     "as": "androidx.compose.ui.graphics.vector.VectorPath.pathData",
-     "inputs": [
-      "androidx.compose.ui.graphics.vector.VectorKt.PathData"
-     ]
-    },
-    {
-     "as": "androidx.compose.ui.draw.BlurScope.grainIntensity",
-     "inputs": [
-      "androidx.compose.ui.draw.BackdropBlurScope.grainIntensity"
      ]
     }
    ],
@@ -3670,32 +3677,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "the start and end values of an enter and exit animation",
-     "inputs": [
-      "androidx.compose.animation.AnimatedContentTransitionScope.contentAlignment",
-      "androidx.compose.animation.TransformScope.alpha",
-      "androidx.compose.animation.TransformScope.offset",
-      "androidx.compose.animation.TransformScope.scale",
-      "androidx.compose.animation.TransformScope.transformOrigin",
-      "androidx.compose.animation.VeilConfig.matchParentSize"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "a marquee animation of text",
-     "inputs": [
-      "androidx.compose.foundation.MarqueeDefaults.Spacing"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "gridTemplateColumns with a share of the space without gaps",
-     "inputs": [
-      "androidx.compose.foundation.layout.GridTrackSize.Companion.Percentage"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "anchorPlacement",
      "inputs": [
       "androidx.compose.material3.MenuAnchorPosition.Companion.Above",
@@ -3710,14 +3691,6 @@
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Left",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Right",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Start"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "a mesh gradient",
-     "inputs": [
-      "androidx.compose.ui.graphics.MeshGradientScope.columns",
-      "androidx.compose.ui.graphics.MeshGradientScope.rows"
      ]
     },
     {
@@ -4085,6 +4058,7 @@
      "reason": "not-visual",
      "needs": "motion: where content starts or ends as it appears or goes; the motion table converts it",
      "inputs": [
+      "androidx.compose.animation.AnimatedContentTransitionScope.contentAlignment",
       "androidx.compose.animation.ChangeSizeConfig.alignment",
       "androidx.compose.animation.ChangeSizeConfig.clip",
       "androidx.compose.animation.ChangeSizeConfig.size",
@@ -4092,7 +4066,23 @@
       "androidx.compose.animation.FadeConfig.alpha",
       "androidx.compose.animation.ScaleConfig.scale",
       "androidx.compose.animation.ScaleConfig.transformOrigin",
-      "androidx.compose.animation.SizeTransform.clip"
+      "androidx.compose.animation.SizeTransform.clip",
+      "androidx.compose.animation.VeilConfig.matchParentSize"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "motion: the room between the copies of a running text; the motion table converts it",
+     "inputs": [
+      "androidx.compose.foundation.MarqueeDefaults.Spacing"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "androidx.compose.ui.draw.PainterModifierKt.paint",
+     "inputs": [
+      "androidx.compose.ui.graphics.MeshGradientScope.columns",
+      "androidx.compose.ui.graphics.MeshGradientScope.rows"
      ]
     }
    ]
@@ -6011,6 +6001,13 @@
       "R.attr.end",
       "R.attr.endColor",
       "R.attr.gradientRadius",
+      "R.attr.innerRadius",
+      "R.attr.innerRadiusRatio",
+      "R.attr.inset",
+      "R.attr.insetBottom",
+      "R.attr.insetLeft",
+      "R.attr.insetRight",
+      "R.attr.insetTop",
       "R.attr.left",
       "R.attr.paddingMode",
       "R.attr.radius",
@@ -6018,6 +6015,8 @@
       "R.attr.shape",
       "R.attr.start",
       "R.attr.startColor",
+      "R.attr.thickness",
+      "R.attr.thicknessRatio",
       "R.attr.tileMode",
       "R.attr.tileModeX",
       "R.attr.tileModeY",
@@ -6196,34 +6195,6 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "clipShape with a hole, for a ring in the bounds of the drawable",
-     "inputs": [
-      "R.attr.innerRadius",
-      "R.attr.innerRadiusRatio",
-      "R.attr.thickness",
-      "R.attr.thicknessRatio"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "an inset of one background layer",
-     "inputs": [
-      "R.attr.inset",
-      "R.attr.insetBottom",
-      "R.attr.insetLeft",
-      "R.attr.insetRight",
-      "R.attr.insetTop"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "maxItemsPerLine",
-     "inputs": [
-      "R.attr.maxRows"
-     ]
-    },
-    {
      "reason": "not-a-style",
      "needs": "a coordinate of a path or a pointer",
      "inputs": [
@@ -6324,6 +6295,13 @@
      "needs": "whether the parent lays its children out by their optical insets",
      "inputs": [
       "R.attr.layoutMode"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "rows of the icon menu of Android before 3.0 (`IconMenuView`), which no window shows",
+     "inputs": [
+      "R.attr.maxRows"
      ]
     }
    ]

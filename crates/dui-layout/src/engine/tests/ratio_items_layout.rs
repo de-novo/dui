@@ -97,3 +97,51 @@ fn a_flex_item_with_a_ratio_has_the_size_that_chrome_gives_it() {
     let count = format!("{} of {}", wrong.len(), rows.len());
     assert!(wrong.is_empty(), "{count}\n{}", wrong.join("\n"));
 }
+
+/// A picture beside a text: a square between the upper and lower edge of its row, and in its
+/// middle an icon with a share of its height. The sizes are the ones of Chrome 161.
+#[test]
+fn an_item_takes_its_share_of_a_square_between_two_edges() {
+    let ratio = || (P::AspectRatio, sm::StyleValue::Number { value: 1.0 });
+    let flex = || (P::Display, keyword("flex"));
+    let share = sm::StyleValue::Length {
+        value: 56.25,
+        unit: sm::LengthUnit::Percent,
+    };
+    let icon = boxed("icon", vec![(P::Height, share), ratio()], Vec::new());
+    let picture = vec![
+        flex(),
+        (P::AlignItems, keyword("center")),
+        (P::JustifyContent, keyword("center")),
+        (P::Position, keyword("absolute")),
+        (P::Top, px(0.0)),
+        (P::Bottom, px(0.0)),
+        (P::Right, px(0.0)),
+        ratio(),
+    ];
+    let picture = boxed("picture", picture, vec![sm::Node::Element(icon)]);
+    let row = vec![
+        (P::Position, keyword("relative")),
+        (P::Width, px(94.0)),
+        (P::Height, px(26.0)),
+    ];
+    let row = boxed("row", row, vec![sm::Node::Element(picture)]);
+    let root = boxed("root", Vec::new(), vec![sm::Node::Element(row)]);
+    let input = LayoutInput {
+        component: "component".to_owned(),
+        width: 390.0,
+        height: 844.0,
+        root_font_size: None,
+        font_scale: None,
+        zoom: None,
+        color_scheme: None,
+    };
+    let model = test_model(root);
+    let tree = layout_model(&model, &input, &mut DeterministicTextMeasurer::default());
+    let tree = tree.expect("layout");
+    for (id, side) in [("picture", 26.0), ("icon", 14.625)] {
+        let item = box_by_id(&tree, id);
+        let near = |size: f64| (size - side).abs() < 0.02;
+        assert!(near(item.width) && near(item.height), "{id}: {item:?}");
+    }
+}

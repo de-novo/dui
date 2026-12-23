@@ -211,6 +211,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
             let width = segments.iter().map(|segment| segment.width).sum();
             InlineToken {
                 joined: token.joined && chunk_index == 0,
+                joined_in_parts: token.joined_in_parts && chunk_index == 0,
                 tail: false,
                 atomic: None,
                 // Only the end of the word keeps its soft hyphen.
@@ -509,6 +510,7 @@ pub(in crate::engine) fn measured_token(
     }
     InlineToken {
         joined: false,
+        joined_in_parts: false,
         tail: false,
         atomic: None,
         hyphen: None,
@@ -551,13 +553,20 @@ pub(in crate::engine) fn measured_token(
 
 /// The end of the unbreakable unit that starts at `start`: the tokens after it that no line
 /// may end before. Places of out-of-flow boxes inside the unit belong to it.
-pub(super) fn unit_end(tokens: &[InlineToken], start: usize) -> usize {
+///
+/// `phrases` keeps the phrases of the text whole.
+pub(super) fn unit_end(tokens: &[InlineToken], start: usize, phrases: bool) -> usize {
     let mut end = start + 1;
     for (index, token) in tokens.iter().enumerate().skip(start + 1) {
         if token.stays() {
             continue;
         }
-        if token.hard_break || !token.joined {
+        let joined = if phrases {
+            token.joined
+        } else {
+            token.joined_in_parts
+        };
+        if token.hard_break || !joined {
             break;
         }
         if !token.collapsible_space() {

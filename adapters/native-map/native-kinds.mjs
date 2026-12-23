@@ -14,6 +14,7 @@ import { pathOutline, vectorViewport } from "./vector-outline.mjs";
 import { composeForeground } from "./foreground-layers.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
 import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
+import { meshLayers } from "./mesh-gradient.mjs";
 import { imagePaint } from "./image-paint.mjs";
 import { glassUnion, presence } from "./one-word-kinds.mjs";
 
@@ -238,6 +239,7 @@ const GRADIENTS = {
       })
     );
   },
+  meshGradient: meshLayers,
 };
 const PAINTS = { ...GRADIENTS, imagePaint };
 const gradientFill = (value, unit) => {

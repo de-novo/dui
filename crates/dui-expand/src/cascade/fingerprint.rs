@@ -3,6 +3,7 @@
 use super::element_tree::ElementTree;
 use super::evidence::{ClassEvidence, Tri};
 use super::inline_evidence::InlinePossible;
+use super::namespace::Namespace;
 use super::presentation::{HTML_ALIGN_ATTRIBUTE, svg_presentation_attribute_name};
 use crate::cascade::directionality;
 use dui_core::source_model as sm;
@@ -81,7 +82,7 @@ struct ElementCascadeFingerprint<'a> {
     pub(super) strong_text: Option<directionality::StrongText>,
     pub(super) inline_direction: &'a directionality::InlineAxis,
     pub(super) inline_writing_mode: &'a directionality::InlineAxis,
-    pub(super) svg_namespace: bool,
+    pub(super) namespace: Namespace,
 }
 
 pub(super) fn tree_cascade_fingerprint(
@@ -129,7 +130,7 @@ pub(super) fn tree_cascade_fingerprint(
             strong_text: element.strong_text,
             inline_direction: &element.inline_direction,
             inline_writing_mode: &element.inline_writing_mode,
-            svg_namespace: element.svg_namespace,
+            namespace: element.namespace,
         })
         .collect();
     serde_json::to_vec(&(rows, &tree.scroll_markers)).unwrap_or_default()

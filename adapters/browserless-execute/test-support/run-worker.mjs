@@ -27,10 +27,15 @@ function inFixture(files, state, commandLine) {
   }
 }
 
-/** The report of one execution. `files` are served next to the document, by relative path. */
-export function runWorker(html, { state = {}, files = {} } = {}) {
-  return inFixture({ 'index.html': html, ...files }, state, (root) => [
+/**
+ * The report of one execution. `files` are served next to the document, by relative path. `boxes`
+ * are what an earlier round measured, by element path.
+ */
+export function runWorker(html, { state = {}, files = {}, boxes } = {}) {
+  const measured = boxes ? { 'measurements.json': JSON.stringify({ round: 1, boxes }) } : {};
+  return inFixture({ 'index.html': html, ...files, ...measured }, state, (root) => [
     '--experimental-vm-modules', worker, '--html', path.join(root, 'index.html'), '--document-scripts',
+    ...(boxes ? ['--measurements', path.join(root, 'measurements.json')] : []),
   ]);
 }
 

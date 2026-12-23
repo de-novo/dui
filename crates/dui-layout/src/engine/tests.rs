@@ -32,6 +32,7 @@ mod float_layout;
 mod float_shape_layout;
 mod font_leading_layout;
 mod font_size_layout;
+mod formula_layout;
 mod generated_image_layout;
 mod grid_layout;
 mod html_defaults_layout;
@@ -42,6 +43,7 @@ mod inline_box_layout;
 mod interactive_area_layout;
 mod lane_grid_layout;
 mod length_layout;
+mod letter_edges_layout;
 mod line_height_layout;
 mod line_height_multiple_layout;
 mod line_strut_layout;
@@ -55,6 +57,7 @@ mod optical_insets_layout;
 mod particle_view_layout;
 mod percentage_layout;
 mod percentage_tracks_layout;
+mod phrase_layout;
 mod pixel_snapping_layout;
 mod placement_layout;
 mod ratio_items_layout;
@@ -109,6 +112,7 @@ fn test_text_style() -> TextStyle {
 pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
     InlineToken {
         joined: false,
+        joined_in_parts: false,
         tail: false,
         atomic: None,
         hyphen: None,
@@ -477,6 +481,13 @@ fn scrollbar_test_tree_facts(
 }
 
 fn layout_test_tree_facts(root: sm::Element) -> (BoxTree, LayoutFacts) {
+    layout_test_tree_facts_with(root, &mut DeterministicTextMeasurer::default())
+}
+
+fn layout_test_tree_facts_with(
+    root: sm::Element,
+    measurer: &mut dyn TextMeasurer,
+) -> (BoxTree, LayoutFacts) {
     let model = test_model(root);
     let input = LayoutInput {
         component: "component".to_owned(),
@@ -487,8 +498,7 @@ fn layout_test_tree_facts(root: sm::Element) -> (BoxTree, LayoutFacts) {
         color_scheme: None,
         zoom: None,
     };
-    let mut measurer = DeterministicTextMeasurer::default();
-    layout_model_with_facts(&model, &input, &mut measurer).expect("layout test model")
+    layout_model_with_facts(&model, &input, measurer).expect("layout test model")
 }
 
 pub(super) fn native_text_control(id: &str, tag: &str, display: &str) -> sm::Element {

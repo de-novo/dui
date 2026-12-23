@@ -47,6 +47,8 @@ pub fn parse_layers(raw: &str) -> Option<Vec<m::FillLayer>> {
             mode: None,
             composite: None,
             blend_mode: None,
+            resolution: None,
+            filter: Vec::new(),
         });
     }
     // CSS writes the front-most layer first. The neutral value uses painter order.
@@ -333,6 +335,8 @@ pub fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
             mode: None,
             composite: None,
             blend_mode: None,
+            resolution: None,
+            filter: Vec::new(),
         });
     }
     layers.reverse();

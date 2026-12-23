@@ -12,7 +12,7 @@ use super::inline_evidence::{
 };
 use super::presentation::{html_presentation_rule, svg_presentation_rule};
 use super::source_index::{SourceElementKey, source_element_key};
-use crate::cascade::{directionality, generated};
+use crate::cascade::{directionality, generated, namespace};
 use crate::dom_facts::DomFacts;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
@@ -236,7 +236,7 @@ impl TreeBuilder<'_> {
                 elements[parent].empty = Tri::Maybe;
             }
         }
-        mark_svg_namespace(&mut elements);
+        namespace::mark(&mut elements);
         let presentation_rules: Vec<_> = elements
             .iter()
             .enumerate()
@@ -308,24 +308,5 @@ impl ElementRecord {
         self.strong_text = directionality::auto_text_evidence(element);
         self.inline_direction = directionality::inline_axis(element, "direction");
         self.inline_writing_mode = directionality::inline_axis(element, "writing-mode");
-    }
-}
-
-pub(super) fn mark_svg_namespace(elements: &mut [ElementRecord]) {
-    for index in 0..elements.len() {
-        let mut svg = elements[index].tag == "svg";
-        let mut parent = elements[index].parent;
-        while let Some(ancestor) = parent {
-            if elements[ancestor].tag.eq_ignore_ascii_case("foreignobject") {
-                svg = false;
-                break;
-            }
-            if elements[ancestor].tag == "svg" {
-                svg = true;
-                break;
-            }
-            parent = elements[ancestor].parent;
-        }
-        elements[index].svg_namespace = svg;
     }
 }

@@ -59,6 +59,7 @@ document.body.appendChild(probe);
         document_scripts: false,
         shell_classic_scripts: false,
         timeout: Duration::from_secs(10),
+        wall_backstop: None,
         memory_cap_bytes: 512 * 1024 * 1024,
         output_size_cap_bytes: 64 * 1024 * 1024,
         cancellation: None,

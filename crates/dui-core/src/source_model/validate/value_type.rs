@@ -129,6 +129,8 @@ const DISPLAY: &[&str] = &[
     "table-column-group",
     "table-caption",
     "list-item",
+    "math",
+    "block math",
     "none",
 ];
 const BREAK_INSIDE: &[&str] = &[
@@ -191,6 +193,7 @@ const FONT_SIZE: &[&str] = &[
     "xxx-large",
     "smaller",
     "larger",
+    "math",
 ];
 const VERTICAL_ALIGN: &[&str] = &[
     "baseline",
@@ -374,7 +377,9 @@ impl ValueType {
             ]),
             P::OverflowWrap => keywords(&["normal", "break-word", "anywhere"]),
             P::VerticalAlign => length(VERTICAL_ALIGN),
-            P::TextTransform => keywords(&["none", "uppercase", "lowercase", "capitalize"]),
+            P::TextTransform => {
+                keywords(&["none", "uppercase", "lowercase", "capitalize", "math-auto"])
+            }
             P::WhiteSpace => keywords(WHITE_SPACE),
             P::BorderStyle
             | P::BorderTopStyle

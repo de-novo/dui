@@ -308,11 +308,12 @@ export function withToolbarSearch(look, facts) {
   const at = ({ width, height }, left, top) => ({ position: "absolute", left: round(left), top: round(top), width, height });
   const only = (part) => ({ ...part, only: [...(part.only ?? []), `!${inBar}`] });
   const [marks, others] = [look.root.parts.filter((part) => part.glyph), look.root.parts.filter((part) => !part.glyph)];
-  look.open = [...look.open, { if: [inBar], ...GLASS }, { if: [inBar], ...DRAWN("The clear button") }, { if: [inBar], what: "AppKit writes the text of its own toolbar item paler than SwiftUI, whose color is drawn" }];
+  look.open = [...look.open, { if: [inBar], ...GLASS }, { if: [inBar], ...DRAWN("The clear button") }];
   look.root.when = [
     ...look.root.when,
     { if: [inBar], style: { width: 325, shrink: 1, minWidth: 0, height: 36, paddingStart: 32.5, paddingEnd: 30, borderRadius: 18, boxShadow: own.shadow, background: own.fill, ...own.light, color: "$label" } },
     { if: [inBar, "inactive"], style: { boxShadow: "none" } },
+    { if: [inBar, "has:pale-text"], style: { color: facts.color("searchItemText", id("search-text"), "ink", "color") } },
   ];
   look.root.parts = [
     ...marks.map(only),

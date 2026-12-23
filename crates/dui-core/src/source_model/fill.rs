@@ -1,7 +1,8 @@
 //! Fill layers: paint, size, position and blending.
 
 use super::length_sum::LengthSum;
-use super::number::{number, numbers};
+use super::mesh_gradient::FillMeshGradient;
+use super::number::{number, numbers, optional_number};
 use super::ripple::Ripple;
 use serde::{Deserialize, Serialize};
 
@@ -32,6 +33,18 @@ pub struct FillLayer {
     /// the element's own background. Absent means `normal`.
     #[serde(default, rename = "blendMode", skip_serializing_if = "Option::is_none")]
     pub blend_mode: Option<FillBlendMode>,
+    /// Image layers only: how many pixels of the picture stand on one length unit. Its
+    /// natural size is its pixel size divided by this. Absent means 1.
+    #[serde(
+        default,
+        serialize_with = "optional_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub resolution: Option<f64>,
+    /// Image layers only: color filters the picture goes through, in order, before it mixes
+    /// with what is below.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub filter: Vec<FilterOperation>,
 }
 
 /// CSS Masking 1 mask-mode: the channel of a mask image that becomes its coverage.
@@ -211,6 +224,8 @@ pub enum FillPaint {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         interpolation: Option<FillInterpolation>,
     },
+    /// Colours at the points of a grid that may be bent.
+    MeshGradient(Box<FillMeshGradient>),
     /// A soft circle of light that spreads from a press, with glitter in its rim.
     Ripple(Box<Ripple>),
     /// An image resource. Project assets remain source references; materialized archive
@@ -337,6 +352,8 @@ pub enum FillSize {
     Cover,
     /// Scale proportionally until the whole paint fits inside the positioning area.
     Contain,
+    /// As `Contain`, but never larger than the paint's intrinsic size.
+    ScaleDown,
     /// Explicit axis sizes; an absent axis keeps intrinsic or proportional sizing.
     Explicit {
         #[serde(default, skip_serializing_if = "Option::is_none")]

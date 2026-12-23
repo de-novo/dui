@@ -6,7 +6,7 @@
 //!   background fills the path.
 //! - Two shapes are the outer and inner edges of the border, against the border box and the
 //!   padding box (or the boxes their clips name). The background fills the inner edge.
-//! - Outer shadows grow from the outer edge of the border.
+//! - Outer shadows grow from the outer edge of the border, inset ones from its inner edge.
 //!
 //! A rounded rectangle, circle or ellipse moves its edges and radii to make a stroke's edges;
 //! a polygon moves its edges along their normals and meets them at mitred corners. The
@@ -20,7 +20,7 @@ use super::{
     light_shadow,
     painter::SharedPainter,
     radii::{EllipticalRadii, contour_points},
-    style_values::{Rect, Values, edges, frame, keyword},
+    style_values::{Rect, Values, color_value, edges, frame, keyword, with_opacity},
 };
 use crate::{RValue, RenderEnv};
 use dui_core::source_model as sm;
@@ -30,11 +30,14 @@ use sm::ClipShapeReferenceBox as Reference;
 
 type Point = (f64, f64);
 
+/// The CPU-group effect name a box is drawn under for its shape.
+pub(super) const PROPERTY: &str = "boxShape";
+
 const UNREAD: &str = "the box shape has a length or a path the painter cannot resolve";
 const BORDER: &str =
     "a box shape is drawn with one solid border, the same width and colour on every side";
-const SHADOW: &str =
-    "a box shape casts only outer shadows, and only of a rectangle, circle or ellipse shape";
+const SHADOW: &str = "a box shape that is a polygon or a path casts no shadow, and holds only \
+    inset ones without a blur and an offset";
 const BORDER_IMAGE: &str = "a box shape does not draw a border image";
 
 /// The shapes of a box's winning value.
@@ -74,7 +77,8 @@ pub(crate) fn support(
     } else if values.contains_key("borderImage") && keyword(values, "borderImage") != Some("none") {
         Err(BORDER_IMAGE)
     } else if !shadows.is_empty()
-        && (shadows.iter().any(|shadow| shadow.inset) || !matches!(shapes.outer, Area::Rounded(..)))
+        && !matches!(shapes.outer, Area::Rounded(..))
+        && !shadows.iter().all(box_shadow::is_band)
     {
         Err(SHADOW)
     } else {
@@ -250,6 +254,12 @@ fn offset(area: &Area, distance: f64) -> Area {
     }
 }
 
+/// Twice the area inside a contour: positive for a clockwise one on a y-down canvas.
+fn twice_area(points: &[Point]) -> f64 {
+    let edges = points.iter().zip(points.iter().cycle().skip(1));
+    edges.map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum()
+}
+
 /// A closed polygon with every edge moved `distance` outwards along its normal, its corners
 /// where the moved edges meet.
 pub(super) fn mitred(points: &[Point], distance: f64) -> Vec<Point> {
@@ -257,14 +267,7 @@ pub(super) fn mitred(points: &[Point], distance: f64) -> Vec<Point> {
     if count < 3 {
         return points.to_vec();
     }
-    // The shoelace sum is positive for a clockwise contour on a y-down canvas.
-    let twice_area: f64 = (0..count)
-        .map(|i| {
-            let (a, b) = (points[i], points[(i + 1) % count]);
-            a.0 * b.1 - b.0 * a.1
-        })
-        .sum();
-    let outward = if twice_area >= 0.0 { 1.0 } else { -1.0 };
+    let outward = if twice_area(points) >= 0.0 { 1.0 } else { -1.0 };
     let normal = |a: Point, b: Point| {
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
         let length = dx.hypot(dy).max(f64::MIN_POSITIVE);
@@ -322,6 +325,113 @@ fn path(contours: &[Vec<Point>]) -> Option<gpui::Path> {
     builder.build().ok()
 }
 
+/// What an inset band leaves of `area`: its edges moved inwards. The edge of a hole moves
+/// outwards, and a contour that is gone leaves nothing.
+pub(super) fn inside_band(area: &Area, width: gpui::Pixels) -> Area {
+    let (contours, even_odd) = match area {
+        Area::Shape { contours, even_odd } => (contours, *even_odd),
+        Area::Rounded(rect, _) if rect.size.width.min(rect.size.height) > width * 2.0 => {
+            return offset(area, -f64::from(f32::from(width)));
+        }
+        Area::Rounded(..) => (&Vec::new(), false),
+    };
+    let holds = |outer: &[Point], (x, y): Point| {
+        let crossed = |(a, b): (&Point, &Point)| {
+            (a.1 <= y) != (b.1 <= y) && x < a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0)
+        };
+        let edges = outer.iter().zip(outer.iter().cycle().skip(1));
+        edges.filter(|edge| crossed(*edge)).count() % 2 == 1
+    };
+    let moved = contours.iter().enumerate().map(|(index, contour)| {
+        let around = |(other, outer): (usize, &Vec<Point>)| {
+            other != index && contour.first().is_some_and(|point| holds(outer, *point))
+        };
+        let depth = contours.iter().enumerate().filter(|o| around(*o)).count();
+        let inwards = if even_odd && depth % 2 == 1 {
+            1.0
+        } else {
+            -1.0
+        };
+        let moved = mitred(contour, inwards * f64::from(f32::from(width)));
+        // Edges that moved past one another run the other way.
+        let run = |points: &[Point], at: usize| {
+            let (a, b) = (points[at], points[(at + 1) % points.len()]);
+            (b.0 - a.0, b.1 - a.1)
+        };
+        let kept: f64 = (0..contour.len())
+            .map(|at| (run(contour, at), run(&moved, at)))
+            .map(|(a, b)| a.0 * b.0 + a.1 * b.1)
+            .sum();
+        (kept > 0.0).then_some(moved)
+    });
+    Area::Shape {
+        contours: moved.flatten().collect(),
+        even_odd,
+    }
+}
+
+/// The band of one width along the inside of an area.
+pub(super) fn band(area: &Area, width: gpui::Pixels) -> Option<gpui::Path> {
+    path(&[contours(area), contours(&inside_band(area, width))].concat())
+}
+
+/// Whether an even-odd path fills the area: a contour that turns once, always the same way,
+/// does not cross itself.
+fn fills_as_path(area: &Area) -> bool {
+    let turns_once = |points: &Vec<Point>| {
+        let edges: Vec<Point> = (0..points.len())
+            .map(|i| (points[i], points[(i + 1) % points.len()]))
+            .map(|(a, b)| (b.0 - a.0, b.1 - a.1))
+            .filter(|edge| edge.0.hypot(edge.1) > 1e-9)
+            .collect();
+        let turns: Vec<f64> = (0..edges.len())
+            .map(|i| (edges[i], edges[(i + 1) % edges.len()]))
+            .map(|(a, b)| (a.0 * b.1 - a.1 * b.0).atan2(a.0 * b.0 + a.1 * b.1))
+            .collect();
+        let one_way = turns.iter().all(|turn| *turn >= -1e-6) || turns.iter().all(|t| *t <= 1e-6);
+        one_way && turns.iter().sum::<f64>().abs() < std::f64::consts::TAU + 1e-3
+    };
+    match area {
+        Area::Rounded(..) => true,
+        Area::Shape { contours, even_odd } => {
+            *even_odd || matches!(contours.as_slice(), [contour] if turns_once(contour))
+        }
+    }
+}
+
+/// Whether `inner` stays within `outer`, but for what rounding adds.
+fn reaches_no_further(inner: Rect, outer: Rect) -> bool {
+    let slack = px(0.01);
+    inner.left() >= outer.left() - slack
+        && inner.top() >= outer.top() - slack
+        && inner.right() <= outer.right() + slack
+        && inner.bottom() <= outer.bottom() + slack
+}
+
+/// Fills the shape with the background color as one antialiased path. `false` when the
+/// background is not one color over the whole shape. The background ends at the border box,
+/// so a shape that is larger than its box is not filled as a whole.
+fn fill_solid(
+    (area, node): (&Area, &BoxNode),
+    values: &Values,
+    opacity: f32,
+    window: &mut Window,
+) -> bool {
+    let whole = reaches_no_further(area.bounds(), frame(node))
+        && keyword(values, "backgroundClip").is_none_or(|clip| clip == "border-box");
+    if !whole || !fills_as_path(area) || values.contains_key("fillLayers") {
+        return false;
+    }
+    let color =
+        color_value(values, "backgroundColor").or_else(|| color_value(values, "background"));
+    if let Some(color) = color
+        && let Some(path) = path(&contours(area))
+    {
+        window.paint_path(path, with_opacity(crate::hsla(color), opacity));
+    }
+    true
+}
+
 impl SharedPainter<'_> {
     /// The shapes of a box with a `boxShape` or an edge cutout, or `None` for a rectangle.
     pub(super) fn shapes(&self, node: &BoxNode, values: &Values) -> Option<Shapes> {
@@ -329,6 +439,16 @@ impl SharedPainter<'_> {
             Some(clips) => Shapes::of(&clips, node, values, self.env, self.scale),
             None => Shapes::cut(node, values),
         }
+    }
+
+    /// Whether the background of a shaped box is more than one path in one color. The CPU
+    /// group draws such a box, with the share of each pixel that the shape covers.
+    pub(super) fn shape_needs_group(&self, node: &BoxNode, values: &Values) -> bool {
+        applies(values)
+            && (matches!(values.get("fillLayers"), Some(RValue::FillLayers(_)))
+                || self
+                    .shapes(node, values)
+                    .is_some_and(|shapes| !fills_as_path(&shapes.fill)))
     }
 
     /// Paints the shadow, background and border of a box along its shape, or along the
@@ -362,14 +482,26 @@ impl SharedPainter<'_> {
             }
             (_, _) => {}
         }
-        clip_path::with_all(window, std::slice::from_ref(&shapes.fill), &mut |window| {
-            paint_fill(node, values, self.env, opacity, window);
-        });
+        if !fill_solid((&shapes.fill, node), values, opacity, window) {
+            clip_path::with_all(window, std::slice::from_ref(&shapes.fill), &mut |window| {
+                paint_fill(node, values, self.env, opacity, window);
+            });
+        }
+        for shadow in shadows.iter().filter(|shadow| shadow.inset) {
+            if box_shadow::is_band(shadow) {
+                if let Some(band) = band(&shapes.inner, shadow.spread_radius) {
+                    window.paint_path(band, shadow.color);
+                }
+            } else if let Area::Rounded(rect, radii) = &shapes.inner {
+                let layer = std::slice::from_ref(shadow);
+                box_shadow::paint_inset(window, *rect, (*rect, *radii), layer);
+            }
+        }
         let stroke = border_sides(values, edges(node.border))[0];
         if stroke.width > px(0.0) {
             let ring = [contours(&shapes.outer), contours(&shapes.inner)].concat();
             if let Some(ring) = path(&ring) {
-                let color = super::style_values::with_opacity(crate::hsla(stroke.color), opacity);
+                let color = with_opacity(crate::hsla(stroke.color), opacity);
                 window.paint_path(ring, color);
             }
         }
@@ -380,6 +512,54 @@ impl SharedPainter<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::{Bounds, point, size};
+
+    #[test]
+    fn a_band_narrows_a_shape_and_widens_its_hole() {
+        let square = |at: f64, side: f64| {
+            let end = at + side;
+            vec![(at, at), (end, at), (end, end), (at, end)]
+        };
+        let ring = Area::Shape {
+            contours: vec![square(0.0, 30.0), square(10.0, 10.0)],
+            even_odd: true,
+        };
+        let left = inside_band(&ring, px(2.0));
+        assert_eq!(contours(&left), vec![square(2.0, 26.0), square(8.0, 14.0)]);
+        // A band wider than the shape leaves nothing of it.
+        let filled = Area::Shape {
+            contours: vec![square(0.0, 30.0)],
+            even_odd: false,
+        };
+        assert!(contours(&inside_band(&filled, px(16.0))).is_empty());
+    }
+
+    #[test]
+    fn only_a_contour_that_does_not_cross_itself_is_one_path() {
+        let shape = |contour: &[Point], even_odd| Area::Shape {
+            contours: vec![contour.to_vec()],
+            even_odd,
+        };
+        let square = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
+        assert!(fills_as_path(&shape(&square, false)));
+        // A star drawn in one line turns twice, and its middle is inside by the winding rule.
+        let star = [0, 2, 4, 1, 3].map(|tip| {
+            let angle = f64::from(tip) * std::f64::consts::TAU / 5.0;
+            (angle.sin(), -angle.cos())
+        });
+        assert!(!fills_as_path(&shape(&star, false)));
+        assert!(fills_as_path(&shape(&star, true)));
+    }
+
+    #[test]
+    fn a_background_ends_at_the_box_of_a_larger_shape() {
+        let rect = |x: f32, y: f32, width: f32, height: f32| {
+            Bounds::new(point(px(x), px(y)), size(px(width), px(height)))
+        };
+        let outline = rect(24.0, 24.0, 80.0, 40.0);
+        assert!(reaches_no_further(rect(44.0, 24.0, 40.0, 40.0), outline));
+        assert!(!reaches_no_further(rect(35.6, 15.6, 56.8, 56.8), outline));
+    }
 
     #[test]
     fn a_polygon_stroke_has_mitred_corners() {

@@ -216,6 +216,11 @@ fn step_refusal(
                     "text overflow ellipses inside an effect group are not drawn on the CPU",
                 );
             }
+            if !node.formula_lines.is_empty() {
+                return Some(
+                    "the lines of a formula inside an effect group are not drawn on the CPU",
+                );
+            }
             if node.inline_fragments.is_empty()
                 && let Some(reason) = inline_boxes_refusal(painter, node)
             {

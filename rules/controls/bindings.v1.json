@@ -115,6 +115,7 @@
           "kind": "toolbar",
           "look": "android-material",
           "variant": "bottom",
+          "arguments": {"fabAlignmentMode": {"numberWhen": ["button-end", "end"]}},
           "styles": {"BottomAppBar.Legacy": {"variant": "bottom-legacy"}}
         },
         "com.google.android.material.bottomnavigation.BottomNavigationView": {"kind": "tab-bar", "look": "android-material"},
@@ -397,6 +398,7 @@
         "bottomappbar.BottomAppBar": {
           "kind": "toolbar",
           "variant": "bottom",
+          "arguments": {"fabAlignmentMode": {"numberWhen": ["button-end", "end"]}},
           "styles": {
             "BottomAppBar.Colored": {"variant": "bottom-primary"},
             "BottomAppBar.PrimarySurface": {"variant": "bottom-primary-surface"}
@@ -1356,7 +1358,16 @@
         },
         "widgets.CheckedModeBanner": {"kind": "corner-ribbon"},
         "widgets.ErrorWidget": {"kind": "error-box"},
-        "widgets.FlutterLogo": {"kind": "brand-logo"},
+        "widgets.FlutterLogo": {
+          "kind": "brand-logo",
+          "arguments": {
+            "size": {"number": "size"},
+            "style": {"variant": {"markOnly": "mark", "horizontal": "horizontal", "stacked": "stacked"}},
+            "picture": {"slot": "mark"},
+            "duration": null,
+            "curve": null
+          }
+        },
         "widgets.GridPaper": {"kind": "grid-paper"},
         "widgets.ListWheelScrollView": {"kind": "picker-wheel"},
         "widgets.Placeholder": {"kind": "placeholder-box"},
@@ -2158,11 +2169,13 @@
         "AppKit.NSTabViewItem": {"kind": "tab-bar-item"},
         "AppKit.NSTableColumn": {"kind": "table-column"},
         "AppKit.NSTableRowView": {"kind": "table-row", "arguments": {"rowSizeStyle": {"size": {"small": "small", "large": "large"}}}},
+        "AppKit.NSTableViewRowAction": {"kind": "swipe-action", "arguments": {"style": {"variant": {"destructive": "destructive"}}}},
         "AppKit.NSTableView": {
           "kind": "table",
           "arguments": {
             "style": {"variant": {"plain": "plain", "fullWidth": "full-width", "sourceList": "source-list"}},
-            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]}
+            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]},
+            "rowHeight": {"number": "row-height"}
           }
         },
         "AppKit.NSTextField": {
@@ -2185,7 +2198,7 @@
         "AppKit.NSTextFinder": {"kind": "find-bar"},
         "AppKit.NSTokenField": {"kind": "token-field"},
         "AppKit.NSToolbar": {"kind": "toolbar"},
-        "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar"},
+        "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar", "numbers": {"pale-text": 1}},
         "AppKit.NSToolbarItem": {"kind": "toolbar-button"},
         "AppKit.NSToolbarItemGroup": {"kind": "button-group"},
         "AppKit.NSButtonTouchBarItem": {"kind": "button"},

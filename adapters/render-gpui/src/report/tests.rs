@@ -386,16 +386,6 @@ fn non_default_unsupported_values_stay_unrenderable() {
             "expected a length or number",
         ),
         (
-            "backgroundClip",
-            keyword_value("padding-box"),
-            "no native GPUI API",
-        ),
-        (
-            "backgroundClip",
-            keyword_value("content-box"),
-            "no native GPUI API",
-        ),
-        (
             "textTransform",
             keyword_value("full-width"),
             "text-transform",

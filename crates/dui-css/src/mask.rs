@@ -37,6 +37,8 @@ fn layer(paint: m::FillPaint) -> m::FillLayer {
         mode: Some(m::MaskMode::MatchSource),
         composite: Some(m::MaskComposite::Add),
         blend_mode: None,
+        resolution: None,
+        filter: Vec::new(),
     }
 }
 

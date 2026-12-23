@@ -70,6 +70,7 @@ pub(crate) fn orient_paint_images(values: &mut BTreeMap<String, RValue>) {
             RValue::NineSlice(image) => mark(image.get_mut("source")),
             RValue::FillLayers(_)
             | RValue::Length(_)
+            | RValue::Calculation(_)
             | RValue::Number(_)
             | RValue::Color(_)
             | RValue::Keyword(_)

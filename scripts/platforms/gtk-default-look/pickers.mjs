@@ -1,12 +1,12 @@
 // The calendar and the color chooser of GTK's own theme.
-import { look, mark } from "../gtk-look/shared.mjs";
+import { TABULAR, look, mark } from "../gtk-look/shared.mjs";
 import { palette as plainPalette } from "../gtk-look/pickers.mjs";
 import { EDGE, NONE, box, graded } from "./boxes.mjs";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const centered = { alignItems: "center", justifyContent: "center" };
 
-/// GTK shares the width between the seven columns in whole points; a column here is a seventh.
+/// GTK shares the width between the seven columns in whole points, the first ones a point more.
 export function calendar(facts) {
   const id = "calendar";
   const [frame, head] = [facts.size(id), facts.node(id, "header")];
@@ -15,14 +15,16 @@ export function calendar(facts) {
   const [, year, sunday] = labels;
   const step = (name, glyph) => ({ name, style: { ...centered, width: previous.width, height: previous.height, color: facts.ink(id, "image", "$text") }, when: [{ if: ["inactive"], style: { color: facts.ink(id, "image", "$dimText", 0, true) } }], parts: [mark("mark", glyph)] });
   const name = (slot, width) => ({ name: slot, style: { width, justifyContent: "center", whiteSpace: "nowrap" }, slot });
-  const cell = { ...centered, width: { percent: 100 / 7 }, height: sunday.height };
+  const columns = labels.slice(2, 2 + WEEKDAYS.length).map(({ width }) => ({ value: width, unit: "px" }));
+  const week = { display: "grid", gridTemplateColumns: { kind: "tracks", tracks: columns } };
+  const cell = { display: "flex", ...centered, height: sunday.height };
   const around = (slot) => ({ name: slot, style: { ...cell, color: facts.ink(id, "label", "$viewText/0.3", 9) }, repeat: `slot:${slot}`, slot: "item" });
   return {
     ...look(
       {
         name: "box",
         type: "body",
-        style: { direction: "column", width: frame.width, minHeight: frame.height, border: EDGE, borderColor: facts.paint(id, "edge", "$line"), background: facts.paint(id, "view", "$view"), color: facts.ink(id, "label", "$viewText") },
+        style: { direction: "column", width: frame.width, minHeight: frame.height, border: EDGE, borderColor: facts.paint(id, "edge", "$line"), background: facts.paint(id, "view", "$view"), color: facts.ink(id, "label", "$viewText"), ...TABULAR },
         parts: [
           {
             name: "head",
@@ -32,17 +34,17 @@ export function calendar(facts) {
               { name: "years", only: ["slot:year"], style: { alignItems: "center" }, parts: [step("previous", "left"), name("year", year.width), step("next", "right")] },
             ],
           },
-          { name: "weekdays", style: { width: "fill" }, parts: [{ name: "weekday", style: cell, repeat: 7, texts: WEEKDAYS }] },
+          { name: "weekdays", style: week, parts: [{ name: "weekday", style: cell, repeat: 7, texts: WEEKDAYS }] },
           {
             name: "days",
-            style: { width: "fill", wrap: "wrap" },
+            style: week,
             parts: [
               around("before"),
               {
                 name: "day",
                 style: { ...cell, borderRadius: facts.radius(id, "currentRadius") },
                 when: [
-                  { if: ["first", "!slot:before"], style: { marginStart: { times: "firstWeekday", percent: 100 / 7 } } },
+                  { if: ["first", "!slot:before"], style: { gridColumnStart: { times: "firstWeekday", by: 1, plus: 1 } } },
                   { if: ["current"], style: { background: facts.paint(id, "current", "$accent"), color: "$onAccent" } },
                 ],
                 repeat: "days",

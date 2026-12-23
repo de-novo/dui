@@ -46,6 +46,8 @@
     "rules": "https://developer.apple.com/documentation/appkit/nsruleeditor",
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
     "ruler": "https://developer.apple.com/documentation/appkit/nsrulerview",
+    "swipe": "https://developer.apple.com/documentation/appkit/nstableviewrowaction",
+    "suggestions": "https://developer.apple.com/documentation/appkit/nstextsuggestionsdelegate",
     "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
     "colorWell": "https://developer.apple.com/documentation/appkit/nscolorwell",
     "colorPanel": "https://developer.apple.com/documentation/appkit/nscolorpanel",
@@ -1097,6 +1099,36 @@
       "dark": "#343434",
       "source": "measured"
     },
+    "lowAlertFill": {
+      "light": "#fbfbfb",
+      "dark": "#1f1f1f",
+      "source": "measured"
+    },
+    "lowAlertFillInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "lowAlertLight": {
+      "light": "#ffffff",
+      "dark": "#4c4c4c",
+      "source": "measured"
+    },
+    "lowestAlertFill": {
+      "light": "#fbfbfb",
+      "dark": "#222222",
+      "source": "measured"
+    },
+    "lowestAlertFillInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "lowestAlertLight": {
+      "light": "#ffffff",
+      "dark": "#4f4f4f",
+      "source": "measured"
+    },
     "lowTitle": {
       "light": "#595959",
       "dark": "#7c7c7c",
@@ -1475,6 +1507,16 @@
     "searchBorder": {
       "light": "#f3f3f3",
       "dark": "#282828",
+      "source": "measured"
+    },
+    "searchItemText": {
+      "light": "#737373",
+      "dark": "#939393",
+      "source": "measured"
+    },
+    "searchItemTextInactive": {
+      "light": "#b9b9b9",
+      "dark": "#5f5f5f",
       "source": "measured"
     },
     "searchToken": {
@@ -1902,6 +1944,11 @@
       "dark": "#434343",
       "source": "measured"
     },
+    "suggestionBarChosen": {
+      "light": "#0064e1",
+      "dark": "#0059d1",
+      "source": "measured"
+    },
     "suggestionFill": {
       "light": "#31424f",
       "dark": "#31424f",
@@ -1912,6 +1959,36 @@
       "dark": "#24313b",
       "source": "measured"
     },
+    "suggestionListChosen": {
+      "light": "#005ad8",
+      "dark": "#0059d1",
+      "source": "measured"
+    },
+    "suggestionListChosenText": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "suggestionListFill": {
+      "light": "#ededed",
+      "dark": "#252525",
+      "source": "measured"
+    },
+    "suggestionListSecond": {
+      "light": "#6e6e6e",
+      "dark": "#a1a1a1",
+      "source": "measured"
+    },
+    "suggestionListText": {
+      "light": "#3b3b3b",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "suggestionListTitle": {
+      "light": "#adadad",
+      "dark": "#666666",
+      "source": "measured"
+    },
     "suggestionMark": {
       "light": "#ffffff",
       "dark": "#ffffffd9",
@@ -1920,6 +1997,16 @@
     "suggestionText": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "swipeAction": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured"
+    },
+    "swipeActionDestructive": {
+      "light": "#ff383c",
+      "dark": "#ff4245",
       "source": "measured"
     },
     "switchKnob": {
@@ -2479,7 +2566,7 @@
     },
     "zoomButtonRim": {
       "light": "#00b626",
-      "dark": "#00ad1d",
+      "dark": "#00ac1d",
       "source": "measured"
     },
     "zoomButtonRimInactive": {
@@ -3325,12 +3412,6 @@
         },
         {
           "if": [
-            "variant:critical"
-          ],
-          "what": "The caution sign, a picture of the system"
-        },
-        {
-          "if": [
             "has:app-icon",
             "!slot:icon"
           ],
@@ -3376,6 +3457,62 @@
             "style": {
               "maxWidth": "none"
             }
+          },
+          {
+            "if": [
+              "!slot:icon",
+              "!has:app-icon",
+              "!slot:content",
+              "!more:actions=2"
+            ],
+            "style": {
+              "background": "$lowAlertFill",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $lowAlertLight\""
+            }
+          },
+          {
+            "if": [
+              "!slot:icon",
+              "!has:app-icon",
+              "!slot:content",
+              "!more:actions=2",
+              "inactive"
+            ],
+            "style": {
+              "background": "$lowAlertFillInactive",
+              "surfaceLighting": "none"
+            }
+          },
+          {
+            "if": [
+              "!slot:icon",
+              "!has:app-icon",
+              "!slot:content",
+              "!more:actions=2",
+              "!slot:text"
+            ],
+            "style": {
+              "background": "$lowestAlertFill",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $lowestAlertLight\""
+            }
+          },
+          {
+            "if": [
+              "!slot:icon",
+              "!has:app-icon",
+              "!slot:content",
+              "!more:actions=2",
+              "!slot:text",
+              "inactive"
+            ],
+            "style": {
+              "background": "$lowestAlertFillInactive",
+              "surfaceLighting": "none"
+            }
           }
         ],
         "parts": [
@@ -3396,6 +3533,17 @@
                 "style": {
                   "borderColor": "$alertRimInactive"
                 }
+              },
+              {
+                "if": [
+                  "!slot:icon",
+                  "!has:app-icon",
+                  "!slot:content",
+                  "!more:actions=2"
+                ],
+                "style": {
+                  "display": "none"
+                }
               }
             ]
           },
@@ -3409,6 +3557,276 @@
               "marginBottom": 16
             },
             "parts": [
+              {
+                "name": "caution",
+                "source": "drawn",
+                "only": [
+                  "variant:critical"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": 64
+                },
+                "drawing": {
+                  "source": "core-graphics",
+                  "width": 64,
+                  "height": 64,
+                  "commands": [
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 13.28,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": -2.6228,
+                            "end": -0.5188,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 53.54,
+                            "cy": 51,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": -0.5188,
+                            "end": 1.5708,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 10.46,
+                            "cy": 51,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": 1.5708,
+                            "end": 3.6604,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 6,
+                          "x1": 0,
+                          "y1": 54,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#fdfdfd"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#e7e7e7"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.74,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 13.28,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": -2.6228,
+                            "end": -0.5188,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 53.54,
+                            "cy": 51,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": -0.5188,
+                            "end": 1.5708,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 10.46,
+                            "cy": 51,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": 1.5708,
+                            "end": 3.6604,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 9.3,
+                          "x1": 0,
+                          "y1": 54.5,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#fde441"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#e2ab03"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over"
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 22.7,
+                            "rx": 2.5,
+                            "ry": 2.5,
+                            "rotation": 0,
+                            "start": -3.1416,
+                            "end": 0,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 37.4,
+                            "rx": 2,
+                            "ry": 2,
+                            "rotation": 0,
+                            "start": 0,
+                            "end": 3.1416,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 36,
+                          "x1": 0,
+                          "y1": 39.4,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#f4f4f4"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#dcd8c4"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.5,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "move",
+                            "x": 34.85,
+                            "y": 45.6
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 45.6,
+                            "rx": 2.85,
+                            "ry": 2.85,
+                            "rotation": 0,
+                            "start": 0,
+                            "end": 6.2832,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 44,
+                          "x1": 0,
+                          "y1": 48.5,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#f8f8f8"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#d0cab0"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.5,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
               {
                 "name": "image",
                 "source": "measured",
@@ -3456,10 +3874,282 @@
             "style": {
               "square": 64,
               "marginBottom": 16
-            }
+            },
+            "parts": [
+              {
+                "name": "caution",
+                "source": "drawn",
+                "only": [
+                  "variant:critical"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": 64
+                },
+                "drawing": {
+                  "source": "core-graphics",
+                  "width": 64,
+                  "height": 64,
+                  "commands": [
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 13.28,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": -2.6228,
+                            "end": -0.5188,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 53.54,
+                            "cy": 51,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": -0.5188,
+                            "end": 1.5708,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 10.46,
+                            "cy": 51,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": 1.5708,
+                            "end": 3.6604,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 6,
+                          "x1": 0,
+                          "y1": 54,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#fdfdfd"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#e7e7e7"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.74,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 13.28,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": -2.6228,
+                            "end": -0.5188,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 53.54,
+                            "cy": 51,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": -0.5188,
+                            "end": 1.5708,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 10.46,
+                            "cy": 51,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": 1.5708,
+                            "end": 3.6604,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 9.3,
+                          "x1": 0,
+                          "y1": 54.5,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#fde441"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#e2ab03"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over"
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 22.7,
+                            "rx": 2.5,
+                            "ry": 2.5,
+                            "rotation": 0,
+                            "start": -3.1416,
+                            "end": 0,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 37.4,
+                            "rx": 2,
+                            "ry": 2,
+                            "rotation": 0,
+                            "start": 0,
+                            "end": 3.1416,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 36,
+                          "x1": 0,
+                          "y1": 39.4,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#f4f4f4"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#dcd8c4"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.5,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "move",
+                            "x": 34.85,
+                            "y": 45.6
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 45.6,
+                            "rx": 2.85,
+                            "ry": 2.85,
+                            "rotation": 0,
+                            "start": 0,
+                            "end": 6.2832,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 44,
+                          "x1": 0,
+                          "y1": 48.5,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#f8f8f8"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#d0cab0"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.5,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
           },
           {
-            "name": "caution",
+            "name": "sign",
             "only": [
               "!slot:icon",
               "!has:app-icon",
@@ -3468,7 +4158,279 @@
             "style": {
               "square": 64,
               "marginBottom": 16
-            }
+            },
+            "parts": [
+              {
+                "name": "caution",
+                "source": "drawn",
+                "only": [
+                  "variant:critical"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": 64
+                },
+                "drawing": {
+                  "source": "core-graphics",
+                  "width": 64,
+                  "height": 64,
+                  "commands": [
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 13.28,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": -2.6228,
+                            "end": -0.5188,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 53.54,
+                            "cy": 51,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": -0.5188,
+                            "end": 1.5708,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 10.46,
+                            "cy": 51,
+                            "rx": 7.55,
+                            "ry": 7.55,
+                            "rotation": 0,
+                            "start": 1.5708,
+                            "end": 3.6604,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 6,
+                          "x1": 0,
+                          "y1": 54,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#fdfdfd"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#e7e7e7"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.74,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 13.28,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": -2.6228,
+                            "end": -0.5188,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 53.54,
+                            "cy": 51,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": -0.5188,
+                            "end": 1.5708,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 10.46,
+                            "cy": 51,
+                            "rx": 4.5,
+                            "ry": 4.5,
+                            "rotation": 0,
+                            "start": 1.5708,
+                            "end": 3.6604,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 9.3,
+                          "x1": 0,
+                          "y1": 54.5,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#fde441"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#e2ab03"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over"
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 22.7,
+                            "rx": 2.5,
+                            "ry": 2.5,
+                            "rotation": 0,
+                            "start": -3.1416,
+                            "end": 0,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 37.4,
+                            "rx": 2,
+                            "ry": 2,
+                            "rotation": 0,
+                            "start": 0,
+                            "end": 3.1416,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 36,
+                          "x1": 0,
+                          "y1": 39.4,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#f4f4f4"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#dcd8c4"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.5,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    },
+                    {
+                      "op": "fill",
+                      "path": {
+                        "segments": [
+                          {
+                            "kind": "move",
+                            "x": 34.85,
+                            "y": 45.6
+                          },
+                          {
+                            "kind": "arc",
+                            "cx": 32,
+                            "cy": 45.6,
+                            "rx": 2.85,
+                            "ry": 2.85,
+                            "rotation": 0,
+                            "start": 0,
+                            "end": 6.2832,
+                            "counterclockwise": false
+                          },
+                          {
+                            "kind": "close"
+                          }
+                        ]
+                      },
+                      "fillRule": "nonzero",
+                      "paint": {
+                        "source": {
+                          "kind": "linearGradient",
+                          "x0": 0,
+                          "y0": 44,
+                          "x1": 0,
+                          "y1": 48.5,
+                          "stops": [
+                            {
+                              "offset": 0,
+                              "color": "#f8f8f8"
+                            },
+                            {
+                              "offset": 1,
+                              "color": "#d0cab0"
+                            }
+                          ]
+                        },
+                        "opacity": 1,
+                        "blend": "source-over",
+                        "shadow": {
+                          "color": "#0000004a",
+                          "blur": 0.5,
+                          "offsetX": 0,
+                          "offsetY": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
           },
           {
             "name": "title",
@@ -19200,12 +20162,6 @@
             "variant:toolbar"
           ],
           "what": "The clear button is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
-        },
-        {
-          "if": [
-            "variant:toolbar"
-          ],
-          "what": "AppKit writes the text of its own toolbar item paler than SwiftUI, whose color is drawn"
         }
       ],
       "root": {
@@ -19348,6 +20304,25 @@
             ],
             "style": {
               "boxShadow": "none"
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "has:pale-text"
+            ],
+            "style": {
+              "color": "$searchItemText"
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "has:pale-text",
+              "inactive"
+            ],
+            "style": {
+              "color": "$searchItemTextInactive"
             }
           }
         ],
@@ -19635,9 +20610,83 @@
                 }
               }
             ]
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "!variant:toolbar",
+              "!size:mini|small"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": 1,
+              "right": 1,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              }
+            }
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "!variant:toolbar",
+              "size:mini|small"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": 1,
+              "right": 1,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              },
+              "size": "small"
+            }
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "variant:toolbar"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": -7,
+              "right": -7,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              },
+              "variant": "toolbar"
+            }
           }
         ]
-      }
+      },
+      "hands": [
+        "size",
+        "variant"
+      ]
     },
     "segment": {
       "source": "segmented",
@@ -23310,6 +24359,622 @@
         ]
       }
     },
+    "suggestion": {
+      "source": "suggestions",
+      "plain": [
+        "regular",
+        "large",
+        "extra-large"
+      ],
+      "root": {
+        "name": "row",
+        "source": "measured",
+        "style": {
+          "width": "fill",
+          "alignItems": "center",
+          "paddingY": 3,
+          "paddingX": 6,
+          "whiteSpace": "nowrap",
+          "fontSize": 13,
+          "lineHeight": 16
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "fontSize": 11,
+              "lineHeight": 14
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "fontSize": 11,
+              "lineHeight": 14
+            }
+          },
+          {
+            "if": [
+              "hovered"
+            ],
+            "style": {
+              "color": "$suggestionListChosenText",
+              "background": "$suggestionListChosen",
+              "borderRadius": 4,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous"
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar"
+            ],
+            "style": {
+              "height": 24,
+              "paddingX": 9
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "slot:icon"
+            ],
+            "style": {
+              "height": 24.5
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "hovered"
+            ],
+            "style": {
+              "background": "$suggestionBarChosen",
+              "borderRadius": 8
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "source": "measured",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "width": 16,
+              "height": 16,
+              "marginEnd": 6
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "marginEnd": 5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "marginEnd": 5
+                }
+              },
+              {
+                "if": [
+                  "size:mini",
+                  "slot:subtitle"
+                ],
+                "style": {
+                  "marginStart": -21,
+                  "marginEnd": 5
+                }
+              },
+              {
+                "if": [
+                  "size:small",
+                  "slot:subtitle"
+                ],
+                "style": {
+                  "marginStart": -21,
+                  "marginEnd": 5
+                }
+              }
+            ],
+            "slot": "icon"
+          },
+          {
+            "name": "words",
+            "style": {
+              "direction": "column",
+              "grow": 1
+            },
+            "parts": [
+              {
+                "name": "label",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "label"
+              },
+              {
+                "name": "content",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "content"
+              },
+              {
+                "name": "subtitle",
+                "source": "measured",
+                "only": [
+                  "slot:subtitle"
+                ],
+                "style": {
+                  "fontSize": 11,
+                  "lineHeight": 14,
+                  "color": "$suggestionListSecond"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "hovered"
+                    ],
+                    "style": {
+                      "color": "$suggestionListChosenText"
+                    }
+                  }
+                ],
+                "slot": "subtitle"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "swipe-action": {
+      "source": "swipe",
+      "defaults": {
+        "row-height": 24
+      },
+      "root": {
+        "name": "action",
+        "source": "measured",
+        "style": {
+          "width": "fill",
+          "height": "fill",
+          "direction": "column",
+          "alignItems": "stretch",
+          "justifyContent": "center",
+          "paddingX": 8,
+          "paddingY": 3,
+          "color": "#ffffff"
+        },
+        "when": [
+          {
+            "if": [
+              "slot:icon",
+              "!less:row-height=51"
+            ],
+            "style": {
+              "paddingY": 0
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "pill",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "grow": 1,
+              "shrink": 0,
+              "flexBasis": 0,
+              "minHeight": 18,
+              "maxHeight": 32,
+              "minWidth": 18,
+              "alignItems": "stretch",
+              "justifyContent": "center",
+              "borderRadius": 16,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous",
+              "background": {
+                "author": "accentColor",
+                "else": "$swipeAction"
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:destructive"
+                ],
+                "style": {
+                  "background": {
+                    "author": "accentColor",
+                    "else": "$swipeActionDestructive"
+                  }
+                }
+              },
+              {
+                "if": [
+                  "slot:icon",
+                  "!less:row-height=51"
+                ],
+                "style": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "flexBasis": "auto",
+                  "height": 32,
+                  "minWidth": 32,
+                  "alignItems": "center"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "room",
+                "only": [
+                  "slot:icon",
+                  "less:row-height=51"
+                ],
+                "style": {
+                  "height": "fill",
+                  "aspectRatio": 1,
+                  "shrink": 0
+                }
+              },
+              {
+                "name": "beside",
+                "source": "measured",
+                "only": [
+                  "less:row-height=51"
+                ],
+                "style": {
+                  "display": "grid",
+                  "gridTemplateColumns": {
+                    "kind": "tracks",
+                    "tracks": [
+                      {
+                        "fr": 1
+                      },
+                      {
+                        "fr": 1
+                      }
+                    ]
+                  },
+                  "shrink": 0,
+                  "height": "fill"
+                },
+                "parts": [
+                  {
+                    "name": "beside-label",
+                    "style": {
+                      "position": "relative",
+                      "left": "50%",
+                      "height": "fill",
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "whiteSpace": "nowrap",
+                      "paddingX": 4,
+                      "fontSize": 10,
+                      "lineHeight": 13
+                    },
+                    "parts": [
+                      {
+                        "name": "picture",
+                        "only": [
+                          "slot:icon"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "right": "100%",
+                          "top": 0,
+                          "bottom": 0,
+                          "aspectRatio": 1,
+                          "alignItems": "center",
+                          "justifyContent": "center"
+                        },
+                        "parts": [
+                          {
+                            "name": "icon",
+                            "source": "measured",
+                            "style": {
+                              "height": "56.25%",
+                              "aspectRatio": 1
+                            },
+                            "slot": "icon"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "beside-text",
+                        "slot": "label"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "alone",
+                "source": "measured",
+                "only": [
+                  "!slot:icon",
+                  "!less:row-height=51"
+                ],
+                "style": {
+                  "display": "grid",
+                  "gridTemplateColumns": {
+                    "kind": "tracks",
+                    "tracks": [
+                      {
+                        "fr": 1
+                      },
+                      {
+                        "fr": 1
+                      }
+                    ]
+                  },
+                  "shrink": 0,
+                  "height": "fill"
+                },
+                "parts": [
+                  {
+                    "name": "alone-label",
+                    "style": {
+                      "position": "relative",
+                      "left": "50%",
+                      "height": "fill",
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "whiteSpace": "nowrap",
+                      "paddingX": 4,
+                      "fontSize": 10,
+                      "lineHeight": 13
+                    },
+                    "parts": [
+                      {
+                        "name": "alone-text",
+                        "slot": "label"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "icon",
+                "source": "measured",
+                "style": {
+                  "height": "56.25%",
+                  "aspectRatio": 1
+                },
+                "slot": "icon",
+                "only": [
+                  "slot:icon",
+                  "!less:row-height=51"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "under",
+            "source": "measured",
+            "only": [
+              "slot:icon",
+              "!less:row-height=51"
+            ],
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": {
+                "kind": "tracks",
+                "tracks": [
+                  {
+                    "fr": 1
+                  },
+                  {
+                    "fr": 1
+                  }
+                ]
+              },
+              "shrink": 0,
+              "height": 13,
+              "alignSelf": "center",
+              "marginTop": 2
+            },
+            "parts": [
+              {
+                "name": "under-label",
+                "style": {
+                  "position": "relative",
+                  "left": "50%",
+                  "height": "fill",
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "whiteSpace": "nowrap",
+                  "paddingX": 4,
+                  "fontSize": 10,
+                  "lineHeight": 13,
+                  "color": "$secondaryLabel"
+                },
+                "parts": [
+                  {
+                    "name": "under-text",
+                    "slot": "label"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "swipe-actions": {
+      "source": "swipe",
+      "hands": [
+        "number:row-height"
+      ],
+      "root": {
+        "name": "actions",
+        "source": "measured",
+        "style": {
+          "height": "fill",
+          "overflow": "hidden"
+        },
+        "parts": [
+          {
+            "name": "action",
+            "repeat": "slot:content",
+            "style": {
+              "width": "100%",
+              "minWidth": 0,
+              "shrink": 1,
+              "height": "fill"
+            },
+            "parts": [
+              {
+                "name": "content",
+                "style": {
+                  "width": "fill",
+                  "height": "fill"
+                },
+                "slot": "item"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "suggestion-list": {
+      "source": "suggestions",
+      "hands": [
+        "size",
+        "variant"
+      ],
+      "plain": [
+        "mini",
+        "small",
+        "regular",
+        "large",
+        "extra-large"
+      ],
+      "open": [
+        {
+          "if": [
+            "variant:toolbar"
+          ],
+          "what": "The colors, which shine through from behind the window, and the corners of that window; those of the list of AppKit are drawn"
+        },
+        {
+          "what": "The shadow around the list, which the window server draws, and what shines through it"
+        }
+      ],
+      "root": {
+        "name": "list",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "padding": 7,
+          "borderRadius": 8,
+          "background": "$suggestionListFill",
+          "color": "$suggestionListText",
+          "overflow": "hidden"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:toolbar"
+            ],
+            "style": {
+              "padding": 5
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "sections",
+            "style": {
+              "direction": "column",
+              "width": "fill"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "suggestion-section": {
+      "source": "suggestions",
+      "hands": [
+        "size",
+        "variant"
+      ],
+      "plain": [
+        "mini",
+        "small",
+        "regular",
+        "large",
+        "extra-large"
+      ],
+      "root": {
+        "name": "section",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "width": "fill"
+        },
+        "parts": [
+          {
+            "name": "title",
+            "source": "measured",
+            "only": [
+              "slot:title"
+            ],
+            "style": {
+              "height": 21,
+              "paddingTop": 3,
+              "paddingX": 6,
+              "whiteSpace": "nowrap",
+              "fontSize": 11,
+              "fontWeight": 500,
+              "lineHeight": 14,
+              "color": "$suggestionListTitle"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:toolbar"
+                ],
+                "style": {
+                  "height": 24,
+                  "paddingTop": 0,
+                  "paddingX": 9,
+                  "alignItems": "center",
+                  "fontWeight": 600
+                }
+              }
+            ],
+            "slot": "title"
+          },
+          {
+            "name": "rows",
+            "style": {
+              "direction": "column",
+              "width": "fill"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "switch": {
       "source": "switch",
       "plain": [
@@ -24437,12 +26102,16 @@
     },
     "table": {
       "source": "table",
+      "defaults": {
+        "row-height": 24
+      },
       "hands": [
         "variant",
         "size",
         "focused",
         "inactive",
-        "number:column-lines"
+        "number:column-lines",
+        "number:row-height"
       ],
       "plain": [
         "inset",
@@ -25089,6 +26758,18 @@
                   "position": "relative",
                   "height": 24
                 },
+                "when": [
+                  {
+                    "if": [
+                      "has:row-height"
+                    ],
+                    "style": {
+                      "height": {
+                        "times": "row-height"
+                      }
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "band",
@@ -25217,6 +26898,18 @@
                   "position": "relative",
                   "height": 24
                 },
+                "when": [
+                  {
+                    "if": [
+                      "has:row-height"
+                    ],
+                    "style": {
+                      "height": {
+                        "times": "row-height"
+                      }
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "band",
@@ -25410,6 +27103,9 @@
     },
     "table-row": {
       "source": "row",
+      "defaults": {
+        "row-height": 24
+      },
       "plain": [
         "inset",
         "medium"
@@ -25432,6 +27128,16 @@
             ],
             "style": {
               "paddingStart": 10
+            }
+          },
+          {
+            "if": [
+              "has:row-height"
+            ],
+            "style": {
+              "minHeight": {
+                "times": "row-height"
+              }
             }
           },
           {
@@ -25588,6 +27294,298 @@
         ],
         "parts": [
           {
+            "name": "swiped-leading-actions",
+            "source": "measured",
+            "only": [
+              "slot:leading-actions"
+            ],
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "direction": "row",
+              "overflow": "hidden"
+            },
+            "parts": [
+              {
+                "name": "leading-actions",
+                "style": {
+                  "position": "relative",
+                  "left": 10,
+                  "height": "fill",
+                  "shrink": 0
+                },
+                "use": {
+                  "kind": "swipe-actions",
+                  "shared": [
+                    "row-height"
+                  ],
+                  "slots": {
+                    "content": "leading-actions"
+                  }
+                }
+              },
+              {
+                "name": "held",
+                "style": {
+                  "width": "100%",
+                  "shrink": 0,
+                  "height": "fill",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "only": [
+                      "has:group"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "content"
+                  },
+                  {
+                    "name": "cell",
+                    "repeat": "slot:content",
+                    "style": {
+                      "position": "relative",
+                      "alignItems": "center",
+                      "alignSelf": "stretch",
+                      "whiteSpace": "nowrap",
+                      "paddingStart": 10,
+                      "paddingEnd": 7
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "first"
+                        ],
+                        "style": {
+                          "paddingStart": 8
+                        }
+                      },
+                      {
+                        "if": [
+                          "last"
+                        ],
+                        "style": {
+                          "paddingEnd": 4
+                        }
+                      },
+                      {
+                        "if": [
+                          "first",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "paddingStart": 10
+                        }
+                      },
+                      {
+                        "if": [
+                          "last",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "paddingEnd": 7
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "content",
+                        "style": {
+                          "alignItems": "center"
+                        },
+                        "slot": "item"
+                      },
+                      {
+                        "name": "line",
+                        "source": "measured",
+                        "only": [
+                          "has:column-lines",
+                          "!last"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "right": 0,
+                          "top": 0,
+                          "bottom": 0,
+                          "width": 1,
+                          "background": "$tableGrid"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "variant:source-list"
+                            ],
+                            "style": {
+                              "background": "$sidebarGrid"
+                            }
+                          },
+                          {
+                            "if": [
+                              "variant:source-list",
+                              "inactive"
+                            ],
+                            "style": {
+                              "background": "$sidebarGridInactive"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "swiped-trailing-actions",
+            "source": "measured",
+            "only": [
+              "slot:trailing-actions"
+            ],
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "direction": "row-reverse",
+              "overflow": "hidden"
+            },
+            "parts": [
+              {
+                "name": "trailing-actions",
+                "style": {
+                  "position": "relative",
+                  "right": 10,
+                  "height": "fill",
+                  "shrink": 0
+                },
+                "use": {
+                  "kind": "swipe-actions",
+                  "shared": [
+                    "row-height"
+                  ],
+                  "slots": {
+                    "content": "trailing-actions"
+                  }
+                }
+              },
+              {
+                "name": "held",
+                "style": {
+                  "width": "100%",
+                  "shrink": 0,
+                  "height": "fill",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "only": [
+                      "has:group"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "content"
+                  },
+                  {
+                    "name": "cell",
+                    "repeat": "slot:content",
+                    "style": {
+                      "position": "relative",
+                      "alignItems": "center",
+                      "alignSelf": "stretch",
+                      "whiteSpace": "nowrap",
+                      "paddingStart": 10,
+                      "paddingEnd": 7
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "first"
+                        ],
+                        "style": {
+                          "paddingStart": 8
+                        }
+                      },
+                      {
+                        "if": [
+                          "last"
+                        ],
+                        "style": {
+                          "paddingEnd": 4
+                        }
+                      },
+                      {
+                        "if": [
+                          "first",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "paddingStart": 10
+                        }
+                      },
+                      {
+                        "if": [
+                          "last",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "paddingEnd": 7
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "content",
+                        "style": {
+                          "alignItems": "center"
+                        },
+                        "slot": "item"
+                      },
+                      {
+                        "name": "line",
+                        "source": "measured",
+                        "only": [
+                          "has:column-lines",
+                          "!last"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "right": 0,
+                          "top": 0,
+                          "bottom": 0,
+                          "width": 1,
+                          "background": "$tableGrid"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "variant:source-list"
+                            ],
+                            "style": {
+                              "background": "$sidebarGrid"
+                            }
+                          },
+                          {
+                            "if": [
+                              "variant:source-list",
+                              "inactive"
+                            ],
+                            "style": {
+                              "background": "$sidebarGridInactive"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "name": "title",
             "only": [
               "has:group"
@@ -25690,7 +27688,16 @@
             ]
           }
         ]
-      }
+      },
+      "open": [
+        {
+          "if": [
+            "selected",
+            "slot:leading-actions|trailing-actions"
+          ],
+          "what": "How the fill of a selected row moves with its cells"
+        }
+      ]
     },
     "text-field": {
       "source": "field",
@@ -25726,7 +27733,8 @@
           "height": 24,
           "paddingStart": 6,
           "paddingEnd": 4,
-          "fontSize": 13
+          "fontSize": 13,
+          "position": "relative"
         },
         "when": [
           {
@@ -26082,9 +28090,82 @@
                 "slot": "content"
               }
             ]
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "!variant:toolbar",
+              "!size:mini|small"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": -9,
+              "right": -9,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              }
+            }
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "!variant:toolbar",
+              "size:mini|small"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": -9,
+              "right": -9,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              },
+              "size": "small"
+            }
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "variant:toolbar"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": -7,
+              "right": -7,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              },
+              "variant": "toolbar"
+            }
           }
         ]
-      }
+      },
+      "hands": [
+        "size"
+      ]
     },
     "text-label": {
       "source": "field",

@@ -59,6 +59,7 @@ import { roundTextWidths } from "./text-width-rounding.js";
 import { serveItemsInOrder } from "./shrink-order.js";
 import { raisePaintedTopLayers } from "./top-layer-paint.js";
 import { magnifyLensRows } from "./lens-magnification.js";
+import { clearInteractiveFrames, frameInteractiveAreas } from "./interactive-frame.js";
 import { clearGlyphRounding, roundGlyphAdvances } from "./glyph-advance-rounding.js";
 import {
   clearDecorationLayers,
@@ -130,6 +131,8 @@ const roundTextWidths = ${roundTextWidths.toString()};
 const serveItemsInOrder = ${serveItemsInOrder.toString()};
 const raisePaintedTopLayers = ${raisePaintedTopLayers.toString()};
 const magnifyLensRows = ${magnifyLensRows.toString()};
+const clearInteractiveFrames = ${clearInteractiveFrames.toString()};
+const frameInteractiveAreas = ${frameInteractiveAreas.toString()};
 const clearGlyphRounding = ${clearGlyphRounding.toString()};
 const roundGlyphAdvances = ${roundGlyphAdvances.toString()};
 const clearDecorationLayers = ${clearDecorationLayers.toString()};

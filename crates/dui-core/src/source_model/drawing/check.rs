@@ -220,6 +220,7 @@ impl DrawPaintSource {
                 .iter()
                 .find_map(|stop| fraction(stop.offset).or(rgba(&stop.color))),
             Self::Mesh(mesh) => mesh.first_invalid(),
+            Self::MeshGradient(mesh) => mesh.first_invalid(),
             Self::Image(paint) => paint.first_invalid(),
             Self::Composite {
                 destination,

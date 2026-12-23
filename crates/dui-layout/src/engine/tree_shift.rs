@@ -32,10 +32,11 @@ fn translate_gaps(node: &mut BoxNode, dx: f64, dy: f64) {
 /// as one doubled inline-end gutter because the solver exposes a single scrollbar
 /// thickness; shifting the content frame by the other edge's thickness converts that
 /// representation into the symmetric pair required by CSS Overflow 3 §5.2.
-fn translate_box_contents(node: &mut BoxNode, dx: f64, dy: f64) {
+pub(super) fn translate_box_contents(node: &mut BoxNode, dx: f64, dy: f64) {
     for line in &mut node.text_lines {
         line.x += dx;
         line.y += dy;
+        line.baseline += if line.turn.is_some() { dx } else { dy };
     }
     for ellipsis in node
         .block_ellipsis

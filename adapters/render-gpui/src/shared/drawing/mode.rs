@@ -108,6 +108,7 @@ fn holds_backdrop(source: &sm::DrawPaintSource) -> bool {
         | P::RadialGradient { .. }
         | P::ConicGradient { .. }
         | P::Mesh(_)
+        | P::MeshGradient(_)
         | P::Image(_) => false,
     }
 }

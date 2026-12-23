@@ -76,6 +76,8 @@ export function drawingStyle(
     drawingMesh(mesh, data, ctx.getTransform());
     return inPlace(mesh.canvas);
   }
+  // Reported with the element: no canvas style holds colors on a bent grid.
+  if (data.kind === "meshGradient") return "transparent";
   if (data.kind === "composite") {
     const mixed = tools.blank();
     for (const [source, blend] of [

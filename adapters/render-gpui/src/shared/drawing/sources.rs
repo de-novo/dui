@@ -32,6 +32,17 @@ impl Sheet<'_> {
                 inverse: invert(self.matrix())?,
                 mesh: Mesh::new(mesh, space),
             }),
+            P::MeshGradient(paint) => {
+                let area = [1.0, 0.0, 0.0, 1.0, paint.x, paint.y];
+                let grid = serde_json::to_value(&paint.gradient).ok()?;
+                let size = (paint.width as f32, paint.height as f32);
+                let detail = stretch(self.matrix()) as f32;
+                Some(Shade::Grid {
+                    inverse: invert(multiply(self.matrix(), area))?,
+                    mesh: crate::gradient::mesh::Mesh::whole(&grid, size, detail)?,
+                    space,
+                })
+            }
             P::Image(paint) => self.picture_shade(paint, self.matrix()),
             P::Composite {
                 destination,

@@ -5,8 +5,8 @@ import { controlTree } from "../../adapters/native-map/controls.mjs";
 import { meshSource } from "../../adapters/native-map/mesh-gradient.mjs";
 import { convertDrawing } from "./drawing.mjs";
 
-const recorded = new URL("../../rules/controls/measured/swiftui-drawing.v1.json", import.meta.url);
-const { meshes } = JSON.parse(readFileSync(recorded, "utf8")).measured;
+const fixture = new URL("../../fixtures/mesh-gradients/swiftui.json", import.meta.url);
+const { cases } = JSON.parse(readFileSync(fixture, "utf8"));
 
 const point = ([x, y]) => ({ x, y });
 const four = [
@@ -28,118 +28,38 @@ const SQUARE = [
   [0, 40],
   [40, 40],
 ];
-const BENT = [
-  [4, 2],
-  [36, 10],
-  [2, 38],
-  [30, 30],
-];
 
-const channels = (text) => [1, 3, 5, 7].map((at) => parseInt(text.slice(at, at + 2), 16));
-const area = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-
-/** The color a mesh paint gives at a point, as a renderer reads it (opaque colors). */
-function shownAt({ points, colors, triangles }, p) {
-  for (const corners of triangles.toReversed()) {
-    const [a, b, c] = corners.map((index) => points[index]);
-    const whole = area(a, b, c);
-    const shares = [area(p, b, c), area(a, p, c), area(a, b, p)].map((part) => part / whole);
-    if (whole === 0 || shares.some((share) => share < -1e-9)) continue;
-    const inks = corners.map((index) => channels(colors[index]));
-    return [0, 1, 2, 3].map((channel) =>
-      inks.reduce((sum, ink, at) => sum + ink[channel] * shares[at], 0),
-    );
-  }
-  return [0, 0, 0, 0];
-}
-
-/** The most a converted mesh is away from the recorded pixels it covers whole. */
-function farthest(shader, places, pixels) {
-  const mesh = meshSource(shader);
-  const at = places.flatMap((y) => places.map((x) => [x + 0.5, y + 0.5]));
-  const away = at.map((place, index) => {
-    const [given, wanted] = [shownAt(mesh, place), pixels[index]];
-    if (given[3] < 255 || wanted[3] < 255) return 0;
-    return Math.max(...given.map((value, k) => Math.abs(value - wanted[k])));
-  });
-  return Math.max(...away);
-}
-
-test("a mesh has the colors SwiftUI draws", () => {
-  const places = [5, 15, 25, 35];
-  for (const [name, points] of [
-    ["square", SQUARE],
-    ["bent", BENT],
-  ])
-    for (const smoothsColors of [false, true]) {
-      const pixels = meshes[name + (smoothsColors ? " smoothed" : "")];
-      const away = farthest(patch(points, { smoothsColors }), places, pixels);
-      assert.ok(away <= 3, `${name} ${smoothsColors}: ${away}`);
-    }
+// The painter's test compares the same paints with the pixels SwiftUI drew
+// (adapters/render-gpui/src/gradient/mesh/tests.rs).
+test("the meshes SwiftUI drew convert to the paints of the fixture", () => {
+  assert.equal(Object.keys(cases).length, 7);
+  for (const [name, { given, source }] of Object.entries(cases))
+    assert.deepEqual(meshSource(given), source, name);
 });
 
-test("inner lines bend, handles steer the sides, and colors can mix in Oklab", () => {
-  const places = [40, 120, 200, 280, 360];
-  const shades = [0, 0.9, 0.2, 0.5, 0.1, 0.8, 1, 0.3, 0.6].map((value) =>
-    [value, 1 - value, 0.2, 1].map((part) => 255 * part),
-  );
-  const points = [0, 200, 400].flatMap((y) => [0, 200, 400].map((x) => ({ x, y })));
-  points[4] = { x: 280, y: 160 };
-  const moved = { width: 3, height: 3, points, colors: shades };
-  const name = "inner point moved";
-  assert.ok(farthest(moved, places, meshes[name]) <= 3);
-  const perceptual = { ...moved, colorSpace: "perceptual" };
-  const away = farthest(perceptual, places, meshes[`${name}, perceptual`]);
-  assert.ok(away <= 5, String(away));
-  const ways = [
-    [
-      [80, 80],
-      [40, 80],
-      [80, 40],
-      [160, 0],
-      [40, 160],
-    ],
-    [
-      [320, 80],
-      [240, 120],
-      [320, 40],
-      [360, 80],
-      [360, 200],
-    ],
-    [
-      [80, 320],
-      [40, 320],
-      [120, 240],
-      [160, 360],
-      [80, 360],
-    ],
-    [
-      [320, 320],
-      [200, 280],
-      [280, 280],
-      [360, 320],
-      [320, 360],
-    ],
+test("a side without handles leaves its point along the bisector", () => {
+  const points = [
+    [0, 0],
+    [3, 0],
+    [3, 4],
+    [0, 9],
+    [6, 9],
+    [9, 9],
   ];
-  const handled = patch([], {
-    colors: shades.slice(0, 4),
-    smoothsColors: false,
-    points: ways.map(([place, ...handles]) => {
-      const [leading, top, trailing, bottom] = handles.map(point);
-      return { ...point(place), leading, top, trailing, bottom };
-    }),
-  });
-  assert.ok(farthest(handled, places, meshes.handles) <= 3);
+  const { gradient } = meshSource({ ...patch(points), width: 3, colors: [...four, ...four].slice(0, 6) });
+  const [first, middle] = gradient.points;
+  assert.deepEqual(Object.keys(first), ["x", "y", "color"]);
+  // From (3, 0) the way back is level and the way on goes down: the bisector is a diagonal.
+  const reach = Math.SQRT1_2 / 3;
+  assert.ok(Math.abs(middle.right.x * 9 - 4 * reach) < 1e-4);
+  assert.ok(Math.abs(middle.right.y * 9 - 4 * reach) < 1e-4);
+  assert.ok(Math.abs(middle.left.x * 9 + 3 * reach) < 1e-4);
+  assert.equal(middle.bottom, undefined);
 });
 
-test("a flat patch is two triangles and a background lies under the mesh", () => {
-  const level = [0, 100, 50, 150].map((value) => [value, value, value, 255]);
-  const flat = { smoothsColors: false, colors: level };
-  assert.equal(meshSource(patch(BENT, flat)).triangles.length, 2);
-  const { kind, destination, source } = meshSource(
-    patch(SQUARE, { ...flat, background: [0, 0, 0, 255] }),
-  );
-  assert.deepEqual([kind, destination.color, source.kind], ["composite", "#000000ff", "mesh"]);
+test("a background lies under the mesh and a paint keeps its opacity", () => {
+  const { kind, destination, source } = meshSource(patch(SQUARE, { background: [0, 0, 0, 255] }));
+  assert.deepEqual([kind, destination.color, source.kind], ["composite", "#000000ff", "meshGradient"]);
   const [fill] = convertDrawing(
     [
       {
@@ -153,11 +73,11 @@ test("a flat patch is two triangles and a background lies under the mesh", () =>
     ],
     { width: 40, height: 40 },
   ).commands;
-  assert.deepEqual([fill.paint.source.kind, fill.paint.opacity], ["mesh", 0.5]);
+  assert.deepEqual([fill.paint.source.kind, fill.paint.opacity], ["meshGradient", 0.5]);
   assert.match(meshSource(patch([])), /a point for each/);
 });
 
-test("a mesh gradient view is a drawing over its whole box", () => {
+test("a mesh gradient view fills its whole box", () => {
   const view = (given) =>
     controlTree(
       {
@@ -169,19 +89,20 @@ test("a mesh gradient view is a drawing over its whole box", () => {
       () => ({ style: [] }),
     );
   const places = SQUARE.map(([x, y]) => [x / 40, y / 40]);
-  const { drawing, style } = view({ points: places, colors: four });
-  assert.deepEqual([drawing.width, drawing.height], [1, 1]);
+  const { style } = view({ points: places, colors: four });
   assert.deepEqual(
     style.map(({ property, value }) => [property, value.value, value.unit]),
     [
       ["width", 100, "percent"],
       ["height", 100, "percent"],
+      ["fillLayers", undefined, undefined],
     ],
   );
   const same = { locations: { points: places }, resolvedColors: four };
-  assert.deepEqual(view(same).drawing, drawing);
-  // Handles at the points themselves bend nothing.
+  assert.deepEqual(view(same).style, style);
+  // Handles at the points themselves bend nothing, but the colors run slowly there.
   const bezierPoints = places.map((position) => ({ arguments: { position } }));
-  assert.ok(view({ bezierPoints, colors: four }).drawing);
+  const held = view({ bezierPoints, colors: four }).style[2].value.layers[0].paint;
+  assert.deepEqual(held.points[0].right, { x: 0, y: 0 });
   assert.match(view({ colors: four }).unresolvedStyle[0].reason, /colors/);
 });

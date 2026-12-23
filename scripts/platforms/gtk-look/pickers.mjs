@@ -1,5 +1,5 @@
 // The calendar and the palette of the color chooser.
-import { KNOB_EDGE, KNOB_SHADOW, look, mark } from "./shared.mjs";
+import { KNOB_EDGE, KNOB_SHADOW, TABULAR, look, mark } from "./shared.mjs";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -22,7 +22,7 @@ export function calendar(facts) {
       {
         name: "box",
         type: "body",
-        style: { direction: "column", width: frame.width, minHeight: frame.height, border: edge, borderColor: facts.paint(id, "edge", "$border"), background: facts.paint(id, "view", "$view"), color: facts.ink(id, "label", "$text") },
+        style: { direction: "column", width: frame.width, minHeight: frame.height, border: edge, borderColor: facts.paint(id, "edge", "$border"), background: facts.paint(id, "view", "$view"), color: facts.ink(id, "label", "$text"), ...TABULAR },
         parts: [
           {
             name: "head",
@@ -94,7 +94,8 @@ function plane(facts, id, corner) {
   const { x, y, width, height } = facts.node(id, "plane");
   const cover = (name, fillLayers) => ({ name, style: { inset: 0, fillLayers } });
   const line = { position: "absolute", background: facts.paint(id, "line", "#cccccc/0.8", { ground: "#000000" }) };
-  // A line is drawn on the edge between two pixels, half of it on each side.
+  // A line is drawn on the edge between two pixels, half of it on each side. For a gray that
+  // edge is the last one inside the plane.
   const middle = (x, y) => ({ transform: { kind: "transforms", operations: [{ translate: { x: { value: x, unit: "dp" }, y: { value: y, unit: "dp" } } }] } });
   return {
     name: "plane",
@@ -102,7 +103,7 @@ function plane(facts, id, corner) {
     parts: [
       cover("white", gradient(180, ["#ffffff00", "#ffffff"])),
       cover("black", gradient(90, ["#000000", "#00000000"])),
-      { name: "across", only: ["accent:any"], style: { ...line, left: 0, right: 0, height: 1, ...middle(0, -0.5), top: { times: "saturation", by: -height, plus: height, floor: true } } },
+      { name: "across", only: ["accent:any"], style: { ...line, left: 0, right: 0, height: 1, ...middle(0, -0.5), top: { times: "saturation", by: -height, plus: height, most: height - 1, floor: true } } },
       { name: "down", only: ["accent:any"], style: { ...line, top: 0, bottom: 0, width: 1, ...middle(-0.5, 0), left: { times: "brightness", by: width, floor: true } } },
     ],
   };
@@ -137,7 +138,7 @@ function editor(facts, boxes) {
         style: { width: grid.width, height: grid.height },
         parts: [
           { name: "color", style: { ...at(color), borderRadius: round, background: { author: "accentColor", else: "#00000000" }, ...boxes.swatch } },
-          { name: "entry", type: "body", style: { ...at(entry), alignItems: "center", paddingX: text.x - entry.x - (boxes.field.border ?? 0), borderRadius: facts.radius(id, "entryRadius"), ...boxes.field, whiteSpace: "nowrap" }, text: "{accent}" },
+          { name: "entry", type: "body", style: { ...at(entry), alignItems: "center", paddingX: text.x - entry.x - (boxes.field.border ?? 0), borderRadius: facts.radius(id, "entryRadius"), ...boxes.field, whiteSpace: "nowrap", textTransform: "uppercase" }, text: "{accent}" },
           {
             name: "hues",
             style: { ...at(scale), borderRadius: scale.width / 2, fillLayers: gradient(180, CIRCLE) },

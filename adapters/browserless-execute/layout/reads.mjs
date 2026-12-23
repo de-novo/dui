@@ -38,6 +38,14 @@ export function noteNonFiniteLayoutAnswer(element, api) {
     nonFiniteLayoutAnswers.first = { api, xpath: readXpath, readIndex: measurementReadCount };
   }
 }
+/**
+ * `answer`, noted as unproven, to a read inside a frame. The layout behind the other answers holds
+ * the elements of the document only, so such a read is not requested from it either.
+ */
+export function unknownFrameAnswer(element, api, answer) {
+  noteNonFiniteLayoutAnswer(element, `frame ${api}`);
+  return answer;
+}
 export function finiteMeasurement(box) {
   return box && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(box[key]));
 }

@@ -78,6 +78,7 @@ jobs:
       - run: cargo test --locked -p dui --no-default-features --test viewer_build
       - run: npm ci --prefix fixtures/large-router
       - run: npm run check:tsx-model
+      - run: npm run check:html-model
       - run: npm run check:large-router
       - run: npm ci --prefix packages/db
       - run: npm --prefix packages/db run check

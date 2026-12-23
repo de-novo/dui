@@ -3,7 +3,7 @@
     answers.py OUT libadwaita|gtk
 
 Writes OUT/answers.json: the default of each setting under test, and an answer or an error for
-each question of `places` and `lettering`. Every question starts from the same settings.
+each question of `places`, `lettering` and `cells`. Every question starts from the same settings.
 """
 import ctypes
 import json
@@ -17,6 +17,7 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Gsk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
+import cells  # noqa: E402
 import lettering  # noqa: E402
 import places  # noqa: E402
 from capture import settle  # noqa: E402
@@ -67,7 +68,7 @@ def main():
     found = {"gtk": version, "active": give_keyboard(stage.window), "defaults": {name: getattr(value, "value_nick", value) for name, value in before.items()}, "answers": {}}
     for name, question, given in places.cases():
         found["answers"][name] = ask(stage, before, question, given)
-    for name, question, given in lettering.cases():
+    for name, question, given in (*lettering.cases(), *cells.cases()):
         found["answers"][name] = ask(stage, before, question, (eye, *given))
     eye.renderer.unrealize()
     with open(f"{out}/answers.json", "w") as file:

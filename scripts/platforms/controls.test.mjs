@@ -386,3 +386,18 @@ test("every binding names a kind that its look draws, or one that is documented 
   };
   assert.deepEqual([...undrawn].filter((name) => !isListed(name)).sort(), [], "kinds that are not documented as open");
 });
+
+test("the Flutter logo shows the picture that the caller passes", () => {
+  const picture = { type: "widgets.Image", arguments: { image: "assets/mark.png", width: 166, height: 202 } };
+  const logo = (args) => tree({ platform: "flutter", type: "widgets.FlutterLogo", arguments: args, location });
+  const node = logo({ size: 48, style: "stacked", picture });
+  assert.deepEqual(node.control, {
+    kind: "brand-logo",
+    look: "flutter",
+    variant: "stacked",
+    numbers: { size: 48 },
+    slots: { mark: ["root.0"] },
+  });
+  assert.equal(node.unresolvedStyle, undefined);
+  assert.deepEqual(logo({}).control, { kind: "brand-logo", look: "flutter" });
+});

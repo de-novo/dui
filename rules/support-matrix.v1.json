@@ -72,8 +72,8 @@
           "total": 16
         },
         "web": {
-          "supported": 23,
-          "total": 24
+          "supported": 25,
+          "total": 26
         }
       },
       "viewerCssProperty": null
@@ -4696,8 +4696,8 @@
           "total": 21
         },
         "web": {
-          "supported": 46,
-          "total": 47
+          "supported": 47,
+          "total": 48
         }
       },
       "viewerCssProperty": null
@@ -5538,8 +5538,8 @@
           "total": 7
         },
         "web": {
-          "supported": 6,
-          "total": 7
+          "supported": 7,
+          "total": 8
         }
       },
       "viewerCssProperty": null
@@ -13752,7 +13752,7 @@
       "effectClasses": [],
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
-      "inherited": false,
+      "inherited": true,
       "property": "fontOpticalSize",
       "renderers": {
         "android": {
@@ -30580,6 +30580,73 @@
       "viewerCssProperty": null
     },
     {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "math-depth",
+      "cssInputNames": [
+        "all",
+        "math-depth"
+      ],
+      "directChromeCssInputNames": [
+        "math-depth"
+      ],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "math-depth"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "math-depth"
+      ],
+      "inherited": true,
+      "property": "mathDepth",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 4,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
       "affectsGeometry": false,
       "canonicalCssProperty": null,
       "cssInputNames": [],
@@ -35845,7 +35912,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -42106,13 +42173,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "math-depth"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "offset-anchor"
     },
     {
@@ -42567,8 +42627,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 537,
-    "modelPropertiesWithoutRendererSupport": 176,
+    "modelProperties": 538,
+    "modelPropertiesWithoutRendererSupport": 175,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42595,10 +42655,10 @@
         "total": 1552
       },
       "web": {
-        "supported": 5637,
-        "total": 8672
+        "supported": 5680,
+        "total": 8681
       }
     },
-    "unmappedChromeProperties": 135
+    "unmappedChromeProperties": 134
   }
 }

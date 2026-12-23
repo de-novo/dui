@@ -4444,6 +4444,9 @@
       "source": "zoom",
       "open": [
         {
+          "what": "The framework has bitmaps; the shapes and gradients are fitted to its two 2x files"
+        },
+        {
           "if": ["pressed"],
           "what": "The orange face of the button under the finger"
         }

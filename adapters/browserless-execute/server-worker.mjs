@@ -11,7 +11,7 @@ import { wallClockNow } from './host/wall-clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
 import { trackHostWork } from './server-host-work.mjs';
 import { fixServerInputs } from './server-inputs.mjs';
-import { endlessTimers, stopServerTimers } from './server-timers.mjs';
+import { endlessTimers, entryIsIdle, stopServerTimers } from './server-timers.mjs';
 import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {
@@ -374,6 +374,17 @@ function preparedRequest() {
   }
   return { request, headers, url, target: `${url.pathname}${url.search}` };
 }
+/**
+ * Waits for the end of a response that its handler left open. One that never ends, because nothing
+ * is left to continue it or because timers repeat without end, is told and keeps what it wrote.
+ */
+async function responseEnd(response) {
+  if (response.writableEnded) return;
+  const ended = new Promise((resolve) => { response.once('finish', resolve); });
+  await Promise.race([ended, entryIsIdle(() => response.writableEnded), endlessTimers]);
+  // A browser also shows what such a response has sent, so this is no missing input.
+  if (!response.writableEnded) diagnostics.unfinishedResponse = true;
+}
 async function renderNodeStyle(handler) {
   const prepared = preparedRequest();
   if (prepared.mismatch) return prepared.result;
@@ -382,11 +393,9 @@ async function renderNodeStyle(handler) {
   const res = new MemoryResponse();
   const pending = [];
   const ctx = { waitUntil(promise) { pending.push(Promise.resolve(promise)); } };
-  await handler(req, res, ctx);
-  if (!res.writableEnded) {
-    await Promise.race([new Promise((resolve) => res.once('finish', resolve)), new Promise((resolve) => setTimeout(resolve, 1000))]);
-  }
-  await Promise.allSettled(pending);
+  await beforeEndlessTimers(handler(req, res, ctx));
+  await responseEnd(res);
+  if (res.writableEnded) await beforeEndlessTimers(Promise.allSettled(pending));
   const html = Buffer.concat(res.buffers).toString('utf8');
   return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss } };
 }
@@ -532,7 +541,7 @@ try {
     if (contract.invoke === 'node') {
       const handler = typeof server === 'function' ? server : server?.handler;
       if (typeof handler !== 'function') throw new Error('declared built server object has no node request handler');
-      result = await beforeEndlessTimers(renderNodeStyle(handler));
+      result = await renderNodeStyle(handler);
     } else {
       const invoke = String(contract.invoke ?? 'respond');
       const owner = server && typeof server === 'object' ? server : mod;

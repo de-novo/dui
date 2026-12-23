@@ -47,7 +47,7 @@ export function rectObject(x, y, widthValue, heightValue) {
     },
   };
 }
-function unknownRect() {
+export function unknownRect() {
   return rectObject(NaN, NaN, NaN, NaN);
 }
 export function transformNeedsVisualRect(element) {
@@ -338,6 +338,12 @@ function rangeGeometry(range, list) {
   return rects;
 }
 
+export const NUMBER_PROPERTIES = [
+  'clientWidth', 'clientHeight', 'clientLeft', 'clientTop',
+  'offsetWidth', 'offsetHeight', 'offsetLeft', 'offsetTop',
+  'scrollWidth', 'scrollHeight',
+];
+
 export function installMeasuredGeometry() {
   Object.defineProperties(window.Range.prototype, {
     getBoundingClientRect: {
@@ -367,13 +373,8 @@ export function installMeasuredGeometry() {
       value() { return measuredClientRects(this); },
     });
   }
-  const numberProperties = [
-    'clientWidth', 'clientHeight', 'clientLeft', 'clientTop',
-    'offsetWidth', 'offsetHeight', 'offsetLeft', 'offsetTop',
-    'scrollWidth', 'scrollHeight',
-  ];
   for (const prototype of prototypes) {
-    for (const name of numberProperties) {
+    for (const name of NUMBER_PROPERTIES) {
       Object.defineProperty(prototype, name, {
         configurable: true,
         get() { return measuredNumber(this, name); },

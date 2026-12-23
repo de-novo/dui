@@ -122,6 +122,11 @@
           "corner": "bottomLeft"
         },
         {
+          "property": "boxShape",
+          "kind": "androidDrawable",
+          "aspect": "outline"
+        },
+        {
           "property": "boxShadow",
           "kind": "androidDrawable",
           "aspect": "stroke"
@@ -2788,6 +2793,18 @@
           "always": true
         }
       ]
+    },
+    {
+      "input": "Compose/androidx.compose.animation.TransformScope.offset",
+      "property": "transform",
+      "kind": "layerTransform",
+      "part": "offset"
+    },
+    {
+      "input": "Compose/androidx.compose.animation.TransformScope.scale",
+      "property": "transform",
+      "kind": "layerTransform",
+      "part": "scale"
     },
     {
       "input": "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -12402,13 +12419,9 @@
     },
     {
       "input": "Flutter/painting.BoxDecoration.gradient",
-      "writes": [
-        {
-          "property": "fillLayers",
-          "kind": "axisGradient",
-          "coordinates": "alignment"
-        }
-      ]
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "gradient"
     },
     {
       "input": "Flutter/painting.BoxDecoration.shape",
@@ -12454,6 +12467,54 @@
         "rectangle"
       ],
       "derived": true
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.alignment",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "alignment"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.colorFilter",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "colorFilter"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.fit",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "fit"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.image",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "image"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.invertColors",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "invertColors"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.opacity",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "opacity"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.repeat",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "repeat"
+    },
+    {
+      "input": "Flutter/painting.DecorationImage.scale",
+      "property": "fillLayers",
+      "kind": "decorationFill",
+      "part": "scale"
     },
     {
       "input": "Flutter/painting.ExactAssetImage.scale",
@@ -24601,7 +24662,11 @@
           "kind": "dp",
           "field": "spacing",
           "values": {
-            "null": "8dp"
+            "null": {
+              "kind": "length",
+              "value": 8,
+              "unit": "dp"
+            }
           }
         }
       ],
@@ -25332,6 +25397,11 @@
         {
           "property": "fillLayers",
           "kind": "gradientFill",
+          "field": "style.meshGradient"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
           "field": "style.imagePaint"
         },
         {
@@ -25381,6 +25451,11 @@
           "property": "fillLayers",
           "kind": "gradientFill",
           "field": "style.angularGradient"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.meshGradient"
         },
         {
           "property": "fillLayers",
@@ -32462,6 +32537,11 @@
           "property": "fillLayers",
           "kind": "gradientFill",
           "field": "style.angularGradient"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.meshGradient"
         },
         {
           "property": "fillLayers",

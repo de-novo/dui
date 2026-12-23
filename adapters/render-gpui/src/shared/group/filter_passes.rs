@@ -59,6 +59,26 @@ impl Drawer<'_, '_> {
     }
 }
 
+/// The place of `index` in a row of `length` that goes on outside as its mirror image, again
+/// and again.
+fn mirrored(index: i32, length: i32) -> i32 {
+    let index = index.rem_euclid(2 * length);
+    index.min(2 * length - 1 - index)
+}
+
+/// The `steps` with no blur wider than `widest`. A row and its mirror image repeat after twice
+/// its length, so a deviation of that much already gives their mean color everywhere: a wider
+/// one changes nothing but the pixels it needs.
+fn even(steps: &[Step], widest: f32) -> Vec<Step> {
+    let mut steps = steps.to_vec();
+    for step in &mut steps {
+        if let Step::Blur(deviation) = step {
+            *deviation = deviation.min(widest);
+        }
+    }
+    steps
+}
+
 /// Fills `layer` with the backdrop in `out` behind `border_box`, filtered by the
 /// `steps` in their order and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
 /// inside the border box is read; its edges are mirrored outward for the blur, so no
@@ -75,20 +95,12 @@ pub(super) fn backdrop(
     };
     over_into(&mut inside, out, 1.0);
     let scale = unit * out.scale;
+    let steps = &even(steps, 2.0 * inside.width.max(inside.height) as f32 / scale);
     let reach = crate::effect_group::extent(steps)
         .into_iter()
         .fold(0.0, f32::max);
     let pad = (reach * scale).ceil().max(0.0) as i32;
     let (width, height) = (inside.width, inside.height);
-    let mirror = |index: i32, length: i32| -> i32 {
-        let index = if index < 0 { -index - 1 } else { index };
-        let index = if index >= length {
-            2 * length - index - 1
-        } else {
-            index
-        };
-        index.clamp(0, length - 1)
-    };
     let mut padded = Raster {
         left: inside.left - pad,
         top: inside.top - pad,
@@ -100,10 +112,10 @@ pub(super) fn backdrop(
     };
     padded.pixels = (0..padded.height)
         .flat_map(|row| {
-            let from_row = mirror(row - pad, height);
+            let from_row = mirrored(row - pad, height);
             let inside = &inside;
             (0..padded.width).map(move |column| {
-                let from_column = mirror(column - pad, width);
+                let from_column = mirrored(column - pad, width);
                 inside.pixels[(from_row * width + from_column) as usize]
             })
         })
@@ -121,4 +133,21 @@ pub(super) fn backdrop(
         border_box,
         elliptical_radii(values, border_box),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Step, even, mirrored};
+
+    #[test]
+    fn a_blur_past_an_even_color_is_no_wider() {
+        let steps = even(&[Step::Blur(900.0), Step::Blur(4.0)], 160.0);
+        assert!(matches!(steps[..], [Step::Blur(a), Step::Blur(b)] if (a, b) == (160.0, 4.0)));
+    }
+
+    #[test]
+    fn a_blur_wider_than_the_box_mirrors_it_again_and_again() {
+        let row: Vec<i32> = (-7..8).map(|index| mirrored(index, 3)).collect();
+        assert_eq!(row, [0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 0, 1]);
+    }
 }

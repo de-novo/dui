@@ -17,6 +17,8 @@ use crate::{
         border_sides::{border_sides, outline},
         decorated_box::decorated_box,
         image_paint::fitted_rect,
+        images::Image,
+        inline_drawing,
         painter::hidden,
         radii::{EllipticalRadii, elliptical_radii, inset},
         style_values::{Rect, Values, color_value, edges, frame},
@@ -24,7 +26,7 @@ use crate::{
     },
 };
 use dui_layout::BoxNode;
-use gpui::{Pixels, point, px};
+use gpui::{point, px};
 use serde_json::Value;
 
 impl Drawer<'_, '_> {
@@ -211,58 +213,26 @@ impl Drawer<'_, '_> {
         }
         let context = self.painter.context;
         let env = self.painter.env;
-        let (image, draw) = if entry.get("tag").and_then(Value::as_str) == Some("svg") {
+        if entry.get("tag").and_then(Value::as_str) == Some("svg") {
             // Rasterized at the device size of the raster, as the GPU path does.
-            let side = |length: Pixels| raster::svg_side(f32::from(length), out.scale);
-            let image = context.svg(
-                entry,
-                env,
-                (
-                    side(area.size.width),
-                    side(area.size.height),
-                    out.scale * self.painter.scale,
-                ),
-                (f32::from(area.size.width), f32::from(area.size.height)),
-                (
-                    color_value(&values, "color"),
-                    crate::shared::font_families::svg_text(&values),
-                ),
-                1.0,
-            )?;
-            (image, area)
-        } else {
-            let adjust = super::super::image_content::adjust(&values);
-            let image = context.adjusted_image(entry, env, 1.0, adjust)?;
-            let pixels = image.size(0);
-            let draw = fitted_rect(
-                area,
-                (pixels.width.0 as f32, pixels.height.0 as f32),
-                &values,
-                env,
-                self.painter.scale,
-            )?;
-            (image, draw)
-        };
-        let source = image.size(0);
-        let (Ok(width), Ok(height)) = (
-            u32::try_from(source.width.0),
-            u32::try_from(source.height.0),
-        ) else {
-            return None;
-        };
-        let bytes = image.as_bytes(0)?;
-        let clip = area.intersect(&draw);
-        let (draw_width, draw_height) = (f32::from(draw.size.width), f32::from(draw.size.height));
-        if draw_width <= 0.0 || draw_height <= 0.0 {
+            let content = (f32::from(area.size.width), f32::from(area.size.height));
+            let place = (area, content, out.scale);
+            for picture in inline_drawing::tiles(self.painter, entry, &values, place, 1.0) {
+                image_into(out, &picture, (area, radii), alpha)?;
+            }
             return Some(());
         }
-        out.for_each_in(clip, radii, |pixel, (x, y), share| {
-            let u = (x - f32::from(draw.left())) / draw_width * width as f32;
-            let v = (y - f32::from(draw.top())) / draw_height * height as f32;
-            let texel = sample_bgra(bytes, width, height, u, v);
-            raster::over(pixel, texel.map(|value| value * alpha * share));
-        });
-        Some(())
+        let adjust = super::super::image_content::adjust(&values);
+        let image = context.adjusted_image(entry, env, 1.0, adjust)?;
+        let pixels = image.size(0);
+        let draw = fitted_rect(
+            area,
+            (pixels.width.0 as f32, pixels.height.0 as f32),
+            &values,
+            env,
+            self.painter.scale,
+        )?;
+        image_into(out, &(image, draw), (area, radii), alpha)
     }
 
     pub(super) fn fragment(
@@ -365,6 +335,31 @@ impl Drawer<'_, '_> {
         }
         Some(())
     }
+}
+
+/// Puts an image into the rectangle beside it, cut to the rounded `area`.
+fn image_into(
+    out: &mut Raster,
+    (image, draw): &(Image, Rect),
+    (area, radii): (Rect, EllipticalRadii),
+    alpha: f32,
+) -> Option<()> {
+    let source = image.size(0);
+    let width = u32::try_from(source.width.0).ok()?;
+    let height = u32::try_from(source.height.0).ok()?;
+    let bytes = image.as_bytes(0)?;
+    let clip = area.intersect(draw);
+    let (draw_width, draw_height) = (f32::from(draw.size.width), f32::from(draw.size.height));
+    if draw_width <= 0.0 || draw_height <= 0.0 {
+        return Some(());
+    }
+    out.for_each_in(clip, radii, |pixel, (x, y), share| {
+        let u = (x - f32::from(draw.left())) / draw_width * width as f32;
+        let v = (y - f32::from(draw.top())) / draw_height * height as f32;
+        let texel = sample_bgra(bytes, width, height, u, v);
+        raster::over(pixel, texel.map(|value| value * alpha * share));
+    });
+    Some(())
 }
 
 /// Paints every pixel of the rounded `outer` area outside the rounded `inner` one with

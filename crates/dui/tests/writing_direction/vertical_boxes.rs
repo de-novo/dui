@@ -1,5 +1,6 @@
 //! Boxes inside vertical lines and blocks, against the rectangles Chrome 161 gives.
 
+use super::vertical_lines::ArialCells;
 use super::*;
 
 /// The text measurer of the scenes: a character is as wide as an Arial digit at 16px.

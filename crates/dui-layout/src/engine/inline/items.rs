@@ -296,6 +296,9 @@ pub(in crate::engine) struct InlineSegment {
 pub(in crate::engine) struct InlineToken {
     /// No line may end before this token.
     pub(in crate::engine) joined: bool,
+    /// The same on a line that is too narrow for the phrase it starts with. The two only
+    /// differ in text with `word-break: auto-phrase`.
+    pub(in crate::engine) joined_in_parts: bool,
     /// The end edges of inline boxes after a space. A line that ends at the space keeps them.
     pub(in crate::engine) tail: bool,
     /// The item of the atomic inline box this token is.

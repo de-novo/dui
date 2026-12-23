@@ -90,6 +90,28 @@ export type LayerListCss = Record<
   string[]
 >;
 
+/** The parts of a fill layer that CSS has no value for in any browser. */
+function reportLayerPictures(property: string, value: Json, unresolved: UnresolvedIssue[]) {
+  const layers: Json[] = value?.layers ?? [];
+  const parts: [string, boolean][] = [
+    ["resolution", layers.some((layer) => (layer.resolution ?? 1) !== 1)],
+    ["filter", layers.some((layer) => layer.filter?.length)],
+    ["mesh gradient", layers.some((layer) => layer.paint?.kind === "meshGradient")],
+    ["scaleDown", layers.some((layer) => layer.size?.kind === "scaleDown")],
+  ];
+  for (const [part] of parts.filter(([, given]) => given))
+    unresolved.push({
+      property,
+      text: `the ${part} of a layer`,
+      reason: "a CSS background layer has no such value",
+    });
+  // It computes the color of each pixel.
+  if (layers.some((layer) => layer.paint?.kind === "ripple"))
+    unresolved.push({ property, text: "ripple", reason: "CSS has no image like a ripple" });
+  if (layers.some((layer) => layer.paint?.part))
+    unresolved.push({ property, text: "part", reason: "CSS has no part of a background picture" });
+}
+
 /** One CSS list per part of the layers, all of the same length. */
 export function layerListCss(value: Json, input: Required<RenderInput>): LayerListCss {
   const list: LayerListCss = {
@@ -122,15 +144,6 @@ export function layerListCss(value: Json, input: Required<RenderInput>): LayerLi
   return list;
 }
 
-/** A ripple computes the color of each pixel, and a background shows its whole picture. */
-function reportPaints(property: string, value: Json, unresolved: UnresolvedIssue[]): void {
-  const paints: Json[] = (value.layers ?? []).map((layer: Json) => layer.paint);
-  if (paints.some((paint) => paint?.kind === "ripple"))
-    unresolved.push({ property, text: "ripple", reason: "CSS has no image like a ripple" });
-  if (paints.some((paint) => paint?.part))
-    unresolved.push({ property, text: "part", reason: "CSS has no part of a background picture" });
-}
-
 export function applyFillLayers(
   style: CSSStyleDeclaration,
   property: "fillLayers" | "foregroundLayers",
@@ -139,7 +152,7 @@ export function applyFillLayers(
   unresolved: UnresolvedIssue[],
 ) {
   if (value?.kind !== "fillLayers") return;
-  reportPaints(property, value, unresolved);
+  reportLayerPictures(property, value, unresolved);
   const list = layerListCss(value, input);
   style.backgroundImage = list.images.length ? list.images.join(", ") : "none";
   style.backgroundSize = list.sizes.join(", ") || "auto";
