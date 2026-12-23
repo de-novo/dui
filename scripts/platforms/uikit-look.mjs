@@ -32,6 +32,7 @@ export const SOURCES = {
   ring: `${DOCS}uikit/uiactivityindicatorview`,
   field: `${DOCS}uikit/uitextfield`,
   search: `${DOCS}uikit/uisearchtextfield`,
+  find: `${DOCS}uikit/uifindinteraction`,
   segmented: `${DOCS}uikit/uisegmentedcontrol`,
   stepper: `${DOCS}uikit/uistepper`,
   labeled: `${DOCS}swiftui/labeledcontent`,

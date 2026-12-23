@@ -21,6 +21,7 @@
     "ring": "https://developer.apple.com/documentation/uikit/uiactivityindicatorview",
     "field": "https://developer.apple.com/documentation/uikit/uitextfield",
     "search": "https://developer.apple.com/documentation/uikit/uisearchtextfield",
+    "find": "https://developer.apple.com/documentation/uikit/uifindinteraction",
     "segmented": "https://developer.apple.com/documentation/uikit/uisegmentedcontrol",
     "stepper": "https://developer.apple.com/documentation/uikit/uistepper",
     "labeled": "https://developer.apple.com/documentation/swiftui/labeledcontent",
@@ -373,6 +374,52 @@
     "filledTitleInactive": {
       "light": "#ececec",
       "dark": "#f0f0f0",
+      "source": "catalyst"
+    },
+    "findClear": {
+      "light": "#cacaca",
+      "dark": "#484848",
+      "source": "measured"
+    },
+    "findClearInactive": {
+      "light": "#c7c7c7",
+      "dark": "#494949",
+      "source": "catalyst"
+    },
+    "findEdge": {
+      "light": "#ffffff",
+      "dark": "#373737",
+      "source": "measured"
+    },
+    "findEdgeInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "catalyst"
+    },
+    "findField": {
+      "light": "#fdfdfd",
+      "dark": "#1a1a1a",
+      "source": "measured"
+    },
+    "findFieldInactive": {
+      "light": "#f9f9f9",
+      "dark": "#1c1c1c",
+      "source": "catalyst"
+    },
+    "findMark": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "findStep": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
+    },
+    "findStepInactive": {
+      "light": "#808080",
+      "dark": "#9a9a9a",
       "source": "catalyst"
     },
     "gaugeFill": {
@@ -900,6 +947,12 @@
       "dark": "#ff4245",
       "source": "measured"
     },
+    "tableIndex": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "tableInsert": {
       "light": "#34c759",
       "dark": "#30d158",
@@ -1124,6 +1177,41 @@
       "d": "M1.32 1.32L8.68 8.73L1.32 16.18",
       "source": "drawn",
       "stroke": 2.65
+    },
+    "find-magnifier": {
+      "viewBox": "0 0 16 16.5",
+      "d": "M6.62 0.83A5.92 5.92 0 1 1 6.62 12.67A5.92 5.92 0 1 1 6.62 0.83ZM10.72 11.02L15.3 15.8",
+      "source": "drawn",
+      "stroke": 1.41
+    },
+    "find-menu": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.79 0.79L3.49 3.71L6.71 0.79",
+      "source": "drawn",
+      "stroke": 1.57
+    },
+    "find-clear": {
+      "viewBox": "0 0 17 17",
+      "d": "M0 8.5A8.5 8.5 0 1 1 17 8.5A8.5 8.5 0 1 1 0 8.5Z",
+      "source": "drawn"
+    },
+    "find-cross": {
+      "viewBox": "0 0 7 7",
+      "d": "M0.72 0.72L6.28 6.28M6.28 0.72L0.72 6.28",
+      "source": "drawn",
+      "stroke": 1.44
+    },
+    "find-previous": {
+      "viewBox": "0 0 18 10",
+      "d": "M0.86 9.14L9.06 0.86L17.14 9.14",
+      "source": "drawn",
+      "stroke": 1.72
+    },
+    "find-next": {
+      "viewBox": "0 0 18 10",
+      "d": "M0.84 0.84L9.07 9.16L17.16 0.84",
+      "source": "drawn",
+      "stroke": 1.68
     },
     "listChevron": {
       "viewBox": "0 0 7 12",
@@ -1497,6 +1585,7 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "position": "relative",
           "alignItems": "center",
           "justifyContent": "center",
           "gap": 0,
@@ -2010,12 +2099,145 @@
         ],
         "parts": [
           {
+            "name": "glow",
+            "only": [
+              "has:glow",
+              "pressed"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": {
+                "percent": 50
+              },
+              "top": {
+                "percent": 50
+              },
+              "width": 100,
+              "height": 100,
+              "marginStart": -50,
+              "marginTop": -50,
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "radialGradient",
+                      "shape": "circle",
+                      "extent": "farthestSide",
+                      "radius": {
+                        "x": {
+                          "value": 50,
+                          "unit": "dp"
+                        },
+                        "y": {
+                          "value": 50,
+                          "unit": "dp"
+                        }
+                      },
+                      "center": {
+                        "x": {
+                          "alignment": 0.5
+                        },
+                        "y": {
+                          "alignment": 0.5
+                        }
+                      },
+                      "stops": [
+                        {
+                          "color": "#fffffffc",
+                          "start": {
+                            "value": 0,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#fffffff1",
+                          "start": {
+                            "value": 5,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffffd3",
+                          "start": {
+                            "value": 10,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffffa7",
+                          "start": {
+                            "value": 15,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffff7c",
+                          "start": {
+                            "value": 20,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffff50",
+                          "start": {
+                            "value": 25,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffff32",
+                          "start": {
+                            "value": 30,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffff1a",
+                          "start": {
+                            "value": 35,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffff0c",
+                          "start": {
+                            "value": 40,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffff07",
+                          "start": {
+                            "value": 45,
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#ffffff00",
+                          "start": {
+                            "value": 50,
+                            "unit": "dp"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
             "name": "icon",
+            "style": {
+              "position": "relative"
+            },
             "slot": "icon"
           },
           {
             "name": "texts",
             "style": {
+              "position": "relative",
               "direction": "column"
             },
             "parts": [
@@ -4364,6 +4586,243 @@
         ]
       }
     },
+    "find-bar": {
+      "source": "find",
+      "open": [
+        {
+          "what": "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn"
+        },
+        {
+          "what": "The marks are our own drawing from plain geometry at the measured box and stroke"
+        },
+        {
+          "what": "How many words are found, which stands before the button that clears the field"
+        },
+        {
+          "if": [
+            "has:replaces"
+          ],
+          "what": "The second field, with the words to put in place of the found ones, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "width": "fill",
+          "height": 44,
+          "background": "$systemBackground"
+        },
+        "parts": [
+          {
+            "name": "done",
+            "style": {
+              "letterSpacing": 0.2783,
+              "position": "absolute",
+              "left": 16,
+              "top": 12.5,
+              "lineHeight": 19,
+              "whiteSpace": "nowrap",
+              "fontSize": 15,
+              "fontWeight": 700,
+              "color": "$tint"
+            },
+            "text": "Done",
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tintInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "field",
+            "style": {
+              "position": "absolute",
+              "left": 76,
+              "right": 91.5,
+              "top": 4,
+              "height": 36,
+              "borderRadius": 18,
+              "alignItems": "center",
+              "paddingStart": 53,
+              "background": "$findField",
+              "boxShadow": "inset 0px 0px 0px 0.5px $findEdge"
+            },
+            "parts": [
+              {
+                "name": "find-magnifier",
+                "glyph": "find-magnifier",
+                "style": {
+                  "left": 17.5,
+                  "position": "absolute",
+                  "top": 9.5,
+                  "width": 16,
+                  "height": 16.5,
+                  "color": "$findMark"
+                }
+              },
+              {
+                "name": "find-menu",
+                "glyph": "find-menu",
+                "style": {
+                  "left": 33,
+                  "position": "absolute",
+                  "top": 15.5,
+                  "width": 7.5,
+                  "height": 4.5,
+                  "color": "$findMark"
+                }
+              },
+              {
+                "name": "text",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "whiteSpace": "nowrap",
+                  "lineHeight": 20.5,
+                  "marginTop": 0.5,
+                  "fontSize": 17,
+                  "fontWeight": 400,
+                  "color": "$label"
+                },
+                "slot": "text"
+              },
+              {
+                "name": "placeholder",
+                "only": [
+                  "!slot:text"
+                ],
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "whiteSpace": "nowrap",
+                  "lineHeight": 20.5,
+                  "marginTop": 0.5,
+                  "fontSize": 17,
+                  "fontWeight": 400,
+                  "color": "$tertiaryLabel"
+                },
+                "text": "Find"
+              },
+              {
+                "name": "find-clear",
+                "glyph": "find-clear",
+                "style": {
+                  "right": 15.5,
+                  "position": "absolute",
+                  "top": 9.5,
+                  "width": 17,
+                  "height": 17,
+                  "color": "$findClear"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$findClearInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "find-cross",
+                "glyph": "find-cross",
+                "style": {
+                  "right": 20.5,
+                  "position": "absolute",
+                  "top": 14.5,
+                  "width": 7,
+                  "height": 7,
+                  "color": "$findField"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$findFieldInactive"
+                    }
+                  }
+                ]
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$findFieldInactive",
+                  "boxShadow": "inset 0px 0px 0px 0.5px $findEdgeInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "find-previous",
+            "glyph": "find-previous",
+            "style": {
+              "right": 57.5,
+              "position": "absolute",
+              "top": 17.5,
+              "width": 18,
+              "height": 10,
+              "color": "$findStep"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$findStepInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "find-next",
+            "glyph": "find-next",
+            "style": {
+              "right": 13.5,
+              "position": "absolute",
+              "top": 18,
+              "width": 18,
+              "height": 10,
+              "color": "$findStep"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$findStepInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "line",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 0,
+              "height": 0.5,
+              "background": "$separator"
+            }
+          }
+        ]
+      }
+    },
     "gauge": {
       "source": "gauge",
       "open": [
@@ -4615,6 +5074,19 @@
             "!variant:plain|grouped|inset-grouped"
           ],
           "what": "A List of SwiftUI, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "slot:index"
+          ],
+          "what": "An index longer than the table, which UIKit shortens with dots"
+        },
+        {
+          "if": [
+            "slot:index",
+            "variant:grouped|inset-grouped"
+          ],
+          "what": "The index of a table with grounds under its sections, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -4675,6 +5147,37 @@
               }
             ],
             "slot": "content"
+          },
+          {
+            "name": "index",
+            "only": [
+              "slot:index"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "right": 0,
+              "width": 15,
+              "direction": "column",
+              "justifyContent": "center"
+            },
+            "parts": [
+              {
+                "name": "letter",
+                "style": {
+                  "letterSpacing": 0.2471,
+                  "justifyContent": "center",
+                  "whiteSpace": "nowrap",
+                  "lineHeight": 24,
+                  "fontSize": 11,
+                  "fontWeight": 700,
+                  "color": "$tableIndex"
+                },
+                "repeat": "slot:index",
+                "slot": "item"
+              }
+            ]
           }
         ]
       }
@@ -5043,6 +5546,15 @@
                   {
                     "if": [
                       "variant:inset-grouped"
+                    ],
+                    "style": {
+                      "right": 8
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:plain",
+                      "has:indexed"
                     ],
                     "style": {
                       "right": 8
@@ -6304,30 +6816,67 @@
         }
       ],
       "root": {
-        "name": "track",
+        "name": "progress",
         "source": "measured",
         "style": {
-          "width": "fill",
-          "height": 4,
-          "borderRadius": 2,
-          "overflow": "hidden",
-          "background": "$systemFill"
+          "direction": "column",
+          "width": "fill"
         },
         "parts": [
           {
-            "name": "fill",
-            "only": [
-              "has:value"
-            ],
+            "name": "label",
             "style": {
+              "letterSpacing": 0.3071,
+              "whiteSpace": "nowrap",
+              "fontSize": 17,
+              "fontWeight": 400,
+              "lineHeight": 20,
+              "marginTop": 0,
+              "marginBottom": 4.5,
+              "color": "$label"
+            },
+            "slot": "label"
+          },
+          {
+            "name": "track",
+            "style": {
+              "width": "fill",
               "height": 4,
               "borderRadius": 2,
-              "width": {
-                "times": "value",
-                "percent": 100
-              },
-              "background": "$progressFill"
-            }
+              "shrink": 0,
+              "overflow": "hidden",
+              "background": "$systemFill"
+            },
+            "parts": [
+              {
+                "name": "fill",
+                "only": [
+                  "has:value"
+                ],
+                "style": {
+                  "height": 4,
+                  "borderRadius": 2,
+                  "width": {
+                    "times": "value",
+                    "percent": 100
+                  },
+                  "background": "$progressFill"
+                }
+              }
+            ]
+          },
+          {
+            "name": "value-label",
+            "style": {
+              "letterSpacing": 0.2578,
+              "whiteSpace": "nowrap",
+              "fontSize": 12,
+              "fontWeight": 400,
+              "lineHeight": 15,
+              "marginTop": 4,
+              "color": "$secondaryLabel"
+            },
+            "slot": "value-label"
           }
         ]
       }
@@ -6336,49 +6885,36 @@
       "source": "ring",
       "open": [
         {
+          "if": [
+            "has:value"
+          ],
+          "what": "The value, which a ring of UIKit does not show"
+        },
+        {
+          "if": [
+            "slot:label|value-label",
+            "size:large"
+          ],
+          "what": "The words under a large ring, which the UIKit host has not measured"
+        },
+        {
           "what": "The turning of the ticks is motion; the frame UIKit shows at rest is drawn"
         }
       ],
       "root": {
-        "name": "ring",
-        "source": "measured",
+        "name": "progress",
         "style": {
-          "square": 20
+          "direction": "column",
+          "alignItems": "center"
         },
-        "when": [
-          {
-            "if": [
-              "size:large"
-            ],
-            "style": {
-              "square": 37
-            }
-          },
-          {
-            "if": [
-              "size:loading"
-            ],
-            "style": {
-              "square": 32
-            }
-          }
-        ],
         "parts": [
           {
-            "name": "tick",
+            "name": "ring",
+            "source": "measured",
             "style": {
-              "position": "absolute",
-              "left": 8.78,
-              "top": 0,
-              "width": 2.44,
-              "height": 6.5,
-              "borderRadius": 1.22,
-              "transformOriginY": 10,
-              "background": "$ringTick/0.28",
-              "transformOriginX": "50%",
-              "transform": {
-                "rotate": 0
-              }
+              "position": "relative",
+              "shrink": 0,
+              "square": 20
             },
             "when": [
               {
@@ -6386,12 +6922,7 @@
                   "size:large"
                 ],
                 "style": {
-                  "left": 15.31,
-                  "top": 0,
-                  "width": 4.38,
-                  "height": 12.5,
-                  "borderRadius": 2.19,
-                  "transformOriginY": 17.5
+                  "square": 37
                 }
               },
               {
@@ -6399,328 +6930,409 @@
                   "size:loading"
                 ],
                 "style": {
-                  "left": 14.01,
-                  "top": 0,
-                  "width": 3.99,
-                  "height": 10,
-                  "borderRadius": 1.995,
-                  "transformOriginY": 16
+                  "square": 32
                 }
+              }
+            ],
+            "parts": [
+              {
+                "name": "tick",
+                "style": {
+                  "position": "absolute",
+                  "left": 8.78,
+                  "top": 0,
+                  "width": 2.44,
+                  "height": 6.5,
+                  "borderRadius": 1.22,
+                  "transformOriginY": 10,
+                  "background": "$ringTick/0.28",
+                  "transformOriginX": "50%",
+                  "transform": {
+                    "rotate": 0
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 15.31,
+                      "top": 0,
+                      "width": 4.38,
+                      "height": 12.5,
+                      "borderRadius": 2.19,
+                      "transformOriginY": 17.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:loading"
+                    ],
+                    "style": {
+                      "left": 14.01,
+                      "top": 0,
+                      "width": 3.99,
+                      "height": 10,
+                      "borderRadius": 1.995,
+                      "transformOriginY": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "tick",
+                "style": {
+                  "position": "absolute",
+                  "left": 8.78,
+                  "top": 0,
+                  "width": 2.44,
+                  "height": 6.5,
+                  "borderRadius": 1.22,
+                  "transformOriginY": 10,
+                  "background": "$ringTick/0.28",
+                  "transformOriginX": "50%",
+                  "transform": {
+                    "rotate": 45
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 15.31,
+                      "top": 0,
+                      "width": 4.38,
+                      "height": 12.5,
+                      "borderRadius": 2.19,
+                      "transformOriginY": 17.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:loading"
+                    ],
+                    "style": {
+                      "left": 14.01,
+                      "top": 0,
+                      "width": 3.99,
+                      "height": 10,
+                      "borderRadius": 1.995,
+                      "transformOriginY": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "tick",
+                "style": {
+                  "position": "absolute",
+                  "left": 8.78,
+                  "top": 0,
+                  "width": 2.44,
+                  "height": 6.5,
+                  "borderRadius": 1.22,
+                  "transformOriginY": 10,
+                  "background": "$ringTick/0.28",
+                  "transformOriginX": "50%",
+                  "transform": {
+                    "rotate": 90
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 15.31,
+                      "top": 0,
+                      "width": 4.38,
+                      "height": 12.5,
+                      "borderRadius": 2.19,
+                      "transformOriginY": 17.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:loading"
+                    ],
+                    "style": {
+                      "left": 14.01,
+                      "top": 0,
+                      "width": 3.99,
+                      "height": 10,
+                      "borderRadius": 1.995,
+                      "transformOriginY": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "tick",
+                "style": {
+                  "position": "absolute",
+                  "left": 8.78,
+                  "top": 0,
+                  "width": 2.44,
+                  "height": 6.5,
+                  "borderRadius": 1.22,
+                  "transformOriginY": 10,
+                  "background": "$ringTick/0.42",
+                  "transformOriginX": "50%",
+                  "transform": {
+                    "rotate": 135
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 15.31,
+                      "top": 0,
+                      "width": 4.38,
+                      "height": 12.5,
+                      "borderRadius": 2.19,
+                      "transformOriginY": 17.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:loading"
+                    ],
+                    "style": {
+                      "left": 14.01,
+                      "top": 0,
+                      "width": 3.99,
+                      "height": 10,
+                      "borderRadius": 1.995,
+                      "transformOriginY": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "tick",
+                "style": {
+                  "position": "absolute",
+                  "left": 8.78,
+                  "top": 0,
+                  "width": 2.44,
+                  "height": 6.5,
+                  "borderRadius": 1.22,
+                  "transformOriginY": 10,
+                  "background": "$ringTick/0.56",
+                  "transformOriginX": "50%",
+                  "transform": {
+                    "rotate": 180
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 15.31,
+                      "top": 0,
+                      "width": 4.38,
+                      "height": 12.5,
+                      "borderRadius": 2.19,
+                      "transformOriginY": 17.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:loading"
+                    ],
+                    "style": {
+                      "left": 14.01,
+                      "top": 0,
+                      "width": 3.99,
+                      "height": 10,
+                      "borderRadius": 1.995,
+                      "transformOriginY": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "tick",
+                "style": {
+                  "position": "absolute",
+                  "left": 8.78,
+                  "top": 0,
+                  "width": 2.44,
+                  "height": 6.5,
+                  "borderRadius": 1.22,
+                  "transformOriginY": 10,
+                  "background": "$ringTick/0.71",
+                  "transformOriginX": "50%",
+                  "transform": {
+                    "rotate": 225
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 15.31,
+                      "top": 0,
+                      "width": 4.38,
+                      "height": 12.5,
+                      "borderRadius": 2.19,
+                      "transformOriginY": 17.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:loading"
+                    ],
+                    "style": {
+                      "left": 14.01,
+                      "top": 0,
+                      "width": 3.99,
+                      "height": 10,
+                      "borderRadius": 1.995,
+                      "transformOriginY": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "tick",
+                "style": {
+                  "position": "absolute",
+                  "left": 8.78,
+                  "top": 0,
+                  "width": 2.44,
+                  "height": 6.5,
+                  "borderRadius": 1.22,
+                  "transformOriginY": 10,
+                  "background": "$ringTick/0.85",
+                  "transformOriginX": "50%",
+                  "transform": {
+                    "rotate": 270
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 15.31,
+                      "top": 0,
+                      "width": 4.38,
+                      "height": 12.5,
+                      "borderRadius": 2.19,
+                      "transformOriginY": 17.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:loading"
+                    ],
+                    "style": {
+                      "left": 14.01,
+                      "top": 0,
+                      "width": 3.99,
+                      "height": 10,
+                      "borderRadius": 1.995,
+                      "transformOriginY": 16
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "tick",
+                "style": {
+                  "position": "absolute",
+                  "left": 8.78,
+                  "top": 0,
+                  "width": 2.44,
+                  "height": 6.5,
+                  "borderRadius": 1.22,
+                  "transformOriginY": 10,
+                  "background": "$ringTick/0.28",
+                  "transformOriginX": "50%",
+                  "transform": {
+                    "rotate": 315
+                  }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "size:large"
+                    ],
+                    "style": {
+                      "left": 15.31,
+                      "top": 0,
+                      "width": 4.38,
+                      "height": 12.5,
+                      "borderRadius": 2.19,
+                      "transformOriginY": 17.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "size:loading"
+                    ],
+                    "style": {
+                      "left": 14.01,
+                      "top": 0,
+                      "width": 3.99,
+                      "height": 10,
+                      "borderRadius": 1.995,
+                      "transformOriginY": 16
+                    }
+                  }
+                ]
               }
             ]
           },
           {
-            "name": "tick",
+            "name": "words",
+            "source": "measured",
+            "only": [
+              "slot:label|value-label"
+            ],
             "style": {
-              "position": "absolute",
-              "left": 8.78,
-              "top": 0,
-              "width": 2.44,
-              "height": 6.5,
-              "borderRadius": 1.22,
-              "transformOriginY": 10,
-              "background": "$ringTick/0.28",
-              "transformOriginX": "50%",
-              "transform": {
-                "rotate": 45
-              }
+              "direction": "column",
+              "alignItems": "center"
             },
-            "when": [
+            "parts": [
               {
-                "if": [
-                  "size:large"
-                ],
+                "name": "label",
                 "style": {
-                  "left": 15.31,
-                  "top": 0,
-                  "width": 4.38,
-                  "height": 12.5,
-                  "borderRadius": 2.19,
-                  "transformOriginY": 17.5
-                }
+                  "letterSpacing": 0.3071,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 17,
+                  "fontWeight": 400,
+                  "lineHeight": 20,
+                  "marginTop": 6.5,
+                  "color": "$secondaryLabel"
+                },
+                "slot": "label"
               },
               {
-                "if": [
-                  "size:loading"
-                ],
+                "name": "value-label",
                 "style": {
-                  "left": 14.01,
-                  "top": 0,
-                  "width": 3.99,
-                  "height": 10,
-                  "borderRadius": 1.995,
-                  "transformOriginY": 16
-                }
-              }
-            ]
-          },
-          {
-            "name": "tick",
-            "style": {
-              "position": "absolute",
-              "left": 8.78,
-              "top": 0,
-              "width": 2.44,
-              "height": 6.5,
-              "borderRadius": 1.22,
-              "transformOriginY": 10,
-              "background": "$ringTick/0.28",
-              "transformOriginX": "50%",
-              "transform": {
-                "rotate": 90
-              }
-            },
-            "when": [
-              {
-                "if": [
-                  "size:large"
-                ],
-                "style": {
-                  "left": 15.31,
-                  "top": 0,
-                  "width": 4.38,
-                  "height": 12.5,
-                  "borderRadius": 2.19,
-                  "transformOriginY": 17.5
-                }
-              },
-              {
-                "if": [
-                  "size:loading"
-                ],
-                "style": {
-                  "left": 14.01,
-                  "top": 0,
-                  "width": 3.99,
-                  "height": 10,
-                  "borderRadius": 1.995,
-                  "transformOriginY": 16
-                }
-              }
-            ]
-          },
-          {
-            "name": "tick",
-            "style": {
-              "position": "absolute",
-              "left": 8.78,
-              "top": 0,
-              "width": 2.44,
-              "height": 6.5,
-              "borderRadius": 1.22,
-              "transformOriginY": 10,
-              "background": "$ringTick/0.42",
-              "transformOriginX": "50%",
-              "transform": {
-                "rotate": 135
-              }
-            },
-            "when": [
-              {
-                "if": [
-                  "size:large"
-                ],
-                "style": {
-                  "left": 15.31,
-                  "top": 0,
-                  "width": 4.38,
-                  "height": 12.5,
-                  "borderRadius": 2.19,
-                  "transformOriginY": 17.5
-                }
-              },
-              {
-                "if": [
-                  "size:loading"
-                ],
-                "style": {
-                  "left": 14.01,
-                  "top": 0,
-                  "width": 3.99,
-                  "height": 10,
-                  "borderRadius": 1.995,
-                  "transformOriginY": 16
-                }
-              }
-            ]
-          },
-          {
-            "name": "tick",
-            "style": {
-              "position": "absolute",
-              "left": 8.78,
-              "top": 0,
-              "width": 2.44,
-              "height": 6.5,
-              "borderRadius": 1.22,
-              "transformOriginY": 10,
-              "background": "$ringTick/0.56",
-              "transformOriginX": "50%",
-              "transform": {
-                "rotate": 180
-              }
-            },
-            "when": [
-              {
-                "if": [
-                  "size:large"
-                ],
-                "style": {
-                  "left": 15.31,
-                  "top": 0,
-                  "width": 4.38,
-                  "height": 12.5,
-                  "borderRadius": 2.19,
-                  "transformOriginY": 17.5
-                }
-              },
-              {
-                "if": [
-                  "size:loading"
-                ],
-                "style": {
-                  "left": 14.01,
-                  "top": 0,
-                  "width": 3.99,
-                  "height": 10,
-                  "borderRadius": 1.995,
-                  "transformOriginY": 16
-                }
-              }
-            ]
-          },
-          {
-            "name": "tick",
-            "style": {
-              "position": "absolute",
-              "left": 8.78,
-              "top": 0,
-              "width": 2.44,
-              "height": 6.5,
-              "borderRadius": 1.22,
-              "transformOriginY": 10,
-              "background": "$ringTick/0.71",
-              "transformOriginX": "50%",
-              "transform": {
-                "rotate": 225
-              }
-            },
-            "when": [
-              {
-                "if": [
-                  "size:large"
-                ],
-                "style": {
-                  "left": 15.31,
-                  "top": 0,
-                  "width": 4.38,
-                  "height": 12.5,
-                  "borderRadius": 2.19,
-                  "transformOriginY": 17.5
-                }
-              },
-              {
-                "if": [
-                  "size:loading"
-                ],
-                "style": {
-                  "left": 14.01,
-                  "top": 0,
-                  "width": 3.99,
-                  "height": 10,
-                  "borderRadius": 1.995,
-                  "transformOriginY": 16
-                }
-              }
-            ]
-          },
-          {
-            "name": "tick",
-            "style": {
-              "position": "absolute",
-              "left": 8.78,
-              "top": 0,
-              "width": 2.44,
-              "height": 6.5,
-              "borderRadius": 1.22,
-              "transformOriginY": 10,
-              "background": "$ringTick/0.85",
-              "transformOriginX": "50%",
-              "transform": {
-                "rotate": 270
-              }
-            },
-            "when": [
-              {
-                "if": [
-                  "size:large"
-                ],
-                "style": {
-                  "left": 15.31,
-                  "top": 0,
-                  "width": 4.38,
-                  "height": 12.5,
-                  "borderRadius": 2.19,
-                  "transformOriginY": 17.5
-                }
-              },
-              {
-                "if": [
-                  "size:loading"
-                ],
-                "style": {
-                  "left": 14.01,
-                  "top": 0,
-                  "width": 3.99,
-                  "height": 10,
-                  "borderRadius": 1.995,
-                  "transformOriginY": 16
-                }
-              }
-            ]
-          },
-          {
-            "name": "tick",
-            "style": {
-              "position": "absolute",
-              "left": 8.78,
-              "top": 0,
-              "width": 2.44,
-              "height": 6.5,
-              "borderRadius": 1.22,
-              "transformOriginY": 10,
-              "background": "$ringTick/0.28",
-              "transformOriginX": "50%",
-              "transform": {
-                "rotate": 315
-              }
-            },
-            "when": [
-              {
-                "if": [
-                  "size:large"
-                ],
-                "style": {
-                  "left": 15.31,
-                  "top": 0,
-                  "width": 4.38,
-                  "height": 12.5,
-                  "borderRadius": 2.19,
-                  "transformOriginY": 17.5
-                }
-              },
-              {
-                "if": [
-                  "size:loading"
-                ],
-                "style": {
-                  "left": 14.01,
-                  "top": 0,
-                  "width": 3.99,
-                  "height": 10,
-                  "borderRadius": 1.995,
-                  "transformOriginY": 16
-                }
+                  "letterSpacing": 0.2578,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 12,
+                  "fontWeight": 400,
+                  "lineHeight": 15,
+                  "marginTop": 2.5,
+                  "color": "$secondaryLabel"
+                },
+                "slot": "value-label"
               }
             ]
           }
@@ -7486,6 +8098,12 @@
         },
         {
           "what": "The sidebar's width in windows narrower than 1024, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "slot:trailing-pane"
+          ],
+          "what": "The inspector in windows narrower than 1024, where UIKit shows it as a sheet, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -7516,6 +8134,19 @@
               "shrink": 1
             },
             "slot": "content"
+          },
+          {
+            "name": "inspector",
+            "source": "measured",
+            "only": [
+              "slot:trailing-pane"
+            ],
+            "style": {
+              "direction": "column",
+              "shrink": 0,
+              "width": 364
+            },
+            "slot": "trailing-pane"
           }
         ]
       }

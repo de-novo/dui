@@ -9,6 +9,7 @@ import { decoration } from "./calendar-marks.mjs";
 import { datePicker } from "./dates.mjs";
 import { emptyState } from "./empty.mjs";
 import { field } from "./fields.mjs";
+import { findBar } from "./find.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker, splitView } from "./layout.mjs";
 import { groupBox } from "./group.mjs";
 import { listRow } from "./list.mjs";
@@ -39,6 +40,7 @@ export const CONTROLS = {
   "dialog-action": alertAction,
   "drop-down-list": menuPicker,
   "empty-state": emptyState,
+  "find-bar": findBar,
   gauge,
   "group-box": groupBox,
   "icon-label": iconLabel,

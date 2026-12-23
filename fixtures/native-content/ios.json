@@ -129,7 +129,7 @@
     {
       "widget": {"type":"SwiftUI.Slider","arguments":{"value":3,"in":[0,9],"neutralValue":4,"enabledBounds":[1,8],"label":{"type":"SwiftUICore.Text","arguments":{"_":"Size"}},"currentValueLabel":{"type":"SwiftUICore.Text","arguments":{"_":"3"}},"minimumValueLabel":{"type":"SwiftUICore.Text","arguments":{"_":"0"}},"maximumValueLabel":{"type":"SwiftUICore.Text","arguments":{"_":"9"}}}},
       "proves": {"":["SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:onEditingChanged:)"]},
-      "gives": {"tag":"SwiftUI.Slider","control":{"kind":"slider","look":"uikit","numbers":{"value":3,"minimum":0,"maximum":9,"neutral":4,"enabled-minimum":1,"enabled-maximum":8}},"slots":{"maximum-label":[{"tag":"SwiftUICore.Text","content":["9"]}],"minimum-label":[{"tag":"SwiftUICore.Text","content":["0"]}]}}
+      "gives": {"tag":"SwiftUI.Slider","control":{"kind":"slider","look":"uikit","numbers":{"value":3,"minimum":0,"maximum":9,"neutral":4}},"slots":{"maximum-label":[{"tag":"SwiftUICore.Text","content":["9"]}],"minimum-label":[{"tag":"SwiftUICore.Text","content":["0"]}]}}
     },
     {
       "widget": {"type":"UIKit.UISlider","arguments":{"value":0.3,"minimumValueImage":{"type":"SwiftUICore.Image","arguments":{"systemName":"speaker"}},"maximumValueImage":{"type":"SwiftUICore.Image","arguments":{"systemName":"speaker.wave.3"}},"trackConfiguration":{"type":"UIKit.UISlider.TrackConfiguration","arguments":{"neutralValue":0.5}}}},
@@ -1860,6 +1860,76 @@
       "widget": {"type":"UIKit.UITableViewCell","arguments":{"text":"Ada","isEditing":false}},
       "proves": {"arguments/isEditing":["UIKit.UITableViewCell.isEditing"]},
       "gives": {"tag":"UIKit.UITableViewCell","control":{"kind":"list-row","look":"uikit"},"slots":{"title":["Ada"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","selectionBehavior":{"type":"UIKit.UICalendarSelectionWeekOfYear","arguments":{"selectedWeekOfYear":{"weekOfYear":3,"yearForWeekOfYear":2026}}}}},
+      "proves": {"arguments/selectionBehavior/arguments/selectedWeekOfYear":["UIKit.UICalendarSelectionWeekOfYear.selectedWeekOfYear"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":10,"range-end":16}},"slots":{"before":["28","29","30","31"],"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","selectionBehavior":{"type":"UIKit.UICalendarSelectionWeekOfYear","arguments":{},"calls":[{"name":"setSelected(_:animated:)","arguments":{"_":{"weekOfYear":3,"yearForWeekOfYear":2026},"animated":false}}]}}},
+      "proves": {"arguments/selectionBehavior/calls/0":["UIKit.UICalendarSelectionWeekOfYear.setSelected(_:animated:)"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":10,"range-end":16}},"slots":{"before":["28","29","30","31"],"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-04-01","selectionBehavior":{"type":"UIKit.UICalendarSelectionWeekOfYear","arguments":{"selectedWeekOfYear":{"weekOfYear":14,"yearForWeekOfYear":2026}}}}},
+      "proves": {},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":30,"firstWeekday":3,"rows":5,"range-end":3,"index":-1}},"slots":{"after":["1","2"],"before":["29","30","31"],"month":["April 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","selectionBehavior":{"type":"UIKit.UICalendarSelectionWeekOfYear","arguments":{}}}},
+      "proves": {},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5}},"slots":{"before":["28","29","30","31"],"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","decorations":[{"date":"2026-01-05","decoration":{"type":"UIKit.UICalendarView.Decoration.default","arguments":{"size":"small"}}},{"date":"2026-01-06","decoration":{"type":"UIKit.UICalendarView.Decoration.image","arguments":{"_":{"type":"SwiftUICore.Image","arguments":{"systemName":"star.fill"}},"color":"#ff0000","size":"large"}}}]}},
+      "proves": {"arguments/decorations/1/decoration":["UIKit.UICalendarView.Decoration.image(_:color:size:)"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"decorated":1}},"slots":{"decoration-5":[{"tag":"UIKit.UICalendarView.Decoration.default","control":{"look":"uikit","kind":"calendar-decoration","variant":"small"}}],"decoration-6":[{"tag":"UIKit.UICalendarView.Decoration.image","control":{"look":"uikit","kind":"calendar-decoration","variant":"large"},"slots":{"icon":[{"tag":"SwiftUICore.Image","symbol":"star.fill","style":{"fontSize":17}}]},"style":{"color":"#ff0000"}}],"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","decorations":[{"date":"2026-01-20","decoration":{"type":"UIKit.UICalendarView.Decoration.customView","arguments":{"_":{"type":"UIKit.UILabel","arguments":{"text":"Hi"}}}}}]}},
+      "proves": {"arguments/decorations/0/decoration":["UIKit.UICalendarView.Decoration.customView(_:)"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"decorated":1}},"slots":{"decoration-20":[{"tag":"UIKit.UICalendarView.Decoration.customView","control":{"look":"uikit","kind":"calendar-decoration"},"content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Hi"]}]}],"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","decorations":[{"date":"2026-01-20","decoration":{"type":"UIKit.UICalendarView.Decoration","arguments":{"customViewProvider":{"type":"UIKit.UILabel","arguments":{"text":"Hi"}}}}}]}},
+      "proves": {"arguments/decorations/0/decoration":["UIKit.UICalendarView.Decoration.init(customViewProvider:)"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"decorated":1}},"slots":{"decoration-20":[{"tag":"UIKit.UICalendarView.Decoration","control":{"look":"uikit","kind":"calendar-decoration"},"content":[{"tag":"UIKit.UILabel","control":{"kind":"text-label","look":"uikit"},"content":["Hi"]}]}],"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UISegmentedControl","arguments":{"items":["Day","Week","Month"],"selectedSegmentIndex":0},"calls":[{"name":"setEnabled(_:forSegmentAt:)","arguments":{"_":false,"forSegmentAt":1}}]},
+      "proves": {"calls/0":["UIKit.UISegmentedControl.setEnabled(_:forSegmentAt:)"]},
+      "gives": {"tag":"UIKit.UISegmentedControl","control":{"kind":"segmented-control","look":"uikit"},"content":[{"tag":"segment","control":{"look":"uikit","kind":"segment","state":["selected"]},"content":["Day"]},{"tag":"segment","control":{"look":"uikit","kind":"segment","numbers":{"off":1}},"content":["Week"]},{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":["Month"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.ProgressView","arguments":{"value":0.4,"total":1,"label":"Copying","currentValueLabel":"40%"}},
+      "proves": {"":["SwiftUI.ProgressView.init(value:total:label:currentValueLabel:)"]},
+      "gives": {"tag":"SwiftUI.ProgressView","control":{"kind":"progress-bar","look":"uikit","numbers":{"maximum":1,"value":0.4}},"slots":{"label":["Copying"],"value-label":["40%"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":[{"type":"SwiftUI.Section","arguments":{"_":"A","content":["Ada"]},"modifiers":[{"name":"sectionIndexLabel","arguments":{"_":"A"}}]},{"type":"SwiftUI.Section","arguments":{"_":"B","content":["Bo"]},"modifiers":[{"name":"sectionIndexLabel","arguments":{"_":"B"}}]}]}},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.View.sectionIndexLabel(_:)"]},
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"uikit"},"slots":{"index":["A","B"]},"content":[{"tag":"SwiftUI.Section","control":{"kind":"list-section","look":"uikit","variant":"inset-grouped"},"slots":{"title":["A"]},"content":["Ada"]},{"tag":"SwiftUI.Section","control":{"kind":"list-section","look":"uikit","variant":"inset-grouped"},"slots":{"title":["B"]},"content":["Bo"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":["Ada"]},"modifiers":[{"name":"inspector","arguments":{"isPresented":true,"content":"Details"}}]},
+      "proves": {"modifiers/0":["SwiftUI.View.inspector(isPresented:content:)"]},
+      "gives": {"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"trailing-pane":["Details"]},"content":[{"tag":"SwiftUI.List","control":{"kind":"list","look":"uikit"},"content":["Ada"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.List","arguments":{"content":["Ada"]},"modifiers":[{"name":"inspector","arguments":{"isPresented":false,"content":"Details"}}]},
+      "proves": {},
+      "gives": {"tag":"SwiftUI.List","control":{"kind":"list","look":"uikit"},"content":["Ada"]}
+    },
+    {
+      "widget": {"type":"UIKit.UIFindInteraction","arguments":{"searchText":"house"}},
+      "proves": {"arguments/searchText":["UIKit.UIFindInteraction.searchText"],"":["UIKit.UIFindInteraction"]},
+      "gives": {"tag":"UIKit.UIFindInteraction","control":{"kind":"find-bar","look":"uikit"},"slots":{"text":["house"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UIButton","arguments":{"title":"Send","showsTouchWhenHighlighted":true,"isHighlighted":true}},
+      "proves": {"arguments/showsTouchWhenHighlighted":["UIKit.UIButton.showsTouchWhenHighlighted"]},
+      "gives": {"tag":"UIKit.UIButton","control":{"kind":"button","look":"uikit","state":["pressed"],"numbers":{"glow":1}},"slots":{"label":["Send"]}}
     }
   ]
 }

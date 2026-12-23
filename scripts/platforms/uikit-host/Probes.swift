@@ -7,16 +7,18 @@ let around = CGPoint(x: -margin / 2, y: -margin / 2)
 
 func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   switch spec.kind {
-  case "button": return joined(buttonProbes, spec.example == nil ? nil : buttonPartProbes)
+  case "button": return joined(buttonProbes, spec.example == nil ? nil : spec.example == "touch" ? touchProbes : buttonPartProbes)
   case "switch": return toggleProbes
   case "slider": return joined(sliderProbes, spec.example == nil ? nil : sliderPartProbes)
   case "segmented-control": return segmentedProbes
   case "stepper": return spec.example == nil ? stepperProbes : { ["words.label": .text(CGRect(x: 0, y: 0, width: 60, height: $0.bounds.height), "Label")] }
-  case "progress-bar": return barProbes
-  case "progress-ring": return ringProbes
+  case "progress-bar": return spec.example == nil ? barProbes : barWordProbes
+  case "progress-ring": return spec.example == "label" || spec.example == "value" ? joined(ringProbes, ringWordProbes) : ringProbes
+  case "split-view": return spec.variant == "inspector" ? inspectorProbes : rowProbes
+  case "find-bar": return findProbes
   case "text-field": return joined(fieldProbes, spec.example == nil ? nil : fieldIconProbes)
   case "search-field": return spec.variant == "bar" ? searchBarProbes : searchProbes
-  case "list": return listProbes
+  case "list": return spec.slots["index"] == nil ? listProbes : indexProbes
   case "list-row": return listRowProbes
   case "calendar": return calendarProbes
   case "date-picker", "picker-wheel": return datePickerProbes

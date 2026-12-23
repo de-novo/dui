@@ -27,7 +27,7 @@ const text = (value) => (typeof value === "number" ? String(value) : value);
 
 function list(value) {
   const items = (Array.isArray(value) ? value : [value]).map(text).filter((item) => item !== null);
-  return items.every((item) => isText(item) || isNode(item)) ? items : undefined;
+  return items.every((item) => isText(item) || isNode(item) || item?.control) ? items : undefined;
 }
 
 const hex = (character) => character.codePointAt(0).toString(16);

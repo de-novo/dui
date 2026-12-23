@@ -1,14 +1,15 @@
 // UITableView: its ground in each style, the titles of its sections, and what it gives each of
 // its rows. A row knows only itself, so the table (adapters/native-map/table-parts.mjs) says as
 // numbers of the row whether a line follows it (`line`), whether it begins or ends a section
-// (`first`, `last`), stands under no title (`untitled`) or in a table without lines (`bare`), and what stands before it while the
+// (`first`, `last`), leaves room for an index (`indexed`), stands under no title (`untitled`) or in a table without lines (`bare`), and what stands before it while the
 // table is edited (`editing` with `delete` or `insert`).
 import { round } from "../look-facts.mjs";
 import { disc, minus, plus } from "../shapes.mjs";
-import { cornerAt, label, text, type, unmeasured } from "./shared.mjs";
+import { cornerAt, label, text, tinted, type, unmeasured, WEIGHTS } from "./shared.mjs";
 
 const GROUPED = "variant:grouped|inset-grouped";
 const STYLES = "variant:plain|grouped|inset-grouped";
+const INDEXED = "list.plain.index";
 const TABLE = { plain: "list.plain", grouped: "list.grouped", inset: "list.inset-grouped" };
 const titleTop = (facts, id, words = "Title") => label(facts, id, words).frame.y;
 /// The height of a row of a table, from one title to the next.
@@ -67,6 +68,7 @@ export function rowLine(facts, side, below) {
     when: [
       { if: [GROUPED], style: { background: lineColor(facts, TABLE.grouped) } },
       { if: ["variant:inset-grouped"], style: { right: right(TABLE.inset, insetSide(facts)) } },
+      { if: ["variant:plain", "has:indexed"], style: { right: right(INDEXED) } },
     ],
   };
 }
@@ -127,13 +129,38 @@ export function sectionHeader(facts) {
   };
 }
 
+/// The letters beside the table that lead to its sections, around the middle of its height.
+function index(facts) {
+  const [above, word] = ["A", "B"].map((letter) => facts.probe(INDEXED, `words.${letter}`));
+  const { width } = facts.frame(INDEXED);
+  // The middle of the letter is as far from the side as the column is wide by half.
+  const middle = round(word.x + word.width / 2);
+  return {
+    name: "index",
+    only: ["slot:index"],
+    style: { position: "absolute", top: 0, bottom: 0, right: 0, width: round(2 * (width - middle)), direction: "column", justifyContent: "center" },
+    parts: [
+      {
+        name: "letter",
+        style: { justifyContent: "center", whiteSpace: "nowrap", lineHeight: round(word.y - above.y), fontSize: word.fontSize, fontWeight: WEIGHTS[word.weight], color: tinted(facts, "tableIndex", INDEXED, "words.B", "color") },
+        repeat: "slot:index",
+        slot: "item",
+      },
+    ],
+  };
+}
+
 /// The table. A view the application puts behind the rows covers the ground.
 export function list(facts) {
   const { height } = facts.frame(TABLE.grouped);
   const under = round(height - rowTop(facts, TABLE.grouped) - 2 * rowHeight(facts));
   return {
     source: "tableView",
-    open: [unmeasured("A List of SwiftUI", `!${STYLES}`)],
+    open: [
+      unmeasured("A List of SwiftUI", `!${STYLES}`),
+      { if: ["slot:index"], what: "An index longer than the table, which UIKit shortens with dots" },
+      unmeasured("The index of a table with grounds under its sections", "slot:index", GROUPED),
+    ],
     root: {
       name: "list",
       source: "measured",
@@ -145,6 +172,7 @@ export function list(facts) {
       parts: [
         { name: "background", style: cover, slot: "background" },
         { name: "items", style: { position: "relative", direction: "column", width: "fill" }, when: [{ if: ["variant:inset-grouped"], style: { paddingX: insetSide(facts) } }], slot: "content" },
+        index(facts),
       ],
     },
   };

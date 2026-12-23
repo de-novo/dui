@@ -56,9 +56,18 @@ function sectioned(node, { styles, usual, among }, kindOf) {
   return output;
 }
 
-/** A widget whose inner ones know what it says about them. */
-export function withParts(node, kindOf) {
-  const { $passes: passes, $sections: sections } = contentRules(node.platform, node.type).exact ?? {};
+/** What the widgets of the classes in `from` say of themselves that the container draws, such as
+ * the letter of each section in the index beside a list. */
+function gathered(node, { from, argument, into }) {
+  const inside = [node.children, node.content, ...Object.values(node.arguments ?? {})].flat().filter((one) => from.includes(one?.type));
+  const values = inside.map((one) => one.arguments?.[argument]).filter((value) => value != null);
+  return values.length ? { ...node, arguments: { ...node.arguments, [into]: values } } : node;
+}
+
+/** A widget whose inner ones know what it says about them, and that knows what they say. */
+export function withParts(widget, kindOf) {
+  const { $passes: passes, $sections: sections, $gathers: gathers } = contentRules(widget.platform, widget.type).exact ?? {};
+  const node = gathers ? gathered(widget, gathers) : widget;
   const told = passes ? passed(node, passes, kindOf) : node;
   return sections ? sectioned(told, sections, kindOf) : told;
 }

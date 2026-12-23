@@ -106,11 +106,14 @@ export function splitView(facts) {
   const widths = ["split-view.1024", "split-view.1366"].map((id) => facts.probe(id, "detail").x);
   if (new Set(widths).size !== 1) throw new Error(`the sidebar column differs: ${widths}`);
   const glass = facts.probe("split-view.1024", "sidebar");
+  const inspectors = ["split-view.inspector", "split-view.inspector.wide"].map((id) => facts.probe(id, "inspector").width);
+  if (new Set(inspectors).size !== 1) throw new Error(`the inspector differs: ${inspectors}`);
   return {
     source: "split",
     open: [
       { what: `The sidebar's glass, which floats ${glass.x} inside its column` },
       unmeasured("The sidebar's width in windows narrower than 1024"),
+      unmeasured("The inspector in windows narrower than 1024, where UIKit shows it as a sheet", "slot:trailing-pane"),
     ],
     root: {
       name: "view",
@@ -118,6 +121,7 @@ export function splitView(facts) {
       parts: [
         { name: "sidebar", source: "catalyst", only: ["slot:pane"], style: { direction: "column", width: widths[0] }, slot: "pane" },
         { name: "content", style: { direction: "column", grow: 1, shrink: 1 }, slot: "content" },
+        { name: "inspector", source: "measured", only: ["slot:trailing-pane"], style: { direction: "column", shrink: 0, width: inspectors[0] }, slot: "trailing-pane" },
       ],
     },
   };

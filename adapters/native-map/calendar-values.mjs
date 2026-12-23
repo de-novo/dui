@@ -2,7 +2,7 @@
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { readFileSync } from "node:fs";
-import { daysAround, daysOf, following, weekdayNames, weekStartOf } from "./calendar-weeks.mjs";
+import { daysAround, daysOf, decorationsOf, following, weekdayNames, weekOf, weekStartOf } from "./calendar-weeks.mjs";
 import { dateWheels } from "./date-wheels.mjs";
 import { wheelsOf } from "./wheel-rows.mjs";
 import { yearsOf } from "./year-list.mjs";
@@ -179,6 +179,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   const usual = own(own(controls, `${platform}/${look}`), kind);
   const rule = ruleOf(own(usual?.variants, variant) ?? usual, given.mode);
   const values = { ...given, end: endOf(given), weekStart: given.weekStart ?? weekStartFor(rule, given, locale) };
+  if (given.week) Object.assign(values, weekOf(given.week, given.weekLocale ?? locale, values.weekStart));
   if (!rule) return;
   const selected = values.selected;
   const shown = values.shown ?? selected ?? values.today ?? values.first;
@@ -198,6 +199,12 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
   if (rule.grid && isNamed) found.slots.weekdays = weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
   if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule));
+  // A calendar of whole weeks shows all days of its rows.
+  if (rule.wholeWeeks && values.choice === "week" && shown) Object.assign(found.slots, daysAround(shown, found.numbers, { weeks: found.numbers.rows }));
+  if (rule.grid && values.decorations && shown) {
+    found.numbers.decorated = 1;
+    Object.assign(found.slots, decorationsOf(shown, values.decorations));
+  }
   const time = values.hour === undefined && selected ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() } : values;
   const parts = [];
   if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});
@@ -224,6 +231,12 @@ const allDates = (values, zone) => {
   return read.includes(undefined) ? undefined : read;
 };
 const localeOf = (value) => (typeof value === "string" ? value.replaceAll("_", "-") : undefined);
+/** A week of the year, by its number and the year it counts in. */
+function weekFields(value) {
+  if (value === null) return null;
+  const { weekOfYear, yearForWeekOfYear } = value?.arguments ?? value ?? {};
+  return [weekOfYear, yearForWeekOfYear].every(Number.isInteger) ? { weekOfYear, yearForWeekOfYear } : undefined;
+}
 // How the arguments of a date control read. A value that reads as `undefined` is not known.
 const READ = {
   selected: dates, others: allDates, end: dates, shown: dates, today: dates, first: dates, last: dates,
@@ -233,6 +246,11 @@ const READ = {
   weekStart: (value) => (Number.isInteger(value) && value >= 1 && value <= 7 ? value - 1 : undefined),
   is24Hour: (value) => (typeof value === "boolean" ? value : undefined),
   seconds: secondsOf,
+  week: weekFields,
+  decorations: (list, zone) => {
+    const read = Array.isArray(list) ? list.map(({ date, decoration }) => ({ date: dateOf(date, zone), decoration })) : [{}];
+    return read.every(({ date, decoration }) => date && decoration) ? read : undefined;
+  },
   selectedFormat: skeletonFields,
   shownFormat: skeletonFields,
   mode: (value) => (Array.isArray(value) ? (value.length && value.every(lastName) ? value.map(lastName) : undefined) : lastName(value)),
