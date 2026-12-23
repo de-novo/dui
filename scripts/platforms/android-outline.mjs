@@ -2,7 +2,8 @@
 //
 // The background gives a view its outline: the outline is as opaque as a plain color is, and a
 // view without a background has none. The shadow is as strong as the outline is opaque, and it
-// shows through a background that is see-through.
+// shows through a background that is see-through. The `alpha` of the view fades both, but the
+// shadow is not part of the picture of the view: it also shows through a view that is faded.
 // https://developer.android.com/reference/android/view/ViewOutlineProvider
 const NAMES = "http://schemas.android.com/apk/res/android ";
 const SHADOWS = ["elevationAmbientColor", "elevationSpotColor"];
@@ -10,6 +11,10 @@ const BLACK = "#000000ff";
 const OPAQUE = 255;
 /// Views that paint no background unless the layout gives one.
 const BARE = new Set(["View", "FrameLayout", "LinearLayout", "RelativeLayout", "GridLayout", "TextView", "ImageView"]);
+
+/// Whether a view of this class draws nothing over its background when it has no text and no
+/// views inside.
+export const plain = (tag) => BARE.has(tag) && tag !== "ImageView";
 
 const alphaOf = (color) => Number.parseInt(color.slice(7, 9) || "ff", 16);
 const faded = (color, alpha) =>
@@ -29,19 +34,33 @@ function outlineOf({ tag, attributes }, { style, unresolvedStyle }) {
   return !ground && BARE.has(tag) && !unknown ? { alpha: 0, from: raised.from } : undefined;
 }
 
-/// Adds to the style of a raised view what its outline does to its shadow.
-export function outlined(element, converted) {
+/// The opacity of the view itself, when it is not whole.
+const fading = ({ style }) => {
+  const last = style.findLast((one) => one.property === "opacity");
+  return last?.value.kind === "number" && last.value.value < 1 ? last : undefined;
+};
+
+/// Adds to the style of a raised view what its outline does to its shadow. `bare` says that the
+/// view shows its background and nothing else, so each of its two paints can fade by itself.
+export function outlined(element, converted, bare) {
   const { style } = converted;
   if (!style.some(({ property, value }) => property === "elevation" && value.value > 0)) return converted;
   const outline = outlineOf(element, converted);
   if (!outline) return converted;
   const add = (property, kind, value) => style.push({ property, value: { kind, value }, from: outline.from });
+  const faint = outline.alpha > 0 ? fading(converted) : undefined;
+  if (faint) {
+    const keyword = (property, value) =>
+      style.push({ property, value: { kind: "keyword", value }, from: faint.from });
+    keyword("elevationUnderBox", "whole");
+    if (bare) keyword("opacityCompositing", "per-draw");
+  }
   if (outline.alpha < OPAQUE) {
     for (const property of SHADOWS) {
       const own = style.findLast((one) => one.property === property)?.value;
       if (!own || own.kind === "color") add(property, "color", faded(own?.value ?? BLACK, outline.alpha));
     }
-    if (outline.alpha > 0) add("elevationUnderBox", "keyword", "whole");
-  } else if (!outline.clear) add("elevationUnderBox", "keyword", "band");
+    if (outline.alpha > 0 && !faint) add("elevationUnderBox", "keyword", "whole");
+  } else if (!outline.clear && !faint) add("elevationUnderBox", "keyword", "band");
   return converted;
 }

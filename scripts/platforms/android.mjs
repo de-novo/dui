@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
-import { outlined } from "./android-outline.mjs";
+import { outlined, plain } from "./android-outline.mjs";
 import { convertElement } from "./convert.mjs";
 
 const LITERALS = { true: true, false: false };
@@ -158,6 +158,7 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
   const sides = directions(elements, direction);
   const siblings = siblingFacts(elements, sides);
   const library = withLibrary(elements, theme);
+  const parents = new Set(elements.map(({ parent }) => parent));
   return elements.map((source, index) => {
     const { facts: _facts, literals: _literals, words, ...element } = source;
     const parent = elements[element.parent];
@@ -176,11 +177,11 @@ export function androidLayout(file, input, { direction, values, theme } = {}) {
         value: { kind: "keyword", value: `"${constraint.text}"` },
       });
     const drawn = controlOf(library[index]);
-    // The look of a control has the outline and the text of its own view.
-    if (!drawn.control) {
-      outlined(element, converted);
-      if (words) converted.style.push(...ROUNDED.map((one) => ({ ...one, from: words })));
-    }
+    // A control whose layout gives it no background has the outline of its look.
+    outlined(element, converted, plain(element.tag) && !words && !parents.has(index));
+    // A look rounds the text of its controls; other text says so itself.
+    if (words && !drawn.control)
+      converted.style.push(...ROUNDED.map((one) => ({ ...one, from: words })));
     return { ...element, ...drawn, ...converted };
   });
 }
