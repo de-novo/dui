@@ -1,4 +1,6 @@
 # dui 소스 모델
+> 2026-12-23: 영어판 룩 표에 `slot:each:`, 여러 숫자를 보는 `has:a|b`, 반복 `each:NAME`과 슬라이더 표시(`mark-after-N`, `mark-before-N`), 숫자 `each`, `whole`, `hue`, `saturation`, `brightness`, `"as": "hue"`, `"floor"`, 글의 `{accent}`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표의 조건에 앱이 준 색을 보는 `accent:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판의 `pixelSnapping`에 값 `half-down`과 각 값의 뜻이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `weekday:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 높이 그림자를 드리우는 빛 `elevationLight`(`levels`, `window`, `overhead`)와 그 정의·공식 출처·측정 결과를 다루는 "Elevation shadows" 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
@@ -81,7 +83,7 @@
 > 2026-12-23: 영어판에 요소의 `drawing`(캔버스 등 명령으로 그리는 그림을 순서 있는 그리기 명령 목록으로 표현하는 개념)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 끝난 애니메이션 아래의 일반 인라인 선언 처리, 대문자 `@KEYFRAMES` 기록, 키프레임 선언 검증, 스타일 선언의 `inherited` 출처(provenance), `use`가 쓰는 중첩 `svg`·`symbol`의 변환과 크기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 입력 상태 환경의 `safeArea`(안전 영역 여백)와 `env(safe-area-inset-*)` 치환 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 스타일 속성 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 스타일 속성 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `wheelOffAxis`, `wheelCompactness`, `wheelPerspective`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 `marginTrim` 설명에 블록 컨테이너만 여백을 자른다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `dialog:modal`의 `visibility: visible`과 `willChange`의 별칭(`-webkit-*`, `offset`, `mask-image` 등) 및 `view-transition-name`·`-webkit-box-reflect` 항목이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `topLayer` 속성과 `dialog`의 사용자 에이전트 스타일, `:modal`, 실행이 기록하는 `data-dui-dialog-modal` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.

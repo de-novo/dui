@@ -1,0 +1,31 @@
+// Parts and rules the builders share.
+
+/// The opacity libadwaita documents for a disabled control and for dimmed icons in a field.
+export const DISABLED = 0.5;
+/// A control without a box of its own is dimmer when disabled.
+export const FLAT_DISABLED = 0.3;
+/// The opacity of the text that stands in an empty field and of the number beside a slider.
+export const FAINT = 0.55;
+
+export const text = (name, slot = name) => ({ name, style: { whiteSpace: "nowrap" }, slot });
+export const icon = (name, slot = name) => ({ name, style: { square: 16 }, slot });
+export const mark = (name, glyph, more = {}) => ({ name, style: { square: 16, ...more }, glyph });
+
+/// The ring of a focused control, two points wide: inside the edge of the control, or one
+/// point away from it.
+const RING = 2;
+const APART = 1;
+export const ringInside = (color) => ({ boxShadow: `inset 0px 0px 0px ${RING}px ${color}` });
+export const ringOutside = (color, radius, conditions = ["focused"]) => ({
+  name: "ring",
+  only: conditions,
+  style: { inset: -(RING + APART), border: RING, borderColor: color, borderRadius: radius + RING + APART },
+});
+
+/// The shadow under the knob of a switch or a slider, fitted to the pictures below and beside
+/// it.
+export const KNOB_SHADOW = "0px 2px 4px 0px #00000033";
+export const KNOB_EDGE = "0px 0px 0px 1px #0000001a";
+
+/// The same picture in every state the look does not name.
+export const look = (root, open = []) => ({ source: "measured", ...(open.length ? { open: open.map((what) => (typeof what === "string" ? { what } : what)) } : {}), root });

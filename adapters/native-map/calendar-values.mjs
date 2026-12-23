@@ -3,6 +3,7 @@
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { readFileSync } from "node:fs";
 import { daysAround, daysOf, following, weekdayNames, weekStartOf } from "./calendar-weeks.mjs";
+import { wheelsOf } from "./wheel-rows.mjs";
 import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
@@ -139,6 +140,15 @@ function timerOf(names, seconds, columns = "hms") {
   return { slots, numbers: {} };
 }
 
+/** The wheels of a timer, whose columns start at nothing, and the name beside each. */
+function timerWheels({ timer: names, wheels }, { seconds, columns = "hms", ...steps }, locale) {
+  const shown = Object.fromEntries(Object.entries(wheels).filter(([name]) => columns.includes(name[0])));
+  const found = wheelsOf(shown, { ...steps, selected: new Date(seconds * 1000), is24Hour: true }, locale);
+  const nameOf = (column) => (column === "hour" && Math.floor(seconds / 3600) !== 1 ? names.hours : names[column]);
+  for (const column of Object.keys(shown)) found.slots[`${column}-label`] = [nameOf(column)];
+  return found;
+}
+
 /** The rule of a control in its mode. A control that shows several parts at once has a list of
  * modes, whose formats join in one text. */
 function ruleOf(control, mode) {
@@ -185,12 +195,13 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   }
   const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
   if (rule.grid && isNamed) found.slots.weekdays = weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
-  if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule.weeks));
+  if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule));
   const time = values.hour === undefined && selected ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() } : values;
   const parts = [];
   if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});
   if (rule.clock && time.hour !== undefined) parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
-  if (rule.timer && values.seconds !== undefined) parts.push(timerOf(rule.timer, values.seconds, values.columns));
+  if (rule.timer && values.seconds !== undefined) parts.push(rule.wheels ? timerWheels(rule, values, locale) : timerOf(rule.timer, values.seconds, values.columns));
+  else if (rule.wheels) parts.push(wheelsOf(rule.wheels, values, locale));
   for (const { slots, numbers, variant } of parts) {
     Object.assign(found.slots, slots);
     Object.assign(found.numbers, numbers);
@@ -201,6 +212,8 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : undefined);
 const whole = (value) => (Number.isInteger(value) ? value : undefined);
+const wholeOrNone = (value) => (value === null ? null : whole(value));
+const step = (value) => (whole(value) > 0 ? value : undefined);
 const dates = (value, zone) => (value === null ? null : dateOf(value, zone));
 const allDates = (values, zone) => {
   const read = values.map((value) => dateOf(value, zone));
@@ -211,6 +224,7 @@ const localeOf = (value) => (typeof value === "string" ? value.replaceAll("_", "
 const READ = {
   selected: dates, others: allDates, end: dates, shown: dates, today: dates, first: dates, last: dates,
   year: whole, month: whole, day: whole, hour: whole, minute: whole,
+  firstYear: whole, lastYear: wholeOrNone, minuteStep: step, secondStep: step,
   // 1 is Sunday, as the calendars of Java and Foundation count.
   weekStart: (value) => (Number.isInteger(value) && value >= 1 && value <= 7 ? value - 1 : undefined),
   is24Hour: (value) => (typeof value === "boolean" ? value : undefined),

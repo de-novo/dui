@@ -1,0 +1,107 @@
+// The rows a wheel of a date or time picker shows: the chosen value between those around it,
+// as rules/input/calendar-formats.v1.json says for the platform (`wheels`).
+
+const DAY = 86400000;
+const around = (value, size) => ((value % size) + size) % size;
+const written = (number, digits = 1) => String(number).padStart(digits, "0");
+
+/** The fields of a date in UTC, in the order `Date.UTC` takes them. */
+const fieldsOf = (date) => [
+  date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds(),
+];
+
+function textIn({ format, join }, locale) {
+  const writer = new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" });
+  if (join === undefined) return (time) => writer.format(time);
+  return (time) => writer.formatToParts(time).filter(({ type }) => type !== "literal").map(({ value }) => value).join(join);
+}
+
+// What stands `step` rows from the chosen one in each column: its text and the moments
+// `[from, to)` it stands for. A row past the end of a column has none.
+const COLUMNS = {
+  month: ({ fields: [year, month], text }, step) => {
+    const at = around(month + step, 12);
+    return { text: text(Date.UTC(year, at)), from: Date.UTC(year, at), to: Date.UTC(year, at + 1) };
+  },
+  // A month shows the days it does not have too.
+  day: ({ fields: [year, month, day] }, step) => {
+    const at = around(day - 1 + step, 31) + 1;
+    const from = Date.UTC(year, month, at);
+    return { text: written(at), from, to: from + DAY, isMissing: new Date(from).getUTCMonth() !== month };
+  },
+  year: ({ fields: [year], firstYear = 1, lastYear = Infinity }, step) => {
+    const at = year + step;
+    return at < firstYear || at > lastYear ? undefined : { text: written(at), from: Date.UTC(at, 0), to: Date.UTC(at + 1, 0) };
+  },
+  date: ({ fields: [year, month, day], text, isOpen }, step) => {
+    const from = Date.UTC(year, month, day + step);
+    const row = { text: text(from), from, to: from + DAY };
+    return isOpen(row) ? row : undefined;
+  },
+  hour: ({ fields: [year, month, day, hour], is24Hour, ends }, step) => {
+    if (ends && (hour + step < 0 || hour + step > 23)) return;
+    const at = around(hour + step, 24);
+    const from = Date.UTC(year, month, day, at);
+    return { text: written(is24Hour ? at : at % 12 || 12), from, to: from + 3600000 };
+  },
+  minute: ({ fields: [year, month, day, hour, minute], minuteStep = 1, digits }, step) => {
+    const at = around(minute + step * minuteStep, 60);
+    const from = Date.UTC(year, month, day, hour, at);
+    return { text: written(at, digits), from, to: from + 60000 };
+  },
+  second: ({ fields: [year, month, day, hour, minute, second], secondStep = 1, digits }, step) => {
+    const at = around(second + step * secondStep, 60);
+    const from = Date.UTC(year, month, day, hour, minute, at);
+    return { text: written(at, digits), from, to: from + 1000 };
+  },
+  // The two halves of the day, each for the same hour in it.
+  period: ({ fields: [year, month, day, hour], is24Hour }, step) => {
+    const half = Math.floor(hour / 12) + step;
+    if (is24Hour || half < 0 || half > 1) return;
+    const from = Date.UTC(year, month, day, (hour % 12) + half * 12);
+    return { text: ["AM", "PM"][half], from, to: from + 3600000 };
+  },
+};
+
+/** The first and the last row of each run of rows that cannot be chosen. */
+function closedRuns(rows, isOpen) {
+  const runs = [];
+  rows.forEach((row, at) => {
+    if (isOpen(row)) return;
+    if (runs.at(-1)?.[1] === at - 1) runs.at(-1)[1] = at;
+    else runs.push([at, at]);
+  });
+  return runs;
+}
+
+// The longest name of a month or date, for which a column keeps its width.
+function longest(text) {
+  const names = Array.from({ length: 12 }, (_, month) => text(Date.UTC(2018, month, 25)));
+  return names.reduce((most, name) => (name.length > most.length ? name : most));
+}
+
+/** The rows of each of the `columns` around the date `selected`, within `first` and `last`,
+ * the years `firstYear` to `lastYear` and in steps of `minuteStep` and `secondStep`. The
+ * numbers name the chosen row (`<column>-row`) and the runs of rows that cannot be chosen
+ * (`<column>-closed` to `<column>-closed-end`, then `<column>-closed-2`). */
+export function wheelsOf(columns, { selected, first, last, ...values }, locale) {
+  const found = { slots: {}, numbers: {} };
+  if (!selected) return found;
+  const isOpen = ({ from, to, isMissing }) => !isMissing && !(first >= to) && !(last < from);
+  for (const [name, { rows: reach, format, join, digits, ends }] of Object.entries(columns)) {
+    const text = format && textIn({ format, join }, locale);
+    const chosen = { ...values, fields: fieldsOf(selected), text, isOpen, digits, ends };
+    const steps = Array.from({ length: 2 * reach + 1 }, (_, at) => at - reach);
+    const rows = steps.map((step) => ({ step, ...COLUMNS[name](chosen, step) })).filter((row) => row.text !== undefined);
+    if (!rows.length) continue;
+    found.slots[name] = rows.map((row) => row.text);
+    if (text) found.slots[`${name}-widest`] = [longest(text)];
+    found.numbers[`${name}-row`] = rows.findIndex(({ step }) => step === 0);
+    closedRuns(rows, isOpen).forEach(([from, to], at) => {
+      const run = `${name}-closed${at ? `-${at + 1}` : ""}`;
+      found.numbers[run] = from;
+      found.numbers[`${run}-end`] = to;
+    });
+  }
+  return found;
+}

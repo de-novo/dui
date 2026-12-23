@@ -1,4 +1,6 @@
 # dui 源码模型
+> 2026-12-23：英文版的外观表新增了 `slot:each:`、可列出多个数字的 `has:a|b`、重复 `each:NAME` 与滑块刻度（`mark-after-N`、`mark-before-N`）、数字 `each`、`whole`、`hue`、`saturation`、`brightness`、`"as": "hue"`、`"floor"` 以及文本中的 `{accent}`。本译文尚未同步。
+> 2026-12-23：英文版外观表的条件新增了查看应用所给颜色的 `accent:`。本译文尚未同步。
 > 2026-12-23：英文版为 `pixelSnapping` 新增了取值 `half-down` 以及各取值含义的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了字体来源 `unavailable`（归档中未附带的项目字体文件）。本译文尚未同步。
 
@@ -83,7 +85,7 @@
 > 2026-12-23：英文版为元素新增了 `drawing`（用有序的绘制命令列表表示画布等以命令绘制的图形）。本译文尚未同步。
 > 2026-12-23：英文版新增了已结束动画下普通内联声明的处理、大写 `@KEYFRAMES` 的记录、关键帧声明的校验、样式声明的 `inherited` 来源（provenance），以及 `use` 引用的嵌套 `svg` 和 `symbol` 的变换与尺寸规则。本译文尚未同步。
 > 2026-12-23：英文版新增了输入状态环境的 `safeArea`（安全区域内边距）以及 `env(safe-area-inset-*)` 替换的说明。本译文尚未同步。
-> 2026-12-23：英文版新增了样式属性 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`。本译文尚未同步。
+> 2026-12-23：英文版新增了样式属性 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `wheelOffAxis`, `wheelCompactness`, `wheelPerspective`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`。本译文尚未同步。
 > 2026-12-23：英文版 `marginTrim` 的说明新增了只有块容器裁剪外边距的内容。本译文尚未同步。
 > 2026-12-23：英文版新增了 `dialog:modal` 的 `visibility: visible`，以及 `willChange` 的别名（`-webkit-*`、`offset`、`mask-image` 等）和 `view-transition-name`、`-webkit-box-reflect` 条目。本译文尚未同步。
 > 2026-12-22：英文版新增了 `topLayer` 属性、`dialog` 的用户代理样式、`:modal` 以及执行记录的 `data-dui-dialog-modal` 的说明。本译文尚未同步。

@@ -166,3 +166,12 @@ export function tabs(found, wrapped, { rule, given }) {
   const content = pageContent(page, rule);
   put(found, "content", isEntry(page, rule) ? content : content.map(boxes.get(page)));
 }
+
+/** A row of buttons apart from its pages: each one is of the class `buttons` and takes what its
+ * page says, but for the arguments that are not about the button. */
+export function buttons(found, pages, { rule, given }) {
+  if (!arePages(pages)) return false;
+  const at = chosenPage(pages, given[rule.selected], { by: [rule.by] });
+  const buttonOf = (page, index) => ({ type: rule.buttons, arguments: { ...without(page.arguments ?? {}, rule.without), ...(index === at ? { isSelected: true } : {}) } });
+  put(found, "content", pages.map(buttonOf));
+}

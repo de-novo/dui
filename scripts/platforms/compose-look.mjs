@@ -51,7 +51,10 @@ export function table(measured, base) {
     look: "compose",
     system: measured.source.match(/Compose Multiplatform [\d.]+/)[0],
     extends: "material3",
-    sources: { measured: "rules/controls/measured/compose.v1.json (scripts/platforms/compose-host)" },
+    sources: {
+      measured: "rules/controls/measured/compose.v1.json (scripts/platforms/compose-host)",
+      floatingBar: "https://android.googlesource.com/platform/frameworks/support/+/refs/heads/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingNavigationBar.kt",
+    },
     colors: tokens.table,
     text: own,
     glyphs: glyphs(measured),
