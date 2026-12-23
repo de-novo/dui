@@ -32,6 +32,12 @@ final class Clock {
     Studio.require(session.render(true));
   }
 
+  /** Runs what waits for a frame `milliseconds` later, without drawing. */
+  void forward(int milliseconds) {
+    now += milliseconds * 1_000_000L;
+    set();
+  }
+
   /** Draws an endless movement half way through its first round, when it shows most of itself. */
   void midway() {
     now += MIDWAY;
