@@ -16990,6 +16990,34 @@
   "unresolved": 1
  },
  {
+  "input": "Flutter/cupertino.CupertinoPicker.offAxisFraction",
+  "value": 0.5,
+  "style": [
+   [
+    "wheelOffAxis",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/cupertino.CupertinoPicker.squeeze",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelCompactness",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
   "value": false,
   "style": [
@@ -21163,6 +21191,48 @@
   "unresolved": 1
  },
  {
+  "input": "Flutter/rendering.RenderListWheelViewport.offAxisFraction",
+  "value": 0.5,
+  "style": [
+   [
+    "wheelOffAxis",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.perspective",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelPerspective",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.squeeze",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelCompactness",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
   "value": false,
   "style": [
@@ -23496,6 +23566,48 @@
   "unresolved": 1
  },
  {
+  "input": "Flutter/widgets.ListWheelScrollView.offAxisFraction",
+  "value": 0.5,
+  "style": [
+   [
+    "wheelOffAxis",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelScrollView.perspective",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelPerspective",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelScrollView.squeeze",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelCompactness",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
   "value": false,
   "style": [
@@ -23544,6 +23656,48 @@
    ]
   ],
   "unresolved": 1
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.offAxisFraction",
+  "value": 0.5,
+  "style": [
+   [
+    "wheelOffAxis",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.perspective",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelPerspective",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.squeeze",
+  "value": 1.5,
+  "style": [
+   [
+    "wheelCompactness",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
  },
  {
   "input": "Flutter/widgets.ListWheelViewport.useMagnifier",

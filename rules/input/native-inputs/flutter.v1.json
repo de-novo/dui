@@ -7601,23 +7601,6 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "wheelCurvature",
-          "inputs": [
-            "cupertino.CupertinoPicker.offAxisFraction",
-            "cupertino.CupertinoPicker.squeeze",
-            "rendering.RenderListWheelViewport.offAxisFraction",
-            "rendering.RenderListWheelViewport.perspective",
-            "rendering.RenderListWheelViewport.squeeze",
-            "widgets.ListWheelScrollView.offAxisFraction",
-            "widgets.ListWheelScrollView.perspective",
-            "widgets.ListWheelScrollView.squeeze",
-            "widgets.ListWheelViewport.offAxisFraction",
-            "widgets.ListWheelViewport.perspective",
-            "widgets.ListWheelViewport.squeeze"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "whether the text cursor is over or under the text",
           "inputs": [
             "rendering.RenderEditable.paintCursorAboveText",

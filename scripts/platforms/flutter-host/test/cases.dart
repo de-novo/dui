@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'decorated.dart';
 import 'entries.dart';
+import 'wheels.dart';
 
 /// The look a case is compared with: Flutter's Material 3 or Cupertino widgets.
 enum Look { material3, cupertino }
@@ -107,6 +108,7 @@ Widget wide(Widget child) => SizedBox(width: 160, child: child);
 final List<Spec> specs = [
   ...entrySpecs,
   ...decoratedSpecs,
+  ...wheelSpecs,
   // Material 3.
   materialButton(null, 'FilledButton',
       (onPressed, states, child) => FilledButton(onPressed: onPressed, statesController: states, child: child)),

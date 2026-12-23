@@ -8,6 +8,7 @@ import { chevron } from "../shapes.mjs";
 
 const id = (size, part, ...states) => ["segmented-control", part, size, ...states].filter(Boolean).join("-");
 const height = (facts, size) => facts.frame(id(size)).height;
+export const segmentHeight = height;
 const corner = (facts, size) => Math.min(shapeRadius(facts, id(size, "none")), height(facts, size) / 2);
 
 /// The track, with a line before each segment that neither is chosen nor follows a chosen one.

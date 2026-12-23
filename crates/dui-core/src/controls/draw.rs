@@ -3,7 +3,7 @@
 use super::{
     Chain, Looks, app_size,
     copy::copies,
-    hands::is_in,
+    hands::Item,
     repetition::Repetition,
     shapes,
     table::{Arc, Look, Morph, Part, Repeat, Table, Use},
@@ -49,7 +49,7 @@ pub(super) fn control(
                 open: &mut open,
                 depth: 0,
                 item: None,
-                selected: Vec::new(),
+                items: Vec::new(),
                 each: None,
             };
             match scene.root(&element.id, &mut slots) {
@@ -194,8 +194,8 @@ pub(super) struct Scene<'a> {
     depth: usize,
     /// The repetition a part belongs to.
     pub(super) item: Option<Repetition>,
-    /// Whether each node of the repeated slot is a selected control.
-    pub(super) selected: Vec<bool>,
+    /// The nodes of the repeated slot.
+    pub(super) items: Vec<Item>,
     /// Where the number that the repetition stands for lies in the range of the control.
     pub(super) each: Option<f64>,
 }
@@ -361,9 +361,8 @@ impl Scene<'_> {
             Repeat::Named(name) if name.starts_with("slot:") => {
                 let items = slots.take(name.trim_start_matches("slot:"));
                 let count = items.len();
-                let is_selected = |item| is_in(item, ControlState::Selected);
-                let outer =
-                    std::mem::replace(&mut self.selected, items.iter().map(is_selected).collect());
+                let known = items.iter().map(Item::of).collect();
+                let outer = std::mem::replace(&mut self.items, known);
                 for (index, item) in items.into_iter().enumerate() {
                     self.item = Some(Repetition { index, count });
                     let before = slots.nodes.insert("item".to_owned(), vec![item]);
@@ -373,7 +372,7 @@ impl Scene<'_> {
                         .nodes
                         .extend(before.map(|nodes| ("item".to_owned(), nodes)));
                 }
-                self.selected = outer;
+                self.items = outer;
             }
             Repeat::Named(name) if name.starts_with("each:") => {
                 let family = name.trim_start_matches("each:");
@@ -500,7 +499,7 @@ impl Scene<'_> {
             open: self.open,
             depth: self.depth + 1,
             item: None,
-            selected: Vec::new(),
+            items: Vec::new(),
             each: None,
         }
         .root(id, &mut Slots::new(nodes))

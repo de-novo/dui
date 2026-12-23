@@ -44,8 +44,17 @@ function fadedOf({ text, opacity }, id) {
   return { kind: "element", id, tag: "span", location, style: [declare("opacity", { kind: "number", value: opacity })], children: [textNode(text, `${id}.text`)] };
 }
 
+/// A piece as a host may shorten it: a text alone.
+const written = (piece) => (typeof piece === "string" ? { text: piece } : piece);
+
+/// A place that the app made `width` wide, such as the cell of a column or a pane, and what it holds.
+function placeOf(pieces, width, id, parent, onSurface) {
+  const children = pieces.map((piece, at) => pieceOf(written(piece), `${id}.${at}`, parent, onSurface));
+  return { kind: "element", id, tag: "div", location, style: [declare("width", px(width))], children };
+}
+
 /// Another control with content of its own, in the look, scheme and window of its parent.
-function controlOf({ kind, variant, size, states = [], state = states, numbers, given, label, ...owner }, id, parent, onSurface) {
+function controlOf({ kind, variant, size, states = [], state = states, numbers, width, given = width && { width }, label, ...owner }, id, parent, onSurface) {
   const control = { kind, look: parent.look, scheme: parent.scheme };
   Object.assign(control, variant && { variant }, size && { size: sizeName(size) }, numbers && { numbers });
   const all = [...state, ...(parent.state ?? []).filter((one) => one === "inactive")];
@@ -54,10 +63,13 @@ function controlOf({ kind, variant, size, states = [], state = states, numbers, 
   return { kind: "element", id, tag: "Control", location, control, ...(given ? { style: givenStyle(given) } : {}), ...(children.length ? { children } : {}) };
 }
 
-/// One piece: a text, a block (`block` or `box`, in the content color or one of its own), the space that takes what is left, a box over
-/// the whole room, or a control. `onSurface` is the content color of the window by its scheme.
+/// One piece: a text, a place with pieces of its own, a block (`block` or `box`, in the content
+/// color or one of its own), the space that takes what is left, a box over the whole room, or
+/// a control. `onSurface` is the content color of the window by its scheme.
 function pieceOf(piece, id, parent, onSurface) {
   if (piece.opacity) return fadedOf(piece, id);
+  if (piece.holds) return placeOf(piece.holds, piece.width, id, parent, onSurface);
+  if (piece.text !== undefined && piece.width) return placeOf([piece.text], piece.width, id, parent, onSurface);
   if (piece.text !== undefined) return textNode(piece.text, id);
   if (piece.space) return { kind: "element", id, tag: "Spacer", location, style: [declare("grow", { kind: "number", value: 1 })] };
   if (piece.cover) return coverOf(piece.cover === true ? onSurface[parent.scheme] : piece.cover, id);
@@ -68,7 +80,7 @@ function pieceOf(piece, id, parent, onSurface) {
 
 const piecesOf = ({ content = [], slots = {} }) => [
   ...content,
-  ...Object.entries(slots).flatMap(([slot, items]) => items.map((item) => ({ slot, ...(typeof item === "string" ? { text: item } : item) }))),
+  ...Object.entries(slots).flatMap(([slot, items]) => items.map((item) => ({ slot, ...written(item) }))),
 ];
 
 /// The content of `owner` as nodes, with the names of their slots in `control`.

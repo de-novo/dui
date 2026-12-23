@@ -15,6 +15,7 @@ use crate::{
         writing_mode::{WritingModeOrientation, collect_writing_mode_evidence},
     },
     measure::TextMeasurer,
+    pixel_snapping::PixelSnapping,
     style::{LayoutEnvironment, QueryContainers, RootFontUnits},
 };
 use dui_core::source_model as sm;
@@ -63,8 +64,8 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) fitting_alternatives: BTreeMap<String, fitting_alternative::Axes>,
     /// The elements whose margins could not take off their optical insets.
     pub(in crate::engine) optical_frames_kept: BTreeSet<String>,
-    /// The elements whose computed `pixelSnapping` is `round`.
-    pub(in crate::engine) pixel_snapped: BTreeSet<String>,
+    /// The elements whose computed `pixelSnapping` is not `auto`.
+    pub(in crate::engine) pixel_snapping: BTreeMap<String, PixelSnapping>,
     /// The boxes whose children are rows of a wheel or under a lens ([`crate::wheel`]).
     pub(in crate::engine) wheels: BTreeMap<String, crate::wheel::Wheel>,
     /// The boxes that draw copies of their content ([`crate::repeated_copies`]).
@@ -146,7 +147,7 @@ impl<'a> Builder<'a> {
             max_items_per_line: BTreeMap::new(),
             fitting_alternatives: BTreeMap::new(),
             optical_frames_kept: BTreeSet::new(),
-            pixel_snapped: BTreeSet::new(),
+            pixel_snapping: BTreeMap::new(),
             wheels: BTreeMap::new(),
             replicators: BTreeMap::new(),
             slots: BTreeMap::new(),

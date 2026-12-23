@@ -48,6 +48,7 @@ pub use measure::{
     TextMeasurer, TextStyle, UprightForm, inline_leading_metrics, is_word_separator,
     measure_with_advances, measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
+pub use pixel_snapping::PixelSnapping;
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};
 pub use repeated_copies::CopyTint;
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
