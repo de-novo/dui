@@ -12,6 +12,9 @@
     "absolutePlace": "The value is a place in the parent; where layout puts the node is not known",
     "extend": "The effect repeats the edge pixels of a window, which the model has no item for",
     "custom": "The application builds the transition itself",
+    "builder": "The builder of the application decides what moves; one that returns a transition of the framework is converted",
+    "builtRest": "The built transition does not leave the content as it is laid out",
+    "builtCurve": "The built transition puts a second curve on a change of size",
     "springLength": "The reference does not say how long one repetition of a spring lasts",
     "reversedDelay": "The reference does not say where the delay lies in a repetition that runs backwards",
     "nestedRepeat": "A repeated animation inside another repetition has no single timing in the model",
@@ -2250,9 +2253,72 @@
           "timing": "timing",
           "defaults": {"extent": {"fraction": 0}}
         },
+        "$turnIn": {
+          "phase": "enter",
+          "part": "rotate",
+          "turns": true,
+          "end": "turns",
+          "timing": "timing"
+        },
+        "$turnOut": {
+          "phase": "exit",
+          "part": "rotate",
+          "turns": true,
+          "end": "turns",
+          "timing": "timing"
+        },
+        "$unfold": {
+          "phase": "enter",
+          "size": "height",
+          "end": "extent",
+          "anchor": "alignment",
+          "clip": true,
+          "timing": "timing"
+        },
+        "$fold": {
+          "same": "$unfold",
+          "phase": "exit"
+        },
+        "$unfoldAcross": {
+          "same": "$unfold",
+          "size": "width"
+        },
+        "$foldAcross": {
+          "same": "$fold",
+          "size": "width"
+        },
         "$all": {
           "all": "transitions"
         }
+      },
+      "builders": {
+        "FadeTransition": {
+          "value": "opacity", "rest": 1, "enter": "$fadeIn", "exit": "$fadeOut", "as": "opacity",
+          "ignore": ["alwaysIncludeSemantics"]
+        },
+        "ScaleTransition": {
+          "value": "scale", "rest": 1, "enter": "$scaleIn", "exit": "$scaleOut", "as": "scale", "with": ["alignment"],
+          "ignore": ["filterQuality"],
+          "defaults": {"alignment": [0.5, 0.5]}
+        },
+        "SlideTransition": {
+          "value": "position", "rest": [0, 0], "enter": "$slideIn", "exit": "$slideOut", "as": "offset",
+          "ignore": ["transformHitTests"]
+        },
+        "RotationTransition": {
+          "value": "turns", "rest": "whole", "enter": "$turnIn", "exit": "$turnOut", "as": "turns",
+          "ignore": ["filterQuality"]
+        },
+        "SizeTransition": {
+          "value": "sizeFactor", "rest": 1, "share": true, "as": "extent", "with": ["alignment"],
+          "by": "axis",
+          "ways": {"vertical": {"enter": "$unfold", "exit": "$fold"}, "horizontal": {"enter": "$unfoldAcross", "exit": "$foldAcross"}},
+          "defaults": {"axis": "Axis.vertical", "alignment": [0.5, 0.5]}
+        }
+      },
+      "drives": {
+        "Tween": {"of": "parent", "begin": "begin", "end": "end", "defaults": {"parent": "animation"}},
+        "CurvedAnimation": {"of": "parent", "curve": "curve", "reverse": "reverseCurve", "defaults": {"parent": "animation"}}
       },
       "widgets": {
         "RawScrollbar": {
@@ -2339,10 +2405,14 @@
         },
         "CupertinoSearchTextField": {"same": "CupertinoTextField"},
         "AnimatedSwitcher": {
-          "open": {"transitionBuilder": "custom"},
-          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$switchInCurve"}}}},
-          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$switchOutCurve"}}}}}},
-          "defaults": {"switchInCurve": "Curves.linear", "switchOutCurve": "Curves.linear", "reverseDuration": "$duration"}
+          "enter": {"type": "$fadeIn", "arguments": {"timing": "$comes"}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": "$goes"}},
+          "builds": {"enter": {"builder": "transitionBuilder", "timing": "comes"}, "exit": {"builder": "transitionBuilder", "timing": "goes"}},
+          "defaults": {
+            "switchInCurve": "Curves.linear", "switchOutCurve": "Curves.linear", "reverseDuration": "$duration",
+            "comes": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$switchInCurve"}},
+            "goes": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$switchOutCurve"}}}}
+          }
         },
         "AnimatedCrossFade": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$secondCurve"}}}},
@@ -2472,10 +2542,14 @@
           "defaults": {"duration": 500}
         },
         "CupertinoDialogRoute": {
-          "open": {"transitionBuilder": "custom"},
+          "builds": {"enter": {"builder": "transitionBuilder", "timing": "moves"}, "exit": {"builder": "transitionBuilder", "timing": "moves"}},
+          "defaults": {"moves": {"type": "$cupertinoPopup"}},
           "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeIn", "arguments": {"timing": {"type": "$cupertinoPopup"}}}, {"type": "$scaleIn", "arguments": {"scale": 1.3, "timing": {"type": "$cupertinoPopup"}}}]}},
           "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "$cupertinoPopup"}}},
           "ignore": ["transitionDuration"]
+        },
+        "DualTransitionBuilder": {
+          "builds": {"enter": {"builder": "forwardBuilder", "timing": "animation"}, "exit": {"builder": "reverseBuilder", "timing": "animation", "forwards": true}}
         },
         "CupertinoModalPopupRoute": {
           "enter": {"type": "$slideIn", "arguments": {"offset": [0, 1], "timing": {"type": "$cupertinoPopup"}}},
@@ -2572,7 +2646,7 @@
           "changes": "both",
           "ignore": ["tag", "reverseCurve", "transitionOnUserGestures"],
           "path": "createRectTween",
-          "open": {"flightShuttleBuilder": "custom", "placeholderBuilder": "custom"},
+          "open": {"flightShuttleBuilder": "builder", "placeholderBuilder": "builder"},
           "defaults": {"createRectTween": "MaterialRectArcTween", "duration": 300, "curve": "Curves.fastOutSlowIn", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "$curve"}}}
         }
       }

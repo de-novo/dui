@@ -14,7 +14,7 @@ import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
 import { framesAlong } from "./motion-along.mjs";
-import { extentOf } from "./motion-container.mjs";
+import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
@@ -123,6 +123,8 @@ function shared(fact, options) {
 
 /** The animations of content that a rule shows and hides. */
 function phases(fact, rule, values, options) {
+  const built = builtEffects(fact.platform, rule, values, { ...contextOf(fact, options), filled });
+  if (built) return built.map(({ phase, ...effect }) => holding(fact.platform, { trigger: presence(phase), ...effect }));
   return ["enter", "exit"].filter((phase) => rule[phase]).flatMap((phase) => {
     const value = typeof rule[phase] === "string" ? values[rule[phase]] : filled(rule[phase], values);
     const effects = transitionEffects(fact.platform, value, contextOf(fact, options));
@@ -169,13 +171,13 @@ function widget(fact, options) {
 }
 
 /** A number or percentage of an Android animation resource. */
-function resourceValue(value, what, { sizes, axis } = {}) {
+function resourceValue(value, what, moves = false) {
   if (typeof value !== "string") return value;
   const share = value.match(/^(-?[\d.]+)%(p?)$/);
   if (!share) return Number.isFinite(Number(value)) ? Number(value) : gap("A motion value is not known", what);
   const fraction = Number(share[1]) / 100;
   if (!share[2]) return { fraction };
-  return axis ? { value: fraction * extentOf(sizes, "container", axis), unit: "px" } : gap("parentShare", what);
+  return moves ? { container: fraction } : gap("parentShare", what);
 }
 
 function pivotOf(rule, given) {
@@ -191,7 +193,7 @@ function effectTracks(platform, name, rule, given, context) {
   for (const need of rule.needs ?? []) if (given[need] === undefined) gap("A motion value is not known", need);
   const read = (field) => {
     const names = rule[field];
-    const value = (key, index) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate" ? { sizes: context.sizes, axis: "xy"[index] } : {});
+    const value = (key) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate");
     return Array.isArray(names) ? names.map(value) : value(names);
   };
   const frames = [{ offset: 0, value: read("from") }, { offset: 1, value: read("to") }];

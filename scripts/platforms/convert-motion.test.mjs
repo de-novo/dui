@@ -328,7 +328,7 @@ test("the way back has its own length and reads its curve from the end", () => {
   const [hero] = animations({ platform: "Flutter", motion: "shared", type: "Hero", arguments: {}, matched: "other", backwards: true });
   assert.deepEqual(hero.timing.easing, { kind: "cubicBezier", points: [0.4, 0, 0.2, 1] });
   const [first, second] = animations({ platform: "Flutter", motion: "widget", type: "AnimatedCrossFade", arguments: { duration: 100, reverseDuration: 50, firstCurve: "Curves.easeIn" }, backwards: true });
-  assert.deepEqual([first.timing.durationMs, first.timing.easing.kind, second.timing.easing?.kind], [50, "flipped", "flipped"]);
+  assert.deepEqual([first.timing.durationMs, first.timing.easing.kind, second.timing.easing], [50, "flipped", undefined]);
 });
 
 test("Flutter widgets animate their content", () => {
@@ -340,6 +340,18 @@ test("Flutter widgets animate their content", () => {
   assert.equal(out.timing.easing.kind, "flipped");
   const cross = widget("AnimatedCrossFade", { duration: 100 });
   assert.deepEqual(cross[2].geometry, { changes: "size", anchor: { x: 0.5, y: 0 }, clip: true });
+});
+
+test("Flutter builders convert where they return a transition of the framework", () => {
+  const switcher = (transitionBuilder) => [{ from, platform: "Flutter", motion: "widget", type: "AnimatedSwitcher", arguments: { duration: 200, transitionBuilder } }];
+  const reason = (built) => convertMotion(switcher(built), { target: "card" }).unresolved[0]?.reason;
+  const fade = (opacity, child = "child") => ({ type: "FadeTransition", arguments: { opacity, child } });
+  assert.equal(reason(fade("animation")), undefined);
+  assert.match(reason({ type: "MyOwnTransition", arguments: {} }), /^The builder of the application decides.*MyOwnTransition/);
+  assert.match(reason(fade("animation", { type: "Padding", arguments: {} })), /^The builder of the application decides.*Padding/);
+  assert.match(reason(fade({ type: "MyTween", arguments: {} })), /^The builder of the application decides/);
+  assert.match(reason(fade({ type: "Tween", arguments: { begin: 0, end: 0.5 } })), /^The built transition does not leave/);
+  assert.match(reason({ type: "SlideTransition", arguments: { position: "animation" } }), /^The built transition does not leave/);
 });
 
 test("Android animation resources combine as sets", () => {
@@ -357,9 +369,10 @@ test("Android animation resources combine as sets", () => {
   const back = { translate: { x: percent(-50), y: percent(-50) } };
   assert.deepEqual(turn.tracks[0].keyframes[1].value.operations, [{ translate: { x: percent(50), y: percent(50) } }, { rotate: { degrees: 90 } }, back]);
   assert.equal(turn.tracks[0].keyframes[1].composition, "add");
-  const [, across] = animations({ ...effect("translate", { fromXDelta: "25%p", toXDelta: 0, fromYDelta: "-100%p", toYDelta: 0, duration: 100 }), sizes: { container: { width: 400, height: 300 } } }).flatMap(({ tracks }) => [0, values(tracks[0])[0]]);
-  assert.deepEqual(across, [0, [{ translate: { x: px(100), y: px(-300) } }]]);
-  assert.match(reason(effect("translate", { fromXDelta: "100%p", toXDelta: 0, interpolator: "@android:anim/linear_interpolator", duration: 100 })), /size of the content and its container: container/);
+  const [, across] = animations({ ...effect("translate", { fromXDelta: "25%p", toXDelta: 0, fromYDelta: "-100%p", toYDelta: 0, duration: 100 }) }).flatMap(({ tracks }) => [0, values(tracks[0])[0]]);
+  const still = { translate: { x: percent(0), y: percent(0) } };
+  assert.deepEqual(across, [0, [{ translateInContainer: { x: 25, y: -100 } }, still]]);
+  assert.match(reason(effect("scale", { fromXScale: "50%p", toXScale: 1, fromYScale: 1, toYScale: 1, duration: 100 })), /share of the parent/);
   assert.deepEqual(animations(effect("alpha", { fromAlpha: 0, toAlpha: 1, duration: 100 }))[0].timing.easing, { kind: "halfCosine" });
 });
 
@@ -425,14 +438,15 @@ test("a slide crosses its container as the Compose host draws it", () => {
     const box = (length) => ({ [side]: length });
     const moved = (type, arguments_, sizes) => {
       const [{ tracks: [{ keyframes }] }] = animations({ platform: "Compose", motion: "transition", transition: call(type, { towards, contentAlignment, ...arguments_ }), sizes });
-      const { value, unit } = keyframes.find(({ value: found }) => found).value.operations[0].translate[axis];
-      return unit === "percent" ? (value / 100) * sizes.content[side] : value;
+      const [first, last] = keyframes.find(({ value: found }) => found).value.operations;
+      const { translateInContainer: by, translate } = last ? { ...first, ...last } : { translateInContainer: { x: 0, y: 0 }, ...first };
+      return (by[axis] * sizes.container[side] + translate[axis].value * sizes.content[side]) / 100;
     };
     // The container of an enter still has the size of the content before it. It takes the new
     // size at once or on the way, and its alignment moves the content too.
     const share = contentAlignment === "Center" ? 0.5 : 0;
     const [before, after] = [resizes ? first : next, next];
-    const enters = moved("slideIntoContainer", {}, { content: box(next), container: box(first) });
+    const enters = moved("slideIntoContainer", {}, { content: box(next), container: box(next), containerBefore: box(first) });
     assert.deepEqual([comes[0], comes[5]].map((place, i) => place - ((before - next) * share * (i ? 0.5 : 1))), [enters, enters / 2], `${towards} ${contentAlignment} ${resizes}`);
     const exits = moved("slideOutOfContainer", {}, { content: box(first), container: box(after) });
     assert.equal((goes[9] - goes[0] - (after - before) * share * 0.9) / 0.9, exits, `${towards} ${contentAlignment} ${resizes}`);
@@ -440,17 +454,16 @@ test("a slide crosses its container as the Compose host draws it", () => {
 });
 
 test("a slide goes to the edge of its container", () => {
-  const sizes = { container: { width: 400, height: 300 } };
-  const slide = (given, options) => widget("Android", "slide", given, { sizes }, options);
-  const end = ({ tracks }) => tracks[0].keyframes.find(({ value }) => value).value.operations[0].translate;
+  const slide = (given, options) => widget("Android", "slide", given, {}, options);
+  const end = ({ tracks }) => tracks[0].keyframes.find(({ value }) => value).value.operations[0].translateInContainer;
   const [enter, exit] = slide({});
   assert.deepEqual([enter, exit].map(({ trigger, timing }) => [trigger.phase, timing.durationMs, timing.easing.kind]), [["enter", 300, enter.timing.easing.kind], ["exit", 300, exit.timing.easing.kind]]);
-  assert.deepEqual([end(enter), end(exit)], [{ x: px(0), y: px(300) }, { x: px(0), y: px(300) }]);
+  assert.deepEqual([end(enter), end(exit)], [{ x: 0, y: 100 }, { x: 0, y: 100 }]);
   assert.notDeepEqual(enter.timing.easing, exit.timing.easing);
   const both = slide({ slideEdge: "start", interpolator: "linear" });
-  assert.deepEqual(both.map((one) => [end(one).x, one.timing.easing]), [[px(-400), undefined], [px(-400), undefined]]);
-  assert.deepEqual(end(slide({ slideEdge: "start" }, { direction: "rtl" })[0]).x, px(400));
-  assert.deepEqual(["top", "right"].map((slideEdge) => end(slide({ slideEdge })[0])), [{ x: px(0), y: px(-300) }, { x: px(400), y: px(0) }]);
+  assert.deepEqual(both.map((one) => [end(one).x, one.timing.easing]), [[-100, undefined], [-100, undefined]]);
+  assert.deepEqual(end(slide({ slideEdge: "start" }, { direction: "rtl" })[0]).x, 100);
+  assert.deepEqual(["top", "right"].map((slideEdge) => end(slide({ slideEdge })[0])), [{ x: 0, y: -100 }, { x: 100, y: 0 }]);
 });
 
 test("a place in the parent is a distance from where layout puts the node", () => {

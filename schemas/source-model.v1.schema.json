@@ -5992,6 +5992,31 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "translateInContainer"
+          ],
+          "properties": {
+            "translateInContainer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
             "offset"
           ],
           "properties": {
