@@ -35412,13 +35412,17 @@
     },
     {
       "cell": "style.elevationLight=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevationLight=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.elevationLight=inherit"
     },
     {
       "cell": "style.elevationLight=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevationLight=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.elevationLight=token"
     },
     {
       "cell": "style.elevationLight=unresolved",

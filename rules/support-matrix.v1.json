@@ -30699,7 +30699,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 2,
           "total": 3
         }
       },
@@ -39250,7 +39250,7 @@
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
     "modelProperties": 458,
-    "modelPropertiesWithoutRendererSupport": 114,
+    "modelPropertiesWithoutRendererSupport": 113,
     "renderers": {
       "android": {
         "supported": 211,
@@ -39277,7 +39277,7 @@
         "total": 1552
       },
       "web": {
-        "supported": 5155,
+        "supported": 5157,
         "total": 7037
       }
     },
