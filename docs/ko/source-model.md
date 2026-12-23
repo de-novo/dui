@@ -1,5 +1,5 @@
 # dui 소스 모델
-> 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)와 담은 상자의 크기에 대한 백분율로 옮기는 변환 `translateInContainer`, 스크롤 끝에서 내용을 늘이는 필터 함수 `edgeStretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 요소의 콘텐츠를 그리는 `content` 명령, 그림의 `anchor`·`sourceRect`·`interpolation`, 레이어의 `projection`, 선형광 `colorSpace`, 그림 칠과 합성 칠, `shadow`·`alphaThreshold` 필터와 블러의 `past`, `modulate` 합성, 그리고 플랫폼에서 직접 측정한 규칙을 모은 「Measured rules of native drawings」 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 룩 표에 `slot:each:`, 여러 숫자를 보는 `has:a|b`, 반복 `each:NAME`과 슬라이더 표시(`mark-after-N`, `mark-before-N`), 숫자 `each`, `whole`, `hue`, `saturation`, `brightness`, `"as": "hue"`, `"floor"`, 글의 `{accent}`가 추가되었다. 이 번역은 아직 반영하지 않았다.

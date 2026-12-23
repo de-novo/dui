@@ -4,6 +4,7 @@
 //! moment. Layout and painters read the result like any other model, so no renderer knows
 //! about motion.
 
+mod cut;
 mod defaults;
 pub mod easing;
 mod effect;

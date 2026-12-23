@@ -246,6 +246,12 @@ impl<'a> Frame<'a> {
         parent: Placement,
         writes: &mut Vec<Write>,
     ) -> Placement {
+        // The transforms of the ancestors do not reach a node that is painted over the screen.
+        let raised = writes.iter().any(|write| {
+            write.property == StyleProperty::TopLayer
+                && matches!(&write.value, Some(StyleValue::Keyword { value }) if value != "none")
+        });
+        let parent = if raised { Placement::default() } else { parent };
         let mut place = parent;
         for running in running {
             let animation = &running.animation;
@@ -264,21 +270,22 @@ impl<'a> Frame<'a> {
             let progress = running.progress.value;
             place = geometry::placement(transition, change, progress);
             let value = |property| defaults::value(property, styles);
-            let sized = geometry::size(transition, change, progress, value).and_then(|sized| {
-                let property = StyleProperty::Transform;
-                let own = place.within(parent);
-                if own == Placement::default() {
-                    return Ok((sized, None));
-                }
-                let origin = geometry::origin(transition, change, progress, value)?;
-                let under = (writes.iter().find(|write| write.property == property))
-                    .and_then(|write| write.value.clone())
-                    .or_else(|| value(property));
-                Ok((
-                    sized,
-                    under.map(|under| (property, own.over(under, origin))),
-                ))
-            });
+            let sized =
+                geometry::size(transition, change, &running.progress, value).and_then(|sized| {
+                    let property = StyleProperty::Transform;
+                    let own = place.within(parent);
+                    if own == Placement::default() {
+                        return Ok((sized, None));
+                    }
+                    let origin = geometry::origin(transition, change, progress, value)?;
+                    let under = (writes.iter().find(|write| write.property == property))
+                        .and_then(|write| write.value.clone())
+                        .or_else(|| value(property));
+                    Ok((
+                        sized,
+                        under.map(|under| (property, own.over(under, origin))),
+                    ))
+                });
             let changed = match sized {
                 Ok((sized, moved)) => sized.into_iter().chain(moved),
                 Err(reason) => {

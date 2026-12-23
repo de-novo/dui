@@ -12,7 +12,7 @@
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
-import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { bent, boxChange, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { framesAlong } from "./motion-along.mjs";
@@ -119,8 +119,8 @@ const isRtl = ({ direction }) => direction === "rtl";
 /** An element shared by two screens, with the transitions of its own content. */
 function shared(fact, options) {
   const { platform } = fact;
-  const { rule, values, change: moved } = sharedElement(fact, isRtl(options), filled, options);
-  return [holding(platform, moved), ...phases(fact, rule, values, options)];
+  const { rule, values, change: moved, above } = sharedElement(fact, isRtl(options), filled, options);
+  return [...above, holding(platform, moved), ...phases(fact, rule, values, options)];
 }
 
 /** The animations of content that a rule shows and hides. */
@@ -164,6 +164,7 @@ function widget(fact, options) {
   if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
   if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
   if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
+  if (rule.raises) return raisedMotion(platform, rule, given, fact);
   if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };

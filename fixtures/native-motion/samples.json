@@ -5227,6 +5227,92 @@
         ]
       }
     ],
+    "sharedOverlays": [
+      {
+        "overlay": true,
+        "zIndex": 0,
+        "clip": null,
+        "alone": "red",
+        "overBlue": "red",
+        "overGreen": "green",
+        "outsideTheParent": "red",
+        "corner": "red",
+        "begins": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+        "overlay": true,
+        "zIndex": 1,
+        "clip": null,
+        "alone": "red",
+        "overBlue": "red",
+        "overGreen": "red",
+        "outsideTheParent": "red",
+        "corner": "red",
+        "begins": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+        "overlay": false,
+        "zIndex": 0,
+        "clip": null,
+        "alone": "#ff7e7e",
+        "overBlue": "blue",
+        "overGreen": "#7eff7e",
+        "outsideTheParent": "white",
+        "corner": "#ff7e7e",
+        "begins": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "overlay": true,
+        "zIndex": 0,
+        "clip": "RectangleShape",
+        "alone": "red",
+        "overBlue": "red",
+        "overGreen": "green",
+        "outsideTheParent": "red",
+        "corner": "red",
+        "begins": [0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      {
+        "overlay": true,
+        "zIndex": 0,
+        "clip": "RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))",
+        "alone": "red",
+        "overBlue": "red",
+        "overGreen": "green",
+        "outsideTheParent": "red",
+        "corner": "white",
+        "begins": [16, 9, 6, 3, 1, 0, 0, 0]
+      },
+      {
+        "overlay": true,
+        "zIndex": 0,
+        "clip": "RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))",
+        "alone": "red",
+        "overBlue": "red",
+        "overGreen": "green",
+        "outsideTheParent": "red",
+        "corner": "white",
+        "begins": [
+          null,
+          19,
+          16,
+          10,
+          7,
+          4,
+          2,
+          1
+        ]
+      }
+    ],
     "marquees": {
       "ltr": [
         30,

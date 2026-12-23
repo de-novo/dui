@@ -4,6 +4,7 @@ import { argumentsOf, gap, isNode, own, ruleOf } from "./motion-table.mjs";
 import { pathOf } from "./motion-path.mjs";
 import { changeTiming } from "./motion-timing.mjs";
 import { pointOf } from "./motion-places.mjs";
+import { overlayCut, raised } from "./motion-overlay.mjs";
 
 /** The timing and the box change along the way that the spec or the change itself names. A
  * box that only changes its size stays where it is. */
@@ -47,6 +48,9 @@ function fitting(platform, rule, values, rtl) {
   return { scaled: { fit, x, y }, ...kept, ...(resize.clips.includes(named) ? { clip: true } : {}) };
 }
 
+/** Whether the element is drawn above the screen while it moves. */
+const isAbove = ({ overlay }, values) => overlay === true || values[overlay] === true;
+
 /** An element that comes from the box of `matched`, the node with its key on the screen
  * before. Its anchor matters only when one side of the box alone is shared. */
 export function sharedElement({ platform, type, arguments: given, matched, spec, backwards }, rtl, filled, options) {
@@ -57,5 +61,14 @@ export function sharedElement({ platform, type, arguments: given, matched, spec,
     gap("The model matches positions by the centre only");
   const timing = filled(typeof rule.timing === "string" ? "$" + rule.timing.replace(/^\$/, "") : rule.timing, { ...values, spec });
   const change = boxChange(platform, rule, values, timing, { ...options, rtl, matched, backwards });
-  return { values, rule, change: { ...change, geometry: { ...change.geometry, ...fitting(platform, rule, values, rtl) } } };
+  const above = isAbove(rule, values);
+  const cut = above && rule.cut ? overlayCut(values[rule.cut], rtl) : {};
+  const geometry = { ...change.geometry, ...fitting(platform, rule, values, rtl), ...cut };
+  return { values, rule, change: { ...change, geometry }, above: above ? [raised(change.timing, values[rule.order])] : [] };
+}
+
+/** An element that stays in place, above the shared elements, as long as they move by `spec`. */
+export function raisedMotion(platform, rule, given, { spec }) {
+  const values = argumentsOf(rule, given);
+  return [raised(changeTiming(platform, spec ?? rule.raises).timing, values[rule.order])];
 }

@@ -188,7 +188,8 @@ test("UIKit fits a spring to a duration, or keeps the length of its own", () => 
 });
 
 test("shared elements and moved items change their box", () => {
-  const shared = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more })[0];
+  const all = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more });
+  const shared = (...given) => all(...given).find(({ geometry }) => geometry);
   const hero = shared("Flutter", "Hero", { tag: "a" });
   // An application with Material heroes bends their way; a linear one says so.
   assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" }, keepsPlace: true });
@@ -203,6 +204,19 @@ test("shared elements and moved items change their box", () => {
   assert.deepEqual(bounds({ resizeMode: "SharedTransitionDefaults.ResizeMode" }), wide);
   const covering = call("ResizeMode.scaleToBounds", { contentScale: "ContentScale.Crop", alignment: "Alignment.TopStart" });
   assert.deepEqual(bounds({ resizeMode: covering }), { ...wide, scaled: { fit: "cover", x: 0, y: 0 }, clip: true });
+  // While it moves it is painted over the screen, and there it can be cut by a shape.
+  const above = (given) => all("Compose", "sharedElement", given).find(({ tracks }) => tracks?.[0].property === "topLayer");
+  assert.deepEqual(above({ zIndexInOverlay: 2 }).tracks.map(({ property, keyframes }) => [property, keyframes[0].value.value]), [["topLayer", "painted"], ["zIndex", 2]]);
+  assert.equal(above({}).timing.fill, undefined);
+  assert.equal(above({ renderInOverlayDuringTransition: false }), undefined);
+  const cut = (clipShape, more) => shared("Compose", "sharedElement", { clipInOverlayDuringTransition: call("OverlayClip", { clipShape }), ...more }).geometry;
+  assert.deepEqual(cut("CircleShape").clipRadii, Array(4).fill({ value: 50, unit: "percent" }));
+  assert.equal(cut("CircleShape", { renderInOverlayDuringTransition: false }).clip, undefined);
+  assert.deepEqual([cut("RectangleShape").clip, cut("RectangleShape").clipRadii], [true, undefined]);
+  const corners = Object.fromEntries(["topStart", "topEnd", "bottomEnd", "bottomStart"].map((name, value) => [name, { value, unit: "dp" }]));
+  assert.deepEqual(cut({ shape: "RoundedCornerShape", corners }).clipRadii.map(({ value }) => value), [0, 1, 2, 3]);
+  const [bar] = animations({ platform: "Compose", motion: "widget", type: "renderInSharedTransitionScopeOverlay", arguments: { zIndexInOverlay: 1 } });
+  assert.deepEqual([bar.tracks.length, bar.timing.easing.stiffness], [2, 400]);
   const item = animations({ platform: "Compose", motion: "widget", type: "animateItem", arguments: {} });
   assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
   const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });
@@ -384,7 +398,7 @@ test("the way back has its own length and reads its curve from the end", () => {
   assert.equal(back(call("RawTooltip")).durationMs, 75);
   assert.deepEqual(back(call("PopupMenuButton")).easing, { kind: "flipped", easing: { kind: "interval", start: 0, end: 2 / 3, easing: { kind: "linear" } } });
   // A hero returns along the curve it came by, unless it names another one.
-  const [hero] = animations({ platform: "Flutter", motion: "shared", type: "Hero", arguments: {}, matched: "other", backwards: true });
+  const [, hero] = animations({ platform: "Flutter", motion: "shared", type: "Hero", arguments: {}, matched: "other", backwards: true });
   assert.deepEqual(hero.timing.easing, { kind: "cubicBezier", points: [0.4, 0, 0.2, 1] });
   const [first, second] = animations({ platform: "Flutter", motion: "widget", type: "AnimatedCrossFade", arguments: { duration: 100, reverseDuration: 50, firstCurve: "Curves.easeIn" }, backwards: true });
   assert.deepEqual([first.timing.durationMs, first.timing.easing.kind, second.timing.easing], [50, "flipped", undefined]);

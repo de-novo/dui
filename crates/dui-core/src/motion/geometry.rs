@@ -1,16 +1,15 @@
 //! A box on its way from one place and size to another.
 
+use crate::motion::cut::Window;
 use crate::motion::interpolate::mix;
 use crate::motion::moment::{BoxChange, LaidOutBox};
 use crate::motion::path;
 use crate::motion::placement::{Placement, fitted};
+use crate::motion::timing::Progress;
 use crate::source_model::animation::{
     GeometryAnchor, GeometryChange, GeometryFraction, GeometryScale, GeometryTransition,
 };
-use crate::source_model::{
-    ClipShape, ClipShapeClip, ClipShapeInset, ClipShapeInsets, ClipShapeReferenceBox, Length,
-    LengthUnit, StyleProperty as P, StyleValue as V,
-};
+use crate::source_model::{LengthUnit, StyleProperty as P, StyleValue as V};
 
 /// Where the node of `change` is drawn `p` of the way.
 pub fn placement(transition: &GeometryTransition, change: &BoxChange, p: f64) -> Placement {
@@ -68,23 +67,26 @@ fn extent(transition: &GeometryTransition, change: &BoxChange, p: f64) -> (f64, 
     (at.width.max(0.0), at.height.max(0.0))
 }
 
-/// The style that gives the node its size `p` of the way. `own` are the values the node has
+/// The style that gives the node its size at `progress`. `own` are the values the node has
 /// without the change.
 pub fn size(
     transition: &GeometryTransition,
     change: &BoxChange,
-    p: f64,
+    progress: &Progress,
     own: impl Fn(P) -> Option<V>,
 ) -> Result<Vec<(P, V)>, &'static str> {
+    let p = progress.value;
+    // A box that has arrived cuts nothing off any more, unless it stays smaller.
+    let clips = transition.clip && !(progress.ended && transition.to.is_none());
     let mut styles = Vec::new();
     if transition.changes != GeometryChange::Position {
         let size = extent(transition, change, p);
         let full = (change.to.width, change.to.height);
         if let Some(anchor) = transition.anchor {
-            return anchored(anchor, transition.clip, size, full, own);
+            return anchored(anchor, transition, clips, size, full, own);
         }
         if let Some(scaled) = &transition.scaled {
-            return drawn_at_scale(scaled, transition, size, full, own);
+            return drawn_at_scale(scaled, transition, clips, size, full, own);
         }
         if transition.keeps_place {
             styles = margins([0.0, size.0 - full.0, size.1 - full.1, 0.0], &own)?;
@@ -95,7 +97,14 @@ pub fn size(
             (P::BoxSizing, keyword("border-box")),
         ]);
     }
-    if transition.clip {
+    if clips && transition.clip_radii.is_some() {
+        let size = match transition.changes {
+            GeometryChange::Position => (change.to.width, change.to.height),
+            GeometryChange::Size | GeometryChange::Both => extent(transition, change, p),
+        };
+        let cuts = [0.0; 4];
+        styles.push(cut(transition, cuts, size, (1.0, 1.0), own)?);
+    } else if clips {
         styles.extend([
             (P::OverflowX, keyword("clip")),
             (P::OverflowY, keyword("clip")),
@@ -107,7 +116,8 @@ pub fn size(
 /// The full box, with margins that let the boxes around it see only the changing one.
 fn anchored(
     anchor: GeometryAnchor,
-    clip: bool,
+    transition: &GeometryTransition,
+    clips: bool,
     size: (f64, f64),
     full: (f64, f64),
     own: impl Fn(P) -> Option<V>,
@@ -116,8 +126,8 @@ fn anchored(
     let (left, top) = (across * anchor.x, down * anchor.y);
     let cuts = [top, across - left, down - top, left];
     let mut styles = margins(cuts, &own)?;
-    if clip {
-        styles.push(cut(cuts, own)?);
+    if clips {
+        styles.push(cut(transition, cuts, size, (1.0, 1.0), own)?);
     }
     Ok(styles)
 }
@@ -126,6 +136,7 @@ fn anchored(
 fn drawn_at_scale(
     scaled: &GeometryScale,
     transition: &GeometryTransition,
+    clips: bool,
     size: (f64, f64),
     full: (f64, f64),
     own: impl Fn(P) -> Option<V>,
@@ -135,7 +146,7 @@ fn drawn_at_scale(
         styles = margins([0.0, full.0 - size.0, full.1 - size.1, 0.0], &own)?;
     }
     let (scale, rest) = fitted(scaled, full, size);
-    if transition.clip && scale.0 > 0.0 && scale.1 > 0.0 {
+    if clips && scale.0 > 0.0 && scale.1 > 0.0 {
         let (left, top) = (-rest.0 / scale.0, -rest.1 / scale.1);
         let cuts = [
             top,
@@ -143,7 +154,7 @@ fn drawn_at_scale(
             full.1 - size.1 / scale.1 - top,
             left,
         ];
-        styles.push(cut(cuts, own)?);
+        styles.push(cut(transition, cuts, size, scale, own)?);
     }
     Ok(styles)
 }
@@ -180,13 +191,24 @@ fn margins(
     Ok(styles)
 }
 
-/// A clip that takes `cuts` from the border box.
-fn cut(cuts: [f64; 4], own: impl Fn(P) -> Option<V>) -> Result<(P, V), &'static str> {
+fn cut(
+    transition: &GeometryTransition,
+    cuts: [f64; 4],
+    size: (f64, f64),
+    scale: (f64, f64),
+    own: impl Fn(P) -> Option<V>,
+) -> Result<(P, V), &'static str> {
     if own(P::ClipShape).is_some_and(|value| value != keyword("none")) {
         return Err("a changing box cuts a node that has a clip of its own");
     }
-    let [top, right, bottom, left] = cuts.map(length);
-    Ok((P::ClipShape, inset(top, right, bottom, left)))
+    let radii = transition.clip_radii.as_ref();
+    let window = Window {
+        cuts,
+        size,
+        scale,
+        radii,
+    };
+    Ok((P::ClipShape, window.clip()))
 }
 
 /// The point of the laid-out screen that transforms of the node turn around.
@@ -221,30 +243,6 @@ pub fn origin(
         place.x + along(P::TransformOriginX, size.0)?,
         place.y + along(P::TransformOriginY, size.1)?,
     ))
-}
-
-fn inset(top: Length, right: Length, bottom: Length, left: Length) -> V {
-    V::ClipShape {
-        clips: vec![ClipShapeClip {
-            shape: ClipShape::Inset(ClipShapeInset {
-                inset: ClipShapeInsets {
-                    top: top.into(),
-                    right: right.into(),
-                    bottom: bottom.into(),
-                    left: left.into(),
-                    round: None,
-                },
-            }),
-            reference_box: Some(ClipShapeReferenceBox::BorderBox),
-        }],
-    }
-}
-
-fn length(value: f64) -> Length {
-    Length {
-        value,
-        unit: LengthUnit::Px,
-    }
 }
 
 fn px(value: f64) -> V {

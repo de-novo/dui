@@ -5,6 +5,7 @@
 //! `crate::motion` turns a model and a time into a model whose values are those at that time.
 
 use super::fill::FillInterpolation;
+use super::length::Length;
 use super::motion::{Motion, MotionEasing, MotionTrigger, PresencePhase};
 use super::number::{is_false, number, optional_number};
 use super::property::StyleProperty;
@@ -452,6 +453,10 @@ pub struct GeometryTransition {
     /// The content is cut at the changing box.
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,
+    /// The radii of the corners of that cut: top left, top right, bottom right and bottom
+    /// left. A percentage is of the smaller side of the changing box. Absent means square.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip_radii: Option<[Length; 4]>,
     /// The way of the box from one place to the other. Absent means straight lines.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<GeometryPath>,

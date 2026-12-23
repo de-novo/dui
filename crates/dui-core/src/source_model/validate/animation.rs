@@ -6,6 +6,7 @@ use crate::source_model::animation::{
     Animation, AnimationIterations, AnimationTimeline, AnimationTiming, AnimationTrigger, Easing,
     GeometryChange, GeometryTransition, PathCurve, PathPoints, StepPosition,
 };
+use crate::source_model::length::{Length, LengthUnit};
 use crate::source_model::property::StyleProperty;
 use crate::source_model::reader::ReaderFeature;
 use crate::source_model::validate::features::scan::FeatureScan;
@@ -72,6 +73,13 @@ impl<'a> Check<'a> {
                     self.error(at, "content at a scale has no point that is held");
                 }
             }
+            if let Some(radii) = &geometry.clip_radii {
+                self.clip_radii(
+                    format!("{pointer}/geometry/clipRadii"),
+                    radii,
+                    geometry.clip,
+                );
+            }
             let sized = geometry.changes != GeometryChange::Position;
             for (name, given) in [
                 ("scaled", geometry.scaled.is_some()),
@@ -93,6 +101,19 @@ impl<'a> Check<'a> {
             self.geometry_path(pointer, geometry);
         }
         self.tracks(pointer, animation);
+    }
+
+    fn clip_radii(&mut self, pointer: String, radii: &[Length; 4], clips: bool) {
+        let known = radii.iter().all(|radius| {
+            matches!(radius.unit, LengthUnit::Px | LengthUnit::Percent)
+                && radius.value.is_finite()
+                && radius.value >= 0.0
+        });
+        if !known {
+            self.error(pointer, "the radii of a cut are in pixels or percent");
+        } else if !clips {
+            self.error(pointer, "only a cut has corners");
+        }
     }
 
     fn geometry_path(&mut self, pointer: &str, geometry: &GeometryTransition) {

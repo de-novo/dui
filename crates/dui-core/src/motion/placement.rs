@@ -107,6 +107,7 @@ mod tests {
     use super::*;
     use crate::motion::geometry;
     use crate::motion::moment::BoxChange;
+    use crate::motion::timing::Progress;
     use crate::source_model::animation::GeometryTransition;
     use serde_json::json;
 
@@ -150,7 +151,14 @@ mod tests {
         };
         let change = BoxChange { from, to: FULL };
         // The content is 40 wide and 48 high: 9 of them lie above the box and 9 below it.
-        let styles = geometry::size(&transition, &change, 0.0, |_| None).expect("styles");
+        let start = Progress {
+            value: 0.0,
+            iteration: 0,
+            before: false,
+            ended: false,
+            duration_ms: 1.0,
+        };
+        let styles = geometry::size(&transition, &change, &start, |_| None).expect("styles");
         let clip = serde_json::to_value(&styles[0].1).expect("a clip");
         let inset = &clip["clips"][0]["shape"]["inset"];
         let sides = ["top", "right", "bottom", "left"]
@@ -158,5 +166,12 @@ mod tests {
         for (side, expected) in sides.into_iter().zip([22.5, 0.0, 22.5, 0.0]) {
             assert!((side - expected).abs() < 1e-9, "{sides:?}");
         }
+        let arrived = Progress {
+            value: 1.0,
+            ended: true,
+            ..start
+        };
+        let styles = geometry::size(&transition, &change, &arrived, |_| None);
+        assert_eq!(styles, Ok(Vec::new()));
     }
 }

@@ -6720,6 +6720,14 @@
         "clip": {
           "type": "boolean"
         },
+        "clipRadii": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/length"
+          }
+        },
         "path": {
           "$ref": "#/$defs/geometryPath"
         }
