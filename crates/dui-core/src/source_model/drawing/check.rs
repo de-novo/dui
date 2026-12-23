@@ -190,7 +190,13 @@ fn picture(
         return Some("the part of a picture has a positive width and height");
     }
     match image {
-        DrawImageSource::Drawing { drawing } => drawing.first_invalid().map(|(_, message)| message),
+        DrawImageSource::Drawing {
+            pixels_per_unit: Some(pixels),
+            ..
+        } if *pixels <= 0.0 => Some("a picture has a positive number of pixels per unit"),
+        DrawImageSource::Drawing { drawing, .. } => {
+            drawing.first_invalid().map(|(_, message)| message)
+        }
         DrawImageSource::Asset { .. } | DrawImageSource::Element { .. } => None,
     }
 }

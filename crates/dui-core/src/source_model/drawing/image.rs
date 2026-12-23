@@ -8,7 +8,18 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum DrawImageSource {
     /// Another drawing, such as a canvas drawn onto this one.
-    Drawing { drawing: Box<Drawing> },
+    Drawing {
+        drawing: Box<Drawing>,
+        /// The drawing was made once with this many pixels in a unit, and is drawn from those
+        /// (UIKit `UIGraphicsImageRendererFormat.scale`). Absent for one that can be drawn at
+        /// any size.
+        #[serde(
+            default,
+            rename = "pixelsPerUnit",
+            skip_serializing_if = "Option::is_none"
+        )]
+        pixels_per_unit: Option<f64>,
+    },
     /// An image file of the archive, by its asset path.
     Asset { asset: String },
     /// A direct child of the element, by its id, painted as a picture of its layout box: a
