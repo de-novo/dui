@@ -35,6 +35,7 @@
     "table": "https://developer.apple.com/documentation/appkit/nstableview/style-swift.enum",
     "list": "https://developer.apple.com/documentation/swiftui/list",
     "section": "https://developer.apple.com/documentation/swiftui/section",
+    "browser": "https://developer.apple.com/documentation/appkit/nsbrowser",
     "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
     "sheet": "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
     "splitView": "https://developer.apple.com/documentation/appkit/nssplitview",
@@ -188,6 +189,31 @@
     "boxFill": {
       "light": "#f7f7f7",
       "dark": "#252525",
+      "source": "measured"
+    },
+    "browserArrow": {
+      "light": "#7f7f7f",
+      "dark": "#9a9a9a",
+      "source": "measured"
+    },
+    "browserChosenArrow": {
+      "light": "#6d6d6d",
+      "dark": "#ababab",
+      "source": "measured"
+    },
+    "browserChosenInk": {
+      "light": "#202020",
+      "dark": "#e3e3e3",
+      "source": "measured"
+    },
+    "browserInk": {
+      "light": "#262626",
+      "dark": "#dedede",
+      "source": "measured"
+    },
+    "browserLine": {
+      "light": "#e6e6e6",
+      "dark": "#000000",
       "source": "measured"
     },
     "buttonDisabled": {
@@ -1988,6 +2014,17 @@
       "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
       "source": "drawn",
       "stroke": 1.64
+    },
+    "browser-step": {
+      "viewBox": "0 0 5 9",
+      "d": "M0.51 0.51L4.49 4.58L0.51 8.49",
+      "source": "drawn",
+      "stroke": 1.03
+    },
+    "browser-cell-step": {
+      "viewBox": "0 0 6 7",
+      "d": "M6 3.5L0 0L0 7Z",
+      "source": "drawn"
     },
     "find-magnifier": {
       "viewBox": "0 0 9.5 10",
@@ -6570,6 +6607,273 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    },
+    "column-browser": {
+      "source": "browser",
+      "hands": [
+        "variant",
+        "inactive",
+        "number:titled"
+      ],
+      "open": [
+        {
+          "if": [
+            "has:titled"
+          ],
+          "what": "The titles over the columns: AppKit keeps their room and writes none"
+        }
+      ],
+      "root": {
+        "name": "browser",
+        "source": "measured",
+        "style": {
+          "width": "fill",
+          "height": "fill",
+          "background": "$textBackground",
+          "color": "$controlText"
+        },
+        "when": [
+          {
+            "if": [
+              "has:titled"
+            ],
+            "style": {
+              "paddingTop": 22,
+              "gap": 2
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "columns",
+            "repeat": "slot:content",
+            "style": {
+              "grow": 1,
+              "flexBasis": 0,
+              "minWidth": 0,
+              "direction": "row",
+              "alignItems": "stretch"
+            },
+            "parts": [
+              {
+                "name": "column",
+                "style": {
+                  "grow": 1,
+                  "minWidth": 0,
+                  "direction": "column"
+                },
+                "slot": "item",
+                "stretch": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "browser-column": {
+      "source": "browser",
+      "hands": [
+        "variant",
+        "focused",
+        "inactive"
+      ],
+      "root": {
+        "name": "column",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "grow": 1,
+          "paddingTop": 5,
+          "paddingStart": 10,
+          "paddingEnd": 11
+        },
+        "when": [
+          {
+            "if": [
+              "variant:cells"
+            ],
+            "style": {
+              "paddingTop": 0,
+              "paddingStart": 0,
+              "paddingEnd": 0
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "line",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "right": -0.49,
+              "width": 1,
+              "background": "$browserLine"
+            },
+            "when": [
+              {
+                "if": [
+                  "has:empty",
+                  "!has:titled"
+                ],
+                "style": {
+                  "width": 0
+                }
+              }
+            ]
+          },
+          {
+            "name": "rows",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "browser-row": {
+      "source": "browser",
+      "root": {
+        "name": "row",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "width": "fill",
+          "height": 24,
+          "paddingStart": 8,
+          "whiteSpace": "nowrap",
+          "borderRadius": 8.11,
+          "alignItems": "start",
+          "color": "$browserInk",
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "selected"
+            ],
+            "style": {
+              "background": "$unemphasizedSelectedContent",
+              "color": "$browserChosenInk"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "focused",
+              "!inactive"
+            ],
+            "style": {
+              "background": "$selectedContent",
+              "color": "$onAccent"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "focused",
+              "!inactive",
+              "inactive"
+            ],
+            "style": {
+              "background": "$unemphasizedSelectedContent"
+            }
+          },
+          {
+            "if": [
+              "variant:cells"
+            ],
+            "style": {
+              "height": 16,
+              "paddingStart": 0,
+              "borderRadius": 0,
+              "alignItems": "center"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "source": "measured",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "marginEnd": 2,
+              "alignSelf": "center"
+            },
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "style": {
+              "shrink": 1,
+              "minWidth": 0,
+              "overflow": "hidden"
+            },
+            "slot": "label"
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "glyph": "browser-step",
+            "only": [
+              "has:children",
+              "!variant:cells"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 8,
+              "right": 6,
+              "width": 5,
+              "height": 9,
+              "color": "$browserArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "selected"
+                ],
+                "style": {
+                  "color": "$browserChosenArrow"
+                }
+              },
+              {
+                "if": [
+                  "selected",
+                  "focused",
+                  "!inactive"
+                ],
+                "style": {
+                  "color": "$onAccent"
+                }
+              }
+            ]
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "glyph": "browser-cell-step",
+            "only": [
+              "has:children",
+              "variant:cells"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 4.5,
+              "right": 1,
+              "width": 6,
+              "height": 7,
+              "color": "$browserInk"
+            },
+            "when": []
           }
         ]
       }

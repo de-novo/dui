@@ -1535,7 +1535,12 @@
             "boxType": {"kindWhen": {"separator": "divider", "custom": "custom-box", "oldStyle": "old-style-box"}}
           }
         },
-        "AppKit.NSBrowser": {"kind": "column-browser"},
+        "AppKit.NSBrowser": {
+          "kind": "column-browser",
+          "absent": {"isTitled": {"number": "titled"}},
+          "arguments": {"isTitled": {"numberWhen": ["titled", true]}}
+        },
+        "AppKit.NSBrowserCell": {"kind": "browser-row", "arguments": {"isLeaf": {"numberWhen": ["children", false]}}},
         "AppKit.NSButton": {
           "kind": "button",
           "arguments": {

@@ -1,6 +1,7 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
 import { acceleratorKeys, acceleratorOf } from "./accelerators.mjs";
+import { browse } from "./browser-columns.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
@@ -86,6 +87,7 @@ export const ACTIONS = {
   grid,
   windowTabs,
   hosted,
+  browse,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
