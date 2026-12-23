@@ -46,6 +46,7 @@ mod layout_pass;
 mod leaf_context;
 mod line_clamp;
 mod line_height_multiple;
+mod line_strut;
 mod list_marker;
 mod list_marker_box;
 mod list_marker_shape;

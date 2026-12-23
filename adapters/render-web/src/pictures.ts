@@ -11,6 +11,7 @@ import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
 import { boxPathPictures } from "./box-path-pictures.js";
+import { lineStrutPictures } from "./line-strut-pictures.js";
 import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
 import { lengthSumPictures } from "./length-sum-pictures.js";
 
@@ -3779,6 +3780,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 
 scrollAnchorPictures({ pictures, div });
 boxPathPictures({ pictures, div });
+lineStrutPictures({ pictures, div });
 for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
 
 const dir = resolve(adapterRoot, "fixtures/pictures");

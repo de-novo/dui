@@ -13059,6 +13059,122 @@
       }
     },
     {
+      "input": "Flutter/widgets.Text.strutStyle",
+      "writes": [
+        {
+          "property": "lineStrutFontFamily",
+          "kind": "constant",
+          "constant": "system-ui",
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "lineStrutFontFamily",
+          "kind": "quotedText",
+          "field": "fontFamily"
+        },
+        {
+          "property": "lineStrutFontSize",
+          "kind": "constant",
+          "constant": {
+            "kind": "length",
+            "value": 14,
+            "unit": "dp"
+          },
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "lineStrutFontSize",
+          "kind": "positiveDp",
+          "field": "fontSize"
+        },
+        {
+          "property": "lineStrutFontWeight",
+          "kind": "constant",
+          "constant": {
+            "kind": "number",
+            "value": 400
+          },
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "lineStrutFontWeight",
+          "kind": "fontWeight",
+          "field": "fontWeight"
+        },
+        {
+          "property": "lineStrutFontStyle",
+          "kind": "constant",
+          "constant": "normal",
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "lineStrutFontStyle",
+          "kind": "keyword",
+          "field": "fontStyle",
+          "values": {
+            "normal": "normal",
+            "italic": "italic"
+          }
+        },
+        {
+          "property": "lineStrutLineHeight",
+          "kind": "constant",
+          "constant": "normal",
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "lineStrutLineHeight",
+          "kind": "nonnegative",
+          "field": "height",
+          "needs": {
+            "leadingDistribution": true
+          }
+        },
+        {
+          "property": "lineStrutLeading",
+          "kind": "constant",
+          "constant": "font",
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "lineStrutLeading",
+          "kind": "nonnegative",
+          "field": "leading"
+        },
+        {
+          "property": "lineStrutLeadingDistribution",
+          "kind": "keyword",
+          "field": "leadingDistribution",
+          "values": {
+            "even": 0.5,
+            "proportional": "proportional"
+          }
+        },
+        {
+          "property": "lineStrutMode",
+          "kind": "constant",
+          "constant": "minimum",
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "lineStrutMode",
+          "kind": "keyword",
+          "field": "forceStrutHeight",
+          "values": {
+            "true": "exact",
+            "false": "minimum"
+          }
+        }
+      ]
+    },
+    {
       "input": "Flutter/widgets.Text.style",
       "writes": [
         {

@@ -17,6 +17,8 @@ pub(in crate::engine) struct InlineStrut {
     pub(in crate::engine) spacing: (f64, f64),
     /// The free space above the block that a ruby annotation of its first line may use.
     pub(in crate::engine) above: f64,
+    /// Every line is exactly as tall as the strut (`lineStrutMode: exact`).
+    pub(in crate::engine) exact: bool,
 }
 
 impl InlineStrut {
@@ -46,6 +48,7 @@ pub(in crate::engine) fn fallback_inline_strut(line_height: f64) -> InlineStrut 
         trim: text_rules::BoxTrim::default(),
         spacing: (0.0, 0.0),
         above: 0.0,
+        exact: false,
     }
 }
 
@@ -72,6 +75,7 @@ pub(in crate::engine) fn inline_strut_metrics(
         trim: text_rules::BoxTrim::default(),
         spacing: (0.0, 0.0),
         above: 0.0,
+        exact: false,
     }
 }
 
@@ -112,7 +116,11 @@ impl InlineLine {
         if self.phantom {
             return;
         }
-        if let Some(strut) = strut {
+        if let Some(strut) = strut.filter(|strut| strut.exact) {
+            self.line_height = strut.line_height();
+            self.baseline = strut.ascent;
+            self.groups = Vec::new();
+        } else if let Some(strut) = strut {
             let line = inline_align::line_box(&self.entries, tokens, strut);
             self.line_height = (line.ascent + line.descent).max(0.0);
             self.baseline = line.ascent;

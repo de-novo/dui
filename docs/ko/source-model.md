@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에 Flutter `StrutStyle`의 줄 받침(line strut) 속성 `lineStrutFontFamily`, `lineStrutFontSize`, `lineStrutFontWeight`, `lineStrutFontStyle`, `lineStrutLineHeight`, `lineStrutLeading`, `lineStrutLeadingDistribution`, `lineStrutMode`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 글꼴 자체의 기본 줄 높이에 곱하는 `lineHeightMultiple`(`NSParagraphStyle.lineHeightMultiple`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 `clipShape`에 상자 비율 경로 `boxPath`(CSS `shape()`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 SwiftUI `lineHeight(_:)`의 줄 높이 대응(「Platform mapping for line heights」)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
