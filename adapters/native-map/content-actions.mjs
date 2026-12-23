@@ -1,10 +1,12 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
-import { acceleratorKeys } from "./accelerators.mjs";
+import { acceleratorKeys, acceleratorOf } from "./accelerators.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
+import { namedEntries } from "./content-rules.mjs";
 import { iconSymbol } from "./icon-names.mjs";
 import { isAnchored, overlay } from "./overlays.mjs";
 import { stack, tabs } from "./page-bars.mjs";
+import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -55,6 +57,14 @@ function wantedOf(rule, given) {
   if (!Array.isArray(sources)) return given[rule.chosen];
   const values = new Set(sources.map((source) => source?.[given[rule.chosen]]));
   return values.size === 1 ? [...values][0] : undefined;
+}
+
+// `GtkScaleButton:icons`: two icons share the range in halves.
+function iconAt([lowest, highest = lowest, ...between], at) {
+  if (!between.length) return at < 0.5 ? lowest : highest;
+  if (at <= 0) return lowest;
+  if (at >= 1) return highest;
+  return between[Math.min(Math.floor(at * between.length), between.length - 1)];
 }
 
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
@@ -145,6 +155,29 @@ export const ACTIONS = {
     if (!keys) return false;
     put(found, rule.keys, keys);
   },
+  // A shortcut in one text, as a menu writes it: a key and the argument with its modifiers.
+  shortcut(found, value, { rule, given }) {
+    const keys = acceleratorKeys(acceleratorOf(value, given[rule.shortcut]));
+    if (!keys) return false;
+    found.children.push(keys.join("+"));
+  },
+  // A text in the markup of Pango, or a plain one while the argument `by` is not true.
+  markup(found, value, { rule, given }) {
+    if (!isText(value)) return false;
+    const read = rule.by && given[rule.by] !== true ? [value] : pangoMarkup(value);
+    if (!read) return false;
+    const items = read.every(isText) ? [read.join("")] : [{ type: "markup", declares: [["display", "block"]], children: read }];
+    if (rule.markup === "children") found.children.push(...items);
+    else put(found, rule.markup, items);
+  },
+  // One of several icons, by where the value of the control lies in its range: the first for
+  // the lowest value, the second for the highest, and the others evenly between them.
+  icons(found, value, { rule, given }) {
+    const [minimum, maximum] = rule.within.map((name) => given[name]);
+    const at = ((given.value ?? minimum) - minimum) / (maximum - minimum);
+    if (!Array.isArray(value) || !value.length || !Number.isFinite(at)) return false;
+    put(found, "icon", [{ type: rule.icons, arguments: { [rule.name]: iconAt(value, at) } }]);
+  },
   // The pages of a container that shows one of them: their titles, and what the current holds.
   pages(found, value, { rule, given }) {
     if (!Array.isArray(value) || !value.every(isNode)) return false;
@@ -179,11 +212,15 @@ export const ACTIONS = {
       found.numbers[name] = Number(number);
     }
   },
-  // A named entry of the platform, with the text or the icon it always has.
-  stands(found, value, { rule }) {
-    const entry = own(rule.stands, lastName(value));
+  // A named entry of the platform, with the text, the icon or the numbers it always has. Several
+  // arguments can take their names from one list of the platform.
+  stands(found, value, { platform, rule }) {
+    const entries = isText(rule.stands) ? namedEntries(platform, rule.stands) : rule.stands;
+    const entry = own(entries, lastName(value));
     if (!entry) return false;
-    for (const [slot, item] of Object.entries(entry)) put(found, slot, [item]);
+    const { numbers, ...slots } = entry;
+    Object.assign(found.numbers, numbers);
+    for (const [slot, item] of Object.entries(slots)) put(found, slot, [item]);
   },
   // The entries of a list, each in a place of its own.
   places(found, value, { rule }) {
@@ -247,9 +284,11 @@ export const ACTIONS = {
     if (value !== null && !Number.isInteger(value) && !isNode(value)) return false;
     found.select = { rule, is: (item, index) => (isNode(value) ? isDeepStrictEqual(item, value) : index === value) };
   },
-  selectBy(found, value, { rule }) {
+  selectBy(found, value, { rule, given }) {
     const values = [value].flat();
-    found.select = { rule: { select: rule.is }, is: (item) => values.includes(item.arguments?.[rule.selectBy]) };
+    // What the group says about its selected items, such as the icon they show.
+    const more = Object.fromEntries((rule.with ?? []).filter((name) => own(given, name) != null).map((name) => [name, given[name]]));
+    found.select = { rule: { select: rule.is, more }, is: (item) => values.includes(item.arguments?.[rule.selectBy]) };
   },
   // A map from values to the content of each segment.
   entries(found, value, { rule, given }) {

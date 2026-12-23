@@ -179,7 +179,62 @@
     {
       "widget": {"type":"GtkPaned","arguments":{"start-child":{"type":"GtkLabel","arguments":{"label":"List"}},"end-child":{"type":"GtkLabel","arguments":{"label":"Page"}}}},
       "proves": {"arguments/start-child":["Paned.start-child"],"arguments/end-child":["Paned.end-child"]},
-      "gives": {"tag":"GtkPaned","style":{"display":"flex","flexDirection":"row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["List"]},{"tag":"pane-divider","control":{"look":"adwaita","kind":"pane-divider","variant":"vertical"}},{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Page"]}]}
+      "gives": {"tag":"GtkPaned","style":{"display":"flex","direction":"row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["List"]},{"tag":"pane-divider","control":{"look":"adwaita","kind":"pane-divider","variant":"vertical"}},{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"GtkCellRendererAccel","arguments":{"accel-key":"GDK_KEY_s","accel-mods":["GDK_CONTROL_MASK","GDK_SHIFT_MASK"]}},
+      "proves": {"arguments/accel-key":["CellRendererAccel.accel-key"],"arguments/accel-mods":["CellRendererAccel.accel-mods"]},
+      "gives": {"tag":"GtkCellRendererAccel","content":["Ctrl+Shift+S"]}
+    },
+    {
+      "widget": {"type":"GtkCellRendererText","arguments":{"markup":"Due <b>today</b>"}},
+      "proves": {"arguments/markup":["CellRendererText.markup"]},
+      "gives": {"tag":"GtkCellRendererText","content":[{"tag":"markup","style":{"display":"block"},"content":["Due ",{"tag":"b","style":{"display":"inline","fontWeight":700},"content":["today"]}]}]}
+    },
+    {
+      "widget": {"type":"GtkCellRendererText","arguments":{"editable":true,"placeholder-text":"No name"}},
+      "proves": {"arguments/placeholder-text":["CellRendererText.placeholder-text"]},
+      "gives": {"tag":"GtkCellRendererText","content":["No name"]}
+    },
+    {
+      "widget": {"type":"GtkInscription","arguments":{"markup":"Due <span foreground='#c01c28' weight='bold'>today</span>"}},
+      "proves": {"arguments/markup":["Inscription.markup"]},
+      "gives": {"tag":"GtkInscription","control":{"kind":"text-label","look":"adwaita"},"content":[{"tag":"markup","style":{"display":"block"},"content":["Due ",{"tag":"span","style":{"display":"inline","color":"#c01c28","fontWeight":700},"content":["today"]}]}]}
+    },
+    {
+      "widget": {"type":"GtkMessageDialog","arguments":{"text":"Erase?","secondary-text":"The file is <i>lost</i>","secondary-use-markup":true}},
+      "proves": {"arguments/secondary-use-markup":["MessageDialog.secondary-use-markup"]},
+      "gives": {"tag":"GtkMessageDialog","control":{"kind":"alert-dialog","look":"adwaita"},"slots":{"text":["Erase?",{"tag":"markup","style":{"display":"block"},"content":["The file is ",{"tag":"i","style":{"display":"inline","fontStyle":"italic"},"content":["lost"]}]}]}}
+    },
+    {
+      "widget": {"type":"GtkLabel","arguments":{"label":"<b>Due</b> today","use-markup":true}},
+      "proves": {"arguments/use-markup":[]},
+      "gives": {"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":[{"tag":"markup","style":{"display":"block"},"content":[{"tag":"b","style":{"display":"inline","fontWeight":700},"content":["Due"]}," today"]}]}
+    },
+    {
+      "widget": {"type":"GtkScaleButton","arguments":{"adjustment":{"type":"GtkAdjustment","arguments":{"value":100,"lower":0,"upper":100}},"icons":["audio-volume-muted-symbolic","audio-volume-high-symbolic"]}},
+      "proves": {"arguments/icons":["ScaleButton.icons"]},
+      "gives": {"tag":"GtkScaleButton","control":{"kind":"volume-button","look":"adwaita","numbers":{"maximum":100,"minimum":0,"value":100}},"slots":{"icon":[{"tag":"GtkImage","symbol":"audio-volume-high-symbolic","style":{"fontSize":16}}]}}
+    },
+    {
+      "widget": {"type":"GtkScaleButton","arguments":{"adjustment":{"type":"GtkAdjustment","arguments":{"value":40,"lower":0,"upper":100}},"icons":["audio-volume-muted-symbolic","audio-volume-high-symbolic","audio-volume-low-symbolic","audio-volume-medium-symbolic"]}},
+      "proves": {"arguments/icons":["ScaleButton.icons"]},
+      "gives": {"tag":"GtkScaleButton","control":{"kind":"volume-button","look":"adwaita","numbers":{"maximum":100,"minimum":0,"value":40}},"slots":{"icon":[{"tag":"GtkImage","symbol":"audio-volume-low-symbolic","style":{"fontSize":16}}]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"tea","primary-icon-name":"edit-find-symbolic","secondary-icon-name":"edit-clear-symbolic","primary-icon-sensitive":false,"secondary-icon-sensitive":false}},
+      "proves": {"arguments/primary-icon-sensitive":["Entry.primary-icon-sensitive"],"arguments/secondary-icon-sensitive":["Entry.secondary-icon-sensitive"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita","numbers":{"leading-icon-disabled":1,"trailing-icon-disabled":1}},"slots":{"leading-icon":[{"tag":"GtkImage","symbol":"edit-find-symbolic","style":{"fontSize":16}}],"text":["tea"],"trailing-icon":[{"tag":"GtkImage","symbol":"edit-clear-symbolic","style":{"fontSize":16}}]}}
+    },
+    {
+      "widget": {"type":"GtkFileChooserNative","arguments":{"title":"Open","cancel-label":"Not now","accept-label":"Take"}},
+      "proves": {"arguments/cancel-label":["FileChooserNative.cancel-label"],"arguments/accept-label":[]},
+      "gives": {"tag":"GtkFileChooserNative","control":{"kind":"file-picker","look":"adwaita"},"slots":{"accept":["Take"],"cancel":["Not now"],"title":["Open"]}}
+    },
+    {
+      "widget": {"type":"GtkNotebook","arguments":{"pages":[{"type":"GtkNotebookPage","arguments":{"tab-label":"One","child":{"type":"GtkLabel","arguments":{"label":"One page"}}}},{"type":"GtkNotebookPage","arguments":{"tab-label":"Two","child":{"type":"GtkLabel","arguments":{"label":"Two page"}}}}],"page":1}},
+      "proves": {"":["Notebook"],"arguments/page":["Notebook.page"],"arguments/pages/1/arguments/child":["NotebookPage.child"]},
+      "gives": {"tag":"GtkNotebook","control":{"kind":"page","look":"adwaita"},"slots":{"tab-bar":[{"tag":"tab-strip","control":{"look":"adwaita","kind":"tab-strip"},"content":[{"tag":"GtkNotebookPage","control":{"look":"adwaita","kind":"tab"},"slots":{"label":["One"]}},{"tag":"GtkNotebookPage","control":{"look":"adwaita","kind":"tab","state":["selected"]},"slots":{"label":["Two"]}}]}]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Two page"]}]}
     }
   ]
 }

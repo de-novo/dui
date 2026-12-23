@@ -2792,7 +2792,8 @@
           {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
         ],
         "parts": [
-          {"name": "check", "only": ["selected"], "style": {"square": 18}, "glyph": "check"},
+          {"name": "check", "only": ["selected", "!slot:selected-icon"], "style": {"square": 18}, "glyph": "check"},
+          {"name": "selected-icon", "only": ["selected"], "style": {"square": 18}, "slot": "selected-icon"},
           {"name": "icon", "only": ["!selected"], "style": {"square": 18}, "slot": "icon"},
           {
             "name": "content",

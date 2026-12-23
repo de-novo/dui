@@ -759,7 +759,13 @@
         "cupertino.CupertinoTabBar": {"kind": "tab-bar", "look": "cupertino"},
         "cupertino.CupertinoTabScaffold": {"kind": "page", "look": "cupertino"},
         "cupertino.CupertinoTextField": {"kind": "text-field", "look": "cupertino"},
-        "cupertino.CupertinoTextFormFieldRow": {"kind": "text-field", "look": "cupertino"},
+        "cupertino.CupertinoTextField.borderless": {"kind": "text-field", "look": "cupertino", "variant": "borderless"},
+        "cupertino.CupertinoTextFormFieldRow": {
+          "kind": "list-row",
+          "look": "cupertino",
+          "variant": "form",
+          "arguments": {"prefix": {"slot": "title"}, "child": {"slot": "trailing"}}
+        },
         "cupertino.CupertinoTextMagnifier": {"kind": "text-magnifier", "look": "cupertino"},
         "cupertino.CupertinoTextSelectionToolbar": {"kind": "text-selection-toolbar", "look": "cupertino"},
         "cupertino.CupertinoTimerPicker": {"kind": "time-picker", "look": "cupertino"},
@@ -856,6 +862,7 @@
         "material.PopupMenuDivider": {"kind": "menu-separator"},
         "material.PopupMenuItem": {"kind": "menu-item"},
         "material.Radio": {"kind": "radio-button", "arguments": {"checked": {"state": "checked"}}},
+        "material.RadioListTile": {"kind": "list-row"},
         "material.RangeSlider": {"kind": "range-slider"},
         "material.RefreshIndicator": {"kind": "refresh-indicator"},
         "material.RefreshProgressIndicator": {"kind": "refresh-indicator", "state": ["indeterminate"]},
@@ -1049,7 +1056,7 @@
         "GtkMediaControls": {"kind": "media-controls"},
         "GtkMenuButton": {"kind": "menu-button"},
         "GtkMessageDialog": {"kind": "alert-dialog"},
-        "GtkNotebook": {"kind": "tab-strip"},
+        "GtkNotebook": {"kind": "page"},
         "GtkPageSetupUnixDialog": {"kind": "page-setup-dialog"},
         "GtkPasswordEntry": {"kind": "password-field"},
         "GtkPopover": {"kind": "popover"},
@@ -1381,6 +1388,8 @@
           "arguments": {"header": {"slot": "title"}}
         },
         "SwiftUI.SecureField": {"kind": "password-field", "variant": "borderless"},
+        "SwiftUI.RenameButton": {"kind": "button"},
+        "SwiftUI.DefaultShareLinkLabel": {"kind": "icon-label"},
         "SwiftUI.ShareLink": {"kind": "button"},
         "SwiftUI.Slider": {"kind": "slider"},
         "SwiftUI.Stepper": {"kind": "stepper"},
@@ -1458,10 +1467,7 @@
         "UIKit.UITabBarController": {"kind": "page"},
         "UIKit.UITabBarItem": {"kind": "tab-bar-item"},
         "UIKit.UITableView": {"kind": "list"},
-        "UIKit.UITableViewCell": {
-          "kind": "list-row",
-          "arguments": {"accessoryType": {"numberWhen": ["chevron", "disclosureIndicator"]}}
-        },
+        "UIKit.UITableViewCell": {"kind": "list-row"},
         "UIKit.UITableViewController": {"kind": "list"},
         "UIKit.UITableViewHeaderFooterView": {"kind": "list-section-header"},
         "UIKit.UITextField": {
