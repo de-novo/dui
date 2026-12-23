@@ -1861,9 +1861,14 @@ function applyMaskLayers(
   style.maskComposite = list.composites.join(", ") || "add";
 }
 
+const UNWRITTEN_FILTERS = new Set(["colorMatrix", "alphaThreshold"]);
+
 /** Filter functions in the order they apply (Filter Effects 1 §6). */
 function filterCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
   if (value?.kind !== "filters") return undefined;
+  // CSS has no function for these two; the caller reports them.
+  if (value.operations?.some((operation: Json) => UNWRITTEN_FILTERS.has(operation.kind)))
+    return undefined;
   const operations = (value.operations ?? []).map((operation: Json) => {
     switch (operation.kind) {
       case "blur":
@@ -3915,6 +3920,12 @@ function applyResolvedStyle(
   applyVectorViewBox(element, values.vectorViewBox, unresolved);
   const filter = filterCss(values.filter, input);
   if (filter) style.filter = filter;
+  else if (values.filter?.kind === "filters")
+    unresolved.push({
+      property: "filter",
+      text: JSON.stringify(values.filter),
+      reason: "CSS has no function for a color matrix or an alpha threshold",
+    });
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
   if (values.imageCrop) applyImageCrop(style, values.imageCrop, input, unresolved);

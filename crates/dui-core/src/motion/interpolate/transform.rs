@@ -4,10 +4,10 @@ use super::Blend;
 use super::length::mix;
 use super::matrix::{self, IDENTITY, Matrix};
 use crate::source_model::{
-    AffineMatrix, Length, LengthUnit, Matrix3dOperation, MatrixOperation, PerspectiveDepth,
-    PerspectiveOperation, Rotate3dOperation, RotateAxisDegrees, RotateDegrees, RotateOperation,
-    ScaleAxes, ScaleOperation, SkewDegrees, SkewOperation, TransformOperation as Op, TranslateAxes,
-    TranslateOperation,
+    AffineMatrix, ContainerPercentages, Length, LengthUnit, Matrix3dOperation, MatrixOperation,
+    PerspectiveDepth, PerspectiveOperation, Rotate3dOperation, RotateAxisDegrees, RotateDegrees,
+    RotateOperation, ScaleAxes, ScaleOperation, SkewDegrees, SkewOperation,
+    TransformOperation as Op, TranslateAxes, TranslateInContainerOperation, TranslateOperation,
 };
 
 const NEEDS_BOX: &str = "a transform matrix with a relative length needs the laid-out box";
@@ -28,6 +28,12 @@ fn translate(x: Length, y: Length, z: Option<Length>) -> Op {
 fn rotate(degrees: f64) -> Op {
     Op::Rotate(RotateOperation {
         rotate: RotateDegrees { degrees },
+    })
+}
+
+fn translate_in_container(x: f64, y: f64) -> Op {
+    Op::TranslateInContainer(TranslateInContainerOperation {
+        translate_in_container: ContainerPercentages { x, y },
     })
 }
 
@@ -58,6 +64,7 @@ fn identity_of(op: &Op) -> Op {
         }),
         Op::Matrix3d(_) => deep_operation(&IDENTITY),
         Op::Offset(op) => Op::Offset(op.clone()),
+        Op::TranslateInContainer(_) => translate_in_container(0.0, 0.0),
     }
 }
 
@@ -122,7 +129,7 @@ fn matrix_of(op: &Op) -> Option<Matrix> {
                 *cell = *value;
             }
         }
-        Op::Offset(_) => return None,
+        Op::Offset(_) | Op::TranslateInContainer(_) => return None,
     }
     Some(out)
 }
@@ -284,6 +291,10 @@ fn blend_pair(a: &Op, b: &Op, p: f64) -> Option<Vec<Op>> {
             vec![blend_matrices(&matrix_of(a)?, &matrix_of(b)?, p)?]
         }
         (Op::Offset(a), Op::Offset(_)) => vec![Op::Offset(a.clone())],
+        (Op::TranslateInContainer(a), Op::TranslateInContainer(b)) => {
+            let (a, b) = (&a.translate_in_container, &b.translate_in_container);
+            vec![translate_in_container(mix(a.x, b.x, p), mix(a.y, b.y, p))]
+        }
         _ => return None,
     })
 }
@@ -358,6 +369,10 @@ pub(super) fn accumulate(under: &[Op], over: &[Op]) -> Vec<Op> {
             })]
         }
         (Op::Rotate(a), Op::Rotate(b)) => vec![rotate(a.rotate.degrees + b.rotate.degrees)],
+        (Op::TranslateInContainer(a), Op::TranslateInContainer(b)) => {
+            let (a, b) = (&a.translate_in_container, &b.translate_in_container);
+            vec![translate_in_container(a.x + b.x, a.y + b.y)]
+        }
         (Op::Skew(a), Op::Skew(b)) => vec![Op::Skew(SkewOperation {
             skew: SkewDegrees {
                 x: a.skew.x + b.skew.x,
@@ -387,6 +402,21 @@ mod tests {
             panic!("a value");
         };
         serde_json::to_value(ops).expect("json")
+    }
+
+    /// Percentages of the container blend and add up as such; only layout knows their length.
+    #[test]
+    fn moves_by_the_container_blend_and_accumulate() {
+        let by = |x: i32| json!([{"translateInContainer": {"x": x, "y": 0}}]);
+        assert_eq!(blended(by(100), by(0), 0.25), by(75));
+        assert_eq!(blended(by(100), json!([]), 0.25), by(75));
+        let sum = accumulate(&list(by(100)), &list(by(-40)));
+        assert_eq!(serde_json::to_value(sum).expect("json"), by(60));
+        let scale = json!([{"scale": {"x": 2, "y": 2}}]);
+        assert!(matches!(
+            blend(&list(by(100)), &list(scale), 0.5),
+            Blend::Unsupported(_)
+        ));
     }
 
     #[test]

@@ -26,7 +26,7 @@ import {
   flattenSegments,
   reverseSegments,
   trimSegments,
-} from "./path-geometry.mjs";
+} from "../../adapters/native-map/path-geometry.mjs";
 
 const OPERATIONS = new Set([
   "union",

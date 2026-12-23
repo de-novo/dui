@@ -145,23 +145,30 @@ test("literal polygon vertices clip in layout pixels", () => {
   });
 });
 
-test("smoothed or rounded polygon corners stay unresolved", () => {
+test("smoothed polygon corners stay unresolved", () => {
   // Smoothing adds Bézier flanking curves that no model shape holds.
   const smooth = clipped(api("PolygonShape.Companion.rectangle", { rounding: rounding(8, 0.5) }));
   assert.equal(clip(smooth), undefined);
   assert.equal(reasons(smooth).length, 1);
   const pill = clipped(api("PolygonShape.Companion.pill", { smoothing: { value: 0.3 } }));
   assert.equal(clip(pill), undefined);
-  const vertices = {
-    value: [
-      { x: 0, y: 0 },
-      { x: 40, y: 0 },
-      { x: 20, y: 30 },
-    ],
-  };
-  const polygon = api("PolygonShapeScope.polygon", {
-    vertices,
-    rounding: rounding(4),
-  });
-  assert.equal(clip(clipped(api("PolygonShapeKt.PolygonShape", { builder: polygon }))), undefined);
+});
+
+const square = { value: [[0, 0], [40, 0], [40, 20], [0, 20]].map(([x, y]) => ({ x, y })) };
+const polygonClip = (args) =>
+  clip(clipped(api("PolygonShapeKt.PolygonShape", { builder: api("PolygonShapeScope.polygon", { vertices: square, ...args }) })));
+const corners = (value) =>
+  value.clips[0].shape.path.segments.map(({ kind, x, y }) => [kind, ...(kind === "close" ? [] : [x, y].map((n) => Number(n.toFixed(3)) + 0))]);
+
+test("round polygon vertices are arcs that touch both sides", () => {
+  assert.deepEqual(corners(polygonClip({ rounding: rounding(4) })), [
+    ["move", 0, 4], ["cubic", 4, 0], ["line", 36, 0], ["cubic", 40, 4], ["line", 40, 16], ["cubic", 36, 20],
+    ["line", 4, 20], ["cubic", 0, 16], ["close"],
+  ]);
+  const own = { value: [rounding(4), unrounded, unrounded, rounding(16)] };
+  assert.deepEqual(corners(polygonClip({ perVertexRounding: own })).slice(0, 3), [["move", 0, 4], ["cubic", 4, 0], ["line", 40, 0]]);
+  // Two arcs that together are longer than the side, and a list for other vertices, stay open.
+  assert.equal(polygonClip({ rounding: rounding(11) }), undefined);
+  assert.equal(polygonClip({ perVertexRounding: { value: [rounding(4)] } }), undefined);
+  assert.equal(polygonClip({ rounding: rounding(4, 0.5) }), undefined);
 });

@@ -3,9 +3,11 @@
 // the value is unknown or needs layout data, or `NOTHING` when the value is known and does
 // not touch the property the write names.
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
+import { NOTHING, OPEN_ANDROID_KINDS } from "./open-android-kinds.mjs";
+import { byteMatrix } from "./open-property-kinds.mjs";
 import { polygonCorners, polygonPoints } from "./polygon-shape.mjs";
 
-export const NOTHING = Symbol("sets nothing");
+export { NOTHING };
 
 const UNITS = ["dp", "px", "sp"];
 const round = (n) => Number(n.toFixed(6));
@@ -44,6 +46,27 @@ const SHAPES = {
 // outline with a radius that no box side exceeds, because both scale radii that do not fit.
 const FULL = { value: 9999, unit: "dp" };
 
+// `CornerBasedShape` shrinks the two corners of the start side, and those of the end side,
+// when together they exceed the smaller side. A share and a length only fit when the share
+// leaves half of the side.
+function fitted(given, relative) {
+  const pairs = relative
+    ? [["topStart", "bottomStart"], ["topEnd", "bottomEnd"]]
+    : [["topLeft", "bottomLeft"], ["topRight", "bottomRight"]];
+  const output = { ...given };
+  for (const pair of pairs) {
+    const shares = pair.map((name) => (given[name].unit === "percent" ? given[name].value : 0));
+    const sum = shares[0] + shares[1];
+    if (sum > 100)
+      pair.forEach((name, at) => {
+        output[name] = { value: round((shares[at] * 100) / sum), unit: "percent" };
+      });
+    else if (pair.some((name, at) => shares[at] > 50 && given[pair[1 - at]].unit !== "percent" && given[pair[1 - at]].value > 0))
+      return;
+  }
+  return output;
+}
+
 // The four physical corners, or undefined. `RectangleShape` has square corners.
 function corners(shape, direction) {
   shape = polygonCorners(shape) ?? shape;
@@ -52,7 +75,7 @@ function corners(shape, direction) {
   if (!hasOnly(shape, ["shape", "corners"]) || !Object.hasOwn(SHAPES, shape.shape)) return;
   const { cut, relative } = SHAPES[shape.shape];
   const names = Object.keys(relative ? MIRROR : RELATIVE);
-  const given =
+  let given =
     shape.corners === 50
       ? Object.fromEntries(names.map((n) => [n, { value: 50, unit: "percent" }]))
       : shape.corners;
@@ -61,6 +84,8 @@ function corners(shape, direction) {
     names.some((name) => !isLength(given[name], ["dp", "px", "percent"]))
   )
     return;
+  given = fitted(given, relative);
+  if (!given) return;
   const list = names.map((name) => given[name]);
   const output = {};
   const full = list.every(({ value, unit }) => unit === "percent" && value >= 50);
@@ -73,19 +98,17 @@ function corners(shape, direction) {
         return;
     }
     if (size.unit === "percent") {
-      // Any other share of the smaller side needs the laid-out size.
       if (size.value === 0) size = { value: 0, unit: "dp" };
-      else if (full) size = FULL;
-      else return;
+      else if (full && !cut) size = FULL;
     }
     output[physical] = { value: size.value, unit: size.unit };
   }
-  // A cut corner of half the smaller side has no size-independent form.
-  if (cut && full) return;
-  return { cut, corners: output };
+  const share = Object.values(output).some(({ unit }) => unit === "percent");
+  return { cut, share, corners: output };
 }
 
-// Why a resolved value has no form in the model, for the shapes that need the laid-out size.
+// Why a clip has no form in the model, for the shapes that need the laid-out size: a clip
+// shape's own radii count from each side.
 export function modelGap(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return;
   if (
@@ -103,7 +126,7 @@ export function modelGap(value) {
   const share = list.some((corner) => corner?.unit === "percent" && corner.value > 0);
   const full = list.every((corner) => corner?.unit === "percent" && corner.value >= 50);
   if (share && (!full || SHAPES[value.shape].cut))
-    return "Not converted: no model property holds a corner size as a share of the shape's smaller side";
+    return "Not converted: a clip shape in the model has no corner size as a share of its smaller side";
 }
 
 // A `graphicsLayer` shape only outlines the shadow, so it matters when the layer has one.
@@ -132,12 +155,21 @@ function composeCornerStyle(value, unit, { direction }) {
   return shape.cut ? { kind: "number", value: 0 } : NOTHING;
 }
 
+// A share counts from the smaller side of the shape, not from the side the radius lies on.
+function composeCornerBasis(value, unit, { direction }) {
+  if (unit !== undefined) return;
+  if (flat(value)) return NOTHING;
+  const shape = corners(outlined(value), direction);
+  if (!shape) return;
+  return shape.share ? keyword("short-side") : NOTHING;
+}
+
 function composeClip(value, unit, { direction }) {
   if (unit !== undefined) return;
   const polygon = polygonPoints(value);
   if (polygon) return { kind: "clipShape", clips: [{ shape: polygon }] };
   const shape = corners(value, direction);
-  if (!shape || shape.cut) return;
+  if (!shape || shape.cut || shape.share) return;
   const zero = { value: 0, unit: "dp" };
   const inset = { top: zero, right: zero, bottom: zero, left: zero };
   if (shape.corners)
@@ -331,6 +363,8 @@ function composeBoxShadow(
 // what the model's blur filter stores. Different radii per axis have no model value.
 function composeBlur(value, unit) {
   if (value === null && unit === undefined) return NOTHING;
+  // A ramp and an offset have properties of their own.
+  if (unit === undefined && (value?.type || value?.offset)) return NOTHING;
   if (unit === undefined && hasOnly(value, ["x", "y", "edge"])) {
     // The model's blur fades out at the edge of the layer, as `TileMode.Decal` does.
     if (value.edge !== undefined && value.edge !== "Decal") return;
@@ -555,6 +589,7 @@ function composeTint(value, unit, { aspect }) {
 function composeFilter(value, unit, { tint } = {}) {
   if (unit !== undefined) return;
   if (value === null || (tint && value?.filter === "tint")) return NOTHING;
+  if (value?.filter === "matrix") return byteMatrix(value.values);
   if (!hasOnly(value, ["filter", "multiply", "add"]) || value.filter !== "lighting") return;
   const { multiply, add } = value;
   if (!isColor(multiply) || !isColor(add) || add.slice(0, 3).some(Boolean)) return;
@@ -812,10 +847,15 @@ function composeOffset({ x, y }, unit, { direction }) {
   };
 }
 
-// One corner of a shape. A share of the shape's smaller side needs the laid-out size.
+// One corner of a shape, and what its percentage is of.
 function composeCornerSize(value, unit) {
   if (unit === "percent" && value === 0) return length(0, "dp");
-  return ["dp", "px"].includes(unit) && value >= 0 ? length(value, unit) : undefined;
+  // Larger shares shrink with the corner next to them, which one corner alone does not tell.
+  const known = ["dp", "px"].includes(unit) || (unit === "percent" && value <= 50);
+  return known && value >= 0 ? length(value, unit) : undefined;
+}
+function composeShareBasis(value, unit) {
+  return unit === "percent" && value > 0 && value <= 50 ? keyword("short-side") : NOTHING;
 }
 
 // Where a scaled image lies in its box. A bias of -1 is the start and 1 the end.
@@ -864,7 +904,7 @@ function composeInset({ left, right }, unit, { side, direction }) {
 
 // The Gaussian of a blur radius, for the model's backdrop blur.
 function composeSigma(value, unit) {
-  if (unit === undefined && value === null) return NOTHING;
+  if (unit === undefined && (value === null || value?.type)) return NOTHING;
   if (unit === undefined && hasOnly(value, ["x", "y", "edge"])) {
     if (value.x?.value !== value.y?.value || value.x?.unit !== value.y?.unit) return;
     ({ value, unit } = value.x ?? {});
@@ -1070,7 +1110,10 @@ const KINDS = {
   fontSettings,
   composeFill,
   composeOffset,
+  ...OPEN_ANDROID_KINDS,
   composeCornerSize,
+  composeShareBasis,
+  composeCornerBasis,
   composePosition,
   composePainter,
   composeInset,

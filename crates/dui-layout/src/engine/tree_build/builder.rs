@@ -7,7 +7,7 @@ use crate::{
         container_units::axis::ScrollbarGutterRisk,
         containment,
         document_scope::DocumentScope,
-        fitting_alternative, intrinsic_limits,
+        fitting_alternative, intrinsic_limits, lane_grid,
         leaf_context::LeafContext,
         margin_trim, orthogonal,
         output::LayoutFacts,
@@ -60,6 +60,8 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) popover_arrows: BTreeMap<String, crate::popover_arrow::Wanted>,
     /// The `maxItemsPerLine` of wrapping flex containers, by model id.
     pub(in crate::engine) max_items_per_line: BTreeMap<String, usize>,
+    /// The grids whose items stack in lanes, by model id.
+    pub(in crate::engine) lane_grids: BTreeMap<String, lane_grid::Stack>,
     /// The axes along which containers show their first fitting child, by model id.
     pub(in crate::engine) fitting_alternatives: BTreeMap<String, fitting_alternative::Axes>,
     /// The elements whose margins could not take off their optical insets.
@@ -145,6 +147,7 @@ impl<'a> Builder<'a> {
             edge_constraints: BTreeMap::new(),
             popover_arrows: BTreeMap::new(),
             max_items_per_line: BTreeMap::new(),
+            lane_grids: BTreeMap::new(),
             fitting_alternatives: BTreeMap::new(),
             optical_frames_kept: BTreeSet::new(),
             pixel_snapping: BTreeMap::new(),

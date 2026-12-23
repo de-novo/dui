@@ -257,9 +257,11 @@ A veil is one color that a transition lays over or under a screen. It is no node
 
 The circle of ink under a pressed Flutter control is such a part as well, under the content of the control. A free circle is a round node that scales; one that the control cuts off covers the control and is clipped to the circle, which may reach its corners. `InkRipple`, `InkSplash` and the circle behind a checkbox, a radio button and a switch convert. The fact gives where the finger is, in pixels from the middle, and whether it stays: only playback knows both. They were compared with every circle the host draws, as place, radius and opacity. `InkSparkle`, the default on Android, is a shader with moving noise and stays open.
 
-A marquee runs content that is too long for its box past it, with a copy of itself behind: Compose's `basicMarquee` rests before each run, and an Android `TextView` after it. The target is the node around the content, inside the box that cuts it; it moves, and [`repeatedCopies`](source-model.md) draws the elements in it once more; text must be in an element of its own. The fact gives the widths of the content and its container as `sizes`, because the distance and the time follow from them. Compose was compared by which column of the content a place shows, from the left, from the right and with a negative velocity; Android follows the constants of its public source, as no host draws it.
+A marquee runs content that is too long for its box past it, with a copy of itself behind: Compose's `basicMarquee` rests before each run, and an Android `TextView` after it. The target is the node around the content, inside the box that cuts it; it moves, and [`repeatedCopies`](source-model.md) draws its content once more. The fact gives the widths of the content and its container as `sizes`, because the distance and the time follow from them. Compose was compared by which column of the content a place shows, from the left, from the right and with a negative velocity; Android follows the constants of its public source, as no host draws it.
 
-Other distances depend on the container as well, and a translation of the model knows only its own node, so the fact gives `sizes` in pixels for them: Compose's `slideIntoContainer` and `slideOutOfContainer`, Android's `Slide` and the `%p` of its animation resources. A slide of Compose that needs only the size of its own content becomes a percentage. All directions were compared with the Compose host, with and without a container that changes its size; an enter counts from the size that the container had before. A value that is a place in the parent (`x`, `y`, a layer's `position`) becomes a distance from `place`, where layout puts the node. Two Android properties that follow `pathData` get keyframes along the path at one speed, at most half a pixel off, as in Android itself.
+Other distances depend on the container as well, and they become a [`translateInContainer`](source-model.md#6-style): a percentage of the container's content box, so the same fact holds at every viewport. This covers Compose's `slideIntoContainer` and `slideOutOfContainer`, Android's `Slide` and the `%p` of its animation resources. The marquee keeps pixels, because the platforms give its speed in dp per second. A slide of Compose that needs only the size of its own content becomes a percentage. All directions were compared with the Compose host, with and without a container that changes its size; an enter counts from the size that the container had before, which the fact gives with the new one as `sizes.containerBefore` and `sizes.container` when they differ. A value that is a place in the parent (`x`, `y`, a layer's `position`) becomes a distance from `place`, where layout puts the node. Two Android properties that follow `pathData` get keyframes along the path at one speed, at most half a pixel off, as in Android itself.
+
+A Flutter builder (`AnimatedSwitcher.transitionBuilder`, `CupertinoDialogRoute.transitionBuilder`, the two of `DualTransitionBuilder`) is the application's own code, so what moves depends on it. Where it returns a transition of the framework around its child (`FadeTransition`, `ScaleTransition`, `SlideTransition`, `RotationTransition`, `SizeTransition`, also one inside another), the fact gives that call and it is converted, with a `Tween` or `CurvedAnimation` between. Any other widget in the builder leaves the motion unresolved.
 
 An item of a Flutter menu has its turn by its `index` among `count`. The panel, its items and the lens over text were compared with the values of the host's own widgets.
 
@@ -520,7 +522,7 @@ The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 
 
 `GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The `adwaita` look describes libadwaita's style sheet in both schemes. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 840 equal, 52 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 844 equal, 48 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -558,20 +560,20 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `slider` | 116 | 12 | 0 | 0 | the turned knob of a disabled slider with marks: the renderer has no smooth edges for turned content inside a faded group |
 | `status-bar` | 4 | 0 | 0 | 0 |  |
 | `switch` | 40 | 0 | 0 | 0 |  |
-| `table` | 12 | 4 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `table` | 16 | 0 | 0 | 0 |  |
 | `text-area` | 8 | 0 | 0 | 0 |  |
 | `text-field` | 52 | 0 | 0 | 0 |  |
 | `text-label` | 24 | 0 | 0 | 0 |  |
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 
 An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
 
-Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 different and 4 limited of 896:
+Compared with `--host gtk-default`, the counts are 826 equal, 66 near, 0 different and 4 limited of 896:
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -591,7 +593,7 @@ Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 differe
 | `link` | 24 | 0 | 0 | 0 |  |
 | `list` | 4 | 0 | 0 | 0 |  |
 | `list-row` | 20 | 0 | 0 | 0 |  |
-| `menu` | 4 | 4 | 0 | 0 | the shadow shows through the translucent edge at a rounded corner; the renderer should clip it there |
+| `menu` | 4 | 4 | 0 | 0 | at a rounded corner the shadow shows through the translucent edge: under an opaque background the renderer keeps a shadow whole, as Chrome does |
 | `menu-bar` | 8 | 0 | 0 | 0 |  |
 | `menu-button` | 24 | 0 | 0 | 0 |  |
 | `message-bar` | 20 | 0 | 0 | 0 |  |
@@ -609,16 +611,66 @@ Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 differe
 | `slider` | 110 | 18 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
 | `status-bar` | 4 | 0 | 0 | 0 |  |
 | `switch` | 40 | 0 | 0 | 0 |  |
-| `table` | 10 | 6 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `table` | 16 | 0 | 0 | 0 |  |
 | `text-area` | 8 | 0 | 0 | 0 |  |
 | `text-field` | 52 | 0 | 0 | 0 |  |
 | `text-label` | 24 | 0 | 0 | 0 |  |
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
+
+`scripts/platforms/android-host` does the same for Android's own views, those of the View system. It is a Java program that draws them with [layoutlib](https://android.googlesource.com/platform/frameworks/layoutlib/), the library behind the layout preview of Android Studio, which runs the framework's real view classes on a plain JVM. It starts no emulator, needs no Android SDK and accepts no licence on anyone's behalf. dui neither ships nor links it. `setup.sh target/android-host` downloads about 190 MB from Google's Maven repository and Maven Central, and with `JAVA_HOME` naming a JDK 21, `node scripts/platforms/android-controls.mjs --write` draws every case and records [`rules/controls/measured/android.v1.json`](../../rules/controls/measured/android.v1.json). `node scripts/platforms/android-look.mjs --write` turns it into the `android-views` look, [`rules/controls/android-views.v1.json`](../../rules/controls/android-views.v1.json). The pictures stay out of the repository.
+
+The recorded run used layoutlib 17.1.1, which is Android 17 (API level 37), under the Apache-2.0 licence like its resources. The theme is `Theme.DeviceDefault` in both schemes with the system's default palette; a device takes its accent from the wallpaper. Frames, texts, fonts, elevations and theme colors come from the public API. Fills, corners and marks come from the 2x pictures, with each view also drawn over black and over white. As for GTK, a builder in `scripts/platforms/android-look` names the place in a picture that shows a color, and the generator stops when a picture differs. Kinds the host does not draw keep the values that the Android Open Source Project publishes, each with its file in `source`.
+
+The time of a page stands still. A view without an endless movement is drawn when every movement has ended. An endless one is drawn in the middle of its first round, 667 ms after its start. `AnalogClock` reads a fixed time.
+
+What the host cannot show as a device does:
+
+- **Shadows.** layoutlib draws a shadow of its own under a raised view, not the ambient and spot shadows of a device. The look states the elevation.
+- **Ripples.** The ripple of a pressed view is drawn when it has reached the edge. Its light pattern is not drawn.
+- **Windows.** There is no window manager. A menu and an alert dialog are the framework's layouts in a view that has the background and the elevation the theme gives their window. A toast is not a case: since Android 11 the system draws it.
+- **Lists.** A list draws the highlight of a pressed or selected row, so a row alone has no such picture.
+
+Android rounds the sizes of views to whole pixels, and no device of today has one pixel for a point. The recorded sizes and the comparison are therefore at 2x, where the limit of 8 pixels is stricter; a size that is different at 1x is recorded as `frame1x`. Text keeps the room its font asks for (`fontExtentPadding: font-extents`), as `includeFontPadding` does, except where a view draws text itself.
+
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 235 equal, 18 near and 1 different of 254. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
+
+| Kind | Equal | Near | Different | What differs |
+|---|---|---|---|---|
+| `alert-dialog` | 2 | 0 | 0 |  |
+| `autocomplete-field` | 6 | 0 | 0 |  |
+| `button` | 43 | 1 | 0 | the shadow of a pressed colored button in the dark: layoutlib's own shadow is lighter than the page there |
+| `calendar` | 2 | 0 | 0 |  |
+| `checkbox` | 20 | 0 | 0 |  |
+| `clock` | 2 | 0 | 0 |  |
+| `date-picker` | 2 | 0 | 0 |  |
+| `divider` | 2 | 0 | 0 |  |
+| `drop-down-list` | 0 | 8 | 0 | Android draws the text of an item up to a few percent narrower when it is a pixel too wide for its view (`textScaleX`), and the arrow follows by a part of a point |
+| `icon-button` | 10 | 0 | 0 |  |
+| `list` | 2 | 0 | 0 |  |
+| `list-row` | 8 | 0 | 0 |  |
+| `menu` | 2 | 0 | 0 |  |
+| `menu-item` | 6 | 0 | 0 |  |
+| `navigation-bar` | 4 | 0 | 0 |  |
+| `picker-wheel` | 0 | 4 | 0 | the view draws its two lines past its right edge, where a parent cuts them; the host has no room to cut |
+| `progress-bar` | 10 | 0 | 0 |  |
+| `progress-ring` | 4 | 2 | 0 | the straight ends of the arc, which the look bends with it |
+| `radio-button` | 20 | 0 | 0 |  |
+| `rating-bar` | 10 | 0 | 0 |  |
+| `search-field` | 6 | 0 | 0 |  |
+| `slider` | 12 | 0 | 0 |  |
+| `switch` | 20 | 0 | 0 |  |
+| `tab-strip` | 2 | 0 | 0 |  |
+| `text-field` | 12 | 0 | 0 |  |
+| `text-label` | 6 | 0 | 0 |  |
+| `time-picker` | 2 | 2 | 0 | the numbers on the dial: the view draws them itself and answers no places for them, so the pixels of their glyphs count |
+| `toggle-button` | 18 | 0 | 0 |  |
+| `tooltip` | 2 | 0 | 0 |  |
+| `zoom-controls` | 0 | 1 | 1 | the framework has bitmaps with embossed edges; the look describes them with gradients |
 
 Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
 
@@ -642,7 +694,7 @@ The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A Swift
 
 ### Android's clock, zoom buttons and keyboard
 
-No host draws the `android-views` look. These three come from the resources of the Android Open Source Project (Apache-2.0), each part with the file it was read from:
+The Android host measures the sizes of the clock and the zoom buttons, but these three come from the resources of the Android Open Source Project (Apache-2.0), each part with the file it was read from:
 
 - **`clock`.** The dial and the hands are the vector drawings `clock_dial`, `clock_hand_hour` and `clock_hand_minute`, turned as `AnalogClock` turns them. The colors are the system's own; a device takes them from the wallpaper. The hands need the time of the screen; without it only the dial shows, and `open` says so.
 - **`zoom-controls`.** The two buttons are bitmaps. Their faces, edges and signs are described with sizes, colors and gradients measured in the 2x files. A `ZoomButton` alone has no picture of its own, only the image the application gives it.

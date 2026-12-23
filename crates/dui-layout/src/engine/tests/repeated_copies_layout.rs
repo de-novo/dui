@@ -60,7 +60,7 @@ fn each_copy_takes_the_step_once_more() {
 }
 
 #[test]
-fn text_is_copied_with_the_element_that_holds_it() {
+fn text_is_copied_in_an_element_and_without_one() {
     let copied = |content: sm::Node| {
         let mut line = element("line", "div", vec![content]);
         line.style = vec![
@@ -76,9 +76,19 @@ fn text_is_copied_with_the_element_that_holds_it() {
     let found: Vec<_> = line.children.iter().map(starts).collect();
     assert_eq!(found, [(1, 0.0), (1, 50.0)]);
     assert!(line.unresolved.is_empty());
+    // The first drawing is the box's own; the second is a box with the same line.
     let tree = copied(words());
-    let named = &box_by_id(&tree, "line").unresolved;
-    assert_eq!(named, &[crate::repeated_copies::BARE_TEXT]);
+    let line = box_by_id(&tree, "line");
+    let [copy] = line.children.as_slice() else {
+        panic!("one copy: {:?}", line.children);
+    };
+    assert_eq!(
+        (copy.kind.as_str(), painted(copy, 0.0, 0.0)),
+        ("anonymous-block", (50.0, 0.0))
+    );
+    assert_eq!(copy.text_lines, line.text_lines);
+    assert_eq!(copy.text_lines[0].node_id.as_deref(), Some("words"));
+    assert!(line.unresolved.is_empty());
 }
 
 #[test]

@@ -57,9 +57,19 @@ struct Animated {
     /// Nodes that the platform adds for the animations.
     #[serde(default)]
     parts: Vec<Part>,
+    /// The width and the height of the container that a move may count from.
+    #[serde(default)]
+    container: [f64; 2],
     /// How far a value may be off: the rounding of a picture, where one was measured.
     tolerance: Option<f64>,
     at: Vec<(f64, Expected)>,
+}
+
+impl Animated {
+    fn boxes(&self, own: [f64; 2]) -> Boxes {
+        let container = self.container;
+        Boxes { own, container }
+    }
 }
 
 #[derive(Deserialize)]
@@ -208,20 +218,33 @@ fn number(value: &Value) -> f64 {
     value.as_f64().expect("a number")
 }
 
-fn operation(operation: &Value, size: [f64; 2]) -> [f64; 6] {
+/// The boxes that the shares of a transform belong to, each as its width and height.
+#[derive(Clone, Copy)]
+struct Boxes {
+    own: [f64; 2],
+    container: [f64; 2],
+}
+
+fn operation(operation: &Value, boxes: Boxes) -> [f64; 6] {
     let (kind, value) = (operation.as_object())
         .and_then(|fields| fields.iter().next())
         .expect("an operation");
     let length = |axis: usize| {
         let length = &value[["x", "y"][axis]];
         match length["unit"].as_str() {
-            Some("percent") => number(&length["value"]) / 100.0 * size[axis],
+            Some("percent") => number(&length["value"]) / 100.0 * boxes.own[axis],
             Some("px" | "dp") => number(&length["value"]),
             unit => panic!("a unit the test knows, not {unit:?}"),
         }
     };
     match kind.as_str() {
         "translate" => [1.0, 0.0, 0.0, 1.0, length(0), length(1)],
+        "translateInContainer" => {
+            let [x, y] = [0, 1].map(|axis: usize| {
+                number(&value[["x", "y"][axis]]) / 100.0 * boxes.container[axis]
+            });
+            [1.0, 0.0, 0.0, 1.0, x, y]
+        }
         "scale" => [number(&value["x"]), 0.0, 0.0, number(&value["y"]), 0.0, 0.0],
         "rotate" => {
             let (sin, cos) = number(&value["degrees"]).to_radians().sin_cos();
@@ -237,14 +260,14 @@ fn operation(operation: &Value, size: [f64; 2]) -> [f64; 6] {
     }
 }
 
-fn matrix(transform: Option<Value>, size: [f64; 2]) -> [f64; 6] {
+fn matrix(transform: Option<Value>, boxes: Boxes) -> [f64; 6] {
     let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
     let Some(transform) = transform else {
         return identity;
     };
     let operations = transform["operations"].as_array().expect("operations");
     (operations.iter())
-        .map(|one| operation(one, size))
+        .map(|one| operation(one, boxes))
         .fold(identity, then)
 }
 
@@ -284,7 +307,7 @@ fn circle(row: &Animated, model: &SourceModel, time_ms: f64, id: &str) -> [f64; 
         ]
     } else {
         let width = pixels(&style(StyleProperty::Width).expect("a width"), 0.0);
-        let [scale, .., x, y] = matrix(style(StyleProperty::Transform), [width; 2]);
+        let [scale, .., x, y] = matrix(style(StyleProperty::Transform), row.boxes([width; 2]));
         // The corner stands in the middle of the box.
         [x + width / 2.0, y + width / 2.0, scale * width / 2.0]
     };
@@ -305,14 +328,14 @@ fn converted_animations_draw_what_the_platforms_draw() {
             if let Some(expected) = expected.matrix {
                 let actual = matrix(
                     drawn(row, &model, *time, ("card", StyleProperty::Transform)),
-                    SIZE,
+                    row.boxes(SIZE),
                 );
                 let close = actual.iter().zip(expected).all(|(a, b)| near(*a, b));
                 assert!(close, "{place}: {actual:?}, not {expected:?}");
             }
             if let Some(expected) = expected.copy {
                 let style = |property| drawn(row, &model, *time, ("card", property));
-                let [.., x, _] = matrix(style(StyleProperty::Transform), SIZE);
+                let [.., x, _] = matrix(style(StyleProperty::Transform), row.boxes(SIZE));
                 let copies = style(StyleProperty::RepeatedCopies).expect("copies");
                 let step = style(StyleProperty::RepeatedCopyOffsetX).expect("a step");
                 let actual = x + pixels(&step, 0.0);
@@ -328,10 +351,11 @@ fn converted_animations_draw_what_the_platforms_draw() {
                 assert!(near(actual, expected), "{place}: {actual}, not {expected}");
             }
             if let Some(expected) = expected.height {
-                // Content that is revealed from its top is laid out in full and cut below.
+                // Content that is revealed is laid out in full and cut off.
                 let clip = drawn(row, &model, *time, ("card", StyleProperty::ClipShape));
                 let hidden = clip.map_or(0.0, |clip| {
-                    pixels(&clip["clips"][0]["shape"]["inset"]["bottom"], 0.0)
+                    let inset = &clip["clips"][0]["shape"]["inset"];
+                    pixels(&inset["top"], 0.0) + pixels(&inset["bottom"], 0.0)
                 });
                 let actual = 1.0 - hidden / SIZE[1];
                 assert!(near(actual, expected), "{place}: {actual}, not {expected}");
