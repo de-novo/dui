@@ -6,8 +6,8 @@ type Finding = { why: string; cells: RegExp };
 
 export const FINDINGS: Finding[] = [
   {
-    why: "the adapter draws only the published Material elevation levels in px or dp, and reports the rest",
-    cells: /^style\.elevation=(length:(?!px$|dp$)|clamp$)/,
+    why: "the font-metric and screen units have no length fixed in the scene, so the cell's amount lands on no published Material level, and the adapter reports a height between levels",
+    cells: /^style\.elevation=(length:(?!px$|dp$|sp$|pt$|rem$|em$|percent$)|clamp$)/,
   },
   {
     why: "Chrome draws an outer end inset of 30% and 60% alike: the percentage is of the crossing gap, which an outer end does not have",
@@ -89,11 +89,6 @@ export const FINDINGS: Finding[] = [
   {
     why: "a strut height in font sizes with the font's own leading has no CSS line height, which cannot add that leading to it, so the adapter reports it",
     cells: /^style\.lineStrutLeading=font$/,
-  },
-  {
-    why: "CSS border widths, blur() and box-shadow lengths take no percentage, so the adapter reports a width, a backdrop blur or a shadow length in percent",
-    cells:
-      /^style\.(border(Top|Right|Bottom|Left)Width|backdropBlur|shadow(X|Y|Blur|Spread))=length:percent$/,
   },
 ];
 

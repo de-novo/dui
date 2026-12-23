@@ -8642,8 +8642,8 @@
     {
       "cell": "style.backdropBlur=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:percent"
     },
@@ -10950,8 +10950,8 @@
     {
       "cell": "style.shadowX=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowX--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:percent"
     },
@@ -11211,8 +11211,8 @@
     {
       "cell": "style.shadowY=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:percent"
     },
@@ -11472,8 +11472,8 @@
     {
       "cell": "style.shadowBlur=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:percent"
     },
@@ -11733,8 +11733,8 @@
     {
       "cell": "style.shadowSpread=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:percent"
     },
@@ -13184,8 +13184,8 @@
     {
       "cell": "style.borderTopWidth=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for borderTopWidth",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:percent"
     },
@@ -13566,8 +13566,8 @@
     {
       "cell": "style.borderRightWidth=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for borderRightWidth",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:percent"
     },
@@ -13948,8 +13948,8 @@
     {
       "cell": "style.borderBottomWidth=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for borderBottomWidth",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:percent"
     },
@@ -14330,8 +14330,8 @@
     {
       "cell": "style.borderLeftWidth=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for borderLeftWidth",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:percent"
     },
@@ -14972,8 +14972,8 @@
     {
       "cell": "style.borderWidth=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for borderWidth",
+      "reason": "placeholder-only",
+      "mapping": "adapter reports a percentage the property has no base for and draws a labelled placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:percent"
     },
@@ -37771,16 +37771,14 @@
     },
     {
       "cell": "style.elevation=length:rem",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevation=length:rem",
       "check": "npm --prefix adapters/render-web run check -- --cell style.elevation=length:rem"
     },
     {
       "cell": "style.elevation=length:em",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevation=length:em",
       "check": "npm --prefix adapters/render-web run check -- --cell style.elevation=length:em"
@@ -37867,8 +37865,7 @@
     },
     {
       "cell": "style.elevation=length:pt",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevation=length:pt",
       "check": "npm --prefix adapters/render-web run check -- --cell style.elevation=length:pt"
@@ -38010,8 +38007,7 @@
     },
     {
       "cell": "style.elevation=length:sp",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevation=length:sp",
       "check": "npm --prefix adapters/render-web run check -- --cell style.elevation=length:sp"
