@@ -36,6 +36,7 @@ mod image_crop_layout;
 mod image_resolution_layout;
 mod initial_letter_layout;
 mod inline_box_layout;
+mod interactive_area_layout;
 mod length_layout;
 mod line_height_layout;
 mod list_marker_layout;

@@ -3380,10 +3380,9 @@
     },
     {
      "reason": "context",
-     "needs": "a wrapper node that centers the element in the minimum touch size",
+     "needs": "the LocalMinimumInteractiveComponentSize in effect where the element is composed",
      "inputs": [
       "androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentEnforcement",
-      "androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentSize",
       "androidx.compose.material3.InteractiveComponentSizeKt.minimumInteractiveComponentSize"
      ]
     },

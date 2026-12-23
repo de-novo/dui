@@ -11137,6 +11137,22 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentSize",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minInteractiveSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.material3.LabelAlignment",
   "value": "CenterHorizontally",
   "style": [
@@ -17423,15 +17439,7 @@
   "value": "padded",
   "style": [
    [
-    "minWidth",
-    {
-     "kind": "length",
-     "value": 48,
-     "unit": "dp"
-    }
-   ],
-   [
-    "minHeight",
+    "minInteractiveSize",
     {
      "kind": "length",
      "value": 48,

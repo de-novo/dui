@@ -3154,6 +3154,7 @@
         "selectionHighlightWidth",
         "tickMarks",
         "tickMarkSide",
+        "minInteractiveSize",
         "pathData",
         "vectorViewBox",
         "strokeAlignment",
