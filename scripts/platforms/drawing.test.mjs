@@ -41,6 +41,17 @@ test("the rules name each API once, with a known operation", () => {
     "vertices",
     "rectFrame",
     "drawLayer",
+    "content",
+    "background",
+    "foreground",
+    "contentMask",
+    "calls",
+    "pattern",
+    "addFilter",
+    "clipToLayer",
+    "colorMode",
+    "dropShadow",
+    "innerShadow",
   ]);
   for (const entry of rules.entries) assert(ops.has(entry.op), entry.input);
 });
@@ -154,14 +165,6 @@ test("what the model cannot express is named", () => {
         path: { segments: [{ op: "conicTo" }] },
         paint: red,
       }),
-      fact(`${scope}.drawRoundRect`, {
-        rect,
-        radii: [
-          { x: 1, y: 1 },
-          { x: 2, y: 2 },
-        ],
-        paint: red,
-      }),
     ],
     { width: 100, height: 60 },
   ).commands;
@@ -171,7 +174,6 @@ test("what the model cannot express is named", () => {
       ["unsupported", `${canvas}.enableZ`],
       ["unsupported", "clipRect"],
       ["unsupported", "path"],
-      ["unsupported", "roundRect"],
     ],
   );
 });
@@ -585,8 +587,11 @@ test("a gradient's tile mode or options say how it continues past its ends", () 
   assert.equal(first({}).paint.source.spread, undefined);
   assert.equal(first({ tileMode: "repeated" }).paint.source.spread, "repeat");
   assert.equal(first({ options: ["mirror"] }).paint.source.spread, "reflect");
-  assert.match(first({ tileMode: "decal" }).reason, /decal/);
-  assert.match(first({ options: ["linearColor"] }).reason, /linear light/);
+  assert.equal(first({ tileMode: "decal" }).paint.source.spread, "decal");
+  assert.equal(
+    first({ options: ["linearColor"] }).paint.source.colorSpace,
+    "srgb-linear",
+  );
 });
 
 test("a UIKit frame fills a point-wide band inside the rectangle", () => {
