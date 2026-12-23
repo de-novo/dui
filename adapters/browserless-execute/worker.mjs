@@ -100,9 +100,10 @@ import {
   unresolvedScrolls,
 } from './layout/scrolling.mjs';
 import { installInnerOuterText } from './dom/inner-text.mjs';
-import { installImages, serializedImageEvidence, trackedImages } from './images/image-loading.mjs';
+import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { collectCanvases, installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
+import { serializeMediaEvidence } from './document/media-evidence.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -314,26 +315,6 @@ installSecureContext();
 installClipboard();
 installFontLoading();
 installIndexedDb();
-
-function serializeMediaEvidence() {
-  const images = [];
-  const seen = new Set();
-  const add = (element) => {
-    if (seen.has(element)) return;
-    seen.add(element);
-    const connected = element.isConnected;
-    const image = serializedImageEvidence(element);
-    if (image) images.push({ xpath: connected ? xpath(element) : null, ...image });
-  };
-  const visit = (element) => {
-    if (element.localName === 'img') add(element);
-    for (const child of element.children) visit(child);
-  };
-  for (const child of window.document.documentElement.children) visit(child);
-  for (const element of trackedImages) add(element);
-  return { images };
-}
-
 installScriptObserver();
 installWindowErrorHandlers();
 indexInitialContent();
