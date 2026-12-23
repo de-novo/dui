@@ -1,5 +1,6 @@
 //! The proven sizes that percentages of a box refer to.
 
+use super::flex_items::{flex_main_axis_item, is_settled_along_row};
 use crate::engine::{
     content_box::{layout_content_height, layout_content_width},
     fixed,
@@ -114,7 +115,7 @@ pub(in crate::engine) fn record_is_flex_or_grid_item(records: &[Record], index: 
 
 /// Whether the width of a flex item is settled without its contents: it is the cross size of
 /// a column that does not wrap, either a length of its own or the width of the column it
-/// stretches to (CSS Flexbox 1 §9.8). The width along a row is negotiated and is not.
+/// stretches to (CSS Flexbox 1 §9.8).
 fn is_settled_across_column(
     builder: &Builder<'_>,
     record: &Record,
@@ -183,15 +184,17 @@ fn normal_width_basis_is_proven(builder: &Builder<'_>, index: usize) -> Result<b
             return Ok(true);
         }
         // A box that is moved from its place in the flow keeps the width it has there.
+        let along_row = is_settled_along_row(builder, record_index, style)?;
         if record.float.is_some()
             || leaves_flow
             || !dimension_resolution_is_proven(record, true)
             || (record_is_flex_or_grid_item(&builder.records, record_index)
+                && !along_row
                 && !is_settled_across_column(builder, record, style)?)
         {
             return Ok(false);
         }
-        if !style.size.width.is_auto() {
+        if !style.size.width.is_auto() && !along_row {
             return Ok(true);
         }
         if !matches!(
@@ -210,42 +213,14 @@ fn normal_width_basis_is_proven(builder: &Builder<'_>, index: usize) -> Result<b
     Ok(true)
 }
 
-fn flex_main_axis_item(builder: &Builder<'_>, index: usize, vertical: bool) -> bool {
-    let Some(parent) = builder.records[index].parent else {
-        return false;
-    };
-    let Some(parent_index) = builder
-        .records
-        .iter()
-        .position(|candidate| candidate.taffy == parent)
-    else {
-        return false;
-    };
-    let Ok(parent_style) = builder.tree.style(builder.records[parent_index].taffy) else {
-        return false;
-    };
-    parent_style.display == Display::Flex
-        && if vertical {
-            matches!(
-                parent_style.flex_direction,
-                FlexDirection::Column | FlexDirection::ColumnReverse
-            )
-        } else {
-            matches!(
-                parent_style.flex_direction,
-                FlexDirection::Row | FlexDirection::RowReverse
-            )
-        }
-}
-
 /// Whether the ratio of a box outside the flow gives its width, so that its edges give its height.
 fn width_follows_height(style: &Style) -> bool {
     style.size.width.is_auto() && (style.inset.left.is_auto() || style.inset.right.is_auto())
 }
 
 /// The laid-out content height of a box whose height does not depend on what is inside it: a
-/// box outside the flow with a height, or with both edges set (CSS 2.2 §10.6.4), and a box
-/// with a percentage of such a height.
+/// box outside the flow with a height, or with both edges set (CSS 2.2 §10.6.4), a box with a
+/// percentage of such a height, and an item with a height in a column of such a height.
 pub(in crate::engine) fn settled_content_height(
     builder: &Builder<'_>,
     index: usize,
@@ -265,14 +240,19 @@ pub(in crate::engine) fn settled_content_height(
             }
             break;
         }
-        if auto || flex_main_axis_item(builder, current, true) {
+        if auto {
             return Ok(None);
         }
+        // An item of a column ends up with a definite height when the column has one (CSS
+        // Flexbox 1 §9.8), whatever it grew or shrank by.
+        let in_column = flex_main_axis_item(builder, current, true);
         if !record.percentage_height_basis {
             if independent_content_height(record, style).is_none() {
                 return Ok(None);
             }
-            break;
+            if !in_column {
+                break;
+            }
         }
         let parent = record.parent.and_then(|parent| {
             let mut records = builder.records.iter();
