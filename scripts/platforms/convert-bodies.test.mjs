@@ -8,7 +8,7 @@ import { convertMotion } from "./convert-motion.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const { gaps } = read("rules/input/motion.v1.json");
-const { bodies } = read("fixtures/native-motion/uikit-bodies.json");
+const { rows: bodies } = read("fixtures/native-motion/uikit-bodies.json");
 const from = { syntax: "call", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 const bounds = { width: 400, height: 800 };
 const factOf = (name) => bodies.find(({ facts }) => facts.name === name).facts;

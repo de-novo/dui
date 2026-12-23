@@ -6,6 +6,7 @@
 // element is, and for a movement that never rests the `seconds` to show.
 import { attachment, contactsOf } from "./motion-contacts.mjs";
 import { gap, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { thinned } from "./motion-thin.mjs";
 import { partTrack } from "./motion-tracks.mjs";
 
 const STEP = 1 / 120;
@@ -186,24 +187,6 @@ export function bodyPlaces(fact, steps) {
   return places;
 }
 
-/** The places that straight lines between the kept ones miss by too much. */
-function thinned(places) {
-  const kept = [0];
-  const visit = (from, to) => {
-    let [far, at] = [SEEN, 0];
-    for (let index = from + 1; index < to; index++) {
-      const share = (index - from) / (to - from);
-      const off = Math.max(...places[index].map((value, axis) => Math.abs(value - places[from][axis] - share * (places[to][axis] - places[from][axis]))));
-      if (off > far) [far, at] = [off, index];
-    }
-    if (at) visit(from, at);
-    kept.push(at || to);
-    if (at) visit(at, to);
-  };
-  visit(0, places.length - 1);
-  return [...new Set(kept)].sort((one, other) => one - other);
-}
-
 /** The movement of the element among the items. */
 export function bodyMotion(fact) {
   const { platform, item = 0, seconds, trigger } = fact;
@@ -212,10 +195,11 @@ export function bodyMotion(fact) {
   const last = all.at(-1);
   const rests = all.findLastIndex((place) => place.some((value, axis) => Math.abs(value - last[axis]) > SEEN / 10)) + 1;
   if (seconds === undefined && rests > steps - 1 / STEP) gap("endlessMovement");
-  const places = all.slice(0, seconds === undefined ? Math.max(rests, 1) + 1 : undefined).map(([x, y, angle]) => [x - all[0][0], y - all[0][1], (angle * 180) / Math.PI]);
-  const kept = thinned(places);
-  const frames = (value) => kept.map((index) => ({ offset: index / (places.length - 1), value: value(places[index]) }));
-  const tracks = [partTrack(platform, { part: "translate" }, frames(([x, y]) => ({ x, y })), "px")];
-  if (places.some(([, , angle]) => Math.abs(angle) > SEEN)) tracks.push(partTrack(platform, { part: "rotate" }, frames(([, , angle]) => angle)));
+  const places = all.slice(0, seconds === undefined ? Math.max(rests, 1) + 1 : undefined);
+  const rows = places.map(([x, y, angle], index) => [index / (places.length - 1), x - all[0][0], y - all[0][1], (angle * 180) / Math.PI]);
+  const kept = thinned(rows, SEEN);
+  const frames = (value) => kept.map((row) => ({ offset: row[0], value: value(row) }));
+  const tracks = [partTrack(platform, { part: "translate" }, frames(([, x, y]) => ({ x, y })), "px")];
+  if (rows.some(([, , , angle]) => Math.abs(angle) > SEEN)) tracks.push(partTrack(platform, { part: "rotate" }, frames(([, , , angle]) => angle)));
   return [{ trigger, timing: { durationMs: (places.length - 1) * STEP * 1000, fill: "both" }, tracks }];
 }

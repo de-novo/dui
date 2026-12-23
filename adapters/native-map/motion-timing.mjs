@@ -3,6 +3,7 @@
 // between the two ends.
 import { curveOf, turned } from "./motion-curves.mjs";
 import { decayOf, flingOf } from "./motion-decay.mjs";
+import { layerFrames } from "./motion-layers.mjs";
 import { settlingSpring, springOf } from "./motion-springs.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 
@@ -238,8 +239,9 @@ function layerOf({ platform, rule, values }) {
   if (begin && offset) gap("beginOffset");
   const { durationMs } = base(platform, rule, values);
   const spring = rule.spring && springOf(platform, rule.spring, values, 1);
-  const frames = rule.values && layerFrames(platform, rule, values);
-  const easing = spring ?? (frames && values.timingFunction === undefined ? undefined : curved(curveOf(platform, values[rule.easing])));
+  const along = rule.along && values[rule.along];
+  const { frames, smooth } = rule.values && !along ? layerFrames(platform, rule, values) : {};
+  const easing = spring ?? ((frames || along) && values.timingFunction === undefined ? undefined : curved(curveOf(platform, values[rule.easing])));
   const alternate = values.autoreverses === true;
   const length = durationMs * (alternate ? 2 : 1);
   const count = number("repeatDuration") ? (number("repeatDuration") * 1000) / length : number("repeatCount") || 1;
@@ -249,21 +251,13 @@ function layerOf({ platform, rule, values }) {
   const mode = String(values.fillMode).replace(/^.*\./, "");
   if (!Object.hasOwn(FILL_MODES, mode)) gap("The fill mode is not known", mode);
   const delayMs = some(begin * 1000 - (offset * 1000) / number("speed"));
-  return { ...run, timing: clean({ ...run.timing, delayMs, fill: FILL_MODES[mode] ?? "none" }) };
+  const [additive, cumulative] = [rule.additive, rule.cumulative].map((name) => values[name] === true);
+  return clean({ ...run, timing: clean({ ...run.timing, delayMs, fill: FILL_MODES[mode] ?? "none" }), smooth, additive, cumulative, along: along && { path: along, ...alongArguments(rule, values) } });
 }
 
-function layerFrames(platform, rule, values) {
-  const list = values[rule.values];
-  if (!Array.isArray(list)) gap("The keyframes are not known");
-  const mode = String(values[rule.mode]).replace(/^.*\./, "");
-  if (mode !== "linear" && mode !== "discrete") gap(mode.startsWith("cubic") ? "spline" : "The calculation mode has no form in the model", mode);
-  const steps = mode === "discrete" ? list.length : list.length - 1;
-  const times = values[rule.times] ?? list.map((_, index) => index / steps);
-  const hold = { kind: "steps", count: 1, position: "jumpEnd" };
-  const easingOf = (index) => (mode === "discrete" ? hold : curved(curveOf(platform, values[rule.curves]?.[index] ?? "linear")));
-  const frames = list.map((value, index) => clean({ offset: times[index], value, easing: index < list.length - 1 ? easingOf(index) : undefined }));
-  if (mode === "discrete" && frames.at(-1).offset < 1) frames.push({ offset: 1, value: list.at(-1) });
-  return frames;
+function alongArguments(rule, values) {
+  if (values[rule.curves]) gap("A curve for each part of a path has no form in the model");
+  return { times: values[rule.times], paced: String(values[rule.mode]).endsWith("aced"), rotationMode: values[rule.rotation] };
 }
 
 /** The timing of the way back. A controller that runs backwards reads its curve from the end

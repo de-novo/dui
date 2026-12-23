@@ -52,7 +52,9 @@ function constants(rule, number, seconds) {
     return settlingSpring(get("dampedDuration") * seconds, get("ratio"), { speed: get("velocity"), rest: get("rest"), critical: rule.critical });
   if (has("stiffness")) {
     const mass = has("mass") ? get("mass") : 1;
-    if (has("damping")) return { mass, stiffness: get("stiffness"), damping: get("damping") };
+    // Core Animation damps no more than to the critical amount, unless told to.
+    const most = rule.capped ? 2 * Math.sqrt(get("stiffness") * mass) : Infinity;
+    if (has("damping")) return { mass, stiffness: get("stiffness"), damping: Math.min(get("damping"), most) };
     return fromFrequency(Math.sqrt(get("stiffness") / mass), get("ratio"), mass);
   }
   if (has("response")) return fromFrequency((2 * Math.PI) / (get("response") * seconds), get("ratio"));
@@ -66,7 +68,7 @@ function constants(rule, number, seconds) {
 export function springOf(platform, rule, values, seconds) {
   const number = (name) => (values[name] === undefined ? undefined : numberOf(platform, values[name], name));
   const velocity = rule.velocity ? number(rule.velocity) : undefined;
-  const spring = constants(rule, number, seconds);
+  const spring = constants({ ...rule, capped: rule.capped && values[rule.capped] !== true }, number, seconds);
   if (!(spring.stiffness > 0) || !Number.isFinite(spring.stiffness)) gap("The spring has no stiffness or no duration");
   return { kind: "spring", ...spring, ...(velocity ? { velocity } : {}), ...rule.fixed };
 }

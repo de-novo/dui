@@ -214,7 +214,7 @@ fn operation(operation: &Value, size: [f64; 2]) -> [f64; 6] {
         let length = &value[["x", "y"][axis]];
         match length["unit"].as_str() {
             Some("percent") => number(&length["value"]) / 100.0 * size[axis],
-            Some("px" | "dp") => number(&length["value"]),
+            Some("px" | "dp" | "pt") => number(&length["value"]),
             unit => panic!("a unit the test knows, not {unit:?}"),
         }
     };
@@ -294,7 +294,26 @@ fn converted_animations_draw_what_the_platforms_draw() {
     let rows: Vec<Animated> =
         serde_json::from_str(include_str!("../../../fixtures/native-motion/frames.json"))
             .expect("fixture");
-    for row in &rows {
+    compare(&rows);
+}
+
+/// What scripts/platforms/uikit-motion.mjs recorded.
+#[derive(Deserialize)]
+struct Recorded {
+    rows: Vec<Animated>,
+}
+
+#[test]
+fn converted_layer_animations_draw_what_core_animation_draws() {
+    let recorded: Recorded = serde_json::from_str(include_str!(
+        "../../../fixtures/native-motion/uikit-layers.json"
+    ))
+    .expect("fixture");
+    compare(&recorded.rows);
+}
+
+fn compare(rows: &[Animated]) {
+    for row in rows {
         let model = screen(row);
         let tolerance = row.tolerance.unwrap_or(1e-3);
         let near = |actual: f64, expected: f64| (actual - expected).abs() < tolerance;

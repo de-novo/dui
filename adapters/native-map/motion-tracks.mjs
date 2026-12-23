@@ -1,11 +1,12 @@
 // The values an animation writes: one track per style property (source model §9).
+import { added, placed } from "./motion-layers.mjs";
 import { inputWrites } from "./style-facts.mjs";
 import { gap, isRecord, motionTable, numberOf, ruleOf } from "./motion-table.mjs";
 
 /** The operation a transform part of one or two axes has with this value. */
 const PARTS = {
-  translate: (x, y) => ({ translate: { x, y } }),
-  scale: (x, y) => ({ scale: { x, y } }),
+  translate: (x, y, z) => ({ translate: { x, y, ...z } }),
+  scale: (x, y, z) => ({ scale: { x, y, ...z } }),
   rotate: (degrees) => ({ rotate: { degrees } }),
 };
 
@@ -34,6 +35,8 @@ export function partValue(platform, { part, axis, ...rule }, value, unit) {
   const translate = part === "translate";
   const one = (number) => (translate ? lengthOf(platform, rule.fraction ? { fraction: number } : number, unit) : numberOf(platform, number, part));
   const rest = translate ? { value: 0, unit: "px" } : 1;
+  // Depth shows where a node above gives a perspective, and otherwise only through a turn.
+  if (axis === "z") return transform(PARTS[part](rest, rest, { z: one(value) }));
   const [x, y] = Array.isArray(value) ? value : isRecord(value) && ("x" in value || "dx" in value) ? [value.x ?? value.dx, value.y ?? value.dy] : [value, value];
   return transform(PARTS[part](axis === "y" ? rest : one(x), axis === "x" ? rest : one(y)));
 }
@@ -79,17 +82,22 @@ function convertedTracks({ platform, input, unit, from }, frames, convert) {
 }
 
 /** The tracks that give `input` the values of `frames`. */
-export function tracksOf(fact, frames, { convert, ownTransform }) {
-  const { platform, input, unit } = fact;
+export function tracksOf(fact, all, { convert, ownTransform, additive }) {
+  const { platform, input, unit, place } = fact;
   const rule = ruleOf(platform, "properties", input);
   if (rule?.open) gap(rule.open, input);
+  const own = rule?.placed ? placed(all, { place: rule.axis && place ? place[rule.axis] : place, additive }) : all;
+  const frames = additive ? added(own, rule) : own;
   if (rule?.part) {
     if (ownTransform) gap("mixedTransform", input);
     return [partTrack(platform, rule, frames, unit)];
   }
-  if (rule?.property === "opacity")
-    return [{ property: "opacity", keyframes: withPrevious(frames).map((entry) => frame(entry, entry.value === undefined ? undefined : { kind: "number", value: numberOf(platform, entry.value, input) })) }];
-  return convertedTracks(fact, frames, convert);
+  const tracks =
+    rule?.property === "opacity"
+      ? [{ property: "opacity", keyframes: withPrevious(frames).map((entry) => frame(entry, entry.value === undefined ? undefined : { kind: "number", value: numberOf(platform, entry.value, input) })) }]
+      : convertedTracks(fact, frames, convert);
+  if (!additive) return tracks;
+  return tracks.map((track) => ({ ...track, keyframes: track.keyframes.map((keyframe) => ({ ...keyframe, composition: "add" })) }));
 }
 
 /** The properties that a change of these inputs moves, without values: the two states of

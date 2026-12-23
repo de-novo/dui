@@ -1,17 +1,21 @@
 // Builds the UIKit motion host (scripts/platforms/uikit-motion-host) as a Mac Catalyst app, runs
-// the cases of fixtures/native-motion/uikit-bodies.json in it, without a simulator, and writes
-// down where UIKit has the items. Opt-in: it needs a Mac with Xcode and the Mac Catalyst SDK.
+// the cases of the fixtures in it, without a simulator, and writes down what UIKit and Core
+// Animation show. Opt-in: it needs a Mac with Xcode and the Mac Catalyst SDK.
 //
-//   node scripts/platforms/uikit-motion.mjs
+//   node scripts/platforms/uikit-motion.mjs            all fixtures
+//   node scripts/platforms/uikit-motion.mjs layers     one of them
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { convertMotion } from "./convert-motion.mjs";
 import { build, toolchain } from "./uikit-controls.mjs";
 
 const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));
-const BODIES = path("fixtures/native-motion/uikit-bodies.json");
+const read = (file) => JSON.parse(readFileSync(file, "utf8"));
+const HOST = path("scripts/platforms/uikit-motion-host/");
 const FOUND = path("target/uikit-host/motion.json");
-/** One in so many frames is written down. */
+const FROM = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
+/** One in so many frames of moving items is written down. */
 const KEPT = 5;
 
 /** A row for a frame: the step of 1/120 second and the place of each item. The animator counts
@@ -19,17 +23,30 @@ const KEPT = 5;
 const rowsOf = ({ times, places }) =>
   times.map((time, frame) => [Math.round(time * 120) - 1, ...places.flatMap((item) => item[frame])]).filter((_, frame, { length }) => frame % KEPT === 0 || frame === length - 1);
 
-function text({ source, bodies }) {
-  const body = ({ rows, ...facts }) => `{"facts": ${JSON.stringify(facts)},\n  "rows": [${rows.map((row) => JSON.stringify(row)).join(", ")}]}`;
-  return `{"source": ${JSON.stringify(source)},\n"bodies": [\n${bodies.map(body).join(",\n")}\n]}\n`;
+/** The animations that the converter writes for the facts, which the tests look at with the
+ * sampler of the model. */
+function animationsOf({ name, platform, facts }) {
+  const { animations, unresolved } = convertMotion(facts.map((fact) => ({ from: FROM, platform, ...fact })), { target: "card" });
+  if (unresolved.length) throw new Error(`${name}: ${unresolved[0].reason}`);
+  return animations;
 }
 
-const bodies = JSON.parse(readFileSync(BODIES, "utf8")).bodies.map(({ facts }) => facts);
-const HOST = path("scripts/platforms/uikit-motion-host/");
-const sources = readdirSync(HOST).filter((name) => name.endsWith(".swift")).map((name) => HOST + name);
-const host = build("uikit-motion-host", sources);
-writeFileSync(FOUND, JSON.stringify({ bodies }));
-execFileSync(host, [FOUND, FOUND], { stdio: "inherit" });
-const found = JSON.parse(readFileSync(FOUND, "utf8")).bodies;
+const FIXTURES = {
+  bodies: { file: "fixtures/native-motion/uikit-bodies.json", cases: ({ facts }) => facts, row: ({ facts }, found) => ({ facts, rows: rowsOf(found) }) },
+  layers: { file: "fixtures/native-motion/uikit-layers.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at, animations: animationsOf(row) }) },
+  transitions: { file: "fixtures/native-motion/uikit-transitions.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  screens: { file: "fixtures/native-motion/uikit-screens.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+};
+
+const host = build("uikit-motion-host", readdirSync(HOST).filter((name) => name.endsWith(".swift")).map((name) => HOST + name));
 const source = `Measured by scripts/platforms/uikit-motion-host under Mac Catalyst with the iPad idiom, ${toolchain()}`;
-writeFileSync(BODIES, text({ source, bodies: bodies.map((facts, index) => ({ ...facts, rows: rowsOf(found[index]) })) }));
+const names = process.argv.slice(2);
+for (const name of names.length ? names : Object.keys(FIXTURES)) {
+  const { file, cases, row } = FIXTURES[name];
+  const { rows } = read(path(file));
+  writeFileSync(FOUND, JSON.stringify({ [name]: rows.map(cases) }));
+  execFileSync(host, [FOUND, FOUND], { stdio: "inherit" });
+  const found = read(FOUND)[name];
+  const lines = rows.map((given, index) => JSON.stringify(row(given, found[index])));
+  writeFileSync(path(file), `{"source": ${JSON.stringify(source)},\n"rows": [\n${lines.join(",\n")}\n]}\n`);
+}

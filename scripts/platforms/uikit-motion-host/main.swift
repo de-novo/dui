@@ -28,7 +28,11 @@ func record() throws {
   let paths = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) }
   guard paths.count == 2 else { throw HostError("usage: uikit-host CASES OUTPUT") }
   let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: paths[0])) as! Facts
-  let found: Facts = ["bodies": try (cases["bodies"] as? [Facts] ?? []).map(bodies)]
+  let recorders: [String: (Facts) throws -> Facts] = ["bodies": bodies, "layers": layers, "transitions": transitions, "screens": screens]
+  let found: Facts = try Dictionary(uniqueKeysWithValues: cases.map { name, cases in
+    guard let recorder = recorders[name] else { throw HostError("no such cases: \(name)") }
+    return (name, try (cases as! [Facts]).map(recorder))
+  })
   try JSONSerialization.data(withJSONObject: found, options: [.sortedKeys]).write(to: paths[1])
 }
 

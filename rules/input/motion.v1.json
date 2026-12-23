@@ -6,6 +6,7 @@
     "noNumber": "The reference names the value or effect without a number",
     "noCurve": "The reference gives the duration and the direction, but not the curve",
     "depth": "A change of depth shows only with a perspective, which the animation does not give",
+    "curl": "The page curls over a mesh of points, and the model moves and turns a node only as a flat sheet",
     "spline": "The reference names the spline, but not the tangents or the parametrization that decide the values between its points",
     "dampedDuration": "Neither the reference nor a measurement says which spring the damping ratio gives here",
     "absolutePlace": "The value is a place in the parent; the model moves a node relative to its laid-out place",
@@ -978,7 +979,12 @@
           "duration": "duration",
           "easing": "timingFunction",
           "defaults": {"duration": 0.25, "beginTime": 0, "timeOffset": 0, "repeatCount": 0, "repeatDuration": 0, "speed": 1, "autoreverses": false, "fillMode": "removed", "timingFunction": "UnitCurve.linear"},
-          "ignore": ["keyPath", "isRemovedOnCompletion", "isAdditive", "isCumulative", "delegate"]
+          "additive": "isAdditive",
+          "cumulative": "isCumulative",
+          "ignore": ["keyPath", "isRemovedOnCompletion", "delegate"]
+        },
+        "CABasicAnimation": {
+          "same": "CAMediaTiming"
         },
         "CAKeyframeAnimation": {
           "same": "CAMediaTiming",
@@ -986,11 +992,18 @@
           "times": "keyTimes",
           "curves": "timingFunctions",
           "mode": "calculationMode",
+          "weights": ["tensionValues", "continuityValues", "biasValues"],
+          "along": "path",
+          "rotation": "rotationMode",
           "defaults": {"calculationMode": "linear"}
+        },
+        "CAAnimationGroup": {
+          "same": "CAMediaTiming",
+          "ignore": ["keyPath", "isRemovedOnCompletion", "delegate", "animations"]
         },
         "CASpringAnimation": {
           "same": "CAMediaTiming",
-          "spring": {"unit": "s", "mass": "mass", "stiffness": "stiffness", "damping": "damping", "velocity": "initialVelocity", "duration": "perceptualDuration", "bounce": "bounce"},
+          "spring": {"unit": "s", "mass": "mass", "stiffness": "stiffness", "damping": "damping", "velocity": "initialVelocity", "duration": "perceptualDuration", "bounce": "bounce", "capped": "allowsOverdamping"},
           "defaults": {"mass": 1, "stiffness": 100, "damping": 10, "initialVelocity": 0}
         },
         "NSAnimation": {
@@ -1205,25 +1218,32 @@
           "same": "transform.translation.y"
         },
         "transform.scaleZ": {
-          "open": "depth"
+          "same": "transform.scale.z"
         },
         "transform.translateZ": {
-          "open": "depth"
+          "same": "transform.translation.z"
         },
         "transform.scale.z": {
-          "open": "depth"
+          "part": "scale",
+          "axis": "z"
         },
         "transform.translation.z": {
-          "open": "depth"
+          "part": "translate",
+          "axis": "z"
         },
         "position": {
-          "open": "absolutePlace"
+          "part": "translate",
+          "placed": true
         },
         "position.x": {
-          "open": "absolutePlace"
+          "part": "translate",
+          "axis": "x",
+          "placed": true
         },
         "position.y": {
-          "open": "absolutePlace"
+          "part": "translate",
+          "axis": "y",
+          "placed": true
         },
         "bounds": {
           "open": "absolutePlace"
@@ -1287,48 +1307,43 @@
         "UIView.transitionCrossDissolve": {
           "same": "opacity"
         },
-        "UIView.transitionFlipFromLeft": {
-          "open": "noNumber"
-        },
-        "UIView.transitionFlipFromRight": {
-          "open": "noNumber"
-        },
-        "UIView.transitionFlipFromTop": {
-          "open": "noNumber"
-        },
-        "UIView.transitionFlipFromBottom": {
-          "open": "noNumber"
-        },
-        "UIView.transitionCurlUp": {
-          "open": "noNumber"
-        },
-        "UIView.transitionCurlDown": {
-          "open": "noNumber"
-        },
-        "CATransition.fade": {
-          "same": "opacity"
-        },
-        "CATransition.push": {
-          "phase": "both",
-          "flipped": true,
-          "part": "translate",
-          "enter": "subtype",
-          "exit": "subtype",
-          "oppositeExit": true
-        },
-        "CATransition.moveIn": {
-          "phase": "enter",
-          "flipped": true,
-          "part": "translate",
-          "end": "subtype"
-        },
-        "CATransition.reveal": {
-          "phase": "exit",
-          "flipped": true,
-          "part": "translate",
-          "end": "subtype",
-          "opposite": true
-        },
+        "UIView.transitionFlipFromLeft": {"phase": "both", "flip": "left", "distance": {"perSize": 1.5}, "shade": 0.75},
+        "UIView.transitionFlipFromRight": {"phase": "both", "flip": "right", "distance": {"perSize": 1.5}, "shade": 0.75},
+        "UIView.transitionFlipFromTop": {"phase": "both", "flip": "top", "distance": {"perSize": 1.5}, "shade": 0.75},
+        "UIView.transitionFlipFromBottom": {"phase": "both", "flip": "bottom", "distance": {"perSize": 1.5}, "shade": 0.75},
+        "UIView.transitionCurlUp": {"open": "curl"},
+        "UIView.transitionCurlDown": {"open": "curl"},
+        "UIView.AnimationTransition.flipFromLeft": {"same": "UIView.transitionFlipFromLeft"},
+        "UIView.AnimationTransition.flipFromRight": {"same": "UIView.transitionFlipFromRight"},
+        "UIView.AnimationTransition.curlUp": {"same": "UIView.transitionCurlUp"},
+        "UIView.AnimationTransition.curlDown": {"same": "UIView.transitionCurlDown"},
+        "UIView.transition": {"optional": "options", "prefix": "UIView.", "spec": "UIView.animate", "duration": "duration", "defaults": {"options": []}},
+        "UIViewController.transition": {"same": "UIView.transition"},
+        "CATransition.fade": {"phase": "both", "property": "opacity", "enter": 0, "exit": 0, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "CATransition.push": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "part": "translate", "enter": "subtype", "exit": "subtype", "oppositeExit": true, "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "CATransition.moveIn": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "part": "translate", "end": "subtype", "still": "exit", "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "CATransition.reveal": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "part": "translate", "end": "subtype", "opposite": true, "still": "enter", "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "$flipModal": {"phase": "both", "flip": "right", "distance": 1200, "late": 0.0033333333},
+        "$flipModalBack": {"same": "$flipModal", "flip": "left"},
+        "UIModalTransitionStyle.coverVertical": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "move", "arguments": {"edge": "bottom"}}, "$spec": {"type": "CASpringAnimation", "arguments": {"mass": 3, "stiffness": 1000, "damping": 500, "duration": 0.5, "fillMode": "both"}}}},
+        "UIModalTransitionStyle.crossDissolve": {"timed": "$spec", "of": "$way", "defaults": {"$way": "opacity", "$spec": {"type": "CASpringAnimation", "arguments": {"mass": 3, "stiffness": 1000, "damping": 500, "duration": 0.5, "fillMode": "both"}}}},
+        "UIModalTransitionStyle.flipHorizontal": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$flipModal", "removal": "$flipModalBack"}}, "$spec": {"type": "CAMediaTiming", "arguments": {"duration": 0.7, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.easeInEaseOut"}}}},
+        "UIModalTransitionStyle.flipHorizontal.presenting": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$flipModalBack", "removal": "$flipModal"}}, "$spec": {"type": "CAMediaTiming", "arguments": {"duration": 0.7, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.easeInEaseOut"}}}},
+        "UIModalTransitionStyle.partialCurl": {"open": "curl"},
+        "UIViewController.Transition.coverVertical": {"same": "UIModalTransitionStyle.coverVertical"},
+        "UIViewController.Transition.crossDissolve": {"same": "UIModalTransitionStyle.crossDissolve"},
+        "UIViewController.Transition.flipHorizontal": {"same": "UIModalTransitionStyle.flipHorizontal"},
+        "UIViewController.Transition.flipHorizontal.presenting": {"same": "UIModalTransitionStyle.flipHorizontal.presenting"},
+        "UIViewController.Transition.partialCurl": {"same": "UIModalTransitionStyle.partialCurl"},
+        "$stays": {"phase": "exit", "holds": true},
+        "UITableView.RowAnimation.none": {"same": "identity"},
+        "UITableView.RowAnimation.fade": {"timed": "$spec", "of": "$way", "defaults": {"$way": "opacity", "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
+        "UITableView.RowAnimation.left": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "combined", "arguments": {"transitions": ["opacity", {"type": "move", "arguments": {"edge": "left"}}]}}, "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
+        "UITableView.RowAnimation.right": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "combined", "arguments": {"transitions": ["opacity", {"type": "move", "arguments": {"edge": "right"}}]}}, "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
+        "UITableView.RowAnimation.top": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "move", "arguments": {"edge": "top"}}, "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
+        "UITableView.RowAnimation.bottom": {"timed": "$spec", "of": "$way", "defaults": {"$way": "$stays", "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
+        "UITableView.RowAnimation.middle": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "combined", "arguments": {"transitions": ["opacity", {"type": "offset", "arguments": {"offset": [0, {"fraction": -0.5}]}}]}}, "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
+        "UITableView.RowAnimation.automatic": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": {"type": "move", "arguments": {"edge": "top"}}, "removal": "$stays"}}, "$spec": {"type": "UIView.animate", "arguments": {"withDuration": 0.3}}}},
         "blurReplace": {
           "open": "noNumber"
         },
@@ -1366,7 +1381,30 @@
       }
     },
     "macos": {
-      "extends": "ios"
+      "extends": "ios",
+      "transitions": {
+        "CATransition.push": {
+          "phase": "both",
+          "flipped": true,
+          "part": "translate",
+          "enter": "subtype",
+          "exit": "subtype",
+          "oppositeExit": true
+        },
+        "CATransition.moveIn": {
+          "phase": "enter",
+          "flipped": true,
+          "part": "translate",
+          "end": "subtype"
+        },
+        "CATransition.reveal": {
+          "phase": "exit",
+          "flipped": true,
+          "part": "translate",
+          "end": "subtype",
+          "opposite": true
+        }
+      }
     },
     "android": {
       "fill": "forwards",

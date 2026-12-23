@@ -5,13 +5,16 @@
 // - `change`: values of `inputs`, or the `box` (`position`, `size` or `both`), move by
 //   `spec` when the application changes them; the box may take a `path`;
 // - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`;
+// - `group`: several `animations`, each an `animate` fact, run by the clock of `spec`;
 // - `transition`: `transition` says how the element appears and goes away;
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen;
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { alongPath } from "./motion-along.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
+import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
@@ -59,18 +62,52 @@ function ends({ from, by, to } = {}) {
 }
 
 function animate(fact, options) {
-  const { timing, frames, smooth, path, distance: by } = isSimulation(fact.platform, fact.spec) ? simulated(fact.platform, fact.spec) : timingOf(fact.platform, fact.spec);
-  if (path) gap("curvedPath");
-  const values = ends(by === undefined ? fact.values : { by, ...fact.values });
-  if ([values.from, values.to].some(Number.isNaN)) gap("Only a number has a distance");
-  const all = endpoints(values, frames);
-  const tracks = tracksOf(fact, smooth ? smoothFrames(all) : all, options);
+  const { timing, tracks } = animated(fact, options);
   return [{ trigger: fact.trigger, timing: held(fact.platform, timing), tracks }];
 }
 
-const contextOf = ({ platform, spec, unit }, options) => ({
+/** The layer goes along the path of its spec. */
+function followed(fact, { timing, along: { path, ...how }, additive }, options) {
+  if (!ruleOf(fact.platform, "properties", fact.input)?.placed) gap("curvedPath");
+  const ways = alongPath({ segments: typeof path === "string" ? options.segments(path) : path, ...how });
+  const { degrees, ...axes } = ways;
+  const tracks = Object.entries(axes).flatMap(([axis, frames]) => tracksOf({ ...fact, input: `position.${axis}` }, frames, { ...options, additive }));
+  return { timing, tracks: [...tracks, ...(degrees ? [partTrack(fact.platform, { part: "rotate" }, degrees)] : [])] };
+}
+
+function animated(fact, options, group) {
+  const spec = isSimulation(fact.platform, fact.spec) ? simulated(fact.platform, fact.spec) : timingOf(fact.platform, fact.spec);
+  const { smooth, path, distance: by, additive, cumulative } = spec;
+  if (path) gap("curvedPath");
+  if (spec.along) {
+    if (group && (spec.timing.delayMs || spec.timing.iterations || spec.timing.durationMs !== group.durationMs)) gap("A path has no part of the clock of its group in the model");
+    return followed(fact, group ? { ...spec, timing: group } : spec, options);
+  }
+  const values = ends(by === undefined ? fact.values : { by, ...fact.values });
+  if ([values.from, values.to].some(Number.isNaN)) gap("Only a number has a distance");
+  const all = endpoints(values, spec.frames);
+  const once = { timing: spec.timing, frames: smooth ? smoothFrames(all, isRecord(smooth) ? smooth : undefined) : all };
+  const run = cumulative ? piledUp(once) : once;
+  const { timing, frames } = group ? grouped(run, group) : run;
+  return { timing, tracks: tracksOf(fact, frames, { ...options, additive }) };
+}
+
+/** Animations of one element that run by the clock of a group. */
+function group({ animations, spec, ...fact }, options) {
+  const { timing } = timingOf(fact.platform, spec);
+  if (!Array.isArray(animations)) gap("The animations of the group are not known");
+  return animations.map((child) => {
+    const { duration = timing.durationMs / 1000, ...given } = child.spec.arguments ?? {};
+    const inner = { ...fact, ...child, spec: { ...child.spec, arguments: { ...given, duration } } };
+    const run = animated(inner, options, timing);
+    return { trigger: fact.trigger, timing: held(fact.platform, run.timing), tracks: run.tracks };
+  });
+}
+
+const contextOf = ({ platform, spec, unit, size }, options) => ({
   platform,
   unit,
+  size,
   timing: spec,
   rtl: isRtl(options),
   origin: options.transformOrigin,
@@ -206,7 +243,7 @@ function effect(fact, options) {
 
 const bodies = (fact) => bodyMotion(fact).map((animation) => holding(fact.platform, animation));
 
-const KINDS = { change, animate, transition, widget, shared, effect, bodies };
+const KINDS = { change, animate, group, transition, widget, shared, effect, bodies };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
