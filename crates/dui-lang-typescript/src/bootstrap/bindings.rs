@@ -69,165 +69,158 @@ fn collect_object_pattern_bindings(
     }
 }
 
+fn is_type_only(node: Ast<'_>) -> bool {
+    node.children(&mut node.walk())
+        .any(|child| child.kind() == "type")
+}
+
+pub(super) fn declarators(statement: Ast<'_>) -> impl Iterator<Item = Ast<'_>> {
+    children(statement)
+        .into_iter()
+        .filter(|child| child.kind() == "variable_declarator")
+}
+
+impl BootstrapBindings {
+    fn add_namespace(&mut self, name: &str, lib: &'static BootstrapSpec) {
+        self.namespaces.insert(name.to_owned(), lib);
+    }
+
+    /// `import name = require("module")`.
+    fn add_import_require(&mut self, file: &File, clause: Ast<'_>) {
+        let mut alias = None;
+        let mut source = None;
+        for child in children(clause) {
+            match child.kind() {
+                "identifier" => alias = Some(file.text(child)),
+                "string" => source = unquote_js_string(file.text(child)),
+                _ => {}
+            }
+        }
+        if let Some(alias) = alias
+            && let Some(lib) = source.and_then(BootstrapSpec::from_module)
+        {
+            self.add_namespace(alias, lib);
+        }
+    }
+
+    fn add_import(&mut self, file: &File, import: Ast<'_>) {
+        if is_type_only(import) {
+            return;
+        }
+        let parts = children(import);
+        if let Some(clause) = parts
+            .iter()
+            .find(|child| child.kind() == "import_require_clause")
+        {
+            self.add_import_require(file, *clause);
+            return;
+        }
+        let Some(lib) = field(import, "source")
+            .and_then(|source| unquote_js_string(file.text(source)))
+            .and_then(BootstrapSpec::from_module)
+        else {
+            return;
+        };
+        for name in parts
+            .into_iter()
+            .filter(|child| child.kind() == "import_clause")
+            .flat_map(children)
+        {
+            match name.kind() {
+                "identifier" => self.add_namespace(file.text(name), lib),
+                "namespace_import" => {
+                    if let Some(alias) = first(name) {
+                        self.add_namespace(file.text(alias), lib);
+                    }
+                }
+                "named_imports" => self.add_named_imports(file, name, lib),
+                _ => {}
+            }
+        }
+    }
+
+    fn add_named_imports(&mut self, file: &File, names: Ast<'_>, lib: &'static BootstrapSpec) {
+        for specifier in children(names) {
+            if specifier.kind() == "import_specifier"
+                && !is_type_only(specifier)
+                && let Some(exported) = file.name(specifier, "name")
+                && lib.min_mount_args(exported).is_some()
+            {
+                let local = file.name(specifier, "alias").unwrap_or(exported);
+                self.direct_fns
+                    .insert(local.to_owned(), (lib, exported.to_owned()));
+            }
+        }
+    }
+
+    /// Adds the names one declarator gives to a library. Returns whether it holds a library.
+    fn add_declarator(&mut self, file: &File, name: Ast<'_>, value: Ast<'_>) -> bool {
+        let lib = require_lib(file, value).or_else(|| {
+            let value = unwrap_expr(value);
+            (value.kind() == "identifier")
+                .then(|| self.namespaces.get(file.text(value)).copied())
+                .flatten()
+        });
+        let Some(lib) = lib else {
+            return false;
+        };
+        match name.kind() {
+            "identifier" => self.add_namespace(file.text(name), lib),
+            "object_pattern" => collect_object_pattern_bindings(file, name, lib, self),
+            _ => {}
+        }
+        true
+    }
+}
+
+/// The library globals that `declare` statements of the file promise.
+fn declared_globals(file: &File, ambient: Ast<'_>) -> Vec<(String, &'static BootstrapSpec)> {
+    let mut names = Vec::new();
+    for declaration in children(ambient) {
+        match declaration.kind() {
+            "variable_declaration" | "lexical_declaration" => names.extend(
+                children(declaration)
+                    .into_iter()
+                    .filter_map(|variable| file.name(variable, "name")),
+            ),
+            "internal_module" | "module" => names.extend(file.name(declaration, "name")),
+            _ => {}
+        }
+    }
+    names
+        .into_iter()
+        .filter_map(|name| Some((name.to_owned(), BootstrapSpec::from_ambient_global(name)?)))
+        .collect()
+}
+
 pub(super) fn collect_bindings(file: &File) -> BootstrapBindings {
     let mut bindings = BootstrapBindings::default();
-    let mut ambient_globals: BTreeMap<String, &'static BootstrapSpec> = BTreeMap::new();
-    let mut local_top_level_globals: BTreeSet<String> = BTreeSet::new();
-
-    for stmt in children(file.tree.root_node()) {
-        match stmt.kind() {
-            "import_statement" => {
-                if stmt
-                    .children(&mut stmt.walk())
-                    .any(|child| child.kind() == "type")
-                {
-                    continue;
-                }
-                if let Some(req_clause) = children(stmt)
-                    .into_iter()
-                    .find(|child| child.kind() == "import_require_clause")
-                {
-                    let mut alias: Option<&str> = None;
-                    let mut source: Option<&str> = None;
-                    for child in children(req_clause) {
-                        match child.kind() {
-                            "identifier" => alias = Some(file.text(child)),
-                            "string" => source = unquote_js_string(file.text(child)),
-                            _ => {}
-                        }
-                    }
-                    if let (Some(alias), Some(spec)) = (alias, source)
-                        && let Some(lib) = BootstrapSpec::from_module(spec)
-                    {
-                        bindings.namespaces.insert(alias.to_owned(), lib);
-                    }
-                    continue;
-                }
-                let Some(source) = field(stmt, "source") else {
-                    continue;
-                };
-                let Some(spec) = unquote_js_string(file.text(source)) else {
-                    continue;
-                };
-                let Some(lib) = BootstrapSpec::from_module(spec) else {
-                    continue;
-                };
-                for clause in children(stmt)
-                    .into_iter()
-                    .filter(|child| child.kind() == "import_clause")
-                    .flat_map(children)
-                {
-                    match clause.kind() {
-                        "identifier" => {
-                            bindings
-                                .namespaces
-                                .insert(file.text(clause).to_owned(), lib);
-                        }
-                        "namespace_import" => {
-                            if let Some(alias) = first(clause) {
-                                bindings.namespaces.insert(file.text(alias).to_owned(), lib);
-                            }
-                        }
-                        "named_imports" => {
-                            for spec_node in children(clause) {
-                                if spec_node.kind() != "import_specifier"
-                                    || spec_node
-                                        .children(&mut spec_node.walk())
-                                        .any(|child| child.kind() == "type")
-                                {
-                                    continue;
-                                }
-                                let Some(exported) = file.name(spec_node, "name") else {
-                                    continue;
-                                };
-                                if lib.min_mount_args(exported).is_none() {
-                                    continue;
-                                }
-                                let local = file.name(spec_node, "alias").unwrap_or(exported);
-                                bindings
-                                    .direct_fns
-                                    .insert(local.to_owned(), (lib, exported.to_owned()));
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-            }
+    let mut globals: BTreeMap<String, &'static BootstrapSpec> = BTreeMap::new();
+    let mut own_names: BTreeSet<&str> = BTreeSet::new();
+    for statement in children(file.tree.root_node()) {
+        match statement.kind() {
+            "import_statement" => bindings.add_import(file, statement),
             "lexical_declaration" | "variable_declaration" => {
-                for decl in children(stmt)
-                    .into_iter()
-                    .filter(|child| child.kind() == "variable_declarator")
-                {
-                    let Some(name_node) = field(decl, "name") else {
-                        continue;
-                    };
-                    let Some(value_node) = field(decl, "value") else {
-                        continue;
-                    };
-                    let resolved_lib = require_lib(file, value_node).or_else(|| {
-                        let unwrapped = unwrap_expr(value_node);
-                        if unwrapped.kind() == "identifier" {
-                            bindings.namespaces.get(file.text(unwrapped)).copied()
-                        } else {
-                            None
-                        }
-                    });
-                    if let Some(lib) = resolved_lib {
-                        match name_node.kind() {
-                            "identifier" => {
-                                bindings
-                                    .namespaces
-                                    .insert(file.text(name_node).to_owned(), lib);
-                            }
-                            "object_pattern" => {
-                                collect_object_pattern_bindings(
-                                    file,
-                                    name_node,
-                                    lib,
-                                    &mut bindings,
-                                );
-                            }
-                            _ => {}
-                        }
-                    } else if name_node.kind() == "identifier"
-                        && BootstrapSpec::from_ambient_global(file.text(name_node)).is_some()
+                for declarator in declarators(statement) {
+                    if let Some(name) = field(declarator, "name")
+                        && let Some(value) = field(declarator, "value")
+                        && !bindings.add_declarator(file, name, value)
+                        && name.kind() == "identifier"
                     {
-                        local_top_level_globals.insert(file.text(name_node).to_owned());
+                        own_names.insert(file.text(name));
                     }
                 }
             }
             "function_declaration" | "class_declaration" => {
-                if let Some(name) = file.name(stmt, "name")
-                    && BootstrapSpec::from_ambient_global(name).is_some()
-                {
-                    local_top_level_globals.insert(name.to_owned());
-                }
+                own_names.extend(file.name(statement, "name"));
             }
-            "ambient_declaration" => {
-                for decl in children(stmt) {
-                    if matches!(decl.kind(), "variable_declaration" | "lexical_declaration") {
-                        for var in children(decl) {
-                            if let Some(name) = file.name(var, "name")
-                                && let Some(lib) = BootstrapSpec::from_ambient_global(name)
-                            {
-                                ambient_globals.insert(name.to_owned(), lib);
-                            }
-                        }
-                    } else if matches!(decl.kind(), "internal_module" | "module")
-                        && let Some(name) = file.name(decl, "name")
-                        && let Some(lib) = BootstrapSpec::from_ambient_global(name)
-                    {
-                        ambient_globals.insert(name.to_owned(), lib);
-                    }
-                }
-            }
+            "ambient_declaration" => globals.extend(declared_globals(file, statement)),
             _ => {}
         }
     }
-
-    for (name, lib) in ambient_globals {
-        if !local_top_level_globals.contains(&name) && !bindings.namespaces.contains_key(&name) {
-            bindings.namespaces.insert(name, lib);
+    for (name, lib) in globals {
+        if !own_names.contains(name.as_str()) {
+            bindings.namespaces.entry(name).or_insert(lib);
         }
     }
     bindings

@@ -309,7 +309,30 @@ pub(super) struct ResolveCtx<'a, 'b> {
     pub(super) shadowed: &'b BTreeSet<String>,
 }
 
-impl<'a, 'b> ResolveCtx<'a, 'b> {
+/// How an element that wraps children is read, and why it may show no single component.
+struct WrapperRules {
+    /// Static markup beside the children keeps the wrapper itself the root.
+    static_siblings: bool,
+    no_component: &'static str,
+    only_text: &'static str,
+    several_children: &'static str,
+}
+
+const JSX_WRAPPER: WrapperRules = WrapperRules {
+    static_siblings: true,
+    no_component: "mounted JSX component does not resolve to a project component",
+    only_text: "mounted wrapper contains only text without a project component",
+    several_children: "mounted wrapper contains multiple children without an unambiguous root component",
+};
+
+const CREATE_ELEMENT_WRAPPER: WrapperRules = WrapperRules {
+    static_siblings: false,
+    no_component: "createElement root does not resolve to a project component",
+    only_text: "createElement wrapper contains only text without a project component",
+    several_children: "createElement wrapper contains multiple children without an unambiguous root component",
+};
+
+impl<'a> ResolveCtx<'a, '_> {
     pub(super) fn resolve(
         &self,
         node: Ast<'a>,
@@ -322,178 +345,151 @@ impl<'a, 'b> ResolveCtx<'a, 'b> {
         let node = unwrap_expr(node);
         match node.kind() {
             "jsx_text" => ResolvedTarget::TextOnly,
-            "arrow_function" if depth == 0 => {
-                // Solid-style `render(() => <App />, container)` thunk.
-                let has_params = field(node, "parameter").is_some()
-                    || field(node, "parameters").is_some_and(|p| !children(p).is_empty());
-                if has_params {
-                    return ResolvedTarget::Unknown("mounted root thunk accepts parameters");
+            "arrow_function" if depth == 0 => self.resolve_thunk(node, depth, seen_ids),
+            "identifier" => self.resolve_constant(node, depth, seen_ids),
+            "jsx_fragment" => match jsx_meaningful_children(self.file, node).as_slice() {
+                [only] => self.resolve(*only, depth + 1, seen_ids),
+                [] => ResolvedTarget::Unknown("mounted JSX fragment is empty"),
+                _ => {
+                    ResolvedTarget::Unknown("mounted JSX fragment contains multiple root children")
                 }
-                match field(node, "body") {
-                    Some(body) if body.kind() != "statement_block" => {
-                        self.resolve(body, depth + 1, seen_ids)
-                    }
-                    _ => ResolvedTarget::Unknown("mounted root thunk body is not static JSX"),
-                }
-            }
-            "identifier" => {
-                let name = self.file.text(node);
-                let Some(&init) = self.local_consts.get(name) else {
-                    return ResolvedTarget::Unknown(
-                        "mounted root identifier does not resolve to a static JSX constant",
-                    );
-                };
-                if !seen_ids.insert(name.to_owned()) {
-                    return ResolvedTarget::Unknown("mounted root constant forms a cycle");
-                }
-                let result = self.resolve(init, depth + 1, seen_ids);
-                seen_ids.remove(name);
-                result
-            }
-            "jsx_fragment" => {
-                let kids = jsx_meaningful_children(self.file, node);
-                match kids.as_slice() {
-                    [only] => self.resolve(*only, depth + 1, seen_ids),
-                    [] => ResolvedTarget::Unknown("mounted JSX fragment is empty"),
-                    _ => ResolvedTarget::Unknown(
-                        "mounted JSX fragment contains multiple root children",
-                    ),
-                }
-            }
-            "jsx_self_closing_element" => {
-                let Some(name_node) = field(node, "name") else {
-                    return ResolvedTarget::Unknown("mounted JSX element has no tag name");
-                };
-                if is_intrinsic_tag(self.file, name_node) {
-                    return ResolvedTarget::InlineJsx {
-                        node,
-                        name: inline_root_name(self.file, node),
-                    };
-                }
-                match resolve_component_id(
-                    self.files,
-                    self.file,
-                    self.model,
-                    &self.dynamic,
-                    name_node,
-                ) {
-                    Some(id) => ResolvedTarget::Component(id),
-                    None => ResolvedTarget::Unknown(
-                        "mounted JSX component does not resolve to a project component",
-                    ),
-                }
-            }
+            },
+            "jsx_self_closing_element" => self.resolve_element(node, &[], depth, seen_ids),
             "jsx_element" => {
-                let open = jsx_open_tag(node);
-                let Some(name_node) = field(open, "name") else {
-                    return ResolvedTarget::Unknown("mounted JSX element has no tag name");
-                };
-                let kids = jsx_meaningful_children(self.file, node);
-                if is_intrinsic_tag(self.file, name_node) {
-                    if let [only] = kids.as_slice()
-                        && let ResolvedTarget::Component(id) =
-                            self.resolve(*only, depth + 1, seen_ids)
-                    {
-                        return ResolvedTarget::Component(id);
-                    }
-                    return ResolvedTarget::InlineJsx {
-                        node,
-                        name: inline_root_name(self.file, node),
-                    };
-                }
-                let self_component = resolve_component_id(
-                    self.files,
-                    self.file,
-                    self.model,
-                    &self.dynamic,
-                    name_node,
-                );
-                if let Some(id) = &self_component
-                    && !forwards_children(self.files, id)
-                {
-                    return ResolvedTarget::Component(id.clone());
-                }
-                match kids.as_slice() {
-                    [] => match self_component {
-                        Some(id) => ResolvedTarget::Component(id),
-                        None => ResolvedTarget::Unknown(
-                            "mounted JSX component does not resolve to a project component",
-                        ),
-                    },
-                    [only] => match self.resolve(*only, depth + 1, seen_ids) {
-                        ResolvedTarget::Component(id) => ResolvedTarget::Component(id),
-                        ResolvedTarget::InlineJsx { node, name } => match self_component {
-                            Some(id) => ResolvedTarget::Component(id),
-                            None => ResolvedTarget::InlineJsx { node, name },
-                        },
-                        ResolvedTarget::TextOnly => match self_component {
-                            Some(id) => ResolvedTarget::Component(id),
-                            None => ResolvedTarget::Unknown(
-                                "mounted wrapper contains only text without a project component",
-                            ),
-                        },
-                        ResolvedTarget::Unknown(reason) => ResolvedTarget::Unknown(reason),
-                    },
-                    many => {
-                        if let Some(id) = self_component
-                            && many
-                                .iter()
-                                .all(|child| is_purely_static_markup_child(self.file, *child))
-                        {
-                            ResolvedTarget::Component(id)
-                        } else {
-                            ResolvedTarget::Unknown(
-                                "mounted wrapper contains multiple children without an unambiguous root component",
-                            )
-                        }
-                    }
-                }
+                let children = jsx_meaningful_children(self.file, node);
+                self.resolve_element(node, &children, depth, seen_ids)
             }
             "call_expression" if is_react_create_element(self.file, node, self.shadowed) => {
-                let args = field(node, "arguments").map(children).unwrap_or_default();
-                let Some(&tag_arg) = args.first() else {
-                    return ResolvedTarget::Unknown("createElement call has no tag argument");
-                };
-                let tag_arg = unwrap_expr(tag_arg);
-                let child_args: &[Ast<'a>] = if args.len() > 2 { &args[2..] } else { &[] };
-                let self_component = if matches!(tag_arg.kind(), "identifier" | "member_expression")
-                {
-                    resolve_component_id(self.files, self.file, self.model, &self.dynamic, tag_arg)
-                } else {
-                    None
-                };
-                if let Some(id) = &self_component
-                    && !forwards_children(self.files, id)
-                {
-                    return ResolvedTarget::Component(id.clone());
-                }
-                match child_args {
-                    [] => match self_component {
-                        Some(id) => ResolvedTarget::Component(id),
-                        None => ResolvedTarget::Unknown(
-                            "createElement root does not resolve to a project component",
-                        ),
-                    },
-                    [only] => match self.resolve(*only, depth + 1, seen_ids) {
-                        ResolvedTarget::Component(id) => ResolvedTarget::Component(id),
-                        ResolvedTarget::InlineJsx { node, name } => match self_component {
-                            Some(id) => ResolvedTarget::Component(id),
-                            None => ResolvedTarget::InlineJsx { node, name },
-                        },
-                        ResolvedTarget::TextOnly => match self_component {
-                            Some(id) => ResolvedTarget::Component(id),
-                            None => ResolvedTarget::Unknown(
-                                "createElement wrapper contains only text without a project component",
-                            ),
-                        },
-                        ResolvedTarget::Unknown(reason) => ResolvedTarget::Unknown(reason),
-                    },
-                    _ => ResolvedTarget::Unknown(
-                        "createElement wrapper contains multiple children without an unambiguous root component",
-                    ),
-                }
+                self.resolve_create_element(node, depth, seen_ids)
             }
             _ => ResolvedTarget::Unknown("mounted root expression is dynamic or unsupported"),
         }
+    }
+
+    /// Solid-style `render(() => <App />, container)`.
+    fn resolve_thunk(
+        &self,
+        thunk: Ast<'a>,
+        depth: usize,
+        seen_ids: &mut BTreeSet<String>,
+    ) -> ResolvedTarget<'a> {
+        let has_params = field(thunk, "parameter").is_some()
+            || field(thunk, "parameters").is_some_and(|p| !children(p).is_empty());
+        if has_params {
+            return ResolvedTarget::Unknown("mounted root thunk accepts parameters");
+        }
+        match field(thunk, "body") {
+            Some(body) if body.kind() != "statement_block" => {
+                self.resolve(body, depth + 1, seen_ids)
+            }
+            _ => ResolvedTarget::Unknown("mounted root thunk body is not static JSX"),
+        }
+    }
+
+    fn resolve_constant(
+        &self,
+        identifier: Ast<'a>,
+        depth: usize,
+        seen_ids: &mut BTreeSet<String>,
+    ) -> ResolvedTarget<'a> {
+        let name = self.file.text(identifier);
+        let Some(&init) = self.local_consts.get(name) else {
+            return ResolvedTarget::Unknown(
+                "mounted root identifier does not resolve to a static JSX constant",
+            );
+        };
+        if !seen_ids.insert(name.to_owned()) {
+            return ResolvedTarget::Unknown("mounted root constant forms a cycle");
+        }
+        let result = self.resolve(init, depth + 1, seen_ids);
+        seen_ids.remove(name);
+        result
+    }
+
+    fn component_id(&self, name: Ast<'a>) -> Option<String> {
+        resolve_component_id(self.files, self.file, self.model, &self.dynamic, name)
+    }
+
+    fn resolve_element(
+        &self,
+        element: Ast<'a>,
+        children: &[Ast<'a>],
+        depth: usize,
+        seen_ids: &mut BTreeSet<String>,
+    ) -> ResolvedTarget<'a> {
+        let Some(name) = field(jsx_open_tag(element), "name") else {
+            return ResolvedTarget::Unknown("mounted JSX element has no tag name");
+        };
+        if !is_intrinsic_tag(self.file, name) {
+            let component = self.component_id(name);
+            return self.resolve_wrapper(component, children, &JSX_WRAPPER, depth, seen_ids);
+        }
+        if let [only] = children
+            && let ResolvedTarget::Component(id) = self.resolve(*only, depth + 1, seen_ids)
+        {
+            return ResolvedTarget::Component(id);
+        }
+        ResolvedTarget::InlineJsx {
+            node: element,
+            name: inline_root_name(self.file, element),
+        }
+    }
+
+    fn resolve_create_element(
+        &self,
+        call: Ast<'a>,
+        depth: usize,
+        seen_ids: &mut BTreeSet<String>,
+    ) -> ResolvedTarget<'a> {
+        let args = field(call, "arguments").map(children).unwrap_or_default();
+        let Some(tag) = args.first().map(|tag| unwrap_expr(*tag)) else {
+            return ResolvedTarget::Unknown("createElement call has no tag argument");
+        };
+        let component = matches!(tag.kind(), "identifier" | "member_expression")
+            .then(|| self.component_id(tag))
+            .flatten();
+        let children = args.get(2..).unwrap_or_default();
+        self.resolve_wrapper(
+            component,
+            children,
+            &CREATE_ELEMENT_WRAPPER,
+            depth,
+            seen_ids,
+        )
+    }
+
+    /// The root of an element that may be a component and may wrap `children`.
+    fn resolve_wrapper(
+        &self,
+        component: Option<String>,
+        children: &[Ast<'a>],
+        rules: &WrapperRules,
+        depth: usize,
+        seen_ids: &mut BTreeSet<String>,
+    ) -> ResolvedTarget<'a> {
+        if let Some(id) = &component
+            && !forwards_children(self.files, id)
+        {
+            return ResolvedTarget::Component(id.clone());
+        }
+        let otherwise = match children {
+            [] => ResolvedTarget::Unknown(rules.no_component),
+            [only] => match self.resolve(*only, depth + 1, seen_ids) {
+                inline @ ResolvedTarget::InlineJsx { .. } => inline,
+                ResolvedTarget::TextOnly => ResolvedTarget::Unknown(rules.only_text),
+                resolved @ (ResolvedTarget::Component(_) | ResolvedTarget::Unknown(_)) => {
+                    return resolved;
+                }
+            },
+            _ if rules.static_siblings
+                && children
+                    .iter()
+                    .all(|child| is_purely_static_markup_child(self.file, *child)) =>
+            {
+                ResolvedTarget::Unknown(rules.several_children)
+            }
+            _ => return ResolvedTarget::Unknown(rules.several_children),
+        };
+        component.map_or(otherwise, ResolvedTarget::Component)
     }
 }

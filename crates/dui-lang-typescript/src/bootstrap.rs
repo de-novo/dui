@@ -18,10 +18,10 @@ use crate::query_views;
 use crate::symbols::Files;
 use crate::syntax::File;
 use bindings::collect_bindings;
-use collect::{MountCollector, top_level_local_functions};
+use collect::MountCollector;
 use dui_core::source_model as m;
 use resolve::{ResolveCtx, ResolvedTarget};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
 pub(crate) enum Discovery<'a> {
@@ -47,24 +47,9 @@ pub(crate) fn discover_mounted_root<'a>(
         return Discovery::None;
     }
 
-    let mut collector = MountCollector {
-        file: entry_file,
-        bindings: &bindings,
-        local_fns: top_level_local_functions(entry_file),
-        mounts: Vec::new(),
-        saw_conditional_or_unproven: None,
-    };
-    let mut call_stack = Vec::new();
-    collector.collect_block(
-        entry_file.tree.root_node(),
-        &BTreeMap::new(),
-        &BTreeSet::new(),
-        &BTreeMap::new(),
-        &mut call_stack,
-        0,
-    );
-
-    if let Some(location) = collector.saw_conditional_or_unproven {
+    let mut collector = MountCollector::new(entry_file, &bindings);
+    collector.collect();
+    if let Some(location) = collector.unproven {
         return Discovery::Unresolved {
             reason: "bootstrap mount has ambiguous bindings or non-linear control flow".into(),
             location,
@@ -83,8 +68,8 @@ pub(crate) fn discover_mounted_root<'a>(
             file: entry_file,
             model,
             dynamic: dynamic.clone(),
-            local_consts: &found.local_consts,
-            shadowed: &found.shadowed,
+            local_consts: &found.scope.consts,
+            shadowed: &found.scope.shadowed,
         };
         let mut seen_ids = BTreeSet::new();
         match ctx.resolve(found.site.element, 0, &mut seen_ids) {

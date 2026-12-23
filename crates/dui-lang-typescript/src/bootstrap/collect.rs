@@ -1,10 +1,11 @@
 //! Finds the mounts an entry file reaches, in order, through direct helper calls.
 
-use super::bindings::{BootstrapBindings, collect_pattern_identifiers, require_lib};
+use super::bindings::{BootstrapBindings, collect_pattern_identifiers, declarators, require_lib};
 use super::mount_site::{MountSite, match_mount_call, root_factory_container};
 use crate::syntax::{File, children, field, first, unwrap_expr};
 use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow;
 use tree_sitter::Node as Ast;
 
 const MAX_HELPER_CALL_DEPTH: usize = 2;
@@ -167,260 +168,282 @@ pub(super) fn top_level_local_functions<'a>(file: &'a File) -> BTreeMap<String, 
     out
 }
 
-#[derive(Clone)]
+/// The names visible at one statement of a block.
+#[derive(Clone, Default)]
+pub(super) struct MountScope<'a> {
+    pub(super) consts: BTreeMap<String, Ast<'a>>,
+    pub(super) shadowed: BTreeSet<String>,
+    roots: BTreeMap<String, Option<Ast<'a>>>,
+}
+
 pub(super) struct CollectedMount<'a> {
     pub(super) site: MountSite<'a>,
-    pub(super) local_consts: BTreeMap<String, Ast<'a>>,
-    pub(super) shadowed: BTreeSet<String>,
+    pub(super) scope: MountScope<'a>,
 }
 
 pub(super) struct MountCollector<'a, 'b> {
-    pub(super) file: &'a File,
-    pub(super) bindings: &'b BootstrapBindings,
-    pub(super) local_fns: BTreeMap<String, Ast<'a>>,
+    file: &'a File,
+    bindings: &'b BootstrapBindings,
+    local_fns: BTreeMap<String, Ast<'a>>,
     pub(super) mounts: Vec<CollectedMount<'a>>,
-    pub(super) saw_conditional_or_unproven: Option<m::Location>,
+    /// The last statement that makes it unproven which mounts run.
+    pub(super) unproven: Option<m::Location>,
+}
+
+/// Block function declarations shadow outer helpers even before their declaration.
+fn declared_functions(file: &File, statements: &[Ast<'_>]) -> impl Iterator<Item = String> {
+    statements
+        .iter()
+        .filter(|statement| statement.kind() == "function_declaration")
+        .filter_map(|statement| file.name(*statement, "name").map(str::to_owned))
 }
 
 impl<'a, 'b> MountCollector<'a, 'b> {
-    pub(super) fn collect_block(
-        &mut self,
-        block: Ast<'a>,
-        parent_consts: &BTreeMap<String, Ast<'a>>,
-        parent_shadowed: &BTreeSet<String>,
-        parent_roots: &BTreeMap<String, Option<Ast<'a>>>,
-        call_stack: &mut Vec<String>,
-        depth: usize,
-    ) {
-        let mut local_consts = parent_consts.clone();
-        let mut shadowed = parent_shadowed.clone();
-        let mut root_vars = parent_roots.clone();
-        let mutated = reassigned_names(self.file, block);
+    pub(super) fn new(file: &'a File, bindings: &'b BootstrapBindings) -> Self {
+        Self {
+            file,
+            bindings,
+            local_fns: top_level_local_functions(file),
+            mounts: Vec::new(),
+            unproven: None,
+        }
+    }
 
-        // Block function declarations shadow outer helpers even before their declaration.
+    pub(super) fn collect(&mut self) {
+        let root = self.file.tree.root_node();
+        self.collect_block(root, &MountScope::default(), &mut Vec::new());
+    }
+
+    fn mount_site(&self, expression: Ast<'a>, scope: &MountScope<'a>) -> Option<MountSite<'a>> {
+        match_mount_call(
+            self.file,
+            expression,
+            self.bindings,
+            &scope.shadowed,
+            &scope.roots,
+        )
+    }
+
+    fn has_mount(&self, node: Ast<'a>, scope: &MountScope<'a>) -> bool {
+        subtree_has_mount_call(
+            self.file,
+            node,
+            self.bindings,
+            &scope.shadowed,
+            &scope.roots,
+        )
+    }
+
+    /// Keeps the mount an expression makes. Returns whether it makes one.
+    fn keep_mount(&mut self, expression: Ast<'a>, scope: &MountScope<'a>) -> bool {
+        let Some(site) = self.mount_site(expression, scope) else {
+            return false;
+        };
+        self.mounts.push(CollectedMount {
+            site,
+            scope: scope.clone(),
+        });
+        true
+    }
+
+    /// `calls` are the local helpers whose calls lead to this block.
+    fn collect_block(&mut self, block: Ast<'a>, parent: &MountScope<'a>, calls: &mut Vec<&'a str>) {
+        let mut scope = parent.clone();
+        let mutated = reassigned_names(self.file, block);
+        let nested = block.kind() != "program";
         let statements = children(block);
-        if block.kind() != "program" {
-            for stmt in &statements {
-                if stmt.kind() == "function_declaration"
-                    && let Some(name) = self.file.name(*stmt, "name")
-                {
-                    shadowed.insert(name.to_owned());
-                }
-            }
+        if nested {
+            scope
+                .shadowed
+                .extend(declared_functions(self.file, &statements));
         }
         let mut exit = None;
-        for stmt in statements {
-            if exit.is_some()
-                && subtree_has_mount_call(self.file, stmt, self.bindings, &shadowed, &root_vars)
-            {
-                self.saw_conditional_or_unproven = exit;
+        for statement in statements {
+            if exit.is_some() && self.has_mount(statement, &scope) {
+                self.unproven = exit;
                 return;
             }
-            if contains_bootstrap_exit(stmt) {
-                exit = Some(self.file.loc(stmt));
+            if contains_bootstrap_exit(statement) {
+                exit = Some(self.file.loc(statement));
             }
-            match stmt.kind() {
+            match statement.kind() {
                 "lexical_declaration" | "variable_declaration" => {
-                    let is_const = is_const_declaration(self.file, stmt);
-                    for decl in children(stmt)
-                        .into_iter()
-                        .filter(|c| c.kind() == "variable_declarator")
-                    {
-                        let Some(name_node) = field(decl, "name") else {
-                            continue;
-                        };
-                        let value_node = field(decl, "value");
-                        if let Some(value) = value_node {
-                            let invoked = unwrap_invocation_expr(value);
-                            if let Some(site) = match_mount_call(
-                                self.file,
-                                invoked,
-                                self.bindings,
-                                &shadowed,
-                                &root_vars,
-                            ) {
-                                self.mounts.push(CollectedMount {
-                                    site,
-                                    local_consts: local_consts.clone(),
-                                    shadowed: shadowed.clone(),
-                                });
-                            }
-                            if name_node.kind() == "identifier" {
-                                let name = self.file.text(name_node);
-                                let not_mutated = is_const || !mutated.contains(name);
-                                if not_mutated
-                                    && let Some(container) = root_factory_container(
-                                        self.file,
-                                        invoked,
-                                        self.bindings,
-                                        &shadowed,
-                                    )
-                                {
-                                    root_vars.insert(name.to_owned(), container);
-                                } else if is_const {
-                                    local_consts.insert(name.to_owned(), value);
-                                }
-                            }
-                        }
-                        let is_bootstrap_init =
-                            value_node.and_then(|v| require_lib(self.file, v)).is_some();
-                        if !is_bootstrap_init && block.kind() != "program" {
-                            collect_pattern_identifiers(self.file, name_node, &mut shadowed);
-                        }
-                    }
+                    self.collect_declaration(statement, nested, &mutated, &mut scope);
                 }
                 "expression_statement" => {
-                    let Some(expr) = first(stmt) else {
-                        continue;
-                    };
-                    let expr = unwrap_invocation_expr(expr);
-                    if let Some(site) =
-                        match_mount_call(self.file, expr, self.bindings, &shadowed, &root_vars)
+                    if let Some(expression) = first(statement).map(unwrap_invocation_expr)
+                        && !self.keep_mount(expression, &scope)
+                        && let ControlFlow::Break(unproven) =
+                            self.follow_helper(expression, parent, &scope, calls, &exit)
                     {
-                        self.mounts.push(CollectedMount {
-                            site,
-                            local_consts: local_consts.clone(),
-                            shadowed: shadowed.clone(),
-                        });
-                        continue;
-                    }
-                    // Directly invoked local entry helper (`loadShelf();`, `void loadShelf();`,
-                    // `render();`). Do NOT trace `.then(...)`, IIFEs, or callbacks.
-                    if depth < MAX_HELPER_CALL_DEPTH
-                        && expr.kind() == "call_expression"
-                        && let Some(callee) = field(expr, "function").map(unwrap_expr)
-                        && callee.kind() == "identifier"
-                    {
-                        let fn_name = self.file.text(callee);
-                        // Skipping a shadowed mount helper alone would let the entry's
-                        // single-component fallback invent a screen.
-                        if shadowed.contains(fn_name)
-                            && let Some(&outer) = self.local_fns.get(fn_name)
-                            && subtree_has_mount_call(
-                                self.file,
-                                outer,
-                                self.bindings,
-                                parent_shadowed,
-                                parent_roots,
-                            )
-                        {
-                            self.saw_conditional_or_unproven = Some(self.file.loc(expr));
-                            return;
-                        }
-                        if !shadowed.contains(fn_name)
-                            && !call_stack.iter().any(|seen| seen == fn_name)
-                            && let Some(&fn_node) = self.local_fns.get(fn_name)
-                            && let Some(body) = field(fn_node, "body")
-                            && body.kind() == "statement_block"
-                        {
-                            let mut fn_shadowed = shadowed.clone();
-                            if let Some(params) = field(fn_node, "parameters") {
-                                collect_pattern_identifiers(self.file, params, &mut fn_shadowed);
-                            }
-                            if let Some(param) = field(fn_node, "parameter") {
-                                collect_pattern_identifiers(self.file, param, &mut fn_shadowed);
-                            }
-                            let mut fn_consts = local_consts.clone();
-                            let mut fn_roots = root_vars.clone();
-                            for name in &fn_shadowed {
-                                if !shadowed.contains(name) {
-                                    fn_consts.remove(name);
-                                    fn_roots.remove(name);
-                                }
-                            }
-                            // An earlier exit in the caller also guards mounts collected
-                            // transitively. A helper without mounts has no effect on discovery.
-                            let before_call = self.mounts.len();
-                            call_stack.push(fn_name.to_owned());
-                            self.collect_block(
-                                body,
-                                &fn_consts,
-                                &fn_shadowed,
-                                &fn_roots,
-                                call_stack,
-                                depth + 1,
-                            );
-                            call_stack.pop();
-                            if exit.is_some() && self.mounts.len() > before_call {
-                                self.saw_conditional_or_unproven = exit;
-                                return;
-                            }
-                        }
+                        self.unproven = Some(unproven);
+                        return;
                     }
                 }
-                "if_statement" => {
-                    let has_alternative = field(stmt, "alternative").is_some();
-                    let consequence = field(stmt, "consequence");
-                    let guarded = field(stmt, "condition")
-                        .and_then(|cond| guarded_identifier(self.file, cond));
-                    if !has_alternative
-                        && let (Some(guard_name), Some(cons)) = (guarded, consequence)
-                    {
-                        let mut guard_collector = MountCollector {
-                            file: self.file,
-                            bindings: self.bindings,
-                            local_fns: self.local_fns.clone(),
-                            mounts: Vec::new(),
-                            saw_conditional_or_unproven: None,
-                        };
-                        if cons.kind() == "statement_block" {
-                            guard_collector.collect_block(
-                                cons,
-                                &local_consts,
-                                &shadowed,
-                                &root_vars,
-                                call_stack,
-                                depth,
-                            );
-                        } else if cons.kind() == "expression_statement"
-                            && let Some(expr) = first(cons).map(unwrap_invocation_expr)
-                            && let Some(site) = match_mount_call(
-                                self.file,
-                                expr,
-                                self.bindings,
-                                &shadowed,
-                                &root_vars,
-                            )
-                        {
-                            guard_collector.mounts.push(CollectedMount {
-                                site,
-                                local_consts: local_consts.clone(),
-                                shadowed: shadowed.clone(),
-                            });
-                        }
-                        if guard_collector.saw_conditional_or_unproven.is_none()
-                            && !guard_collector.mounts.is_empty()
-                            && guard_collector.mounts.iter().all(|found| {
-                                expr_uses_only_identifier(
-                                    self.file,
-                                    found.site.container,
-                                    guard_name,
-                                )
-                            })
-                        {
-                            self.mounts.extend(guard_collector.mounts);
-                            continue;
-                        }
+                "if_statement" | "switch_statement" | "try_statement" => {
+                    let proven = statement.kind() == "if_statement"
+                        && self.collect_guarded(statement, &scope, calls);
+                    if !proven && self.unproven.is_none() && self.has_mount(statement, &scope) {
+                        self.unproven = Some(self.file.loc(statement));
                     }
-                    if subtree_has_mount_call(self.file, stmt, self.bindings, &shadowed, &root_vars)
-                        && self.saw_conditional_or_unproven.is_none()
-                    {
-                        self.saw_conditional_or_unproven = Some(self.file.loc(stmt));
-                    }
-                }
-                "switch_statement" | "try_statement"
-                    if subtree_has_mount_call(
-                        self.file,
-                        stmt,
-                        self.bindings,
-                        &shadowed,
-                        &root_vars,
-                    ) && self.saw_conditional_or_unproven.is_none() =>
-                {
-                    self.saw_conditional_or_unproven = Some(self.file.loc(stmt));
                 }
                 _ => {}
             }
         }
+    }
+
+    fn collect_declaration(
+        &mut self,
+        statement: Ast<'a>,
+        nested: bool,
+        mutated: &BTreeSet<String>,
+        scope: &mut MountScope<'a>,
+    ) {
+        let is_const = is_const_declaration(self.file, statement);
+        for declarator in declarators(statement) {
+            let Some(name) = field(declarator, "name") else {
+                continue;
+            };
+            let value = field(declarator, "value");
+            if let Some(value) = value {
+                let invoked = unwrap_invocation_expr(value);
+                self.keep_mount(invoked, scope);
+                if name.kind() == "identifier" {
+                    let name = self.file.text(name);
+                    if (is_const || !mutated.contains(name))
+                        && let Some(container) = root_factory_container(
+                            self.file,
+                            invoked,
+                            self.bindings,
+                            &scope.shadowed,
+                        )
+                    {
+                        scope.roots.insert(name.to_owned(), container);
+                    } else if is_const {
+                        scope.consts.insert(name.to_owned(), value);
+                    }
+                }
+            }
+            let holds_library = value
+                .and_then(|value| require_lib(self.file, value))
+                .is_some();
+            if nested && !holds_library {
+                collect_pattern_identifiers(self.file, name, &mut scope.shadowed);
+            }
+        }
+    }
+
+    /// Follows a directly invoked local entry helper (`loadShelf();`, `void loadShelf();`,
+    /// `render();`). It does not trace `.then(...)`, IIFEs, or callbacks. Breaks with the
+    /// place that makes the mounts unproven.
+    fn follow_helper(
+        &mut self,
+        expression: Ast<'a>,
+        parent: &MountScope<'a>,
+        scope: &MountScope<'a>,
+        calls: &mut Vec<&'a str>,
+        exit: &Option<m::Location>,
+    ) -> ControlFlow<m::Location> {
+        if calls.len() >= MAX_HELPER_CALL_DEPTH || expression.kind() != "call_expression" {
+            return ControlFlow::Continue(());
+        }
+        let Some(callee) = field(expression, "function")
+            .map(unwrap_expr)
+            .filter(|callee| callee.kind() == "identifier")
+        else {
+            return ControlFlow::Continue(());
+        };
+        let name = self.file.text(callee);
+        let Some(&helper) = self.local_fns.get(name) else {
+            return ControlFlow::Continue(());
+        };
+        if scope.shadowed.contains(name) {
+            // Skipping a shadowed mount helper alone would let the entry's
+            // single-component fallback invent a screen.
+            return if self.has_mount(helper, parent) {
+                ControlFlow::Break(self.file.loc(expression))
+            } else {
+                ControlFlow::Continue(())
+            };
+        }
+        let body = field(helper, "body").filter(|body| body.kind() == "statement_block");
+        if let Some(body) = body
+            && !calls.contains(&name)
+        {
+            let before_call = self.mounts.len();
+            calls.push(name);
+            self.collect_block(body, &self.helper_scope(helper, scope), calls);
+            calls.pop();
+            // An earlier exit in the caller also guards mounts collected transitively.
+            // A helper without mounts has no effect on discovery.
+            if self.mounts.len() > before_call
+                && let Some(exit) = exit
+            {
+                return ControlFlow::Break(exit.clone());
+            }
+        }
+        ControlFlow::Continue(())
+    }
+
+    /// The scope inside a helper, whose parameters hide names of the caller.
+    fn helper_scope(&self, helper: Ast<'a>, caller: &MountScope<'a>) -> MountScope<'a> {
+        let mut parameters = BTreeSet::new();
+        for name in ["parameters", "parameter"] {
+            if let Some(node) = field(helper, name) {
+                collect_pattern_identifiers(self.file, node, &mut parameters);
+            }
+        }
+        let mut scope = caller.clone();
+        for name in parameters {
+            if !scope.shadowed.contains(&name) {
+                scope.consts.remove(&name);
+                scope.roots.remove(&name);
+                scope.shadowed.insert(name);
+            }
+        }
+        scope
+    }
+
+    /// Keeps the mounts of `if (container) { … }` when each uses exactly the guarded
+    /// container. Returns whether it kept them.
+    fn collect_guarded(
+        &mut self,
+        statement: Ast<'a>,
+        scope: &MountScope<'a>,
+        calls: &mut Vec<&'a str>,
+    ) -> bool {
+        let guard = field(statement, "condition")
+            .and_then(|condition| guarded_identifier(self.file, condition));
+        let (Some(guard), Some(consequence), None) = (
+            guard,
+            field(statement, "consequence"),
+            field(statement, "alternative"),
+        ) else {
+            return false;
+        };
+        let mut guarded = MountCollector {
+            file: self.file,
+            bindings: self.bindings,
+            local_fns: self.local_fns.clone(),
+            mounts: Vec::new(),
+            unproven: None,
+        };
+        if consequence.kind() == "statement_block" {
+            guarded.collect_block(consequence, scope, calls);
+        } else if consequence.kind() == "expression_statement"
+            && let Some(expression) = first(consequence).map(unwrap_invocation_expr)
+        {
+            guarded.keep_mount(expression, scope);
+        }
+        let proven = guarded.unproven.is_none()
+            && !guarded.mounts.is_empty()
+            && guarded
+                .mounts
+                .iter()
+                .all(|found| expr_uses_only_identifier(self.file, found.site.container, guard));
+        if proven {
+            self.mounts.extend(guarded.mounts);
+        }
+        proven
     }
 }
