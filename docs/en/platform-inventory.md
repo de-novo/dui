@@ -495,33 +495,35 @@ Flutter's bindings give its Material widgets the `flutter` look, [`rules/control
 | Kind | Look | Equal | Near | Different | What differs |
 |---|---|---|---|---|---|
 | `button` | `flutter` | 49 | 1 | 0 | a few pixels of the shadow in light mode |
-| `calendar` | `flutter` | 2 | 6 | 0 | the ring around today and the lines around the years stand between two pixels |
+| `calendar` | `flutter` | 6 | 2 | 0 | the outline of the chosen year: the smooth corners cover a little less in Skia |
 | `checkbox` | `flutter` | 14 | 0 | 0 | |
-| `date-picker` | `flutter` | 6 | 2 | 0 | the ring around today stands between two pixels |
+| `date-picker` | `flutter` | 8 | 0 | 0 | |
 | `navigation-bar` | `flutter` | 2 | 0 | 0 | |
 | `navigation-indicator` | `flutter` | 2 | 0 | 0 | |
 | `progress-bar` | `flutter` | 2 | 0 | 0 | |
 | `progress-ring` | `flutter` | 2 | 0 | 0 | |
 | `radio-button` | `flutter` | 8 | 0 | 0 | |
-| `segmented-control` | `flutter` | 2 | 2 | 0 | the line between two segments stands between two pixels |
-| `slider` | `flutter` | 6 | 2 | 0 | the handle of a disabled slider |
+| `segmented-control` | `flutter` | 4 | 0 | 0 | |
+| `slider` | `flutter` | 8 | 0 | 0 | |
 | `switch` | `flutter` | 8 | 0 | 0 | |
 | `table` | `flutter` | 3 | 1 | 0 | the arrow of the sorted column |
 | `text-field` | `flutter` | 60 | 0 | 0 | |
-| `text-selection-toolbar` | `flutter` | 3 | 3 | 0 | the sides of the shadow in light mode; two of the three draw text in the test font |
+| `text-selection-toolbar` | `flutter` | 6 | 0 | 0 | |
 | `time-input` | `flutter` | 2 | 0 | 0 | |
 | `time-picker` | `flutter` | 1 | 1 | 0 | the keyboard glyph |
 | `button` | `cupertino` | 12 | 0 | 0 | |
-| `checkbox` | `cupertino` | 9 | 1 | 0 | the top edge of a disabled box in dark mode |
-| `date-picker` | `cupertino` | 2 | 20 | 0 | macOS sets San Francisco with its tracking table and Flutter does not, so our texts are 2 to 7 % narrower and the columns of the wheels stand elsewhere |
+| `checkbox` | `cupertino` | 10 | 0 | 0 | |
+| `date-picker` | `cupertino` | 2 | 20 | 0 | the test host draws San Francisco at its default optical size 17 and we at the size of the text, so our texts are narrower and the columns of the wheels stand elsewhere |
 | `progress-ring` | `cupertino` | 2 | 0 | 0 | |
 | `radio-button` | `cupertino` | 8 | 0 | 0 | |
 | `search-field` | `cupertino` | 2 | 0 | 0 | |
 | `segmented-control` | `cupertino` | 2 | 0 | 0 | |
 | `slider` | `cupertino` | 4 | 0 | 0 | |
-| `switch` | `cupertino` | 6 | 2 | 0 | the shadow under the thumb in light mode |
+| `switch` | `cupertino` | 7 | 1 | 0 | the shadow under the thumb in light mode |
 | `text-field` | `cupertino` | 4 | 0 | 0 | |
-| `time-picker` | `cupertino` | 0 | 8 | 0 | macOS sets San Francisco with its tracking table and Flutter does not, so our texts are 2 to 7 % narrower and the columns of the wheels stand elsewhere |
+| `time-picker` | `cupertino` | 0 | 8 | 0 | the test host draws San Francisco at its default optical size 17 and we at the size of the text, so our texts are narrower and the columns of the wheels stand elsewhere |
+
+A device does neither. The Flutter engine registers the large system face once, from the system font at 29 points ([`platform_mac.mm`](https://github.com/flutter/flutter/blob/3.41.0/engine/src/flutter/txt/src/txt/platform_mac.mm), BSD), and Skia keeps the optical size of a face at every text size. The wheels use that face, so on a device they have optical size 29. This follows from the sources and was not measured on a device, so the look does not say it yet.
 
 `scripts/platforms/compose-host` does the same for Jetpack Compose's Material 3, using Compose Multiplatform for desktop on the JVM. It needs no Android SDK, no emulator and no licence acceptance. `ImageComposeScene` draws each composable offscreen with Skia at 1x and 2x, inside a `Surface` as an app screen is. The host drives 125 frames of 16 ms before it takes a picture, so state layers and ripples have settled. States come from the interactions the host sends to the composable's `MutableInteractionSource`: a press at its centre, a hover and a focus. A control that keeps its interactions to itself gets a real press of the pointer. A selected filter chip carries the check that Compose's documentation adds as its leading icon. A menu, a dialog, a tooltip or a scrim is opened over the screen and pictured there. The host runs in the locale `en-US`, and the dates and times come from the case.
 
@@ -632,7 +634,7 @@ The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 
 
 `GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The `adwaita` look describes libadwaita's style sheet in both schemes. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 844 equal, 48 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 854 equal, 38 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -677,22 +679,22 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
+| `tree` | 10 | 26 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 
 An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
 
-Compared with `--host gtk-default`, the counts are 826 equal, 66 near, 0 different and 4 limited of 896:
+Compared with `--host gtk-default`, the counts are 848 equal, 44 near, 0 different and 4 limited of 896:
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
 | `alert-dialog` | 20 | 0 | 0 | 0 |  |
 | `button` | 80 | 0 | 0 | 0 |  |
-| `calendar` | 4 | 4 | 0 | 0 | GTK shares the width between seven columns in whole points, and a column here is a seventh |
+| `calendar` | 8 | 0 | 0 | 0 |  |
 | `checkbox` | 48 | 0 | 0 | 0 |  |
 | `color-button` | 12 | 0 | 0 | 0 |  |
-| `color-picker` | 22 | 2 | 0 | 0 | the smooth corner of a light swatch under a dark edge |
+| `color-picker` | 24 | 0 | 0 | 0 |  |
 | `divider` | 8 | 0 | 0 | 0 |  |
 | `drop-down-list` | 20 | 0 | 0 | 0 |  |
 | `expander` | 12 | 0 | 0 | 0 |  |
@@ -718,7 +720,7 @@ Compared with `--host gtk-default`, the counts are 826 equal, 66 near, 0 differe
 | `scrollbar` | 8 | 0 | 0 | 0 |  |
 | `search-field` | 16 | 0 | 0 | 0 |  |
 | `segmented-control` | 16 | 0 | 0 | 0 |  |
-| `slider` | 110 | 18 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
+| `slider` | 116 | 12 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
 | `status-bar` | 4 | 0 | 0 | 0 |  |
 | `switch` | 40 | 0 | 0 | 0 |  |
 | `table` | 16 | 0 | 0 | 0 |  |
@@ -728,7 +730,7 @@ Compared with `--host gtk-default`, the counts are 826 equal, 66 near, 0 differe
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
+| `tree` | 10 | 26 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 
@@ -748,7 +750,7 @@ What the host cannot show as a device does:
 
 Android rounds the sizes of views to whole pixels, and no device of today has one pixel for a point. The recorded sizes and the comparison are therefore at 2x, where the limit of 8 pixels is stricter; a size that is different at 1x is recorded as `frame1x`. Text keeps the room its font asks for (`fontExtentPadding: font-extents`), as `includeFontPadding` does, except where a view draws text itself.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 318 equal, 10 near and none different of 328. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 326 equal, 2 near and none different of 328. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
@@ -763,9 +765,9 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `clock` | 2 | 0 | 0 |  |
 | `date-picker` | 2 | 0 | 0 |  |
 | `divider` | 2 | 0 | 0 |  |
-| `drop-down-list` | 4 | 4 | 0 | a spinner draws the text of its item [a little narrower](#narrowed-items), and the arrow follows by a part of a point |
+| `drop-down-list` | 8 | 0 | 0 | a spinner draws the text of its item [a little narrower](#narrowed-items); text pixels do not count |
 | `icon-button` | 20 | 0 | 0 |  |
-| `keyboard` | 0 | 2 | 0 | 12 pixels at the stems of `q`, `w` and `p`: the view draws the letters itself and answers no places for them, so the pixels of their glyphs count |
+| `keyboard` | 2 | 0 | 0 |  |
 | `link` | 2 | 0 | 0 |  |
 | `list` | 2 | 0 | 0 |  |
 | `list-row` | 8 | 0 | 0 |  |
@@ -788,7 +790,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `tab-strip` | 2 | 0 | 0 |  |
 | `text-field` | 12 | 0 | 0 |  |
 | `text-label` | 6 | 0 | 0 |  |
-| `time-picker` | 2 | 2 | 0 | the numbers on the dial: the view draws them itself and answers no places for them, so the pixels of their glyphs count |
+| `time-picker` | 4 | 0 | 0 |  |
 | `toast` | 4 | 0 | 0 |  |
 | `toggle-button` | 18 | 0 | 0 |  |
 | `toolbar` | 2 | 0 | 0 |  |
@@ -809,7 +811,7 @@ Most Android applications draw their controls with Material Components (`com.goo
 
 The look extends `material3`, the look that Compose extends too, and gives only what differs. The first 146 cases drawn in plain `material3` had 101 equal, 39 near and 152 different of 292; in `compose` they had 93, 36 and 163. Cards, dividers and menus need nothing of their own. The library's sliders, progress indicators and text fields are the current ones of Material, as in `compose`, so the generator starts from that look's entries. What differs for almost every kind is the line of a text: a text view is as high as its font asks for, while Compose uses Material's line heights.
 
-Compared with `--host android-material`, 627 of the 636 pictures of the 318 cases are equal, 9 are near and none is different. The kinds are `alert-dialog`, `badge`, `bottom-sheet`, `button`, `card`, `carousel`, `checkbox`, `chip`, `date-picker`, `divider`, `drop-down-list`, `floating-action-button`, `icon-button`, `list-row`, `menu`, `menu-item`, `navigation-bar`, `navigation-drawer`, `navigation-rail`, `progress-bar`, `progress-ring`, `radio-button`, `range-slider`, `search-field`, `search-view`, `segmented-control`, `slider`, `snack-bar`, `split-button`, `switch`, `tab-bar`, `tab-strip`, `text-field`, `time-input`, `time-picker`, `toolbar` and `tooltip`.
+Compared with `--host android-material`, 628 of the 636 pictures of the 318 cases are equal, 8 are near and none is different. The kinds are `alert-dialog`, `badge`, `bottom-sheet`, `button`, `card`, `carousel`, `checkbox`, `chip`, `date-picker`, `divider`, `drop-down-list`, `floating-action-button`, `icon-button`, `list-row`, `menu`, `menu-item`, `navigation-bar`, `navigation-drawer`, `navigation-rail`, `progress-bar`, `progress-ring`, `radio-button`, `range-slider`, `search-field`, `search-view`, `segmented-control`, `slider`, `snack-bar`, `split-button`, `switch`, `tab-bar`, `tab-strip`, `text-field`, `time-input`, `time-picker`, `toolbar` and `tooltip`.
 
 - A list row under the pointer is 1dp high and its card is see-through, so the shadow under it shows. Android decides by the opacity of the view's `Outline`, not by that of its background. With an opaque outline the shadow goes on under the box to the inner edge of its [band](source-model.md#elevation-shadows), and beyond that edge nothing is drawn (`elevationUnderBox: band`). With a see-through outline it fills the whole box (`whole`), weaker by the opacity of the outline. A view with an `alpha` below 1 casts it that way too, also with an opaque outline: three boxes 4 and 8dp high at half opacity equal the host's within 2 of 255 levels with `whole`, their shadow behind the faded box and faded with it (2026-12-24). A `MaterialShapeDrawable` always has an opaque outline; a color or a shape of the framework has one as opaque as its fill, and none when it is clear. Sixteen boxes with a clear fill, 1, 2, 4 and 8dp high and with both kinds of outline, follow the formulas of the band within 11 of 255 levels, apart from single pixels on the inner edge.
 - The two pictures of an uncontained carousel differ by 46 pixels. The library narrows the last item, which stands at the edge of the row, so that it shows the start of a round corner. With `rest` for the room that the whole items leave and `item` for the width of an item, both with the margins, its width is `1.5 × rest`, or `max(0.85 × item, 1.2 × rest)` when that is more than `0.85 × item`. The corners in the pictures of items of 100, 120, 150, 160 and 165dp agree with this within 1dp. A look has no condition for how many items fit, so dui cuts an item of full width.
@@ -819,7 +821,7 @@ Compared with `--host android-material`, 627 of the 636 pictures of the 318 case
 - A wavy indicator is flat below 10% and above 90%. Its wave rises only after the value has moved, so the host moves the value once the view is on the page. The waves of a bar fill it without a rest, so in a bar whose width is no multiple of 40dp they are longer: a bar of 190dp has four waves of 47.5dp. The look says so with a glyph that [stretches](source-model.md#platform-controls): its part has the width of a whole number of waves, and the line keeps its thickness. The glyph has 100 waves, so a bar wider than 4000dp has none past that point. As many whole waves of at least 15dp as fit stand on the ring.
 - A slider with steps has a mark at each step and at both ends, and none under the handle. The library draws at most one interval per 8dp of the track (`mtrl_slider_tick_min_spacing`): where the steps are closer, `floor(track / 8dp)` even intervals take their place. A range slider has no mark under either handle. The library leaves out a mark whose middle lies in the room beside the handle; a look can only cut it at the edge, so the six pictures with the closest steps show a sliver of one mark, 14 pixels.
 - In a toolbar the text buttons take the color of what stands on the bar. Every button there has sides of 16dp, with a style of its own or without one.
-- The host draws the pickers without their dialog's activity, and a carousel at its start. The list of years shows the years that the layout gives, from the row of the chosen one on. The turning hand and the scrolling carousel have no picture. The highlights of the buttons of the pickers were measured one by one: the pointer, a finger and the focus on the arrows, the month, the mode button, the two boxes and the two halves of the day. The ripple of the pressed hour box runs past its round corners in the host, 33 pixels.
+- The host draws the pickers without their dialog's activity, and a carousel at its start. The list of years shows the years that the layout gives, from the row of the chosen one on. The turning hand and the scrolling carousel have no picture. The highlights of the buttons of the pickers were measured one by one: the pointer, a finger and the focus on the arrows, the month, the mode button, the two boxes and the two halves of the day. The box of the hour or the minute stands 3dp high while it is pressed, and its row cuts the shadow off.
 - An application starts with its drawer and its search page closed. A view with `layout_gravity` at a side of a `DrawerLayout` and a `SearchView` therefore convert with `display: none`, which comes from the name of the element. A state that opens them takes it away.
 
 The library also has the design from before Material 3, in the styles `Widget.MaterialComponents.*`. It is a third look, `android-material2`. `node scripts/platforms/android-controls.mjs --material --older --write` draws the views in `Theme.MaterialComponents.Light` and `Theme.MaterialComponents` and records [`rules/controls/measured/android-material2.v1.json`](../../rules/controls/measured/android-material2.v1.json), and `node scripts/platforms/android-material2-look.mjs --write` writes [`rules/controls/android-material2.v1.json`](../../rules/controls/android-material2.v1.json). Where a shape is that of the newer design or of the framework, the generator starts from the entry of that look.
@@ -834,6 +836,8 @@ Compared with `--host android-material2`, all 446 pictures of the 223 cases are 
 A layout names a view of the library by its class or by its style. The design is the one that the view's own style names, `@style/Widget.Material3.*` or `@style/Widget.MaterialComponents.*`, or else that of the theme, `Theme.Material3.*` or `Theme.MaterialComponents.*`, given as `androidLayout(file, xml, {theme})`. Without either it is Material 3, except for a class that only the older design has. With such a theme or style a plain `Button`, `CheckBox` or `RadioButton` is the library's view too, as the library's own inflater decides. The text typed into a `TextInputEditText` belongs to the `TextInputLayout` around it, and a button inside a `MaterialButtonToggleGroup` is a segment. A toolbar gives the picture buttons in it a style of their own, with larger pictures, and a floating toolbar is upright when the row in it is. A `NavigationView` has round corners inside a `DrawerLayout` and none beside the page. A `RecyclerView` whose `layoutManager` is `CarouselLayoutManager` is a carousel; its items come from the application's adapter, so the layout alone leaves it empty. A drawer and a `SearchView` show their open state, although an application starts with both closed: a layout does not say when they open.
 
 Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
+
+macOS thickens the strokes of glyphs for its own screens (`AppleFontSmoothing`). Android and GTK do not, so the comparison with these hosts turns that off for the program that draws our pictures, under a name of its own (`draw-models-plain`); the setting of the user stays as it is.
 
 Text pixels count apart, because the two sides rasterize glyphs differently. So the comparison checks each text itself ([`picture-texts.mjs`](../../adapters/render-gpui/scripts/picture-texts.mjs)): at the place the host recorded for it, both pictures must show ink of the text's color, or neither. Texts that are there cover from 0.46 to 1.6 times the host's ink, and the check asks for a quarter of it. This decides before the other pixels do and has two verdicts of its own:
 
