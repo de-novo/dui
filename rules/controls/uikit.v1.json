@@ -1048,8 +1048,8 @@
       "source": "measured"
     },
     "pageDotPassed": {
-      "light": "#dfdfdf6a",
-      "dark": "#ffffff68",
+      "light": "#00000032",
+      "dark": "#fdfdfd5e",
       "source": "measured"
     },
     "pickedAdd": {
@@ -1780,6 +1780,18 @@
       "d": "M1.32 1.32L8.68 8.73L1.32 16.18",
       "source": "drawn",
       "stroke": 2.65
+    },
+    "picker-up": {
+      "viewBox": "0 0 8.5 4.5",
+      "d": "M0.72 3.78L4.34 0.72L7.78 3.78",
+      "source": "drawn",
+      "stroke": 1.45
+    },
+    "picker-down": {
+      "viewBox": "0 0 8.5 5",
+      "d": "M0.67 0.67L4.34 4.33L7.83 0.67",
+      "source": "drawn",
+      "stroke": 1.34
     },
     "find-magnifier": {
       "viewBox": "0 0 16 16.5",
@@ -5644,7 +5656,7 @@
       "source": "picker",
       "open": [
         {
-          "what": "The outline of chevron.up.chevron.down; an equivalent simple shape is drawn in its measured ink box"
+          "what": "The arrows are our own drawing from plain geometry at the measured box and stroke"
         },
         {
           "what": "The height at other text sizes, which the UIKit host has not measured"
@@ -5656,9 +5668,8 @@
         "style": {
           "alignItems": "center",
           "height": 34.5,
-          "paddingStart": 12,
-          "paddingEnd": 11.5,
-          "gap": 1,
+          "paddingX": 12,
+          "gap": 4,
           "color": "$tint"
         },
         "when": [
@@ -5672,6 +5683,16 @@
           },
           {
             "if": [
+              "has:inRow"
+            ],
+            "style": {
+              "width": "fill",
+              "paddingX": 0,
+              "color": "$secondaryLabel"
+            }
+          },
+          {
+            "if": [
               "disabled"
             ],
             "style": {
@@ -5680,6 +5701,29 @@
           }
         ],
         "parts": [
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap",
+              "grow": 1,
+              "color": "$label"
+            },
+            "slot": "label",
+            "only": [
+              "has:inRow"
+            ]
+          },
+          {
+            "name": "no-label",
+            "style": {
+              "whiteSpace": "nowrap",
+              "display": "none"
+            },
+            "slot": "label",
+            "only": [
+              "!has:inRow"
+            ]
+          },
           {
             "name": "text",
             "style": {
@@ -5695,37 +5739,34 @@
             "slot": "content"
           },
           {
-            "name": "label",
-            "style": {
-              "whiteSpace": "nowrap"
-            },
-            "slot": "label"
-          },
-          {
             "name": "arrows",
             "style": {
-              "direction": "column",
-              "alignItems": "center",
-              "justifyContent": "center",
-              "height": 18,
-              "width": 15.5
+              "position": "relative",
+              "width": 12,
+              "height": 15
             },
             "parts": [
               {
-                "name": "up",
+                "name": "picker-up",
+                "glyph": "picker-up",
                 "style": {
-                  "width": 11.5,
-                  "height": 8
-                },
-                "glyph": "chevronUp"
+                  "position": "absolute",
+                  "left": 1.5,
+                  "top": 1.25,
+                  "width": 8.5,
+                  "height": 4.5
+                }
               },
               {
-                "name": "down",
+                "name": "picker-down",
+                "glyph": "picker-down",
                 "style": {
-                  "width": 11.5,
-                  "height": 8
-                },
-                "glyph": "chevronDown"
+                  "position": "absolute",
+                  "left": 1.5,
+                  "top": 8.75,
+                  "width": 8.5,
+                  "height": 5
+                }
               }
             ]
           }
@@ -7309,11 +7350,6 @@
     },
     "labeled-value": {
       "source": "labeled",
-      "open": [
-        {
-          "what": "How the parts spread in a row wider than they are, which the UIKit host has not measured"
-        }
-      ],
       "root": {
         "name": "row",
         "source": "measured",
@@ -7322,13 +7358,33 @@
           "gap": 8,
           "color": "$label"
         },
+        "when": [
+          {
+            "if": [
+              "has:inRow"
+            ],
+            "style": {
+              "width": "fill"
+            }
+          }
+        ],
         "parts": [
           {
             "name": "label",
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "label"
+            "slot": "label",
+            "when": [
+              {
+                "if": [
+                  "has:inRow"
+                ],
+                "style": {
+                  "grow": 1
+                }
+              }
+            ]
           },
           {
             "name": "content",
@@ -7473,6 +7529,9 @@
     },
     "list-row": {
       "source": "listCell",
+      "hands": [
+        "number:inRow=1"
+      ],
       "open": [
         {
           "if": [
@@ -7810,7 +7869,17 @@
                   "fontWeight": 400,
                   "color": "$secondaryLabel"
                 },
-                "slot": "value"
+                "slot": "value",
+                "when": [
+                  {
+                    "if": [
+                      "has:chevron"
+                    ],
+                    "style": {
+                      "marginEnd": 12
+                    }
+                  }
+                ]
               },
               {
                 "name": "trailing",
@@ -11177,12 +11246,6 @@
       "source": "switch",
       "open": [
         {
-          "if": [
-            "slot:label|content"
-          ],
-          "what": "The space between a label and the switch, which the UIKit host has not measured"
-        },
-        {
           "what": "The knob's shadow"
         }
       ],
@@ -11193,6 +11256,16 @@
           "alignItems": "center",
           "color": "$label"
         },
+        "when": [
+          {
+            "if": [
+              "slot:label|content"
+            ],
+            "style": {
+              "width": "fill"
+            }
+          }
+        ],
         "parts": [
           {
             "name": "label",
@@ -11223,6 +11296,14 @@
                 ],
                 "style": {
                   "opacity": 0.5
+                }
+              },
+              {
+                "if": [
+                  "has:inRow"
+                ],
+                "style": {
+                  "marginEnd": -2
                 }
               }
             ],

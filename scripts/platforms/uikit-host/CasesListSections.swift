@@ -143,7 +143,39 @@ private let badged: [Spec] = {
   ]
 }()
 
-let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap(cases) + badged
+/// A row that shows what is chosen on the page it opens, one with a value alone, and rows with a control at their end.
+private let formed: [Spec] = {
+  let row = { (kind: String, slots: [String: [Any]], facts: Facts) in inner("list-row", ["content": [inner(kind, slots).merging(facts) { $1 }]]) }
+  let choice = inner("list-row", ["title": ["Size"], "value": ["One"]]).merging(["numbers": ["chevron": 1]]) { $1 }
+  let rows = [
+    choice, row("labeled-value", ["label": ["Kind"], "content": ["Two"]], [:]), row("switch", ["label": ["Hot"]], ["state": ["checked"]]),
+    row("drop-down-list", ["label": ["Cup"], "text": ["One"]], [:]), row("stepper", ["label": ["Count"]], ["numbers": ["value": 1, "minimum": 0, "maximum": 9]]),
+    row("text-field", ["placeholder": ["Name"]], ["variant": "borderless"]),
+  ]
+  return [
+    list("inset-grouped", "form", [section("inset-grouped", ["content": rows])]) {
+      NavigationStack {
+        List {
+          Picker("Size", selection: .constant(1)) { Text("One").tag(1) }.pickerStyle(.navigationLink)
+          LabeledContent("Kind", value: "Two")
+          Toggle("Hot", isOn: .constant(true))
+          Picker("Cup", selection: .constant(1)) { Text("One").tag(1) }
+          Stepper("Count", value: .constant(1), in: 0...9)
+          TextField("Name", text: .constant(""))
+        }.toolbar(.hidden)
+      }
+    }
+  ]
+}()
+
+/// A title of a section that is said to stand out.
+private func prominent(_ variant: String) -> Spec {
+  list(variant, "prominent", [section(variant, ["title": ["Head"], "content": [inner("list-row", ["content": ["Alpha"]]), inner("list-row", ["content": ["Beta"]])]])]) {
+    List { Section("Head") { Text("Alpha"); Text("Beta") }.headerProminence(.increased) }
+  }
+}
+
+let listSectionSpecs: [Spec] = ["inset-grouped", "grouped", "plain", "inset"].flatMap { cases($0) + [prominent($0)] } + badged + formed
 
 /// The titles, the footers, the lines and the grounds of a list of SwiftUI.
 func listSectionProbes(_ list: HostedList) -> [String: Probe] {

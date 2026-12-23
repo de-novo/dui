@@ -1857,7 +1857,17 @@
                 "palette": "segmented-control",
                 "wheel": "picker-wheel",
                 "menu": null,
-                "inline": "list"
+                "inline": "list",
+                "navigationLink": "list-row"
+              },
+              "numberWhen": {
+                "automatic": null,
+                "segmented": null,
+                "palette": null,
+                "wheel": null,
+                "menu": null,
+                "inline": null,
+                "navigationLink": "chevron"
               }
             }
           }

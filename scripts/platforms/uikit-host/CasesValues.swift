@@ -145,3 +145,10 @@ let buttonPartSpecs: [Spec] = [
          return button(configuration)
        })
 }
+
+/// The text of a menu picker and the two arrows at its end, each in its half of the height.
+func arrowProbes(_ view: UIView) -> [String: Probe] {
+  let (width, middle) = (view.bounds.width, view.bounds.midY)
+  let half = { (y: CGFloat) in Probe.fill(CGRect(x: width - 27, y: y, width: 23, height: middle - 2), background: CGPoint(x: 2, y: 2)) }
+  return ["up": half(2), "down": half(middle), "words.text": .text(CGRect(x: 4, y: 2, width: width - 32, height: 2 * middle - 4), "Option")]
+}

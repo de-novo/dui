@@ -10,6 +10,7 @@ import { editSign, rowEdges, rowGrounds, rowLine } from "./tables.mjs";
 const PLAIN = "list-row";
 const end = ({ x, width }) => x + width;
 const BADGE_AFTER_ARROW = 10;
+const VALUE_BEFORE_ARROW = 12;
 
 /// The badge of SwiftUI at the end of a row, after the arrow: a text, or one on a capsule.
 function badge(facts) {
@@ -47,6 +48,8 @@ export function listRow(facts) {
   const paddingY = round((height - title.frame.height) / 2);
   return {
     source: "listCell",
+    // The controls of a form fill their row: the label at its start, the control at its end.
+    hands: ["number:inRow=1"],
     open: [
       { if: ["has:chevron"], what: "The arrow is our own drawing from plain geometry at the measured box and stroke" },
       unmeasured("The space before accessories other than the arrow", "slot:trailing"),
@@ -80,7 +83,7 @@ export function listRow(facts) {
                 { name: "supporting-text", style: { ...type(facts, "listDetail", detail), lineHeight: detail.frame.height, marginTop: round(detail.frame.y - above.frame.y - above.frame.height) }, slot: "supporting-text" },
               ],
             },
-            text("value", "value", type(facts, "listDetail", value)),
+            { ...text("value", "value", type(facts, "listDetail", value)), when: [{ if: ["has:chevron"], style: { marginEnd: VALUE_BEFORE_ARROW } }] },
             { name: "trailing", slot: "trailing" },
             {
               name: "chevron",

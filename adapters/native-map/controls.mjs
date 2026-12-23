@@ -178,6 +178,12 @@ function withCalendar(control, { platform, type }, filled, ...found) {
 /** The kind of control that a widget is. */
 const kindIn = (platform, { control, type }) => control?.kind ?? contentRules(platform, type).exact?.$control?.kind ?? bindingFor(platform, type)?.kind;
 
+/** The same with the style that the widget is given, which can make another control of it. */
+function styledKind(platform, node) {
+  const rules = Object.entries(bindingFor(platform, node.type)?.arguments ?? {}).filter(([name, rule]) => rule?.kindWhen && !isText(rule.kindWhen) && node.arguments?.[name] !== undefined);
+  return rules.map(([name, { kindWhen }]) => wordOf(kindWhen, node.arguments[name])).find(Boolean) ?? kindIn(platform, node);
+}
+
 /** The control of a widget with all its facts, and what goes into each of its slots. */
 function filledControl(node, read, own, rest) {
   let filled = {};
@@ -212,7 +218,7 @@ export function controlTree(root, convert) {
   const build = (item, id, parent) => {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const node = withParts({ platform: parent.platform, apple: parent.apple, ...item, location }, (one) => kindIn(parent.platform, one));
+    const node = withParts({ platform: parent.platform, apple: parent.apple, ...item, location }, (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);
