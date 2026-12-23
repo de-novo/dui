@@ -778,7 +778,7 @@ An app that writes `Switch(checked = true)` shows a complete control that the pl
 | Field | Meaning |
 | --- | --- |
 | `kind` | The control, such as `button`, `switch` or `tab-strip` |
-| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick`, `appkit` or `uikit` |
+| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick`, `appkit`, `uikit` or `compose` |
 | `variant`, `size` | The SDK's variant and size class, when the source names one |
 | `scheme` | `light` or `dark`. Absent means the scheme the caller of the expansion selects |
 | `state` | Conditions that hold: `disabled`, `checked`, `mixed`, `selected`, `hovered`, `pressed`, `focused`, `expanded`, `error`, `indeterminate`, `inactive` (the window that holds the control is not the active one; absent means the active window) |
@@ -786,7 +786,7 @@ An app that writes `Switch(checked = true)` shows a complete control that the pl
 | `slots` | Slot name to the identifiers of the direct children that fill it. A child without a slot belongs to `content` |
 | `open` | Expansion only. What the picture still lacks, by name. Present, even when empty, once the control is drawn |
 
-`dui_core::controls::expand` is a pure function. It replaces the children of a control with **parts**: ordinary elements with ordinary style, the app's content in its slots, and vector shapes for glyphs. A renderer draws parts like any other element and needs no knowledge of controls. The root part's declarations come first in the element's `style`, so the app's own declarations win. `dui expand` draws the controls last, in the document's color scheme, then the viewport's preferred scheme, then light. Each declaration's `from` has syntax `theme` and names the look, control, part and source.
+`dui_core::controls::expand` is a pure function. It replaces the children of a control with **parts**: ordinary elements with ordinary style, the app's content in its slots, and vector shapes for glyphs. A renderer draws parts like any other element and needs no knowledge of controls. The root part's declarations come first in the element's `style`, so the app's own declarations win. A look's `minWidth` or `minHeight` is the control's own default: when the app declares a `width` or `height` other than `fit`, the look's minimum on that side is dropped, as a fixed parent constraint overrides Compose's `defaultMinSize`, Flutter's minimum sizes and an AppKit control's fitting size. `dui expand` draws the controls last, in the document's color scheme, then the viewport's preferred scheme, then light. Each declaration's `from` has syntax `theme` and names the look, control, part and source.
 
 One table per look, `rules/controls/<look>.v1.json`, holds the data:
 

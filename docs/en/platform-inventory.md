@@ -348,6 +348,59 @@ The `material3` and `cupertino` tables are still the documented ones; neither is
 | `search-field` | `cupertino` | 0 | 2 | 0 | the magnifier glyph |
 | `segmented-control` | `cupertino` | 0 | 1 | 1 | the continuous corner and the separators |
 
+`scripts/platforms/compose-host` does the same for Jetpack Compose's Material 3, using Compose Multiplatform for desktop on the JVM. It needs no Android SDK, no emulator and no licence acceptance. `ImageComposeScene` draws each composable offscreen with Skia at 1x and 2x, inside a `Surface` as an app screen is. The host drives 125 frames of 16 ms before it takes a picture, so state layers and ripples have settled. States come from the interactions the host sends to the composable's `MutableInteractionSource`: a press at its centre, a hover and a focus. A selected filter chip carries the check that Compose's documentation adds as its leading icon.
+
+Run it with `DUI_GRADLE=<gradle>/bin/gradle JAVA_HOME=<jdk 21> GRADLE_USER_HOME=<cache> node scripts/platforms/compose-controls.mjs --write`. The script copies the Gradle project into `target/compose-host`, runs it there with at most 4 workers and records [`rules/controls/measured/compose.v1.json`](../../rules/controls/measured/compose.v1.json). Neither the JDK nor Gradle is part of the repository.
+
+Versions are pinned in `build.gradle.kts`: Kotlin 2.5.0, Compose Multiplatform 1.13.0 and Material 3 1.13.0. Every library they bring is pinned in `gradle.lockfile` (`--write-locks`). All of them are under the Apache License 2.0. The measurements were taken with Gradle 9.9.4 (Apache-2.0) and Temurin JDK 21.0.13.1 (GPL-2.0 with the Classpath Exception). The host is a test tool and is never shipped.
+
+Text uses the Roboto files that dui draws with: the `damascene-fonts-roboto` crate, or the folder in `DUI_COMPOSE_FONTS`. The type scale is Material 3's own, set in Roboto.
+
+Besides the pictures, the host records:
+- each composable's frame;
+- the frame without `LocalMinimumInteractiveComponentSize`, as `ownFrame`, when it differs;
+- the width the app gave it (`given`);
+- the rect of each text it lays out;
+- the window color (`colorScheme.surface`);
+- what the `…Defaults` objects answer in the case's states: a button's colors, padding, minimum size, corner, border and text style, and the colors, sizes, gaps and stroke caps of the other kinds.
+
+Desktop Compose pads every clickable control to the 48 dp `minimumInteractiveComponentSize`, as Android does:
+- buttons (40), segmented rows (40), filter chips (32), sliders (44) and switches (32) grow in height;
+- checkboxes and radio buttons grow from 24 × 24 to 48 × 48;
+- text fields (56 dp) and progress indicators are not padded.
+
+Compose 1.13 follows newer Material 3 tokens than Flutter 3.50 in several places, so Compose bindings take the `compose` look. [`rules/controls/compose.v1.json`](../../rules/controls/compose.v1.json) extends `material3`, and `node scripts/platforms/compose-look.mjs --write` generates it from the measured file. A kind Compose draws otherwise starts from its `material3` entry and adds, after that entry's rules, the colors the `…Defaults` objects answer. Each color is named by the Material 3 token whose light and dark values it has. These kinds change:
+- The outlined button and the filter chip take `outlineVariant` and `onSurfaceVariant`. Disabled filled and elevated buttons take `onSurface/0.1` and `onSurfaceVariant/0.38`.
+- A disabled filled field keeps its container. A disabled checked box keeps the enabled mark color: `CheckboxDefaults` names another one, but the pictures do not show it.
+- The checkbox box is 20 dp across, because Compose centres its 2 dp stroke on an 18 dp square. The check takes the vertices the host drew.
+- Progress indicators take round caps, a 4 dp gap, a `secondaryContainer` track and a 4 dp stop dot.
+- The slider takes the handle design: a 16 dp track with 8 dp outer and 2 dp inner corners, and a 4 × 44 dp handle with a 6 dp gap on each side that narrows to 2 dp when focused or pressed. The pictures give the sizes that `SliderDefaults` does not answer.
+
+Every other kind comes from `material3`, and its `open` says so.
+
+What desktop Compose cannot stand for:
+- **Android's text stack.** Skia on the JVM shapes and rasterizes text with the given Roboto files. Android's font fallback, hinting and subpixel positioning are not reproduced, so the comparison counts text pixels apart.
+- **Elevation shadows.** Desktop Compose draws Skia's light-source shadows. dui draws Material's published elevation as Material Web's box shadows, so an elevated button's shadow differs in light mode.
+- **Ripple timing.** The pictures show the settled pressed state. A ripple's growth and fade are not compared.
+- **System bars and window insets.** There is no status bar, navigation bar, display cutout or IME.
+- **Dynamic colour.** The host uses the baseline `lightColorScheme()` and `darkColorScheme()`. Android 12's wallpaper-derived schemes need a device.
+- **Density buckets and font scale.** Scales are 1x and 2x with a font scale of 1. Android's resource selection by density does not apply.
+
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are:
+
+| Kind | Equal | Near | Different | What differs |
+|---|---|---|---|---|
+| `button` | 46 | 0 | 4 | the elevated button's shadow in light mode |
+| `checkbox` | 14 | 0 | 0 | |
+| `chip` | 12 | 0 | 0 | |
+| `radio-button` | 12 | 0 | 0 | |
+| `switch` | 12 | 0 | 0 | |
+| `slider` | 6 | 0 | 0 | |
+| `progress-bar` | 2 | 0 | 0 | |
+| `progress-ring` | 2 | 0 | 0 | |
+| `text-field` | 12 | 0 | 0 | |
+| `segmented-control` | 0 | 0 | 4 | Compose gives every segment the widest one's width (87 dp here, overlapping by their 1 dp borders) and draws a divider between segments; `material3` leaves both open |
+
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 
 ### Open kinds
