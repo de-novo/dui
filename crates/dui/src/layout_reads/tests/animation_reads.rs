@@ -3,8 +3,9 @@
 use super::*;
 use crate::layout_reads::animation;
 
-#[test]
-fn animation_scoping_discharges_inert_timing_and_preserves_layout_guards() {
+/// Keyframes that change only paint, only the transform, the layout, nothing, and something
+/// unknown.
+fn keyframes_of_every_class() -> sm::BuiltCssCascade {
     let make_keyframes =
         |name: &str, properties: &[&str], properties_unknown: bool, source_order: u32| {
             sm::BuiltCssKeyframes {
@@ -21,7 +22,7 @@ fn animation_scoping_discharges_inert_timing_and_preserves_layout_guards() {
                 location: location(),
             }
         };
-    let cascade = sm::BuiltCssCascade {
+    sm::BuiltCssCascade {
         version: 1,
         support_baseline: None,
         layers: Vec::new(),
@@ -37,8 +38,11 @@ fn animation_scoping_discharges_inert_timing_and_preserves_layout_guards() {
         candidate_sets: Vec::new(),
         match_limits: Vec::new(),
         unknown_sheets: Vec::new(),
-    };
-    let settled = sm::ExecutionTimeEvidence {
+    }
+}
+
+fn settled_after_five_seconds() -> sm::ExecutionTimeEvidence {
+    sm::ExecutionTimeEvidence {
         selection: Some(sm::ExecutionTimeState {
             id: "t1".to_owned(),
             kind: "settled".to_owned(),
@@ -52,141 +56,65 @@ fn animation_scoping_discharges_inert_timing_and_preserves_layout_guards() {
         horizon_ms: 10_000,
         capped: false,
         beyond_horizon: false,
+    }
+}
+
+#[test]
+fn animation_scoping_discharges_inert_timing_and_preserves_layout_guards() {
+    use animation::AnimationLayoutEffect::{Inert, Layout, Paint, Transform};
+    let cascade = keyframes_of_every_class();
+    let settled = settled_after_five_seconds();
+    let effect = |declarations: &[(&str, &str)], time| {
+        let mut animated = element("animated", "div", vec![]);
+        for (property, value) in declarations {
+            add_unmodeled(
+                &mut animated,
+                property,
+                &format!("{property}: {value};"),
+                sm::StyleSyntax::Stylesheet,
+                None,
+            );
+        }
+        animation::animation_effect(&animated, Some(&cascade), time)
     };
-    let settled_time = Some(&settled);
-
-    // Paint-only and transform-only keyframes keep their bounded class even when a
-    // non-name timing longhand (e.g. `animation-delay: var(--delay)`) is unresolved.
-    let mut paint_var_delay = element("p1", "div", vec![]);
-    add_unmodeled(
-        &mut paint_var_delay,
-        "animation",
-        "animation: fade 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    add_unmodeled(
-        &mut paint_var_delay,
-        "animation-delay",
-        "animation-delay: var(--delay);",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&paint_var_delay, Some(&cascade), settled_time),
-        animation::AnimationLayoutEffect::Paint
-    );
-
-    let mut transform_var_delay = element("p2", "div", vec![]);
-    add_unmodeled(
-        &mut transform_var_delay,
-        "animation",
-        "animation: slide 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    add_unmodeled(
-        &mut transform_var_delay,
-        "animation-delay",
-        "animation-delay: var(--delay);",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&transform_var_delay, Some(&cascade), settled_time),
-        animation::AnimationLayoutEffect::Transform
-    );
-
-    // Layout-affecting keyframes with unresolved delay stay Layout even after quiet time.
-    let mut layout_var_delay = element("p3", "div", vec![]);
-    add_unmodeled(
-        &mut layout_var_delay,
-        "animation",
-        "animation: grow 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    add_unmodeled(
-        &mut layout_var_delay,
-        "animation-delay",
-        "animation-delay: var(--delay);",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&layout_var_delay, Some(&cascade), settled_time),
-        animation::AnimationLayoutEffect::Layout
-    );
-
-    // Interpolation-only properties (`animation-timing-function`, `animation-composition`)
-    // never invalidate finishedness or keyframe class.
-    let mut layout_finished_with_ease = element("p4", "div", vec![]);
-    add_unmodeled(
-        &mut layout_finished_with_ease,
-        "animation",
-        "animation: grow 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    add_unmodeled(
-        &mut layout_finished_with_ease,
-        "animation-timing-function",
-        "animation-timing-function: var(--ease);",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    add_unmodeled(
-        &mut layout_finished_with_ease,
-        "animation-composition",
-        "animation-composition: add;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&layout_finished_with_ease, Some(&cascade), settled_time),
-        animation::AnimationLayoutEffect::Inert
-    );
-
-    // Scroll-driven animation-range keeps layout keyframes blocking while paint keyframes stay Paint.
-    let mut paint_range = element("p5", "div", vec![]);
-    add_unmodeled(
-        &mut paint_range,
-        "animation",
-        "animation: fade 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    add_unmodeled(
-        &mut paint_range,
-        "animation-range",
-        "animation-range: entry 0% cover 50%;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&paint_range, Some(&cascade), settled_time),
-        animation::AnimationLayoutEffect::Paint
-    );
-
-    let mut layout_range = element("p6", "div", vec![]);
-    add_unmodeled(
-        &mut layout_range,
-        "animation",
-        "animation: grow 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    add_unmodeled(
-        &mut layout_range,
-        "animation-range",
-        "animation-range: entry 0% cover 50%;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&layout_range, Some(&cascade), settled_time),
-        animation::AnimationLayoutEffect::Layout
-    );
+    let unknown_delay = ("animation-delay", "var(--delay)");
+    let range = ("animation-range", "entry 0% cover 50%");
+    for (declarations, expected) in [
+        // Paint-only and transform-only keyframes keep their bounded class even when a
+        // non-name timing longhand (e.g. `animation-delay: var(--delay)`) is unresolved.
+        (vec![("animation", "fade 200ms"), unknown_delay], Paint),
+        (vec![("animation", "slide 200ms"), unknown_delay], Transform),
+        // Layout-affecting keyframes with unresolved delay stay Layout even after quiet time.
+        (vec![("animation", "grow 200ms"), unknown_delay], Layout),
+        // Interpolation-only properties (`animation-timing-function`, `animation-composition`)
+        // never invalidate finishedness or keyframe class.
+        (
+            vec![
+                ("animation", "grow 200ms"),
+                ("animation-timing-function", "var(--ease)"),
+                ("animation-composition", "add"),
+            ],
+            Inert,
+        ),
+        // Scroll-driven animation-range keeps layout keyframes blocking while paint keyframes stay Paint.
+        (vec![("animation", "fade 200ms"), range], Paint),
+        (vec![("animation", "grow 200ms"), range], Layout),
+    ] {
+        assert_eq!(
+            effect(&declarations, Some(&settled)),
+            expected,
+            "{declarations:?}"
+        );
+    }
+    for (declaration, expected) in [
+        // Empty parsed `@keyframes noop {}` is inert; opaque `@keyframes` with unknown properties stays Layout.
+        (("animation", "noop 200ms"), Inert),
+        (("animation", "opaque 200ms"), Layout),
+        // Standalone timing longhand without any `animation` or `animation-name` has no active animation.
+        (unknown_delay, Inert),
+    ] {
+        assert_eq!(effect(&[declaration], None), expected, "{declaration:?}");
+    }
 
     // Stylesheet animation combined with a single inline animation-delay declaration.
     let mut inline_delay = element("p7", "div", vec![]);
@@ -194,67 +122,24 @@ fn animation_scoping_discharges_inert_timing_and_preserves_layout_guards() {
         "data-dui-execution-inline-style".to_owned(),
         literal("animation-delay: 150ms"),
     );
-    add_unmodeled(
-        &mut inline_delay,
-        "animation",
-        "animation: fade 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    add_unmodeled(
-        &mut inline_delay,
-        "animation-delay",
-        "animation-delay: 150ms;",
-        sm::StyleSyntax::Inline,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&inline_delay, Some(&cascade), None),
-        animation::AnimationLayoutEffect::Paint
-    );
-    assert_eq!(
-        animation::animation_effect(&inline_delay, Some(&cascade), settled_time),
-        animation::AnimationLayoutEffect::Inert
-    );
-
-    // Empty parsed `@keyframes noop {}` is inert; opaque `@keyframes` with unknown properties stays Layout.
-    let mut noop_anim = element("p8", "div", vec![]);
-    add_unmodeled(
-        &mut noop_anim,
-        "animation",
-        "animation: noop 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&noop_anim, Some(&cascade), None),
-        animation::AnimationLayoutEffect::Inert
-    );
-
-    let mut opaque_anim = element("p9", "div", vec![]);
-    add_unmodeled(
-        &mut opaque_anim,
-        "animation",
-        "animation: opaque 200ms;",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&opaque_anim, Some(&cascade), None),
-        animation::AnimationLayoutEffect::Layout
-    );
-
-    // Standalone timing longhand without any `animation` or `animation-name` has no active animation.
-    let mut delay_only = element("p10", "div", vec![]);
-    add_unmodeled(
-        &mut delay_only,
-        "animation-delay",
-        "animation-delay: var(--delay);",
-        sm::StyleSyntax::Stylesheet,
-        None,
-    );
-    assert_eq!(
-        animation::animation_effect(&delay_only, Some(&cascade), None),
-        animation::AnimationLayoutEffect::Inert
-    );
+    for (property, text, syntax) in [
+        (
+            "animation",
+            "animation: fade 200ms;",
+            sm::StyleSyntax::Stylesheet,
+        ),
+        (
+            "animation-delay",
+            "animation-delay: 150ms;",
+            sm::StyleSyntax::Inline,
+        ),
+    ] {
+        add_unmodeled(&mut inline_delay, property, text, syntax, None);
+    }
+    for (time, expected) in [(None, Paint), (Some(&settled), Inert)] {
+        assert_eq!(
+            animation::animation_effect(&inline_delay, Some(&cascade), time),
+            expected
+        );
+    }
 }

@@ -989,6 +989,11 @@ pub enum StyleProperty {
     TickMarks,
     /// The side of the marks (`NSSlider.TickMarkPosition`).
     TickMarkSide,
+    /// The smallest square a control takes part in layout with, so that it can be touched:
+    /// the frame grows to at least this size and the drawn control stays centered in it at
+    /// its own size (Flutter `MaterialTapTargetSize.padded`, Compose
+    /// `minimumInteractiveComponentSize`). `0` adds nothing.
+    MinInteractiveSize,
     /// The outline a vector shape draws: one path in user units (SVG 2 §9.3 [`d`](https://www.w3.org/TR/SVG2/paths.html#TheDProperty),
     /// Android `pathData`, Compose `PathData`, SwiftUI `Shape.path(in:)`), or `none`.
     PathData,

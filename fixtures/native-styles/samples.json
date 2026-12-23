@@ -11137,6 +11137,22 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentSize",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minInteractiveSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.material3.LabelAlignment",
   "value": "CenterHorizontally",
   "style": [
@@ -17423,15 +17439,7 @@
   "value": "padded",
   "style": [
    [
-    "minWidth",
-    {
-     "kind": "length",
-     "value": 48,
-     "unit": "dp"
-    }
-   ],
-   [
-    "minHeight",
+    "minInteractiveSize",
     {
      "kind": "length",
      "value": 48,
@@ -40588,6 +40596,27 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.lineHeight(_:)",
+  "value": {
+   "api": "Foundation.AttributedString.LineHeight.multiple(factor:)",
+   "args": {
+    "factor": {
+     "value": 1.5
+    }
+   }
+  },
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.lineLimit(_:)",
   "value": null,
   "style": [
@@ -49355,6 +49384,27 @@
     {
      "kind": "number",
      "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.lineHeight(_:)",
+  "value": {
+   "api": "Foundation.AttributedString.LineHeight.multiple(factor:)",
+   "args": {
+    "factor": {
+     "value": 1.5
+    }
+   }
+  },
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],

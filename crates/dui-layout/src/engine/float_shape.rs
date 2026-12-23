@@ -182,6 +182,9 @@ impl WrapInput {
                 }
                 self.rounded_box(boxes(Some(shaped.shaped_box))?)
             }
+            sm::ClipShape::BoxPath(_) => {
+                Err("wrapShape: shape() is not modeled as a float area".into())
+            }
             sm::ClipShape::Ray(_) => Err("wrapShape: a ray is a path, not an area".to_owned()),
         }
     }

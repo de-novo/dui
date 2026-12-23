@@ -32,116 +32,35 @@ pub(super) enum OrderedCssInput {
     },
 }
 
+/// The stylesheets of the documents in cascade order and what the remote ones answered.
+#[derive(Default)]
+pub(super) struct StylesheetInputs {
+    pub(super) ordered: Vec<OrderedCssInput>,
+    pub(super) remotes: BTreeMap<String, RemoteCssState>,
+    pub(super) records: BTreeMap<String, m::RemoteResource>,
+}
+
+const MAX_REMOTE_STYLESHEETS: usize = 32;
+
 pub(super) fn ordered_css_inputs(
     doms: &BTreeMap<String, Dom>,
     html_paths: &[String],
     site_prefix: &str,
     local_only: bool,
-) -> (
-    Vec<OrderedCssInput>,
-    BTreeMap<String, RemoteCssState>,
-    BTreeMap<String, m::RemoteResource>,
-) {
-    let mut out = Vec::new();
-    let mut remotes = BTreeMap::new();
-    let mut records = BTreeMap::new();
+) -> StylesheetInputs {
+    let mut out = StylesheetInputs::default();
     let mut seen_linked = BTreeSet::new();
     for html_site_path in html_paths {
         let dom = &doms[html_site_path];
         for node in &dom.nodes {
             match node.tag.as_deref() {
-                Some("link") => {
-                    let rel = node
-                        .attrs
-                        .get("rel")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default();
-                    if !rel
-                        .split_ascii_whitespace()
-                        .any(|part| part.eq_ignore_ascii_case("stylesheet"))
-                    {
-                        continue;
-                    }
+                Some("link") if node.links_stylesheet() => {
                     let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
                         continue;
                     };
                     let Some(site_path) = normalize_relative(&dom.site_path, href) else {
-                        if local_only {
-                            continue;
-                        }
-                        let Some(url) = external_stylesheet_url(href) else {
-                            continue;
-                        };
-                        if remotes.contains_key(&url) {
-                            continue;
-                        }
-                        if remotes.len() >= 32 {
-                            remotes.insert(
-                                url.clone(),
-                                RemoteCssState {
-                                    unknown_reason: Some(
-                                        "the remote stylesheet bound was exceeded".into(),
-                                    ),
-                                    ..RemoteCssState::default()
-                                },
-                            );
-                            continue;
-                        }
-                        match dui_built_css::remote::fetch_stylesheet(&url) {
-                            dui_built_css::remote::StylesheetIntake::Readable(fetched) => {
-                                for resource in std::iter::once(&fetched.resource)
-                                    .chain(fetched.imported_resources.iter())
-                                {
-                                    records.insert(
-                                        resource.url.clone(),
-                                        dui_built_css::remote::model_resource(
-                                            resource,
-                                            m::RemoteResourceKind::Stylesheet,
-                                        ),
-                                    );
-                                }
-                                let sha256 = fetched.resource.sha256.clone();
-                                let project_path = format!("remote-stylesheet/{sha256}.css");
-                                remotes.insert(
-                                    url.clone(),
-                                    RemoteCssState {
-                                        readable: true,
-                                        cascade_path: Some(project_path.clone()),
-                                        sha256: Some(sha256),
-                                        unknown_reason: fetched.import_gap.clone(),
-                                        failed_reason: None,
-                                    },
-                                );
-                                out.push(OrderedCssInput::Remote {
-                                    project_path,
-                                    src: fetched.css,
-                                });
-                            }
-                            dui_built_css::remote::StylesheetIntake::Unreadable {
-                                reason,
-                                resource,
-                            } => {
-                                let failed = resource
-                                    .as_ref()
-                                    .is_some_and(|resource| resource.stylesheet_refused());
-                                if let Some(resource) = resource {
-                                    records.insert(
-                                        resource.url.clone(),
-                                        dui_built_css::remote::model_resource(
-                                            &resource,
-                                            m::RemoteResourceKind::Stylesheet,
-                                        ),
-                                    );
-                                }
-                                remotes.insert(
-                                    url,
-                                    RemoteCssState {
-                                        unknown_reason: (!failed).then(|| reason.clone()),
-                                        failed_reason: failed.then_some(reason),
-                                        ..RemoteCssState::default()
-                                    },
-                                );
-                            }
+                        if !local_only && let Some(url) = external_stylesheet_url(href) {
+                            out.fetch(url);
                         }
                         continue;
                     };
@@ -149,7 +68,7 @@ pub(super) fn ordered_css_inputs(
                         .is_accepted()
                         && seen_linked.insert(site_path.clone())
                     {
-                        out.push(OrderedCssInput::Linked {
+                        out.ordered.push(OrderedCssInput::Linked {
                             project_path: project_relative(site_prefix, &site_path),
                             site_path,
                         });
@@ -159,7 +78,7 @@ pub(super) fn ordered_css_inputs(
                     if let Some((start, end)) = node.raw_text_range
                         && end > start
                     {
-                        out.push(OrderedCssInput::Inline {
+                        out.ordered.push(OrderedCssInput::Inline {
                             html_site_path: html_site_path.clone(),
                             project_path: dom.path.clone(),
                             start,
@@ -171,7 +90,69 @@ pub(super) fn ordered_css_inputs(
             }
         }
     }
-    (out, remotes, records)
+    out
+}
+
+impl StylesheetInputs {
+    /// Read one remote stylesheet once, within the bound, and keep its answer.
+    fn fetch(&mut self, url: String) {
+        use dui_built_css::remote::{StylesheetIntake, fetch_stylesheet};
+        if self.remotes.contains_key(&url) {
+            return;
+        }
+        if self.remotes.len() >= MAX_REMOTE_STYLESHEETS {
+            self.remotes.insert(
+                url,
+                RemoteCssState {
+                    unknown_reason: Some("the remote stylesheet bound was exceeded".into()),
+                    ..RemoteCssState::default()
+                },
+            );
+            return;
+        }
+        let state = match fetch_stylesheet(&url) {
+            StylesheetIntake::Readable(fetched) => {
+                self.record(&fetched.resource);
+                for resource in &fetched.imported_resources {
+                    self.record(resource);
+                }
+                let sha256 = fetched.resource.sha256.clone();
+                let project_path = format!("remote-stylesheet/{sha256}.css");
+                self.ordered.push(OrderedCssInput::Remote {
+                    project_path: project_path.clone(),
+                    src: fetched.css,
+                });
+                RemoteCssState {
+                    readable: true,
+                    cascade_path: Some(project_path),
+                    sha256: Some(sha256),
+                    unknown_reason: fetched.import_gap,
+                    failed_reason: None,
+                }
+            }
+            StylesheetIntake::Unreadable { reason, resource } => {
+                let failed = resource
+                    .as_ref()
+                    .is_some_and(|resource| resource.stylesheet_refused());
+                if let Some(resource) = &resource {
+                    self.record(resource);
+                }
+                RemoteCssState {
+                    unknown_reason: (!failed).then(|| reason.clone()),
+                    failed_reason: failed.then_some(reason),
+                    ..RemoteCssState::default()
+                }
+            }
+        };
+        self.remotes.insert(url, state);
+    }
+
+    fn record(&mut self, resource: &dui_built_css::remote::RemoteResource) {
+        self.records.insert(
+            resource.url.clone(),
+            dui_built_css::remote::model_resource(resource, m::RemoteResourceKind::Stylesheet),
+        );
+    }
 }
 
 pub(super) fn mask_except_range(src: &str, start: usize, end: usize) -> String {
@@ -206,20 +187,42 @@ pub(crate) struct SharedCascade {
     pub(crate) candidate_set_id: String,
 }
 
-pub(super) fn build_shared_cascade(
+impl SharedCascade {
+    /// A cascade without rules that only names the sheets nothing could be read from.
+    fn unknown(unknown_sheets: Vec<m::BuiltCssUnknownSheet>) -> Self {
+        let mut table = empty_static_cascade();
+        table.unknown_sheets = unknown_sheets;
+        Self {
+            table,
+            candidate_set_id: String::new(),
+        }
+    }
+
+    fn unreadable(reason: &str) -> Self {
+        Self::unknown(vec![m::BuiltCssUnknownSheet {
+            position: 0,
+            href: None,
+            reason: reason.into(),
+            when: Vec::new(),
+        }])
+    }
+}
+
+struct OwnedSheet {
+    path: String,
+    src: String,
+}
+
+/// The text of every input that can be read; the others are reported.
+fn read_sheets(
     inputs: &[OrderedCssInput],
     site_root: &Path,
     doms: &BTreeMap<String, Dom>,
     diagnostics: &mut Vec<m::Diagnostic>,
-    unknown_sheets: Vec<m::BuiltCssUnknownSheet>,
-) -> Option<SharedCascade> {
-    struct OwnedSheet {
-        path: String,
-        src: String,
-    }
+) -> Vec<OwnedSheet> {
     let mut sheets = Vec::new();
     for input in inputs {
-        match input {
+        let (path, src) = match input {
             OrderedCssInput::Linked {
                 site_path,
                 project_path,
@@ -229,50 +232,46 @@ pub(super) fn build_shared_cascade(
                     None => Err("stylesheet not found inside HTML root".into()),
                 };
                 match read_result {
-                    Ok(src) => sheets.push(OwnedSheet {
-                        path: project_path.clone(),
-                        src,
-                    }),
-                    Err(error) => diagnostics.push(m::Diagnostic {
-                        code: "missing-stylesheet".into(),
-                        message: format!("{project_path}: {error}"),
-                        location: None,
-                    }),
+                    Ok(src) => (project_path, src),
+                    Err(error) => {
+                        diagnostics.push(m::Diagnostic {
+                            code: "missing-stylesheet".into(),
+                            message: format!("{project_path}: {error}"),
+                            location: None,
+                        });
+                        continue;
+                    }
                 }
             }
-            OrderedCssInput::Remote {
-                project_path, src, ..
-            } => {
-                sheets.push(OwnedSheet {
-                    path: project_path.clone(),
-                    src: src.clone(),
-                });
-            }
+            OrderedCssInput::Remote { project_path, src } => (project_path, src.clone()),
             OrderedCssInput::Inline {
                 html_site_path,
                 project_path,
                 start,
                 end,
-            } => {
-                let dom = &doms[html_site_path];
-                sheets.push(OwnedSheet {
-                    path: project_path.clone(),
-                    src: mask_except_range(&dom.src, *start, *end),
-                });
-            }
-        }
-    }
-    if sheets.is_empty() {
-        if unknown_sheets.is_empty() {
-            return None;
-        }
-        let mut table = empty_static_cascade();
-        table.unknown_sheets = unknown_sheets;
-        let candidate_set_id = String::new();
-        return Some(SharedCascade {
-            table,
-            candidate_set_id,
+            } => (
+                project_path,
+                mask_except_range(&doms[html_site_path].src, *start, *end),
+            ),
+        };
+        sheets.push(OwnedSheet {
+            path: path.clone(),
+            src,
         });
+    }
+    sheets
+}
+
+pub(super) fn build_shared_cascade(
+    inputs: &[OrderedCssInput],
+    site_root: &Path,
+    doms: &BTreeMap<String, Dom>,
+    diagnostics: &mut Vec<m::Diagnostic>,
+    unknown_sheets: Vec<m::BuiltCssUnknownSheet>,
+) -> Option<SharedCascade> {
+    let sheets = read_sheets(inputs, site_root, doms, diagnostics);
+    if sheets.is_empty() {
+        return (!unknown_sheets.is_empty()).then(|| SharedCascade::unknown(unknown_sheets));
     }
     let sources: Vec<_> = sheets
         .iter()
@@ -285,35 +284,17 @@ pub(super) fn build_shared_cascade(
         })
         .collect();
     let Ok(combined) = dui_css::combine_sources(&sources) else {
-        let mut table = empty_static_cascade();
-        table.unknown_sheets.push(m::BuiltCssUnknownSheet {
-            position: 0,
-            href: None,
-            reason: "the document's static stylesheets could not be combined".into(),
-            when: Vec::new(),
-        });
-        let candidate_set_id = String::new();
-        return Some(SharedCascade {
-            table,
-            candidate_set_id,
-        });
+        return Some(SharedCascade::unreadable(
+            "the document's static stylesheets could not be combined",
+        ));
     };
     let mut parser = Parser::new();
     let Ok(file) =
         dui_css::parse_stylesheet("<dui-static-html-css>.css", combined.src, &mut parser)
     else {
-        let mut table = empty_static_cascade();
-        table.unknown_sheets.push(m::BuiltCssUnknownSheet {
-            position: 0,
-            href: None,
-            reason: "the document's static stylesheets could not be parsed".into(),
-            when: Vec::new(),
-        });
-        let candidate_set_id = String::new();
-        return Some(SharedCascade {
-            table,
-            candidate_set_id,
-        });
+        return Some(SharedCascade::unreadable(
+            "the document's static stylesheets could not be parsed",
+        ));
     };
     let mut cascade = dui_css::parse_file(&file);
     dui_css::finish_concatenated_cascade(&mut cascade, &combined.segments, &combined.line_maps);

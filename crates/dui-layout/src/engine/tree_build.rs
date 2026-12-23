@@ -7,6 +7,7 @@ pub(super) mod element;
 mod element_box;
 pub(super) mod flow;
 mod inline_leaf;
+pub(super) mod interactive_area;
 pub(super) mod item_context;
 pub(super) mod leaf;
 pub(super) mod node;

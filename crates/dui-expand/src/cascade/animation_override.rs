@@ -2,8 +2,8 @@
 
 use super::animation_values::{
     FullRank, animation_candidate_rule_ids, animation_declaration_property,
-    animation_rule_ranked_values, animation_shorthand_reset_longhand, canonical_animation_property,
-    inline_animation_full_rank, merge_animation_names,
+    animation_rule_ranked_values, animation_shorthand_reset_longhand, inline_animation_full_rank,
+    merge_animation_names,
 };
 use super::cache::{ANIMATION_OVERRIDE_CACHE, uniform_shorthand_parts};
 use super::custom_properties::{Substitution, substitute_vars};
@@ -16,6 +16,7 @@ use super::identity::{next_evaluation_scope, tree_cascade_environment_key};
 use super::logical_competitors::{
     logical_competitors, logical_competitors_in, writing_independent_competitors,
 };
+use super::property_names::canonical_animation_property;
 use super::rule_lookup::rule_index_by_id;
 use super::rule_state::rule_state_uncached;
 use super::writing_proof::writing_proof;
@@ -111,7 +112,7 @@ fn animations_finished_without_effect(
         return false;
     };
     if !ctx.table.unknown_sheets.is_empty()
-        || ctx.tree.element(ctx.element).inline_style_possible
+        || ctx.tree.element(ctx.element).inline_possible.style
         || values.is_empty()
     {
         return false;
@@ -463,25 +464,29 @@ pub(super) fn animation_override_evidence_uncached(
     }
 }
 
-pub(super) fn animation_override_evidence(
-    ctx: ElementCascadeCtx<'_>,
-    lookup: AnimationLookup,
-) -> Rc<AnimationOverrideEvidence> {
-    let key = (
-        ctx.tree.evaluation_scope,
-        ctx.tree.table_identity,
-        ctx.element,
-        tree_cascade_environment_key(ctx.tree, ctx.viewport, ctx.color_scheme),
-        lookup,
-    );
-    if let Some(cached) = ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
-        return cached;
+impl ElementCascadeCtx<'_> {
+    pub(super) fn animation_override_evidence(
+        self,
+        lookup: AnimationLookup,
+    ) -> Rc<AnimationOverrideEvidence> {
+        let key = (
+            self.tree.evaluation_scope,
+            self.tree.table_identity,
+            self.element,
+            tree_cascade_environment_key(self.tree, self.viewport, self.color_scheme),
+            lookup,
+        );
+        if let Some(cached) =
+            ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+        {
+            return cached;
+        }
+        let result = Rc::new(animation_override_evidence_uncached(self, lookup));
+        ANIMATION_OVERRIDE_CACHE.with(|cache| {
+            cache.borrow_mut().insert(key, result.clone());
+        });
+        result
     }
-    let result = Rc::new(animation_override_evidence_uncached(ctx, lookup));
-    ANIMATION_OVERRIDE_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, result.clone());
-    });
-    result
 }
 
 fn transform_family_property(css_property: &str) -> bool {
@@ -532,7 +537,9 @@ pub(super) fn css_animation_may_override(
     settled_execution: bool,
     css_property: &str,
 ) -> bool {
-    match animation_override_evidence(ctx, AnimationLookup::Property { settled_execution }).as_ref()
+    match ctx
+        .animation_override_evidence(AnimationLookup::Property { settled_execution })
+        .as_ref()
     {
         AnimationOverrideEvidence::None => false,
         AnimationOverrideEvidence::All => true,
@@ -565,7 +572,9 @@ pub(super) fn css_animation_overrides_without_axis_mapping(
     settled_execution: bool,
     css_property: &str,
 ) -> bool {
-    match animation_override_evidence(ctx, AnimationLookup::Property { settled_execution }).as_ref()
+    match ctx
+        .animation_override_evidence(AnimationLookup::Property { settled_execution })
+        .as_ref()
     {
         AnimationOverrideEvidence::None => false,
         AnimationOverrideEvidence::All => true,

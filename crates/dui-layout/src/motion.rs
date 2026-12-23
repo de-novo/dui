@@ -437,6 +437,7 @@ fn shape_path(
     };
     match shape {
         sm::ClipShape::Path(_) => Err("offsetPath: path() does not use a reference box".into()),
+        sm::ClipShape::BoxPath(_) => Err("offsetPath: shape() is not modeled as a path".into()),
         sm::ClipShape::Circle(circle) => {
             let (cx, cy) = center(circle.circle.center.as_ref())?;
             // CSS Shapes 1 §3.1: closest-side of a circle takes the nearest of all sides.

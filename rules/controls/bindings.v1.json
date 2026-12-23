@@ -346,7 +346,7 @@
       }
     },
     "flutter": {
-      "look": "material3",
+      "look": "flutter",
       "classes": {
         "cupertino.CupertinoActionSheet": {
           "kind": "action-sheet",

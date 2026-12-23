@@ -14,6 +14,7 @@
 #[macro_use]
 mod simple;
 pub mod animation;
+mod box_path;
 mod built_css;
 mod clip_shape;
 mod component;
@@ -56,6 +57,7 @@ mod source;
 mod stylesheet;
 mod symbol;
 mod tab_stops;
+mod text_shadow;
 mod token;
 mod transform;
 mod tree;
@@ -63,6 +65,7 @@ mod type_ref;
 mod validate;
 mod value;
 
+pub use box_path::{BoxPathSegment, BoxPathShape, ClipShapeBoxPath};
 pub use built_css::cascade::{
     BuiltCssCandidateSet, BuiltCssCascade, BuiltCssDeclaration, BuiltCssKeyframe,
     BuiltCssKeyframes, BuiltCssLayer, BuiltCssLonghand, BuiltCssRegisteredProperty, BuiltCssRule,
@@ -138,9 +141,7 @@ pub use grid_areas::{
 };
 pub use item_schema::{Field, ItemSchema};
 pub use json::ScreenEdge;
-pub use length::{
-    Length, LengthExpressionNode, LengthUnit, MAX_TEXT_SHADOWS, TextShadowLayer, anchor_side_valid,
-};
+pub use length::{Length, LengthExpressionNode, LengthUnit, anchor_side_valid};
 pub use length_sum::{LengthSum, LengthTerms};
 pub use list_marker::{
     ListMarker, ListMarkerContent, ListMarkerFont, ListMarkerFontResolved, ListMarkerPosition,
@@ -172,6 +173,7 @@ pub use source::{Extractor, Language, Location, Origin, SourceFile};
 pub use stylesheet::StylesheetContainerProof;
 pub use symbol::{Symbol, SymbolDrawing, SymbolGlyph, SymbolPath, SymbolSet};
 pub use tab_stops::{MAX_TAB_STOPS, TabAlignment, TabStopSpec, parse_tab_stops};
+pub use text_shadow::{MAX_TEXT_SHADOWS, TextShadowLayer};
 pub use token::{Token, TokenGroup};
 pub use transform::{
     AffineMatrix, Matrix3dOperation, MatrixOperation, OffsetOperation, OffsetSlot,

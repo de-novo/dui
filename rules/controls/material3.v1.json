@@ -331,7 +331,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
@@ -620,6 +620,7 @@
           "justifyContent": "center",
           "height": 40,
           "minWidth": 48,
+          "minInteractiveSize": 48,
           "paddingX": 24,
           "borderRadius": 9999,
           "gap": 8,
@@ -642,13 +643,27 @@
           },
           {
             "if": ["variant:outlined"],
-            "style": {"background": "#00000000", "color": "$primary", "border": 1, "borderColor": "$outline"}
+            "style": {
+              "background": "#00000000",
+              "color": "$primary",
+              "border": 1,
+              "borderColor": "$outline",
+              "paddingX": 23
+            }
           },
           {
             "if": ["variant:text"],
             "style": {"background": "#00000000", "color": "$primary", "paddingX": 12}
           },
           {"if": ["variant:text", "slot:icon"], "style": {"paddingEnd": 16}},
+          {
+            "if": ["hovered", "!pressed", "!variant:elevated|outlined|text"],
+            "style": {"boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"}
+          },
+          {
+            "if": ["hovered", "!pressed", "variant:elevated"],
+            "style": {"boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"}
+          },
           {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "boxShadow": "none"}},
           {"if": ["disabled", "!variant:text|outlined"], "style": {"background": "$onSurface/0.12"}},
           {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
@@ -910,6 +925,7 @@
           "justifyContent": "center",
           "height": 32,
           "paddingX": 15,
+          "minInteractiveSize": 48,
           "gap": 8,
           "borderRadius": 8,
           "border": 1,
@@ -1223,7 +1239,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
@@ -1439,6 +1455,7 @@
           "justifyContent": "center",
           "height": 56,
           "minWidth": 56,
+          "minInteractiveSize": 48,
           "gap": 12,
           "borderRadius": 16,
           "background": "$primaryContainer",
@@ -2298,7 +2315,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
@@ -2486,7 +2503,7 @@
           "height": 4,
           "minWidth": 80,
           "width": "fill",
-          "background": "$surfaceContainerHighest",
+          "background": "$secondaryContainer",
           "overflow": "hidden"
         },
         "parts": [
@@ -2617,7 +2634,7 @@
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
                   }
                 ]
               },
@@ -2635,7 +2652,7 @@
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
                   }
                 ]
               }
@@ -2798,10 +2815,27 @@
           "borderColor": "$outline",
           "borderRadius": 9999,
           "overflow": "hidden",
-          "margin": [4, 0, 4, 0]
+          "minInteractiveSize": 48,
+          "display": "grid",
+          "gridAutoFlow": "column",
+          "gridAutoColumns": {"kind": "tracks", "tracks": [{"fr": 1}]}
         },
         "when": [{"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}],
-        "parts": [{"name": "item", "repeat": "slot:content", "slot": "item"}]
+        "parts": [
+          {
+            "name": "item",
+            "repeat": "slot:content",
+            "slot": "item",
+            "stretch": true,
+            "when": [
+              {
+                "if": ["!first"],
+                "style": {"borderLeftWidth": 1, "borderLeftStyle": "solid", "borderLeftColor": "$outline"}
+              },
+              {"if": ["!first", "disabled"], "style": {"borderLeftColor": "$onSurface/0.12"}}
+            ]
+          }
+        ]
       }
     },
     "slider": {
@@ -2851,7 +2885,7 @@
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
                   }
                 ]
               },
@@ -2988,7 +3022,7 @@
       "source": "switch",
       "root": {
         "name": "target",
-        "style": {"alignItems": "center", "minHeight": 48, "gap": 16},
+        "style": {"alignItems": "center", "minInteractiveSize": 48, "gap": 16},
         "parts": [
           {
             "name": "label",
@@ -3287,7 +3321,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",
@@ -3429,7 +3463,7 @@
       "source": "textField",
       "root": {
         "name": "field",
-        "style": {"direction": "column", "minWidth": 280, "gap": 4},
+        "style": {"direction": "column", "minWidth": {"author": "width", "else": 280}, "gap": 4},
         "parts": [
           {
             "name": "container",

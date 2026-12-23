@@ -253,6 +253,16 @@
       "dark": "#303030",
       "source": "measured"
     },
+    "helpMark": {
+      "light": "#242424",
+      "dark": "#dfdfdf",
+      "source": "measured"
+    },
+    "helpMarkDisabled": {
+      "light": "#b6b6b6",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
     "helpPressed": {
       "light": "#d4d4d4",
       "dark": "#444444",
@@ -398,6 +408,46 @@
       "dark": "#343434",
       "source": "measured"
     },
+    "sliderTick": {
+      "light": "#bdbdbd",
+      "dark": "#565656",
+      "source": "measured"
+    },
+    "smallSquareDisabledEdge": {
+      "light": "#d9d9d9",
+      "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "smallSquareDisabledFill": {
+      "light": "#fbfbfb",
+      "dark": "#2d2d2d",
+      "source": "measured"
+    },
+    "smallSquareEdge": {
+      "light": "#b4b4b4",
+      "dark": "#565656",
+      "source": "measured"
+    },
+    "smallSquareFill": {
+      "light": "#f8f8f8",
+      "dark": "#3c3c3c",
+      "source": "measured"
+    },
+    "smallSquarePressedFill": {
+      "light": "#bababa",
+      "dark": "#515151",
+      "source": "measured"
+    },
+    "stepperDivider": {
+      "light": "#d4d4d4",
+      "dark": "#444444",
+      "source": "measured"
+    },
+    "stepperDividerDisabled": {
+      "light": "#dddddd",
+      "dark": "#3b3b3b",
+      "source": "measured"
+    },
     "switchKnob": {
       "light": "#ffffff",
       "dark": "#e1e1e1",
@@ -471,6 +521,16 @@
     "toggleOnInactive": {
       "light": "#dfdfdf",
       "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "toolbarEdge": {
+      "light": "#f2f2f2",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "toolbarPressedFill": {
+      "light": "#e5e5e5",
+      "dark": "#353535",
       "source": "measured"
     },
     "unemphasizedSelectedContent": {
@@ -574,6 +634,36 @@
       "d": "M0.74 5.76L5.63 0.74L10.26 5.76",
       "source": "drawn",
       "stroke": 1.47
+    },
+    "help-mark-mini": {
+      "viewBox": "0 0 6 10",
+      "d": "M0.72 1.87A2.32 1.15 0 0 1 5.36 1.87L2.76 4.72L2.76 5.78M2.76 9.22L2.76 9.28",
+      "source": "drawn",
+      "stroke": 1.44
+    },
+    "help-mark-small": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "source": "drawn",
+      "stroke": 1.57
+    },
+    "help-mark-regular": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "source": "drawn",
+      "stroke": 1.57
+    },
+    "help-mark-large": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "source": "drawn",
+      "stroke": 1.57
+    },
+    "help-mark-extra-large": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "source": "drawn",
+      "stroke": 1.57
     },
     "check-mini": {
       "viewBox": "0 0 7.5 7",
@@ -727,63 +817,63 @@
     },
     "stepper-upArrow-mini": {
       "viewBox": "0 0 7.5 4.5",
-      "d": "M0.69 3.81L3.8 0.69L6.81 3.81",
+      "d": "M0.66 3.84L3.8 0.66L6.84 3.84",
       "source": "drawn",
-      "stroke": 1.38
+      "stroke": 1.32
     },
     "stepper-upArrow-small": {
       "viewBox": "0 0 9 5.5",
-      "d": "M0.77 4.73L4.48 0.77L8.23 4.73",
+      "d": "M0.74 4.76L4.48 0.74L8.26 4.76",
       "source": "drawn",
-      "stroke": 1.55
+      "stroke": 1.48
     },
     "stepper-upArrow-regular": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.89 5.61L5.71 0.89L10.61 5.61",
+      "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
-      "stroke": 1.77
+      "stroke": 1.71
     },
     "stepper-upArrow-large": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.89 5.61L5.71 0.89L10.61 5.61",
+      "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
-      "stroke": 1.78
+      "stroke": 1.71
     },
     "stepper-upArrow-extra-large": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M3.19 3.31L5.72 3.19L8.31 3.31",
+      "d": "M0.85 5.65L5.71 0.85L10.65 5.65",
       "source": "drawn",
-      "stroke": 6.37
+      "stroke": 1.71
     },
     "stepper-downArrow-mini": {
       "viewBox": "0 0 7.5 4.5",
-      "d": "M0.64 0.64L3.8 3.86L6.86 0.64",
+      "d": "M0.66 0.66L3.8 3.84L6.84 0.66",
       "source": "drawn",
-      "stroke": 1.28
+      "stroke": 1.32
     },
     "stepper-downArrow-small": {
       "viewBox": "0 0 9 5.5",
-      "d": "M0.77 0.77L4.47 4.73L8.23 0.77",
+      "d": "M0.74 0.74L4.47 4.76L8.26 0.74",
       "source": "drawn",
-      "stroke": 1.55
+      "stroke": 1.49
     },
     "stepper-downArrow-regular": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.89 0.89L5.71 5.61L10.61 0.89",
+      "d": "M0.86 0.86L5.71 5.64L10.64 0.86",
       "source": "drawn",
-      "stroke": 1.77
+      "stroke": 1.71
     },
     "stepper-downArrow-large": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.89 0.89L5.71 5.61L10.61 0.89",
+      "d": "M0.86 0.86L5.71 5.64L10.64 0.86",
       "source": "drawn",
-      "stroke": 1.78
+      "stroke": 1.71
     },
     "stepper-downArrow-extra-large": {
       "viewBox": "0 0 11.5 6.5",
-      "d": "M0.9 0.9L5.71 5.6L10.6 0.9",
+      "d": "M0.86 0.86L5.71 5.64L10.64 0.86",
       "source": "drawn",
-      "stroke": 1.8
+      "stroke": 1.71
     }
   },
   "controls": {
@@ -1163,19 +1253,10 @@
           "what": "The title color in an inactive window, which the host does not measure"
         },
         {
-          "if": [
-            "variant:help"
-          ],
-          "what": "The question mark, a symbol AppKit draws"
+          "what": "The help button's question mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         },
         {
           "what": "The push-disclosure chevron is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
-        },
-        {
-          "if": [
-            "variant:toolbar|small-square"
-          ],
-          "what": "The 1-point outline these bezels draw; they show the push button's fill"
         }
       ],
       "root": {
@@ -1674,9 +1755,108 @@
             "style": {
               "background": "$badgeDisabledInactive"
             }
+          },
+          {
+            "if": [
+              "variant:toolbar"
+            ],
+            "style": {
+              "background": "#00000000"
+            }
+          },
+          {
+            "if": [
+              "variant:small-square"
+            ],
+            "style": {
+              "background": "#00000000"
+            }
           }
         ],
         "parts": [
+          {
+            "name": "outline",
+            "source": "measured",
+            "only": [
+              "variant:toolbar"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 1,
+              "top": 1,
+              "right": 1,
+              "bottom": 2,
+              "borderRadius": 4.92,
+              "borderWidth": 1,
+              "borderStyle": "solid",
+              "borderColor": "$toolbarEdge"
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "borderRadius": 2.67
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "borderRadius": 3.85
+                }
+              },
+              {
+                "if": [
+                  "pressed"
+                ],
+                "style": {
+                  "background": "$toolbarPressedFill",
+                  "borderColor": "$toolbarPressedFill"
+                }
+              }
+            ]
+          },
+          {
+            "name": "outline",
+            "source": "measured",
+            "only": [
+              "variant:small-square"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 1,
+              "right": 0,
+              "bottom": 1,
+              "borderRadius": 0,
+              "borderWidth": 1,
+              "borderStyle": "solid",
+              "background": "$smallSquareFill",
+              "borderColor": "$smallSquareEdge"
+            },
+            "when": [
+              {
+                "if": [
+                  "pressed"
+                ],
+                "style": {
+                  "background": "$smallSquarePressedFill"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$smallSquareDisabledFill",
+                  "borderColor": "$smallSquareDisabledEdge"
+                }
+              }
+            ]
+          },
           {
             "name": "content",
             "style": {
@@ -1967,6 +2147,141 @@
                 ],
                 "style": {
                   "color": "$disclosureArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "size:mini"
+            ],
+            "glyph": "help-mark-mini",
+            "style": {
+              "position": "absolute",
+              "left": 5,
+              "top": 3.5,
+              "width": 6,
+              "height": 10,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "size:small"
+            ],
+            "glyph": "help-mark-small",
+            "style": {
+              "position": "absolute",
+              "left": 6.5,
+              "top": 4.5,
+              "width": 7,
+              "height": 12,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "help-mark-regular",
+            "style": {
+              "position": "absolute",
+              "left": 8.5,
+              "top": 6.5,
+              "width": 7,
+              "height": 12,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "size:large"
+            ],
+            "glyph": "help-mark-large",
+            "style": {
+              "position": "absolute",
+              "left": 10.5,
+              "top": 8.5,
+              "width": 7,
+              "height": 12,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "size:extra-large"
+            ],
+            "glyph": "help-mark-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 14.5,
+              "top": 12.5,
+              "width": 7,
+              "height": 12,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
                 }
               }
             ]
@@ -4227,6 +4542,13 @@
       "open": [
         {
           "what": "The shadow of the knob"
+        },
+        {
+          "if": [
+            "variant:ticks",
+            "!has:tickMarks"
+          ],
+          "what": "The tick marks, whose number the control does not state"
         }
       ],
       "root": {
@@ -4263,6 +4585,41 @@
           },
           {
             "if": [
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "variant:ticks"
+            ],
+            "style": {
+              "height": 16
+            }
+          },
+          {
+            "if": [
+              "variant:ticks",
+              "size:small"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "variant:ticks",
+              "size:large"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "variant:ticks",
               "size:extra-large"
             ],
             "style": {
@@ -4318,6 +4675,56 @@
                 "style": {
                   "top": 7
                 }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "top": 5,
+                  "height": 6,
+                  "borderRadius": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 6,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "top": 7,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "top": 7
+                }
               }
             ]
           },
@@ -4327,16 +4734,16 @@
             "style": {
               "position": "absolute",
               "left": 0,
+              "background": "$sliderFilled",
+              "top": 5,
+              "height": 6,
+              "borderRadius": 3,
               "width": {
                 "times": "value",
                 "percent": 100,
                 "dp": -20,
                 "plus": 10
-              },
-              "background": "$sliderFilled",
-              "top": 5,
-              "height": 6,
-              "borderRadius": 3
+              }
             },
             "when": [
               {
@@ -4381,6 +4788,246 @@
                 "style": {
                   "top": 7
                 }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "top": 5,
+                  "height": 6,
+                  "borderRadius": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 6,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "top": 7,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -16,
+                    "plus": 8
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -18,
+                    "plus": 9
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -20,
+                    "plus": 10
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -8,
+                    "plus": 4
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -10,
+                    "plus": 5
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "ticks",
+            "source": "measured",
+            "only": [
+              "variant:ticks",
+              "has:tickMarks"
+            ],
+            "style": {
+              "position": "absolute",
+              "justifyContent": "spaceBetween",
+              "left": 9,
+              "right": 9,
+              "top": 14,
+              "height": 2
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": 3,
+                  "right": 3,
+                  "top": 12
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "left": 4,
+                  "right": 4
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": 11,
+                  "right": 11,
+                  "top": 16
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": 11,
+                  "right": 11,
+                  "top": 16
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "tick",
+                "repeat": "tickMarks",
+                "style": {
+                  "width": 2,
+                  "height": 2,
+                  "borderRadius": 1.05,
+                  "background": "$sliderTick"
+                }
               }
             ]
           },
@@ -4389,13 +5036,13 @@
             "source": "measured",
             "style": {
               "position": "absolute",
+              "background": "$sliderKnob",
               "left": {
                 "times": "value",
                 "percent": 100,
                 "dp": -20,
                 "plus": 0
               },
-              "background": "$sliderKnob",
               "top": 0,
               "width": 20,
               "height": 16,
@@ -4407,6 +5054,12 @@
                   "size:mini"
                 ],
                 "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -16,
+                    "plus": 0
+                  },
                   "width": 16,
                   "height": 12,
                   "borderRadius": 6
@@ -4417,6 +5070,12 @@
                   "size:small"
                 ],
                 "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -18,
+                    "plus": 0
+                  },
                   "width": 18,
                   "height": 14,
                   "borderRadius": 7
@@ -4427,6 +5086,12 @@
                   "size:large"
                 ],
                 "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 0
+                  },
                   "width": 24,
                   "height": 20,
                   "borderRadius": 10
@@ -4437,6 +5102,96 @@
                   "size:extra-large"
                 ],
                 "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 0
+                  },
+                  "width": 24,
+                  "height": 20,
+                  "borderRadius": 10
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -20,
+                    "plus": 0
+                  },
+                  "top": 0,
+                  "width": 20,
+                  "height": 16,
+                  "borderRadius": 8
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -8,
+                    "plus": 0
+                  },
+                  "width": 8,
+                  "borderRadius": 4
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -10,
+                    "plus": 0
+                  },
+                  "width": 10,
+                  "height": 18,
+                  "borderRadius": 5
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 0
+                  },
+                  "width": 24,
+                  "height": 20,
+                  "borderRadius": 10
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 0
+                  },
                   "width": 24,
                   "height": 20,
                   "borderRadius": 10
@@ -4465,7 +5220,7 @@
           "background": "$buttonFill",
           "width": 20,
           "height": 26,
-          "borderRadius": 4.25
+          "borderRadius": 6.14
         },
         "when": [
           {
@@ -4475,7 +5230,7 @@
             "style": {
               "width": 13,
               "height": 20,
-              "borderRadius": 3.95
+              "borderRadius": 4.13
             }
           },
           {
@@ -4485,7 +5240,7 @@
             "style": {
               "width": 17,
               "height": 22,
-              "borderRadius": 4.02
+              "borderRadius": 5.17
             }
           },
           {
@@ -4495,7 +5250,7 @@
             "style": {
               "width": 23,
               "height": 30,
-              "borderRadius": 4.32
+              "borderRadius": 7.18
             }
           },
           {
@@ -4505,7 +5260,7 @@
             "style": {
               "width": 30,
               "height": 38,
-              "borderRadius": 4.32
+              "borderRadius": 9.24
             }
           },
           {
@@ -4518,6 +5273,67 @@
           }
         ],
         "parts": [
+          {
+            "name": "divider",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "background": "$stepperDivider",
+              "left": 3.11,
+              "top": 12.5,
+              "width": 13.78,
+              "height": 1
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": 2.11,
+                  "top": 9.5,
+                  "width": 8.78
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "top": 10.5,
+                  "width": 10.78
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": 4.11,
+                  "top": 14.5,
+                  "width": 14.78
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": 5.11,
+                  "top": 18.5,
+                  "width": 19.78
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$stepperDividerDisabled"
+                }
+              }
+            ]
+          },
           {
             "name": "stepper-upArrow",
             "source": "measured",

@@ -223,11 +223,47 @@ fn inline_offset(src: &str, start: usize) -> Option<m::PageStyleOffset> {
     Some(m::PageStyleOffset { byte, line, column })
 }
 
-fn budget_reason(needed: u64, group_remaining: usize, pool_remaining: usize) -> &'static str {
-    if needed > group_remaining as u64 && needed <= pool_remaining as u64 {
-        "ordered page stylesheet byte budget exceeded"
-    } else {
-        "page stylesheet byte budget exceeded"
+/// The bytes that the page and all pages together may still store.
+#[derive(Clone, Copy)]
+struct Budget {
+    page: usize,
+    pool: usize,
+}
+
+impl Budget {
+    fn least(self) -> usize {
+        self.page.min(self.pool)
+    }
+
+    /// Why a sheet of `needed` bytes does not fit.
+    fn exceeded(self, needed: u64) -> NoRules {
+        NoRules::OverBudget(if needed > self.page as u64 && needed <= self.pool as u64 {
+            "ordered page stylesheet byte budget exceeded"
+        } else {
+            "page stylesheet byte budget exceeded"
+        })
+    }
+}
+
+/// The rules of one stylesheet owner.
+enum PageSheet {
+    /// A linked file that an earlier page stored.
+    Stored(usize),
+    New(m::PageStyleSource),
+}
+
+/// Why a stylesheet owner gives its page no rules.
+enum NoRules {
+    /// It has none, or its page refuses them.
+    Without,
+    Unknown(String),
+    OverBudget(&'static str),
+    Failed(String),
+}
+
+impl From<&str> for NoRules {
+    fn from(reason: &str) -> Self {
+        Self::Unknown(reason.to_owned())
     }
 }
 
@@ -274,15 +310,16 @@ fn page_styles_with_limits(
     max_bytes: usize,
     max_sheets: usize,
 ) -> Result<m::PageStyles, String> {
-    use super::{
-        media_assets::sha256,
-        paths::{normalize_relative, safe_project_path},
+    let mut store = PageStyleStore {
+        root,
+        files,
+        pages: m::PageStyles::default(),
+        linked: BTreeMap::new(),
+        remaining: max_bytes,
+        max_bytes,
+        max_sheets,
     };
-    use dui_core::served_content::{StylesheetResponseDecision, stylesheet_response_decision};
-    let mut pages = m::PageStyles::default();
     let mut groups = BTreeMap::<String, usize>::new();
-    let mut linked = BTreeMap::<String, usize>::new();
-    let mut remaining = max_bytes;
     for (path, dom) in docs {
         let sequence = sheets(dom);
         let key = format!(
@@ -291,208 +328,15 @@ fn page_styles_with_limits(
             serde_json::to_string(&sequence).map_err(|err| err.to_string())?
         );
         if let Some(index) = groups.get(&key) {
-            pages.groups[*index].documents.push(path.clone());
+            store.pages.groups[*index].documents.push(path.clone());
             continue;
         }
-        groups.insert(key, pages.groups.len());
-        let mut group = m::PageStyleGroup {
-            documents: vec![path.clone()],
-            ..Default::default()
-        };
-        let mut group_remaining = max_bytes;
-        let mut position = 0u32;
-        let mut conditional = false;
-        let mut budget_exceeded = false;
-        for node in &dom.nodes {
-            let inline = node.tag.as_deref() == Some("style");
-            if !is_sheet(node) {
-                continue;
-            }
-            let at = position;
-            position = position.saturating_add(1);
-            let href = node.attrs.get("href").and_then(|v| v.as_str());
-            if at as usize >= max_sheets {
-                budget_exceeded = true;
-                group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                    position: at,
-                    href: href.map(str::to_owned),
-                    reason: format!("page stylesheet count budget exceeded (limit {max_sheets})"),
-                    when: vec![],
-                });
-                break;
-            }
-            if let Some(reason) = uncertain_owner(node) {
-                conditional = true;
-                group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                    position: at,
-                    href: href.map(str::to_owned),
-                    reason,
-                    when: vec![],
-                });
-                continue;
-            }
-            let (file, css, offset) = if inline {
-                let Some((start, end)) = node.raw_text_range.filter(|(start, end)| end > start)
-                else {
-                    continue;
-                };
-                let (Some(slice), Some(offset)) =
-                    (dom.src.get(start..end), inline_offset(&dom.src, start))
-                else {
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: None,
-                        reason: "inline stylesheet source range is unavailable".into(),
-                        when: vec![],
-                    });
-                    continue;
-                };
-                let budget = remaining.min(group_remaining);
-                if slice.len() > budget {
-                    budget_exceeded = true;
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: None,
-                        reason: budget_reason(slice.len() as u64, group_remaining, remaining)
-                            .into(),
-                        when: vec![],
-                    });
-                    continue;
-                }
-                if dui_css::StylesheetFile::parse(path.clone(), slice.to_owned()).is_err() {
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: None,
-                        reason: "inline stylesheet rules could not be extracted".into(),
-                        when: vec![],
-                    });
-                    continue;
-                }
-                (path.clone(), slice.to_owned(), Some(offset))
-            } else {
-                let Some(href) = href else { continue };
-                let Some(file) = normalize_relative(&dom.site_path, href) else {
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: Some(href.to_owned()),
-                        reason: "external stylesheet rules are unavailable without fetching".into(),
-                        when: vec![],
-                    });
-                    continue;
-                };
-                match stylesheet_response_decision(&file, href, Some(dom.document_mode)) {
-                    StylesheetResponseDecision::Accepted { .. } => {}
-                    StylesheetResponseDecision::Refused { .. } => continue,
-                    StylesheetResponseDecision::Unknown { reason, .. } => {
-                        group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                            position: at,
-                            href: Some(href.to_owned()),
-                            reason,
-                            when: vec![],
-                        });
-                        continue;
-                    }
-                }
-                if let Some(id) = linked.get(&file) {
-                    let len = pages.sources[*id].css.len();
-                    if len > group_remaining {
-                        budget_exceeded = true;
-                        group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                            position: at,
-                            href: Some(href.to_owned()),
-                            reason: "ordered page stylesheet byte budget exceeded".into(),
-                            when: vec![],
-                        });
-                        continue;
-                    }
-                    group_remaining -= len;
-                    group.order.push(*id);
-                    continue;
-                }
-                let Some(full) = safe_project_path(root, &file) else {
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: Some(href.to_owned()),
-                        reason: "stylesheet could not be read as UTF-8".into(),
-                        when: vec![],
-                    });
-                    continue;
-                };
-                let budget = remaining.min(group_remaining);
-                if let Ok(meta) = full.metadata()
-                    && meta.len() > budget as u64
-                {
-                    budget_exceeded = true;
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: Some(href.to_owned()),
-                        reason: budget_reason(meta.len(), group_remaining, remaining).into(),
-                        when: vec![],
-                    });
-                    continue;
-                }
-                let Ok(reader) = fs::File::open(full) else {
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: Some(href.to_owned()),
-                        reason: "stylesheet could not be read as UTF-8".into(),
-                        when: vec![],
-                    });
-                    continue;
-                };
-                let mut bytes = Vec::new();
-                reader
-                    .take(budget as u64 + 1)
-                    .read_to_end(&mut bytes)
-                    .map_err(|err| err.to_string())?;
-                if bytes.len() > budget {
-                    budget_exceeded = true;
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: Some(href.to_owned()),
-                        reason: budget_reason(bytes.len() as u64, group_remaining, remaining)
-                            .into(),
-                        when: vec![],
-                    });
-                    continue;
-                }
-                let Ok(css) = String::from_utf8(bytes) else {
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: Some(href.to_owned()),
-                        reason: "stylesheet could not be read as UTF-8".into(),
-                        when: vec![],
-                    });
-                    continue;
-                };
-                if dui_css::StylesheetFile::parse(file.clone(), css.clone()).is_err() {
-                    group.unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: at,
-                        href: Some(href.to_owned()),
-                        reason: "stylesheet rules could not be extracted".into(),
-                        when: vec![],
-                    });
-                    continue;
-                }
-                let digest = sha256(css.as_bytes());
-                if let Some(expected) = files.get(&file) {
-                    if expected != &digest {
-                        return Err(format!(
-                            "{file}: compiled stylesheet changed during extraction"
-                        ));
-                    }
-                } else {
-                    files.insert(file.clone(), digest);
-                }
-                linked.insert(file.clone(), pages.sources.len());
-                (file, css, None)
-            };
-            remaining -= css.len();
-            group_remaining -= css.len();
-            group.order.push(pages.sources.len());
-            pages.sources.push(m::PageStyleSource { file, css, offset });
-        }
-        group.unknown_sheets.sort_by_key(|s| s.position);
+        groups.insert(key, store.pages.groups.len());
+        let PageSheets {
+            mut group,
+            conditional,
+            budget_exceeded,
+        } = store.page(path, dom)?;
         if !group.unknown_sheets.is_empty() {
             diagnostics.push(m::Diagnostic {
                 code: "html-page-style-unverified".into(),
@@ -522,9 +366,190 @@ fn page_styles_with_limits(
                 }
             }
         }
-        pages.groups.push(group);
+        store.pages.groups.push(group);
     }
-    Ok(pages)
+    Ok(store.pages)
+}
+
+/// The stylesheets of one page.
+#[derive(Default)]
+struct PageSheets {
+    group: m::PageStyleGroup,
+    /// Whether an owner of a sheet cannot be proven.
+    conditional: bool,
+    budget_exceeded: bool,
+}
+
+/// Collects the stylesheets of all pages, each local file once.
+struct PageStyleStore<'a> {
+    root: &'a Path,
+    files: &'a mut BTreeMap<String, String>,
+    pages: m::PageStyles,
+    /// The sources of the linked files.
+    linked: BTreeMap<String, usize>,
+    remaining: usize,
+    max_bytes: usize,
+    max_sheets: usize,
+}
+
+impl PageStyleStore<'_> {
+    /// Stores the sheets of the page `path` in their order.
+    fn page(&mut self, path: &str, dom: &Dom) -> Result<PageSheets, String> {
+        let mut page = PageSheets::default();
+        page.group.documents.push(path.to_owned());
+        let mut page_remaining = self.max_bytes;
+        for (position, node) in (0u32..).zip(dom.nodes.iter().filter(|node| is_sheet(node))) {
+            let inline = node.tag.as_deref() == Some("style");
+            let href = node.attrs.get("href").and_then(|v| v.as_str());
+            let mut unknown = |href: Option<&str>, reason: String| {
+                page.group.unknown_sheets.push(m::BuiltCssUnknownSheet {
+                    position,
+                    href: href.map(str::to_owned),
+                    reason,
+                    when: vec![],
+                });
+            };
+            if position as usize >= self.max_sheets {
+                page.budget_exceeded = true;
+                let limit = self.max_sheets;
+                unknown(
+                    href,
+                    format!("page stylesheet count budget exceeded (limit {limit})"),
+                );
+                break;
+            }
+            if let Some(reason) = uncertain_owner(node) {
+                page.conditional = true;
+                unknown(href, reason);
+                continue;
+            }
+            let budget = Budget {
+                page: page_remaining,
+                pool: self.remaining,
+            };
+            let sheet = if inline {
+                inline_sheet(path, dom, node, budget)
+            } else {
+                self.linked_sheet(dom, href, budget)
+            };
+            let href = href.filter(|_| !inline);
+            match sheet {
+                Ok(PageSheet::Stored(id)) => {
+                    page_remaining -= self.pages.sources[id].css.len();
+                    page.group.order.push(id);
+                }
+                Ok(PageSheet::New(source)) => {
+                    self.remaining -= source.css.len();
+                    page_remaining -= source.css.len();
+                    page.group.order.push(self.pages.sources.len());
+                    self.pages.sources.push(source);
+                }
+                Err(NoRules::Without) => {}
+                Err(NoRules::Unknown(reason)) => unknown(href, reason),
+                Err(NoRules::OverBudget(reason)) => {
+                    page.budget_exceeded = true;
+                    unknown(href, reason.to_owned());
+                }
+                Err(NoRules::Failed(error)) => return Err(error),
+            }
+        }
+        Ok(page)
+    }
+
+    fn linked_sheet(
+        &mut self,
+        dom: &Dom,
+        href: Option<&str>,
+        budget: Budget,
+    ) -> Result<PageSheet, NoRules> {
+        use super::{
+            media_assets::sha256,
+            paths::{normalize_relative, safe_project_path},
+        };
+        use dui_core::served_content::{StylesheetResponseDecision, stylesheet_response_decision};
+        const UNREADABLE: &str = "stylesheet could not be read as UTF-8";
+        let href = href.ok_or(NoRules::Without)?;
+        let file = normalize_relative(&dom.site_path, href)
+            .ok_or("external stylesheet rules are unavailable without fetching")?;
+        match stylesheet_response_decision(&file, href, Some(dom.document_mode)) {
+            StylesheetResponseDecision::Accepted { .. } => {}
+            StylesheetResponseDecision::Refused { .. } => return Err(NoRules::Without),
+            StylesheetResponseDecision::Unknown { reason, .. } => {
+                return Err(NoRules::Unknown(reason));
+            }
+        }
+        if let Some(id) = self.linked.get(&file) {
+            return if self.pages.sources[*id].css.len() > budget.page {
+                Err(NoRules::OverBudget(
+                    "ordered page stylesheet byte budget exceeded",
+                ))
+            } else {
+                Ok(PageSheet::Stored(*id))
+            };
+        }
+        let full = safe_project_path(self.root, &file).ok_or(UNREADABLE)?;
+        let least = budget.least() as u64;
+        if let Ok(meta) = full.metadata()
+            && meta.len() > least
+        {
+            return Err(budget.exceeded(meta.len()));
+        }
+        let reader = fs::File::open(full).map_err(|_| UNREADABLE)?;
+        let mut bytes = Vec::new();
+        reader
+            .take(least + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|err| NoRules::Failed(err.to_string()))?;
+        if bytes.len() as u64 > least {
+            return Err(budget.exceeded(bytes.len() as u64));
+        }
+        let css = String::from_utf8(bytes).map_err(|_| UNREADABLE)?;
+        dui_css::StylesheetFile::parse(file.clone(), css.clone())
+            .map_err(|_| "stylesheet rules could not be extracted")?;
+        let digest = sha256(css.as_bytes());
+        if *self
+            .files
+            .entry(file.clone())
+            .or_insert_with(|| digest.clone())
+            != digest
+        {
+            return Err(NoRules::Failed(format!(
+                "{file}: compiled stylesheet changed during extraction"
+            )));
+        }
+        self.linked.insert(file.clone(), self.pages.sources.len());
+        Ok(PageSheet::New(m::PageStyleSource {
+            file,
+            css,
+            offset: None,
+        }))
+    }
+}
+
+fn inline_sheet(
+    path: &str,
+    dom: &Dom,
+    node: &super::dom::DomNode,
+    budget: Budget,
+) -> Result<PageSheet, NoRules> {
+    let (start, end) = node
+        .raw_text_range
+        .filter(|(start, end)| end > start)
+        .ok_or(NoRules::Without)?;
+    let (Some(css), Some(offset)) = (dom.src.get(start..end), inline_offset(&dom.src, start))
+    else {
+        return Err("inline stylesheet source range is unavailable".into());
+    };
+    if css.len() > budget.least() {
+        return Err(budget.exceeded(css.len() as u64));
+    }
+    dui_css::StylesheetFile::parse(path.to_owned(), css.to_owned())
+        .map_err(|_| "inline stylesheet rules could not be extracted")?;
+    Ok(PageSheet::New(m::PageStyleSource {
+        file: path.to_owned(),
+        css: css.to_owned(),
+        offset: Some(offset),
+    }))
 }
 
 fn unproven_page(evidence: Option<m::FontFaceScreenEvidence>) -> m::FontFaceScreenEvidence {
@@ -549,15 +574,7 @@ fn unproven_page(evidence: Option<m::FontFaceScreenEvidence>) -> m::FontFaceScre
 
 fn is_sheet(node: &super::dom::DomNode) -> bool {
     node.tag.as_deref() == Some("style")
-        || node.tag.as_deref() == Some("link")
-            && node
-                .attrs
-                .get("rel")
-                .and_then(|v| v.as_str())
-                .is_some_and(|s| {
-                    s.split_ascii_whitespace()
-                        .any(|v| v.eq_ignore_ascii_case("stylesheet"))
-                })
+        || node.tag.as_deref() == Some("link") && node.links_stylesheet()
 }
 
 fn uncertain_owner(node: &super::dom::DomNode) -> Option<String> {

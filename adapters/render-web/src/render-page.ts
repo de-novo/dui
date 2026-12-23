@@ -1,5 +1,6 @@
 import { replayCanvasFrame } from "./canvas-frame.js";
 import { paintDrawing } from "./canvas-drawing.js";
+import { boxPathCss } from "./box-path-css.js";
 import { elevationCss } from "./elevation-css.js";
 import { gradientCss } from "./gradient-css.js";
 import { edgeCutout } from "./edge-cutout.js";
@@ -16,6 +17,7 @@ import { drawStrokesApart } from "./apart-strokes.js";
 export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
 const simpleCss = ${simpleCss.toString()};
 const elevationCss = ${elevationCss.toString()};
+const boxPathCss = ${boxPathCss.toString()};
 const symbolNode = ${symbolNode.toString()};
 const installSymbolFonts = ${installSymbolFonts.toString()};
 const nativeText = ${nativeText.toString()};

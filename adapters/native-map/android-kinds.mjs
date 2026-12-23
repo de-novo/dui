@@ -3,6 +3,7 @@
 // the value is unknown or needs layout data, or `NOTHING` when the value is known and does
 // not touch the property the write names.
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
+import { polygonCorners, polygonPoints } from "./polygon-shape.mjs";
 
 export const NOTHING = Symbol("sets nothing");
 
@@ -45,6 +46,7 @@ const FULL = { value: 9999, unit: "dp" };
 
 // The four physical corners, or undefined. `RectangleShape` has square corners.
 function corners(shape, direction) {
+  shape = polygonCorners(shape) ?? shape;
   if (shape === "RectangleShape") return { cut: false, corners: undefined };
   if (shape === "CircleShape") shape = { shape: "RoundedCornerShape", corners: 50 };
   if (!hasOnly(shape, ["shape", "corners"]) || !Object.hasOwn(SHAPES, shape.shape)) return;
@@ -132,6 +134,8 @@ function composeCornerStyle(value, unit, { direction }) {
 
 function composeClip(value, unit, { direction }) {
   if (unit !== undefined) return;
+  const polygon = polygonPoints(value);
+  if (polygon) return { kind: "clipShape", clips: [{ shape: polygon }] };
   const shape = corners(value, direction);
   if (!shape || shape.cut) return;
   const zero = { value: 0, unit: "dp" };

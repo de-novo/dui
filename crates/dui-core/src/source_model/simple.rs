@@ -105,6 +105,7 @@ impl ShapeKind {
                     | ClipShape::Polygon(_)
                     | ClipShape::Box(_)
                     | ClipShape::Path(_)
+                    | ClipShape::BoxPath(_)
                     | ClipShape::Ray(_),
                 ) => false,
             }
@@ -1052,6 +1053,8 @@ simple_styles! {
         SimpleValue::Number { min: 0.0, max: 1000.0, integer: true, keywords: &["auto"] };
     TickMarkSide, "tickMarkSide", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "before", "after", "both"]);
+    MinInteractiveSize, "minInteractiveSize", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
     PathData, "pathData", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     VectorViewBox, "vectorViewBox", false, false, SimpleInitial::Keyword("none"),

@@ -39,14 +39,14 @@ export function boxParts(facts, { name, id, probe, style, when = [] }) {
   });
 }
 
-/// One part for each measured size: the glyph `draw` makes of the probe `probe` of case
-/// `id(size)`, placed where it was measured, less `origin(size)` (the place of the part that
+/// One part for each measured size: the glyph `draw(mark, size)` makes of the probe `probe`
+/// of case `id(size)`, placed where it was measured, less `origin(size)` (the place of the part that
 /// holds it). `style` adds the color and anything else; `conditions` limit when it shows.
 export function markParts(facts, { name, id, probe, draw, origin = () => ({ x: 0, y: 0 }), style, conditions = [], when = [] }) {
   return SIZES.filter((size) => facts.cases[id(size)]?.scenes.light.measured?.[probe]).map((size) => {
     const mark = facts.probe(id(size), probe);
     const glyph = `${name}-${sizeName(size)}`;
-    facts.glyph(glyph, draw(mark));
+    facts.glyph(glyph, draw(mark, size));
     const from = origin(size);
     return {
       name,

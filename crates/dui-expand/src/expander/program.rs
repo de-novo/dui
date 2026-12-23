@@ -11,6 +11,9 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+/// The most items a local collection or a loop may have.
+const MAX_LOCAL_ITEMS: usize = 16_384;
+
 impl<'a> Expander<'a> {
     pub(crate) fn bind_pure_parameters(
         scope: &mut Scope,
@@ -372,257 +375,227 @@ impl<'a> Expander<'a> {
             if !Self::program_spend(budget) {
                 return ProgramFlow::Fail;
             }
-            match statement {
-                sm::ProgramStatement::Declare {
-                    pattern,
-                    value,
-                    mutable,
-                } => {
-                    let value = if let Some(value) = value {
-                        self.program_expression(value, scope, env, budget)
-                    } else {
-                        Eval::known(RuntimeValue::Undefined)
-                    };
-                    if !value.known
-                        || !Self::program_bind_pattern(env, pattern, value.value, *mutable)
-                    {
-                        return ProgramFlow::Fail;
-                    }
-                }
-                sm::ProgramStatement::Assign { name, value } => {
-                    let value = self.program_expression(value, scope, env, budget);
-                    if !value.known {
-                        return ProgramFlow::Fail;
-                    }
-                    let Some(binding) = env.iter_mut().rev().find_map(|frame| frame.get_mut(name))
-                    else {
-                        return ProgramFlow::Fail;
-                    };
-                    if !binding.mutable {
-                        return ProgramFlow::Fail;
-                    }
-                    binding.value = value.value;
-                }
-                sm::ProgramStatement::Evaluate { expression } => {
-                    let value = self.program_expression(expression, scope, env, budget);
-                    if !value.known {
-                        return ProgramFlow::Fail;
-                    }
-                }
-                sm::ProgramStatement::If {
-                    condition,
-                    consequent,
-                    alternate,
-                } => {
-                    let condition = self.program_expression(condition, scope, env, budget);
-                    if !condition.known {
-                        return ProgramFlow::Fail;
-                    }
-                    env.push(BTreeMap::new());
-                    let flow = self.program_statements(
-                        if truthy(&condition.value) {
-                            consequent
-                        } else {
-                            alternate
-                        },
-                        scope,
-                        env,
-                        budget,
-                    );
-                    env.pop();
-                    if !matches!(flow, ProgramFlow::Normal) {
-                        return flow;
-                    }
-                }
-                sm::ProgramStatement::ForOf {
-                    pattern,
-                    source,
-                    body,
-                } => {
-                    let source = self.program_expression(source, scope, env, budget);
-                    if !source.known {
-                        return ProgramFlow::Fail;
-                    }
-                    let snapshot = match &source.value {
-                        RuntimeValue::Array(items) => Some(items.clone()),
-                        _ => None,
-                    };
-                    let mut index = 0usize;
-                    loop {
-                        if !Self::program_spend(budget) || index > 16_384 {
-                            return ProgramFlow::Fail;
-                        }
-                        let item = match &source.value {
-                            RuntimeValue::LocalArray(items) => {
-                                let items = items.borrow();
-                                if index >= items.len() {
-                                    break;
-                                }
-                                items[index].clone()
-                            }
-                            RuntimeValue::LocalMap(entries) => {
-                                let entries = entries.borrow();
-                                if index >= entries.len() {
-                                    break;
-                                }
-                                let (key, value) = entries[index].clone();
-                                RuntimeValue::LocalArray(Rc::new(RefCell::new(vec![key, value])))
-                            }
-                            RuntimeValue::Array(_) => {
-                                let Some(items) = &snapshot else {
-                                    return ProgramFlow::Fail;
-                                };
-                                if index >= items.len() {
-                                    break;
-                                }
-                                items[index].clone()
-                            }
-                            _ => return ProgramFlow::Fail,
-                        };
-                        env.push(BTreeMap::new());
-                        let bound = Self::program_bind_pattern(env, pattern, item, false);
-                        let flow = if bound {
-                            self.program_statements(body, scope, env, budget)
-                        } else {
-                            ProgramFlow::Fail
-                        };
-                        env.pop();
-                        match flow {
-                            ProgramFlow::Normal | ProgramFlow::Continue => {}
-                            ProgramFlow::Break => break,
-                            ProgramFlow::Return(_) | ProgramFlow::Fail => return flow,
-                        }
-                        index += 1;
-                    }
-                }
-                sm::ProgramStatement::For {
-                    init,
-                    condition,
-                    update,
-                    body,
-                } => {
-                    env.push(BTreeMap::new());
-                    let init_flow = self.program_statements(init, scope, env, budget);
-                    if !matches!(init_flow, ProgramFlow::Normal) {
-                        env.pop();
-                        return ProgramFlow::Fail;
-                    }
-                    let mut iterations = 0usize;
-                    let result = loop {
-                        if !Self::program_spend(budget) || iterations >= 16_384 {
-                            break ProgramFlow::Fail;
-                        }
-                        if let Some(condition) = condition {
-                            let condition = self.program_expression(condition, scope, env, budget);
-                            if !condition.known {
-                                break ProgramFlow::Fail;
-                            }
-                            if !truthy(&condition.value) {
-                                break ProgramFlow::Normal;
-                            }
-                        }
-                        env.push(BTreeMap::new());
-                        let body_flow = self.program_statements(body, scope, env, budget);
-                        env.pop();
-                        match body_flow {
-                            ProgramFlow::Normal | ProgramFlow::Continue => {}
-                            ProgramFlow::Break => break ProgramFlow::Normal,
-                            ProgramFlow::Return(_) | ProgramFlow::Fail => break body_flow,
-                        }
-                        let update_flow = self.program_statements(update, scope, env, budget);
-                        if !matches!(update_flow, ProgramFlow::Normal) {
-                            break ProgramFlow::Fail;
-                        }
-                        iterations += 1;
-                    };
-                    env.pop();
-                    if !matches!(result, ProgramFlow::Normal) {
-                        return result;
-                    }
-                }
-                sm::ProgramStatement::Continue => return ProgramFlow::Continue,
-                sm::ProgramStatement::Break => return ProgramFlow::Break,
-                sm::ProgramStatement::Return { value } => {
-                    let value = if let Some(value) = value {
-                        self.program_expression(value, scope, env, budget)
-                    } else {
-                        Eval::known(RuntimeValue::Undefined)
-                    };
-                    return if value.known {
-                        ProgramFlow::Return(value.value)
-                    } else {
-                        ProgramFlow::Fail
-                    };
-                }
-                sm::ProgramStatement::Push { target, values } => {
-                    let target = self.program_expression(target, scope, env, budget);
-                    if !target.known {
-                        return ProgramFlow::Fail;
-                    }
-                    let RuntimeValue::LocalArray(items) = target.value else {
-                        return ProgramFlow::Fail;
-                    };
-                    let mut pushed = Vec::with_capacity(values.len());
-                    for value in values {
-                        let value = self.program_expression(value, scope, env, budget);
-                        if !value.known {
-                            return ProgramFlow::Fail;
-                        }
-                        pushed.push(value.value);
-                    }
-                    let mut items = items.borrow_mut();
-                    if items.len() + pushed.len() > 16_384 {
-                        return ProgramFlow::Fail;
-                    }
-                    items.extend(pushed);
-                }
-                sm::ProgramStatement::SetAdd { target, value } => {
-                    let target = self.program_expression(target, scope, env, budget);
-                    let value = self.program_expression(value, scope, env, budget);
-                    if !target.known || !value.known {
-                        return ProgramFlow::Fail;
-                    }
-                    let RuntimeValue::LocalArray(items) = target.value else {
-                        return ProgramFlow::Fail;
-                    };
-                    let mut items = items.borrow_mut();
-                    if items.len() >= 16_384 {
-                        return ProgramFlow::Fail;
-                    }
-                    if !items.iter().any(|item| same_json(item, &value.value)) {
-                        items.push(value.value);
-                    }
-                }
-                sm::ProgramStatement::MapSet { target, key, value } => {
-                    let target = self.program_expression(target, scope, env, budget);
-                    let key = self.program_expression(key, scope, env, budget);
-                    let value = self.program_expression(value, scope, env, budget);
-                    if !target.known || !key.known || !value.known {
-                        return ProgramFlow::Fail;
-                    }
-                    let RuntimeValue::LocalMap(entries) = target.value else {
-                        return ProgramFlow::Fail;
-                    };
-                    let mut entries = entries.borrow_mut();
-                    if entries.len() >= 16_384
-                        && !entries
-                            .iter()
-                            .any(|(entry, _)| same_json(entry, &key.value))
-                    {
-                        return ProgramFlow::Fail;
-                    }
-                    if let Some((_, existing)) = entries
-                        .iter_mut()
-                        .find(|(entry, _)| same_json(entry, &key.value))
-                    {
-                        *existing = value.value;
-                    } else {
-                        entries.push((key.value, value.value));
-                    }
-                }
+            let flow = self.program_statement(statement, scope, env, budget);
+            if !matches!(flow, ProgramFlow::Normal) {
+                return flow;
             }
         }
         ProgramFlow::Normal
+    }
+
+    fn program_block(
+        &mut self,
+        statements: &[sm::ProgramStatement],
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        env.push(BTreeMap::new());
+        let flow = self.program_statements(statements, scope, env, budget);
+        env.pop();
+        flow
+    }
+
+    fn program_value(
+        &mut self,
+        expr: &sm::Expr,
+        scope: &Scope,
+        env: &ProgramEnv,
+        budget: &mut usize,
+    ) -> Option<RuntimeValue> {
+        self.program_expression(expr, scope, env, budget).proven()
+    }
+
+    fn program_statement(
+        &mut self,
+        statement: &sm::ProgramStatement,
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        match statement {
+            sm::ProgramStatement::Declare {
+                pattern,
+                value,
+                mutable,
+            } => {
+                let value = match value {
+                    Some(value) => self.program_value(value, scope, env, budget),
+                    None => Some(RuntimeValue::Undefined),
+                };
+                ProgramFlow::after(
+                    value.is_some_and(|value| {
+                        Self::program_bind_pattern(env, pattern, value, *mutable)
+                    }),
+                )
+            }
+            sm::ProgramStatement::Assign { name, value } => {
+                let Some(value) = self.program_value(value, scope, env, budget) else {
+                    return ProgramFlow::Fail;
+                };
+                ProgramFlow::after(assign(env, name, value))
+            }
+            sm::ProgramStatement::Evaluate { expression } => {
+                ProgramFlow::after(self.program_value(expression, scope, env, budget).is_some())
+            }
+            sm::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                let Some(condition) = self.program_value(condition, scope, env, budget) else {
+                    return ProgramFlow::Fail;
+                };
+                let taken = if truthy(&condition) {
+                    consequent
+                } else {
+                    alternate
+                };
+                self.program_block(taken, scope, env, budget)
+            }
+            sm::ProgramStatement::ForOf {
+                pattern,
+                source,
+                body,
+            } => match self.program_value(source, scope, env, budget) {
+                Some(source) => self.program_for_of(pattern, &source, body, scope, env, budget),
+                None => ProgramFlow::Fail,
+            },
+            sm::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                env.push(BTreeMap::new());
+                let init = self.program_statements(init, scope, env, budget);
+                let flow = if matches!(init, ProgramFlow::Normal) {
+                    self.program_for(condition.as_ref(), update, body, scope, env, budget)
+                } else {
+                    ProgramFlow::Fail
+                };
+                env.pop();
+                flow
+            }
+            sm::ProgramStatement::Continue => ProgramFlow::Continue,
+            sm::ProgramStatement::Break => ProgramFlow::Break,
+            sm::ProgramStatement::Return { value } => {
+                let value = match value {
+                    Some(value) => self.program_value(value, scope, env, budget),
+                    None => Some(RuntimeValue::Undefined),
+                };
+                value.map_or(ProgramFlow::Fail, ProgramFlow::Return)
+            }
+            sm::ProgramStatement::Push { target, values } => {
+                let Some(RuntimeValue::LocalArray(items)) =
+                    self.program_value(target, scope, env, budget)
+                else {
+                    return ProgramFlow::Fail;
+                };
+                let pushed: Option<Vec<_>> = values
+                    .iter()
+                    .map(|value| self.program_value(value, scope, env, budget))
+                    .collect();
+                ProgramFlow::after(pushed.is_some_and(|pushed| push_items(&items, pushed)))
+            }
+            sm::ProgramStatement::SetAdd { target, value } => {
+                let target = self.program_value(target, scope, env, budget);
+                let value = self.program_value(value, scope, env, budget);
+                let (Some(RuntimeValue::LocalArray(items)), Some(value)) = (target, value) else {
+                    return ProgramFlow::Fail;
+                };
+                ProgramFlow::after(add_to_set(&items, value))
+            }
+            sm::ProgramStatement::MapSet { target, key, value } => {
+                let target = self.program_value(target, scope, env, budget);
+                let key = self.program_value(key, scope, env, budget);
+                let value = self.program_value(value, scope, env, budget);
+                let (Some(RuntimeValue::LocalMap(entries)), Some(key), Some(value)) =
+                    (target, key, value)
+                else {
+                    return ProgramFlow::Fail;
+                };
+                ProgramFlow::after(set_entry(&entries, key, value))
+            }
+        }
+    }
+
+    fn program_for_of(
+        &mut self,
+        pattern: &sm::BindingPattern,
+        source: &RuntimeValue,
+        body: &[sm::ProgramStatement],
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        let mut index = 0usize;
+        loop {
+            if !Self::program_spend(budget) || index > MAX_LOCAL_ITEMS {
+                return ProgramFlow::Fail;
+            }
+            let item = match source {
+                RuntimeValue::LocalArray(items) => items.borrow().get(index).cloned(),
+                RuntimeValue::LocalMap(entries) => {
+                    entries.borrow().get(index).map(|(key, value)| {
+                        RuntimeValue::local_array(vec![key.clone(), value.clone()])
+                    })
+                }
+                RuntimeValue::Array(items) => items.get(index).cloned(),
+                _ => return ProgramFlow::Fail,
+            };
+            let Some(item) = item else {
+                return ProgramFlow::Normal;
+            };
+            env.push(BTreeMap::new());
+            let flow = if Self::program_bind_pattern(env, pattern, item, false) {
+                self.program_statements(body, scope, env, budget)
+            } else {
+                ProgramFlow::Fail
+            };
+            env.pop();
+            match flow {
+                ProgramFlow::Normal | ProgramFlow::Continue => {}
+                ProgramFlow::Break => return ProgramFlow::Normal,
+                ProgramFlow::Return(_) | ProgramFlow::Fail => return flow,
+            }
+            index += 1;
+        }
+    }
+
+    fn program_for(
+        &mut self,
+        condition: Option<&sm::Expr>,
+        update: &[sm::ProgramStatement],
+        body: &[sm::ProgramStatement],
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        let mut iterations = 0usize;
+        loop {
+            if !Self::program_spend(budget) || iterations >= MAX_LOCAL_ITEMS {
+                return ProgramFlow::Fail;
+            }
+            if let Some(condition) = condition {
+                match self.program_value(condition, scope, env, budget) {
+                    Some(condition) if truthy(&condition) => {}
+                    Some(_) => return ProgramFlow::Normal,
+                    None => return ProgramFlow::Fail,
+                }
+            }
+            let flow = self.program_block(body, scope, env, budget);
+            match flow {
+                ProgramFlow::Normal | ProgramFlow::Continue => {}
+                ProgramFlow::Break => return ProgramFlow::Normal,
+                ProgramFlow::Return(_) | ProgramFlow::Fail => return flow,
+            }
+            let update = self.program_statements(update, scope, env, budget);
+            if !matches!(update, ProgramFlow::Normal) {
+                return ProgramFlow::Fail;
+            }
+            iterations += 1;
+        }
     }
 
     pub(crate) fn eval_program(
@@ -650,6 +623,56 @@ impl<'a> Expander<'a> {
             _ => Eval::unknown(),
         }
     }
+}
+
+fn assign(env: &mut ProgramEnv, name: &str, value: RuntimeValue) -> bool {
+    let binding = env
+        .iter_mut()
+        .rev()
+        .find_map(|frame| frame.get_mut(name))
+        .filter(|binding| binding.mutable);
+    let Some(binding) = binding else {
+        return false;
+    };
+    binding.value = value;
+    true
+}
+
+fn push_items(items: &RefCell<Vec<RuntimeValue>>, pushed: Vec<RuntimeValue>) -> bool {
+    let mut items = items.borrow_mut();
+    let fits = items.len() + pushed.len() <= MAX_LOCAL_ITEMS;
+    if fits {
+        items.extend(pushed);
+    }
+    fits
+}
+
+fn add_to_set(items: &RefCell<Vec<RuntimeValue>>, value: RuntimeValue) -> bool {
+    let mut items = items.borrow_mut();
+    if items.len() >= MAX_LOCAL_ITEMS {
+        return false;
+    }
+    if !items.iter().any(|item| same_json(item, &value)) {
+        items.push(value);
+    }
+    true
+}
+
+fn set_entry(
+    entries: &RefCell<Vec<(RuntimeValue, RuntimeValue)>>,
+    key: RuntimeValue,
+    value: RuntimeValue,
+) -> bool {
+    let mut entries = entries.borrow_mut();
+    if let Some((_, existing)) = entries.iter_mut().find(|(entry, _)| same_json(entry, &key)) {
+        *existing = value;
+        return true;
+    }
+    let fits = entries.len() < MAX_LOCAL_ITEMS;
+    if fits {
+        entries.push((key, value));
+    }
+    fits
 }
 
 #[cfg(test)]

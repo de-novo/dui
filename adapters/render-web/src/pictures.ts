@@ -10,6 +10,7 @@ import { deflateSync } from "node:zlib";
 import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
+import { boxPathPictures } from "./box-path-pictures.js";
 import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
 import { lengthSumPictures } from "./length-sum-pictures.js";
 
@@ -2163,6 +2164,109 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ),
   ]);
 
+  // The markers of a path, set by the style properties (SVG 2 §13.7): where each one is
+  // drawn, how it turns (orient), its units, and its viewBox and reference point.
+  {
+    const marker = (id: string, props: Json, children: SceneNode[]) =>
+      el("marker", {}, children, { id, overflow: "visible", ...props });
+    const arrow = (style: Style = { fillPaint: "#d02020" }) =>
+      el("path", style, [], { d: "M0 0 L10 5 L0 10 Z" });
+    const dot = el("circle", { fillPaint: "#20a040" }, [], { cx: "3", cy: "3", r: "3" });
+    const path = (style: Style, d: string, extra: Style = {}) =>
+      el(
+        "path",
+        { fillPaint: "none", strokePaint: "#2050c0", strokeWidth: "2px", ...extra, ...style },
+        [],
+        { d },
+      );
+    const sharp = {
+      markerWidth: "10",
+      markerHeight: "10",
+      refX: "5",
+      refY: "5",
+      markerUnits: "userSpaceOnUse",
+    };
+    const markers = [
+      marker("arrow", { ...sharp, orient: "auto" }, [arrow()]),
+      marker("arrow-reverse", { ...sharp, orient: "auto-start-reverse" }, [arrow()]),
+      marker("arrow-angle", { ...sharp, orient: "30" }, [arrow()]),
+      marker("dot", { markerWidth: "6", markerHeight: "6", refX: "3", refY: "3" }, [dot]),
+      marker(
+        "scaled",
+        {
+          viewBox: "0 0 20 20",
+          markerWidth: "12",
+          markerHeight: "12",
+          refX: "20",
+          refY: "10",
+          markerUnits: "userSpaceOnUse",
+          orient: "auto",
+        },
+        [el("path", { fillPaint: "#8020c0" }, [], { d: "M0 0 L20 10 L0 20 L5 10 Z" })],
+      ),
+    ];
+    const scene = (style: Style, d = "M30 110 L90 40 L170 90") => [
+      svg([...markers, path(style, d, { fillPaint: "#f0e0a0" })]),
+    ];
+    pictures(
+      "pathMarkerStart",
+      [
+        "none",
+        ["orient-auto", "#arrow"],
+        ["auto-start-reverse", "#arrow-reverse"],
+        ["angle", "#arrow-angle"],
+      ],
+      (style) => scene(style),
+    );
+    pictures(
+      "pathMarkerMid",
+      [
+        ["on-lines", "#arrow"],
+        ["stroke-width-units", "#dot"],
+      ],
+      (style) => scene(style, "M20 100 L60 40 L100 100 L140 40 L180 100"),
+    );
+    picture(
+      "pathMarkerMid",
+      "on-curves",
+      scene(
+        { pathMarkerMid: "#arrow" },
+        "M20 110 Q50 20 90 70 C120 110 150 20 180 60 S190 120 160 120",
+      ),
+    );
+    picture(
+      "pathMarkerMid",
+      "on-arcs",
+      scene({ pathMarkerMid: "#arrow" }, "M20 100 A40 30 0 0 1 100 70 A30 30 0 1 0 170 60"),
+    );
+    // Context paint (`context-fill`, `context-stroke`) stays unresolved in the model, so no
+    // picture shows it.
+    pictures(
+      "pathMarkerEnd",
+      [
+        ["viewbox-and-reference", "#scaled"],
+        ["arrow", "#arrow"],
+      ],
+      (style) => scene(style),
+    );
+    picture("pathMarkerEnd", "on-a-line", [
+      svg([
+        ...markers,
+        el(
+          "line",
+          {
+            strokePaint: "#2050c0",
+            strokeWidth: "3px",
+            pathMarkerEnd: "#arrow",
+            pathMarkerStart: "#dot",
+          },
+          [],
+          { x1: "30", y1: "30", x2: "170", y2: "110" },
+        ),
+      ]),
+    ]);
+  }
+
   pictures(
     "strokeScaling",
     ["scaled", "fixed"],
@@ -3421,7 +3525,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       },
     ]);
   generated("flex-column", { display: "flex", direction: "column" }, () => [dot(), run("x")]);
-  generated("flex-between", { display: "flex", justifyContent: "space-between" }, () => [
+  generated("flex-between", { display: "flex", justifyContent: "spaceBetween" }, () => [
     run("x"),
     dot(),
   ]);
@@ -3752,7 +3856,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     row(
       icon(symbol, { fontSize: "48px" }),
       icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["FILL", 1]) }),
-      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["wght", 700], ["opsz", 48]) }),
+      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["opsz", 48], ["wght", 700]) }),
       icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["GRAD", 200]) }),
       icon(symbol, { fontSize: "40px", fontWeight: 200 }),
     ),
@@ -3777,6 +3881,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 }
 
 scrollAnchorPictures({ pictures, div });
+boxPathPictures({ pictures, div });
 for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
 
 const dir = resolve(adapterRoot, "fixtures/pictures");

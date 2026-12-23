@@ -3,7 +3,7 @@
 use super::json::runtime_json;
 use super::value::{FunctionContent, RuntimeObject, RuntimeValue, Scope};
 use dui_core::source_model as sm;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 pub(crate) fn runtime_element(tag: RuntimeValue, props: RuntimeValue) -> RuntimeValue {
@@ -11,11 +11,7 @@ pub(crate) fn runtime_element(tag: RuntimeValue, props: RuntimeValue) -> Runtime
     fields.insert("$duiElement".into(), RuntimeValue::Bool(true));
     fields.insert("tag".into(), tag);
     fields.insert("props".into(), props);
-    RuntimeValue::Object(Rc::new(RuntimeObject {
-        excluded_keys: BTreeSet::new(),
-        fields,
-        closed: true,
-    }))
+    RuntimeValue::closed_object(fields)
 }
 
 pub(crate) fn as_runtime_element(
