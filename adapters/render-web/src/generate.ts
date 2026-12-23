@@ -828,6 +828,9 @@ function differentValue(
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");
+  // `keep-all` breaks Latin words as `normal` does; `break-all` splits the unbroken label.
+  if (property === "wordBreak" && test.kind === "keyword" && test.value === "keep-all")
+    return keyword("break-all");
   // A token cell renders its resolved value, so the control must contrast with that
   // resolution instead of vacuously repeating the representative value.
   if (test.kind === "token") return differentValue(property, test.resolved, accepted);

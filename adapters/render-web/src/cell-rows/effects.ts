@@ -150,12 +150,14 @@ function imageRows(): Record<string, CellRow> {
     stage([
       target(image(TURNED, {}, { intrinsicWidth: 4, intrinsicHeight: 8, intrinsicOrientation: 6 })),
     ]);
+  // Nearest-neighbour samples: Chrome smooths a scaled view box differently at different
+  // heights of the page, which would set the target apart from its reference.
   const cropped = () =>
     stage([
       target(
         image(
           FRAMED,
-          { width: "60px", height: "60px" },
+          { width: "60px", height: "60px", imageSampling: "pixelated" },
           { intrinsicWidth: 50, intrinsicHeight: 50 },
         ),
       ),

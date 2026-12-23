@@ -297,9 +297,10 @@ function serverRows(): Record<string, CellRow> {
         ),
       ),
     }),
+    // `auto` lets the browser choose; Chrome then draws this scene as `srgb`.
     filterColorSpace: simple("color-interpolation-filters", {
-      value: "srgb",
-      contrast: "linear-srgb",
+      value: "linear-srgb",
+      contrast: "srgb",
       words: { srgb: "sRGB", "linear-srgb": "linearRGB" },
       scene: filtered(
         target(

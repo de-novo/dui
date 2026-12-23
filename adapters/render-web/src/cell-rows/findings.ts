@@ -13,6 +13,10 @@ export const FINDINGS: Finding[] = [
     why: "Chrome draws an outer end inset of 30% and 60% alike: the percentage is of the crossing gap, which an outer end does not have",
     cells: /^style\.(column|row)DividerInsetCap(Start|End)=length:percent$/,
   },
+  {
+    why: "Chrome does not parse text-autospace: auto (CSS Text 4), so the target keeps the initial normal",
+    cells: /^style\.textAutospace=auto$/,
+  },
 ];
 
 /** Why a cell is a finding, or `undefined` when it is not one. */

@@ -137,9 +137,10 @@ function breakingRows(): Record<string, CellRow> {
       contrast: '"en"',
       scene: words({ textTransform: "uppercase" }, "iki ii"),
     }),
+    // `center` first: `end` and `right` align a left-to-right last line alike.
     textAlignLast: simple("text-align-last", {
-      value: "end",
-      contrast: "center",
+      value: "center",
+      contrast: "end",
       scene: lines({ width: "150px" }),
     }),
     textJustify: simple("text-justify", {
@@ -226,9 +227,10 @@ function emphasisRows(): Record<string, CellRow> {
       contrast: "text text",
       scene: words({ lineHeight: "60px", background: "#ddddff", textBoxTrim: "both" }, "Agx jy"),
     }),
+    // `first` first: an inline block's `auto` baseline is its last.
     baselineSource: simple("baseline-source", {
-      value: "last",
-      contrast: "first",
+      value: "first",
+      contrast: "last",
       scene: () =>
         stage([
           div({ background: "#eeeeee" }, [
