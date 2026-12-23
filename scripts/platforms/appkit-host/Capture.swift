@@ -26,9 +26,9 @@ let margin: CGFloat = 8
 
 /// Puts `view` into its own window for `scene`, with `margin` on every side. `size` gives
 /// the view its frame once it is in the window, where some controls first know their size.
-func host(_ view: NSView, in scene: Scene, size: (NSView) -> NSSize) -> OffscreenWindow {
+func host(_ view: NSView, in scene: Scene, style: NSWindow.StyleMask = [.titled], size: (NSView) -> NSSize) -> OffscreenWindow {
   let window = OffscreenWindow(
-    contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled],
+    contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: style,
     backing: .buffered, defer: false)
   window.isReleasedWhenClosed = false
   window.appearance = scene.appearance

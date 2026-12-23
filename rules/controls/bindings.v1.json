@@ -1709,6 +1709,7 @@
           "arguments": {"sliderType": {"kindWhen": {"circular": "circular-slider"}}}
         },
         "AppKit.NSSplitViewController": {"kind": "split-view"},
+        "AppKit.NSStatusBarButton": {"kind": "status-item"},
         "AppKit.NSStatusItem": {"kind": "status-item"},
         "AppKit.NSSplitView": {
           "kind": "split-view",

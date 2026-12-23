@@ -40,6 +40,7 @@
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
     "ruler": "https://developer.apple.com/documentation/appkit/nsrulerview",
     "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
+    "statusItem": "https://developer.apple.com/documentation/appkit/nsstatusitem",
     "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
     "sheet": "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
     "splitView": "https://developer.apple.com/documentation/appkit/nssplitview",
@@ -19646,6 +19647,87 @@
               "gap": 8,
               "alignItems": "start"
             },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "status-item": {
+      "source": "statusItem",
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "The menu bar draws what stands behind the button while its menu is open, and no public API draws the menu bar"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "style": {
+          "height": 22,
+          "alignItems": "center",
+          "justifyContent": "center",
+          "paddingX": 5,
+          "color": "$label",
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "!slot:label"
+            ],
+            "style": {
+              "paddingX": 3
+            }
+          },
+          {
+            "if": [
+              "slot:icon",
+              "slot:label"
+            ],
+            "style": {
+              "paddingX": 7,
+              "gap": 2
+            }
+          },
+          {
+            "if": [
+              "slot:content"
+            ],
+            "style": {
+              "paddingX": 0
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$tertiaryLabel"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "slot": "icon",
+            "only": [
+              "!slot:content"
+            ]
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label",
+            "only": [
+              "!slot:content"
+            ]
+          },
+          {
+            "name": "view",
             "slot": "content"
           }
         ]
