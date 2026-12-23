@@ -23,7 +23,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 457
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 126
+- Model properties with zero supported renderer cells anywhere: 124
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5017/7034 |
+| `web` | 5024/7034 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -365,8 +365,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `textDecorationInsetEnd` | — | — | no | no | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | 0/34 |
 | `textAutospace` | `all`, `text-autospace` | conservative | yes | yes | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | layout 0/11 |
 | `textSpacingTrim` | `all`, `text-spacing-trim` | conservative | yes | yes | 0/0 | 0/16 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/16 |
-| `initialLetterSize` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `initialLetterSink` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
+| `initialLetterSize` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `initialLetterSink` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `baselineSource` | `all`, `baseline-source` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/6 |
 | `minimumLinesBeforeBreak` | `all`, `orphans` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |

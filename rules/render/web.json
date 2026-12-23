@@ -34839,23 +34839,31 @@
     },
     {
       "cell": "style.initialLetterSize=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSize=number"
     },
     {
       "cell": "style.initialLetterSize=normal",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSize=normal"
     },
     {
       "cell": "style.initialLetterSize=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSize=inherit"
     },
     {
       "cell": "style.initialLetterSize=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSize=token"
     },
     {
       "cell": "style.initialLetterSize=unresolved",
@@ -34867,18 +34875,24 @@
     },
     {
       "cell": "style.initialLetterSink=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSink=number"
     },
     {
       "cell": "style.initialLetterSink=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSink=inherit"
     },
     {
       "cell": "style.initialLetterSink=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.initialLetterSink=token"
     },
     {
       "cell": "style.initialLetterSink=unresolved",
