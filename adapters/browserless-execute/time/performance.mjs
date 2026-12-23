@@ -139,36 +139,26 @@ function installUserTiming() {
     },
   });
 }
+function clearEntries(type, name) {
+  for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
+    const entry = performanceEntries[index];
+    if (entry.entryType === type && (name === undefined || entry.name === String(name))) {
+      performanceEntries.splice(index, 1);
+    }
+  }
+}
 function installPerformanceClearing() {
   Object.defineProperty(deterministicPerformance, 'clearMarks', {
     configurable: true,
-    value: (name) => {
-      for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
-        const entry = performanceEntries[index];
-        if (entry.entryType === 'mark' && (name === undefined || entry.name === String(name))) {
-          performanceEntries.splice(index, 1);
-        }
-      }
-    },
+    value: (name) => clearEntries('mark', name),
   });
   Object.defineProperty(deterministicPerformance, 'clearMeasures', {
     configurable: true,
-    value: (name) => {
-      for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
-        const entry = performanceEntries[index];
-        if (entry.entryType === 'measure' && (name === undefined || entry.name === String(name))) {
-          performanceEntries.splice(index, 1);
-        }
-      }
-    },
+    value: (name) => clearEntries('measure', name),
   });
   Object.defineProperty(deterministicPerformance, 'clearResourceTimings', {
     configurable: true,
-    value: () => {
-      for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
-        if (performanceEntries[index].entryType === 'resource') performanceEntries.splice(index, 1);
-      }
-    },
+    value: () => clearEntries('resource'),
   });
   Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
     configurable: true,
