@@ -90,7 +90,7 @@ export function seededSource(nextUint32) {
 /** The private key that replaces a generated one, as a JWK; undefined for other algorithms. */
 export function seededPrivateKey(draw, algorithm) {
   // Lengths that are no whole number of bytes for each prime are left to OpenSSL.
-  if (/^RSA/.test(algorithm.name)) return algorithm.modulusLength % 16 === 0 ? rsaKey(draw, algorithm) : undefined;
+  if (algorithm.name.startsWith('RSA')) return algorithm.modulusLength % 16 === 0 ? rsaKey(draw, algorithm) : undefined;
   if (Object.hasOwn(curves, algorithm.namedCurve ?? '')) return ellipticKey(draw, algorithm);
   return Object.hasOwn(octetKeys, algorithm.name) ? octetKey(draw, algorithm) : undefined;
 }
