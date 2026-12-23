@@ -14,6 +14,7 @@ use crate::{
     shared::{
         painter::SharedPainter,
         style_values::{Values, keyword, number},
+        surface_light,
     },
 };
 use dui_layout::BoxNode;
@@ -80,11 +81,17 @@ fn reaches(painter: &SharedPainter<'_>, node: &BoxNode) -> (bool, bool) {
     found
 }
 
-/// Whether a blend mode and a backdrop filter inside `node` read the backdrop `node` holds.
+/// Whether light over the box mixes with what is under it.
+fn mixes_light(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
+    own(painter, node).is_some_and(|values| surface_light::blend_mode(values).is_some())
+}
+
+/// Whether a blend mode, or light over the node, and a backdrop filter inside `node` read the backdrop `node` holds.
 pub(super) fn inside(painter: &SharedPainter<'_>, node: &BoxNode) -> (bool, bool) {
+    let mixes = mixes_light(painter, node);
     node.children
         .iter()
-        .fold((false, false), |(blend, backdrop), child| {
+        .fold((mixes, false), |(blend, backdrop), child| {
             let (b, f) = reaches(painter, child);
             (blend || b, backdrop || f)
         })
@@ -95,6 +102,8 @@ pub(super) fn inside(painter: &SharedPainter<'_>, node: &BoxNode) -> (bool, bool
 #[derive(Default)]
 pub(super) struct Pending<'n> {
     pub(super) blend: Vec<&'n BoxNode>,
+    /// Those whose light mixes with it.
+    pub(super) lit: Vec<&'n BoxNode>,
     pub(super) backdrop: Vec<(&'n BoxNode, Behind)>,
 }
 
@@ -102,6 +111,9 @@ impl<'n> Pending<'n> {
     pub(super) fn of(painter: &SharedPainter<'_>, node: &'n BoxNode) -> Self {
         let mut pending = Self::default();
         let (blend, backdrop) = inside(painter, node);
+        if mixes_light(painter, node) {
+            pending.lit.push(node);
+        }
         pending.walk(painter, node, blend, backdrop);
         pending
     }
@@ -112,6 +124,8 @@ impl<'n> Pending<'n> {
             Some(behind.property())
         } else if !self.blend.is_empty() {
             Some("blendMode")
+        } else if !self.lit.is_empty() {
+            Some("surfaceLightingBlend")
         } else {
             None
         }
@@ -136,6 +150,9 @@ impl<'n> Pending<'n> {
             }
             if backdrop && let Some(behind) = values.and_then(|values| Behind::of(values).ok()?) {
                 self.backdrop.push((child, behind));
+            }
+            if blend && !isolates(painter, child) && mixes_light(painter, child) {
+                self.lit.push(child);
             }
             let blend = blend && (values.is_none() || !isolates(painter, child));
             let backdrop = backdrop && !backdrop_root(painter, child);
