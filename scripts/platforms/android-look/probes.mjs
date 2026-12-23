@@ -63,9 +63,26 @@ const bar = (shot, one) => {
   const { width, height } = one.geometry.frame;
   return {
     column: shot.runs("y", width - 4, 0, height),
-    ...(has(one, "indeterminate") ? {} : { fill: shot.paint({ x: 4, y: height / 2 }), track: shot.paint({ x: width - 4, y: height / 2 }), radius: shot.radius({ x: 0, y: height / 2 - 2, width, height: 4 }) }),
+    ...(has(one, "indeterminate") ? { row: shot.runs("x", height / 2, 0, width) } : { fill: shot.paint({ x: 4, y: height / 2 }), track: shot.paint({ x: width - 4, y: height / 2 }), radius: shot.radius({ x: 0, y: height / 2 - 2, width, height: 4 }) }),
     ...("secondary" in (one.numbers ?? {}) ? { secondary: shot.paint({ x: width / 2, y: height / 2 }) } : {}),
   };
+};
+
+/// The arc of a ring: its stroke on the left side, and where it starts and ends in turns
+/// from the top, clockwise. The gap of the moment that is drawn lies on the right side.
+const ring = (shot, one) => {
+  const middle = one.geometry.frame.width / 2;
+  const row = shot.runs("x", middle, 0, middle);
+  const [start, stroke] = row.find(([, length, paint]) => length > 1 && paint.length === 7);
+  const radius = middle - start - stroke / 2;
+  const steps = 720;
+  const painted = (step) => {
+    const angle = (step / steps) * 2 * Math.PI;
+    const { length } = shot.paint({ x: middle + radius * Math.sin(angle), y: middle - radius * Math.cos(angle) });
+    return length === 7;
+  };
+  const turn = Array.from({ length: steps }, (_, step) => step).filter((step) => !painted(step));
+  return { row, from: (turn.at(-1) + 1) / steps, to: 1 + turn[0] / steps };
 };
 
 const stars = (shot, one) => {
@@ -130,6 +147,7 @@ export const PROBES = {
   switch: toggleSwitch,
   slider,
   "progress-bar": bar,
+  "progress-ring": ring,
   "rating-bar": stars,
   "text-field": field,
   "autocomplete-field": field,

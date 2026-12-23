@@ -52,6 +52,9 @@ export function progressBar(facts) {
   // A bar without a known end is thinner by the half points at its edges.
   const thin = 3.2;
   if (Math.abs(moving.length - 3) > 0.01) throw new Error("the moving bar has another height");
+  const [block] = facts.probe("progress-bar-indeterminate", "row").filter(([, length, paint]) => length > 1 && facts.shows("$accent", paint, "light"));
+  const { width } = facts.size("progress-bar-indeterminate");
+  const percent = (points) => `${(points / width) * 100}%`;
   const part = (name, only, width, background) => ({ name, only, style: { position: "absolute", left: 0, top: 0, height: line.length, borderRadius: line.length / 2, width, background } });
   return {
     defaults: { maximum: 100 },
@@ -64,13 +67,39 @@ export function progressBar(facts) {
             name: "track",
             style: { height: line.length, grow: 1, borderRadius: line.length / 2, background: "$controlTrack", overflow: "hidden" },
             when: [rule(["indeterminate"], { height: thin, borderRadius: 0, background: "$accentFaint" })],
-            parts: [part("secondary", ["has:secondary"], { times: "secondary", percent: 1 }, "$accentFaint"), part("fill", ["has:value", "!indeterminate"], share, facts.paint("progress-bar", "fill", "$accent"))],
+            parts: [part("secondary", ["has:secondary"], { times: "secondary", percent: 1 }, "$accentFaint"), part("fill", ["has:value", "!indeterminate"], share, facts.paint("progress-bar", "fill", "$accent")), { name: "moving", only: ["indeterminate"], style: { position: "absolute", top: 0, bottom: 0, left: percent(block[0]), width: percent(block[1]), background: "$accent" } }],
           },
         ],
       },
-      [{ if: ["indeterminate"], what: "The moving indicator of an unknown progress is motion" }],
+      [{ if: ["indeterminate"], what: "The blocks of an unknown progress move; the middle of their first round is drawn" }],
     ),
   };
+}
+
+/// The ring of an unknown progress at one moment of its turning.
+export function progressRing(facts) {
+  const arc = (size, only) => {
+    const id = `progress-ring${size}-indeterminate`;
+    const { width } = facts.size(id);
+    // A pixel at an edge counts by its opacity.
+    const painted = facts.probe(id, "row").map(([start, length, paint]) => ({ start, length: (length * parseInt(paint.slice(7) || "ff", 16)) / 255 }));
+    const eighth = (value) => Math.round(value * 8) / 8;
+    const stroke = eighth(painted.reduce((sum, { length }) => sum + length, 0));
+    const solid = painted.reduce((longest, one) => (one.length > longest.length ? one : longest));
+    // The rows beside the middle one stand further in: the edge is read a little early.
+    const left = Math.round((solid.start - painted[painted.indexOf(solid) - 1].length) * 4) / 4;
+    return { name: "arc", only, style: { position: "absolute", left, top: left, square: width - 2 * left }, arc: { size: width - 2 * left, stroke, from: facts.probe(id, "from"), to: facts.probe(id, "to") } };
+  };
+  const square = (size) => ({ square: facts.size(`progress-ring${size}-indeterminate`).width });
+  return look(
+    {
+      name: "ring",
+      style: { ...square(""), color: "$accent" },
+      when: [rule(["size:small"], square("-small")), rule(["size:large"], square("-large"))],
+      parts: [arc("", ["!size:small|large"]), arc("-small", ["size:small"]), arc("-large", ["size:large"])],
+    },
+    ["The turning and the changing length of the arc are motion; the middle of the first round is drawn"],
+  );
 }
 
 export function ratingBar(facts) {
@@ -95,7 +124,7 @@ export function ratingBar(facts) {
       when: inSizes(({ height }) => ({ height })),
       parts: [
         star("star", facts.paint("rating-bar", "empty", "$controlDisabled"), "$controlFaintest"),
-        { name: "filled", only: ["has:value"], style: { position: "absolute", left: 0, top: 0, bottom: 0, overflow: "hidden", ...filled(sizes[0]) }, when: inSizes(filled), parts: [star("full", facts.paint("rating-bar", "full", "$accent"), "$accentFaint")] },
+        { name: "filled", only: ["has:value"], style: { position: "absolute", left: 0, top: 0, bottom: 0, overflow: "hidden", ...filled(sizes[0]) }, when: inSizes(filled), parts: [{ ...star("full", facts.paint("rating-bar", "full", "$accent"), "$accentFaint"), parts: [{ name: "half", style: { position: "absolute", inset: 0 }, glyph: "starHalf" }] }] },
       ],
     }),
   };

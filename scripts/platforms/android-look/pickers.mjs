@@ -112,7 +112,7 @@ export function datePicker(facts) {
     parts: [
       {
         name: "header",
-        style: { direction: "column", height: header.height, paddingTop: year.y, paddingX: date.x, gap: date.y - year.y - year.height, background: "$header", color: "$onHeader" },
+        style: { direction: "column", height: header.height, paddingTop: year.y, paddingX: date.x, gap: date.y - year.y - year.height, background: "$header", color: "$onHeader", ...BARE },
         parts: [text("year", "ampm", { color: "$onHeaderFaint" }), text("headline", "date")],
       },
       { name: "month-view", use: { kind: "calendar", shared: ["days", "firstWeekday", "index", "first-enabled", "last-enabled"], slots: { month: "month", weekdays: "weekdays" } } },

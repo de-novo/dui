@@ -170,15 +170,13 @@
     },
     "search": {
       "viewBox": "0 0 24 24",
-      "d": "M9.5 4A5.5 5.5 0 1 1 9.5 15A5.5 5.5 0 1 1 9.5 4ZM13.8 13.8L20 20",
-      "source": "searchIcon",
-      "stroke": 2
+      "d": "M9.5 3A6.5 6.5 0 1 1 9.5 16A6.5 6.5 0 1 1 9.5 3ZM9.5 5A4.5 4.5 0 1 0 9.5 14A4.5 4.5 0 1 0 9.5 5ZM14.7 14H15.5L20.5 19L19 20.5L14 15.5V14.7L13 13.7L13.7 13Z",
+      "source": "drawn"
     },
     "clear": {
       "viewBox": "0 0 24 24",
-      "d": "M5.7 5.7L18.3 18.3M18.3 5.7L5.7 18.3",
-      "source": "clear",
-      "stroke": 2
+      "d": "M19 6.4L17.6 5L12 10.6L6.4 5L5 6.4L10.6 12L5 17.6L6.4 19L12 13.4L17.6 19L19 17.6L13.4 12Z",
+      "source": "drawn"
     },
     "more": {
       "viewBox": "0 0 24 24",
@@ -187,15 +185,13 @@
     },
     "chevronLeft": {
       "viewBox": "0 0 24 24",
-      "d": "M14.7 6.7L9.4 12L14.7 17.3",
-      "source": "datePicker",
-      "stroke": 2
+      "d": "M15.4 7.4L14 6L8 12L14 18L15.4 16.6L10.8 12Z",
+      "source": "drawn"
     },
     "chevronRight": {
       "viewBox": "0 0 24 24",
-      "d": "M9.4 6.7L14.7 12L9.4 17.3",
-      "source": "datePicker",
-      "stroke": 2
+      "d": "M8.6 7.4L10 6L16 12L10 18L8.6 16.6L13.2 12Z",
+      "source": "drawn"
     },
     "expandMore": {
       "viewBox": "0 0 24 24",
@@ -247,6 +243,11 @@
     "keyboard": {
       "viewBox": "0 0 24 24",
       "d": "M4 5H20A2 2 0 0 1 22 7V17A2 2 0 0 1 20 19H4A2 2 0 0 1 2 17V7A2 2 0 0 1 4 5ZM5 8V10H7V8ZM8 8V10H10V8ZM11 8V10H13V8ZM14 8V10H16V8ZM17 8V10H19V8ZM5 11V13H7V11ZM8 11V13H10V11ZM11 11V13H13V11ZM14 11V13H16V11ZM17 11V13H19V11ZM8 15V17H16V15Z",
+      "source": "drawn"
+    },
+    "starHalf": {
+      "viewBox": "0 0 48 48",
+      "d": "M24 4.9V35.4L11.6 42.9L14.9 28.8L4 19.4L18.4 18.1Z",
       "source": "drawn"
     }
   },
@@ -875,7 +876,8 @@
               "paddingX": 24,
               "gap": 0.5,
               "background": "$header",
-              "color": "$onHeader"
+              "color": "$onHeader",
+              "fontExtentPadding": "none"
             },
             "parts": [
               {
@@ -1664,7 +1666,7 @@
       "open": [
         {
           "if": ["indeterminate"],
-          "what": "The moving indicator of an unknown progress is motion"
+          "what": "The blocks of an unknown progress move; the middle of their first round is drawn"
         }
       ],
       "root": {
@@ -1727,6 +1729,18 @@
                   },
                   "background": "$accent"
                 }
+              },
+              {
+                "name": "moving",
+                "only": ["indeterminate"],
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "bottom": 0,
+                  "left": "25.25%",
+                  "width": "49%",
+                  "background": "$accent"
+                }
               }
             ]
           }
@@ -1734,15 +1748,19 @@
       }
     },
     "progress-ring": {
-      "source": "progressMedium",
+      "source": "measured",
       "open": [
         {
-          "what": "The turning and the changing length of the arc are motion; three quarters are drawn"
+          "what": "The turning and the changing length of the arc are motion; the middle of the first round is drawn"
         }
       ],
       "root": {
         "name": "ring",
-        "style": {"square": 48, "color": "$accent"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "square": 48,
+          "color": "$accent"
+        },
         "when": [
           {"if": ["size:small"], "style": {"square": 16}},
           {"if": ["size:large"], "style": {"square": 76}}
@@ -1750,31 +1768,51 @@
         "parts": [
           {
             "name": "arc",
+            "only": ["!size:small|large"],
             "style": {
               "position": "absolute",
               "left": 4,
               "top": 4,
               "square": 40
             },
-            "arc": {"size": 40, "stroke": 4, "from": 0, "to": 0.75},
-            "when": [
-              {
-                "if": ["size:small"],
-                "style": {
-                  "left": 1.33,
-                  "top": 1.33,
-                  "square": 13.33
-                }
-              },
-              {
-                "if": ["size:large"],
-                "style": {
-                  "left": 6.33,
-                  "top": 6.33,
-                  "square": 63.33
-                }
-              }
-            ]
+            "arc": {
+              "size": 40,
+              "stroke": 4,
+              "from": 0.4236111111111111,
+              "to": 1.2013888888888888
+            }
+          },
+          {
+            "name": "arc",
+            "only": ["size:small"],
+            "style": {
+              "position": "absolute",
+              "left": 1,
+              "top": 1,
+              "square": 14
+            },
+            "arc": {
+              "size": 14,
+              "stroke": 2.125,
+              "from": 0.41388888888888886,
+              "to": 1.2083333333333333
+            }
+          },
+          {
+            "name": "arc",
+            "only": ["size:large"],
+            "style": {
+              "position": "absolute",
+              "left": 6,
+              "top": 6,
+              "square": 64
+            },
+            "arc": {
+              "size": 64,
+              "stroke": 6,
+              "from": 0.425,
+              "to": 1.2013888888888888
+            }
           }
         ]
       }
@@ -1999,7 +2037,17 @@
                   }
                 ],
                 "glyph": "star",
-                "repeat": "count"
+                "repeat": "count",
+                "parts": [
+                  {
+                    "name": "half",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0
+                    },
+                    "glyph": "starHalf"
+                  }
+                ]
               }
             ]
           }

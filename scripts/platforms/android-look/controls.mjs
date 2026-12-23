@@ -4,7 +4,7 @@ import { checkbox, radioButton, toggle } from "./choices.mjs";
 import { dropDown, searchField, textField } from "./fields.mjs";
 import { divider, list, listRow, tab, tabStrip, textLabel, tooltip } from "./lists.mjs";
 import { calendar, datePicker, timePicker, wheel } from "./pickers.mjs";
-import { progressBar, ratingBar, slider } from "./ranges.mjs";
+import { progressBar, progressRing, ratingBar, slider } from "./ranges.mjs";
 
 export const CONTROLS = {
   "autocomplete-field": (facts) => textField(facts, "autocomplete-field"),
@@ -19,6 +19,7 @@ export const CONTROLS = {
   "list-row": listRow,
   "picker-wheel": wheel,
   "progress-bar": progressBar,
+  "progress-ring": progressRing,
   "radio-button": radioButton,
   "rating-bar": ratingBar,
   "search-field": searchField,

@@ -50,8 +50,8 @@ final class Case {
       layOut(page);
     });
     clock.frame();
-    // A movement without an end is drawn at its start.
-    if (!states.contains("indeterminate")) clock.settle();
+    if (states.contains("indeterminate")) clock.midway();
+    else clock.settle();
     Facts[] facts = new Facts[1];
     session.execute(() -> facts[0] = new Facts(made[0]));
     write(session, made[0], picture);
