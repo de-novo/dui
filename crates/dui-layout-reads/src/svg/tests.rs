@@ -120,6 +120,7 @@ fn box_node(
         scroll_indicators: None,
         scroll_edge_lines: Vec::new(),
         placed_transform: None,
+        particle_view: None,
         copy_tint: None,
         gaps: Vec::new(),
         text_lines: Vec::new(),

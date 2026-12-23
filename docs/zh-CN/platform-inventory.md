@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了把 `CAEmitterLayer` 转换为 `particles` 的测量规则。本译文尚未同步。
 > 2026-12-24：英文版新增了 SwiftUI `rotation3DEffect`、样式的 `blendMode` 以及 `safeAreaInset` 默认间距的测量规则。本译文尚未同步。
 > 2026-12-23：英文版的动效一节新增了 Android 的 `<animation-list>` 与 `<extend>`，以及 Compose 共享元素所在图层的范围和内层元素裁剪，以及 iOS 表单下方页面和两个屏幕导航栏动效的说明。本译文尚未同步。
 > 2026-12-23：英文版的动效一节新增了 UIKit 物理（`bodies`）、Core Animation 数值、SwiftUI 关键帧、内容过渡和滚动过渡以及过渡、屏幕和表格行、光标、页面指示、图片序列以及从元素放大的屏幕（缩放过渡）的转换，以及测量它的 `uikit-motion-host`。随后又新增了符号效果，以及测量 AppKit 过渡、表格行、页面、符号和图片序列的 `appkit-motion-host` 与 `macOS` 规则，以及弹出框打开与关闭的弹簧、应用自行编写的 SwiftUI 动画（`samples`）、出现和消失的玻璃（`glassEffectTransition`）以及逐字变化的文本（`contentTransition`）（2026-12-24）。本译文尚未同步。

@@ -3912,13 +3912,19 @@
       "QuartzCore.CAEmitterCell.blueRange",
       "QuartzCore.CAEmitterCell.blueSpeed",
       "QuartzCore.CAEmitterCell.color",
+      "QuartzCore.CAEmitterCell.contentsRect",
       "QuartzCore.CAEmitterCell.contentsScale",
+      "QuartzCore.CAEmitterCell.emissionLatitude",
       "QuartzCore.CAEmitterCell.emissionLongitude",
       "QuartzCore.CAEmitterCell.emissionRange",
+      "QuartzCore.CAEmitterCell.emitterCells",
       "QuartzCore.CAEmitterCell.greenRange",
       "QuartzCore.CAEmitterCell.greenSpeed",
       "QuartzCore.CAEmitterCell.lifetime",
       "QuartzCore.CAEmitterCell.lifetimeRange",
+      "QuartzCore.CAEmitterCell.magnificationFilter",
+      "QuartzCore.CAEmitterCell.minificationFilter",
+      "QuartzCore.CAEmitterCell.minificationFilterBias",
       "QuartzCore.CAEmitterCell.redRange",
       "QuartzCore.CAEmitterCell.redSpeed",
       "QuartzCore.CAEmitterCell.scale",
@@ -3930,25 +3936,35 @@
       "QuartzCore.CAEmitterCell.velocityRange",
       "QuartzCore.CAEmitterCell.xAcceleration",
       "QuartzCore.CAEmitterCell.yAcceleration",
+      "QuartzCore.CAEmitterCell.zAcceleration",
       "QuartzCore.CAEmitterLayer.birthRate",
       "QuartzCore.CAEmitterLayer.emitterCells",
+      "QuartzCore.CAEmitterLayer.emitterDepth",
       "QuartzCore.CAEmitterLayer.emitterMode",
       "QuartzCore.CAEmitterLayer.emitterPosition",
       "QuartzCore.CAEmitterLayer.emitterShape",
       "QuartzCore.CAEmitterLayer.emitterSize",
+      "QuartzCore.CAEmitterLayer.emitterZPosition",
       "QuartzCore.CAEmitterLayer.lifetime",
+      "QuartzCore.CAEmitterLayer.preservesDepth",
       "QuartzCore.CAEmitterLayer.renderMode",
       "QuartzCore.CAEmitterLayer.scale",
       "QuartzCore.CAEmitterLayer.seed",
       "QuartzCore.CAEmitterLayer.spin",
       "QuartzCore.CAEmitterLayer.velocity",
       "QuartzCore.CAEmitterLayerEmitterMode.outline",
+      "QuartzCore.CAEmitterLayerEmitterMode.points",
       "QuartzCore.CAEmitterLayerEmitterMode.surface",
       "QuartzCore.CAEmitterLayerEmitterShape.circle",
+      "QuartzCore.CAEmitterLayerEmitterShape.cuboid",
       "QuartzCore.CAEmitterLayerEmitterShape.line",
       "QuartzCore.CAEmitterLayerEmitterShape.point",
       "QuartzCore.CAEmitterLayerEmitterShape.rectangle",
+      "QuartzCore.CAEmitterLayerEmitterShape.sphere",
+      "QuartzCore.CAEmitterLayerRenderMode.additive",
+      "QuartzCore.CAEmitterLayerRenderMode.backToFront",
       "QuartzCore.CAEmitterLayerRenderMode.oldestFirst",
+      "QuartzCore.CAEmitterLayerRenderMode.oldestLast",
       "QuartzCore.CAEmitterLayerRenderMode.unordered"
      ]
     },
@@ -3978,34 +3994,6 @@
       "SwiftUICore.MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSpace:)",
       "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
       "SwiftUICore.MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "minificationSampling: how an image is drawn smaller than its pixels",
-     "inputs": [
-      "QuartzCore.CAEmitterCell.minificationFilter",
-      "QuartzCore.CAEmitterCell.minificationFilterBias"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "particle detail that `particles` does not hold: its picture, light or depth",
-     "inputs": [
-      "QuartzCore.CAEmitterCell.contentsRect",
-      "QuartzCore.CAEmitterCell.emissionLatitude",
-      "QuartzCore.CAEmitterCell.emitterCells",
-      "QuartzCore.CAEmitterCell.magnificationFilter",
-      "QuartzCore.CAEmitterCell.zAcceleration",
-      "QuartzCore.CAEmitterLayer.emitterDepth",
-      "QuartzCore.CAEmitterLayer.emitterZPosition",
-      "QuartzCore.CAEmitterLayer.preservesDepth",
-      "QuartzCore.CAEmitterLayerEmitterMode.points",
-      "QuartzCore.CAEmitterLayerEmitterShape.cuboid",
-      "QuartzCore.CAEmitterLayerEmitterShape.sphere",
-      "QuartzCore.CAEmitterLayerRenderMode.additive",
-      "QuartzCore.CAEmitterLayerRenderMode.backToFront",
-      "QuartzCore.CAEmitterLayerRenderMode.oldestLast"
      ]
     },
     {
@@ -7659,13 +7647,19 @@
       "QuartzCore.CAEmitterCell.blueRange",
       "QuartzCore.CAEmitterCell.blueSpeed",
       "QuartzCore.CAEmitterCell.color",
+      "QuartzCore.CAEmitterCell.contentsRect",
       "QuartzCore.CAEmitterCell.contentsScale",
+      "QuartzCore.CAEmitterCell.emissionLatitude",
       "QuartzCore.CAEmitterCell.emissionLongitude",
       "QuartzCore.CAEmitterCell.emissionRange",
+      "QuartzCore.CAEmitterCell.emitterCells",
       "QuartzCore.CAEmitterCell.greenRange",
       "QuartzCore.CAEmitterCell.greenSpeed",
       "QuartzCore.CAEmitterCell.lifetime",
       "QuartzCore.CAEmitterCell.lifetimeRange",
+      "QuartzCore.CAEmitterCell.magnificationFilter",
+      "QuartzCore.CAEmitterCell.minificationFilter",
+      "QuartzCore.CAEmitterCell.minificationFilterBias",
       "QuartzCore.CAEmitterCell.redRange",
       "QuartzCore.CAEmitterCell.redSpeed",
       "QuartzCore.CAEmitterCell.scale",
@@ -7677,13 +7671,17 @@
       "QuartzCore.CAEmitterCell.velocityRange",
       "QuartzCore.CAEmitterCell.xAcceleration",
       "QuartzCore.CAEmitterCell.yAcceleration",
+      "QuartzCore.CAEmitterCell.zAcceleration",
       "QuartzCore.CAEmitterLayer.birthRate",
       "QuartzCore.CAEmitterLayer.emitterCells",
+      "QuartzCore.CAEmitterLayer.emitterDepth",
       "QuartzCore.CAEmitterLayer.emitterMode",
       "QuartzCore.CAEmitterLayer.emitterPosition",
       "QuartzCore.CAEmitterLayer.emitterShape",
       "QuartzCore.CAEmitterLayer.emitterSize",
+      "QuartzCore.CAEmitterLayer.emitterZPosition",
       "QuartzCore.CAEmitterLayer.lifetime",
+      "QuartzCore.CAEmitterLayer.preservesDepth",
       "QuartzCore.CAEmitterLayer.renderMode",
       "QuartzCore.CAEmitterLayer.scale",
       "QuartzCore.CAEmitterLayer.seed",
@@ -7697,28 +7695,6 @@
      "inputs": [
       "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
       "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "minificationSampling: how an image is drawn smaller than its pixels",
-     "inputs": [
-      "QuartzCore.CAEmitterCell.minificationFilter",
-      "QuartzCore.CAEmitterCell.minificationFilterBias"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "particle detail that `particles` does not hold: its picture, light or depth",
-     "inputs": [
-      "QuartzCore.CAEmitterCell.contentsRect",
-      "QuartzCore.CAEmitterCell.emissionLatitude",
-      "QuartzCore.CAEmitterCell.emitterCells",
-      "QuartzCore.CAEmitterCell.magnificationFilter",
-      "QuartzCore.CAEmitterCell.zAcceleration",
-      "QuartzCore.CAEmitterLayer.emitterDepth",
-      "QuartzCore.CAEmitterLayer.emitterZPosition",
-      "QuartzCore.CAEmitterLayer.preservesDepth"
      ]
     },
     {

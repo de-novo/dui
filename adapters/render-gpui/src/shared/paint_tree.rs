@@ -148,6 +148,7 @@ impl<'a> SharedPainter<'a> {
                     if self.decorates(of) {
                         self.within(clips, window, &mut |window| {
                             self.paint_decoration(of, window);
+                            self.paint_particles(of, window, cx);
                             self.paint_drawing_side(of, Part::Under, window, cx);
                         });
                     }

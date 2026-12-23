@@ -860,7 +860,18 @@ A size, color or shape without a published source is not in a table. The control
 
 A symbol is as tall as `fontSize` and as wide as its drawing, unless the element has a size, and sits in a line like an image. Without `glyph` and `drawing` only the operating system has the picture. A reader that cannot get the picture draws a marked box and reports the set and name. It never draws the glyph of another font. The license of SF Symbols forbids copies, so the model keeps the name, `symbolVariant`, `symbolRenderingMode`, `symbolVariableValue` and the layer colors, and the renderer asks macOS for the picture.
 
-`particles` holds the rules of a particle system (Core Animation `CAEmitterLayer`): the place of birth (`x`, `y`, `width`, `height`, `shape`, `outline`), a `seed`, and `cells` with births per second, lifetime, speed, direction, acceleration, size, spin and color, each with its range or its change per second. `dui_core::source_model::Particles::settled` gives the one frame that every renderer draws. The system has run until as many particles end as begin, and `seed` decides every random part. The model has no particle pictures, additive blending or depth.
+`particles` holds the rules of a particle system (Core Animation `CAEmitterLayer`): the place of birth (`x`, `y`, `width`, `height`, `shape`, `outline`), a `seed`, and `cells` with births per second, lifetime, speed, direction, acceleration, size, spin and color, each with its range or its change per second. `dui_core::source_model::Particles::settled` gives the one frame that every renderer draws. The system has run until as many particles end as begin, and `seed` decides every random part.
+
+| Field | Meaning |
+| --- | --- |
+| `shape` | `point`, `line`, `rectangle`, `ellipse`, `box` or `ball`. The last two reach `depth` towards the viewer and away |
+| `on` | `corners`: only at the ends of a line, the corners of a rectangle or box and the middle of a round shape. `sides`: only on the sides of a box and the surface of a ball |
+| `z` | How far in front of the element's plane the middle lies. A cell adds `elevation`, `cone` (any angle up to this one from the direction, all around it) and `accelerationZ`. Depth shows only where the element is seen in perspective |
+| `order` | The particle of a cell that is painted first: `oldest-first`, `newest-first` or `farthest-first`. Later cells lie over earlier ones |
+| `additive` | The light of particles over one another adds up. Together they lie over what is below |
+| `facesViewer` | Transforms move the particles only. Each keeps its size but for its distance, and faces the viewer |
+| `cells[].picture` | `image` (an asset or a drawing) instead of a box, multiplied by the color. `part` is the share of it that is drawn, at the same share of the size; past the picture its edge pixels go on. `enlarged` and `reduced` say how it is read larger and smaller than its `pixels` |
+| `cells[].cells` | What each particle sets free where it is at the moment. The direction is measured from the way the parent moves. The angle starts at the parent's, and scale and color are multiplied by the parent's |
 
 ## 6. Style
 

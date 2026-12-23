@@ -72,14 +72,17 @@ impl Layout {
             }
         }
         let mut fits = std::collections::BTreeMap::new();
-        if let Some(component) = model
+        let component = model
             .components
             .iter()
-            .find(|component| component.id == self.tree.component)
-        {
+            .find(|component| component.id == self.tree.component);
+        if let Some(component) = component {
             crate::subtree_fit::Fits::of(&component.root).place(&mut self.tree.root, &mut fits);
         }
         crate::transform::apply(&mut self.tree.root, &self.transforms, fits);
+        if let Some(component) = component {
+            crate::particle_view::place(&mut self.tree.root, &component.root);
+        }
         (self.tree, self.facts)
     }
 }

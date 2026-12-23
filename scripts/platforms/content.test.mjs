@@ -149,10 +149,33 @@ test("an emitter layer becomes a particle system", () => {
   // radius `emitterSize.width`.
   assert.deepEqual(node.particles, {
     x: 100, y: 10, shape: "ellipse", width: 60, height: 60, seed: 7,
-    cells: [{ rate: 40, lifetime: 2, speed: 50, spin: 0, scale: 1, width: 6, height: 3, color: [1, 0, 0, 1], direction: -90, directionRange: 90, colorSpeed: [0, 0, 0, -0.5] }],
+    cells: [{ rate: 40, lifetime: 2, speed: 50, spin: 0, scale: 1, width: 6, height: 3, color: [1, 0, 0, 1], direction: -90, cone: 90, colorSpeed: [0, 0, 0, -0.5] }],
   });
-  // The picture of a particle has no place in the model yet: it is a box of its color.
+  // Without the file of the picture a particle is a box of its color.
   assert.deepEqual(node.unresolvedStyle.map(({ reason }) => reason), ["The argument contents of QuartzCore.CAEmitterLayer is not converted"]);
+});
+
+test("a particle has the picture, the depth and the cells of its emitter", () => {
+  const cell = (more) => ({ type: "CAEmitterCell", arguments: { birthRate: 2, lifetime: 1, velocity: 40, contents: { asset: "spark.png", width: 16, height: 8 }, ...more } });
+  const inner = cell({ contentsRect: [0.5, 0, 0.5, 1], magnificationFilter: "nearest", minificationFilter: "trilinear" });
+  const layer = {
+    emitterPosition: [100, 10], emitterShape: "cuboid", emitterSize: [30, 20], emitterDepth: 10, emitterZPosition: 5, emitterMode: "points",
+    renderMode: "additive", preservesDepth: true, birthRate: 3, velocity: 2, lifetime: 0.5, scale: 4, spin: 3,
+    emitterCells: [cell({ emissionLatitude: Math.PI / 4, zAcceleration: 7, spin: Math.PI, minificationFilterBias: 1, emitterCells: [inner] })],
+  };
+  const { particles, unresolvedStyle } = tree("ios", "QuartzCore.CAEmitterLayer", layer);
+  assert.equal(unresolvedStyle, undefined);
+  const { cells: [outer], ...system } = particles;
+  assert.deepEqual(system, { x: 100, y: 10, z: 5, shape: "box", width: 30, height: 20, depth: 10, on: "corners", additive: true, facesViewer: true, seed: 0 });
+  assert.deepEqual([outer.elevation, outer.accelerationZ, outer.rate, outer.spin, outer.scale], [-45, 7, 6, 540, 4]);
+  assert.deepEqual(outer.picture, { image: { kind: "asset", asset: "spark.png" } });
+  // The layer's speed and lifetime reach the inner cell, its birth rate and scale do not.
+  const [{ rate, lifetime, speed, scale, picture }] = outer.cells;
+  assert.deepEqual([rate, lifetime, speed, scale], [2, 0.5, 80, 1]);
+  assert.deepEqual(picture, { image: { kind: "asset", asset: "spark.png" }, part: [0.5, 0, 0.5, 1], pixels: [16, 8], enlarged: "none", reduced: "medium" });
+  // On macOS a layer's y axis points up unless it says otherwise.
+  const reasons = (more) => (tree("macos", "QuartzCore.CAEmitterLayer", { ...layer, ...more }).unresolvedStyle ?? []).length;
+  assert.deepEqual([reasons({}), reasons({ yAxis: "down" })], [1, 0]);
 });
 
 test("arguments fill the places of a control", () => {

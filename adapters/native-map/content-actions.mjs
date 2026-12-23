@@ -411,8 +411,8 @@ export const ACTIONS = {
     found.drawing = meshDrawing(given);
     return Boolean(found.drawing);
   },
-  particles(found, value, { given }) {
-    const read = particles(given);
+  particles(found, value, { given, platform }) {
+    const read = particles(given, platform);
     if (!read) return false;
     found.particles = read.particles;
     found.unresolved.push(...read.unresolved);
