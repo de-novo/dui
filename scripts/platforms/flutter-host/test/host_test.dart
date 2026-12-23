@@ -113,7 +113,17 @@ void main() {
               image.dispose();
             });
           }
-          scenes[dark ? 'dark' : 'light'] = {'measured': measured(tester, control, states.toSet())};
+          final facts = measured(tester, control, states.toSet());
+          if (spec.inks.isNotEmpty) {
+            final origin = box.localToGlobal(Offset.zero, ancestor: boundary);
+            await tester.runAsync(() async {
+              final image = await boundary.toImage(pixelRatio: 1);
+              final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+              facts['inks'] = inks(rgba!, image.width, origin, spec.inks);
+              image.dispose();
+            });
+          }
+          scenes[dark ? 'dark' : 'light'] = {'measured': facts};
         }
         cases[id] = {
           'kind': spec.kind,
@@ -138,6 +148,7 @@ void main() {
             'dark': hex(windowColor(look, true)),
           },
       },
+      'cupertinoColors': cupertinoColors(),
       'cases': cases,
     };
     File('$out/facts.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(facts));

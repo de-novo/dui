@@ -53,7 +53,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     schemaVersion: 1,
     source: source(command),
     system: facts.system,
-    colors: facts.colors,
+    // The windows the cases stand on, and Flutter's iOS system colors by name.
+    colors: { ...facts.cupertinoColors, ...facts.colors },
     cases: compact(facts),
   };
   const text = format(document);
