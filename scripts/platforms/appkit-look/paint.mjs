@@ -1,0 +1,59 @@
+// What a control paints around and on its shape: the shadows its layers cast, and the color of
+// its words.
+import { over } from "../look-facts.mjs";
+import { shadowOf } from "../soft-shadow.mjs";
+
+const hexByte = (value) => Math.round(value * 255).toString(16).padStart(2, "0");
+const SCHEMES = ["light", "dark"];
+const ORDER = ["Far", "Near"];
+
+/// The shadows that the layers of a control cast in its picture `id`, as a `boxShadow`. Core
+/// Animation blurs by the deviation of its curve and CSS by twice that. A shadow that only
+/// one scheme has is clear in the other.
+export function layerShadows(facts, token, id) {
+  const [light, dark] = SCHEMES.map((scheme) => facts.case(id).scenes[scheme].shadows ?? []);
+  const shown = light.length ? light : dark;
+  if (!shown.length || shown.length > ORDER.length) throw new Error(`${id} casts ${shown.length} shadows`);
+  const color = (one) => (one ? `${one.color}${hexByte(one.alpha)}` : "#00000000");
+  return shown
+    .map((one, at) => {
+      const name = `${token}${ORDER[at]}`;
+      facts.add(name, { light: color(light[at]), dark: color(dark[at]), source: "measured" });
+      return `${one.x}px ${one.y}px ${2 * one.blur}px $${name}`;
+    })
+    .join(", ");
+}
+
+/// The light along an edge of glass: two rings, each half a point wide.
+export const rings = (outer, inner) => `inset 0px 0px 0px 0.5px ${outer}, inset 0px 0px 0px 1px ${inner}`;
+
+/// The shadow of a wide sheet of glass, from how dark the `shadow…` probes above and below
+/// it are. It fills its frame, or the rect given.
+export function castShadow(facts, id, { top, bottom } = { top: 0, bottom: facts.frame(id).height }) {
+  const { points, scenes } = facts.case(id);
+  const dark = (name) => 1 - parseInt(scenes.light.measured[name].slice(1, 3), 16) / 255;
+  const profile = Object.entries(points).filter(([name]) => name.startsWith("shadow")).map(([name, { y }]) => ({ y, dark: dark(name) }));
+  const { down, blur, alpha } = shadowOf(profile, { top, bottom });
+  return `0px ${down}px ${blur}px 0px #000000${hexByte(alpha)}`;
+}
+
+/// The system colors that AppKit draws words in, by the look's token.
+const WORDS = {
+  controlText: "controlTextColor",
+  disabledControlText: "disabledControlTextColor",
+  secondaryLabel: "secondaryLabelColor",
+  tertiaryLabel: "tertiaryLabelColor",
+};
+
+const near = (a, b) => [1, 3, 5].every((at) => Math.abs(parseInt(a.slice(at, at + 2), 16) - parseInt(b.slice(at, at + 2), 16)) <= 2);
+
+/// The color of the words in the picture `id`: the system color that shows so on the
+/// control's own fill, or the measured one, under `token`.
+export function wordColor(facts, token, id, active = "") {
+  const shows = (name) =>
+    SCHEMES.map((scheme) => scheme + active).every((scheme) =>
+      near(over(facts.colors[name][scheme.replace("-inactive", "")], facts.probe(id, "fill", scheme)), facts.probe(id, "wordColor", scheme)),
+    );
+  const found = Object.entries(WORDS).find(([, name]) => shows(name));
+  return found ? `$${found[0]}` : facts.color(token, id, "wordColor");
+}

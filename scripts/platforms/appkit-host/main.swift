@@ -74,7 +74,9 @@ func staged(_ spec: Spec, size: NSControl.ControlSize?, states: [String], scene:
   if let stage = spec.stage { return stage(scene) }
   guard let view = build(spec, size: size, states: states, scene: scene) else { return nil }
   let window = host(view, in: scene) { frameSize($0, width: spec.width) }
-  return Staged(window: window, frame: view)
+  settle(window, view)
+  window.displayIfNeeded()
+  return Staged(window: window, frame: view, layers: [view])
 }
 
 /// What AppKit answers about the control, which is the same in every scene.
@@ -92,6 +94,7 @@ func answers(_ spec: Spec, _ view: NSView) -> Facts {
     let around = spec.stage == nil ? [:] : facts["parts"] as? Facts ?? [:]
     facts["parts"] = around.merging(["labels": words(view).map { ["frame": rect($0)] }]) { $1 }
   }
+  if spec.unshown > 0 { facts["unshown"] = spec.unshown }
   if spec.stage != nil || !spec.given.isEmpty { facts["given"] = ["slots": spec.given] }
   return facts
 }
@@ -102,16 +105,19 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
   let view = stage.frame
   // Moving the layers of the first picture moves no view, so every probe is made before.
   let probes = spec.probes(view)
+  drawn["shadows"] = shadows(view)
   for scale in scales {
-    let rep = stage.layers.isEmpty
-      ? picture(of: stage.window, scale: scale)
-      : try layerPicture(stage.layers, in: view, size: view.bounds.size, scene: scene, scale: scale)
+    let rep = try layerPicture(stage.layers, in: view, size: view.bounds.size, scene: scene, scale: scale)
     let file = "\(name)-\(scene.name)@\(Int(scale))x.png"
     try write(rep, to: pictures.appendingPathComponent(file))
     drawn["picture@\(Int(scale))x"] = file
     if scale == scales.max() {
       drawn["ink"] = inkBox(rep, scale: scale)
-      drawn["measured"] = measure(probes, in: rep, scale: scale)
+      var measured = measure(probes, in: rep, scale: scale)
+      if let field = view as? NSSecureTextField {
+        measured["fontBullet"] = fontBullet(measured, count: field.stringValue.count, scale: scale)
+      }
+      drawn["measured"] = measured
       if let field = view as? NSTextField {
         drawn["text"] = textPlacement(field, in: rep, scale: scale)
       }
@@ -133,8 +139,16 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
   for scene in Scene.all {
     guard let stage = staged(spec, size: size, states: states, scene: scene) else { return nil }
     if scenes.isEmpty { facts.merge(answers(spec, stage.frame)) { $1 } }
-    scenes[scene.name] = try draw(stage, spec, name: name, scene: scene)
+    var drawn = try draw(stage, spec, name: name, scene: scene)
     stage.window.close()
+    // A picture takes the layers out of their window, so the words are read from a new control.
+    if spec.stage == nil, let again = staged(spec, size: size, states: states, scene: scene) {
+      var measured = drawn["measured"] as? Facts ?? [:]
+      measured["wordColor"] = try wordColor(again, scene: scene)
+      drawn["measured"] = measured
+      again.window.close()
+    }
+    scenes[scene.name] = drawn
   }
   facts["scenes"] = scenes
   return facts

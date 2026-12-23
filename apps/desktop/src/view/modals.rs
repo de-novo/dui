@@ -117,7 +117,10 @@ impl DuiDesktopView {
         let (total, verified, _, _) = run.counts();
         let branch = run.branch.as_deref().unwrap_or("main");
         let name = format!("{} · {branch}", short_run_id(&run.id));
-        let counts = format!("{} screens · {verified}/{total}", run.screens.len());
+        let counts = format!(
+            "{} · {verified}/{total}",
+            self.lang.screens(run.screens.len())
+        );
         let line = if idx == self.selected_run {
             p.primary
         } else {

@@ -1,6 +1,8 @@
-// Draws views with Core Animation instead of `draw(_:)`. Glass, materials, spinners and the
-// bezels of a toolbar are layers, which `cacheDisplay` leaves out. `CARenderer`, public API of
-// QuartzCore, draws a layer tree into a texture, so no window has to reach the screen.
+// Draws views from their layers, which is what a screen shows. `cacheDisplay` asks each view for
+// `draw(_:)` instead: it leaves out glass, materials, spinners, shadows and the bezels of a
+// toolbar, and it paints the title of a label or a classic button twice, once in the control
+// and once in the view inside that holds it. `CARenderer`, public API of QuartzCore, draws a
+// layer tree into a texture, so no window has to reach the screen.
 import AppKit
 import Metal
 import QuartzCore

@@ -1352,7 +1352,7 @@
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
           "absent": {"datePickerStyle": {"variant": "compact"}},
-          "arguments": {"datePickerStyle": {"variant": {"compact": "compact", "graphical": "graphical"}}}
+          "arguments": {"datePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "graphical": "inline", "wheel": "wheels"}}}
         },
         "SwiftUI.DefaultToolbarItem": {"kind": "toolbar-button"},
         "SwiftUI.DisclosureGroup": {"kind": "expander", "arguments": {"label": {"slot": "title"}}},
@@ -1437,7 +1437,7 @@
           "kind": "date-picker",
           "absent": {"preferredDatePickerStyle": {"variant": "compact"}},
           "arguments": {
-            "preferredDatePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "inline": "inline"}}
+            "preferredDatePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "inline": "inline", "wheels": "wheels"}}
           }
         },
         "UIKit.UIDocumentBrowserViewController": {"kind": "file-picker"},
@@ -1543,7 +1543,12 @@
             "boxType": {"kindWhen": {"separator": "divider", "custom": "custom-box", "oldStyle": "old-style-box"}}
           }
         },
-        "AppKit.NSBrowser": {"kind": "column-browser"},
+        "AppKit.NSBrowser": {
+          "kind": "column-browser",
+          "absent": {"isTitled": {"number": "titled"}},
+          "arguments": {"isTitled": {"numberWhen": ["titled", true]}}
+        },
+        "AppKit.NSBrowserCell": {"kind": "browser-row", "arguments": {"isLeaf": {"numberWhen": ["children", false]}}},
         "AppKit.NSButton": {
           "kind": "button",
           "arguments": {

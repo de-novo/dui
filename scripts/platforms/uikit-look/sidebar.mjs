@@ -33,7 +33,7 @@ function around(facts, { sheet, row, above }) {
 export function tabSidebar(facts) {
   const { sheet, inset, above } = sizes(facts);
   const corner = facts.probe(SIDEBAR, "corner", "dark");
-  const words = facts.probe(VIEWS, "bottom");
+  const words = facts.probe(VIEWS, "words.bottom");
   const rows = { direction: "column", marginStart: inset, marginEnd: inset };
   return {
     source: "tabs",
@@ -53,7 +53,7 @@ export function tabSidebar(facts) {
             { name: "header", style: rows, slot: "header" },
             { name: "rows", style: rows, slot: "content" },
             { name: "footer", style: rows, slot: "footer" },
-            { name: "bottom-bar", style: { position: "absolute", left: 0, right: 0, bottom: 0, lineHeight: at(facts, "Bottom").height }, when: [{ if: ["variant:centered"], style: { justifyContent: "center", fontSize: words.fontSize, fontWeight: WEIGHTS[words.weight] } }], slot: "bottom-bar" },
+            { name: "bottom-bar", style: { position: "absolute", left: 0, right: 0, bottom: 0, lineHeight: at(facts, "Bottom").height }, when: [{ if: ["variant:centered"], style: { justifyContent: "center", fontSize: words.fontSize, fontWeight: WEIGHTS[words.weight], color: facts.color("tabSidebarView", VIEWS, "words.bottom", "color") } }], slot: "bottom-bar" },
           ],
         },
       ],
@@ -85,7 +85,7 @@ export function tabSidebarItem(facts) {
       style: { alignItems: "center", width: "fill", minHeight: row, paddingStart: start, whiteSpace: "nowrap", ...font(two), color: color("tabSidebarText", "ink.Two") },
       when: [
         { if: ["selected"], style: { borderRadius: cornerAt(round(corner.x - sheet.x - inset), round(corner.at.y - centre(one.frame) + row / 2)), background: color("tabSidebarSelected", "selected"), color: tinted(facts, "tabSidebarChosen", SIDEBAR, "ink.One", "color") } },
-        { if: ["variant:header", "slot:content"], style: { minHeight: 0, paddingY: around(facts, { sheet, row, above }), lineHeight: at(facts, "Header").height, color: "$label" } },
+        { if: ["variant:header", "slot:content"], style: { minHeight: 0, paddingY: around(facts, { sheet, row, above }), lineHeight: at(facts, "Header").height, color: facts.color("tabSidebarView", VIEWS, "words.header", "color") } },
         { if: ["variant:section"], style: { ...font(group), color: color("tabSidebarGroup", "ink.Group"), marginTop: gap("Two", "Group"), marginBottom: gap("Group", "Three") } },
       ],
       parts: [

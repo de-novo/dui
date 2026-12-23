@@ -10,6 +10,9 @@ const SIZES = ["mini", "small", "medium", "large"];
 const STYLES = ["plain", "gray", "tinted", "filled", "bordered", "bordered-prominent", "glass", "prominent-glass"];
 const STATES = ["", "disabled", "pressed"];
 
+/// How far apart the host reads the light under a touched button.
+const GLOW_STEP = 5;
+
 const id = (style, size, state) => [`button.${style}-${size}`, state].filter(Boolean).join("-");
 const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 const suffix = (state) => (state ? state[0].toUpperCase() + state.slice(1) : "");
@@ -61,6 +64,35 @@ function paint(facts, style, state) {
     out.borderColor = facts.color(`${name}Edge`, at, "edge");
   }
   return out;
+}
+
+/// The light a touch leaves under the title of a button that asks for it. It is white in both
+/// schemes, so how strong it is at each distance from its middle is read over the dark window.
+function glow(facts) {
+  const at = "button.touch-pressed";
+  const window = parseInt(facts.system.window.dark.slice(1, 3), 16);
+  const seen = (distance) => parseInt(facts.case(at).scenes.dark.measured[`glow.${distance}`].slice(1, 3), 16);
+  const stop = (distance) => {
+    const alpha = Math.round((255 * (seen(distance) - window)) / (255 - window));
+    return { color: `#ffffff${alpha.toString(16).padStart(2, "0")}`, start: { value: distance, unit: "dp" } };
+  };
+  // It ends where the window is seen again.
+  let radius = 0;
+  while (seen(radius) !== window) radius += GLOW_STEP;
+  const middle = { alignment: 0.5 };
+  const length = { value: radius, unit: "dp" };
+  const paint = {
+    kind: "radialGradient", shape: "circle", extent: "farthestSide", radius: { x: length, y: length }, center: { x: middle, y: middle },
+    stops: Array.from({ length: radius / GLOW_STEP + 1 }, (_, step) => stop(GLOW_STEP * step)),
+  };
+  return {
+    name: "glow",
+    only: ["has:glow", "pressed"],
+    style: {
+      position: "absolute", left: { percent: 50 }, top: { percent: 50 }, width: 2 * radius, height: 2 * radius, marginStart: -radius, marginTop: -radius,
+      fillLayers: { kind: "fillLayers", layers: [{ paint }] },
+    },
+  };
 }
 
 /// The second line, under the title.
@@ -133,11 +165,12 @@ export function button(facts) {
     root: {
       name: "bezel",
       source: "measured",
-      style: { alignItems: "center", justifyContent: "center", gap: 0, ...medium.box, ...plainColors },
+      style: { position: "relative", alignItems: "center", justifyContent: "center", gap: 0, ...medium.box, ...plainColors },
       when,
       parts: [
-        { name: "icon", slot: "icon" },
-        { name: "texts", style: { direction: "column" }, parts: [text("content", "content"), text("label", "label"), subtitle(facts)] },
+        glow(facts),
+        { name: "icon", style: { position: "relative" }, slot: "icon" },
+        { name: "texts", style: { position: "relative", direction: "column" }, parts: [text("content", "content"), text("label", "label"), subtitle(facts)] },
         indicator(facts),
       ],
     },
