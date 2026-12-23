@@ -50,6 +50,7 @@ export const SOURCES = {
   touchBar: `${DOCS}nstouchbar`,
   colorWell: `${DOCS}nscolorwell`,
   colorPanel: `${DOCS}nscolorpanel`,
+  drawer: `${DOCS}nsdrawer`,
   fontPanel: `${DOCS}nsfontpanel`,
   statusItem: `${DOCS}nsstatusitem`,
   find: `${DOCS}nstextview/usesfindbar`,

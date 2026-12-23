@@ -42,6 +42,7 @@
     "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
     "colorWell": "https://developer.apple.com/documentation/appkit/nscolorwell",
     "colorPanel": "https://developer.apple.com/documentation/appkit/nscolorpanel",
+    "drawer": "https://developer.apple.com/documentation/appkit/nsdrawer",
     "fontPanel": "https://developer.apple.com/documentation/appkit/nsfontpanel",
     "statusItem": "https://developer.apple.com/documentation/appkit/nsstatusitem",
     "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
@@ -552,6 +553,106 @@
     "disclosureArrowDisabled": {
       "light": "#b6b6b6",
       "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "drawerBand": {
+      "light": "#b9b9b9",
+      "dark": "#b9b9b9",
+      "source": "measured"
+    },
+    "drawerBandInactive": {
+      "light": "#d8d8d8",
+      "dark": "#d8d8d8",
+      "source": "measured"
+    },
+    "drawerGrip": {
+      "light": "#dcdcdc",
+      "dark": "#6c6c6c",
+      "source": "measured"
+    },
+    "drawerGripInactive": {
+      "light": "#ebebeb",
+      "dark": "#7b7b7b",
+      "source": "measured"
+    },
+    "drawerLit": {
+      "light": "#d3d3d3",
+      "dark": "#d3d3d3",
+      "source": "measured"
+    },
+    "drawerLitInactive": {
+      "light": "#e5e5e5",
+      "dark": "#e5e5e5",
+      "source": "measured"
+    },
+    "drawerLitInner": {
+      "light": "#c2c2c2",
+      "dark": "#c2c2c2",
+      "source": "measured"
+    },
+    "drawerLitInnerInactive": {
+      "light": "#dcdcdc",
+      "dark": "#dcdcdc",
+      "source": "measured"
+    },
+    "drawerPage": {
+      "light": "#ededed",
+      "dark": "#ededed",
+      "source": "measured"
+    },
+    "drawerPageBottom": {
+      "light": "#b2b2b2",
+      "dark": "#b2b2b2",
+      "source": "measured"
+    },
+    "drawerPageBottomInactive": {
+      "light": "#bebebe",
+      "dark": "#bebebe",
+      "source": "measured"
+    },
+    "drawerPageTop": {
+      "light": "#d9d9d9",
+      "dark": "#d9d9d9",
+      "source": "measured"
+    },
+    "drawerShade": {
+      "light": "#888888",
+      "dark": "#888888",
+      "source": "measured"
+    },
+    "drawerShadeInactive": {
+      "light": "#b4b4b4",
+      "dark": "#b4b4b4",
+      "source": "measured"
+    },
+    "drawerShadeInner": {
+      "light": "#a9a9a9",
+      "dark": "#a9a9a9",
+      "source": "measured"
+    },
+    "drawerShadeInnerInactive": {
+      "light": "#cccccc",
+      "dark": "#cccccc",
+      "source": "measured"
+    },
+    "drawerSide": {
+      "light": "#aaaaaa",
+      "dark": "#aaaaaa",
+      "source": "measured"
+    },
+    "drawerSideInactive": {
+      "light": "#c5c5c5",
+      "dark": "#c5c5c5",
+      "source": "measured"
+    },
+    "drawerSideInner": {
+      "light": "#b7b7b7",
+      "dark": "#b7b7b7",
+      "source": "measured"
+    },
+    "drawerSideInnerInactive": {
+      "light": "#d6d6d6",
+      "dark": "#d6d6d6",
       "source": "measured"
     },
     "fieldBorder": {
@@ -22964,6 +23065,150 @@
                 "text": "Search"
               }
             ]
+          }
+        ]
+      }
+    },
+    "drawer": {
+      "source": "drawer",
+      "open": [
+        {
+          "what": "Where the drawer stands beside its window, and how it slides out"
+        }
+      ],
+      "root": {
+        "name": "drawer",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "alignItems": "stretch",
+          "paddingX": 8,
+          "paddingTop": 10,
+          "paddingBottom": 7,
+          "borderRadius": 4,
+          "background": "$drawerBand",
+          "boxShadow": "inset 0px 0.5px 0px 0px $drawerLit, inset 0px -0.5px 0px 0px $drawerShade, inset 0px 1px 0px 0px $drawerLitInner, inset 0px -1px 0px 0px $drawerShadeInner, inset 0px 0px 0px 0.5px $drawerSide, inset 0px 0px 0px 1px $drawerSideInner"
+        },
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "background": "$drawerBandInactive",
+              "boxShadow": "inset 0px 0.5px 0px 0px $drawerLitInactive, inset 0px -0.5px 0px 0px $drawerShadeInactive, inset 0px 1px 0px 0px $drawerLitInnerInactive, inset 0px -1px 0px 0px $drawerShadeInnerInactive, inset 0px 0px 0px 0.5px $drawerSideInactive, inset 0px 0px 0px 1px $drawerSideInnerInactive"
+            }
+          },
+          {
+            "if": [
+              "has:closed"
+            ],
+            "style": {
+              "display": "none"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "page",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 5,
+              "top": 5,
+              "right": 5,
+              "bottom": 5,
+              "borderRadius": 3.5,
+              "background": "$drawerPage",
+              "boxShadow": "inset 0px 0.5px 0px 0px $drawerPageTop, inset 0px -0.5px 0px 0px $drawerPageBottom, 0px -0.5px 0px 0px $drawerShade, 0px 0.5px 0px 0px $drawerLit, 0px -1px 0px 0px $drawerShadeInner, 0px 1px 0px 0px $drawerLitInner, 0px 0px 0px 0.5px $drawerSide, 0px 0px 0px 1px $drawerSideInner"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "boxShadow": "inset 0px 0.5px 0px 0px $drawerPageTop, inset 0px -0.5px 0px 0px $drawerPageBottomInactive, 0px -0.5px 0px 0px $drawerShadeInactive, 0px 0.5px 0px 0px $drawerLitInactive, 0px -1px 0px 0px $drawerShadeInnerInactive, 0px 1px 0px 0px $drawerLitInnerInactive, 0px 0px 0px 0.5px $drawerSideInactive, 0px 0px 0px 1px $drawerSideInnerInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "grip",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "background": "$drawerGrip"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$drawerGripInactive"
+                }
+              },
+              {
+                "if": [
+                  "!variant:left|top|bottom"
+                ],
+                "style": {
+                  "right": 2,
+                  "top": "50%",
+                  "marginTop": -6,
+                  "width": 1,
+                  "height": 12
+                }
+              },
+              {
+                "if": [
+                  "variant:left"
+                ],
+                "style": {
+                  "left": 2,
+                  "top": "50%",
+                  "marginTop": -6,
+                  "width": 1,
+                  "height": 12
+                }
+              },
+              {
+                "if": [
+                  "variant:top"
+                ],
+                "style": {
+                  "top": 2,
+                  "left": "50%",
+                  "marginStart": -6,
+                  "width": 12,
+                  "height": 1
+                }
+              },
+              {
+                "if": [
+                  "variant:bottom"
+                ],
+                "style": {
+                  "bottom": 2,
+                  "left": "50%",
+                  "marginStart": -6,
+                  "width": 12,
+                  "height": 1
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "position": "relative",
+              "direction": "column",
+              "alignItems": "stretch",
+              "grow": 1
+            },
+            "slot": "content"
           }
         ]
       }
