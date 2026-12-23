@@ -61,6 +61,10 @@ export const WITHOUT_PROOF: Group[] = [
     ],
   },
   {
+    reason: "CSS cuts overflow along the round corners of the box itself",
+    properties: ["overflowClipRadius"],
+  },
+  {
     reason: "replicated copies of a layer (Core Animation replicator) have no CSS counterpart",
     properties: [
       "repeatedCopies",

@@ -9,10 +9,10 @@ use super::{
     shipped_identity::shipped_paths,
     static_evidence::{copy_static_document_evidence, static_document_evidence_map},
     verification::{
-        LAYOUT_READ_UNKNOWN, LayoutReadTaint, SCRIPT_ANIMATION_UNVERIFIED, SHADOW_ROOT_UNRESOLVED,
-        TIMER_DRAIN_INCOMPLETE, layout_read_taint_message, never_settled_time_dependent,
-        never_settled_time_dependent_diagnostic, non_finite_layout_answers,
-        stamp_layout_read_taint,
+        LAYOUT_READ_UNKNOWN, LayoutReadTaint, RANDOM_VALUES_UNSEEDED, SCRIPT_ANIMATION_UNVERIFIED,
+        SHADOW_ROOT_UNRESOLVED, TIMER_DRAIN_INCOMPLETE, layout_read_taint_message,
+        never_settled_time_dependent, never_settled_time_dependent_diagnostic,
+        non_finite_layout_answers, stamp_layout_read_taint,
     },
 };
 use dui_core::source_model::{self as sm, Node, SourceModel};
@@ -162,6 +162,7 @@ pub(super) fn model_with_executed_root(
         unfinished_time_diagnostic(execution),
         layout_gaps.any().then(|| layout_gaps.diagnostic(execution)),
         script_animation_diagnostic(execution),
+        unseeded_values_diagnostic(execution),
     ];
     converted
         .diagnostics
@@ -327,6 +328,23 @@ fn script_animation_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
         code: SCRIPT_ANIMATION_UNVERIFIED.to_owned(),
         message: format!(
             "The executor tracked {count} script animation(s) without interpolating keyframes. Intermediate reads and their effects are unverified. No row of this screen is compared."
+        ),
+        location: None,
+    })
+}
+
+fn unseeded_values_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
+    let operations: Vec<&str> = execution
+        .pointer("/determinism/unseeded")?
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    (!operations.is_empty()).then(|| sm::Diagnostic {
+        code: RANDOM_VALUES_UNSEEDED.to_owned(),
+        message: format!(
+            "The application used random values that no seed reaches ({}). Another run can draw another screen, so this one is unverified. No row of it is compared.",
+            operations.join(", ")
         ),
         location: None,
     })

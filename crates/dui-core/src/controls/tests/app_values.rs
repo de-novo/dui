@@ -13,7 +13,8 @@ fn marked(numbers: Value, slots: &[&str]) -> SourceModel {
             "parts": [
                 { "name": "none", "only": ["!has:mark-after-1|mark-before-1"] },
                 { "name": "mark", "repeat": "each:mark-after",
-                  "style": { "left": { "times": "each", "by": 100, "floor": true } },
+                  "style": { "left": { "times": "each", "by": 100, "floor": true },
+                             "top": { "times": "each", "by": 100, "most": 99 } },
                   "parts": [{ "name": "words", "only": ["slot:each"], "slot": "each" }] },
             ],
         } } },
@@ -36,14 +37,15 @@ fn a_slider_draws_each_of_its_marks_with_the_text_of_that_mark() {
     let numbers = json!({ "minimum": 10, "maximum": 40, "mark-after-1": 10, "mark-after-2": 21, "mark-after-3": 40 });
     let model = marked(numbers, &["mark-after-2"]);
     let marks = all(&model, "mark");
-    let left = |mark: &&Element| match value(mark, P::Left) {
-        V::Length { value, .. } => *value,
-        other => panic!("{other:?} is no length"),
+    let places = |property: P| -> Vec<f64> {
+        let place = |mark: &&Element| match value(mark, property) {
+            V::Length { value, .. } => *value,
+            other => panic!("{other:?} is no length"),
+        };
+        marks.iter().map(place).collect()
     };
-    assert_eq!(
-        marks.iter().map(left).collect::<Vec<_>>(),
-        [0.0, 36.0, 100.0]
-    );
+    assert_eq!(places(P::Left), [0.0, 36.0, 100.0]);
+    assert_eq!(places(P::Top), [0.0, 36.6667, 99.0]);
     let written: Vec<usize> = marks.iter().map(|mark| mark.children.len()).collect();
     assert_eq!(written, [0, 1, 0]);
     let mut found = Vec::new();
@@ -180,4 +182,35 @@ fn a_color_panel_shows_the_opacity_and_the_place_of_its_color() {
     // A new panel has white, in the middle.
     let new = color_panel(None, "100%");
     assert_eq!(new, darker([true, false, true, false]));
+}
+
+#[test]
+fn a_look_counts_a_part_of_the_range_and_draws_a_square_end() {
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "slider": { "source": "own", "root": {
+            "name": "root",
+            "parts": [
+                { "name": "before", "style": { "width": { "times": "whole-start", "by": 100 } } },
+                { "name": "after", "style": { "width": { "times": "start-rest", "by": 100 } } },
+                { "name": "ring", "arc": { "size": 40, "stroke": 4, "square": true, "from": 0, "to": 0.5 } },
+            ],
+        } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let width = |start: f64, name: &str| {
+        let control = json!({ "kind": "slider", "look": "test", "numbers": { "start": start, "minimum": 0, "maximum": 8 } });
+        let mut model = model(control, &[], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("the slider is drawn");
+        let ring = json!(all(&model, "ring")[0]).to_string();
+        assert!(ring.contains(r#""square""#), "{ring}");
+        match value(all(&model, name)[0], P::Width) {
+            V::Length { value, .. } => *value,
+            other => panic!("{other:?} is no length"),
+        }
+    };
+    assert_eq!((width(2.0, "before"), width(2.0, "after")), (400.0, 75.0));
+    // None of the range never fits into it.
+    assert_eq!((width(0.0, "before"), width(0.0, "after")), (0.0, 100.0));
 }

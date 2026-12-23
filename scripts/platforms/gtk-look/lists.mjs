@@ -76,7 +76,7 @@ export function tableRow(facts) {
           // The columns the app does not let expand.
           { if: ["current:kept"], style: { grow: 0 } },
           { if: ["!first"], style: { paddingStart: second.x - edge.x } },
-          { if: [TREE], style: { display: "flex", alignItems: "center", flexBasis: 0, paddingX: tree.padding } },
+          { if: [TREE], style: { display: "flex", alignItems: "center", flexBasis: 0, paddingX: tree.padding, paddingBottom: tree.below } },
           { if: [TREE, "!first"], style: { paddingStart: tree.padding + tree.apart } },
         ],
         repeat: "slot:content",
@@ -98,7 +98,8 @@ function treeHeader(facts) {
     style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1, background: facts.paint("tree", "headerLine", "$border", { ground: "$view" }) },
     when: [{ if: ["!first"], style: { left: apart } }],
   };
-  return { minHeight: button.height, padding, apart, line };
+  // The text lies in the middle of what the line leaves.
+  return { minHeight: button.height, padding, apart, line, below: button.height - 2 * label.y - label.height };
 }
 
 /// The arrow of a row and the place it takes before the cell of the expander column. The same
@@ -106,11 +107,14 @@ function treeHeader(facts) {
 function expanderPlace(facts, padding) {
   const [plain, moved] = ["tree", "tree-expander-second"].map((id) => facts.probe(id, "numbers"));
   const [arrow, size] = [facts.probe("tree", "arrow"), 16];
+  // The arrow does not lie in the middle of its picture. A list button says how far below it is.
+  const [shown, picture] = [facts.probe("drop-down-list", "arrow"), facts.node("drop-down-list", "arrow")];
+  const lower = shown.y + shown.height / 2 - picture.y - picture.height / 2;
   const height = plain[1].y - plain[0].y;
   const [centre, middle] = [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2 - facts.node("tree", "button").height];
   const width = Math.round(moved[0].x + moved[0].width - plain[0].x - plain[0].width);
   const indent = Math.round(moved[1].x - plain[1].x) - width;
-  return { height, width, indent, start: centre - size / 2 - padding, top: middle - size / 2 };
+  return { height, width, indent, start: centre - size / 2 - padding, top: middle - lower - size / 2 };
 }
 
 /// A row of a tree. `padding` is that of a cell, `rows` the rules of its colors, and `ink` the opacity of the arrow.

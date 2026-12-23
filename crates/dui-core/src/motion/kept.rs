@@ -71,7 +71,7 @@ impl Kept {
 }
 
 /// What cuts the content at the changing box. A clip of all that the node paints would take its
-/// shadow away, so a node that has one clips its overflow, with its own round corners.
+/// shadow away, so a node that has one clips its overflow, at the corners of the window.
 fn content_cut(
     window: &Window<'_>,
     own: &impl Fn(P) -> Option<V>,
@@ -89,7 +89,14 @@ fn content_cut(
     let clip = || V::Keyword {
         value: "clip".to_owned(),
     };
-    Ok(vec![(P::OverflowX, clip()), (P::OverflowY, clip())])
+    let radius = window
+        .radius()
+        .ok_or("a changing box with a shadow cuts its content at corners of different sizes")?;
+    Ok(vec![
+        (P::OverflowX, clip()),
+        (P::OverflowY, clip()),
+        (P::OverflowClipRadius, px(radius)),
+    ])
 }
 
 fn padding(property: P, own: &impl Fn(P) -> Option<V>) -> Result<f64, &'static str> {
@@ -100,5 +107,41 @@ fn padding(property: P, own: &impl Fn(P) -> Option<V>) -> Result<f64, &'static s
             unit: LengthUnit::Px,
         }) => Ok(value),
         Some(_) => Err("a padding of a changing box is not in pixels"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::source_model::Length;
+
+    fn window(radii: Option<&[Length; 4]>) -> Window<'_> {
+        Window {
+            cuts: [0.0; 4],
+            size: (60.0, 40.0),
+            scale: (1.0, 1.0),
+            radii,
+        }
+    }
+
+    #[test]
+    fn a_box_with_a_shadow_cuts_only_its_content_at_the_corners_of_the_window() {
+        let raised = |property| (property == P::Elevation).then(|| px(4.0));
+        let corner = |value, unit| Length { value, unit };
+        let half = [(); 4].map(|()| corner(50.0, LengthUnit::Percent));
+        let radius = |radii| {
+            let styles = content_cut(&window(radii), &raised)?;
+            Ok::<_, &str>(styles.last().cloned())
+        };
+        assert_eq!(radius(None), Ok(Some((P::OverflowClipRadius, px(0.0)))));
+        assert_eq!(
+            radius(Some(&half)),
+            Ok(Some((P::OverflowClipRadius, px(20.0))))
+        );
+        let mut uneven = half.clone();
+        uneven[2].value = 10.0;
+        assert!(radius(Some(&uneven)).is_err());
+        let flat = content_cut(&window(Some(&uneven)), &|_| None).expect("a clip");
+        assert_eq!(flat[0].0, P::ClipShape);
     }
 }

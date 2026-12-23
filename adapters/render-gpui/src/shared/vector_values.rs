@@ -56,7 +56,8 @@ fn declared(value: &RValue, color: Option<&RValue>) -> Option<Value> {
         RValue::Length(LengthValue::Fraction(part)) => {
             Some(json!({"kind": "length", "value": part * 100.0, "unit": "percent"}))
         }
-        RValue::Tracks(_)
+        RValue::Calculation(_)
+        | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::FillLayers(_)
         | RValue::NineSlice(_)

@@ -99,17 +99,14 @@ let valueSpecs: [Spec] = [
   Spec(kind: "stepper", variant: nil, source: "NSStepper.valueWraps", sizes: [.regular], states: [[], ["disabled"]],
        part: "between", make: { bounded(at: 3) }),
   Spec(kind: "progress-bar", variant: nil, source: "NSProgressIndicator.Style.bar",
-       sizes: allSizes, states: [[]], width: 160,
-       make: {
-         let bar = NSProgressIndicator()
-         bar.style = .bar
-         bar.isIndeterminate = false
-         bar.doubleValue = 40
-         return bar
-       }),
-  Spec(kind: "progress-ring", variant: nil, source: "NSProgressIndicator.Style.spinning",
-       sizes: allSizes, states: [["indeterminate"]], limits: ["*": "It turns, and a picture shows one moment"],
-       make: { let ring = NSProgressIndicator(); ring.style = .spinning; return ring }),
+       sizes: allSizes, states: [[]], width: 160, make: { bar(at: 40) }),
+  Spec(kind: "progress-bar", variant: nil, source: "NSProgressIndicator.minValue", sizes: [.small, .regular],
+       part: "empty", width: 160, make: { bar(at: 0) }),
+  Spec(kind: "progress-bar", variant: nil, source: "NSProgressIndicator.maxValue", sizes: [.small, .regular],
+       part: "full", width: 160, make: { bar(at: 100) }),
+  movingBar(at: 60), movingBar(at: 250), movingBar(at: 450), movingBar(at: 700), movingBar(at: 1150), movingBar(at: 1600),
+  movingBar(at: 350, sizes: [.mini, .small, .large, .extraLarge]), movingBar(at: 400, width: 300),
+  spinner(at: 10, sizes: allSizes), spinner(at: 310), spinner(at: 720),
   Spec(kind: "progress-ring", variant: "determinate",
        source: "NSProgressIndicator.Style.spinning, isIndeterminate false", sizes: allSizes,
        states: [[]],
@@ -212,7 +209,7 @@ private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-
   return wide
 }
 
-let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + menuSpecs + popoverSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + menuSpecs + suggestionSpecs + swipeSpecs + popoverSpecs + radioSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

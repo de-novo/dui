@@ -1,6 +1,7 @@
 import { replayCanvasFrame } from "./canvas-frame.js";
 import { paintDrawing } from "./canvas-drawing.js";
 import { drawingGradient } from "./drawing-gradient.js";
+import { drawingMesh } from "./drawing-mesh.js";
 import { drawingFont, drawingLine, drawingLines, drawingTextBox } from "./drawing-text.js";
 import { beginDrawingLayer, drawingFiltered, endDrawingLayer } from "./drawing-layers.js";
 import { drawingContinued, drawingFilterPrimitives, drawingFilter } from "./drawing-filter.js";
@@ -83,6 +84,7 @@ const edgeCutoutShape = ${edgeCutoutShape.toString()};
 const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const paintDrawing = ${paintDrawing.toString()};
 const drawingGradient = ${drawingGradient.toString()};
+const drawingMesh = ${drawingMesh.toString()};
 const drawingFont = ${drawingFont.toString()};
 const drawingLine = ${drawingLine.toString()};
 const drawingLines = ${drawingLines.toString()};

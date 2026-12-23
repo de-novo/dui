@@ -1,7 +1,8 @@
 // Measures what Compose's drawing API does where its documentation gives no numbers, for the
 // drawing converters (docs/en/source-model.md, Drawings): the spread of a blur or shadow radius
 // as the alpha across a straight edge, the YUV color matrices, and the pixels of rounded and
-// stamped lines. Everything is drawn at one pixel a dp. `java … DrawProbesKt out.json`.
+// stamped lines. Everything is drawn at one pixel a dp. `java … DrawProbesKt out.json`,
+// with a folder after it for the pictures of the mesh gradients.
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -185,6 +186,7 @@ fun main(arguments: Array<String>) {
         "shadows" to shapes(),
         "matrices" to matrices(),
         "lines" to lines(),
+        "meshes" to meshes(arguments.getOrNull(1)?.let(::File)),
     )
     File(arguments[0]).writeText(json(measured))
 }

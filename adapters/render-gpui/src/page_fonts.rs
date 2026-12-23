@@ -14,6 +14,7 @@ mod plan;
 mod registry;
 mod resolve;
 
+pub(crate) use registry::formula_face;
 pub(crate) use resolve::{Choice, Request, choose, is_alias, is_hidden};
 
 use crate::{RenderEnv, RenderIssue};

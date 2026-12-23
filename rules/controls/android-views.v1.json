@@ -2,7 +2,13 @@
   "schemaVersion": 1,
   "look": "android-views",
   "textUnit": "sp",
-  "base": {"fontFamily": "\"Roboto\"", "elevationLight": "window", "glyphAdvanceRounding": "device-pixel", "textWidthRounding": "device-pixel"},
+  "base": {
+    "fontFamily": "\"Roboto\"",
+    "elevationLight": "window",
+    "glyphAdvanceRounding": "device-pixel",
+    "textWidthRounding": "device-pixel",
+    "letterSpacingEdges": "trim"
+  },
   "sources": {
     "colors": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/colors_material.xml",
     "dimens": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens_material.xml",
@@ -83,7 +89,7 @@
     "clockHour": {"light": "#2f4578", "dark": "#2f4578", "source": "systemColors"},
     "clockMinute": {"light": "#70778b", "dark": "#70778b", "source": "systemColors"},
     "zoomSign": {"light": "#6b6b6b", "dark": "#6b6b6b", "source": "zoomIn"},
-    "zoomBar": {"light": "#505050", "dark": "#505050", "source": "zoomIn"},
+    "zoomBar": {"light": "#666666", "dark": "#666666", "source": "zoomIn"},
     "key": {"light": "#272727", "dark": "#272727", "source": "key"},
     "keyText": {"light": "#ffffff", "dark": "#ffffff", "source": "keyboard"},
     "keyPreviewText": {"light": "#000000de", "dark": "#000000de", "source": "themes"},
@@ -297,7 +303,17 @@
       "stroke": 6.6
     },
     "badgeEdge": {"viewBox": "0 0 16 16", "d": "M16 2V4.2L4.2 16H2Z", "source": "drawn"},
-    "badgeCorner": {"viewBox": "0 0 16 16", "d": "M16 4.2V16H4.2Z", "source": "drawn"}
+    "badgeCorner": {"viewBox": "0 0 16 16", "d": "M16 4.2V16H4.2Z", "source": "drawn"},
+    "zoomHandleShade": {
+      "viewBox": "0 0 40 40",
+      "d": "M27.85 24.88L39.9 36.9L39.35 37.45L27.3 25.43Z",
+      "source": "zoomIn"
+    },
+    "zoomHandleLight": {
+      "viewBox": "0 0 40 40",
+      "d": "M24.88 27.85L36.9 39.9L36.35 40.45L24.33 28.4Z",
+      "source": "zoomIn"
+    }
   },
   "controls": {
     "alert-dialog": {
@@ -588,7 +604,11 @@
               },
               {
                 "if": ["variant:colored", "!disabled"],
-                "style": {"background": "$accent"}
+                "style": {
+                  "background": "$accent",
+                  "elevationAmbientColor": "$accent",
+                  "elevationSpotColor": "$accent"
+                }
               },
               {
                 "if": ["variant:borderless"],
@@ -2434,8 +2454,9 @@
             "arc": {
               "size": 40,
               "stroke": 4,
-              "from": 0.4236111111111111,
-              "to": 1.2013888888888888
+              "square": true,
+              "from": 0.43725,
+              "to": 1.18634
             }
           },
           {
@@ -2450,8 +2471,9 @@
             "arc": {
               "size": 14,
               "stroke": 2.125,
-              "from": 0.41388888888888886,
-              "to": 1.2083333333333333
+              "square": true,
+              "from": 0.43802,
+              "to": 1.18494
             }
           },
           {
@@ -2466,8 +2488,9 @@
             "arc": {
               "size": 64,
               "stroke": 6,
-              "from": 0.425,
-              "to": 1.2013888888888888
+              "square": true,
+              "from": 0.43735,
+              "to": 1.18692
             }
           }
         ]
@@ -4421,6 +4444,9 @@
       "source": "zoom",
       "open": [
         {
+          "what": "The framework has bitmaps; the shapes and gradients are fitted to its two 2x files"
+        },
+        {
           "if": ["pressed"],
           "what": "The orange face of the button under the finger"
         }
@@ -4438,8 +4464,8 @@
                   "position": "absolute",
                   "left": 4.65,
                   "right": 0.66,
-                  "top": 6.75,
-                  "height": 30.05,
+                  "top": 6.62,
+                  "height": 30.15,
                   "borderRadius": [
                     15,
                     0,
@@ -4447,7 +4473,7 @@
                     15
                   ],
                   "overflow": "hidden",
-                  "boxShadow": "0px 0.27px 0.92px 0.7px #00000099",
+                  "boxShadow": "0px 0.45px 0.8px 0.77px #0000008a",
                   "fillLayers": {
                     "kind": "fillLayers",
                     "layers": [
@@ -4513,15 +4539,27 @@
                 },
                 "parts": [
                   {
+                    "name": "handleLight",
+                    "style": {
+                      "position": "absolute",
+                      "left": -3.15,
+                      "top": -4.6,
+                      "square": 40,
+                      "color": "#ffffff/0.6"
+                    },
+                    "glyph": "zoomHandleLight"
+                  },
+                  {
                     "name": "sign",
                     "style": {
                       "position": "absolute",
-                      "left": 6.349999999999998,
-                      "top": 4.9,
-                      "square": 21,
-                      "borderRadius": 10.5,
+                      "left": 6.5,
+                      "top": 5.05,
+                      "square": 20.7,
+                      "borderRadius": 10.35,
                       "border": 3.3,
-                      "borderColor": "$zoomSign"
+                      "borderColor": "$zoomSign",
+                      "boxShadow": "0px 0.75px 1px 0px #ffffffee"
                     }
                   },
                   {
@@ -4536,14 +4574,48 @@
                     "glyph": "zoomHandle"
                   },
                   {
+                    "name": "handleShade",
+                    "style": {
+                      "position": "absolute",
+                      "left": -3.15,
+                      "top": -4.6,
+                      "square": 40,
+                      "color": "#000000/0.45"
+                    },
+                    "glyph": "zoomHandleShade"
+                  },
+                  {
+                    "name": "signShade",
+                    "style": {
+                      "position": "absolute",
+                      "left": 6.5,
+                      "top": 5.05,
+                      "square": 20.7,
+                      "borderRadius": 10.35,
+                      "boxShadow": "inset 0px 0.6px 0.8px 0px #00000080"
+                    }
+                  },
+                  {
+                    "name": "signHole",
+                    "style": {
+                      "position": "absolute",
+                      "left": 9.65,
+                      "top": 8.2,
+                      "square": 14.4,
+                      "borderRadius": 7.2,
+                      "boxShadow": "0px 0.6px 0.8px 0px #00000080, inset 0px 0.75px 1px 0px #ffffffee"
+                    }
+                  },
+                  {
                     "name": "bar",
                     "style": {
                       "position": "absolute",
                       "left": 11.25,
-                      "top": 14.45,
+                      "top": 14.6,
                       "width": 11,
                       "height": 2,
-                      "background": "$zoomBar"
+                      "background": "$zoomBar",
+                      "boxShadow": "inset 0px 0.6px 0.8px 0px #00000080, 0px 1px 1px 0px #ffffffee"
                     }
                   }
                 ]
@@ -4559,9 +4631,9 @@
                 "style": {
                   "position": "absolute",
                   "left": 0.66,
-                  "right": 4.65,
-                  "top": 6.75,
-                  "height": 30.05,
+                  "right": 4.35,
+                  "top": 6.62,
+                  "height": 30.15,
                   "borderRadius": [
                     0,
                     15,
@@ -4569,7 +4641,7 @@
                     0
                   ],
                   "overflow": "hidden",
-                  "boxShadow": "0px 0.27px 0.92px 0.7px #00000099",
+                  "boxShadow": "0px 0.45px 0.8px 0.77px #0000008a",
                   "fillLayers": {
                     "kind": "fillLayers",
                     "layers": [
@@ -4635,22 +4707,34 @@
                 },
                 "parts": [
                   {
+                    "name": "handleLight",
+                    "style": {
+                      "position": "absolute",
+                      "left": 37.54,
+                      "top": -4.6,
+                      "square": 40,
+                      "color": "#ffffff/0.6"
+                    },
+                    "glyph": "zoomHandleLight"
+                  },
+                  {
                     "name": "sign",
                     "style": {
                       "position": "absolute",
-                      "left": 47.24000000000001,
-                      "top": 4.9,
-                      "square": 21,
-                      "borderRadius": 10.5,
+                      "left": 47.19,
+                      "top": 5.05,
+                      "square": 20.7,
+                      "borderRadius": 10.35,
                       "border": 3.3,
-                      "borderColor": "$zoomSign"
+                      "borderColor": "$zoomSign",
+                      "boxShadow": "0px 0.75px 1px 0px #ffffff70"
                     }
                   },
                   {
                     "name": "handle",
                     "style": {
                       "position": "absolute",
-                      "left": 37.74,
+                      "left": 37.54,
                       "top": -4.6,
                       "square": 40,
                       "color": "$zoomSign"
@@ -4658,28 +4742,100 @@
                     "glyph": "zoomHandle"
                   },
                   {
+                    "name": "handleShade",
+                    "style": {
+                      "position": "absolute",
+                      "left": 37.54,
+                      "top": -4.6,
+                      "square": 40,
+                      "color": "#000000/0.45"
+                    },
+                    "glyph": "zoomHandleShade"
+                  },
+                  {
+                    "name": "signShade",
+                    "style": {
+                      "position": "absolute",
+                      "left": 47.19,
+                      "top": 5.05,
+                      "square": 20.7,
+                      "borderRadius": 10.35,
+                      "boxShadow": "inset 0px 0.6px 0.8px 0px #00000080"
+                    }
+                  },
+                  {
+                    "name": "signHole",
+                    "style": {
+                      "position": "absolute",
+                      "left": 50.34,
+                      "top": 8.2,
+                      "square": 14.4,
+                      "borderRadius": 7.2,
+                      "boxShadow": "0px 0.6px 0.8px 0px #00000080, inset 0px 0.75px 1px 0px #ffffff70"
+                    }
+                  },
+                  {
                     "name": "upright",
                     "style": {
                       "position": "absolute",
-                      "left": 56.54,
+                      "left": 56.24,
                       "top": 9.9,
-                      "width": 2.2,
+                      "width": 2.4,
                       "height": 11,
-                      "background": "$zoomSign"
+                      "background": "$zoomSign",
+                      "boxShadow": "inset 0px 0.6px 0.8px 0px #00000080, 0px 0.75px 1px 0px #ffffff70"
                     }
                   },
                   {
                     "name": "bar",
                     "style": {
                       "position": "absolute",
-                      "left": 52.14,
-                      "top": 14.45,
+                      "left": 51.94,
+                      "top": 14.6,
                       "width": 11,
                       "height": 2,
-                      "background": "$zoomBar"
+                      "background": "$zoomBar",
+                      "boxShadow": "inset 0px 0.6px 0.8px 0px #00000080, 0px 1px 1px 0px #ffffff70"
                     }
                   }
                 ]
+              },
+              {
+                "name": "divider",
+                "style": {
+                  "position": "absolute",
+                  "left": -0.7,
+                  "top": 6.62,
+                  "width": 1.4,
+                  "height": 30.15,
+                  "fillLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "linearGradient",
+                          "angle": 180,
+                          "stops": [
+                            {
+                              "color": "#a8a8a8",
+                              "start": {
+                                "value": 0,
+                                "unit": "percent"
+                              }
+                            },
+                            {
+                              "color": "#424242",
+                              "start": {
+                                "value": 100,
+                                "unit": "percent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             ]
           }

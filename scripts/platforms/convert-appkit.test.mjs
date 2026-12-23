@@ -18,13 +18,14 @@ function converted({ name, phase, facts }, platform = "macOS", target = "card") 
   return phase && target === "card" ? animations.filter(({ trigger }) => trigger?.phase === phase) : animations;
 }
 
-const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", scrolls: "swiftui-scrolls" };
+const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", customs: "swiftui-customs", glass: "swiftui-glass", texts: "swiftui-texts", scrolls: "swiftui-scrolls" };
 
 test("what the Mac shows as UIKit does converts alike", () => {
   for (const [group, file] of Object.entries(ALIKE)) {
     const { rows } = read(`fixtures/native-motion/${file}.json`);
     assert.equal(recorded.same[group], rows.length, group);
-    for (const row of rows) assert.deepEqual(converted(row), converted(row, "iOS"), row.name);
+    // convert-glass.test.mjs and convert-glyphs.test.mjs make the facts of the rows that have none.
+    for (const row of rows.filter(({ facts }) => facts)) assert.deepEqual(converted(row), converted(row, "iOS"), row.name);
   }
 });
 

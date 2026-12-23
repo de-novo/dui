@@ -158,6 +158,7 @@ fn item_with_marker_image(id: &str, index: u32, zoom: f64, image: &str, size: f6
         sm::StyleValue::Image {
             paint: sm::FillPaint::Image {
                 reference: sm::FillImageReference::Project { path: image.into() },
+                part: None,
             },
             intrinsic_width: Some(size),
             intrinsic_height: Some(size),

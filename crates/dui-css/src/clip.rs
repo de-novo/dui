@@ -370,7 +370,7 @@ pub(crate) fn basic_shape(name: &str, inner: &str) -> Option<m::ClipShape> {
 }
 
 /// `path( <fill-rule>?, <string> )` (CSS Shapes 1 §3.1).
-fn path(inner: &str) -> Option<m::ClipShape> {
+pub(crate) fn path(inner: &str) -> Option<m::ClipShape> {
     let args = crate::evaluation::split_top_level(inner, ',')?;
     // A comma inside the quoted data does not split it.
     let (rule, data) = match args.as_slice() {

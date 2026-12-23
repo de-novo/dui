@@ -3,12 +3,14 @@
 use super::{
     Chain, Looks, app_size,
     copy::copies,
+    drawing::{drawing, whole},
     hands::Item,
     repetition::Repetition,
     shapes,
     table::{Arc, Look, Morph, Part, Repeat, Table, Use},
     value::{Context, Style, amount, apply, color, property},
 };
+use crate::source_model::animation::Animation;
 use crate::source_model::{
     ColorScheme, Control, ControlState, Element, Expr, LengthUnit, Location, Node, Placeholder,
     StyleDeclaration, StyleProperty as P, StyleSource, StyleSyntax, StyleValue as V, Text,
@@ -26,6 +28,7 @@ pub(super) fn control(
     element: &mut Element,
     looks: &Looks,
     scheme: ColorScheme,
+    animations: &mut Vec<Animation>,
 ) -> Result<Option<String>, String> {
     let Some(control) = element.control.as_deref().cloned() else {
         return Ok(None);
@@ -36,6 +39,7 @@ pub(super) fn control(
     let content = std::mem::take(&mut element.children);
     let mut slots = Slots::fill(&control, content.clone());
     let mut open = Vec::new();
+    let moving = animations.len();
     match chain.control(&control.kind) {
         Some((table, look)) => {
             let mut scene = Scene {
@@ -47,6 +51,7 @@ pub(super) fn control(
                 author: &element.style,
                 location: &element.location,
                 open: &mut open,
+                animations,
                 depth: 0,
                 item: None,
                 items: Vec::new(),
@@ -65,6 +70,7 @@ pub(super) fn control(
                 // A number the look needs and the app does not state, such as the days
                 // of a month.
                 Err(reason) => {
+                    animations.truncate(moving);
                     open = vec![reason.clone()];
                     missing = Some(reason.clone());
                     slots = Slots::new(BTreeMap::new());
@@ -191,6 +197,7 @@ pub(super) struct Scene<'a> {
     author: &'a [StyleDeclaration],
     location: &'a Location,
     open: &'a mut Vec<String>,
+    animations: &'a mut Vec<Animation>,
     depth: usize,
     /// The repetition a part belongs to.
     pub(super) item: Option<Repetition>,
@@ -349,6 +356,12 @@ impl Scene<'_> {
         if let Some(morph) = &part.morph {
             children.push(self.morph(morph, &format!("{id}/morph"))?);
         }
+        if let Some(value) = &part.drawing {
+            let style = self.declarations(whole(), part);
+            let mut canvas = self.bare(&format!("{id}/drawing"), "canvas", style, Vec::new());
+            canvas.drawing = Some(Box::new(drawing(value, self)?));
+            children.push(Node::Element(canvas));
+        }
         for (position, child) in part.parts.iter().enumerate() {
             let name = child.name.as_deref().unwrap_or("part");
             let id = format!("{id}/{position}-{name}");
@@ -437,6 +450,13 @@ impl Scene<'_> {
         }
         self.style(part, &mut style, slots)?;
         let style = self.declarations(style, part);
+        for (at, moves) in part.moves.iter().enumerate() {
+            if self.holds(&moves.only, slots)? {
+                let id = (format!("{id}/moves-{at}"), id);
+                let animation = moves.animation(id, self.location, self)?;
+                self.animations.push(animation);
+            }
+        }
         Ok(Some(self.element(id, "div", style, children)))
     }
 
@@ -503,6 +523,7 @@ impl Scene<'_> {
             author: &[],
             location: self.location,
             open: self.open,
+            animations: self.animations,
             depth: self.depth + 1,
             item: None,
             items: Vec::new(),
@@ -516,14 +537,34 @@ impl Scene<'_> {
             .chain
             .glyph(name)
             .ok_or_else(|| format!("unknown glyph {name}"))?;
-        Ok(self.drawing(
+        let mut node = self.drawing(
             id,
             &glyph.view_box,
             glyph.d.clone(),
             glyph.stroke,
-            true,
+            "round",
             "100%",
-        ))
+        );
+        if glyph.stretch {
+            self.stretched(&mut node);
+        }
+        Ok(node)
+    }
+
+    /// The drawing fills its box along each axis apart, and its stroke keeps its width.
+    fn stretched(&self, drawing: &mut Node) {
+        let Node::Element(svg) = drawing else {
+            return;
+        };
+        svg.props
+            .insert("preserveAspectRatio".to_owned(), literal("none"));
+        for child in &mut svg.children {
+            if let Node::Element(path) = child {
+                let fixed = Style::from([(P::StrokeScaling, keyword("fixed"))]);
+                path.style
+                    .extend(self.declarations(fixed, &Part::default()));
+            }
+        }
     }
 
     /// Nothing is left of an arc whose end a value moved past its start.
@@ -534,12 +575,17 @@ impl Scene<'_> {
         }
         let view_box = format!("0 0 {0} {0}", arc.size);
         let d = shapes::arc(arc, from, to);
+        let ends = match (arc.square, arc.round) {
+            (true, _) => "square",
+            (false, true) => "round",
+            (false, false) => "butt",
+        };
         Ok(Some(self.drawing(
             id,
             &view_box,
             d,
             Some(arc.stroke),
-            arc.round,
+            ends,
             "100%",
         )))
     }
@@ -553,7 +599,7 @@ impl Scene<'_> {
         };
         let (from, to) = (find(&morph.from)?, find(&morph.to)?);
         let d = shapes::between(&from.d, &to.d, amount(&morph.at, self)?)?;
-        Ok(self.drawing(id, &from.view_box, d, from.stroke, true, "100%"))
+        Ok(self.drawing(id, &from.view_box, d, from.stroke, "round", "100%"))
     }
 
     fn drawing(
@@ -562,7 +608,7 @@ impl Scene<'_> {
         view_box: &str,
         d: String,
         stroke: Option<f64>,
-        round: bool,
+        cap: &str,
         size: &str,
     ) -> Node {
         let mut paint = Style::new();
@@ -577,25 +623,12 @@ impl Scene<'_> {
                     unit: LengthUnit::Px,
                 },
             );
-            let (cap, join) = if round {
-                ("round", "round")
-            } else {
-                ("butt", "miter")
-            };
+            let join = if cap == "round" { "round" } else { "miter" };
             paint.insert(P::StrokeLineCap, keyword(cap));
             paint.insert(P::StrokeLineJoin, keyword(join));
         } else {
             paint.insert(P::FillPaint, ink);
         }
-        let whole = V::Length {
-            value: 100.0,
-            unit: LengthUnit::Percent,
-        };
-        let box_style = Style::from([
-            (P::Display, keyword("block")),
-            (P::Width, whole.clone()),
-            (P::Height, whole),
-        ]);
         let source = Part::default();
         let mut path = self.bare(
             &format!("{id}/shape"),
@@ -607,7 +640,7 @@ impl Scene<'_> {
         let mut svg = self.bare(
             id,
             "svg",
-            self.declarations(box_style, &source),
+            self.declarations(whole(), &source),
             vec![Node::Element(path)],
         );
         svg.props = BTreeMap::from([

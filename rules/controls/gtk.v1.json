@@ -725,7 +725,11 @@
           "border": 1,
           "borderColor": "$line",
           "background": "$view",
-          "color": "$viewText"
+          "color": "$viewText",
+          "fontFeatures": {
+            "kind": "fontFeatures",
+            "settings": [{"tag": "tnum", "value": 1}]
+          }
         },
         "parts": [
           {
@@ -889,16 +893,49 @@
           },
           {
             "name": "weekdays",
-            "style": {"width": "fill"},
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": {
+                "kind": "tracks",
+                "tracks": [
+                  {
+                    "value": 38,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 38,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 38,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 37,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 37,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 37,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 37,
+                    "unit": "px"
+                  }
+                ]
+              }
+            },
             "parts": [
               {
                 "name": "weekday",
                 "style": {
+                  "display": "flex",
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": {
-                    "percent": 14.285714285714286
-                  },
                   "height": 26
                 },
                 "repeat": 7,
@@ -916,16 +953,49 @@
           },
           {
             "name": "days",
-            "style": {"width": "fill", "wrap": "wrap"},
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": {
+                "kind": "tracks",
+                "tracks": [
+                  {
+                    "value": 38,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 38,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 38,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 37,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 37,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 37,
+                    "unit": "px"
+                  },
+                  {
+                    "value": 37,
+                    "unit": "px"
+                  }
+                ]
+              }
+            },
             "parts": [
               {
                 "name": "before",
                 "style": {
+                  "display": "flex",
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": {
-                    "percent": 14.285714285714286
-                  },
                   "height": 26,
                   "color": "$viewText/0.3"
                 },
@@ -935,11 +1005,9 @@
               {
                 "name": "day",
                 "style": {
+                  "display": "flex",
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": {
-                    "percent": 14.285714285714286
-                  },
                   "height": 26,
                   "borderRadius": 3
                 },
@@ -947,9 +1015,10 @@
                   {
                     "if": ["first", "!slot:before"],
                     "style": {
-                      "marginStart": {
+                      "gridColumnStart": {
                         "times": "firstWeekday",
-                        "percent": 14.285714285714286
+                        "by": 1,
+                        "plus": 1
                       }
                     }
                   },
@@ -967,11 +1036,9 @@
               {
                 "name": "after",
                 "style": {
+                  "display": "flex",
                   "alignItems": "center",
                   "justifyContent": "center",
-                  "width": {
-                    "percent": 14.285714285714286
-                  },
                   "height": 26,
                   "color": "$viewText/0.3"
                 },
@@ -1684,7 +1751,8 @@
                       "borderColor": "$line",
                       "boxShadow": "none",
                       "color": "$viewText",
-                      "whiteSpace": "nowrap"
+                      "whiteSpace": "nowrap",
+                      "textTransform": "uppercase"
                     },
                     "text": "{accent}"
                   },
@@ -1887,6 +1955,7 @@
                             "times": "saturation",
                             "by": -300,
                             "plus": 300,
+                            "most": 299,
                             "floor": true
                           }
                         }
@@ -7095,6 +7164,125 @@
         ],
         "parts": [
           {
+            "name": "mark-after",
+            "only": ["has:mark-after-1", "!variant:vertical"],
+            "style": {
+              "position": "absolute",
+              "left": 12,
+              "right": 12,
+              "top": 22
+            },
+            "when": [
+              {"if": ["has:mark-before-1"], "style": {"top": 34}},
+              {
+                "if": ["slot:each:mark-before"],
+                "style": {"top": 52}
+              }
+            ],
+            "parts": [
+              {
+                "name": "mark",
+                "repeat": "each:mark-after",
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "times": "each",
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 2
+                  },
+                  "width": 1,
+                  "height": 6
+                },
+                "parts": [
+                  {
+                    "name": "line",
+                    "style": {
+                      "inset": 0,
+                      "background": "$text",
+                      "opacity": 0.55
+                    }
+                  },
+                  {
+                    "name": "words",
+                    "only": ["slot:each"],
+                    "type": "body",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 6,
+                      "height": 18,
+                      "width": 0,
+                      "justifyContent": "center",
+                      "whiteSpace": "nowrap",
+                      "opacity": 0.55
+                    },
+                    "slot": "each"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "mark-before",
+            "only": ["has:mark-before-1", "!variant:vertical"],
+            "style": {
+              "position": "absolute",
+              "left": 12,
+              "right": 12,
+              "top": 12
+            },
+            "when": [
+              {
+                "if": ["slot:each:mark-before"],
+                "style": {"top": 30}
+              }
+            ],
+            "parts": [
+              {
+                "name": "mark",
+                "repeat": "each:mark-before",
+                "style": {
+                  "position": "absolute",
+                  "left": {
+                    "times": "each",
+                    "percent": 100,
+                    "by": -4,
+                    "plus": 2
+                  },
+                  "width": 1,
+                  "height": 6
+                },
+                "parts": [
+                  {
+                    "name": "line",
+                    "style": {
+                      "inset": 0,
+                      "background": "$text",
+                      "opacity": 0.55
+                    }
+                  },
+                  {
+                    "name": "words",
+                    "only": ["slot:each"],
+                    "type": "body",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": -18,
+                      "height": 18,
+                      "width": 0,
+                      "justifyContent": "center",
+                      "whiteSpace": "nowrap",
+                      "opacity": 0.55
+                    },
+                    "slot": "each"
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "name": "value-left",
             "only": ["variant:value-left"],
             "type": "body",
@@ -8585,125 +8773,6 @@
                       "opacity": 0.55
                     },
                     "slot": "value"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "name": "mark-after",
-            "only": ["has:mark-after-1", "!variant:vertical"],
-            "style": {
-              "position": "absolute",
-              "left": 12,
-              "right": 12,
-              "top": 22
-            },
-            "when": [
-              {"if": ["has:mark-before-1"], "style": {"top": 34}},
-              {
-                "if": ["slot:each:mark-before"],
-                "style": {"top": 52}
-              }
-            ],
-            "parts": [
-              {
-                "name": "mark",
-                "repeat": "each:mark-after",
-                "style": {
-                  "position": "absolute",
-                  "left": {
-                    "times": "each",
-                    "percent": 100,
-                    "by": -4,
-                    "plus": 2
-                  },
-                  "width": 1,
-                  "height": 6
-                },
-                "parts": [
-                  {
-                    "name": "line",
-                    "style": {
-                      "inset": 0,
-                      "background": "$text",
-                      "opacity": 0.55
-                    }
-                  },
-                  {
-                    "name": "words",
-                    "only": ["slot:each"],
-                    "type": "body",
-                    "style": {
-                      "position": "absolute",
-                      "left": 0,
-                      "top": 6,
-                      "height": 18,
-                      "width": 0,
-                      "justifyContent": "center",
-                      "whiteSpace": "nowrap",
-                      "opacity": 0.55
-                    },
-                    "slot": "each"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "name": "mark-before",
-            "only": ["has:mark-before-1", "!variant:vertical"],
-            "style": {
-              "position": "absolute",
-              "left": 12,
-              "right": 12,
-              "top": 12
-            },
-            "when": [
-              {
-                "if": ["slot:each:mark-before"],
-                "style": {"top": 30}
-              }
-            ],
-            "parts": [
-              {
-                "name": "mark",
-                "repeat": "each:mark-before",
-                "style": {
-                  "position": "absolute",
-                  "left": {
-                    "times": "each",
-                    "percent": 100,
-                    "by": -4,
-                    "plus": 2
-                  },
-                  "width": 1,
-                  "height": 6
-                },
-                "parts": [
-                  {
-                    "name": "line",
-                    "style": {
-                      "inset": 0,
-                      "background": "$text",
-                      "opacity": 0.55
-                    }
-                  },
-                  {
-                    "name": "words",
-                    "only": ["slot:each"],
-                    "type": "body",
-                    "style": {
-                      "position": "absolute",
-                      "left": 0,
-                      "top": -18,
-                      "height": 18,
-                      "width": 0,
-                      "justifyContent": "center",
-                      "whiteSpace": "nowrap",
-                      "opacity": 0.55
-                    },
-                    "slot": "each"
                   }
                 ]
               }
@@ -10313,7 +10382,7 @@
                           "square": 16,
                           "position": "absolute",
                           "left": -1.5,
-                          "top": 4,
+                          "top": 3,
                           "opacity": 0.7
                         },
                         "glyph": "down",
@@ -10327,7 +10396,7 @@
                           "square": 16,
                           "position": "absolute",
                           "left": -1.5,
-                          "top": 4,
+                          "top": 3,
                           "opacity": 0.7
                         },
                         "glyph": "right",
@@ -10376,7 +10445,7 @@
                           "square": 16,
                           "position": "absolute",
                           "left": -1.5,
-                          "top": 4,
+                          "top": 3,
                           "opacity": 0.7
                         },
                         "glyph": "down",
@@ -10390,7 +10459,7 @@
                           "square": 16,
                           "position": "absolute",
                           "left": -1.5,
-                          "top": 4,
+                          "top": 3,
                           "opacity": 0.7
                         },
                         "glyph": "right",

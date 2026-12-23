@@ -422,6 +422,8 @@ for (const [id, one] of Object.entries(measured.cases)) {
       expanded: path.join(out, "expanded", `${name}.json`), dui: path.join(out, "dui", `${name}.png`) });
   }
 }
+// `--at` holds for the files after it.
+jobs.sort((a, b) => (a.case.moment ?? -1) - (b.case.moment ?? -1));
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
 // The tables as they are on disk, so that a changed look needs no build.
 const looks = ["--looks", path.join(repoRoot, "rules/controls")];
@@ -429,7 +431,7 @@ const looks = ["--looks", path.join(repoRoot, "rules/controls")];
 const FILES_OF_ONE_RUN = 500;
 await Promise.all(Array.from({ length: Math.ceil(jobs.length / FILES_OF_ONE_RUN) }, (_, at) => {
   const share = jobs.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
-  return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((job) => [job.model, job.expanded])));
+  return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((job) => [...(job.case.moment === undefined ? [] : ["--at", String(job.case.moment)]), job.model, job.expanded])));
 }));
 if (host.raised) {
   for (const job of jobs) {

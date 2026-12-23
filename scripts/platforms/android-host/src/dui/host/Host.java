@@ -94,7 +94,8 @@ public final class Host {
     if (!spec.slots.isEmpty()) described.put("slots", spec.slots);
     Map<String, Object> given = new LinkedHashMap<>();
     if (spec.width != null) given.put("width", spec.width);
-    if (spec.height != null) given.put("height", spec.height);
+    if (spec.top != null) given.put("top", spec.top);
+    else if (spec.height != null) given.put("height", spec.height);
     if (!given.isEmpty()) described.put("given", given);
     described.put("geometry", new TreeMap<>(Map.of("frame", found.frame())));
     described.put("parts", new TreeMap<>(Map.of("labels", found.labels, "nodes", found.nodes)));

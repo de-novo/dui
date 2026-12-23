@@ -238,7 +238,44 @@ func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -> Path {
       out["columns \(grays)" + name] = (0..<40).map { picture.at($0, 20)[0] }
     }
   }
-  return out
+  return out.merging(bentMeshes()) { $1 }
+}
+
+/// Meshes whose inner lines bend, whose sides have handles and whose colors mix in Oklab,
+/// 400 points wide: SwiftUI bends a small mesh in few steps.
+@MainActor func bentMeshes() -> [String: Any] {
+  let shades = [0, 0.9, 0.2, 0.5, 0.1, 0.8, 1, 0.3, 0.6].map { color($0, 1 - $0, 0.2) }
+  var points: [SIMD2<Float>] = [0, 200, 400].flatMap { y in [0, 200, 400].map { [$0, y] } }
+  points[4] = [280, 160]
+  func handled(_ place: SIMD2<Float>, _ ways: [SIMD2<Float>]) -> MeshGradient.BezierPoint {
+    .init(
+      position: place, leadingControlPoint: ways[0], topControlPoint: ways[1],
+      trailingControlPoint: ways[2], bottomControlPoint: ways[3])
+  }
+  let curved = [
+    handled([80, 80], [[40, 80], [80, 40], [160, 0], [40, 160]]),
+    handled([320, 80], [[240, 120], [320, 40], [360, 80], [360, 200]]),
+    handled([80, 320], [[40, 320], [120, 240], [160, 360], [80, 360]]),
+    handled([320, 320], [[200, 280], [280, 280], [360, 320], [320, 360]]),
+  ]
+  let meshes: [(String, MeshGradient)] = [
+    ("inner point moved", .init(width: 3, height: 3, points: points, colors: shades)),
+    (
+      "inner point moved, perceptual",
+      .init(width: 3, height: 3, points: points, colors: shades, colorSpace: .perceptual)
+    ),
+    (
+      "handles",
+      .init(
+        width: 2, height: 2, bezierPoints: curved, colors: Array(shades[0..<4]),
+        smoothsColors: false)
+    ),
+  ]
+  return Dictionary(uniqueKeysWithValues: meshes.map { name, mesh in
+    let picture = drawn(400, 400) { $0.fill(box(0, 0, 400, 400), with: .meshGradient(mesh)) }
+    let places = [40, 120, 200, 280, 360]
+    return (name, places.flatMap { y in places.map { x in picture.at(x, y) } })
+  })
 }
 
 @MainActor func main() throws {

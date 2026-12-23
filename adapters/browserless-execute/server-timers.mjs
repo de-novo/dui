@@ -5,17 +5,38 @@ import { syncBuiltinESMExports } from 'node:module';
 import timers from 'node:timers';
 import timersPromises from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { wallClockNow } from './host/wall-clock.mjs';
 import { hostIsWorking } from './server-host-work.mjs';
 
 const { setImmediate: hostImmediate, setTimeout: hostTimeout } = timers;
 const LONGEST_DELAY = 2 ** 31 - 1;
 // An entry that never stops asking for immediates must not stop its timers.
 const MAX_IMMEDIATE_PASSES = 10_000;
+// The bounds of a document (`time/drain.mjs`). Recurring timers count here only while nothing
+// else is due: an entry can poll for longer until its own time limit.
+const MAX_RECURRING_CALLBACKS = 512;
+const MAX_CALLBACKS = 8192;
 
 const active = new Map();
 let nextId = 1;
 let running = false;
+let firing = null;
+let fired = 0;
+let recurringFired = 0;
+let endTimers;
+/** Settles when the timers reach a bound. They never fire again. */
+export const endlessTimers = new Promise((resolve) => { endTimers = resolve; });
 export let serverNow = 0;
+
+// When each virtual time began on the clock of the host, for what the host stamps itself.
+const beginnings = [{ hostTime: 0, time: 0 }];
+function advanceTo(time) {
+  if (time <= serverNow) return;
+  serverNow = time;
+  beginnings.push({ hostTime: wallClockNow(), time });
+}
+/** The virtual time at a time of the host. */
+export const serverTimeAt = (hostTime) => beginnings.findLast((beginning) => beginning.hostTime <= hostTime).time;
 
 class VirtualTimeout {
   #id = nextId++;
@@ -27,6 +48,8 @@ class VirtualTimeout {
   #referenced = true;
   constructor(callback, delay, args, repeat) {
     this.#callback = callback;
+    // A timer that sets itself again is a loop, as an interval is.
+    this.recurring = repeat || callback === firing;
     this.#delay = delay >= 1 && delay <= LONGEST_DELAY ? Math.trunc(delay) : 1;
     this.#args = args;
     this.#repeat = repeat;
@@ -36,7 +59,12 @@ class VirtualTimeout {
   fire() {
     active.delete(this.#id);
     if (this.#repeat) this.refresh();
-    this.#resource.runInAsyncScope(this.#callback, this, ...this.#args);
+    firing = this.#callback;
+    try {
+      this.#resource.runInAsyncScope(this.#callback, this, ...this.#args);
+    } finally {
+      firing = null;
+    }
   }
   refresh() {
     this.due = serverNow + this.#delay;
@@ -60,6 +88,13 @@ function earliestTimer() {
   return earliest;
 }
 
+function reachedBound() {
+  const recurringOnly = [...active.values()].every((timer) => timer.recurring || !timer.hasRef());
+  recurringFired = recurringOnly ? recurringFired + 1 : 0;
+  fired += 1;
+  return recurringFired > MAX_RECURRING_CALLBACKS || fired > MAX_CALLBACKS;
+}
+
 // Like the timers of Node, one that is not referenced keeps nothing alive: without any other
 // it never fires.
 function run() {
@@ -75,14 +110,34 @@ function run() {
       immediatePasses += 1;
       hostImmediate(pass);
     } else {
+      if (reachedBound()) {
+        // `running` stays set, so that no new timer starts them again.
+        endTimers();
+        return;
+      }
       immediatePasses = 0;
       hostImmediate(pass);
       const timer = earliestTimer();
-      serverNow = Math.max(serverNow, timer.due);
+      advanceTo(timer.due);
       timer.fire();
     }
   };
   hostImmediate(pass);
+}
+
+// Quiet looks in a row that prove an entry idle: what one look starts, the next one sees.
+const QUIET_LOOKS = 3;
+const waitingForAnything = () => hostIsWorking() || process.getActiveResourcesInfo().includes('Immediate') ||
+  [...active.values()].some((timer) => timer.hasRef());
+/**
+ * Settles when nothing is left that could continue the work of the entry by itself, unless `stopped`
+ * says that nobody waits any more. It looks on the clock of the host and moves no virtual time.
+ */
+export async function entryIsIdle(stopped) {
+  for (let quiet = 0; quiet < QUIET_LOOKS && !stopped();) {
+    await new Promise((resolve) => { hostTimeout(resolve, 1); });
+    quiet = waitingForAnything() ? 0 : quiet + 1;
+  }
 }
 
 const schedule = (repeat) => (callback, delay, ...args) => {

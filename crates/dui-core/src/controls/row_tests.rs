@@ -46,7 +46,7 @@ fn a_row_knows_the_chosen_ones_beside_it_and_whether_it_is_odd() {
         { "name": "rest", "only": ["odd:content"], "style": { "height": 1 } }
     ] });
     let (mut element, looks) = table(&rows, root, json!([]));
-    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
     assert_eq!(missing, Ok(None));
     let found: Vec<_> = element
         .children
@@ -117,7 +117,7 @@ fn each_repetition_takes_the_slot_of_its_own_number() {
                      "slots": { "mark-2": ["dot"] } }
     }))
     .expect("an element");
-    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
     assert_eq!(missing, Ok(None));
     let holds =
         |node: &Node| serde_json::to_string(node).is_ok_and(|text| text.contains("\"dot\""));

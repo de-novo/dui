@@ -10,8 +10,9 @@ const keyword = (value) => ({ kind: "keyword", value });
 /// A size as the model writes it: `extraLarge` is `extra-large`.
 export const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/// The size the app gives a control, as a container gives one: the app's layout, not the look.
-export const givenStyle = (given) => ["width", "height"].filter((side) => given[side]).map((side) => declare(side, px(given[side])));
+/// The size the app gives a control, as a container gives one, and how far below the edge of the
+/// picture it starts: the app's layout, not the look.
+export const givenStyle = (given) => [["width", "width"], ["height", "height"], ["top", "marginTop"], ["elevation", "elevation"]].filter(([side]) => given[side] !== undefined && given[side] !== null).map(([side, property]) => declare(property, px(given[side])));
 
 /// The text of a control, as the application wrote it.
 export const textNode = (text, id) => ({ kind: "text", id, location, parts: [literal(text)] });

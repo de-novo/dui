@@ -6,6 +6,7 @@ mod length;
 mod matrix;
 mod nine_slice;
 mod paint;
+mod ripple;
 mod shadow;
 mod shape;
 mod transform;
@@ -344,6 +345,7 @@ fn limited_number(property: P, value: f64) -> f64 {
         Some(SimpleValue::Number {
             min, max, integer, ..
         }) => (min, max, integer),
+        Some(SimpleValue::Level(_)) => (f64::MIN, f64::MAX, true),
         _ => match property {
             P::Opacity | P::FillOpacity | P::StrokeOpacity => (0.0, 1.0, false),
             P::FontWeight => (1.0, 1000.0, false),
@@ -556,5 +558,14 @@ mod tests {
             Rules::default(),
         );
         assert!(matches!(result, Blend::Unsupported(_)));
+    }
+
+    #[test]
+    fn a_script_level_is_whole_and_may_be_negative() {
+        let level = |value: f64| V::Number { value };
+        for (p, expected) in [(0.25, 1.0), (0.5, 0.0), (1.0, -2.0)] {
+            let between = value_at(P::MathDepth, &level(2.0), &level(-2.0), p);
+            assert_eq!(between, level(expected));
+        }
     }
 }

@@ -1,4 +1,5 @@
 // Script animations on the virtual clock, recorded as data for the sampler.
+import Element from 'jsdom/lib/generated/idl/Element.js';
 import { keyframesOf, keyframesRule, timingOf } from '../script-effects.mjs';
 import { nameInterface } from '../host/platform-names.mjs';
 import { window } from '../host/sandbox.mjs';
@@ -41,7 +42,8 @@ class ScriptAnimation extends window.EventTarget {
     this.#retain = retain;
     activeEffects.set(this, target);
     // An effect without keyframes runs, but changes nothing.
-    if (effect.rule) recordedEffects.set(this, { target, effect: { ...effect, startMs: virtualNow } });
+    // The report names the elements of the document, not those of a frame.
+    if (effect.rule && target.ownerDocument === window.document) recordedEffects.set(this, { target, effect: { ...effect, startMs: virtualNow } });
     // An endless effect never finishes, so nothing waits for it.
     if (Number.isFinite(duration)) this.#task = enqueueVirtualTask(() => this.#complete(false), { delay: duration, kind: effectTask });
   }
@@ -88,12 +90,13 @@ class ScriptAnimation extends window.EventTarget {
     if (this.#state !== 'idle') this.#complete(true);
   }
 }
-export function installScriptAnimations() {
+/** Gives the elements of one window `animate` and `getAnimations`. */
+export function installScriptAnimations(target = window) {
   nameInterface(ScriptAnimation, 'Animation');
-  Object.defineProperty(window.Element.prototype, 'animate', {
+  Object.defineProperty(target.Element.prototype, 'animate', {
     configurable: true, writable: true,
     value: function animate(keyframes, options = {}) {
-      if (!(this instanceof window.Element)) throw new window.TypeError('Illegal invocation');
+      if (!Element.is(this)) throw new window.TypeError('Illegal invocation');
       const timing = typeof options === 'number' ? { duration: options } : options ?? {};
       const duration = timing.duration === 'auto' ? 0 : Number(timing.duration ?? 0);
       const iterations = Number(timing.iterations ?? 1);
@@ -115,7 +118,7 @@ export function installScriptAnimations() {
       return new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
     },
   });
-  for (const prototype of [window.Element.prototype, window.Document.prototype]) {
+  for (const prototype of [target.Element.prototype, target.Document.prototype]) {
     Object.defineProperty(prototype, 'getAnimations', {
       configurable: true, writable: true,
       value: function getAnimations(options) {

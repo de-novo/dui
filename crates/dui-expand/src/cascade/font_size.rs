@@ -122,10 +122,18 @@ pub(super) fn initial(env: FontInheritanceEnv) -> Option<FontSizeState> {
 /// whose base is only known there, or it is `font-size-adjust: from-font`, which computes to
 /// a ratio of the declaring element's own font. Written on a descendant, either would be
 /// computed again from the descendant's containers or font, so the declaration is left out
-/// and layout passes the computed value down.
+/// and layout passes the computed value down. The same goes for `font-size: math`, which
+/// scales by the script sizes of the parent's font, and for a `math-depth` that is a step from
+/// the parent's.
 pub(super) fn computed_by_layout(property: sm::StyleProperty, value: &sm::StyleValue) -> bool {
     if property == sm::StyleProperty::FontSizeAdjust {
         return keyword(value, 0).is_some_and(|value| value.eq_ignore_ascii_case("from-font"));
+    }
+    if property == sm::StyleProperty::MathDepth {
+        return keyword(value, 0).is_some();
+    }
+    if property == sm::StyleProperty::FontSize && keyword(value, 0) == Some("math") {
+        return true;
     }
     has_container_unit(value, 0)
 }

@@ -2,7 +2,7 @@
 // AppKit answers where the texts and buttons stand; the pictures give every fill and ink.
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
-import { castShadow, lightDisc, windowLights } from "./paint.mjs";
+import { castShadow, glassEdge, lightDisc, windowLights } from "./paint.mjs";
 import { CELL, LABEL } from "./rounding.mjs";
 import { chevron, cross, magnifier } from "../shapes.mjs";
 
@@ -11,29 +11,23 @@ const id = (name) => `${PLAIN}-${name}`;
 /// What makes AppKit draw the tall bar.
 const TOOLS = ["slot:leading|trailing|toolbar"];
 /// The radius of a filled box from the area it covers.
-const radius = ({ width, height, area }) => round(Math.sqrt((width * height - area) / (4 - Math.PI)));
+export const radius = ({ width, height, area }) => round(Math.sqrt((width * height - area) / (4 - Math.PI)));
 const labelled = (facts, name, text) => facts.case(name).parts.labels.find((label) => label.text === text);
 
-const GLASS = { what: "The glass of the items: the content behind the bar that shows through it, the light along its edge, of which one measured color is drawn, and a shadow that keeps its strength around a small item" };
+const GLASS = { what: "The glass of the items: the content behind the bar that shows through it, and a shadow that keeps its strength around a small item" };
 
 /// The shadow of the glass as the picture has it over and under a wide item, 8 to 44 points
 /// from the top. An inactive window has none.
 const shadow = (facts) => castShadow(facts, id("swiftui-wide"), { top: 8, bottom: 44 });
 
-/// The glass under an item: its fill, and the light at its edge as a line half a point wide.
-const glass = (facts, name = "texts", token = "glass") => ({
+/// The glass under an item: its fill and the light along its edge.
+export const glass = (facts, name = "texts", token = "glass") => ({
   shadow: shadow(facts),
   fill: facts.color(`${token}Fill`, id(name), "iconFill"),
-  rim: facts.color(`${token}Rim`, id(name), "iconRim"),
+  light: glassEdge(facts, token, id(name), "iconFill", "iconRim"),
 });
-const rim = (color, corner, only, when = []) => ({
-  name: "rim",
-  source: "measured",
-  ...(only ? { only } : {}),
-  style: { inset: 0, border: 0.5, borderColor: color, borderRadius: corner },
-  when,
-});
-
+/// The light as a part behind what stands on the glass, where a badge can reach the edge.
+const edge = (light, only, when = []) => ({ name: "edge", source: "measured", only, style: { position: "absolute", inset: 0, borderRadius: "inherit", ...light }, when });
 /// The close, minimize and zoom buttons, each a disc on a rim half a point wide.
 function lights(facts) {
   const at = (name) => facts.case(name).parts.buttons.filter((button) => button.frame.width === 14).map((button) => button.frame).sort((a, b) => a.x - b.x);
@@ -156,7 +150,7 @@ function badge(facts) {
     name: "badge",
     source: "measured",
     style: {
-      position: "absolute", top: 0, right: 0, height: 12, minWidth: 12, paddingX: 2.5, borderRadius: 6,
+      position: "absolute", top: 0, right: 0, height: 12, minWidth: 12, paddingX: 2, borderRadius: 6,
       alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", fontSize: font.pointSize, lineHeight: frame.height,
       background: facts.color("barBadge", id("badges"), "badge"), color: facts.color("barBadgeText", id("badges"), "badgeInk", "color"),
     },
@@ -205,7 +199,7 @@ export function toolbarButton(facts) {
             { if: ["variant:joined"], style: none },
             { if: ["variant:plain"], style: { ...none, minWidth: 0, paddingX: 0 } },
             { if: ["variant:segment"], style: { ...none, height: 28, minWidth: 31, paddingX: 7.5, borderRadius: 14, alignSelf: "stretch" } },
-            { if: ["variant:segment", "slot:label"], style: { ...CELL, paddingX: 10 } },
+            { if: ["variant:segment", "slot:label"], style: { paddingX: 10 } },
             { if: ["variant:segment", "selected"], style: { background: facts.color("segmentChosen", id("select-one"), "chosenFill"), color: facts.color("segmentInk", id("select-one"), "chosenInk") } },
             { if: ["variant:selectable"], style: { ...none, height: plate.height, minWidth: plate.width, borderRadius: radius(plate) } },
             { if: ["variant:selectable", "selected"], style: { background: own.fill } },
@@ -217,8 +211,8 @@ export function toolbarButton(facts) {
             { if: ["variant:scope", "selected"], style: { background: facts.color("scopeChosen", id("swiftui-scopes"), "chosenFill"), color: "$label" } },
           ],
           parts: [
-            rim(own.rim, 18, onGlass, [{ if: ["variant:prominent"], style: { borderColor: prominent.rim } }]),
-            rim(own.rim, radius(plate), ["variant:selectable", "selected"]),
+            edge(own.light, onGlass, [{ if: ["variant:prominent"], style: prominent.light }]),
+            edge(own.light, ["variant:selectable", "selected"]),
             { name: "icon", source: "measured", when: [{ if: ["disabled"], style: { color: facts.color("barIconDisabled", id("disabled"), "iconInk") } }], slot: "icon" },
             { name: "label", style: { whiteSpace: "nowrap" }, when: [{ if: ["slot:icon"], style: { marginStart: 4 } }], slot: "label" },
             { name: "content", slot: "content" },
@@ -228,7 +222,7 @@ export function toolbarButton(facts) {
         {
           name: "caption",
           source: "measured",
-          style: { ...CELL, whiteSpace: "nowrap", fontSize: 11, lineHeight: 14, marginTop: Math.round(caption.y) - 3 - 44, paddingX: 1.5, color: captionInk },
+          style: { textWidthRounding: "whole", textAlign: "center", whiteSpace: "nowrap", fontSize: 11, lineHeight: 14, marginTop: Math.round(caption.y) - 3 - 44, paddingX: 1, color: captionInk },
           slot: "caption",
         },
       ],
@@ -249,6 +243,7 @@ export function buttonGroup(facts) {
     return { name, source: "measured", only: ["variant:collapsed"], glyph: `group-${direction}`, style: { position: "absolute", left: mark.x - 428, top: mark.y - 8, width: mark.width, height: mark.height, color: "$barInk" } };
   };
   const joined = "variant:joined";
+  const slots = ["!variant:joined|items|apart|collapsed"];
   return {
     source: "group",
     plain: ["select-one"],
@@ -258,23 +253,27 @@ export function buttonGroup(facts) {
       source: "measured",
       style: {
         position: "relative", display: "grid", gridAutoFlow: "column", gridAutoColumns: { kind: "tracks", tracks: [{ fr: 1 }] },
-        alignItems: "center", height: 36, padding: 4, gap: 4, borderRadius: 18, background: own.fill, boxShadow: own.shadow,
+        alignItems: "center", height: 36, borderRadius: 18, background: own.fill, ...own.light, boxShadow: own.shadow,
       },
       when: [
         { if: ["inactive"], style: { boxShadow: "none" } },
-        { if: [joined], style: { display: "flex", padding: 0, gap: 0, marginX: 2 } },
-        { if: ["variant:items"], style: { display: "flex", padding: 0, gap: 8 } },
-        { if: ["variant:apart"], style: { display: "flex", padding: 0, gap: 4.5, marginEnd: -1.5, background: "#00000000", boxShadow: "none" } },
+        { if: [joined], style: { display: "flex", marginX: 2 } },
+        { if: ["variant:items"], style: { display: "flex", gap: 8 } },
+        { if: ["variant:apart"], style: { display: "flex", gap: 4.5, marginEnd: -1.5, background: "#00000000", boxShadow: "none", surfaceLighting: "none" } },
         // AppKit's own bar places the group in from the end in dark, and past it in light.
         { if: ["variant:apart", "scheme:dark"], style: { gap: 5, marginEnd: 1.5 } },
         { if: ["variant:collapsed"], style: { paddingStart: 0.5, paddingEnd: 12.5 } },
       ],
       parts: [
-        rim(own.rim, 18, ["!variant:apart"]),
         {
           name: "part",
           style: { position: "relative", direction: "column", minWidth: 0 },
+          // A part is as wide as the widest one with the room beside it: 4 points at an end of the
+          // group, elsewhere a line and a point before the part and a point after it.
           when: [
+            { if: slots, style: { paddingStart: 2, paddingEnd: 1 } },
+            { if: [...slots, "first"], style: { paddingStart: 4 } },
+            { if: [...slots, "last"], style: { paddingEnd: 4 } },
             { if: [joined, "!first", "!more:content=2"], style: { marginStart: -2 } },
             { if: [joined, "!first", "more:content=2", "!more:content=3"], style: { marginStart: -0.5 } },
           ],
@@ -284,7 +283,7 @@ export function buttonGroup(facts) {
               name: "line",
               source: "measured",
               only: ["variant:momentary", "!first"],
-              style: { position: "absolute", left: -2 - line.width / 2, top: 4, width: line.width, height: line.height, background: facts.color("groupLine", id("momentary"), "lineFill") },
+              style: { position: "absolute", left: 0, top: 4, width: line.width, height: line.height, background: facts.color("groupLine", id("momentary"), "lineFill") },
             },
             { name: "item", style: { direction: "column" }, slot: "item" },
           ],
@@ -302,31 +301,32 @@ export function withToolbarSearch(look, facts) {
   const own = glass(facts);
   const [glassMark, clear, x] = [["search", "magnifier"], ["search-text", "clear"], ["search-text", "cross"]].map(([name, probe]) => facts.probe(id(name), probe));
   const [field, end] = [256, 472];
-  facts.glyph("magnifier-toolbar", magnifier(glassMark, "drawn"));
+  facts.glyph("magnifier-toolbar", magnifier(glassMark, "drawn", 0.5));
   facts.glyph("clear-toolbar", cross(x, "drawn"));
   const token = facts.probe(id("swiftui-tokens"), "shape");
   const mark = facts.color("barMark", id("search"), "magnifier", "color");
   const at = ({ width, height }, left, top) => ({ position: "absolute", left: round(left), top: round(top), width, height });
   const only = (part) => ({ ...part, only: [...(part.only ?? []), `!${inBar}`] });
   const [marks, others] = [look.root.parts.filter((part) => part.glyph), look.root.parts.filter((part) => !part.glyph)];
-  look.open = [...look.open, { if: [inBar], ...GLASS }, { if: [inBar], ...DRAWN("The clear button") }, { if: [inBar], what: "AppKit writes the text of its own toolbar item paler than SwiftUI, whose color is drawn" }];
+  look.open = [...look.open, { if: [inBar], ...GLASS }, { if: [inBar], ...DRAWN("The clear button") }];
   look.root.when = [
     ...look.root.when,
-    { if: [inBar], style: { width: 325, shrink: 1, minWidth: 0, height: 36, paddingStart: 32.5, paddingEnd: 30, borderRadius: 18, boxShadow: own.shadow, background: own.fill, color: "$label" } },
+    { if: [inBar], style: { width: 325, shrink: 1, minWidth: 0, height: 36, paddingStart: 32.5, paddingEnd: 30, borderRadius: 18, boxShadow: own.shadow, background: own.fill, ...own.light, color: "$label" } },
     { if: [inBar, "inactive"], style: { boxShadow: "none" } },
+    { if: [inBar, "has:pale-text"], style: { color: facts.color("searchItemText", id("search-text"), "ink", "color") } },
   ];
   look.root.parts = [
     ...marks.map(only),
-    { ...rim(own.rim, 18, [inBar]) },
     { name: "magnifier", source: "measured", only: [inBar], glyph: "magnifier-toolbar", style: { ...at(glassMark, glassMark.x - field, glassMark.y - 8), color: mark } },
     {
       name: "token",
       source: "measured",
-      style: { ...CELL, height: token.height, paddingX: 5, marginX: 3, borderRadius: radius(token), alignItems: "center", lineHeight: token.height, whiteSpace: "nowrap", background: facts.color("searchToken", id("swiftui-tokens"), "tokenFill") },
+      style: { position: "relative", top: token.y - 8 - (36 - token.height) / 2, height: token.height, paddingStart: 5, paddingEnd: 4, textWidthRounding: "whole", marginX: 3, borderRadius: radius(token), alignItems: "center", lineHeight: token.height, whiteSpace: "nowrap", background: facts.color("searchToken", id("swiftui-tokens"), "tokenFill") },
       repeat: "slot:tokens",
       slot: "item",
     },
-    ...others,
+    // AppKit writes the placeholder there in the medium weight.
+    ...others.map((part) => (part.name === "placeholder" ? { ...part, when: [...part.when, { if: [inBar], style: { fontWeight: 500 } }] } : part)),
     {
       name: "clear",
       source: "measured",

@@ -6,7 +6,8 @@
 //! `asset` reference. Only PNG pictures in their stored orientation are decoded; any other
 //! picture keeps no alpha and its area stays reported.
 
-use super::{MaterializeOutcome, Materializer, materialize_css_image};
+use super::style_images::materialize_css_image;
+use super::{MaterializeOutcome, Materializer};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use dui_core::image_header::png_orientation;
 use serde_json::Value;

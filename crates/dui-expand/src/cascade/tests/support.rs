@@ -79,7 +79,7 @@ pub(super) fn measured_tree(table_identity: usize) -> ElementTree {
             strong_text: None,
             inline_direction: crate::cascade::directionality::InlineAxis::Absent,
             inline_writing_mode: crate::cascade::directionality::InlineAxis::Absent,
-            svg_namespace: false,
+            namespace: Default::default(),
             location: None,
             presentation_rule: None,
         }],

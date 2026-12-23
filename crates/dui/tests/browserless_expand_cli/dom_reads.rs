@@ -3,7 +3,7 @@
 use crate::expanded::{expanded_element_text, expanded_text, expanded_text_by_id, report_json};
 use crate::fixture::{run_execute_with_report, run_expand, write_fixture};
 use crate::runtime_fixture::{runtime_target_prop, runtime_target_script};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::fs;
 
 #[test]
@@ -454,4 +454,43 @@ window.scrollTo(0, 10);
         runtime_target_prop(&out, "data-scroll-contains").as_deref(),
         Some("function")
     );
+}
+
+#[test]
+fn a_run_with_values_no_seed_reaches_is_unverified() {
+    for (algorithm, unseeded) in [
+        ("{name:'ECDSA',namedCurve:'P-256'}", json!(null)),
+        (
+            "{name:'RSA-PSS',modulusLength:1032,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'}",
+            json!(["RSA-PSS generateKey"]),
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const panel = document.body.appendChild(document.createElement('main'));
+panel.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+crypto.subtle.generateKey({algorithm}, true, ['sign','verify']).then(() => panel.textContent = 'Mounted');
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let (response, error) = run_expand(directory.path(), &out, &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{error} {response}"
+        );
+        assert_eq!(
+            response["execution"]["verification"]["reason"].as_str(),
+            unseeded.is_array().then_some("random-values-unseeded"),
+            "{algorithm} {response}"
+        );
+        let model: Value = serde_json::from_slice(&fs::read(out).expect("output")).expect("model");
+        assert_eq!(
+            model["executedDocument"]["determinism"]["unseeded"],
+            unseeded
+        );
+    }
 }

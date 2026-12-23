@@ -80,6 +80,25 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         "transformDepthMode" => true,
         // Layout composes the fit of the one child into its box matrix, or reports the box.
         "subtreeFit" => true,
+        // The drawing trims its outlines, and says itself what it cannot trim.
+        "pathTrimStart" | "pathTrimEnd" | "pathTrimOffset" => true,
+        // The color stops at the edge of the box it names; clipping to the text has its own rules.
+        "backgroundClip" => matches!(
+            keyword(values, property),
+            Some("border-box" | "padding-box" | "content-box")
+        ),
+        // Buttons, menu lists and text fields have the look of Chrome on macOS.
+        "appearance" => matches!(
+            keyword(values, property),
+            Some("auto" | "none" | "button" | "menulist" | "textfield")
+        ),
+        // Hidden boxes take their room and paint nothing.
+        "visibility" => true,
+        // Cards are never drawn in the forced colors of a system theme.
+        "systemColorOverride" => true,
+        // These say how content brighter than standard white is shown. The colors and pictures
+        // of a model reach white at most, and macOS shows those the same under every value.
+        "dynamicRangeLimit" | "dynamicRangeHeadroom" | "toneMapping" => true,
         // Both radii of a corner count from the side the keyword names.
         "cornerRadiusBasis" => true,
         // Percentages count from the border box (CSS Backgrounds 3 §4.1).
@@ -88,14 +107,20 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         | "borderTopRightRadius"
         | "borderBottomRightRadius"
         | "borderBottomLeftRadius" => {
-            matches!(values.get(property), Some(crate::RValue::Length(_)))
+            matches!(
+                values.get(property),
+                Some(crate::RValue::Length(_) | crate::RValue::Calculation(_))
+            )
         }
         "borderTopLeftRadiusY"
         | "borderTopRightRadiusY"
         | "borderBottomRightRadiusY"
         | "borderBottomLeftRadiusY" => {
             keyword(values, property) == Some("auto")
-                || matches!(values.get(property), Some(crate::RValue::Length(_)))
+                || matches!(
+                    values.get(property),
+                    Some(crate::RValue::Length(_) | crate::RValue::Calculation(_))
+                )
         }
         "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(
@@ -179,7 +204,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         // dui-layout places top-layer boxes against the viewport and paint order draws them
         // last, but the `::backdrop` box behind them is not drawn.
         "topLayer" => keyword(values, property) != Some("auto"),
-        "overflowClipBox" | "overflowClipMargin" | "topLayerScope" => true,
+        "overflowClipBox" | "overflowClipMargin" | "overflowClipRadius" | "topLayerScope" => true,
         "wrap" => matches!(
             keyword(values, property),
             Some("wrap" | "nowrap" | "wrap-reverse" | "balance" | "balance-reverse")
@@ -209,7 +234,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         ),
         "justifySelf" => matches!(
             keyword(values, "justifySelf"),
-            Some("auto" | "start" | "center" | "end" | "stretch")
+            Some("auto" | "start" | "center" | "end" | "stretch" | "anchorCenter")
         ),
         _ => {
             crate::decoration::paints(values, property) || crate::emphasis::paints(values, property)
@@ -240,6 +265,19 @@ mod tests {
             style_values::Values,
         },
     };
+
+    #[test]
+    fn content_up_to_white_is_drawn_under_every_dynamic_range() {
+        for (property, value) in [
+            ("dynamicRangeLimit", "constrained"),
+            ("dynamicRangeHeadroom", "auto"),
+            ("toneMapping", "when-supported"),
+        ] {
+            let value = crate::RValue::Keyword(value.into());
+            let values = Values::from([(property.to_owned(), value)]);
+            assert!(paints_property(&values, property), "{property}");
+        }
+    }
 
     #[test]
     fn broken_borders_are_exact_under_every_transform() {

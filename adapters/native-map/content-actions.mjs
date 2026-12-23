@@ -9,6 +9,7 @@ import { beside, isAnchored, overlay } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
+import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
@@ -375,7 +376,7 @@ export const ACTIONS = {
     const values = [value].flat();
     // What the group says about its selected items, such as the icon they show.
     const more = Object.fromEntries((rule.with ?? []).filter((name) => own(given, name) != null).map((name) => [name, given[name]]));
-    found.select = { rule: { select: rule.is, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
+    found.select = { rule: { select: rule.is, on: rule.on, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
   },
   // How many parts a place of the control has: those the application left out are empty.
   length(found, value, { rule }) {
@@ -406,8 +407,13 @@ export const ACTIONS = {
     put(found, rule.into, shown);
   },
   rows,
-  particles(found, value, { given }) {
-    const read = particles(given);
+  mesh(found, value, { given }) {
+    const layers = meshView(given);
+    if (layers) found.style.push(["fillLayers", layers]);
+    return Boolean(layers);
+  },
+  particles(found, value, { given, platform }) {
+    const read = particles(given, platform);
     if (!read) return false;
     found.particles = read.particles;
     found.unresolved.push(...read.unresolved);

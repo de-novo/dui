@@ -16,7 +16,7 @@ function normalizeTransferList(value) {
 function cloneMessagePayload(message, transfer) {
   return globalThis.structuredClone(message, transfer.length ? { transfer } : undefined);
 }
-function enqueuePostedMessage(target, event, isCancelled = () => false) {
+function enqueuePostedMessage(target, event, { owner, isCancelled = () => false } = {}) {
   enqueueVirtualTask(() => {
     if (!isCancelled()) target.dispatchEvent(event);
   }, {
@@ -24,6 +24,7 @@ function enqueuePostedMessage(target, event, isCancelled = () => false) {
     priority: TASK_PRIORITY_USER_VISIBLE,
     recurring: runningMessageTarget === target,
     messageTarget: target,
+    owner,
   });
 }
 
@@ -44,7 +45,7 @@ function messageEventForPort(packet) {
   });
 }
 function enqueuePortMessage(port, packet) {
-  enqueuePostedMessage(port, messageEventForPort(packet), () => requireMessagePort(port).closed);
+  enqueuePostedMessage(port, messageEventForPort(packet), { isCancelled: () => requireMessagePort(port).closed });
 }
 class SandboxMessagePort extends window.EventTarget {
   constructor(token) {
@@ -131,40 +132,54 @@ function windowPostMessageSyntaxError() {
     'SyntaxError',
   );
 }
-function sandboxWindowPostMessage(message, targetOriginOrOptions, transfer) {
-  let targetOrigin = '/';
-  let transferInput = transfer;
-  if (targetOriginOrOptions !== undefined) {
-    if (targetOriginOrOptions !== null && typeof targetOriginOrOptions === 'object' && !Array.isArray(targetOriginOrOptions)) {
-      targetOrigin = targetOriginOrOptions.targetOrigin ?? '/';
-      transferInput = targetOriginOrOptions.transfer;
-    } else {
-      targetOrigin = targetOriginOrOptions;
-    }
+function originOf(target) {
+  let owner = target;
+  // A document without an address, about:blank or srcdoc, has the origin of the document around it.
+  while (owner.location.protocol === 'about:' && owner.parent !== owner) owner = owner.parent;
+  return owner.location.origin;
+}
+function targetOriginAndTransfer(targetOriginOrOptions, transfer) {
+  if (targetOriginOrOptions === undefined) return ['/', transfer];
+  if (targetOriginOrOptions !== null && typeof targetOriginOrOptions === 'object' && !Array.isArray(targetOriginOrOptions)) {
+    return [String(targetOriginOrOptions.targetOrigin ?? '/'), targetOriginOrOptions.transfer];
   }
-  targetOrigin = String(targetOrigin);
-  if (targetOrigin !== '*' && targetOrigin !== '/') {
-    let origin;
-    try {
-      origin = new URL(targetOrigin).origin;
-    } catch {
-      throw windowPostMessageSyntaxError();
-    }
-    if (origin === 'null') throw windowPostMessageSyntaxError();
-    if (origin !== window.location.origin) return;
+  return [String(targetOriginOrOptions), transfer];
+}
+function acceptedOrigin(targetOrigin) {
+  // `/` is the origin of the sender.
+  if (targetOrigin === '/') return window.location.origin;
+  let origin;
+  try {
+    origin = new URL(targetOrigin).origin;
+  } catch {
+    throw windowPostMessageSyntaxError();
   }
+  if (origin === 'null') throw windowPostMessageSyntaxError();
+  return origin;
+}
+// Scripts run in the window of the document only, never in one of a frame, so it is the sender
+// of every message.
+function postMessageTo(target, message, targetOriginOrOptions, transfer) {
+  const [targetOrigin, transferInput] = targetOriginAndTransfer(targetOriginOrOptions, transfer);
+  if (targetOrigin !== '*' && acceptedOrigin(targetOrigin) !== originOf(target)) return;
   const transferList = normalizeTransferList(transferInput);
-  const event = new window.MessageEvent('message', {
+  const event = new target.MessageEvent('message', {
     data: cloneMessagePayload(message, transferList),
     origin: window.location.origin,
     source: window,
     ports: [],
     lastEventId: '',
   });
-  enqueuePostedMessage(window, event);
+  enqueuePostedMessage(target, event, { owner: target });
+}
+/** Puts the messages to one window on the virtual task queue. */
+export function installPostMessage(target) {
+  define('postMessage', (message, targetOriginOrOptions, transfer) => {
+    postMessageTo(target, message, targetOriginOrOptions, transfer);
+  }, target);
 }
 export function installMessaging() {
   define('MessagePort', SandboxMessagePort);
   define('MessageChannel', SandboxMessageChannel);
-  define('postMessage', sandboxWindowPostMessage);
+  installPostMessage(window);
 }

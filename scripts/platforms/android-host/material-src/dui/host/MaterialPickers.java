@@ -144,8 +144,17 @@ final class MaterialPickers {
     });
   }
 
+  /** The buttons of the pickers under a pointer, a finger and the focus. */
+  private static Stream<Spec> touched() {
+    return Stream.of(
+        date(null, false, false, true).touched("toggle", R.id.mtrl_picker_header_toggle), date(null, false, false, true).touched("month", R.id.month_navigation_fragment_toggle), date(null, false, false, true).touched("previous", R.id.month_navigation_previous), date(null, false, false, true).touched("next", R.id.month_navigation_next),
+        clock("time-picker", null, false, false, 9, 30).touched("toggle", R.id.material_timepicker_mode_button), clock("time-picker", null, false, false, 9, 30).touched("hour", R.id.material_hour_tv), clock("time-picker", null, false, false, 9, 30).touched("minute", R.id.material_minute_tv),
+        clock("time-picker", null, false, false, 9, 30).touched("am", R.id.material_clock_period_am_button), clock("time-picker", null, false, false, 9, 30).touched("pm", R.id.material_clock_period_pm_button))
+        .map(one -> one.states("hovered", "pressed", "focused"));
+  }
+
   static Stream<Spec> all() {
-    return Stream.of(dates(), Stream.of(years()), clocks(), Stream.of(clock("time-picker", null, false, true, 9, 30).form("minutes").number("minute-dial", 1))).flatMap(one -> one);
+    return Stream.of(dates(), Stream.of(years()), clocks(), Stream.of(clock("time-picker", null, false, true, 9, 30).form("minutes").number("minute-dial", 1)), touched()).flatMap(one -> one);
   }
 
   private static Stream<Spec> dates() {

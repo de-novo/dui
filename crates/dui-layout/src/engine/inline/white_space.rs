@@ -6,7 +6,7 @@ pub(in crate::engine) fn wrapping_space(ch: char) -> bool {
     matches!(ch, ' ' | '\t' | '\r' | '\n' | '\x0c')
 }
 
-pub(super) fn collapse_white_space(text: &str, white_space: &str) -> String {
+pub(in crate::engine) fn collapse_white_space(text: &str, white_space: &str) -> String {
     match white_space {
         "pre" | "pre-wrap" | "break-spaces" => text.to_owned(),
         "pre-line" => {

@@ -156,6 +156,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=list-item"
     },
     {
+      "cell": "style.display=math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=math"
+    },
+    {
+      "cell": "style.display=block math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=block math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=block math"
+    },
+    {
       "cell": "style.display=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
@@ -6776,6 +6790,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=medium"
     },
     {
+      "cell": "style.fontSize=math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fontSize",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSize=math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=math"
+    },
+    {
       "cell": "style.fontSize=xx-small",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fontSize",
@@ -8305,6 +8326,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textTransform",
       "fixture": "adapters/render-web/fixtures/cells/style.textTransform--capitalize.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=capitalize"
+    },
+    {
+      "cell": "style.textTransform=math-auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textTransform",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textTransform=math-auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=math-auto"
     },
     {
       "cell": "style.textTransform=inherit",
@@ -27575,6 +27603,194 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowClipMargin=unresolved"
     },
     {
+      "cell": "style.overflowClipRadius=length:px",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rlh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rcap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ric",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.overflow.json#style.overflowClipRadius=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowClipRadius=unresolved"
+    },
+    {
       "cell": "style.resizeHandle=none",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS resize of the same meaning",
@@ -37476,6 +37692,42 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=unresolved"
     },
     {
+      "cell": "style.mathDepth=number",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=number"
+    },
+    {
+      "cell": "style.mathDepth=auto-add",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=auto-add",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=auto-add"
+    },
+    {
+      "cell": "style.mathDepth=inherit",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=inherit"
+    },
+    {
+      "cell": "style.mathDepth=token",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=token"
+    },
+    {
+      "cell": "style.mathDepth=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=unresolved"
+    },
+    {
       "cell": "style.elevation=length:px",
       "status": "supported",
       "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
@@ -39732,6 +39984,13 @@
       "mapping": "adapter fades each color the element paints instead of the element as one group",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=per-draw",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=per-draw"
+    },
+    {
+      "cell": "style.opacityCompositing=shadow-apart",
+      "status": "supported",
+      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=shadow-apart",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=shadow-apart"
     },
     {
       "cell": "style.opacityCompositing=inherit",

@@ -1,10 +1,8 @@
 //! Custom properties: the winning value on each element and the substitution of `var()`.
 use super::cache::{
-    ANIMATION_CANDIDATE_IDS_CACHE, ANIMATION_OVERRIDE_CACHE, CANDIDATE_RULE_IDS_CACHE,
-    CANDIDATE_RULE_INDEX_CACHE, COMPLEX_MATCH_CACHE, COMPOUND_MATCH_CACHE, DECISION_CACHE,
-    ELEMENT_CONTEXT_CACHE, ELEMENT_STATE_ROWS, FILL_LONGHAND_DECISION_CACHE,
-    INFERRED_CANDIDATES_CACHE, INFERRED_RULE_IDS_CACHE, RULE_INDEX_CACHE, RULE_STATE_CACHE,
-    STATE_REASONS, USED_COLOR_SCHEMES, WRITING_PROOF_CACHE,
+    ANIMATION_OVERRIDE_CACHE, COMPLEX_MATCH_CACHE, COMPOUND_MATCH_CACHE, DECISION_CACHE,
+    ELEMENT_CONTEXT_CACHE, ELEMENT_STATE_ROWS, FILL_LONGHAND_DECISION_CACHE, RULE_STATE_CACHE,
+    STATE_REASONS, USED_COLOR_SCHEMES, WRITING_PROOF_CACHE, forget_rule_lists_of_other_tables,
 };
 use super::candidates::Candidates;
 use super::contribution::{Contribution, Rank, contribution};
@@ -200,6 +198,59 @@ fn equivalent_custom_values(
     }
 }
 
+struct CustomCandidate<'a> {
+    state: Tri,
+    rank: Rank,
+    rule_id: String,
+    contribution: Contribution<'a>,
+}
+
+/// The rules that may declare the property on this element, or why they are not all known.
+fn custom_candidates<'a>(
+    ctx: ElementCascadeCtx<'a>,
+    set: &sm::BuiltCssCandidateSet,
+    properties: &BTreeSet<String>,
+) -> Result<Vec<CustomCandidate<'a>>, String> {
+    let mut candidates = Vec::new();
+    for rule_id in &set.rule_ids {
+        let rule_index = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id)
+            .ok_or_else(|| format!("candidate rule {rule_id} is missing from the cascade table"))?;
+        let rule = &ctx.table.rules[rule_index];
+        let Some(contribution) = contribution(rule, properties, None) else {
+            continue;
+        };
+        let (state, _) = rule_state(rule, rule_index, ctx);
+        if state == Tri::No {
+            continue;
+        }
+        candidates.push(CustomCandidate {
+            state,
+            rank: rank(ctx.table, rule, &contribution),
+            rule_id: rule.id.clone(),
+            contribution,
+        });
+    }
+    Ok(candidates)
+}
+
+fn is_registered_initial(
+    value: &sm::StyleValue,
+    initial: &CustomEnvironmentValue,
+    registration: RegistrationSemantics<'_>,
+) -> bool {
+    if initial_like(value, false) {
+        return true;
+    }
+    match initial {
+        CustomEnvironmentValue::Value { typed, .. } => {
+            equivalent_custom_values(value, typed, registration)
+        }
+        CustomEnvironmentValue::Invalid
+        | CustomEnvironmentValue::Missing
+        | CustomEnvironmentValue::Unknown => false,
+    }
+}
+
 /// Custom properties need one narrow equivalence the ordinary cascade cannot use: when
 /// every uncertain reset is indistinguishable from the registration initial (including no
 /// initial value for universal syntax), a match/miss pair still has one environment.
@@ -209,39 +260,17 @@ fn decide_custom_local(
     name: &str,
     registration: RegistrationSemantics<'_>,
 ) -> Decision {
-    struct Candidate<'a> {
-        state: Tri,
-        rank: Rank,
-        rule_id: String,
-        contribution: Contribution<'a>,
-    }
     let properties = singleton(name);
-    let mut candidates = Vec::new();
-    for rule_id in &set.rule_ids {
-        let Some(rule_index) = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id) else {
+    let candidates = match custom_candidates(ctx, set, &properties) {
+        Ok(candidates) => candidates,
+        Err(reason) => {
             return Decision::Unresolved {
-                reason: format!("candidate rule {rule_id} is missing from the cascade table"),
-                reasons: vec![format!(
-                    "candidate rule {rule_id} is missing from the cascade table"
-                )],
+                reasons: vec![reason.clone()],
+                reason,
                 winner_from: None,
             };
-        };
-        let rule = &ctx.table.rules[rule_index];
-        let Some(contribution) = contribution(rule, &properties, None) else {
-            continue;
-        };
-        let (state, _) = rule_state(rule, rule_index, ctx);
-        if state == Tri::No {
-            continue;
         }
-        candidates.push(Candidate {
-            state,
-            rank: rank(ctx.table, rule, &contribution),
-            rule_id: rule.id.clone(),
-            contribution,
-        });
-    }
+    };
     if candidates.is_empty() {
         return Decision::Absent;
     }
@@ -263,19 +292,16 @@ fn decide_custom_local(
             .filter(|candidate| candidate.rank == best)
             .collect();
         let first = winners[0];
-        if winners.iter().all(|candidate| {
+        let same_as_first = |candidate: &CustomCandidate<'_>| {
             equivalent_custom_values(
                 candidate.contribution.value.as_ref(),
                 first.contribution.value.as_ref(),
                 registration,
             )
-        }) && challenging.iter().all(|candidate| {
-            equivalent_custom_values(
-                candidate.contribution.value.as_ref(),
-                first.contribution.value.as_ref(),
-                registration,
-            )
-        }) {
+        };
+        if winners.iter().all(|candidate| same_as_first(candidate))
+            && challenging.iter().all(|candidate| same_as_first(candidate))
+        {
             return Decision::Winner {
                 value: first.contribution.value.as_ref().clone(),
                 from: first.contribution.from.clone(),
@@ -283,31 +309,18 @@ fn decide_custom_local(
                 declaration_css_property: first.contribution.declaration_css_property.to_owned(),
             };
         }
-    } else if !challenging.is_empty()
-        && matches!(registration, RegistrationSemantics::Valid(registration) if !registration.inherits)
+    } else if let RegistrationSemantics::Valid(valid) = registration
+        && !challenging.is_empty()
+        && !valid.inherits
     {
-        let RegistrationSemantics::Valid(registration) = registration else {
-            unreachable!()
-        };
-        let initial = custom_initial_value(RegistrationSemantics::Valid(registration));
-        let initial_matches = |value: &sm::StyleValue| {
-            if initial_like(value, false) {
-                return true;
-            }
-            match &initial {
-                CustomEnvironmentValue::Invalid => false,
-                CustomEnvironmentValue::Value { typed, .. } => equivalent_custom_values(
-                    value,
-                    typed,
-                    RegistrationSemantics::Valid(registration),
-                ),
-                _ => false,
-            }
-        };
-        if challenging
-            .iter()
-            .all(|candidate| initial_matches(candidate.contribution.value.as_ref()))
-        {
+        let initial = custom_initial_value(registration);
+        if challenging.iter().all(|candidate| {
+            is_registered_initial(
+                candidate.contribution.value.as_ref(),
+                &initial,
+                registration,
+            )
+        }) {
             return Decision::Absent;
         }
     }
@@ -353,32 +366,6 @@ fn custom_property_value_uncached(
     let rule_ids: Vec<String> = exact_rule_ids(ctx.table, ctx.tree.table_identity, name)
         .as_slice()
         .to_vec();
-    let custom_properties = singleton(name);
-    let important_states = |index: usize| {
-        let mut certain = false;
-        let mut possible = false;
-        for rule_id in &rule_ids {
-            let Some(rule_index) = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id)
-            else {
-                continue;
-            };
-            let rule = &ctx.table.rules[rule_index];
-            let important = contribution(rule, &custom_properties, None)
-                .is_some_and(|contribution| contribution.important);
-            if !important {
-                continue;
-            }
-            match rule_state(rule, rule_index, ctx.at(index)).0 {
-                Tri::Yes => {
-                    certain = true;
-                    possible = true;
-                }
-                Tri::Maybe => possible = true,
-                Tri::No => {}
-            }
-        }
-        (certain, possible)
-    };
     let set = sm::BuiltCssCandidateSet {
         id: "custom-property-candidates".into(),
         rule_ids: rule_ids.clone(),
@@ -421,30 +408,59 @@ fn custom_property_value_uncached(
             Decision::Unresolved { .. } => state = CustomEnvironmentValue::Unknown,
         }
         if let Some(raw) = ctx.tree.element(index).inline_custom_properties.get(name) {
-            let (important_certain, important_possible) = important_states(index);
+            let (important_certain, important_possible) =
+                important_states(ctx.at(index), &rule_ids, name);
             if important_possible && !important_certain {
                 state = CustomEnvironmentValue::Unknown;
             } else if !important_certain {
                 state = custom_value_from_raw(raw, Some(index));
             }
         }
-        if may_be_animated
-            && match ctx
-                .at(index)
-                .animation_override_evidence(AnimationLookup::CustomProperty)
-                .as_ref()
-            {
-                AnimationOverrideEvidence::None => false,
-                AnimationOverrideEvidence::All => true,
-                AnimationOverrideEvidence::Properties(properties) => properties
-                    .iter()
-                    .any(|property| same_custom_property(property, name)),
-            }
-        {
+        if may_be_animated && animation_supplies(ctx.at(index), name) {
             state = CustomEnvironmentValue::Unknown;
         }
     }
     state
+}
+
+/// Whether an important rule certainly, and possibly, declares the property on this element.
+fn important_states(ctx: ElementCascadeCtx<'_>, rule_ids: &[String], name: &str) -> (bool, bool) {
+    let properties = singleton(name);
+    let mut certain = false;
+    let mut possible = false;
+    for rule_id in rule_ids {
+        let Some(rule_index) = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id) else {
+            continue;
+        };
+        let rule = &ctx.table.rules[rule_index];
+        let important = contribution(rule, &properties, None)
+            .is_some_and(|contribution| contribution.important);
+        if !important {
+            continue;
+        }
+        match rule_state(rule, rule_index, ctx).0 {
+            Tri::Yes => {
+                certain = true;
+                possible = true;
+            }
+            Tri::Maybe => possible = true,
+            Tri::No => {}
+        }
+    }
+    (certain, possible)
+}
+
+fn animation_supplies(ctx: ElementCascadeCtx<'_>, name: &str) -> bool {
+    match ctx
+        .animation_override_evidence(AnimationLookup::CustomProperty)
+        .as_ref()
+    {
+        AnimationOverrideEvidence::None => false,
+        AnimationOverrideEvidence::All => true,
+        AnimationOverrideEvidence::Properties(properties) => properties
+            .iter()
+            .any(|property| same_custom_property(property, name)),
+    }
 }
 
 fn custom_property_value(ctx: ElementCascadeCtx<'_>, name: &str) -> CustomEnvironmentValue {
@@ -464,21 +480,19 @@ fn custom_property_value(ctx: ElementCascadeCtx<'_>, name: &str) -> CustomEnviro
     value
 }
 
+/// Drop what an earlier pass proved. The rule lists of `table_id` stay: they read nothing but
+/// the table, and the screens of a site share one.
 pub(super) fn clear_custom_value_cache(
+    table_id: usize,
     preserve_cross_round_decisions: bool,
     preserve_tree_caches: bool,
 ) {
+    forget_rule_lists_of_other_tables(table_id);
     CUSTOM_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
-    RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
     RULE_STATE_CACHE.with(|cache| cache.borrow_mut().clear());
     ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow_mut().clear());
-    ANIMATION_CANDIDATE_IDS_CACHE.with(|cache| cache.borrow_mut().clear());
     COMPOUND_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
     COMPLEX_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
-    INFERRED_CANDIDATES_CACHE.with(|cache| cache.borrow_mut().clear());
-    INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().clear());
-    CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().clear());
-    CANDIDATE_RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
     WRITING_PROOF_CACHE.with(|cache| cache.borrow_mut().clear());
     USED_COLOR_SCHEMES.with(|cache| cache.borrow_mut().clear());
     if !preserve_tree_caches {

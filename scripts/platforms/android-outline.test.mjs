@@ -48,8 +48,8 @@ test("a faded view shows its shadow through itself", () => {
   assert.deepEqual(faded('android:background="#80ff0000"'), [0.5, "#00000080", "whole", "per-draw"]);
   assert.deepEqual(faded('android:outlineProvider="bounds"'), [0.5, undefined, "whole", "per-draw"]);
   assert.deepEqual(faded(""), [0.5, "#00000000", undefined, undefined]);
-  // What stands on the background fades with it as one picture.
-  const [red, group] = ['android:background="#ff0000"', [0.5, undefined, "whole", undefined]];
+  // What stands on the background fades with it as one picture, but not the shadow.
+  const [red, group] = ['android:background="#ff0000"', [0.5, undefined, "whole", "shadow-apart"]];
   assert.deepEqual(faded(red, "<View/>", "FrameLayout"), group);
   assert.deepEqual(faded(`${red} android:text="a"`, "", "TextView"), group);
 });
@@ -58,5 +58,6 @@ test("a text view of any class rounds the advances of its glyphs", () => {
   const view = "androidx.appcompat.widget.AppCompatTextView";
   assert.equal(style('android:text="a"', view).glyphAdvanceRounding, "device-pixel");
   assert.equal(style('android:hint="a"', view).glyphAdvanceRounding, "device-pixel");
+  assert.equal(style('android:text="a"', view).letterSpacingEdges, "trim");
   assert.equal(style("").glyphAdvanceRounding, undefined);
 });

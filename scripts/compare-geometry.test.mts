@@ -363,6 +363,26 @@ test("an unverified (layout-read-unknown) screen has no compared geometry, not e
     });
     assert.equal(animated.summary.compared, 0);
     assert.equal(animated.summary.unverifiedScriptAnimation, report.rows.length);
+
+    const random = geometry([{ code: "random-values-unseeded", message: "RSA-PSS generateKey" }]);
+    assert.deepEqual(random.verification, {
+      status: "unverified",
+      reason: "random-values-unseeded",
+    });
+    assert.equal(random.summary.compared, 0);
+    assert.equal(random.summary.unverifiedRandomValues, report.rows.length);
+
+    for (const [code, count] of [
+      ["timer-drain-incomplete", "unverifiedTimerDrainIncomplete"],
+      ["shadow-root-unresolved", "unverifiedShadowRoot"],
+      ["runtime-only-document-elements", "unverifiedRuntimeOnlyElements"],
+      ["dialog-presentation-unverified", "unverifiedDialogPresentation"],
+    ]) {
+      const excluded = geometry([{ code, message: "not a fact" }]);
+      assert.deepEqual(excluded.verification, { status: "unverified", reason: code });
+      assert.equal(excluded.summary.compared, 0, code);
+      assert.equal(excluded.summary[count], report.rows.length, code);
+    }
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

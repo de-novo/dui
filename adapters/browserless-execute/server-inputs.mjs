@@ -5,11 +5,11 @@ import { trackCompression } from './compression-streams.mjs';
 import { defaultSeed, hardwareConcurrency } from './determinism.mjs';
 import { seedHostRandomness } from './host-randomness.mjs';
 import { trackHostWork, watchHostWork } from './server-host-work.mjs';
-import { installServerTimers, serverNow } from './server-timers.mjs';
+import { installServerTimers, serverNow, serverTimeAt } from './server-timers.mjs';
 
 /** `noteUnseeded` receives the name of every operation whose result stays random. */
 export function fixServerInputs(noteUnseeded) {
-  fixRealmClock(globalThis, () => defaultNow);
+  fixRealmClock(globalThis, () => defaultNow + serverNow);
   watchHostWork();
   trackCompression(trackHostWork);
   installServerTimers();
@@ -24,6 +24,9 @@ export function fixServerInputs(noteUnseeded) {
   Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', {
     get: () => hardwareConcurrency, configurable: true, enumerable: true,
   });
-  // Node stamps events with its own time since the start, not with `performance.now()`.
-  Object.defineProperty(Event.prototype, 'timeStamp', { get: () => 0, configurable: true, enumerable: true });
+  // Node stamps events with its own clock, not with `performance.now()`.
+  const { get: hostTimeStamp } = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp');
+  Object.defineProperty(Event.prototype, 'timeStamp', {
+    get() { return serverTimeAt(Reflect.apply(hostTimeStamp, this, [])); }, configurable: true, enumerable: true,
+  });
 }

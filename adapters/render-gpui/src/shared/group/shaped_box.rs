@@ -3,7 +3,12 @@
 //! ([`crate::shared::box_shape`]).
 
 use super::{
-    super::{blur_style::BlurStyle, box_shadow, box_shape::Shapes, clip_coverage, light_shadow},
+    super::{
+        blur_style::BlurStyle,
+        box_shadow,
+        box_shape::{self, Shapes},
+        clip_coverage,
+    },
     Drawer,
     blending::{over_into, sub_raster, work},
 };
@@ -33,12 +38,8 @@ impl Drawer<'_, '_> {
         (values, raw): (&Values, &Values),
         alpha: f32,
     ) -> Option<()> {
-        if let Some(outline) = shapes.outline() {
-            let scene = self.painter.scene(&node.id, 1.0);
-            light_shadow::draw_into(out, values, (&outline, self.shift), (scene, alpha))?;
-        }
         let blur = BlurStyle::of(values);
-        let shadows = box_shadow::layers(values, self.painter.css_pixel(&node.id), 1.0);
+        let shadows = box_shadow::own_layers(values, self.painter.css_pixel(&node.id), 1.0);
         for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
             if blur == BlurStyle::Normal {
                 self.shaped_shadow(out, shapes, shadow, alpha);
@@ -52,6 +53,18 @@ impl Drawer<'_, '_> {
             })?;
             self.keep(&mut background, &shapes.fill, None);
             over_into(out, &background, alpha);
+        }
+        for shadow in shadows.iter().filter(|shadow| shadow.inset) {
+            if box_shadow::is_band(shadow) {
+                let hole = box_shape::inside_band(&shapes.inner, shadow.spread_radius);
+                if let Some(mut band) = sub_raster(out, self.at(shapes.inner.bounds())) {
+                    band.pixels.fill(ink(shadow.color, alpha));
+                    self.keep(&mut band, &shapes.inner, Some(&hole));
+                    over_into(out, &band, 1.0);
+                }
+            } else if let Area::Rounded(rect, radii) = &shapes.inner {
+                self.inset_shadow(out, (self.at(*rect), *radii), shadow, alpha);
+            }
         }
         let stroke = border_sides(values, edges(node.border))[0];
         if stroke.width > px(0.0)
@@ -68,7 +81,7 @@ impl Drawer<'_, '_> {
 
     /// An outer shadow of the box: its outline moved and grown, blurred, and painted only
     /// outside it.
-    fn shaped_shadow(
+    pub(super) fn shaped_shadow(
         &self,
         out: &mut Raster,
         shapes: &Shapes,

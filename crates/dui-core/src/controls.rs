@@ -8,8 +8,10 @@ mod app_size;
 mod condition;
 mod copy;
 mod draw;
+mod drawing;
 mod hands;
 mod hsv;
+mod moves;
 mod numbers;
 mod repetition;
 mod shapes;
@@ -21,7 +23,7 @@ mod row_tests;
 #[cfg(test)]
 mod tests;
 
-use crate::source_model::{ColorScheme, Node, SourceModel};
+use crate::source_model::{ColorScheme, Node, SourceModel, animation::Animation};
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
@@ -209,11 +211,20 @@ pub fn expand_with(
     looks: &Looks,
     scheme: ColorScheme,
 ) -> Result<Vec<String>, String> {
-    let mut undrawn = Vec::new();
+    let mut drawing = Drawing {
+        looks,
+        scheme,
+        undrawn: Vec::new(),
+        animations: Vec::new(),
+    };
     for component in &mut model.components {
-        expand_node(&mut component.root, looks, scheme, &mut undrawn)?;
+        drawing.expand(&mut component.root)?;
     }
-    Ok(undrawn)
+    if !drawing.animations.is_empty() {
+        model.animations.append(&mut drawing.animations);
+        model.animations.sort_by(|a, b| a.id.cmp(&b.id));
+    }
+    Ok(drawing.undrawn)
 }
 
 fn has_control(node: &Node) -> bool {
@@ -221,26 +232,32 @@ fn has_control(node: &Node) -> bool {
         || node.children().into_iter().any(has_control)
 }
 
-fn expand_node(
-    node: &mut Node,
-    looks: &Looks,
+/// What is known and found while the controls of a model are drawn.
+struct Drawing<'a> {
+    looks: &'a Looks,
     scheme: ColorScheme,
-    undrawn: &mut Vec<String>,
-) -> Result<(), String> {
-    if let Node::Element(element) = node {
-        hands::hand_down(element, looks)?;
+    undrawn: Vec<String>,
+    animations: Vec<Animation>,
+}
+
+impl Drawing<'_> {
+    fn expand(&mut self, node: &mut Node) -> Result<(), String> {
+        if let Node::Element(element) = node {
+            hands::hand_down(element, self.looks)?;
+        }
+        // The app's content first: a control may hold other controls.
+        for child in node.children_mut() {
+            self.expand(child)?;
+        }
+        if let Node::Element(element) = node
+            && element
+                .control
+                .as_ref()
+                .is_some_and(|control| control.open.is_none())
+        {
+            let missing = draw::control(element, self.looks, self.scheme, &mut self.animations)?;
+            self.undrawn.extend(missing);
+        }
+        Ok(())
     }
-    // The app's content first: a control may hold other controls.
-    for child in node.children_mut() {
-        expand_node(child, looks, scheme, undrawn)?;
-    }
-    if let Node::Element(element) = node
-        && element
-            .control
-            .as_ref()
-            .is_some_and(|control| control.open.is_none())
-    {
-        undrawn.extend(draw::control(element, looks, scheme)?);
-    }
-    Ok(())
 }

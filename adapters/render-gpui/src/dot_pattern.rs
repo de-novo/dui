@@ -39,6 +39,7 @@ pub(crate) fn dot_pattern_spec(
         values.get("dotColor").and_then(|value| match value {
             RValue::Color(color) => Some(*color),
             RValue::Length(_)
+            | RValue::Calculation(_)
             | RValue::Number(_)
             | RValue::Keyword(_)
             | RValue::Tracks(_)

@@ -314,79 +314,15 @@ pub fn projected(name: &str, value: &V) -> Vec<P> {
 
 pub fn affected(name: &str) -> Vec<P> {
     let name = canonical_property_name(name);
-    match name {
-        "gap" | "grid-gap" => return vec![P::Gap, P::RowGap, P::ColumnGap],
-        "row-gap" | "grid-row-gap" => return vec![P::RowGap],
-        "column-gap" | "grid-column-gap" => return vec![P::ColumnGap],
-        "columns" => return vec![P::ColumnWidth, P::ColumnCount],
-        "page-break-inside" | "-webkit-column-break-inside" => return vec![P::BreakInside],
-        _ => {}
+    if let Some(family) = family(name) {
+        return family.to_vec();
     }
-    match name {
-        "grid" => {
-            return vec![
-                P::GridTemplateColumns,
-                P::GridColumnMinimum,
-                P::GridTemplateRows,
-                P::GridTemplateAreas,
-                P::GridAutoFlow,
-                P::GridAutoColumns,
-                P::GridAutoRows,
-            ];
-        }
-        "grid-template" => {
-            return vec![
-                P::GridTemplateColumns,
-                P::GridColumnMinimum,
-                P::GridTemplateRows,
-                P::GridTemplateAreas,
-            ];
-        }
-        "grid-column" => return vec![P::GridColumnStart, P::GridColumnEnd],
-        "grid-row" => return vec![P::GridRowStart, P::GridRowEnd],
-        "grid-area" => {
-            return vec![
-                P::GridRowStart,
-                P::GridColumnStart,
-                P::GridRowEnd,
-                P::GridColumnEnd,
-            ];
-        }
-        "transform-origin" => {
-            return vec![
-                P::TransformOriginX,
-                P::TransformOriginY,
-                P::TransformOriginZ,
-            ];
-        }
-        "list-style" => {
-            return vec![P::ListStyleType, P::ListStyleImage, P::ListStylePosition];
-        }
-        "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
-        "background-size" => return vec![P::FillLayers, P::TileWidth, P::TileHeight],
-        "background-position"
-        | "background-position-x"
-        | "background-position-y"
-        | "background-repeat"
-        | "background-origin"
-        | "background-blend-mode" => {
-            return vec![P::FillLayers];
-        }
-        "background-clip" => return vec![P::FillLayers, P::BackgroundClip],
-        "mask" | "mask-mode" | "mask-position" | "mask-size" | "mask-repeat" | "mask-origin"
-        | "mask-clip" | "mask-composite" => return vec![P::MaskLayers],
-        "box-shadow" => {
-            return vec![P::BoxShadow];
-        }
-        "inset" => return vec![P::Top, P::Right, P::Bottom, P::Left],
-        "border-radius" => {
-            let corners = crate::corner_radius::CORNERS.iter();
-            return [P::BorderRadius]
-                .into_iter()
-                .chain(corners.flat_map(|(_, horizontal, vertical)| [*horizontal, *vertical]))
-                .collect();
-        }
-        _ => {}
+    if name == "border-radius" {
+        let corners = crate::corner_radius::CORNERS.iter();
+        return [P::BorderRadius]
+            .into_iter()
+            .chain(corners.flat_map(|(_, horizontal, vertical)| [*horizontal, *vertical]))
+            .collect();
     }
     if name.starts_with("border-")
         && name.ends_with("-radius")
@@ -426,6 +362,65 @@ pub fn affected(name: &str) -> Vec<P> {
         }
         return written;
     }
+    approximate_family(name)
+}
+
+/// The properties of a shorthand or a multi-part longhand.
+fn family(name: &str) -> Option<&'static [P]> {
+    Some(match name {
+        "gap" | "grid-gap" => &[P::Gap, P::RowGap, P::ColumnGap],
+        "row-gap" | "grid-row-gap" => &[P::RowGap],
+        "column-gap" | "grid-column-gap" => &[P::ColumnGap],
+        "columns" => &[P::ColumnWidth, P::ColumnCount],
+        "page-break-inside" | "-webkit-column-break-inside" => &[P::BreakInside],
+        "grid" => &[
+            P::GridTemplateColumns,
+            P::GridColumnMinimum,
+            P::GridTemplateRows,
+            P::GridTemplateAreas,
+            P::GridAutoFlow,
+            P::GridAutoColumns,
+            P::GridAutoRows,
+        ],
+        "grid-template" => &[
+            P::GridTemplateColumns,
+            P::GridColumnMinimum,
+            P::GridTemplateRows,
+            P::GridTemplateAreas,
+        ],
+        "grid-column" => &[P::GridColumnStart, P::GridColumnEnd],
+        "grid-row" => &[P::GridRowStart, P::GridRowEnd],
+        "grid-area" => &[
+            P::GridRowStart,
+            P::GridColumnStart,
+            P::GridRowEnd,
+            P::GridColumnEnd,
+        ],
+        "transform-origin" => &[
+            P::TransformOriginX,
+            P::TransformOriginY,
+            P::TransformOriginZ,
+        ],
+        "list-style" => &[P::ListStyleType, P::ListStyleImage, P::ListStylePosition],
+        "background-image" => &[P::FillLayers, P::DotColor, P::DotRadius],
+        "background-size" => &[P::FillLayers, P::TileWidth, P::TileHeight],
+        "background-position"
+        | "background-position-x"
+        | "background-position-y"
+        | "background-repeat"
+        | "background-origin"
+        | "background-blend-mode" => &[P::FillLayers],
+        "background-clip" => &[P::FillLayers, P::BackgroundClip],
+        "mask" | "mask-mode" | "mask-position" | "mask-size" | "mask-repeat" | "mask-origin"
+        | "mask-clip" | "mask-composite" => &[P::MaskLayers],
+        "box-shadow" => &[P::BoxShadow],
+        "inset" => &[P::Top, P::Right, P::Bottom, P::Left],
+        _ => return None,
+    })
+}
+
+/// The properties a declaration may reach when no table names its exact targets.
+fn approximate_family(name: &str) -> Vec<P> {
     match name {
         "overflow" => vec![P::OverflowX],
         "background" => vec![

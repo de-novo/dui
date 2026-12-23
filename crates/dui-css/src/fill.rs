@@ -47,6 +47,8 @@ pub fn parse_layers(raw: &str) -> Option<Vec<m::FillLayer>> {
             mode: None,
             composite: None,
             blend_mode: None,
+            resolution: None,
+            filter: Vec::new(),
         });
     }
     // CSS writes the front-most layer first. The neutral value uses painter order.
@@ -110,6 +112,7 @@ pub(crate) fn parse_paint(raw: &str) -> Option<m::FillPaint> {
         let argument = raw.get(4..)?.strip_suffix(')')?;
         return Some(m::FillPaint::Image {
             reference: image_reference(argument)?,
+            part: None,
         });
     }
     crate::gradient::parse(raw)
@@ -332,6 +335,8 @@ pub fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
             mode: None,
             composite: None,
             blend_mode: None,
+            resolution: None,
+            filter: Vec::new(),
         });
     }
     layers.reverse();
@@ -667,7 +672,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::External {
                     url: "https://cdn.example/Path/Logo.png?Sig=X#Y".into()
-                }
+                },
+                part: None,
             }
         );
         assert_eq!(
@@ -675,7 +681,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::Project {
                     path: "Media/Brand Logo.SVG".into()
-                }
+                },
+                part: None,
             }
         );
         let shorthand = parse_shorthand("UrL('Icons/Light.SVG') no-repeat").expect("background");
@@ -684,7 +691,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::Project {
                     path: "Icons/Light.SVG".into()
-                }
+                },
+                part: None,
             }
         );
     }

@@ -31,6 +31,7 @@ import { layerPictures } from "./picture-sets/layers.js";
 import { textPaintPictures } from "./picture-sets/text-paint.js";
 import { columnPictures } from "./picture-sets/columns.js";
 import { imagePictures } from "./picture-sets/images.js";
+import { formulaPictures } from "./picture-sets/formulas.js";
 import { symbolPictures } from "./picture-sets/symbols.js";
 
 textLinePictures();
@@ -45,6 +46,7 @@ textPaintPictures();
 columnPictures();
 imagePictures();
 symbolPictures();
+formulaPictures();
 scrollAnchorPictures({ pictures, div });
 boxPathPictures({ pictures, div });
 verticalPictures({
@@ -97,9 +99,14 @@ painterPictures(
 );
 lineStrutPictures({ pictures, div });
 for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
-for (const [name, holder, items] of ratioLimitPictures) {
+for (const [name, holder, items, content] of ratioLimitPictures) {
   const colors = ["#dd4444", "#44aa44", "#4466dd"];
-  const boxes = items.map((item, at) => div({ background: colors[at], ...item }));
+  const boxes = items.map((item, at) =>
+    div(
+      { background: colors[at], ...item },
+      content.map((style) => div(style)),
+    ),
+  );
   picture("aspectRatio", name, [
     div({ width: "240px", height: "160px", background: "#dddddd", ...holder }, boxes),
   ]);

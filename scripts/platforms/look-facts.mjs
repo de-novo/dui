@@ -4,7 +4,8 @@
 /// Two decimals: the pictures are read at two pixels per point.
 export const round = (value) => Math.round(value * 100) / 100;
 
-const channels = (hex) => [1, 3, 5, 7].map((at) => (at < hex.length ? parseInt(hex.slice(at, at + 2), 16) : 255));
+/// Red, green, blue and alpha of a color, from 0 to 255.
+export const channels = (hex) => [1, 3, 5, 7].map((at) => (at < hex.length ? parseInt(hex.slice(at, at + 2), 16) : 255));
 
 /// `color` painted over the opaque `under`, as #rrggbb.
 export function over(color, under) {

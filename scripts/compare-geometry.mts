@@ -26,10 +26,9 @@ import {
   chromeAlignmentElements,
   chromeReferenceColorScheme,
   collectModelElements,
-  LAYOUT_READ_UNKNOWN_REASON,
   modelAlignmentElements,
-  NEVER_SETTLED_TIME_DEPENDENT_REASON,
-  SCRIPT_ANIMATION_REASON,
+  unverifiedCounts,
+  unverifiedCountsText,
   unverifiedExecutionScreen,
   type Json,
 } from "./oracle-alignment.mts";
@@ -731,15 +730,9 @@ function main(): void {
       });
     }
     const compared = rows.filter((row) => !row.missingRendererBox && !row.unverified);
-    const unverifiedLayoutReadUnknownCount = rows.filter(
-      (row) => row.unverified === LAYOUT_READ_UNKNOWN_REASON,
-    ).length;
-    const unverifiedScriptAnimationCount = rows.filter(
-      (row) => row.unverified === SCRIPT_ANIMATION_REASON,
-    ).length;
-    const unverifiedNeverSettledTimeDependentCount = rows.filter(
-      (row) => row.unverified === NEVER_SETTLED_TIME_DEPENDENT_REASON,
-    ).length;
+    const unverifiedExecutions = unverifiedCounts(
+      (reason) => rows.filter((row) => row.unverified === reason).length,
+    );
     const unverifiedLegacyUnseededReferenceCount = rows.filter(
       (row) => row.unverified === LEGACY_UNSEEDED_REFERENCE_REASON,
     ).length;
@@ -884,9 +877,7 @@ function main(): void {
         visibleOracleElements: rows.length,
         compared: compared.length,
         rendererMissing,
-        unverifiedLayoutReadUnknown: unverifiedLayoutReadUnknownCount,
-        unverifiedScriptAnimation: unverifiedScriptAnimationCount,
-        unverifiedNeverSettledTimeDependent: unverifiedNeverSettledTimeDependentCount,
+        ...unverifiedExecutions,
         unverifiedLegacyUnseededReference: unverifiedLegacyUnseededReferenceCount,
         unverifiedFontEvidence,
         unverifiedPosition: unverifiedPositionCount,
@@ -937,7 +928,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; unverified (never-settled time-dependent) ${unverifiedNeverSettledTimeDependentCount}; unverified (script animation) ${unverifiedScriptAnimationCount}; unverified (legacy unseeded reference) ${unverifiedLegacyUnseededReferenceCount}; unverified (unresolved position) ${unverifiedPositionCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; relative compared ${relativeRows.length}; relative within 4px all ${pct(report.summary.relative.within4px.all.share)}; relative exclusions ${relativeExclusions.length}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; ${unverifiedCountsText(unverifiedExecutions)}; unverified (legacy unseeded reference) ${unverifiedLegacyUnseededReferenceCount}; unverified (unresolved position) ${unverifiedPositionCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; relative compared ${relativeRows.length}; relative within 4px all ${pct(report.summary.relative.within4px.all.share)}; relative exclusions ${relativeExclusions.length}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(

@@ -4,7 +4,7 @@ import { buttonGroup, navigationBar, toolbar, toolbarButton, window, withToolbar
 import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox } from "./containers.mjs";
-import { calendar, datePicker } from "./dates.mjs";
+import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, label, passwordField, search, textField } from "./fields.mjs";
 import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
@@ -14,6 +14,7 @@ import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
+import { radioGroup, radioItem } from "./radio-group.mjs";
 import { ruler, rulerMarker } from "./rulers.mjs";
 import { scrollbar } from "./scrollbars.mjs";
 import { scrubber, scrubberItem } from "./scrubbers.mjs";
@@ -30,6 +31,8 @@ import { fontPanel } from "./font-panel.mjs";
 import { formEntry } from "./forms.mjs";
 import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
+import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
+import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
@@ -43,6 +46,7 @@ export const CONTROLS = {
   carousel: scrubber,
   "carousel-item": scrubberItem,
   checkbox,
+  "date-field": dateField,
   "date-picker": datePicker,
   divider,
   expander,
@@ -69,19 +73,26 @@ export const CONTROLS = {
   "progress-bar": progress,
   "progress-ring": ring,
   "radio-button": radio,
+  "radio-group": radioGroup,
+  "radio-item": radioItem,
   "rating-bar": rating,
   "rule-editor": ruleEditor,
   "rule-editor-row": ruleRow,
   ruler,
   "ruler-marker": rulerMarker,
   scrollbar,
-  "search-field": (facts) => withToolbarSearch(search(facts), facts),
+  "search-field": (facts) => withSuggestions(withToolbarSearch(search(facts), facts), facts, "search", ["size", "variant"]),
   segment,
   "segmented-control": segmentedControl,
   slider,
   "split-button": splitButton,
   "split-view": splitView,
   stepper,
+  suggestion,
+  "swipe-action": swipeAction,
+  "swipe-actions": swipeActions,
+  "suggestion-list": suggestionList,
+  "suggestion-section": suggestionSection,
   switch: toggle,
   "tab-bar": tabBar,
   "tab-bar-item": tabItem,
@@ -89,8 +100,8 @@ export const CONTROLS = {
   "tab-sidebar-item": tabSidebarItem,
   table,
   "table-column": tableColumn,
-  "table-row": tableRow,
-  "text-field": (facts) => formEntry(conditionField(textField(facts)), facts),
+  "table-row": (facts) => withSwipeActions(tableRow(facts), facts),
+  "text-field": (facts) => withSuggestions(formEntry(conditionField(textField(facts)), facts), facts),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,

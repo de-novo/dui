@@ -73,6 +73,11 @@ fn layout<'a>(
             repeating: *repeating,
             basis: 360.0,
         },
+        sm::FillPaint::MeshGradient(_) | sm::FillPaint::Ripple(_) => {
+            return Err(
+                "wrapShape: the alpha of a mesh gradient or a ripple is not modeled".to_owned(),
+            );
+        }
         sm::FillPaint::Solid { .. } | sm::FillPaint::Image { .. } => {
             return Err("wrapShape: the paint is not a gradient".to_owned());
         }

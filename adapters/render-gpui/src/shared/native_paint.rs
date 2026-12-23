@@ -5,20 +5,16 @@
 //! - `concentricCornerMinimum` (SwiftUI `ConcentricRectangle`): each corner is parallel to
 //!   the corner of the box around it. Measured there as well: the radius of the outer corner
 //!   less the larger of the two distances to its edges.
-//! - Particles, in the settled frame the model defines.
 //! - `textLetterpress`: macOS draws such text plainly. The look on iOS is not published.
 
 use super::{
-    borders::fill_polygons,
     context::SharedPaintContext,
     radii::elliptical_radii,
     style_values::{Rect, Values, frame, keyword, length_px_value, with_opacity},
 };
 use crate::{LengthValue, RValue, hsla};
-use dui_core::source_model as sm;
 use dui_layout::BoxNode;
-use gpui::{Bounds, Corners, Pixels, Point, Window, point, px, size};
-use serde_json::Value;
+use gpui::{Bounds, Corners, Window, point, px, size};
 
 const LETTERPRESS: &str =
     "Apple does not publish how iOS presses text into its background; it is drawn plainly";
@@ -142,67 +138,6 @@ fn follow(node: &BoxNode, outer: Option<(Rect, [f32; 4])>, context: &mut SharedP
     }
 }
 
-fn particles(node: &Value) -> Option<sm::Particles> {
-    use serde::Deserialize;
-    sm::Particles::deserialize(node.get("particles")?).ok()
-}
-
-/// The particles of an element, over its background and under its content.
-pub(super) fn paint_particles(
-    node: &BoxNode,
-    entry: &Value,
-    scale: f32,
-    opacity: f32,
-    window: &mut Window,
-) {
-    let Some(particles) = particles(entry) else {
-        return;
-    };
-    let origin = frame(node).origin;
-    for particle in particles.settled() {
-        let part = |value: f64| (value * 255.0).round() as u32;
-        let [red, green, blue, alpha] = particle.color.map(part);
-        let ink = with_opacity(hsla(red << 24 | green << 16 | blue << 8 | alpha), opacity);
-        let middle = point(
-            origin.x + px(particle.x as f32 * scale),
-            origin.y + px(particle.y as f32 * scale),
-        );
-        let (width, height) = (
-            particle.width as f32 * scale,
-            particle.height as f32 * scale,
-        );
-        let shape = turned_shape(middle, (width, height), particle.angle, particle.round);
-        fill_polygons(&[shape], ink, window);
-    }
-}
-
-/// A turned rectangle or ellipse as a polygon.
-fn turned_shape(
-    middle: Point<Pixels>,
-    (width, height): (f32, f32),
-    degrees: f64,
-    round: bool,
-) -> Vec<Point<Pixels>> {
-    let (sin, cos) = (degrees.to_radians() as f32).sin_cos();
-    let at = |x: f32, y: f32| {
-        let (x, y) = (x * width / 2.0, y * height / 2.0);
-        point(
-            middle.x + px(x * cos - y * sin),
-            middle.y + px(x * sin + y * cos),
-        )
-    };
-    if !round {
-        return vec![at(-1.0, -1.0), at(1.0, -1.0), at(1.0, 1.0), at(-1.0, 1.0)];
-    }
-    let steps = 32;
-    (0..steps)
-        .map(|step| {
-            let turn = std::f32::consts::TAU * step as f32 / steps as f32;
-            at(turn.cos(), turn.sin())
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,15 +174,6 @@ mod tests {
         assert_eq!(radius(30.0, 10.0, 4.0), Some(10.0));
         assert_eq!(radius(50.0, 50.0, 12.0), Some(12.0));
         assert_eq!(radius(0.0, 20.0, 4.0), Some(20.0));
-    }
-
-    #[test]
-    fn a_quarter_turn_swaps_the_sides_of_a_particle() {
-        let turned = turned_shape(point(px(10.0), px(10.0)), (8.0, 2.0), 90.0, false);
-        let xs = turned.iter().map(|at| f32::from(at.x));
-        let ys = turned.iter().map(|at| f32::from(at.y));
-        assert!((xs.fold(0.0, f32::max) - 11.0).abs() < 1e-4);
-        assert!((ys.fold(0.0, f32::max) - 14.0).abs() < 1e-4);
     }
 
     #[test]

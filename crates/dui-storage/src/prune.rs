@@ -407,7 +407,7 @@ mod tests {
         let newest = write_sample_map_run(&projects, root, Some("main"), "0006-newest", 6000, None);
 
         let (mut store, _) = SqliteStore::open(tmp.path()).unwrap();
-        assert_eq!(store.import_disk_archive(&projects).unwrap(), 6);
+        assert_eq!(store.import_disk_archive(&projects).unwrap().imported, 6);
         let project_id = ProjectId::from_primary_root_bytes(root.as_bytes());
         let screen = Screen::new("/", ScreenOrigin::Entry).unwrap();
         let comment = Comment::open(
@@ -452,7 +452,7 @@ mod tests {
         let kept = write_sample_map_run(&projects, root, Some("main"), "0001-kept", 1000, None);
         let newest = write_sample_map_run(&projects, root, Some("main"), "0002-newest", 2000, None);
         let (mut store, _) = SqliteStore::open(tmp.path()).unwrap();
-        assert_eq!(store.import_disk_archive(&projects).unwrap(), 2);
+        assert_eq!(store.import_disk_archive(&projects).unwrap().imported, 2);
         let project_id = ProjectId::from_primary_root_bytes(root.as_bytes());
         let screen = Screen::new("/", ScreenOrigin::Entry).unwrap();
         let comment = Comment::open(

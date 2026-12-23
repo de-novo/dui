@@ -1,6 +1,7 @@
 //! The data of `rules/controls/<look>.v1.json`. It says what a platform draws for a control.
 //! Nothing here depends on the platform: a look adds values, not code.
 
+use super::moves::Moves;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -56,6 +57,10 @@ pub(super) struct Glyph {
     pub d: String,
     /// Stroke width in view box units. Without it the shape is filled.
     pub stroke: Option<f64>,
+    /// Whether the shape takes the width and the height of its box apart, with a stroke that
+    /// keeps its width. Without it the shape keeps its proportions.
+    #[serde(default)]
+    pub stretch: bool,
     pub source: String,
 }
 
@@ -126,8 +131,13 @@ pub(super) struct Part {
     pub glyph: Option<String>,
     pub arc: Option<Arc>,
     pub morph: Option<Morph>,
+    /// Paths with gradients and shadows, as the model writes a drawing.
+    pub drawing: Option<serde_json::Value>,
     #[serde(rename = "use")]
     pub control: Option<Use>,
+    /// What moves by itself for as long as the control shows the part.
+    #[serde(default)]
+    pub moves: Vec<Moves>,
     #[serde(default)]
     pub parts: Vec<Part>,
 }
@@ -175,6 +185,9 @@ pub(super) struct Arc {
     pub to: Amount,
     #[serde(default)]
     pub round: bool,
+    /// The ends go on straight for half the stroke.
+    #[serde(default)]
+    pub square: bool,
     pub wave: Option<Wave>,
 }
 
@@ -242,6 +255,8 @@ pub(super) struct Linear {
     pub dp: Option<f64>,
     /// A number of its own, so it may follow another one than `times`.
     pub plus: Option<Box<Amount>>,
+    /// The result is no more than this. A percentage has no limit.
+    pub most: Option<f64>,
     /// A length in whole points, rounded down, also when a percentage makes it known only to
     /// the layout.
     #[serde(default)]

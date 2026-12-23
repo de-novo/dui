@@ -5,6 +5,7 @@
 // padding, with clip, opacity and transform around all of it. This module rewrites the
 // chains that the fixed order can express and leaves the rest unresolved with the reason.
 import { withLayerCuts } from "./layer-cuts.mjs";
+import { withLayerShadows } from "./layer-shadows.mjs";
 import { ruleFor } from "./style-facts.mjs";
 
 const PAINTS = new Set(["background", "fillLayers", "boxShadow", "elevation", "outlineWidth"]);
@@ -43,6 +44,21 @@ function join(list, value) {
   );
 }
 
+// `GridTrackSize.Percentage` counts from the space that the gaps leave: `value × (size −
+// gap × (tracks − 1))`. The model's percentage is of the whole box, so each track gives up
+// its share of the gaps.
+// https://android.googlesource.com/platform/frameworks/support/+/refs/heads/androidx-main/compose/foundation/foundation-layout/src/commonMain/kotlin/androidx/compose/foundation/layout/Grid.kt
+const GAPS = { gridTemplateColumns: "columnGap", gridTemplateRows: "rowGap" };
+function withoutGaps(tracks, gap) {
+  const lost = gap?.kind === "length" ? gap.value * (tracks.length - 1) : 0;
+  if (!lost || !tracks.some((track) => track.unit === "percent")) return tracks;
+  return tracks.map((track) => {
+    if (track.unit !== "percent" || !track.value) return track;
+    const less = Number(((-lost * track.value) / 100).toFixed(6));
+    return { sum: [track, { value: less, unit: gap.unit }] };
+  });
+}
+
 // Each call of an entry marked `appends`, such as `GridConfigurationScope.column`, adds
 // tracks to the ones before it.
 function appended(results) {
@@ -52,9 +68,12 @@ function appended(results) {
     const { property } = result.style;
     lists.set(property, [...(lists.get(property) ?? []), result]);
   }
-  for (const list of lists.values()) {
-    if (list.length < 2) continue;
-    const next = join(list, { kind: "tracks", tracks: list.flatMap((r) => r.style.value.tracks) });
+  for (const [property, list] of lists) {
+    const tracks = list.flatMap((r) => r.style.value.tracks);
+    const gap = results.findLast((r) => r.style?.property === GAPS[property])?.style.value;
+    const value = { kind: "tracks", tracks: withoutGaps(tracks, gap) };
+    if (list.length < 2 && value.tracks === tracks) continue;
+    const next = join(list, value);
     results = results.map((r) => (next.has(r) ? next.get(r) : r)).filter(Boolean);
   }
   return results;
@@ -70,7 +89,7 @@ const PLACED =
 
 // Returns the rewritten results and the facts that `padding` and size order still read.
 export function arrangeModifiers(results, facts) {
-  results = withLayerCuts(appended(results));
+  results = withLayerShadows(withLayerCuts(appended(results)));
   const chain = results.filter((r) => r.style && !r.placeholder && outer(r));
   if (!chain.length) return { results, facts };
   const replaced = new Map();

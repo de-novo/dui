@@ -78,8 +78,8 @@ export function progressBar(facts) {
 
 /// The ring of an unknown progress at one moment of its turning.
 export function progressRing(facts) {
-  const arc = (size, only) => {
-    const id = `progress-ring${size}-indeterminate`;
+  const arc = (form, only) => {
+    const id = `progress-ring${form}-indeterminate`;
     const { width } = facts.size(id);
     // A pixel at an edge counts by its opacity.
     const painted = facts.probe(id, "row").map(([start, length, paint]) => ({ start, length: (length * parseInt(paint.slice(7) || "ff", 16)) / 255 }));
@@ -88,7 +88,11 @@ export function progressRing(facts) {
     const solid = painted.reduce((longest, one) => (one.length > longest.length ? one : longest));
     // The rows beside the middle one stand further in: the edge is read a little early.
     const left = Math.round((solid.start - painted[painted.indexOf(solid) - 1].length) * 4) / 4;
-    return { name: "arc", only, style: { position: "absolute", left, top: left, square: width - 2 * left }, arc: { size: width - 2 * left, stroke, from: facts.probe(id, "from"), to: facts.probe(id, "to") } };
+    // The ends of the line are square: they go on straight for half its width past the arc.
+    const size = width - 2 * left;
+    const end = Math.atan(stroke / (size - stroke)) / (2 * Math.PI);
+    const turn = (value) => Math.round(value * 1e5) / 1e5;
+    return { name: "arc", only, style: { position: "absolute", left, top: left, square: size }, arc: { size, stroke, square: true, from: turn(facts.probe(id, "from") + end), to: turn(facts.probe(id, "to") - end) } };
   };
   const square = (size) => ({ square: facts.size(`progress-ring${size}-indeterminate`).width });
   return look(

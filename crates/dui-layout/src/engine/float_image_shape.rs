@@ -115,7 +115,13 @@ fn picture(image: &sm::StyleValue, boxes: ImageBoxes, lengths: Lengths) -> Resul
     else {
         return Err("wrapShape: the value is not an image".to_owned());
     };
-    if let sm::FillPaint::Image { reference } = paint {
+    if let sm::FillPaint::Image { reference, part } = paint {
+        if part.is_some() {
+            return Err(
+                "wrapShape: a part of a picture is a tile of a fill layer, not a float area"
+                    .to_owned(),
+            );
+        }
         let sm::FillImageReference::Asset {
             alpha: Some(alpha), ..
         } = reference
@@ -259,6 +265,7 @@ mod tests {
                     bytes: 1,
                     alpha: alpha.map(Box::new),
                 },
+                part: None,
             },
             intrinsic_width: None,
             intrinsic_height: None,

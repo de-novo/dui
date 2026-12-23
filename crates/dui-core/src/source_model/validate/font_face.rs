@@ -73,40 +73,9 @@ impl Check<'_> {
                 license,
                 ..
             } => {
-                if !is_relative_path(path) {
-                    self.error(
-                        format!("{source_pointer}/path"),
-                        "must be a project-relative path",
-                    );
-                }
-                if !is_sha256(sha256) {
-                    self.error(
-                        format!("{source_pointer}/sha256"),
-                        "must be lowercase hex SHA-256",
-                    );
-                }
-                let extension = path.rsplit_once('.').map(|(_, ext)| ext);
-                let expected = extension.map(|ext| format!("asset-{sha256}.{ext}"));
-                if !extension.is_some_and(|ext| FONT_EXTENSIONS.contains(&ext))
-                    || expected.as_deref() != Some(asset.as_str())
-                {
-                    self.error(
-                        format!("{source_pointer}/asset"),
-                        "must be asset-<sha256>.<woff2|woff|ttf|otf|ttc|otc> for its source path",
-                    );
-                }
-                if *bytes == 0 || *bytes > 4 * 1024 * 1024 {
-                    self.error(
-                        format!("{source_pointer}/bytes"),
-                        "must be within the bounded local font size",
-                    );
-                }
-                if let Some(format) = format {
-                    self.non_empty(format!("{source_pointer}/format"), format);
-                }
-                if let Some(license) = license {
-                    self.non_empty(format!("{source_pointer}/license"), license);
-                }
+                self.font_path(source_pointer, path);
+                self.font_asset(source_pointer, path, asset, sha256, *bytes);
+                self.font_notes(source_pointer, format, license);
             }
             FontSource::Unavailable {
                 path,
@@ -114,17 +83,8 @@ impl Check<'_> {
                 license,
                 ..
             } => {
-                if !is_relative_path(path) {
-                    self.error(
-                        format!("{source_pointer}/path"),
-                        "must be a project-relative path",
-                    );
-                }
-                for (name, text) in [("format", format), ("license", license)] {
-                    if let Some(text) = text {
-                        self.non_empty(format!("{source_pointer}/{name}"), text);
-                    }
-                }
+                self.font_path(source_pointer, path);
+                self.font_notes(source_pointer, format, license);
             }
             FontSource::External {
                 url,
@@ -145,29 +105,72 @@ impl Check<'_> {
                         "must be an external HTTP URL",
                     );
                 }
-                if let Some(format) = format {
-                    self.non_empty(format!("{source_pointer}/format"), format);
-                }
-                if let Some(license) = license {
-                    self.non_empty(format!("{source_pointer}/license"), license);
-                }
-                let materialized = asset.is_some()
-                    || sha256.is_some()
-                    || bytes.is_some()
-                    || retrieved_url.is_some();
-                if materialized {
-                    let (Some(asset), Some(sha256), Some(bytes), Some(retrieved_url)) =
-                        (asset, sha256, bytes, retrieved_url)
-                    else {
-                        self.error(
-                            source_pointer,
-                            "materialized remote font fields must be complete",
-                        );
-                        return;
-                    };
-                    self.fetched_font(source_pointer, asset, sha256, *bytes, retrieved_url);
+                self.font_notes(source_pointer, format, license);
+                match (asset, sha256, bytes, retrieved_url) {
+                    (None, None, None, None) => {}
+                    (Some(asset), Some(sha256), Some(bytes), Some(retrieved_url)) => {
+                        self.fetched_font(source_pointer, asset, sha256, *bytes, retrieved_url);
+                    }
+                    _ => self.error(
+                        source_pointer,
+                        "materialized remote font fields must be complete",
+                    ),
                 }
             }
+        }
+    }
+
+    fn font_path(&mut self, source_pointer: &str, path: &str) {
+        if !is_relative_path(path) {
+            self.error(
+                format!("{source_pointer}/path"),
+                "must be a project-relative path",
+            );
+        }
+    }
+
+    fn font_notes(
+        &mut self,
+        source_pointer: &str,
+        format: &Option<String>,
+        license: &Option<String>,
+    ) {
+        for (name, text) in [("format", format), ("license", license)] {
+            if let Some(text) = text {
+                self.non_empty(format!("{source_pointer}/{name}"), text);
+            }
+        }
+    }
+
+    fn font_asset(
+        &mut self,
+        source_pointer: &str,
+        path: &str,
+        asset: &str,
+        sha256: &str,
+        bytes: u64,
+    ) {
+        if !is_sha256(sha256) {
+            self.error(
+                format!("{source_pointer}/sha256"),
+                "must be lowercase hex SHA-256",
+            );
+        }
+        let extension = path.rsplit_once('.').map(|(_, ext)| ext);
+        let expected = extension.map(|ext| format!("asset-{sha256}.{ext}"));
+        if !extension.is_some_and(|ext| FONT_EXTENSIONS.contains(&ext))
+            || expected.as_deref() != Some(asset)
+        {
+            self.error(
+                format!("{source_pointer}/asset"),
+                "must be asset-<sha256>.<woff2|woff|ttf|otf|ttc|otc> for its source path",
+            );
+        }
+        if bytes == 0 || bytes > 4 * 1024 * 1024 {
+            self.error(
+                format!("{source_pointer}/bytes"),
+                "must be within the bounded local font size",
+            );
         }
     }
 

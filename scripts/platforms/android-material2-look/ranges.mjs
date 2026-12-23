@@ -1,5 +1,6 @@
 // Sliders and progress.
 import { amount } from "../android-material-look/shared.mjs";
+import { stepMarks } from "../android-material-look/steps.mjs";
 import { ROUND, agrees, rule } from "./shared.mjs";
 
 /// The knob is 20dp wide on a track of 4dp, whose round ends lie outside the way of the knob.
@@ -55,38 +56,11 @@ const highlight = (state) => ({
 });
 
 /// A round mark at each step and at both ends of the way of the knob, on what is chosen of the
-/// track (`chosen`) and on the rest. The knob covers the mark at its own place.
+/// track and on the rest. The knob covers the marks at its own place.
+const ACTIVE = ["$onPrimary/0.54", "$onPrimary/0.12"];
+const QUIET = ["$primary/0.54", "$onSurface/0.12"];
 const MARK = 2;
-const [ON_ACTIVE, ON_REST] = [
-  ["$onPrimary/0.54", "$onPrimary/0.12"],
-  ["$primary/0.54", "$onSurface/0.12"],
-];
-function marks(chosen, first) {
-  const mark = (name, [background, disabled], more) => ({
-    name,
-    style: { square: MARK, borderRadius: ROUND, background },
-    when: [rule(["disabled"], { background: disabled })],
-    ...more,
-  });
-  const step = mark("step", ON_REST, { repeat: "steps" });
-  step.when.push(
-    rule(chosen, { background: ON_ACTIVE[0] }),
-    rule([...chosen, "disabled"], { background: ON_ACTIVE[1] }),
-  );
-  return {
-    name: "steps",
-    only: ["!is:steps=0"],
-    style: {
-      position: "absolute",
-      left: -MARK / 2,
-      right: -MARK / 2,
-      top: (KNOB - MARK) / 2,
-      direction: "row",
-      justifyContent: "spaceBetween",
-    },
-    parts: [mark("from", first), step, mark("to", ON_REST)],
-  };
-}
+const { before, between, after } = stepMarks({ size: MARK, top: (KNOB - MARK) / 2, cap: CAP, gap: 0 });
 
 function rail(facts, id, parts) {
   const { height } = facts.size(id);
@@ -112,7 +86,8 @@ export function slider({ base, facts }) {
   const entry = rail(facts, "slider", [
     active("active", { left: -CAP, right: amount("rest", 0), ...from }),
     inactive("inactive", { left: amount("value", 0), right: -CAP, ...to }),
-    marks(["below:value"], ON_ACTIVE),
+    before("value", ACTIVE),
+    after("rest", QUIET),
     highlight("focused"),
     highlight("pressed"),
     knob("handle", "value"),
@@ -125,7 +100,9 @@ export function rangeSlider({ compose, facts }) {
     inactive("before", { left: -CAP, width: amount("start", CAP), ...from }),
     active("active", { left: amount("start", 0), right: amount("rest", 0) }),
     inactive("after", { left: amount("value", 0), right: -CAP, ...to }),
-    marks(["below:value", "!below:start"], ON_REST),
+    before("start", QUIET),
+    between(ACTIVE),
+    after("rest", QUIET),
     knob("start-handle", "start"),
     knob("end-handle", "value"),
   ]);

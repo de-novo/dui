@@ -11,6 +11,8 @@ struct Staged {
   /// Views that take their colors from the display. In the pictures they show what they show on
   /// a display in sRGB.
   var ofDisplay: [NSView] = []
+  /// The time to draw, when the control moves.
+  var time: CFTimeInterval? = nil
   /// What was read while the window was open, for one that AppKit empties when it closes it.
   var taken: Taken? = nil
 }

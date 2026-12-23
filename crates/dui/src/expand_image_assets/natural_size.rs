@@ -1,8 +1,9 @@
 //! The natural size of images written into the document as `data:` URLs, and of SVG images.
 
 use super::{
-    MAX_IMAGE_BYTES, intrinsic_dimensions, literal_expr, set_natural_size, svg_absolute_length_px,
-    svg_viewbox_ratio,
+    MAX_IMAGE_BYTES,
+    format::{intrinsic_dimensions, svg_absolute_length_px, svg_viewbox_ratio},
+    literal_expr, set_natural_size,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value};

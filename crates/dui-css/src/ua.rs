@@ -15,6 +15,8 @@ pub const HTML_USER_AGENT_PATH: &str = "dui-css/rules/html-user-agent.v1.css";
 pub const HTML_USER_AGENT_CSS: &str = include_str!("../rules/html-user-agent.v1.css");
 pub const SVG_USER_AGENT_PATH: &str = "dui-css/rules/svg-user-agent.v1.css";
 pub const SVG_USER_AGENT_CSS: &str = include_str!("../rules/svg-user-agent.v1.css");
+pub const MATHML_USER_AGENT_PATH: &str = "dui-css/rules/mathml-user-agent.v1.css";
+pub const MATHML_USER_AGENT_CSS: &str = include_str!("../rules/mathml-user-agent.v1.css");
 pub const CHROMIUM_UA_BASELINE_PATH: &str = "dui-css/rules/browser-chromium-ua-baseline.v1.json";
 pub const CHROMIUM_UA_BASELINE: &str =
     include_str!("../rules/browser-chromium-ua-baseline.v1.json");
@@ -38,7 +40,7 @@ fn empty_table(limit: &str) -> CascadeTable {
 }
 
 /// Parses one embedded user-agent sheet and prefixes its rule ids so they cannot collide
-/// with project rules or with the other user-agent sheet.
+/// with project rules or with the other user-agent sheets.
 fn parse_user_agent_sheet(path: &str, css: &str, id_prefix: &str) -> Option<CascadeTable> {
     let file = StylesheetFile::parse(path, css.to_owned()).ok()?;
     let mut table = parse_file(&file);
@@ -56,16 +58,24 @@ fn parse_user_agent_sheet(path: &str, css: &str, id_prefix: &str) -> Option<Casc
     Some(table)
 }
 
-/// Each specification sheet keeps its own `@namespace` default, so the HTML and SVG sheets
-/// are parsed separately (CSS Namespaces 3 §2 scopes a declaration to its style sheet) and
-/// then appended in one origin. Rules of the two sheets never match the same element.
+/// Each specification sheet keeps its own `@namespace` default, so the HTML, SVG
+/// and MathML sheets are parsed separately (CSS Namespaces 3 §2 scopes a declaration to its style sheet) and
+/// then appended in one origin. Rules of two sheets never match the same element.
 fn build() -> CascadeTable {
-    let (Some(mut table), Some(svg)) = (
+    let (Some(mut table), Some(svg), Some(mathml)) = (
         parse_user_agent_sheet(HTML_USER_AGENT_PATH, HTML_USER_AGENT_CSS, "ua-"),
         parse_user_agent_sheet(SVG_USER_AGENT_PATH, SVG_USER_AGENT_CSS, "ua-svg-"),
+        parse_user_agent_sheet(MATHML_USER_AGENT_PATH, MATHML_USER_AGENT_CSS, "ua-math-"),
     ) else {
         return empty_table("embedded HTML user-agent stylesheet parse failure");
     };
+    append(&mut table, svg);
+    append(&mut table, mathml);
+    table
+}
+
+/// Adds the rules of `other` after those of `table`.
+fn append(table: &mut CascadeTable, other: CascadeTable) {
     let offset = table
         .model
         .rules
@@ -73,16 +83,15 @@ fn build() -> CascadeTable {
         .map(|rule| rule.source_order)
         .max()
         .unwrap_or(0);
-    for mut rule in svg.model.rules {
+    for mut rule in other.model.rules {
         rule.source_order += offset;
         table.model.rules.push(rule);
     }
-    table.ids.extend(svg.ids);
+    table.ids.extend(other.ids);
     let mut limits: std::collections::BTreeSet<String> =
         table.model.match_limits.drain(..).collect();
-    limits.extend(svg.model.match_limits);
+    limits.extend(other.model.match_limits);
     table.model.match_limits = limits.into_iter().collect();
-    table
 }
 
 /// Parsed user-agent cascade table. Rule ids carry a `ua-` prefix so they cannot
@@ -113,6 +122,16 @@ pub fn svg_user_agent_source_file() -> m::SourceFile {
     }
 }
 
+/// Versioned synthetic source-file fact for the embedded MathML user-agent data.
+pub fn mathml_user_agent_source_file() -> m::SourceFile {
+    m::SourceFile {
+        path: MATHML_USER_AGENT_PATH.to_owned(),
+        language: m::Language::Css,
+        sha256: format!("{:x}", Sha256::digest(MATHML_USER_AGENT_CSS.as_bytes())),
+        imports: Vec::new(),
+    }
+}
+
 /// Versioned synthetic source-file fact for the measured Chromium UA baseline.
 pub fn chromium_ua_baseline_source_file() -> m::SourceFile {
     m::SourceFile {
@@ -131,18 +150,14 @@ mod tests {
     fn embedded_user_agent_table_is_versioned_supported_and_attributed() {
         let table = html_user_agent_cascade();
         assert!(!table.model.rules.is_empty());
-        assert!(
-            table.model.match_limits.is_empty(),
-            "{:?}",
-            table.model.match_limits
-        );
-        assert!(
-            table
-                .model
-                .rules
+        // Expansion decides sibling combinators from the element tree; the MathML sheet has
+        // some for prescripts.
+        assert_eq!(table.model.match_limits, ["general-sibling-combinator"]);
+        assert!(table.model.rules.iter().all(|rule| {
+            ["ua-r", "ua-svg-r", "ua-math-r"]
                 .iter()
-                .all(|rule| rule.id.starts_with("ua-r") || rule.id.starts_with("ua-svg-r"))
-        );
+                .any(|prefix| rule.id.starts_with(prefix))
+        }));
         assert!(table.model.rules.iter().all(|rule| {
             rule.declarations
                 .iter()
