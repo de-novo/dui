@@ -17,6 +17,24 @@ const LENGTH_UNITS: &[&str] = &[
     "lvmax", "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
 ];
 
+/// The types a math function can stand for.
+const NUMERIC_TYPES: &[&str] = &[
+    "length",
+    "percentage",
+    "number",
+    "integer",
+    "angle",
+    "time",
+    "frequency",
+    "resolution",
+    "flex",
+    "zero",
+    "dimension",
+    "number-token",
+    "dimension-token",
+    "percentage-token",
+];
+
 pub(super) struct Matcher<'a> {
     pub(super) tokens: &'a [Cv],
     pub(super) lenient: bool,
@@ -39,6 +57,14 @@ const RELATIVE_CHANNEL_KEYWORDS: &[&str] = &[
 const RELATIVE_COLOR_FUNCTIONS: &[&str] = &[
     "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color",
 ];
+
+/// A grammar part with its repetition counts; `comma` puts a comma between two of them.
+struct Repetition<'n> {
+    node: &'n Node,
+    min: u32,
+    max: Option<u32>,
+    comma: bool,
+}
 
 pub(super) const BUDGET: usize = 40_000;
 
@@ -81,76 +107,14 @@ impl<'a> Matcher<'a> {
                 }
             }
             Node::FuncToken { name, inner } => {
-                let token = self.tokens.get(pos);
-                let is_url = matches!(token, Some(Cv::Url)) && name.eq_ignore_ascii_case("url");
-                if is_url {
+                if self.matches_function(name, inner.as_deref(), pos) {
                     out.insert(pos + 1);
-                } else if let Some(Cv::Function {
-                    name: input, args, ..
-                }) = token
-                    && input.eq_ignore_ascii_case(name)
-                {
-                    match inner {
-                        Some(grammar) => {
-                            self.depth.set(self.depth.get() + 1);
-                            let relative_introduced = RELATIVE_COLOR_FUNCTIONS
-                                .iter()
-                                .any(|f| input.eq_ignore_ascii_case(f))
-                                && matches!(
-                                    args.first(),
-                                    Some(Cv::Ident(first)) if first.eq_ignore_ascii_case("from")
-                                );
-                            let nested = Matcher {
-                                tokens: args,
-                                lenient: self.lenient,
-                                relative_numbers: self.relative_numbers || relative_introduced,
-                                budget: Rc::clone(&self.budget),
-                                depth: Rc::clone(&self.depth),
-                            };
-                            let ends = nested.match_node(grammar, 0);
-                            self.depth.set(self.depth.get() - 1);
-                            if ends.contains(&args.len()) && !self.over_budget() {
-                                out.insert(pos + 1);
-                            }
-                        }
-                        None => {
-                            out.insert(pos + 1);
-                        }
-                    }
                 }
             }
             Node::TypeRef { name, min, max } => {
                 return self.match_type_ref(name, *min, *max, pos);
             }
-            Node::Seq(parts) => {
-                // Each position carries whether every part so far matched empty. CSS
-                // Values 4 §2.1 optional commas: a grammar comma is omitted when all
-                // items before it were omitted, or all items after it were omitted
-                // (here approximated by the suffix being able to match empty, which is
-                // lenient), which also covers adjacent-comma collapse.
-                let mut positions: BTreeSet<(usize, bool)> = BTreeSet::from([(pos, true)]);
-                for (index, part) in parts.iter().enumerate() {
-                    let suffix_empty = parts[index + 1..].iter().all(can_match_empty);
-                    let elidable_comma = matches!(part, Node::Literal(','));
-                    let mut next = BTreeSet::new();
-                    for (p, all_empty) in positions {
-                        if self.over_budget() {
-                            break;
-                        }
-                        if elidable_comma && (all_empty || suffix_empty) {
-                            next.insert((p, all_empty));
-                        }
-                        for end in self.match_node(part, p) {
-                            next.insert((end, all_empty && end == p));
-                        }
-                    }
-                    if next.is_empty() {
-                        return BTreeSet::new();
-                    }
-                    positions = next;
-                }
-                return positions.into_iter().map(|(end, _)| end).collect();
-            }
+            Node::Seq(parts) => return self.match_sequence(parts, pos),
             Node::Alt(parts) => {
                 for part in parts {
                     if self.over_budget() {
@@ -167,7 +131,13 @@ impl<'a> Matcher<'a> {
                 max,
                 comma,
             } => {
-                return self.match_repeat(node, *min, *max, *comma, pos, 0, false);
+                let repetition = Repetition {
+                    node,
+                    min: *min,
+                    max: *max,
+                    comma: *comma,
+                };
+                return self.match_repeat(&repetition, pos, 0);
             }
             Node::NonEmpty(inner) => {
                 for end in self.match_node(inner, pos) {
@@ -178,6 +148,67 @@ impl<'a> Matcher<'a> {
             }
         }
         out
+    }
+
+    /// Whether the token at `pos` is the function a grammar spells out, arguments included.
+    fn matches_function(&self, name: &str, arguments: Option<&Node>, pos: usize) -> bool {
+        let (input, args) = match self.tokens.get(pos) {
+            Some(Cv::Url) => return name.eq_ignore_ascii_case("url"),
+            Some(Cv::Function { name: input, args }) if input.eq_ignore_ascii_case(name) => {
+                (input, args)
+            }
+            _ => return false,
+        };
+        let Some(grammar) = arguments else {
+            return true;
+        };
+        let relative_introduced = RELATIVE_COLOR_FUNCTIONS
+            .iter()
+            .any(|f| input.eq_ignore_ascii_case(f))
+            && matches!(
+                args.first(),
+                Some(Cv::Ident(first)) if first.eq_ignore_ascii_case("from")
+            );
+        self.depth.set(self.depth.get() + 1);
+        let nested = Matcher {
+            tokens: args,
+            lenient: self.lenient,
+            relative_numbers: self.relative_numbers || relative_introduced,
+            budget: Rc::clone(&self.budget),
+            depth: Rc::clone(&self.depth),
+        };
+        let ends = nested.match_node(grammar, 0);
+        self.depth.set(self.depth.get() - 1);
+        ends.contains(&args.len()) && !self.over_budget()
+    }
+
+    /// Each position carries whether every part so far matched empty. CSS Values 4 §2.1
+    /// optional commas: a grammar comma is omitted when all items before it were omitted, or
+    /// all items after it were omitted (here approximated by the suffix being able to match
+    /// empty, which is lenient), which also covers adjacent-comma collapse.
+    fn match_sequence(&self, parts: &[Node], pos: usize) -> BTreeSet<usize> {
+        let mut positions: BTreeSet<(usize, bool)> = BTreeSet::from([(pos, true)]);
+        for (index, part) in parts.iter().enumerate() {
+            let suffix_empty = parts[index + 1..].iter().all(can_match_empty);
+            let elidable_comma = matches!(part, Node::Literal(','));
+            let mut next = BTreeSet::new();
+            for (p, all_empty) in positions {
+                if self.over_budget() {
+                    break;
+                }
+                if elidable_comma && (all_empty || suffix_empty) {
+                    next.insert((p, all_empty));
+                }
+                for end in self.match_node(part, p) {
+                    next.insert((end, all_empty && end == p));
+                }
+            }
+            if next.is_empty() {
+                return BTreeSet::new();
+            }
+            positions = next;
+        }
+        positions.into_iter().map(|(end, _)| end).collect()
     }
 
     fn match_unordered(&self, parts: &[Node], pos: usize, need_all: bool) -> BTreeSet<usize> {
@@ -227,43 +258,29 @@ impl<'a> Matcher<'a> {
         out
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn match_repeat(
-        &self,
-        node: &Node,
-        min: u32,
-        max: Option<u32>,
-        comma: bool,
-        pos: usize,
-        count: u32,
-        need_comma: bool,
-    ) -> BTreeSet<usize> {
+    /// The ends after `count` matches that ended at `pos`, and after each further one.
+    fn match_repeat(&self, repetition: &Repetition<'_>, pos: usize, count: u32) -> BTreeSet<usize> {
         let mut out = BTreeSet::new();
-        if count >= min {
+        if count >= repetition.min {
             out.insert(pos);
         }
-        if max.is_some_and(|max| count >= max) || pos >= self.tokens.len() {
+        if repetition.max.is_some_and(|max| count >= max) || pos >= self.tokens.len() {
             return out;
         }
         if self.depth.get() >= DEPTH || self.over_budget() {
             return out;
         }
-        self.depth.set(self.depth.get() + 1);
-        let starts = if need_comma {
-            if matches!(self.tokens.get(pos), Some(Cv::Delim(','))) {
-                vec![pos + 1]
-            } else {
-                Vec::new()
-            }
+        let start = if count == 0 || !repetition.comma {
+            pos
+        } else if matches!(self.tokens.get(pos), Some(Cv::Delim(','))) {
+            pos + 1
         } else {
-            vec![pos]
+            return out;
         };
-        for start in starts {
-            for end in self.match_node(node, start) {
-                if end == start {
-                    continue;
-                }
-                out.extend(self.match_repeat(node, min, max, comma, end, count + 1, comma));
+        self.depth.set(self.depth.get() + 1);
+        for end in self.match_node(repetition.node, start) {
+            if end != start {
+                out.extend(self.match_repeat(repetition, end, count + 1));
             }
         }
         self.depth.set(self.depth.get() - 1);
@@ -339,190 +356,72 @@ impl<'a> Matcher<'a> {
         max: Option<f64>,
         pos: usize,
     ) -> Option<BTreeSet<usize>> {
-        let mut out = BTreeSet::new();
         let token = self.tokens.get(pos);
-        if matches!(
-            name,
-            "length"
-                | "percentage"
-                | "number"
-                | "integer"
-                | "angle"
-                | "time"
-                | "frequency"
-                | "resolution"
-                | "flex"
-                | "zero"
-                | "dimension"
-                | "number-token"
-                | "dimension-token"
-                | "percentage-token"
-        ) && matches!(token, Some(Cv::Function { .. }))
+        if NUMERIC_TYPES.contains(&name)
+            && matches!(token, Some(Cv::Function { .. }))
             && let Some(math) = self.math_function_match(pos)
         {
             return Some(math);
         }
-        match name {
-            "length" => {
-                let zero = matches!(token, Some(Cv::Number { value, .. }) if *value == 0.0);
-                let length = matches!(token, Some(Cv::Dimension { unit, value, .. })
-                    if LENGTH_UNITS.contains(&unit.as_str()) && self.range_ok(*value, min, max));
-                if zero || length {
-                    out.insert(pos + 1);
-                }
-            }
+        let in_range = |value: f64| self.range_ok(value, min, max);
+        let dimension = |units: &[&str]| {
+            matches!(token, Some(Cv::Dimension { unit, value, .. })
+                if units.contains(&unit.as_str()) && in_range(*value))
+        };
+        let bare_zero = matches!(token, Some(Cv::Number { value, .. }) if *value == 0.0);
+        let matched = match name {
+            "length" => bare_zero || dimension(LENGTH_UNITS),
             "percentage" => {
-                let zero = matches!(token, Some(Cv::Number { value, .. }) if *value == 0.0);
-                let percent =
-                    matches!(token, Some(Cv::Percentage(value)) if self.range_ok(*value, min, max));
-                if zero || percent || self.relative_channel_keyword(token) {
-                    out.insert(pos + 1);
-                }
+                bare_zero
+                    || matches!(token, Some(Cv::Percentage(value)) if in_range(*value))
+                    || self.relative_channel_keyword(token)
             }
             "number" => {
-                if matches!(token, Some(Cv::Number { value, .. }) if self.range_ok(*value, min, max))
+                matches!(token, Some(Cv::Number { value, .. }) if in_range(*value))
                     || self.relative_channel_keyword(token)
-                {
-                    out.insert(pos + 1);
-                }
             }
             "integer" => {
-                if matches!(token, Some(Cv::Number { value, integer: true }) if self.range_ok(*value, min, max))
-                {
-                    out.insert(pos + 1);
-                }
+                matches!(token, Some(Cv::Number { value, integer: true }) if in_range(*value))
             }
             // CSS Values 4 §7.1: only `<length>` takes a zero without a unit. Grammars that
             // allow one for an angle spell `<zero>`.
-            "angle" => {
-                if matches!(token, Some(Cv::Dimension { unit, value, .. })
-                    if matches!(unit.as_str(), "deg" | "grad" | "rad" | "turn") && self.range_ok(*value, min, max))
-                {
-                    out.insert(pos + 1);
-                }
-            }
-            "time" => {
-                if matches!(token, Some(Cv::Dimension { unit, value, .. })
-                    if matches!(unit.as_str(), "s" | "ms") && self.range_ok(*value, min, max))
-                {
-                    out.insert(pos + 1);
-                }
-            }
-            "frequency" => {
-                if matches!(token, Some(Cv::Dimension { unit, value, .. })
-                    if matches!(unit.as_str(), "hz" | "khz") && self.range_ok(*value, min, max))
-                {
-                    out.insert(pos + 1);
-                }
-            }
-            "resolution" => {
-                if matches!(token, Some(Cv::Dimension { unit, value, .. })
-                    if matches!(unit.as_str(), "dpi" | "dpcm" | "dppx" | "x") && self.range_ok(*value, min, max))
-                {
-                    out.insert(pos + 1);
-                }
-            }
-            "flex" => {
-                if matches!(token, Some(Cv::Dimension { unit, value, .. })
-                    if unit == "fr" && self.range_ok(*value, min, max))
-                {
-                    out.insert(pos + 1);
-                }
-            }
-            "decibel" => {
-                if matches!(token, Some(Cv::Dimension { unit, .. }) if unit == "db") {
-                    out.insert(pos + 1);
-                }
-            }
-            "semitones" => {
-                if matches!(token, Some(Cv::Dimension { unit, .. }) if unit == "st") {
-                    out.insert(pos + 1);
-                }
-            }
-            "zero" => {
-                let zero = match token {
-                    Some(Cv::Number { value, .. }) | Some(Cv::Percentage(value)) => *value == 0.0,
-                    Some(Cv::Dimension { value, .. }) => *value == 0.0,
-                    _ => false,
-                };
-                if zero {
-                    out.insert(pos + 1);
-                }
-            }
-            "dimension" | "dimension-token" => {
-                if matches!(token, Some(Cv::Dimension { .. })) {
-                    out.insert(pos + 1);
-                }
-            }
-            "number-token" => {
-                if matches!(token, Some(Cv::Number { .. })) {
-                    out.insert(pos + 1);
-                }
-            }
-            "percentage-token" => {
-                if matches!(token, Some(Cv::Percentage(_))) {
-                    out.insert(pos + 1);
-                }
-            }
-            "ident-token" => {
-                if matches!(token, Some(Cv::Ident(_))) {
-                    out.insert(pos + 1);
-                }
-            }
-            "string" | "string-token" => {
-                if matches!(token, Some(Cv::Str(_))) {
-                    out.insert(pos + 1);
-                }
-            }
-            "hash-token" => {
-                if matches!(token, Some(Cv::Hash(_))) {
-                    out.insert(pos + 1);
-                }
-            }
-            "function-token" => {
-                if matches!(token, Some(Cv::Function { .. }) | Some(Cv::Url)) {
-                    out.insert(pos + 1);
-                }
-            }
-            "hex-color" => {
-                // CSS Color 4 §5.2: exactly three, four, six or eight ASCII hex
-                // digits. A hash token with any other text is not a color.
-                if matches!(token, Some(Cv::Hash(text))
-                    if matches!(text.chars().count(), 3 | 4 | 6 | 8)
-                        && text.chars().all(|c| c.is_ascii_hexdigit()))
-                {
-                    out.insert(pos + 1);
-                }
-            }
-            "custom-ident" | "ident" => {
-                if matches!(token, Some(Cv::Ident(_))) {
-                    out.insert(pos + 1);
-                }
-            }
+            "angle" => dimension(&["deg", "grad", "rad", "turn"]),
+            "time" => dimension(&["s", "ms"]),
+            "frequency" => dimension(&["hz", "khz"]),
+            "resolution" => dimension(&["dpi", "dpcm", "dppx", "x"]),
+            "flex" => dimension(&["fr"]),
+            "decibel" => matches!(token, Some(Cv::Dimension { unit, .. }) if unit == "db"),
+            "semitones" => matches!(token, Some(Cv::Dimension { unit, .. }) if unit == "st"),
+            "zero" => matches!(token,
+                Some(Cv::Number { value, .. } | Cv::Percentage(value) | Cv::Dimension { value, .. })
+                    if *value == 0.0),
+            "dimension" | "dimension-token" => matches!(token, Some(Cv::Dimension { .. })),
+            "number-token" => matches!(token, Some(Cv::Number { .. })),
+            "percentage-token" => matches!(token, Some(Cv::Percentage(_))),
+            "ident-token" | "custom-ident" | "ident" => matches!(token, Some(Cv::Ident(_))),
+            "string" | "string-token" => matches!(token, Some(Cv::Str(_))),
+            "hash-token" => matches!(token, Some(Cv::Hash(_))),
+            "function-token" => matches!(token, Some(Cv::Function { .. } | Cv::Url)),
+            // CSS Color 4 §5.2: exactly three, four, six or eight ASCII hex digits. A hash
+            // token with any other text is not a color.
+            "hex-color" => matches!(token, Some(Cv::Hash(text))
+                if matches!(text.chars().count(), 3 | 4 | 6 | 8)
+                    && text.chars().all(|c| c.is_ascii_hexdigit())),
             "dashed-ident" | "custom-property-name" => {
-                if matches!(token, Some(Cv::Ident(text)) if text.starts_with("--")) {
-                    out.insert(pos + 1);
-                }
+                matches!(token, Some(Cv::Ident(text)) if text.starts_with("--"))
             }
-            "url" | "url-token" => {
-                let url = matches!(token, Some(Cv::Url))
-                    || matches!(token, Some(Cv::Function { name, .. })
-                        if name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src"));
-                if url {
-                    out.insert(pos + 1);
+            "url" | "url-token" => match token {
+                Some(Cv::Url) => true,
+                Some(Cv::Function { name, .. }) => {
+                    name.eq_ignore_ascii_case("url") || name.eq_ignore_ascii_case("src")
                 }
-            }
-            "unicode-range" | "unicode-range-token" => {
-                if matches!(token, Some(Cv::Ident(text)) if {
-                    let lower = text.to_ascii_lowercase();
-                    lower.len() > 2 && lower.starts_with("u+")
-                }) {
-                    out.insert(pos + 1);
-                }
-            }
+                _ => false,
+            },
+            "unicode-range" | "unicode-range-token" => matches!(token, Some(Cv::Ident(text))
+                if text.len() > 2 && text.to_ascii_lowercase().starts_with("u+")),
             _ => return None,
-        }
-        Some(out)
+        };
+        Some(matched.then_some(pos + 1).into_iter().collect())
     }
 
     fn match_type_ref(

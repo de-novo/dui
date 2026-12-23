@@ -38,121 +38,11 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
             let (x, y) = crate::value::transform_origin(raw)?;
             vec![(P::PerspectiveOriginX, x), (P::PerspectiveOriginY, y)]
         }
-        "overflow-clip-margin" => {
-            let mut edge = None;
-            let mut margin = None;
-            for word in raw.split_ascii_whitespace() {
-                let lower = word.to_ascii_lowercase();
-                if matches!(lower.as_str(), "content-box" | "padding-box" | "border-box") {
-                    if edge.replace(V::Keyword { value: lower }).is_some() {
-                        return None;
-                    }
-                } else if margin.replace(crate::value::length(word)?).is_some() {
-                    return None;
-                }
-            }
-            let initial = || V::Keyword {
-                value: "padding-box".into(),
-            };
-            vec![
-                (P::OverflowClipBox, edge.unwrap_or_else(initial)),
-                (P::OverflowClipMargin, margin.unwrap_or_else(|| px(0.0))),
-            ]
-        }
-        "text-decoration-inset" => {
-            let words: Vec<&str> = raw.split_ascii_whitespace().collect();
-            let (start, end) = match words.as_slice() {
-                [word] if word.eq_ignore_ascii_case("auto") => (auto(), auto()),
-                [both] => (crate::value::length(both)?, crate::value::length(both)?),
-                [start, end] => (crate::value::length(start)?, crate::value::length(end)?),
-                _ => return None,
-            };
-            vec![
-                (P::TextDecorationInsetStart, start),
-                (P::TextDecorationInsetEnd, end),
-            ]
-        }
-        "font-size-adjust" => {
-            // CSS Fonts 5 §2.6: `none` or an optional metric followed by a number or
-            // `from-font`. `from-font` stays a keyword: only the font gives its value.
-            let words: Vec<String> = raw
-                .split_ascii_whitespace()
-                .map(str::to_ascii_lowercase)
-                .collect();
-            let words: Vec<&str> = words.iter().map(String::as_str).collect();
-            let metric = |word: &str| {
-                matches!(
-                    word,
-                    "ex-height" | "cap-height" | "ch-width" | "ic-width" | "ic-height"
-                )
-                .then(|| V::Keyword {
-                    value: word.to_owned(),
-                })
-            };
-            let ratio = |word: &str| match word {
-                "from-font" => Some(V::Keyword {
-                    value: "from-font".into(),
-                }),
-                _ => number(word)
-                    .filter(|value| *value >= 0.0)
-                    .map(|value| V::Number { value }),
-            };
-            let ex = || V::Keyword {
-                value: "ex-height".into(),
-            };
-            let (adjust, metric) = match words.as_slice() {
-                ["none"] => (
-                    V::Keyword {
-                        value: "none".into(),
-                    },
-                    ex(),
-                ),
-                [value] => (ratio(value)?, ex()),
-                [kind, value] => (ratio(value)?, metric(kind)?),
-                _ => return None,
-            };
-            vec![
-                (P::FontSizeAdjust, adjust),
-                (P::FontSizeAdjustMetric, metric),
-            ]
-        }
+        "overflow-clip-margin" => overflow_clip_margin(raw)?,
+        "text-decoration-inset" => text_decoration_inset(raw)?,
+        "font-size-adjust" => font_size_adjust(raw)?,
         "text-fit" => text_fit(raw)?,
-        "initial-letter" => {
-            let words: Vec<String> = raw
-                .split_ascii_whitespace()
-                .map(str::to_ascii_lowercase)
-                .collect();
-            let words: Vec<&str> = words.iter().map(String::as_str).collect();
-            let normal = V::Keyword {
-                value: "normal".into(),
-            };
-            let (size, sink) = match words.as_slice() {
-                ["normal"] => (normal, 1.0),
-                // CSS Inline 3 §7.2: without a sink the letter drops by its size rounded
-                // down; `raise` is a sink of one line.
-                [size] | [size, "drop"] | ["drop", size] => {
-                    let size = number(size)?;
-                    (V::Number { value: size }, size.floor())
-                }
-                [size, "raise"] | ["raise", size] => (
-                    V::Number {
-                        value: number(size)?,
-                    },
-                    1.0,
-                ),
-                [size, sink] => (
-                    V::Number {
-                        value: number(size)?,
-                    },
-                    number(sink)?,
-                ),
-                _ => return None,
-            };
-            vec![
-                (P::InitialLetterSize, size),
-                (P::InitialLetterSink, V::Number { value: sink }),
-            ]
-        }
+        "initial-letter" => initial_letter(raw)?,
         _ => return None,
     };
     parts
@@ -161,12 +51,99 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
         .then_some(parts)
 }
 
+fn keyword(value: &str) -> V {
+    V::Keyword {
+        value: value.to_owned(),
+    }
+}
+
+fn overflow_clip_margin(raw: &str) -> Option<Vec<(P, V)>> {
+    let mut edge = None;
+    let mut margin = None;
+    for word in raw.split_ascii_whitespace() {
+        let lower = word.to_ascii_lowercase();
+        if matches!(lower.as_str(), "content-box" | "padding-box" | "border-box") {
+            if edge.replace(V::Keyword { value: lower }).is_some() {
+                return None;
+            }
+        } else if margin.replace(crate::value::length(word)?).is_some() {
+            return None;
+        }
+    }
+    Some(vec![
+        (
+            P::OverflowClipBox,
+            edge.unwrap_or_else(|| keyword("padding-box")),
+        ),
+        (P::OverflowClipMargin, margin.unwrap_or_else(|| px(0.0))),
+    ])
+}
+
+fn text_decoration_inset(raw: &str) -> Option<Vec<(P, V)>> {
+    let words: Vec<&str> = raw.split_ascii_whitespace().collect();
+    let (start, end) = match words.as_slice() {
+        [word] if word.eq_ignore_ascii_case("auto") => (auto(), auto()),
+        [both] => (crate::value::length(both)?, crate::value::length(both)?),
+        [start, end] => (crate::value::length(start)?, crate::value::length(end)?),
+        _ => return None,
+    };
+    Some(vec![
+        (P::TextDecorationInsetStart, start),
+        (P::TextDecorationInsetEnd, end),
+    ])
+}
+
+/// CSS Fonts 5 §2.6: `none` or an optional metric followed by a number or `from-font`.
+/// `from-font` stays a keyword: only the font gives its value.
+fn font_size_adjust(raw: &str) -> Option<Vec<(P, V)>> {
+    let lower = raw.to_ascii_lowercase();
+    let words: Vec<&str> = lower.split_ascii_whitespace().collect();
+    let ratio = |word: &str| match word {
+        "from-font" => Some(keyword(word)),
+        _ => number(word)
+            .filter(|value| *value >= 0.0)
+            .map(|value| V::Number { value }),
+    };
+    let (adjust, metric) = match words.as_slice() {
+        ["none"] => (keyword("none"), "ex-height"),
+        [value] => (ratio(value)?, "ex-height"),
+        [
+            metric @ ("ex-height" | "cap-height" | "ch-width" | "ic-width" | "ic-height"),
+            value,
+        ] => (ratio(value)?, *metric),
+        _ => return None,
+    };
+    Some(vec![
+        (P::FontSizeAdjust, adjust),
+        (P::FontSizeAdjustMetric, keyword(metric)),
+    ])
+}
+
+/// CSS Inline 3 §7.2: without a sink the letter drops by its size rounded down; `raise` is a
+/// sink of one line.
+fn initial_letter(raw: &str) -> Option<Vec<(P, V)>> {
+    let lower = raw.to_ascii_lowercase();
+    let words: Vec<&str> = lower.split_ascii_whitespace().collect();
+    let (size, sink) = match words.as_slice() {
+        ["normal"] => (None, 1.0),
+        [size] | [size, "drop"] | ["drop", size] => {
+            let size = number(size)?;
+            (Some(size), size.floor())
+        }
+        [size, "raise"] | ["raise", size] => (Some(number(size)?), 1.0),
+        [size, sink] => (Some(number(size)?), number(sink)?),
+        _ => return None,
+    };
+    let size = size.map_or_else(|| keyword("normal"), |value| V::Number { value });
+    Some(vec![
+        (P::InitialLetterSize, size),
+        (P::InitialLetterSink, V::Number { value: sink }),
+    ])
+}
+
 /// CSS Text 5 `text-fit`. A percentage is the largest size of growing text and the smallest
 /// size of shrinking text.
 fn text_fit(raw: &str) -> Option<Vec<(P, V)>> {
-    let keyword = |value: &str| V::Keyword {
-        value: value.to_owned(),
-    };
     let lower = raw.to_ascii_lowercase();
     let mut size = None;
     let mut words_only = Vec::new();

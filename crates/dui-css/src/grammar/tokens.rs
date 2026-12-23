@@ -35,204 +35,175 @@ pub(super) fn is_ident_char(c: char) -> bool {
 /// separates. Returns None when the text uses escapes, bad strings or unbalanced
 /// blocks, none of which this matcher reasons about; callers treat that as unknown.
 pub(super) fn tokenize_value(text: &str) -> Option<Vec<Cv>> {
-    let bytes: Vec<char> = text.chars().collect();
-    let mut pos = 0usize;
-    let out = tokenize_block(&bytes, &mut pos, None)?;
-    if pos != bytes.len() {
-        return None;
+    let chars: Vec<char> = text.chars().collect();
+    Tokenizer {
+        chars: &chars,
+        pos: 0,
     }
-    Some(out)
+    .block(None)
 }
 
-fn tokenize_block(chars: &[char], pos: &mut usize, close: Option<char>) -> Option<Vec<Cv>> {
-    let mut out = Vec::new();
-    while *pos < chars.len() {
-        let c = chars[*pos];
-        if c.is_whitespace() {
-            *pos += 1;
-            continue;
-        }
-        if c == '/' && chars.get(*pos + 1) == Some(&'*') {
-            let mut end = *pos + 2;
-            while end + 1 < chars.len() && !(chars[end] == '*' && chars[end + 1] == '/') {
-                end += 1;
-            }
-            if end + 1 >= chars.len() {
-                return None;
-            }
-            *pos = end + 2;
-            continue;
-        }
-        if let Some(close) = close
-            && c == close
-        {
-            *pos += 1;
-            return Some(out);
-        }
-        if matches!(c, ')' | ']' | '}') {
-            return None;
-        }
-        if matches!(c, '(' | '[' | '{') {
-            let matching = match c {
-                '(' => ')',
-                '[' => ']',
-                _ => '}',
-            };
-            // Value grammars operate on tokens: bracketed spans such as grid line names
-            // and calc parentheses appear as literal tokens in spec grammars, so blocks
-            // are flattened into their delimiters and inner tokens rather than kept as
-            // one opaque component value.
-            out.push(Cv::Delim(c));
-            *pos += 1;
-            let inner = tokenize_block(chars, pos, Some(matching))?;
-            out.extend(inner);
-            out.push(Cv::Delim(matching));
-            continue;
-        }
-        if c == ',' {
-            out.push(Cv::Delim(','));
-            *pos += 1;
-            continue;
-        }
-        if c == '"' || c == '\'' {
-            *pos += 1;
-            let start = *pos;
-            let mut closed = false;
-            while *pos < chars.len() {
-                let ch = chars[*pos];
-                if ch == '\\' {
-                    return None;
-                }
-                if ch == c {
-                    closed = true;
-                    *pos += 1;
-                    break;
-                }
-                if ch == '\n' {
-                    return None;
-                }
-                *pos += 1;
-            }
-            if !closed {
-                return None;
-            }
-            out.push(Cv::Str(chars[start..*pos - 1].iter().collect()));
-            continue;
-        }
-        if c == '#' {
-            *pos += 1;
-            let start = *pos;
-            while *pos < chars.len() && is_ident_char(chars[*pos]) {
-                *pos += 1;
-            }
-            if *pos == start {
-                out.push(Cv::Delim('#'));
+struct Tokenizer<'a> {
+    chars: &'a [char],
+    pos: usize,
+}
+
+impl Tokenizer<'_> {
+    fn next(&self) -> Option<char> {
+        self.chars.get(self.pos).copied()
+    }
+
+    /// The component values up to `close`, or to the end of the text without one.
+    fn block(&mut self, close: Option<char>) -> Option<Vec<Cv>> {
+        let mut out = Vec::new();
+        while let Some(c) = self.next() {
+            if c.is_whitespace() {
+                self.pos += 1;
+            } else if c == '/' && self.chars.get(self.pos + 1) == Some(&'*') {
+                self.skip_comment()?;
+            } else if close == Some(c) {
+                self.pos += 1;
+                return Some(out);
             } else {
-                out.push(Cv::Hash(chars[start..*pos].iter().collect()));
+                self.component(c, &mut out)?;
             }
-            continue;
         }
-        if c == '\\' {
-            return None;
-        }
-        if let Some((number_end, value, integer)) = scan_number(chars, *pos) {
-            let after = number_end;
-            if chars.get(after) == Some(&'%') {
-                *pos = after + 1;
-                out.push(Cv::Percentage(value));
-                continue;
-            }
-            // An identifier straight after the number makes a dimension. A leading
-            // escape or non-ASCII edge case is left unknown rather than guessed.
-            if let Some(&first) = chars.get(after) {
-                let unit_start = if first == '-' {
-                    chars
-                        .get(after + 1)
-                        .is_some_and(|second| is_ident_start(*second) || *second == '-')
+        close.is_none().then_some(out)
+    }
+
+    fn component(&mut self, c: char, out: &mut Vec<Cv>) -> Option<()> {
+        match c {
+            ')' | ']' | '}' | '\\' => return None,
+            '(' => self.bracketed(c, ')', out)?,
+            '[' => self.bracketed(c, ']', out)?,
+            '{' => self.bracketed(c, '}', out)?,
+            '"' | '\'' => out.push(self.string(c)?),
+            '#' => {
+                self.pos += 1;
+                let name = self.name();
+                out.push(if name.is_empty() {
+                    Cv::Delim('#')
                 } else {
-                    is_ident_start(first)
-                };
-                if unit_start {
-                    let mut end = after;
-                    while end < chars.len() && is_ident_char(chars[end]) {
-                        end += 1;
-                    }
-                    if end == after {
-                        return None;
-                    }
-                    let unit: String = chars[after..end].iter().collect();
-                    *pos = end;
-                    out.push(Cv::Dimension {
-                        value,
-                        integer,
-                        unit: unit.to_ascii_lowercase(),
-                    });
-                    continue;
-                }
-                if first == '\\' {
-                    return None;
+                    Cv::Hash(name)
+                });
+            }
+            _ => {
+                if let Some((end, value, integer)) = scan_number(self.chars, self.pos) {
+                    self.pos = end;
+                    out.push(self.numeric(value, integer)?);
+                } else if self.starts_ident() {
+                    out.push(self.ident_like()?);
+                } else {
+                    out.push(Cv::Delim(c));
+                    self.pos += 1;
                 }
             }
-            *pos = after;
-            out.push(Cv::Number { value, integer });
-            continue;
         }
-        if is_ident_start(c)
-            || (c == '-'
-                && chars
-                    .get(*pos + 1)
-                    .is_some_and(|n| is_ident_start(*n) || *n == '-'))
-        {
-            let mut end = *pos;
-            while end < chars.len() && is_ident_char(chars[end]) {
-                end += 1;
+        Some(())
+    }
+
+    fn skip_comment(&mut self) -> Option<()> {
+        let body = self.pos + 2;
+        let end = self.chars[body..]
+            .windows(2)
+            .position(|pair| pair == ['*', '/'])?;
+        self.pos = body + end + 2;
+        Some(())
+    }
+
+    /// Value grammars operate on tokens: bracketed spans such as grid line names and calc
+    /// parentheses appear as literal tokens in spec grammars, so blocks are flattened into
+    /// their delimiters and inner tokens rather than kept as one opaque component value.
+    fn bracketed(&mut self, open: char, close: char, out: &mut Vec<Cv>) -> Option<()> {
+        self.pos += 1;
+        out.push(Cv::Delim(open));
+        out.extend(self.block(Some(close))?);
+        out.push(Cv::Delim(close));
+        Some(())
+    }
+
+    fn string(&mut self, quote: char) -> Option<Cv> {
+        self.pos += 1;
+        let start = self.pos;
+        loop {
+            match self.next()? {
+                '\\' | '\n' => return None,
+                c if c == quote => break,
+                _ => self.pos += 1,
             }
-            let name: String = chars[*pos..end].iter().collect();
-            if chars.get(end) == Some(&'(') {
-                *pos = end + 1;
-                if name.eq_ignore_ascii_case("url") {
-                    // `url()` accepts an unquoted url-token whose content is not
-                    // component values at all. The matcher treats a URL as one opaque
-                    // component value either way, so scan to the closing parenthesis.
-                    let mut depth = 1usize;
-                    let mut closed = false;
-                    while *pos < chars.len() {
-                        match chars[*pos] {
-                            '(' => depth += 1,
-                            ')' => {
-                                depth -= 1;
-                                if depth == 0 {
-                                    closed = true;
-                                    *pos += 1;
-                                    break;
-                                }
-                            }
-                            '\\' => return None,
-                            _ => {}
-                        }
-                        *pos += 1;
-                    }
-                    if !closed {
-                        return None;
-                    }
-                    out.push(Cv::Url);
-                    continue;
-                }
-                let inner = tokenize_block(chars, pos, Some(')'))?;
-                out.push(Cv::Function { name, args: inner });
-                continue;
-            }
-            *pos = end;
-            out.push(Cv::Ident(name));
-            continue;
         }
-        out.push(Cv::Delim(c));
-        *pos += 1;
+        let text = self.chars[start..self.pos].iter().collect();
+        self.pos += 1;
+        Some(Cv::Str(text))
     }
-    if close.is_some() {
-        return None;
+
+    fn starts_ident(&self) -> bool {
+        self.next().is_some_and(|c| {
+            is_ident_start(c)
+                || c == '-'
+                    && self
+                        .chars
+                        .get(self.pos + 1)
+                        .is_some_and(|second| is_ident_start(*second) || *second == '-')
+        })
     }
-    Some(out)
+
+    /// The identifier characters here; empty when there are none.
+    fn name(&mut self) -> String {
+        let start = self.pos;
+        while self.next().is_some_and(is_ident_char) {
+            self.pos += 1;
+        }
+        self.chars[start..self.pos].iter().collect()
+    }
+
+    /// The token of a number whose digits are already read. An identifier straight after it
+    /// makes a dimension; a leading escape is left unknown rather than guessed.
+    fn numeric(&mut self, value: f64, integer: bool) -> Option<Cv> {
+        if self.next() == Some('%') {
+            self.pos += 1;
+            return Some(Cv::Percentage(value));
+        }
+        if self.starts_ident() {
+            return Some(Cv::Dimension {
+                value,
+                integer,
+                unit: self.name().to_ascii_lowercase(),
+            });
+        }
+        (self.next() != Some('\\')).then_some(Cv::Number { value, integer })
+    }
+
+    fn ident_like(&mut self) -> Option<Cv> {
+        let name = self.name();
+        if self.next() != Some('(') {
+            return Some(Cv::Ident(name));
+        }
+        self.pos += 1;
+        if name.eq_ignore_ascii_case("url") {
+            self.skip_url_body()?;
+            return Some(Cv::Url);
+        }
+        let args = self.block(Some(')'))?;
+        Some(Cv::Function { name, args })
+    }
+
+    /// `url()` accepts an unquoted url-token whose content is not component values at all.
+    /// The matcher treats a URL as one opaque component value either way, so this scans to
+    /// the closing parenthesis.
+    fn skip_url_body(&mut self) -> Option<()> {
+        let mut depth = 1usize;
+        while depth > 0 {
+            match self.next()? {
+                '(' => depth += 1,
+                ')' => depth -= 1,
+                '\\' => return None,
+                _ => {}
+            }
+            self.pos += 1;
+        }
+        Some(())
+    }
 }
 
 /// Scan a CSS number token starting at `start`: an optional sign, digits with an

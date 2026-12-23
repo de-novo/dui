@@ -151,12 +151,11 @@ impl GrammarScanner {
     /// One grammar term with its postfix multipliers, or None when no term starts here.
     /// The Option inside is only None at positions where a term cannot begin.
     fn parse_term(&mut self) -> Option<Option<Node>> {
-        self.skip_ws();
-        let start = self.pos;
-        let c = self.chars.get(self.pos).copied();
-        let mut node = match c {
-            None => return Some(None),
-            Some('[') => {
+        let Some(c) = self.peek() else {
+            return Some(None);
+        };
+        let node = match c {
+            '[' => {
                 self.pos += 1;
                 let inner = self.parse_alt()?;
                 if !self.eat(']') {
@@ -164,155 +163,74 @@ impl GrammarScanner {
                 }
                 inner
             }
-            Some('<') => {
-                let end = self.chars[self.pos..]
-                    .iter()
-                    .position(|c| *c == '>')
-                    .map(|i| self.pos + i)?;
-                let inner: String = self.chars[self.pos + 1..end].iter().collect();
-                self.pos = end + 1;
-                parse_type_ref(&inner)?
-            }
-            Some('\'') | Some('"') => {
-                let quote = c?;
+            '<' => parse_type_ref(&self.enclosed('>')?)?,
+            '\'' | '"' => literal_node(&self.enclosed(c)?),
+            ',' | '/' | '(' | ')' => {
                 self.pos += 1;
-                let lit_start = self.pos;
-                while self.pos < self.chars.len() && self.chars[self.pos] != quote {
-                    self.pos += 1;
-                }
-                if self.pos >= self.chars.len() {
-                    return None;
-                }
-                let text: String = self.chars[lit_start..self.pos].iter().collect();
-                self.pos += 1;
-                literal_node(&text)?
+                Node::Literal(c)
             }
-            Some(',') => {
-                self.pos += 1;
-                Node::Literal(',')
-            }
-            Some('/') => {
-                self.pos += 1;
-                Node::Literal('/')
-            }
-            Some('(') => {
-                self.pos += 1;
-                Node::Literal('(')
-            }
-            Some(')') => {
-                self.pos += 1;
-                Node::Literal(')')
-            }
-            Some(c) if is_ident_start(c) || c == '-' => {
-                let mut end = self.pos;
-                while end < self.chars.len() && is_ident_char(self.chars[end]) {
-                    end += 1;
-                }
-                if end == self.pos {
-                    return None;
-                }
-                let name: String = self.chars[self.pos..end].iter().collect();
-                if self.chars.get(end) == Some(&'(') {
-                    // A literal function form inside a grammar, such as
-                    // `rgb( <number>#{3} , <alpha-value>? )`. The contents are a grammar
-                    // of the function's arguments; keep it when it parses completely.
-                    let mut depth = 0usize;
-                    let mut scan = end;
-                    let mut closed = false;
-                    while scan < self.chars.len() {
-                        match self.chars[scan] {
-                            '(' => depth += 1,
-                            ')' => {
-                                depth -= 1;
-                                if depth == 0 {
-                                    closed = true;
-                                    scan += 1;
-                                    break;
-                                }
-                            }
-                            _ => {}
-                        }
-                        scan += 1;
-                    }
-                    if !closed {
-                        return None;
-                    }
-                    let inner_text: String = self.chars[end + 1..scan - 1].iter().collect();
-                    self.pos = scan;
-                    let inner = GrammarScanner::new(&inner_text).parse().map(Rc::new);
-                    Node::FuncToken { name, inner }
-                } else {
-                    self.pos = end;
-                    Node::Keyword(name)
-                }
-            }
-            Some(_) => return Some(None),
+            c if is_ident_start(c) || c == '-' => self.parse_name()?,
+            _ => return Some(None),
         };
-        loop {
-            self.skip_ws();
-            let Some(&c) = self.chars.get(self.pos) else {
-                break;
-            };
-            let single = match c {
-                '?' => Some((0, Some(1), false)),
-                '*' => Some((0, None, false)),
-                '+' => Some((1, None, false)),
-                '#' => Some((1, None, true)),
-                '!' => {
-                    self.pos += 1;
-                    node = Node::NonEmpty(Box::new(node));
-                    continue;
-                }
-                '{' => {
-                    let end = self.chars[self.pos..]
-                        .iter()
-                        .position(|c| *c == '}')
-                        .map(|i| self.pos + i)?;
-                    let spec: String = self.chars[self.pos + 1..end].iter().collect();
-                    let mut parts = spec.split(',');
-                    let min: u32 = parts.next()?.trim().parse().ok()?;
-                    let max = match parts.next() {
-                        None => Some(min),
-                        Some(text) => {
-                            let text = text.trim();
-                            if text.is_empty() || text == "\u{221e}" {
-                                None
-                            } else {
-                                text.parse::<u32>().ok()
-                            }
-                        }
-                    };
-                    self.pos = end;
-                    Some((min, max, false))
-                }
-                _ => None,
-            };
-            let Some((mut min, mut max, comma)) = single else {
-                break;
-            };
+        self.parse_multipliers(node).map(Some)
+    }
+
+    /// The text between the character here and the next `close`.
+    fn enclosed(&mut self, close: char) -> Option<String> {
+        let start = self.pos + 1;
+        let length = self.chars[start..].iter().position(|c| *c == close)?;
+        self.pos = start + length + 1;
+        Some(self.chars[start..start + length].iter().collect())
+    }
+
+    /// A keyword, or a literal function form such as `rgb( <number>#{3} , <alpha-value>? )`.
+    /// The contents are a grammar of the function's arguments, kept when it parses completely.
+    fn parse_name(&mut self) -> Option<Node> {
+        let start = self.pos;
+        while self.chars.get(self.pos).is_some_and(|c| is_ident_char(*c)) {
             self.pos += 1;
-            // `#` may be refined by a following `{a,b}` count or `?`.
-            if comma && self.chars.get(self.pos) == Some(&'{') {
-                let end = self.chars[self.pos..]
-                    .iter()
-                    .position(|c| *c == '}')
-                    .map(|i| self.pos + i)?;
-                let spec: String = self.chars[self.pos + 1..end].iter().collect();
-                let mut parts = spec.split(',');
-                min = parts.next()?.trim().parse().ok()?;
-                max = match parts.next() {
-                    None => Some(min),
-                    Some(text) => {
-                        let text = text.trim();
-                        if text.is_empty() || text == "\u{221e}" {
-                            None
-                        } else {
-                            text.parse::<u32>().ok()
-                        }
-                    }
-                };
-                self.pos = end + 1;
+        }
+        let name: String = self.chars[start..self.pos].iter().collect();
+        if self.chars.get(self.pos) != Some(&'(') {
+            return Some(Node::Keyword(name));
+        }
+        let open = self.pos;
+        let mut depth = 0usize;
+        loop {
+            match self.chars.get(self.pos)? {
+                '(' => depth += 1,
+                ')' => depth -= 1,
+                _ => {}
             }
+            self.pos += 1;
+            if depth == 0 {
+                break;
+            }
+        }
+        let arguments: String = self.chars[open + 1..self.pos - 1].iter().collect();
+        let inner = GrammarScanner::new(&arguments).parse().map(Rc::new);
+        Some(Node::FuncToken { name, inner })
+    }
+
+    fn parse_multipliers(&mut self, mut node: Node) -> Option<Node> {
+        while let Some(c) = self.peek() {
+            if self.eat('!') {
+                node = Node::NonEmpty(Box::new(node));
+                continue;
+            }
+            if matches!(c, '?' | '*' | '+' | '#') {
+                self.pos += 1;
+            }
+            let ((min, max), comma) = match c {
+                '?' => ((0, Some(1)), false),
+                '*' => ((0, None), false),
+                '+' => ((1, None), false),
+                // `#` may be refined by a `{a,b}` count straight after it.
+                '#' if self.chars.get(self.pos) == Some(&'{') => (self.parse_counts()?, true),
+                '#' => ((1, None), true),
+                '{' => (self.parse_counts()?, false),
+                _ => break,
+            };
             node = Node::Repeat {
                 node: Box::new(node),
                 min,
@@ -320,16 +238,28 @@ impl GrammarScanner {
                 comma,
             };
         }
-        debug_assert!(self.pos > start || matches!(node, Node::Keyword(_) | Node::Literal(_)));
-        Some(Some(node))
+        Some(node)
+    }
+
+    /// The least and the most repetitions of `{a}`, `{a,}` or `{a,b}`.
+    fn parse_counts(&mut self) -> Option<(u32, Option<u32>)> {
+        let spec = self.enclosed('}')?;
+        let mut parts = spec.split(',');
+        let min: u32 = parts.next()?.trim().parse().ok()?;
+        let max = match parts.next().map(str::trim) {
+            None => Some(min),
+            Some("" | "\u{221e}") => None,
+            Some(text) => text.parse().ok(),
+        };
+        Some((min, max))
     }
 }
 
-fn literal_node(text: &str) -> Option<Node> {
+fn literal_node(text: &str) -> Node {
     let mut chars = text.chars();
     match (chars.next(), chars.next()) {
-        (Some(c), None) if !c.is_ascii_alphanumeric() => Some(Node::Literal(c)),
-        _ => Some(Node::Keyword(text.to_owned())),
+        (Some(c), None) if !c.is_ascii_alphanumeric() => Node::Literal(c),
+        _ => Node::Keyword(text.to_owned()),
     }
 }
 
