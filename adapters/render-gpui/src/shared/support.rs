@@ -96,6 +96,9 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         "visibility" => true,
         // Cards are never drawn in the forced colors of a system theme.
         "systemColorOverride" => true,
+        // These say how content brighter than standard white is shown. The colors and pictures
+        // of a model reach white at most, and macOS shows those the same under every value.
+        "dynamicRangeLimit" | "dynamicRangeHeadroom" | "toneMapping" => true,
         // Both radii of a corner count from the side the keyword names.
         "cornerRadiusBasis" => true,
         // Percentages count from the border box (CSS Backgrounds 3 §4.1).
@@ -262,6 +265,19 @@ mod tests {
             style_values::Values,
         },
     };
+
+    #[test]
+    fn content_up_to_white_is_drawn_under_every_dynamic_range() {
+        for (property, value) in [
+            ("dynamicRangeLimit", "constrained"),
+            ("dynamicRangeHeadroom", "auto"),
+            ("toneMapping", "when-supported"),
+        ] {
+            let value = crate::RValue::Keyword(value.into());
+            let values = Values::from([(property.to_owned(), value)]);
+            assert!(paints_property(&values, property), "{property}");
+        }
+    }
 
     #[test]
     fn broken_borders_are_exact_under_every_transform() {
