@@ -7,3 +7,6 @@ export function faded(color, share, what) {
   const left = Math.round(parseInt(alpha, 16) * share);
   return `#${rgb}${left === 255 ? "" : left.toString(16).padStart(2, "0")}`.toLowerCase();
 }
+
+/** The color without its own opacity, for what sets another one. */
+export const opaque = (color, what) => faded(String(color).slice(0, 7), 1, what);

@@ -12,6 +12,7 @@
     "absolutePlace": "The value is a place in the parent; where layout puts the node is not known",
     "extend": "The effect repeats the edge pixels of a window, which the model has no item for",
     "custom": "The application builds the transition itself",
+    "overscrollKind": "Android glows at the edge before API level 31 and stretches the content since; the fact does not say which one runs",
     "builder": "The builder of the application decides what moves; one that returns a transition of the framework is converted",
     "builtRest": "The built transition does not leave the content as it is laid out",
     "builtCurve": "The built transition puts a second curve on a change of size",
@@ -77,6 +78,9 @@
       },
       "curves": {
         "LinearEasing": "linear",
+        "$decelerate": {
+          "flipped": {"power": 2}
+        },
         "FastOutSlowInEasing": {
           "bezier": [0.4, 0, 0.2, 1]
         },
@@ -636,6 +640,14 @@
         }
       },
       "widgets": {
+        "overscroll": {
+          "glow": {"color": "glowColor", "radius": 1.2, "opacity": [0.09, 0.15], "curve": "$decelerate", "inset": "drawPadding"},
+          "stretch": "distance", "since": 31,
+          "effect": "overscrollEffect",
+          "effects": {"rememberOverscrollEffect": true, "ScrollableDefaults.overscrollEffect": true, "OverscrollFactory.createOverscrollEffect": true, "withoutEventHandling": true, "withoutVisualEffect": false},
+          "defaults": {"glowColor": "#666666"}
+        },
+        "OverscrollConfiguration": {"same": "overscroll"},
         "basicMarquee": {
           "marquee": {"waits": "before", "whole": true, "rounds": "iterations", "speed": "velocity", "pause": "repeatDelayMillis", "start": "initialDelayMillis", "spacing": "spacing", "mode": "animationMode", "atOnce": "WhileFocused"},
           "defaults": {"iterations": "MarqueeDefaults.Iterations", "velocity": "MarqueeDefaults.Velocity", "repeatDelayMillis": "MarqueeDefaults.RepeatDelayMillis", "spacing": {"type": "MarqueeSpacing.fractionOfContainer", "arguments": {"fraction": 0.3333333333333333}}, "animationMode": "MarqueeAnimationMode.Immediately"}
@@ -1627,6 +1639,11 @@
         "pathMotion": {"open": "custom"}
       },
       "widgets": {
+        "EdgeEffect": {
+          "glow": {"color": "colorEdgeEffect", "radius": 1.2, "opacity": [0.09, 0.15], "curve": "decelerate_interpolator"},
+          "stretch": "distance", "since": 31,
+          "defaults": {"colorEdgeEffect": "#666666"}
+        },
         "marquee": {
           "marquee": {"waits": "after", "rounds": "marqueeRepeatLimit", "speed": 30, "pause": 1200, "spacing": {"arguments": {"fraction": 0.3333333333333333}}},
           "defaults": {"marqueeRepeatLimit": 3}
@@ -2132,6 +2149,10 @@
           "same": "AnimationController",
           "defaults": {"duration": 250, "curve": "Curves.easeInOut"}
         },
+        "BouncingScrollPhysics.rubberBandSpring": {
+          "same": "SpringDescription",
+          "defaults": {"mass": 1, "stiffness": 9805163.549351046, "damping": 990220.1600453582}
+        },
         "$cupertinoPopup": {
           "same": "SpringDescription",
           "defaults": {"mass": 1, "stiffness": 522.35, "damping": 45.7099552}
@@ -2139,6 +2160,7 @@
       },
       "reverse": ["RepeatMode.reverse"],
       "properties": {
+        "StretchEffect.stretchStrength": {"stretch": true},
         "opacity": {
           "property": "opacity"
         },
@@ -2321,6 +2343,22 @@
         "CurvedAnimation": {"of": "parent", "curve": "curve", "reverse": "reverseCurve", "defaults": {"parent": "animation"}}
       },
       "widgets": {
+        "GlowingOverscrollIndicator": {
+          "glow": {"color": "color", "radius": 1.5, "opacity": [0.3, 0.5], "wholeMs": true, "curve": "Curves.decelerate"},
+          "direction": "axisDirection", "shown": {"leading": "showLeading", "trailing": "showTrailing"},
+          "ignore": ["notificationPredicate", "child"],
+          "defaults": {"showLeading": true, "showTrailing": true}
+        },
+        "SliverAppBar": {"pulled": {"bar": {"grow": true}}, "modes": "stretch", "defaults": {"stretch": false}},
+        "CupertinoSliverNavigationBar": {"pulled": {"bar": {"grow": true}, "title": {"magnify": true}}, "modes": "stretch", "defaults": {"stretch": false}},
+        "FlexibleSpaceBar": {
+          "pulled": {"background": {"grow": "zoomBackground", "blur": "blurBackground"}, "title": {"fade": "fadeTitle"}},
+          "modes": "stretchModes", "defaults": {"stretchModes": ["StretchMode.zoomBackground"]}
+        },
+        "StretchingOverscrollIndicator": {
+          "stretch": "strength", "direction": "axisDirection",
+          "ignore": ["notificationPredicate", "clipBehavior", "child"]
+        },
         "RawScrollbar": {
           "mark": "scrollIndicator",
           "trigger": "gesture",

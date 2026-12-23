@@ -66,6 +66,45 @@ impl ItemContext {
     }
 }
 
+/// CSS Sizing 4 §5.1.2: the ratio carries a limit over to the other axis only where that axis
+/// has no size of its own. The solver always does, so a placed box with a width of its own and
+/// a largest height would get narrower. Its own size as the limit changes nothing else. In the
+/// flow the solver gives a box without children the height of its ratio in any case.
+pub(in crate::engine) fn resolve_ratio_maximum(item: &mut Style, tag: &str) {
+    if !matches!(item.position, Position::Absolute | Position::Fixed)
+        || item.aspect_ratio.is_none()
+        || replaced_element_tag(tag)
+    {
+        return;
+    }
+    let (size, most) = (&item.size, &mut item.max_size);
+    if most.width.is_auto() && !most.height.is_auto() {
+        most.width = own_limit(size.width);
+    } else if most.height.is_auto() && !most.width.is_auto() {
+        most.height = own_limit(size.height);
+    }
+}
+
+/// A length, percentage or calculation as a limit. The other sizes follow from the content or
+/// the ratio, and a limit that is carried over acts on them.
+fn own_limit(size: Dimension) -> LengthPercentageAuto {
+    use taffy::style::ExpandedDimension as D;
+    match size.expand() {
+        D::Length(length) => LengthPercentageAuto::length(length),
+        D::Percent(fraction) => LengthPercentageAuto::percent(fraction),
+        D::Calc(handle) => LengthPercentageAuto::calc(handle),
+        D::Auto
+        | D::MinContent
+        | D::MaxContent
+        | D::FitContentPx(_)
+        | D::FitContentPercent(_)
+        | D::FitContentCalc(_)
+        | D::FitContent
+        | D::Stretch
+        | D::Content => LengthPercentageAuto::auto(),
+    }
+}
+
 // Flexbox §4.5. A non-scrolling block with a definite preferred height
 // cannot shrink below that height when an in-flow child alone fills it.
 // Only resolve the case where the content minimum reaches the specified

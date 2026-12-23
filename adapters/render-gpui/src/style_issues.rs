@@ -254,6 +254,13 @@ fn sizes(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<Re
             ));
         }
     }
+    // Layout gives the box its other side.
+    if let Some(value) = values.get("aspectRatio") {
+        used.insert("aspectRatio");
+        if !matches!(value, RValue::Number(_)) && keyword(value) != Some("auto") {
+            issues.push(unsupported("aspectRatio", "expected a number or auto"));
+        }
+    }
     for property in [
         "width",
         "height",

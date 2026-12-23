@@ -1,5 +1,6 @@
 // The values an animation writes: one track per style property (source model §9).
 import { inputWrites } from "./style-facts.mjs";
+import { stretchFilter } from "./motion-stretch.mjs";
 import { gap, isRecord, motionTable, numberOf, ruleOf } from "./motion-table.mjs";
 
 /** The operation a transform part of one or two axes has with this value. */
@@ -114,6 +115,10 @@ export function tracksOf(fact, frames, { convert, ownTransform }) {
   if (rule?.part) {
     if (ownTransform) gap("mixedTransform", input);
     return [partTrack(platform, rule, rule.placed ? fromPlace(frames, fact.place, rule) : frames, unit)];
+  }
+  if (rule?.stretch) {
+    const axis = { horizontal: "x", vertical: "y" }[String(fact.axis).replace(/^.*\./, "")] ?? gap("A motion value is not known", "axis");
+    return [{ property: "filter", keyframes: withPrevious(frames).map((entry) => frame(entry, entry.value === undefined ? undefined : stretchFilter(axis, numberOf(platform, entry.value, input)))) }];
   }
   if (rule?.property === "opacity")
     return [{ property: "opacity", keyframes: withPrevious(frames).map((entry) => frame(entry, entry.value === undefined ? undefined : { kind: "number", value: numberOf(platform, entry.value, input) })) }];

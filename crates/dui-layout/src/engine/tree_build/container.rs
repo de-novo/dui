@@ -4,7 +4,7 @@ use super::{
     box_frame::{BoxFrame, RecordInput},
     builder::Builder,
     element_box::ElementBox,
-    item_context::{ItemContext, capped_column_minimum},
+    item_context::{self, ItemContext, capped_column_minimum},
     record::Record,
     table_role::{TableRole, caption_side_bottom},
 };
@@ -75,6 +75,7 @@ impl Builder<'_> {
         self.child_item_context.resolve_row_basis(&mut solver);
         self.child_item_context
             .resolve_block_minimum(&mut solver, boxed.display(), &element.tag);
+        item_context::resolve_ratio_maximum(&mut solver, &element.tag);
         let previous_context = self.child_item_context;
         self.child_item_context = ItemContext::children_of(&solver);
         let children = self.build_container_children(&boxed, full_line);
