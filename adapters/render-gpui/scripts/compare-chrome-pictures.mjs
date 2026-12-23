@@ -8,7 +8,8 @@
 //     [--out DIR] [--tool FILE]
 // A pixel differs when its color is more than N (24) outside the range of the pixels next to
 // it in the other picture, so antialiasing does not count. A picture is equal with at most
-// --pixels (8) such pixels. Unresolved values have no picture to compare. The marks for them
+// --pixels (8) such pixels. A value that Chrome cannot draw is counted apart: its picture says
+// nothing about dui's. Unresolved values have no picture to compare. The marks for them
 // are off, because each renderer has its own. Motion stands at its start. The pictures stay
 // in --out (target/chrome-pictures), in {dui,chrome}. --tool is the built drawing tool.
 
@@ -66,5 +67,7 @@ if (!isMainThread) {
   if (option("--json")) {
     fs.writeFileSync(option("--json"), `${JSON.stringify(rows.map((row) => ({ ...row, equal: equal(row) })))}\n`);
   }
-  console.log(`${rows.filter(equal).length} of ${rows.length} pictures are equal to Chrome's`);
+  const drawn = rows.filter((row) => !row.undrawn);
+  console.log(`${rows.length - drawn.length} pictures hold a value that Chrome cannot draw`);
+  console.log(`${drawn.filter(equal).length} of ${drawn.length} pictures are equal to Chrome's`);
 }
