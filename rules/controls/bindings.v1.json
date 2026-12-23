@@ -1972,6 +1972,7 @@
             "role": {"variant": {}}
           }
         },
+        "SwiftUI.ColorPicker": {"kind": "color-button"},
         "SwiftUI.DisclosureGroup": {"kind": "expander", "variant": "group", "arguments": {"label": {"slot": "title"}}},
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.Gauge": {

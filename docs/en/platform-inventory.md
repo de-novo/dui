@@ -311,7 +311,7 @@ The host also answers what the constants alone do not:
 
 ## Controls
 
-A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 25, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. The arguments that decide the kind are read first, in the order of the table, because another argument can mean something else for each kind: `state` of an `NSButton` is `checked` for a checkbox and `expanded` for a disclosure button. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 25, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 98, Qt Quick 4.
 
 ```sh
 echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node scripts/platforms/convert.mjs
@@ -325,9 +325,13 @@ The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a
 
 Two probes in [`scripts/platforms/host-shared`](../../scripts/platforms/host-shared) read the geometry that no API answers. `Edge.swift` walks inward from one side of the frame along one row or column. It gives the inset of the first pixel unlike the window, the width and color of that run, and the color inside it. The toolbar and small-square bezels draw a box inside their frame, and their four edges give its insets, outline and fill. An unpressed toolbar bezel shows the window inside its outline, so the look draws no fill there. `Runs.swift` reads the runs of ink down one column; down the middle of the help button these are the hook, stem and dot of its question mark. The host also reads the tick marks at both ends of a slider's bar and records how many marks the slider states. A row's label is the app's layout, not the row view's, so the comparison places a row's content at the label's alignment rect. Where a field or a group box draws its text inside the title rect comes from the picture too: the same string is drawn alone, and the shift between the two inks is the text's origin.
 
-Some controls have no `draw(_:)` picture of their own. `Layers.swift` draws a view's layer tree into a texture with `CARenderer`, public API of QuartzCore. `Staged.swift` holds the controls that AppKit lays out in a window: alerts, the dialogs that SwiftUI presents as a sheet, and the bar of a window with its title, toolbar and accessories. That window is never ordered in, so nothing reaches the screen. The host records where AppKit put each text, button and picture. The materials behind them stay open, because only the window server can draw what shines through. AppKit also gives no offscreen picture of a menu, a popover, a status item or an open or save panel, so these are not measured. The script runs the host in four processes, each with a quarter of the cases, and joins their facts.
+Some controls have no `draw(_:)` picture of their own. `Layers.swift` draws a view's layer tree into a texture with `CARenderer`, public API of QuartzCore. `Staged.swift` holds the controls that AppKit lays out in a window: alerts, the dialogs that SwiftUI presents as a sheet, the bar of a window with its title, toolbar and accessories, the tabs of a window, the color panel, the font panel and a drawer. That window is never ordered in, so nothing reaches the screen. The host records where AppKit put each text, button and picture. The materials behind them stay open, because only the window server can draw what shines through. AppKit also gives no offscreen picture of a menu, a popover, the actions behind a swiped row or an open or save panel, so these are not measured. The script runs the host in four processes, each with a quarter of the cases, and joins their facts.
 
 The other measured kinds are drawn one by one: date pickers and the month grid, level indicators and gauges, segmented controls, combo buttons, path controls, push buttons with a picture, and steppers that stop at a limit. The comparison gives each one the same content as the host did: its texts, and a plain block for each picture.
+
+Tables, lists with sections, column browsers, rule editors, rulers, scrubbers, split views, tab views, the find bar, sheets and the items of the Touch Bar are measured with the rows, columns or panes that an application gives them. The font panel exists once per process and keeps the look of an active window once it was key, so the host draws it inactive first. It fills its list of families only on a screen, so the list stays empty in the picture and is named in `open`. The colors that a user keeps in the color panel are never recorded.
+
+A form cell (`NSFormCell`) is the variant `form` of a text field: it writes its title before a field with the old square bezel, and in Helvetica 12 as long as the application names no font. A disclosure button is an `expander` without a title, and SwiftUI's `DisclosureGroup` is its variant `group`. In dark mode AppKit draws the triangle of the group brighter than that of the button, and it does not dim it when the group is disabled.
 
 Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows, the help button's question mark) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
 
@@ -336,33 +340,51 @@ On macOS 26.5 the comparison gives these counts over all sizes, states and the f
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
 | `alert-dialog` | 38 | 4 | 2 | 0 | the caution sign of a critical alert, a picture of the system; in dark mode the light that fades along the rim of a SwiftUI alert |
-| `autocomplete-field` | 26 | 6 | 8 | 0 | in dark mode the field's border, and the bright bands AppKit draws above and below a mini or small field, for which the host measures no geometry; a disabled field's text |
-| `button` | 792 | 0 | 0 | 60 | glass bezels are layers that `draw(_:)` leaves out; 4 have a text in another color: AppKit draws the disabled text of the small square and toolbar bezels darker at every size, and at the mini size by more than half |
+| `autocomplete-field` | 48 | 0 | 0 | 0 | |
+| `bottom-sheet` | 4 | 0 | 0 | 0 | |
+| `button` | 873 | 3 | 0 | 0 | the light along the rim of a pressed glass button in dark mode |
 | `calendar` | 24 | 0 | 0 | 0 | |
+| `carousel` | 28 | 0 | 0 | 0 | |
 | `checkbox` | 120 | 0 | 0 | 0 | |
+| `color-button` | 152 | 0 | 0 | 0 | |
+| `color-picker` | 24 | 0 | 0 | 4 | the row of pickers at the top of the panel holds pictures of the system |
+| `column-browser` | 20 | 4 | 0 | 0 | the tips of the arrows, in columns whose width is no whole number of points |
 | `date-picker` | 100 | 8 | 0 | 0 | the numbers of a time: AppKit spreads them over the room of the widest ones |
 | `divider` | 4 | 0 | 0 | 0 | |
-| `drop-down-list` | 60 | 0 | 0 | 0 | |
-| `gauge` | 72 | 0 | 0 | 0 | |
-| `group-box` | 0 | 4 | 0 | 0 | the top edge beside the title |
+| `drawer` | 16 | 0 | 0 | 0 | |
+| `drop-down-list` | 68 | 0 | 0 | 0 | |
+| `expander` | 76 | 0 | 0 | 0 | |
+| `find-bar` | 12 | 0 | 0 | 0 | |
+| `font-picker` | 6 | 2 | 0 | 0 | in dark mode the light along the rim of the panel |
+| `gauge` | 70 | 2 | 0 | 0 | the bar between two end labels: AppKit rounds the width of a label up to half a point |
+| `group-box` | 4 | 0 | 0 | 0 | |
+| `list` | 128 | 0 | 0 | 0 | |
 | `list-row` | 8 | 0 | 0 | 0 | |
-| `menu-button` | 60 | 0 | 0 | 0 | |
+| `menu-button` | 68 | 0 | 0 | 0 | |
 | `navigation-bar` | 116 | 16 | 0 | 0 | toolbar items with a text, which stand up to half a point apart; the text of a search field, which AppKit draws paler in the bar |
-| `password-field` | 14 | 4 | 2 | 0 | in dark mode the border brightens at the corners; the model has no outline whose color changes along it |
-| `path-control` | 64 | 16 | 0 | 0 | the arrows of the pop-up style at the mini and small sizes |
+| `page` | 59 | 1 | 0 | 0 | in dark mode the light along the rim of a tab sidebar |
+| `password-field` | 20 | 0 | 0 | 0 | |
+| `path-control` | 80 | 0 | 0 | 0 | |
 | `progress-bar` | 20 | 0 | 0 | 0 | |
 | `progress-ring` | 20 | 0 | 0 | 20 | spinners are layers the host cannot capture |
 | `radio-button` | 100 | 0 | 0 | 0 | |
 | `rating-bar` | 24 | 0 | 0 | 0 | |
-| `search-field` | 24 | 16 | 0 | 0 | a disabled field's magnifier |
-| `segmented-control` | 124 | 0 | 0 | 0 | |
-| `slider` | 40 | 0 | 0 | 40 | a disabled slider's knob is drawn offscreen |
+| `rule-editor` | 12 | 0 | 0 | 0 | |
+| `ruler` | 24 | 0 | 0 | 0 | |
+| `search-field` | 40 | 0 | 0 | 0 | |
+| `segmented-control` | 132 | 0 | 0 | 0 | |
+| `slider` | 152 | 0 | 0 | 0 | |
 | `split-button` | 104 | 0 | 0 | 0 | |
+| `split-view` | 36 | 4 | 0 | 0 | in dark mode the light along the rim of the glass sidebar |
+| `status-item` | 16 | 0 | 0 | 0 | |
 | `stepper` | 88 | 0 | 0 | 0 | |
 | `switch` | 80 | 0 | 0 | 0 | |
-| `text-field` | 86 | 28 | 6 | 0 | in dark mode the border brightens at the corners, most at the extra-large size; the model has no outline whose color changes along it |
-| `text-label` | 20 | 0 | 0 | 0 | 20 have a text in another color: a disabled label is black in AppKit and grey here |
-| `toggle-button` | 75 | 0 | 0 | 0 | 5 have a text in another color: checked and disabled in light mode, AppKit draws it light and the look dark |
+| `tab-bar` | 10 | 10 | 0 | 0 | in dark mode the light along the rim of the chosen window tab |
+| `table` | 172 | 0 | 0 | 0 | |
+| `text-field` | 128 | 0 | 0 | 0 | |
+| `text-label` | 40 | 0 | 0 | 0 | |
+| `toggle-button` | 80 | 0 | 0 | 0 | |
+| `touch-bar-item` | 52 | 0 | 0 | 0 | |
 
 `scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. Besides UIKit's own answers, the host reads each kind's insides from the 2x picture: the track, knob and thumb of the switch and slider, a button's fill, title and glass edge, a field's fill and border, the search magnifier, the stepper's symbols and divider, and the segmented control's selected capsule and title weight. `node scripts/platforms/uikit-look.mjs --write` turns them into the `uikit` look, [`rules/controls/uikit.v1.json`](../../rules/controls/uikit.v1.json), which the `ios` bindings give UIKit and SwiftUI. Its `system` is iOS 26; an older iOS would be another table. A color read from a picture becomes a system color token when that token, painted over the window, gives the measured color in both schemes. Otherwise it is a token of its own, marked `measured`.
 
@@ -747,15 +769,15 @@ Text pixels count apart, because the two sides rasterize glyphs differently, so 
 Text pixels count apart, because the two sides rasterize glyphs differently. So the comparison checks each text itself ([`picture-texts.mjs`](../../adapters/render-gpui/scripts/picture-texts.mjs)): at the place the host recorded for it, both pictures must show ink of the text's color, or neither. Texts that are there cover from 0.46 to 1.6 times the host's ink, and the check asks for a quarter of it. This decides before the other pixels do and has two verdicts of its own:
 
 - **`textMissing`.** One picture shows a text there and the other does not, or the model has no place for a text that the host was given. AppKit, Compose and Flutter have no such case. UIKit has 8, all in the wheels of its date picker.
-- **`textColor`.** Both show a text, but ours lies on the other side of the ground or less than halfway to the host's color. AppKit has 29 such cases, and its table names them.
+- **`textColor`.** Both show a text, but ours lies on the other side of the ground or less than halfway to the host's color. AppKit has no such case left.
 
 <a id="uikit-text-check"></a>In UIKit's 8 cases the text is the outermost row of a wheel, a strip two pixels high that has almost faded. UIKit's strip lies 11 steps from the ground and ours 17, and the check's limit of 12 lies between them.
 
-A text whose place the host did not record cannot be checked, and is counted per kind instead of passed over: 240 in AppKit (200 of them in segmented controls, 32 in path controls), 4 in Compose (the items of a closed menu) and 16 in Flutter (the widest month, which a wheel measures and does not show).
+A text whose place the host did not record cannot be checked, and is counted per kind instead of passed over: 12 in AppKit (8 in text fields, 4 in navigation bars), 4 in Compose (the items of a closed menu) and 16 in Flutter (the widest month, which a wheel measures and does not show).
 
 A smaller difference does not change the verdict and is reported per kind: texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out. Those are still open:
 
-- AppKit: 160 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields, 20 password fields, 10 toggle buttons, and a few texts each of eight more kinds, most of them at the mini size;
+- AppKit: none;
 - UIKit: 33 navigation bar texts, 5 tab bar texts, and 4 texts each of calendars, color buttons, date pickers and toolbars. The bold titles in light mode are the same color in the 2x picture; at 1x UIKit draws their stems darker;
 - Flutter: 9 texts in the wheels of the pickers and 2 in text fields.
 
@@ -776,7 +798,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | Look | Kinds | Why |
 | --- | --- | --- |
 | `uikit` | `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `font-picker`, `image-placeholder`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and `cupertino` does not describe them. The UIKit host cannot measure most of them. Another process draws the color, font and photo pickers, the dictionary and the share sheet, and the application's own view stays empty. Mac Catalyst shows the open panel and the tooltip of macOS, leaves the launch screen for documents empty and has no text format panel. The video editor opens only with a film. The reasons per input are in `inputs.iOS` of [`content.v1.json`](../../rules/input/content.v1.json) |
-| `appkit` | `carousel`, `circular-slider`, `color-picker`, `column-browser`, `custom-box`, `file-picker`, `font-picker`, `list`, `menu`, `menu-item`, `menu-separator`, `old-style-box`, `page`, `palette`, `popover`, `radio-group`, `rule-editor`, `ruler`, `split-view`, `status-item`, `tab-bar-item`, `table`, `text-area`, `token-field`, `touch-bar` | The AppKit host has not measured them, and no other look describes them. Menus, popovers, status items and the open and save panels give no picture offscreen. `tab-bar` is open too: the model uses it for the tabs of an `NSTabView` |
+| `appkit` | `circular-slider`, `custom-box`, `file-picker`, `menu`, `menu-item`, `menu-separator`, `old-style-box`, `palette`, `popover`, `radio-group`, `text-area`, `token-field` | Menus, popovers and the open and save panels give no picture offscreen. The others are not measured yet, and no other look describes them. The host records `scrollbar` and `tab-strip` too, which no look draws yet |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `flutter` | `brand-logo` | A trademark drawing, as in `material3` |
 | `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `menu-group`, `menu-label`, `pane-divider`, `scrim`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing`, `time-input`, `time-scroll` | The logo is a trademark drawing. The others are measured for `compose`, and `time-input` also for `flutter` |

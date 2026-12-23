@@ -187,6 +187,11 @@
       "gives": {"tag":"AppKit.NSButton","control":{"kind":"expander","look":"appkit","state":["expanded"]}}
     },
     {
+      "widget": {"type":"SwiftUI.ColorPicker","arguments":{"_":"Tint","selection":"#cc3366"}},
+      "proves": {"":["SwiftUI.ColorPicker.init(_:selection:supportsOpacity:)"],"arguments/selection":[]},
+      "gives": {"tag":"SwiftUI.ColorPicker","control":{"kind":"color-button","look":"appkit"},"slots":{"label":["Tint"]},"style":{"accentColor":"#cc3366"}}
+    },
+    {
       "widget": {"type":"SwiftUI.DisclosureGroup","arguments":{"_":"More","isExpanded":true,"content":[{"type":"SwiftUICore.Text","arguments":{"_":"All"}}]}},
       "proves": {"":["SwiftUI.DisclosureGroup"]},
       "gives": {"tag":"SwiftUI.DisclosureGroup","control":{"kind":"expander","look":"appkit","variant":"group","state":["expanded"]},"slots":{"title":["More"]},"content":[{"tag":"SwiftUICore.Text","content":["All"]}]}
