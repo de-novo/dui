@@ -6,6 +6,11 @@ license = "Apache-2.0"
 publish = false
 
 [workspace]
+members = ["file-hash"]
+
+# `notify` (through gpui-kit) asks for a BSL-1.0 package; file-hash answers with an MIT one.
+[patch.crates-io]
+xxhash-rust = { path = "file-hash" }
 
 [dependencies]
 dui-core = { path = "../../crates/dui-core" }
