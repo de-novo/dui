@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   native-search:
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       DUI_SKIP_CANVAS: "1"
     steps:
