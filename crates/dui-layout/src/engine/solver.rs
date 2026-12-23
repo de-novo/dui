@@ -6,6 +6,7 @@ use super::{
     output::LayoutError,
     ratio_leaf,
     text_style::container_fallback_line_height,
+    text_width_rounding,
     tree_build::item_context::ItemContext,
 };
 use crate::measure::TextMeasurer;
@@ -233,7 +234,12 @@ fn leaf_size(
     } else {
         let shrinks = known.width.is_none()
             && (style.size.width == Dimension::fit_content() || style.size.width.is_auto());
-        text_size(context, available, shrinks, measurer)
+        let (width, height) = text_size(context, available, shrinks, measurer);
+        let room = available.width.into_option().map(f64::from);
+        (
+            text_width_rounding::within(width, context.width_unit, room),
+            height,
+        )
     };
     Size {
         width: known
@@ -248,8 +254,7 @@ fn leaf_size(
 /// The width of a box around its text: Chrome lays out in units of 1/64 px and rounds the
 /// width of the text up to them, so that the text always fits.
 fn layout_units(width: f64) -> f64 {
-    // A sum of advances that is a whole number of units may lie a little above it.
-    (width * 64.0 - 1e-3).ceil() / 64.0
+    text_width_rounding::up(width, 1.0 / 64.0)
 }
 
 pub(super) fn compute_tree_layout(

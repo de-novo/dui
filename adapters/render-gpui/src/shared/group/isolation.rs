@@ -8,9 +8,9 @@
 //! the element up to its backdrop root (Filter Effects 2 §3.1): the root element, or an
 //! ancestor with a filter, opacity below one, a mask, a clip path, a backdrop filter or a
 //! blend mode.
-use super::own;
+use super::{behind::Behind, own};
 use crate::{
-    RValue, effects,
+    effects,
     shared::{
         painter::SharedPainter,
         style_values::{Values, keyword, number},
@@ -21,19 +21,6 @@ use dui_layout::BoxNode;
 /// The element's blend mode, when it is not `normal`.
 pub(super) fn blend_mode(values: &Values) -> Option<&str> {
     keyword(values, "blendMode").filter(|mode| *mode != "normal")
-}
-
-/// The standard deviation of the element's backdrop blur in pixels, when it blurs.
-/// `Err` when a backdrop filter is set but cannot be read.
-pub(super) fn backdrop_blur(values: &Values) -> Result<Option<f32>, ()> {
-    match values.get("backdropBlur") {
-        None => Ok(None),
-        Some(RValue::Length(crate::LengthValue::Px(radius))) if radius.is_finite() => {
-            Ok((*radius > 0.0).then_some(*radius))
-        }
-        Some(RValue::Keyword(keyword)) if keyword == "none" => Ok(None),
-        Some(_) => Err(()),
-    }
 }
 
 /// Whether the parent of `node` lays out flex or grid items, so `zIndex` acts on it.
@@ -63,7 +50,7 @@ pub(super) fn backdrop_root(painter: &SharedPainter<'_>, node: &BoxNode) -> bool
         || !effects::layers(values, "maskLayers").is_empty()
         || values.contains_key("maskBorder")
         || painter.context.clips.contains_key(&node.id)
-        || backdrop_blur(values) != Ok(None)
+        || Behind::of(values) != Ok(None)
         || blend_mode(values).is_some()
 }
 
@@ -80,7 +67,7 @@ fn reaches(painter: &SharedPainter<'_>, node: &BoxNode) -> (bool, bool) {
             let (blend, backdrop) = inside(painter, node);
             (
                 blend_mode(values).is_some() || blend && !isolates(painter, node),
-                backdrop_blur(values) != Ok(None) || backdrop && !backdrop_root(painter, node),
+                Behind::of(values) != Ok(None) || backdrop && !backdrop_root(painter, node),
             )
         }
         None => inside(painter, node),
@@ -108,7 +95,7 @@ pub(super) fn inside(painter: &SharedPainter<'_>, node: &BoxNode) -> (bool, bool
 #[derive(Default)]
 pub(super) struct Pending<'n> {
     pub(super) blend: Vec<&'n BoxNode>,
-    pub(super) backdrop: Vec<&'n BoxNode>,
+    pub(super) backdrop: Vec<(&'n BoxNode, Behind)>,
 }
 
 impl<'n> Pending<'n> {
@@ -121,8 +108,8 @@ impl<'n> Pending<'n> {
 
     /// The model property the effect is reported under: backdrop filters first.
     pub(super) fn property(&self) -> Option<&'static str> {
-        if !self.backdrop.is_empty() {
-            Some("backdropBlur")
+        if let Some((_, behind)) = self.backdrop.first() {
+            Some(behind.property())
         } else if !self.blend.is_empty() {
             Some("blendMode")
         } else {
@@ -147,8 +134,8 @@ impl<'n> Pending<'n> {
             if blend && values.and_then(blend_mode).is_some() {
                 self.blend.push(child);
             }
-            if backdrop && values.is_some_and(|values| backdrop_blur(values) != Ok(None)) {
-                self.backdrop.push(child);
+            if backdrop && let Some(behind) = values.and_then(|values| Behind::of(values).ok()?) {
+                self.backdrop.push((child, behind));
             }
             let blend = blend && (values.is_none() || !isolates(painter, child));
             let backdrop = backdrop && !backdrop_root(painter, child);

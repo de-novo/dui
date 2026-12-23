@@ -262,7 +262,7 @@ pub(super) fn font_environment(
     }
     freeze_line_bounds(style, line_env);
     let normal = own_metrics.normal_line_height;
-    let natural = super::font_leading::natural_line_height(style, &metrics_style, normal, measurer);
+    let natural = super::font_leading::natural_line_height(style, normal);
     super::font_leading::record(style, natural);
     super::line_height_multiple::record(style, natural.or(normal));
     let line_probe = text_style(style, line_env);

@@ -1,6 +1,7 @@
 //! Breaks tokens into lines and measures the block they make.
 
 use super::{
+    exclusion::{Exclusion, Piece},
     items::{InlineLineEntry, InlineToken},
     line_box::{InlineLine, InlineStrut},
     tokens::{
@@ -8,8 +9,8 @@ use super::{
     },
 };
 use crate::engine::{
-    balance, glyph_space, leaf_context::FloatRect, line_clamp::clamped_lines_height, pretty,
-    text_fit, text_rules,
+    balance, glyph_space, ink_width, leaf_context::FloatRect, line_clamp::clamped_lines_height,
+    pretty, text_fit, text_rules,
 };
 use std::ops::Range;
 
@@ -151,6 +152,7 @@ pub(in crate::engine) fn break_lines(
         return lines;
     }
     let mut lines = LineBreaker::new(tokens, space).break_all();
+    ink_width::shift(&mut lines, tokens);
     let fitted = text_fit::fit(
         &mut lines,
         tokens,
@@ -165,7 +167,10 @@ pub(in crate::engine) fn break_lines(
     if let Some(mut strut) = space.strut {
         strut.trim.scale(&lines);
         let (line_spacing, paragraph_spacing) = strut.spacing;
-        text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
+        // Lines around an area are apart from the start.
+        if tokens[0].exclusion.is_none() {
+            text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
+        }
         strut.trim.apply(&mut lines);
     }
     lines
@@ -188,6 +193,11 @@ struct LineBreaker<'a> {
     y: f64,
     /// The width the line may have.
     limit: f64,
+    /// The first line at the height of this one, when the text flows around an area. `None`
+    /// before the first height is tried.
+    row: Option<usize>,
+    /// The free pieces right of this line at its height, the next one last.
+    pieces: Vec<Piece>,
 }
 
 impl<'a> LineBreaker<'a> {
@@ -203,6 +213,8 @@ impl<'a> LineBreaker<'a> {
             x: 0.0,
             y: 0.0,
             limit: 0.0,
+            row: None,
+            pieces: Vec::new(),
         };
         breaker.start_line();
         breaker
@@ -249,8 +261,55 @@ impl<'a> LineBreaker<'a> {
         }
     }
 
+    /// The area that the text flows around, with the width of the block.
+    fn exclusion(&self) -> Option<(&'a Exclusion, f64)> {
+        let exclusion = self.tokens[0].exclusion.as_deref()?;
+        let width = self.space.width.filter(|_| !self.space.unlimited())?;
+        Some((exclusion, width))
+    }
+
+    /// The height at which the line after the finished ones starts.
+    fn below_row(&self, row: usize) -> f64 {
+        let row = &self.lines[row..];
+        let bottom = row
+            .iter()
+            .map(|line| line.y + line.line_height)
+            .fold(self.y, f64::max);
+        let (line, paragraph) = self.space.strut.map_or((0.0, 0.0), |strut| strut.spacing);
+        let ends = row.last().is_some_and(|line| line.last);
+        bottom + line + if ends { paragraph } else { 0.0 }
+    }
+
+    /// Starts a line in the next free piece beside the area. `false` when the line is below
+    /// the area already, so that no other piece is wider.
+    fn next_piece(&mut self, area: &Exclusion, width: f64) -> bool {
+        let height = self.space.line_height;
+        while self.pieces.is_empty() {
+            self.y = match self.row {
+                None => self.y,
+                Some(row) if row < self.lines.len() => self.below_row(row),
+                Some(_) => match area.below(self.y) {
+                    Some(below) => below,
+                    None => return false,
+                },
+            };
+            self.row = Some(self.lines.len());
+            self.pieces = area.pieces(width, self.y, self.y + height);
+            self.pieces.reverse();
+        }
+        if let Some((x, limit)) = self.pieces.pop() {
+            (self.x, self.limit) = indented_line_slot(x, limit, self.indent());
+        }
+        true
+    }
+
     /// Starts a line below the last one, beside the floats there.
     fn start_line(&mut self) {
+        if let Some((area, width)) = self.exclusion() {
+            self.width = 0.0;
+            self.next_piece(area, width);
+            return;
+        }
         self.y = self
             .lines
             .last()
@@ -307,19 +366,21 @@ impl<'a> LineBreaker<'a> {
         if self.entries.is_empty() {
             return;
         }
+        let entries = std::mem::take(&mut self.entries);
         let mut line = InlineLine {
             last: !soft,
-            entries: std::mem::take(&mut self.entries),
             indent: self.indent(),
             x: self.x,
             y: self.y,
             available_width: self.limit,
-            width: (self.width - hang).max(0.0),
+            width: (self.width - hang).max(0.0)
+                + ink_width::of(ink_width::on_line(&entries, self.tokens)),
             line_height: 0.0,
             baseline: 0.0,
             groups: Vec::new(),
             phantom,
             hang,
+            entries,
             trim_end: 0.0,
             fitted: None,
         };
@@ -368,7 +429,8 @@ impl<'a> LineBreaker<'a> {
             line_height, strut, ..
         } = self.space;
         let lines = &mut self.lines[self.segment_start..];
-        if !self.space.unlimited() && self.space.floats.is_empty() {
+        let whole_lines = self.space.floats.is_empty() && tokens[0].exclusion.is_none();
+        if !self.space.unlimited() && whole_lines {
             if tokens[0].pretty {
                 pretty::finish(lines, tokens, line_height, strut);
             } else if tokens[0].balance {
@@ -383,7 +445,9 @@ impl<'a> LineBreaker<'a> {
         if self.entries.is_empty() {
             let tokens = self.tokens;
             self.pending.retain(|index| tokens[*index].stays());
-            if !self.space.unlimited() {
+            if let Some((area, width)) = self.exclusion() {
+                while !self.fits(&tokens[unit.clone()]) && self.next_piece(area, width) {}
+            } else if !self.space.unlimited() {
                 self.move_below_floats(&unit);
             }
         }
@@ -424,7 +488,8 @@ impl<'a> LineBreaker<'a> {
         // Preserved spaces at the end of a line hang instead of moving to the next one.
         let slack = unit.last().map_or(0.0, glyph_space::end_slack);
         let keeps: f64 = unit.iter().map(|part| part.keeps).sum();
-        self.width + width - slack + keeps <= self.limit + 0.01
+        let line = ink_width::on_line(&self.entries, self.tokens).chain(unit);
+        self.width + width + ink_width::of(line) - slack + keeps <= self.limit + 0.01
     }
 
     /// Ends lines until the unit fits.
@@ -538,7 +603,7 @@ pub(in crate::engine) fn measure_inline_tokens_with_indent(
                     .last()
                     .and_then(|token| token.segments.last())
                     .map_or(0.0, |segment| segment.glyph.after);
-            let whole = || before + hyphen;
+            let whole = || before + hyphen + ink_width::of(unit.iter());
             width = width.max(match unit {
                 [token] => anywhere_min_width(token).unwrap_or_else(whole),
                 _ => whole(),

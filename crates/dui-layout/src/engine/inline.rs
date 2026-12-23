@@ -8,6 +8,7 @@ mod collected_item;
 pub(super) mod content;
 pub(super) mod display;
 pub(super) mod edges;
+pub(super) mod exclusion;
 pub(super) mod floats;
 pub(super) mod flow_children;
 pub(super) mod item_bounds;

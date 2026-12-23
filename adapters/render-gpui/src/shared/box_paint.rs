@@ -45,6 +45,7 @@ impl<'a> SharedPainter<'a> {
         if opacity <= 0. || hidden(&values) {
             return;
         }
+        let outlined = self.paint_text_background(node, &values, opacity, window);
         // A cloned box is a whole box on every line (layout gave each fragment its edges).
         let clone = keyword(&values, "boxDecorationBreak") == Some("clone");
         for index in 0..=last {
@@ -57,7 +58,7 @@ impl<'a> SharedPainter<'a> {
                 shadow_outline::paint(self, node, &values, (rect, radii), &shadows, window);
                 corner_fill::paint(&values, (rect, radii), opacity, window);
                 // A text-clipped background paints through the glyphs; see `paint_fragment`.
-                if !crate::glyph_paint::clips_text(&values) {
+                if !outlined && !crate::glyph_paint::clips_text(&values) {
                     paint_fill(&part, &values, self.env, opacity, window);
                 }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
@@ -433,6 +434,9 @@ impl<'a> SharedPainter<'a> {
         if keyword(&values, "outlineStyle") == Some("auto") {
             let shape = (&*values, rect, elliptical_radii(&values, rect));
             self.paint_focus_ring(of.node, shape, of.opacity, window);
+            return;
+        }
+        if self.paint_text_outline(of.node, &values, of.opacity, window) {
             return;
         }
         if let Some((outer, radii, stroke)) = outline(

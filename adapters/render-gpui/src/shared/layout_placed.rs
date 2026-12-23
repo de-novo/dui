@@ -61,7 +61,6 @@ pub(super) const PROPERTIES: &[&str] = &[
     "wheelOffAxis",
     "wheelCompactness",
     "wheelPerspective",
-    "lensMagnification",
     // dui-layout moves the box along its container's depth.
     "depthAlignment",
     // dui-layout adds the copies and their steps; the painter tints each copy.
@@ -132,6 +131,21 @@ pub(super) const PROPERTIES: &[&str] = &[
     "rubyOverhang",
     "fontExtentPadding",
     "textWidthBasis",
+    // dui-layout moves letters together before it cuts a line, tries only the sizes a style
+    // names, divides lines around an area and counts the ink of their ends.
+    "truncationTighteningLimit",
+    "textFitStep",
+    "textFitSizes",
+    "textExclusion",
+    "textWidthMeasure",
+    "placementMarginTop",
+    "placementMarginBottom",
+    "placementMarginLeft",
+    "placementMarginRight",
+    "glyphAdvanceRounding",
+    "textWidthRounding",
+    // dui-layout rounds the advances and the painter puts the glyphs on device pixels.
+    "glyphPlacement",
     "truncationTightening",
     "leadingDistribution",
     "lineSpacing",
