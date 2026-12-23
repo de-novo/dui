@@ -3,26 +3,25 @@
 use super::{
     super::execution::ExecutionModel,
     diff::{diff_graph, diff_model, patch_has_changes},
-    extraction::{extract_current, projected_state},
+    extraction::{ChangedSources, SourceExtractor, projected_state},
     now_millis,
     source_scan::{
-        dependency_structure_changed, generated_output, scan_changed, scan_sources, settle_changes,
-        source_edit,
+        SourceScan, dependency_structure_changed, generated_output, scan_changed, scan_sources,
+        settle_changes, source_edit,
     },
-    state::{Inner, publish_state, state_discovery, state_edges, state_nodes},
-    timing::{hot_wall_ms, log_hot_timing},
-    type_overlay::{apply_hot_semantic_overlay, semantic_changed_paths},
+    state::{HotState, Inner, publish_state, state_discovery, state_edges, state_nodes},
+    timing::{Stopwatch, hot_wall_ms, log_hot_timing},
+    type_overlay::TypeOverlay,
 };
-use crate::tsx_map;
+use crate::{document_ancestry::carry_forward_document_ancestry, tsx_map::SourceProjection};
 use dui_core::source_model::SourceModel;
-use dui_lang_typescript::ParseCache;
+use dui_lang_typescript::{LoadStats, ParseCache, WatchedEntries};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
     path::{Path, PathBuf},
     sync::{Arc, atomic::Ordering},
     thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const ACTIVE_POLL_INTERVAL: Duration = Duration::from_millis(10);
@@ -37,258 +36,275 @@ pub(super) fn watch_loop(
     project: PathBuf,
     entries: Vec<PathBuf>,
     archive_model: Arc<SourceModel>,
-    mut astro_state: Option<Value>,
+    astro_state: Option<Value>,
 ) {
-    let source_root = watch_source_root(&project);
-    let mut cache = ParseCache::for_source_root(&source_root, &project);
-    let mut roots = dui_lang_typescript::WatchedEntries::default();
-    let mut scan = scan_sources(&source_root);
-    let mut source_edit_ns = 0;
-    // A Next project can also archive an explicit component entry. Reuse its original
-    // mapping mode so hot edits keep that component screen and its invalidation signal.
-    let discovery = state_discovery(&inner);
-    let mut semantic_service = tsx_map::start_semantic_service(&project);
-    let mut semantic_rows = BTreeMap::new();
-    let mut previous = archive_model;
-    {
-        match extract_current(
-            &project,
-            &source_root,
-            &entries,
-            &mut cache,
-            &mut roots,
-            &[],
-            true,
-            &discovery,
-            &mut astro_state,
-            previous.as_ref(),
-            semantic_service.as_deref_mut(),
-        ) {
-            Ok((model, stats)) => {
-                let mut model = apply_hot_semantic_overlay(
-                    &source_root,
-                    model,
-                    &mut semantic_service,
-                    &mut semantic_rows,
-                    &[],
-                    true,
-                );
-                crate::document_ancestry::carry_forward_document_ancestry(
-                    previous.as_ref(),
-                    &mut model,
-                );
-                let model = Arc::new(model);
-                let changed_scan = Vec::new();
-                if model != previous {
-                    inner.executions.cancel_stale();
-                    let (patch, model_changed) =
-                        diff_model(&previous, &model, 0, &changed_scan, &stats.parsed);
-                    let projection = projected_state(&inner, &model, &entries, &discovery);
-                    let (graph_patch, nodes, edges, discovery) = {
-                        (
-                            diff_graph(
-                                &state_nodes(&inner),
-                                &state_edges(&inner),
-                                &state_discovery(&inner),
-                                &projection.nodes,
-                                &projection.edges,
-                                &projection.discovery,
-                            ),
-                            projection.nodes,
-                            projection.edges,
-                            projection.discovery,
-                        )
-                    };
-                    publish_state(&inner, |state| {
-                        state.revision += 1;
-                        state.status_revision += 1;
-                        state.watch_status = "ready";
-                        state.reason = None;
-                        state.model = ExecutionModel::new(Arc::clone(&model));
-                        state.nodes = nodes;
-                        state.edges = edges;
-                        state.discovery = discovery;
-                        if model_changed {
-                            let mut patch = patch;
-                            patch["baseRevision"] = json!(state.revision - 1);
-                            state.patch = Some(patch);
-                        }
-                        if patch_has_changes(&graph_patch) {
-                            state.graph_patch = Some(graph_patch);
-                        } else {
-                            state.graph_patch = None;
-                        }
-                    });
-                    previous = model;
-                } else {
-                    publish_state(&inner, |state| {
-                        state.status_revision += 1;
-                        state.watch_status = "ready";
-                        state.reason = None;
-                        // The archive may predate the watcher. The first extraction still publishes
-                        // the current source as a patch relative to that immutable baseline.
-                        if state.revision == 0 && state.model.source() != previous.as_ref() {
-                            state.model = ExecutionModel::new(Arc::clone(&previous));
-                        }
-                    });
-                }
-            }
-            Err(reason) => publish_state(&inner, |state| {
-                state.status_revision += 1;
-                state.watch_status = "stale";
-                state.reason = Some(reason);
-            }),
-        }
-        loop {
-            let active = inner.client_active_until_ms.load(Ordering::Relaxed) >= now_millis();
-            thread::sleep(if active {
-                ACTIVE_POLL_INTERVAL
-            } else {
-                IDLE_POLL_INTERVAL
-            });
-            let scan_started = Instant::now();
-            let scan_start_wall = hot_wall_ms();
-            let first = scan_sources(&source_root);
-            if first == scan {
-                continue;
-            }
-            inner.executions.cancel_stale();
-            let next = settle_changes(&scan, first, || {
-                thread::sleep(ACTIVE_POLL_INTERVAL * 2);
-                scan_sources(&source_root)
-            });
-            // Also cancel work queued while the editor was still saving.
-            inner.executions.cancel_stale();
-            if next == scan {
-                continue;
-            }
-            let scan_ms = scan_started.elapsed().as_secs_f64() * 1000.0;
-            let scan_end_wall = hot_wall_ms();
-            let changed = scan_changed(&scan, &next);
-            let edit = source_edit(&changed, &next);
-            if let Some(time) = edit {
-                source_edit_ns = source_edit_ns.max(time);
-            }
-            let runtime_changed = edit.is_some()
-                || changed
-                    .iter()
-                    .any(|p| generated_output(p) || p.ends_with(".html") || p.ends_with(".htm"));
-            let structure_changed = dependency_structure_changed(&scan, &next, &changed);
-            scan = next;
-            let changed_paths = semantic_changed_paths(&source_root, &changed);
-            if let Some(service) = semantic_service.as_mut()
-                && service
-                    .warm_types(&changed_paths, structure_changed)
-                    .is_err()
-            {
-                let _ = semantic_service.take();
-                semantic_rows.clear();
-            }
-            let extraction_started = Instant::now();
-            let extraction_start_wall = hot_wall_ms();
-            match extract_current(
-                &project,
-                &source_root,
-                &entries,
-                &mut cache,
-                &mut roots,
-                &changed,
-                structure_changed,
-                &discovery,
-                &mut astro_state,
-                previous.as_ref(),
-                semantic_service.as_deref_mut(),
-            ) {
-                Ok((model, stats)) => {
-                    let mut model = apply_hot_semantic_overlay(
-                        &source_root,
-                        model,
-                        &mut semantic_service,
-                        &mut semantic_rows,
-                        &changed,
-                        structure_changed,
-                    );
-                    crate::document_ancestry::carry_forward_document_ancestry(
-                        previous.as_ref(),
-                        &mut model,
-                    );
-                    let model = Arc::new(model);
-                    let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;
-                    let extraction_end_wall = hot_wall_ms();
-                    let diff_started = Instant::now();
-                    let (patch, model_changed) =
-                        diff_model(&previous, &model, 0, &changed, &stats.parsed);
-                    let diff_ms = diff_started.elapsed().as_secs_f64() * 1000.0;
-                    if !model_changed {
-                        // A rebuild can change only the executed tree. Send a fresh
-                        // revision even if the static projection is byte-identical.
-                        if runtime_changed {
-                            publish_state(&inner, |state| {
-                                state.source_edit_ns = source_edit_ns;
-                                state.revision += 1;
-                                state.status_revision += 1;
-                                state.watch_status = "ready";
-                                state.reason = None;
-                                state.patch = None;
-                                state.graph_patch = None;
-                            });
-                        }
-                        continue;
-                    }
-                    let projection_started = Instant::now();
-                    let projection = projected_state(&inner, &model, &entries, &discovery);
-                    let graph_patch = diff_graph(
-                        &state_nodes(&inner),
-                        &state_edges(&inner),
-                        &state_discovery(&inner),
-                        &projection.nodes,
-                        &projection.edges,
-                        &projection.discovery,
-                    );
-                    let projection_ms = projection_started.elapsed().as_secs_f64() * 1000.0;
-                    let publish_started = Instant::now();
-                    publish_state(&inner, |state| {
-                        state.source_edit_ns = source_edit_ns;
-                        state.revision += 1;
-                        state.status_revision += 1;
-                        state.watch_status = "ready";
-                        state.reason = None;
-                        state.model = ExecutionModel::new(Arc::clone(&model));
-                        state.nodes = projection.nodes;
-                        state.edges = projection.edges;
-                        state.discovery = projection.discovery;
-                        if model_changed {
-                            let mut patch = patch;
-                            patch["baseRevision"] = json!(state.revision - 1);
-                            state.patch = Some(patch);
-                        }
-                        state.graph_patch = patch_has_changes(&graph_patch).then_some(graph_patch);
-                    });
-                    let publish_ms = publish_started.elapsed().as_secs_f64() * 1000.0;
-                    log_hot_timing(json!({
-                        "kind":"hot-edit",
-                        "scanStartWallMs":scan_start_wall,
-                        "scanEndWallMs":scan_end_wall,
-                        "scanMs":scan_ms,
-                        "extractionStartWallMs":extraction_start_wall,
-                        "extractionEndWallMs":extraction_end_wall,
-                        "extractionMs":extraction_ms,
-                        "diffMs":diff_ms,
-                        "projectionMs":projection_ms,
-                        "publishMs":publish_ms,
-                        "publishWallMs":hot_wall_ms(),
-                        "changedFiles":changed,
-                        "parsedFiles":stats.parsed,
-                        "reusedFiles":stats.reused.len(),
-                    }));
-                    previous = model;
-                }
-                Err(reason) => publish_state(&inner, |state| {
-                    state.status_revision += 1;
-                    state.watch_status = "stale";
-                    state.reason = Some(reason);
-                }),
-            }
+    let mut watcher = Watcher::new(inner, project, entries, archive_model, astro_state);
+    watcher.publish_first();
+    loop {
+        watcher.wait();
+        if let Some(edit) = watcher.next_edit() {
+            watcher.publish_edit(&edit);
         }
     }
+}
+
+struct Watcher {
+    inner: Arc<Inner>,
+    extractor: SourceExtractor,
+    types: TypeOverlay,
+    /// The files as they were when the last edit was noticed.
+    scan: SourceScan,
+    source_edit_ns: u128,
+    /// The model the clients have.
+    previous: Arc<SourceModel>,
+}
+
+/// A settled set of changed files.
+struct Edit {
+    changed: Vec<String>,
+    structure_changed: bool,
+    /// The edit can change what the app draws even when the source model stays the same.
+    runtime_changed: bool,
+    scan_timing: Value,
+}
+
+impl Watcher {
+    fn new(
+        inner: Arc<Inner>,
+        project: PathBuf,
+        entries: Vec<PathBuf>,
+        archive_model: Arc<SourceModel>,
+        astro_state: Option<Value>,
+    ) -> Self {
+        let source_root = watch_source_root(&project);
+        let cache = ParseCache::for_source_root(&source_root, &project);
+        let scan = scan_sources(&source_root);
+        let discovery = state_discovery(&inner);
+        let types = TypeOverlay::start(&project);
+        Self {
+            inner,
+            extractor: SourceExtractor {
+                project,
+                source_root,
+                entries,
+                discovery,
+                cache,
+                watched: WatchedEntries::default(),
+                astro_state,
+            },
+            types,
+            scan,
+            source_edit_ns: 0,
+            previous: archive_model,
+        }
+    }
+
+    /// Publishes the sources as they are now. The archive may predate the watcher, so this is
+    /// a patch relative to that immutable baseline.
+    fn publish_first(&mut self) {
+        let everything = ChangedSources {
+            paths: &[],
+            structure_changed: true,
+        };
+        let (model, stats) = match self.extract(everything) {
+            Ok(extracted) => extracted,
+            Err(reason) => return self.mark_stale(reason),
+        };
+        if model == self.previous {
+            return publish_state(&self.inner, |state| {
+                mark_ready(state);
+                if state.revision == 0 && state.model.source() != self.previous.as_ref() {
+                    state.model = ExecutionModel::new(Arc::clone(&self.previous));
+                }
+            });
+        }
+        self.inner.executions.cancel_stale();
+        let (patch, model_changed) = diff_model(&self.previous, &model, 0, &[], &stats.parsed);
+        let (projection, graph_patch) = self.project(&model);
+        self.publish_model(
+            model,
+            model_changed.then_some(patch),
+            projection,
+            graph_patch,
+        );
+    }
+
+    fn wait(&self) {
+        let active = self.inner.client_active_until_ms.load(Ordering::Relaxed) >= now_millis();
+        thread::sleep(if active {
+            ACTIVE_POLL_INTERVAL
+        } else {
+            IDLE_POLL_INTERVAL
+        });
+    }
+
+    fn next_edit(&mut self) -> Option<Edit> {
+        let source_root = &self.extractor.source_root;
+        let timer = Stopwatch::start();
+        let first = scan_sources(source_root);
+        if first == self.scan {
+            return None;
+        }
+        self.inner.executions.cancel_stale();
+        let next = settle_changes(&self.scan, first, || {
+            thread::sleep(ACTIVE_POLL_INTERVAL * 2);
+            scan_sources(source_root)
+        });
+        // Also cancel work queued while the editor was still saving.
+        self.inner.executions.cancel_stale();
+        if next == self.scan {
+            return None;
+        }
+        let scan_timing = json!({
+            "scanMs":timer.elapsed_ms(),
+            "scanStartWallMs":timer.wall_ms,
+            "scanEndWallMs":hot_wall_ms(),
+        });
+        let changed = scan_changed(&self.scan, &next);
+        let edited = source_edit(&changed, &next);
+        if let Some(time) = edited {
+            self.source_edit_ns = self.source_edit_ns.max(time);
+        }
+        let runtime_changed = edited.is_some()
+            || changed
+                .iter()
+                .any(|p| generated_output(p) || p.ends_with(".html") || p.ends_with(".htm"));
+        let structure_changed = dependency_structure_changed(&self.scan, &next, &changed);
+        self.scan = next;
+        Some(Edit {
+            changed,
+            structure_changed,
+            runtime_changed,
+            scan_timing,
+        })
+    }
+
+    fn publish_edit(&mut self, edit: &Edit) {
+        let changed = ChangedSources {
+            paths: &edit.changed,
+            structure_changed: edit.structure_changed,
+        };
+        self.types.warm(&self.extractor.source_root, changed);
+        let extraction = Stopwatch::start();
+        let (model, stats) = match self.extract(changed) {
+            Ok(extracted) => extracted,
+            Err(reason) => return self.mark_stale(reason),
+        };
+        let extraction_ms = extraction.elapsed_ms();
+        let extraction_end_wall = hot_wall_ms();
+        let diff = Stopwatch::start();
+        let (patch, model_changed) =
+            diff_model(&self.previous, &model, 0, &edit.changed, &stats.parsed);
+        let diff_ms = diff.elapsed_ms();
+        if !model_changed {
+            if edit.runtime_changed {
+                self.publish_rebuild();
+            }
+            return;
+        }
+        let projecting = Stopwatch::start();
+        let (projection, graph_patch) = self.project(&model);
+        let projection_ms = projecting.elapsed_ms();
+        let publishing = Stopwatch::start();
+        self.publish_model(model, Some(patch), projection, graph_patch);
+        let publish_ms = publishing.elapsed_ms();
+        log_hot_timing(json!({
+            "kind":"hot-edit",
+            "scanStartWallMs":edit.scan_timing["scanStartWallMs"],
+            "scanEndWallMs":edit.scan_timing["scanEndWallMs"],
+            "scanMs":edit.scan_timing["scanMs"],
+            "extractionStartWallMs":extraction.wall_ms,
+            "extractionEndWallMs":extraction_end_wall,
+            "extractionMs":extraction_ms,
+            "diffMs":diff_ms,
+            "projectionMs":projection_ms,
+            "publishMs":publish_ms,
+            "publishWallMs":hot_wall_ms(),
+            "changedFiles":edit.changed,
+            "parsedFiles":stats.parsed,
+            "reusedFiles":stats.reused.len(),
+        }));
+    }
+
+    fn extract(
+        &mut self,
+        changed: ChangedSources,
+    ) -> Result<(Arc<SourceModel>, LoadStats), String> {
+        let (model, stats) =
+            self.extractor
+                .extract(self.previous.as_ref(), changed, self.types.oracle())?;
+        let mut model = self
+            .types
+            .apply(&self.extractor.source_root, model, changed);
+        carry_forward_document_ancestry(self.previous.as_ref(), &mut model);
+        Ok((Arc::new(model), stats))
+    }
+
+    /// The new map and what changed in it since the published one.
+    fn project(&self, model: &SourceModel) -> (SourceProjection, Value) {
+        let inner = &self.inner;
+        let SourceExtractor {
+            entries, discovery, ..
+        } = &self.extractor;
+        let projection = projected_state(inner, model, entries, discovery);
+        let graph_patch = diff_graph(
+            &state_nodes(inner),
+            &state_edges(inner),
+            &state_discovery(inner),
+            &projection.nodes,
+            &projection.edges,
+            &projection.discovery,
+        );
+        (projection, graph_patch)
+    }
+
+    fn publish_model(
+        &mut self,
+        model: Arc<SourceModel>,
+        patch: Option<Value>,
+        projection: SourceProjection,
+        graph_patch: Value,
+    ) {
+        publish_state(&self.inner, |state| {
+            state.source_edit_ns = self.source_edit_ns;
+            state.revision += 1;
+            mark_ready(state);
+            state.model = ExecutionModel::new(Arc::clone(&model));
+            state.nodes = projection.nodes;
+            state.edges = projection.edges;
+            state.discovery = projection.discovery;
+            state.patch = patch.map(|mut patch| {
+                patch["baseRevision"] = json!(state.revision - 1);
+                patch
+            });
+            state.graph_patch = patch_has_changes(&graph_patch).then_some(graph_patch);
+        });
+        self.previous = model;
+    }
+
+    /// A rebuild can change only the executed tree. Sends a fresh revision even if the static
+    /// projection is byte-identical.
+    fn publish_rebuild(&self) {
+        publish_state(&self.inner, |state| {
+            state.source_edit_ns = self.source_edit_ns;
+            state.revision += 1;
+            mark_ready(state);
+            state.patch = None;
+            state.graph_patch = None;
+        });
+    }
+
+    fn mark_stale(&self, reason: String) {
+        publish_state(&self.inner, |state| {
+            state.status_revision += 1;
+            state.watch_status = "stale";
+            state.reason = Some(reason);
+        });
+    }
+}
+
+fn mark_ready(state: &mut HotState) {
+    state.status_revision += 1;
+    state.watch_status = "ready";
+    state.reason = None;
 }

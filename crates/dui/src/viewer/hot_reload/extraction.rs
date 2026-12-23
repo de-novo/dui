@@ -7,9 +7,10 @@ use super::{
 use crate::tsx_map;
 use dui_core::source_model::SourceModel;
 use dui_lang_typescript::{
-    ParseCache, extract_entries_watched_with_oracle_and_defaults,
+    LoadStats, ParseCache, WatchedEntries, extract_entries_watched_with_oracle_and_defaults,
     extract_incremental_watched_with_oracle_and_defaults,
 };
+use dui_ports::TypeOracleSession;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -67,100 +68,125 @@ pub(super) fn projected_state(
     projection
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(super) fn extract_current<'a>(
-    project: &Path,
-    source_root: &Path,
-    entries: &[PathBuf],
-    cache: &mut ParseCache,
-    previous: &mut dui_lang_typescript::WatchedEntries,
-    changed: &[String],
-    dependency_structure_changed: bool,
-    discovery: &Value,
-    astro_state: &mut Option<Value>,
-    previous_model: &SourceModel,
-    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
-) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
-    if let Some(baseline) = astro_state.as_ref() {
-        // The first pass has not diffed the tree, so an empty list must hash sources.
-        // A later pass names every path whose mtime or length changed.
-        let listed = (!changed.is_empty()).then_some(changed);
-        let hot = crate::astro_map::extract_hot(project, baseline, previous_model, listed)?;
-        *astro_state = Some(hot.source_state);
-        return Ok((
-            hot.model,
-            dui_lang_typescript::LoadStats {
-                parsed: hot.parsed,
-                reused: hot.reused,
-            },
-        ));
+/// Extracts one project again and again, reusing what the last extraction read.
+pub(super) struct SourceExtractor {
+    pub(super) project: PathBuf,
+    pub(super) source_root: PathBuf,
+    pub(super) entries: Vec<PathBuf>,
+    /// How the archive found its screens. A Next project can also archive an explicit component
+    /// entry; its original mapping mode keeps that screen and its invalidation signal.
+    pub(super) discovery: Value,
+    pub(super) cache: ParseCache,
+    pub(super) watched: WatchedEntries,
+    pub(super) astro_state: Option<Value>,
+}
+
+/// The files an extraction looks at again.
+#[derive(Clone, Copy)]
+pub(super) struct ChangedSources<'a> {
+    pub(super) paths: &'a [String],
+    /// Files appeared or went, or a resolution config changed, so imports may resolve differently.
+    pub(super) structure_changed: bool,
+}
+
+impl SourceExtractor {
+    pub(super) fn extract<'o>(
+        &mut self,
+        previous: &SourceModel,
+        changed: ChangedSources,
+        oracle: Option<&mut (dyn TypeOracleSession + 'o)>,
+    ) -> Result<(SourceModel, LoadStats), String> {
+        if let Some(baseline) = self.astro_state.as_ref() {
+            // The first pass has not diffed the tree, so an empty list must hash sources.
+            // A later pass names every path whose mtime or length changed.
+            let listed = (!changed.paths.is_empty()).then_some(changed.paths);
+            let hot = crate::astro_map::extract_hot(&self.project, baseline, previous, listed)?;
+            self.astro_state = Some(hot.source_state);
+            return Ok((
+                hot.model,
+                LoadStats {
+                    parsed: hot.parsed,
+                    reused: hot.reused,
+                },
+            ));
+        }
+        if let Some(model) = self.extract_whole(previous)? {
+            let parsed = model.files.iter().map(|file| file.path.clone()).collect();
+            return Ok((
+                model,
+                LoadStats {
+                    parsed,
+                    reused: Vec::new(),
+                },
+            ));
+        }
+        self.extract_changed(changed, oracle)
     }
-    let model = if let Some(directory) = html_directory(previous_model, discovery)? {
-        Some(
-            dui_lang_html::extract_directory_with_scope(
-                project,
+
+    /// HTML and Vue sources, which have no incremental extraction.
+    fn extract_whole(&self, previous: &SourceModel) -> Result<Option<SourceModel>, String> {
+        if let Some(directory) = html_directory(previous, &self.discovery)? {
+            return dui_lang_html::extract_directory_with_scope(
+                &self.project,
                 Path::new(directory.path),
                 directory.scope,
-            )?
-            .model,
-        )
-    } else if let Some(entry) = html_entry(entries) {
-        Some(dui_lang_html::extract(project, entry)?)
-    } else if crate::vue::is_vue_project(project) {
-        Some(
-            crate::vue::extract_source_model(project).map_err(|(_, error)| {
+            )
+            .map(|extracted| Some(extracted.model));
+        }
+        if let Some(entry) = html_entry(&self.entries) {
+            return dui_lang_html::extract(&self.project, entry).map(Some);
+        }
+        if !crate::vue::is_vue_project(&self.project) {
+            return Ok(None);
+        }
+        crate::vue::extract_source_model(&self.project)
+            .map(Some)
+            .map_err(|(_, error)| {
                 error["reason"]
                     .as_str()
                     .or_else(|| error["message"].as_str())
                     .unwrap_or("Vue source extraction failed")
                     .to_owned()
-            })?,
-        )
-    } else {
-        None
-    };
-    if let Some(model) = model {
-        let parsed = model.files.iter().map(|file| file.path.clone()).collect();
-        return Ok((
-            model,
-            dui_lang_typescript::LoadStats {
-                parsed,
-                reused: Vec::new(),
-            },
-        ));
+            })
     }
-    let changed_paths = semantic_changed_paths(source_root, changed);
-    let (extracted, stats, default_exports) = if let [entry] = entries {
-        extract_incremental_watched_with_oracle_and_defaults(
-            source_root,
-            entry,
-            cache,
-            dependency_structure_changed,
-            oracle,
-            &changed_paths,
-            dependency_structure_changed,
-        )?
-    } else {
-        extract_entries_watched_with_oracle_and_defaults(
-            source_root,
-            entries,
-            cache,
-            dependency_structure_changed,
-            previous,
-            changed,
-            oracle,
-            &changed_paths,
-            dependency_structure_changed,
-        )?
-    };
-    if discovery["sourceModel"]["kind"] != "next-app-router" {
-        return Ok((extracted, stats));
-    }
-    let routes = crate::nextjs::model_routes(project)?;
-    if routes.is_empty() {
-        Ok((extracted, stats))
-    } else {
-        crate::nextjs::attach_route_model(project, extracted, &routes, &default_exports)
+
+    fn extract_changed<'o>(
+        &mut self,
+        changed: ChangedSources,
+        oracle: Option<&mut (dyn TypeOracleSession + 'o)>,
+    ) -> Result<(SourceModel, LoadStats), String> {
+        let changed_paths = semantic_changed_paths(&self.source_root, changed.paths);
+        let (extracted, stats, default_exports) = if let [entry] = self.entries.as_slice() {
+            extract_incremental_watched_with_oracle_and_defaults(
+                &self.source_root,
+                entry,
+                &mut self.cache,
+                changed.structure_changed,
+                oracle,
+                &changed_paths,
+                changed.structure_changed,
+            )?
+        } else {
+            extract_entries_watched_with_oracle_and_defaults(
+                &self.source_root,
+                &self.entries,
+                &mut self.cache,
+                changed.structure_changed,
+                &mut self.watched,
+                changed.paths,
+                oracle,
+                &changed_paths,
+                changed.structure_changed,
+            )?
+        };
+        if self.discovery["sourceModel"]["kind"] != "next-app-router" {
+            return Ok((extracted, stats));
+        }
+        let routes = crate::nextjs::model_routes(&self.project)?;
+        if routes.is_empty() {
+            return Ok((extracted, stats));
+        }
+        crate::nextjs::attach_route_model(&self.project, extracted, &routes, &default_exports)
             .map(|model| (model, stats))
     }
 }
@@ -172,6 +198,25 @@ mod tests {
         *,
     };
     use serde_json::json;
+
+    fn extractor(project: &Path, entry: &str, discovery: &Value) -> SourceExtractor {
+        SourceExtractor {
+            project: project.to_owned(),
+            source_root: project.to_owned(),
+            entries: vec![PathBuf::from(entry)],
+            discovery: discovery.clone(),
+            cache: ParseCache::default(),
+            watched: WatchedEntries::default(),
+            astro_state: None,
+        }
+    }
+
+    fn restructured(paths: &[String]) -> ChangedSources<'_> {
+        ChangedSources {
+            paths,
+            structure_changed: true,
+        }
+    }
 
     #[test]
     fn html_directory_reload_reselects_new_files_without_widening_the_scope() {
@@ -199,20 +244,9 @@ mod tests {
         )
         .discovery;
         write("pages/next.html");
-        let (updated, _) = extract_current(
-            project,
-            project,
-            &[PathBuf::from("pages/first.html")],
-            &mut ParseCache::default(),
-            &mut dui_lang_typescript::WatchedEntries::default(),
-            &["pages/next.html".into()],
-            true,
-            &discovery,
-            &mut None,
-            &baseline,
-            None,
-        )
-        .expect("reload");
+        let (updated, _) = extractor(project, "pages/first.html", &discovery)
+            .extract(&baseline, restructured(&["pages/next.html".into()]), None)
+            .expect("reload");
         assert_eq!(updated.screens.len(), 2);
         assert!(
             updated
@@ -250,17 +284,9 @@ mod tests {
         let mut discovery = crate::html_map::project_directory(&baseline, selection).discovery;
         assert_eq!(discovery["htmlDirectoryScope"], "direct");
         let reload = |discovery: &Value| {
-            extract_current(
-                project,
-                project,
-                &[PathBuf::from("pages/first.html")],
-                &mut ParseCache::default(),
-                &mut dui_lang_typescript::WatchedEntries::default(),
-                &["pages/next.html".into()],
-                true,
-                discovery,
-                &mut None,
+            extractor(project, "pages/first.html", discovery).extract(
                 &baseline,
+                restructured(&["pages/next.html".into()]),
                 None,
             )
         };
@@ -292,30 +318,17 @@ mod tests {
             "export default function Page(){ return <main/> }",
         )
         .expect("page");
-        let entry = PathBuf::from("Panel.tsx");
-        let mut cache = ParseCache::default();
-        let mut roots = dui_lang_typescript::WatchedEntries::default();
+        let mut extractor = extractor(project, "Panel.tsx", &Value::Null);
         for label in ["before", "after"] {
             std::fs::write(
-                project.join(&entry),
+                project.join("Panel.tsx"),
                 format!("export default function Panel(){{return <p>{label}</p>}}"),
             )
             .expect("entry");
             let baseline = model(vec![], vec![]);
-            let (model, _) = extract_current(
-                project,
-                project,
-                std::slice::from_ref(&entry),
-                &mut cache,
-                &mut roots,
-                &[String::from("Panel.tsx")],
-                true,
-                &Value::Null,
-                &mut None,
-                &baseline,
-                None,
-            )
-            .expect("extract");
+            let (model, _) = extractor
+                .extract(&baseline, restructured(&["Panel.tsx".into()]), None)
+                .expect("extract");
             assert_eq!(model.screens.len(), 1);
             assert_eq!(model.screens[0].id, "Panel.tsx#Panel");
         }
@@ -342,24 +355,15 @@ mod tests {
         .expect("entry");
         let source_root = watch_source_root(&project);
         assert_eq!(source_root, root.canonicalize().expect("root"));
-        let entry = PathBuf::from("apps/web/src/main.tsx");
-        let mut cache = ParseCache::for_source_root(&source_root, &project);
-        let mut roots = dui_lang_typescript::WatchedEntries::default();
+        let mut extractor = SourceExtractor {
+            cache: ParseCache::for_source_root(&source_root, &project),
+            source_root,
+            ..extractor(&project, "apps/web/src/main.tsx", &Value::Null)
+        };
         let baseline = model(vec![], vec![]);
-        let (extracted, _) = extract_current(
-            &project,
-            &source_root,
-            std::slice::from_ref(&entry),
-            &mut cache,
-            &mut roots,
-            &[],
-            true,
-            &Value::Null,
-            &mut None,
-            &baseline,
-            None,
-        )
-        .expect("workspace extraction");
+        let (extracted, _) = extractor
+            .extract(&baseline, restructured(&[]), None)
+            .expect("workspace extraction");
         assert!(
             extracted
                 .files

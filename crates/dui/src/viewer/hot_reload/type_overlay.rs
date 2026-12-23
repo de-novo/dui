@@ -1,7 +1,9 @@
 //! Keeps the compiler's type answers current while sources change.
 
+use super::extraction::ChangedSources;
 use crate::tsx_map;
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{Diagnostic, SourceModel};
+use dui_ports::TypeOracleSession;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -54,80 +56,115 @@ pub(super) fn semantic_changed_paths(source_root: &Path, changed: &[String]) -> 
     changed.iter().map(|path| source_root.join(path)).collect()
 }
 
-pub(super) fn apply_hot_semantic_overlay(
-    source_root: &Path,
-    mut model: SourceModel,
-    service: &mut Option<Box<dyn dui_ports::TypeOracleSession>>,
-    rows: &mut BTreeMap<String, Value>,
-    changed: &[String],
-    invalidate_all: bool,
-) -> SourceModel {
-    if service.is_none() {
-        rows.clear();
-        return model;
+/// The type service of the project's own compiler and the rows it has answered so far.
+/// Once the service fails it stays off, and screens keep their syntax-only types.
+pub(super) struct TypeOverlay {
+    service: Option<Box<dyn TypeOracleSession>>,
+    rows: BTreeMap<String, Value>,
+}
+
+impl TypeOverlay {
+    pub(super) fn start(project: &Path) -> Self {
+        Self {
+            service: tsx_map::start_semantic_service(project),
+            rows: BTreeMap::new(),
+        }
     }
-    let queries = tsx_map::semantic_queries(&model, source_root);
-    let valid = queries
-        .iter()
-        .filter_map(|query| query.get("id").and_then(Value::as_str).map(str::to_owned))
-        .collect::<BTreeSet<_>>();
-    rows.retain(|id, _| valid.contains(id));
-    if queries.is_empty() {
-        return model;
+
+    pub(super) fn oracle(&mut self) -> Option<&mut (dyn TypeOracleSession + 'static)> {
+        self.service.as_deref_mut()
     }
-    let selected = if invalidate_all || rows.is_empty() {
-        queries.clone()
-    } else {
-        let affected = semantic_affected_files(&model, changed);
-        queries
-            .iter()
-            .filter(|query| affected.contains(&semantic_query_file(source_root, query)))
-            .cloned()
-            .collect::<Vec<_>>()
-    };
-    if !selected.is_empty() {
-        let changed_paths = semantic_changed_paths(source_root, changed);
-        let oracle = match service.as_mut() {
-            Some(service) => {
-                tsx_map::query_semantic_service(service, &selected, &changed_paths, invalidate_all)
-            }
-            None => Ok(None),
+
+    /// Tells the service about changed files before anything asks it a question.
+    pub(super) fn warm(&mut self, source_root: &Path, changed: ChangedSources) {
+        let paths = semantic_changed_paths(source_root, changed.paths);
+        if let Some(service) = self.service.as_mut()
+            && service
+                .warm_types(&paths, changed.structure_changed)
+                .is_err()
+        {
+            self.stop();
+        }
+    }
+
+    fn stop(&mut self) {
+        self.rows.clear();
+        self.service = None;
+    }
+
+    pub(super) fn apply(
+        &mut self,
+        source_root: &Path,
+        mut model: SourceModel,
+        changed: ChangedSources,
+    ) -> SourceModel {
+        let Some(service) = self.service.as_mut() else {
+            self.rows.clear();
+            return model;
         };
-        match oracle {
-            Ok(Some(oracle)) => {
-                if let Some(input_types) = oracle.get("inputTypes").and_then(Value::as_array) {
-                    for row in input_types {
-                        if let Some(id) = row.get("id").and_then(Value::as_str) {
-                            rows.insert(id.to_owned(), row.clone());
-                        }
-                    }
+        let queries = tsx_map::semantic_queries(&model, source_root);
+        let valid = queries
+            .iter()
+            .filter_map(|query| query.get("id").and_then(Value::as_str))
+            .collect::<BTreeSet<_>>();
+        self.rows.retain(|id, _| valid.contains(id.as_str()));
+        if queries.is_empty() {
+            return model;
+        }
+        let selected = if changed.structure_changed || self.rows.is_empty() {
+            queries
+        } else {
+            let affected = semantic_affected_files(&model, changed.paths);
+            queries
+                .into_iter()
+                .filter(|query| affected.contains(&semantic_query_file(source_root, query)))
+                .collect()
+        };
+        if !selected.is_empty() {
+            let paths = semantic_changed_paths(source_root, changed.paths);
+            match tsx_map::query_semantic_service(
+                service,
+                &selected,
+                &paths,
+                changed.structure_changed,
+            ) {
+                Ok(Some(answer)) => self.keep_rows(&answer),
+                Ok(None) => {
+                    self.stop();
+                    return model;
+                }
+                Err(reason) => {
+                    model.diagnostics.push(overlay_unavailable(reason));
+                    self.stop();
+                    return model;
                 }
             }
-            Ok(None) => {
-                rows.clear();
-                let _ = service.take();
-                return model;
-            }
-            Err(reason) => {
-                model.diagnostics.push(dui_core::source_model::Diagnostic {
-                    code: "compiler-overlay-unavailable".into(),
-                    message: if reason.trim().is_empty() {
-                        "compiler semantic overlay failed".into()
-                    } else {
-                        reason
-                    },
-                    location: None,
-                });
-                rows.clear();
-                let _ = service.take();
-                return model;
+        }
+        let oracle = json!({
+            "status":"ok",
+            "inputTypes":self.rows.values().cloned().collect::<Vec<_>>(),
+        });
+        dui_lang_typescript::semantic_overlay::apply_semantic_overlay(&mut model, &oracle);
+        model
+    }
+
+    fn keep_rows(&mut self, answer: &Value) {
+        for row in answer["inputTypes"].as_array().into_iter().flatten() {
+            if let Some(id) = row["id"].as_str() {
+                self.rows.insert(id.to_owned(), row.clone());
             }
         }
     }
-    let oracle = json!({
-        "status":"ok",
-        "inputTypes":rows.values().cloned().collect::<Vec<_>>(),
-    });
-    dui_lang_typescript::semantic_overlay::apply_semantic_overlay(&mut model, &oracle);
-    model
+}
+
+fn overlay_unavailable(reason: String) -> Diagnostic {
+    Diagnostic {
+        code: "compiler-overlay-unavailable".into(),
+        message: if reason.trim().is_empty() {
+            "compiler semantic overlay failed".into()
+        } else {
+            reason
+        },
+        location: None,
+    }
 }
