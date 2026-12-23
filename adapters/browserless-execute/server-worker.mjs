@@ -2,10 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
-import { createRequire } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import Module, { registerHooks } from 'node:module';
+import Module, { createRequire, registerHooks } from 'node:module';
 import vm from 'node:vm';
 import { applicationStack } from './application-stack.mjs';
 import { wallClockNow } from './host/wall-clock.mjs';
