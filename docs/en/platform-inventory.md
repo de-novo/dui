@@ -866,6 +866,8 @@ A smaller difference does not change the verdict and is reported per kind: texts
 - UIKit: 33 navigation bar texts, 5 tab bar texts, and 4 texts each of calendars, color buttons, date pickers and toolbars. The bold titles in light mode are the same color in the 2x picture; at 1x UIKit draws their stems darker;
 - Flutter: 9 texts in the wheels of the pickers and 2 in text fields.
 
+<a id="moved-texts"></a>A text can also be there and stand elsewhere, which none of these counts says. So the comparison looks for each text where ours stands ([`picture-shifts.mjs`](../../adapters/render-gpui/scripts/picture-shifts.mjs)). It reads both pictures as ink, from the ground's color to the text's, and moves our ink up to 6 points sideways and 8 up or down until it lies on the host's. A text that lies there already has not moved, and one that fits nowhere, because it is wider for example, is not counted. Each moved text is listed with its host, name and shift in pixels, and the last lines give the number of texts that moved by more than one pixel and by one. The verdicts do not change: equal still says nothing about the place of a text. A shift by one pixel is often only a place between two pixels that each side rounds its own way.
+
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 
 ### Android's clock, zoom buttons and keyboard

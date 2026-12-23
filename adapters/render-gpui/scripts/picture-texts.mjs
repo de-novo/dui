@@ -70,17 +70,25 @@ function lacks(ours, theirs, frame, faintest) {
 /** A frame of a control in the pixels of a picture that has `scale` of them for a point. */
 const inPixels = (frame, margin, scale) => ({ ...frame, x: (frame.x + margin) * scale, y: (frame.y + margin) * scale, width: frame.width * scale, height: frame.height * scale });
 
-/** The frames in which a host's picture shows a text, in its own coordinates. A host that
- * names every label, or describes all it draws, answers for the whole control. */
-export function textFrames(one, margin, scale = 1) {
+/** The places in which a host's picture shows a text, in its own coordinates, with the name the
+ * host gives each. A host that names every label, or describes all it draws, answers for the
+ * whole control. */
+function namedFrames(one, margin, scale) {
   const parts = one.parts ?? {};
   const title = parts.labels ? undefined : one.cell?.titleRect ?? parts.titleFrame ?? parts.textRect ?? parts.contentFrame;
   // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
   const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
   const inset = one.geometry?.alignmentRectInsets ?? {};
   const placed = (frame) => inPixels({ ...frame, x: frame.x - (inset.left ?? 0), y: frame.y - (inset.top ?? 0) }, margin, scale);
-  return [title, ...(parts.labels ?? []).map((label) => label.frame), ...words.map(([, { x, y, width, height }]) => ({ x, y, width, height, tight: true }))].filter(Boolean).map(placed);
+  return [
+    ...(title ? [{ frame: title }] : []),
+    ...(parts.labels ?? []).map(({ text, frame }) => ({ name: typeof text === "string" ? text : undefined, frame })),
+    ...words.map(([name, { x, y, width, height }]) => ({ name, frame: { x, y, width, height, tight: true } })),
+  ].map(({ name, frame }) => ({ name, frame: placed(frame) }));
 }
+
+/** The frames of those places. */
+export const textFrames = (one, margin, scale = 1) => namedFrames(one, margin, scale).map(({ frame }) => frame);
 
 const describedTexts = (one) => (one.parts?.described ?? []).filter(({ text }) => text);
 
@@ -96,6 +104,17 @@ function givenTexts(value) {
 const wordsOf = ({ color: _color, ...words } = {}) => words;
 
 const textsOf = (one) => [wordsOf(one.texts), one.content, one.slots, one.given?.slots].flatMap((source) => Object.values(source ?? {})).flatMap(givenTexts);
+
+/** Every place of a text with what it is called: by the host, else by the only text the control
+ * was given, else by its number. */
+export function textPlaces(one, margin, scale = 1) {
+  const given = textsOf(one).filter(Boolean);
+  const frames = namedFrames(one, margin, scale);
+  const described = describedTexts(one).map(({ text, frame }) => ({ name: text, frame: inPixels(frame, margin, scale) }));
+  const places = [...frames, ...described];
+  const only = places.length === given.length ? given : [];
+  return places.map(({ name, frame }, at) => ({ text: name ?? only[at] ?? `#${at}`, frame }));
+}
 
 /** Every text of a model node. */
 const written = (node) => [
