@@ -2,7 +2,8 @@
 
 use super::first_letter;
 use super::source::Location;
-use super::tree::{GeneratedBoxes, Node};
+use super::tree::{Element, GeneratedBoxes, Node};
+use std::collections::BTreeMap;
 
 impl Node {
     pub fn id(&self) -> &str {
@@ -129,6 +130,37 @@ impl Node {
             Self::RenderFunction(node) => node.children.iter_mut().collect(),
             Self::CreateElement(node) => node.children.iter_mut().collect(),
             Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
+        }
+    }
+}
+
+impl Element {
+    /// An element with content and nothing else.
+    pub fn plain(id: String, tag: &str, children: Vec<Node>, location: Location) -> Self {
+        Self {
+            prop_sources: Vec::new(),
+            id,
+            tag: tag.to_owned(),
+            role: None,
+            role_provenance: None,
+            module: None,
+            package: None,
+            props: BTreeMap::new(),
+            class_evidence: None,
+            style: Vec::new(),
+            unresolved_style: Vec::new(),
+            unmodeled_style: Vec::new(),
+            generated_text: None,
+            generated_boxes: None,
+            marker: None,
+            omitted_component_ancestors: Vec::new(),
+            drawing: None,
+            control: None,
+            symbol: None,
+            particles: None,
+            children,
+            shadow_root: None,
+            location,
         }
     }
 }

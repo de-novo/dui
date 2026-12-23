@@ -51056,6 +51056,29 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.repeatedCopyColor=unresolved"
     },
     {
+      "cell": "style.repeatedCopyDelay=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.repeated.json#style.repeatedCopyDelay=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.repeatedCopyDelay=unresolved"
+    },
+    {
       "cell": "style.surfaceReflection=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"

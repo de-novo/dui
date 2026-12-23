@@ -719,6 +719,34 @@ test("one path with two overloads takes a plain length, a structure or its membe
   ]);
 });
 
+test("a popover keeps to the room beside its source unless it may overlap it", () => {
+  // dui-layout's `popover_room_layout` compares these sizes with an iPad's popovers.
+  const overlap = U + "UIPopoverPresentationController.canOverlapSourceViewRect";
+  const convert = (value) => drawn([[overlap, value]]);
+  const none = "none";
+  assert.deepEqual(convert(true), { maxWidth: none, maxHeight: none });
+  const room = (...more) => ({
+    kind: "lengthExpression",
+    expression: {
+      kind: "sum",
+      terms: [
+        { kind: "dimension", value: 100, unit: "percent" },
+        { kind: "dimension", value: -13, unit: "px" },
+        ...more,
+      ],
+    },
+  });
+  const half = {
+    kind: "product",
+    factors: [
+      { kind: "number", value: 0.5 },
+      { kind: "anchor", size: true, side: "width" },
+    ],
+  };
+  assert.deepEqual(convert(false), { maxWidth: room(half), maxHeight: room() });
+  assert.equal(reasons([overlap, "yes"]).length, 1);
+});
+
 test("replicator copies, tick marks and image scales follow the SDK headers", () => {
   // CAReplicatorLayer.h: the transform makes instance k from instance k-1 around the center;
   // the color offsets are added once per instance.
@@ -750,6 +778,8 @@ test("replicator copies, tick marks and image scales follow the SDK headers", ()
     ]),
     { repeatedCopies: 6, repeatedCopyOpacityStep: -0.2 },
   );
+  // CAReplicatorLayer.h: instanceDelay is in seconds.
+  assert.deepEqual(drawn([[R + "instanceDelay", 0.25]]), { repeatedCopyDelay: 250 });
   assert.equal(reasons([R + "instanceRedOffset", 1.5]).length, 1);
   assert.equal(reasons([R + "instanceCount", 0]).length, 1);
   // NSSliderCell.h: leading is above and trailing is below; below is the default side.

@@ -362,6 +362,7 @@ function convertValue(kind, value, unit, values, options = {}) {
       if (!Number.isInteger(value) || value < 0) return;
       break;
     case "number":
+      value *= options.factor ?? 1;
       break;
     case "opacity":
       value *= options.factor ?? 1;

@@ -811,6 +811,8 @@ simple_styles! {
         SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
     RepeatedCopyColor, "repeatedCopyColor", false, false, SimpleInitial::Color("#ffffff"),
         SimpleValue::Color(&[]);
+    RepeatedCopyDelay, "repeatedCopyDelay", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
     BorderTopLeftRadiusY, "borderTopLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
     BorderTopRightRadiusY, "borderTopRightRadiusY", false, false, SimpleInitial::Keyword("auto"),

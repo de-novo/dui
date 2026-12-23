@@ -77,6 +77,7 @@ export const WITHOUT_PROOF: Group[] = [
       "repeatedCopyBlueStep",
       "repeatedCopyOpacityStep",
       "repeatedCopyColor",
+      "repeatedCopyDelay",
     ],
   },
   {

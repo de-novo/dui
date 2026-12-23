@@ -202,7 +202,7 @@ pub use transform::{
 pub use tree::{
     Arm, BindingPattern, Branch, CallerClassSource, Condition, CreateElement, Element,
     ElementClassEvidence, ElementClassFact, ElementClassPresence, Expr, Fragment,
-    GENERATED_AFTER_TAG, GENERATED_BEFORE_TAG, GENERATED_FIRST_LETTER_TAG,
+    GENERATED_AFTER_TAG, GENERATED_BEFORE_TAG, GENERATED_COPY_TAG, GENERATED_FIRST_LETTER_TAG,
     GENERATED_FIRST_LINE_TAG, GeneratedBoxes, GeneratedString, GeneratedText, Instance, Invoke,
     Layer, List, Match, Node, OmittedComponentAncestor, Outlet, Placeholder, ProgramStatement,
     ProvidedValue, RegistryClass, RegistryClassConfig, RegistryClassHelper,
