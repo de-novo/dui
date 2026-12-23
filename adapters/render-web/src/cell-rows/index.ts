@@ -13,6 +13,7 @@ import { scrollRows } from "./scroll.js";
 import { strokeRows } from "./strokes.js";
 import { strutRows } from "./strut.js";
 import { edgeRows } from "./edges.js";
+import { textWidthRows } from "./text-widths.js";
 import { effectRows } from "./effects.js";
 import { textRows } from "./text.js";
 import { typesettingRows } from "./typesetting.js";
@@ -37,6 +38,7 @@ function build(): Map<string, CellRow> {
     strutRows(),
     strokeRows(),
     edgeRows(),
+    textWidthRows(),
   ]) {
     for (const [property, entry] of Object.entries(table)) {
       if (out.has(property)) throw new Error(`two cell rows for ${property}`);

@@ -6,6 +6,8 @@ import {
   ensureBuiltCustomPropertyCss,
   ensureRendererCss,
   growTableColumns,
+  trimLetterSpacingEdges,
+  roundTextWidths,
   hostDrawing,
   installSymbolFonts,
   Json,
@@ -220,6 +222,8 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
     drawStrokesApart(mount);
     stackLaneGrids(mount);
     growTableColumns(mount);
+    trimLetterSpacingEdges(mount);
+    roundTextWidths(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

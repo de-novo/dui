@@ -287,6 +287,18 @@ export function applyResolvedStyle(
     setLength("line-height", "lineHeight");
   }
   setLength("letter-spacing", "letterSpacing");
+  // Inherited through a custom property, which the pass of src/letter-spacing-edges.ts reads.
+  const edges = keywordCss(values.letterSpacingEdges);
+  if (edges === "trim" || edges === "keep") {
+    style.setProperty("--dui-letter-spacing-edges", edges);
+    element.dataset.duiLetterSpacingEdges = edges;
+  }
+  // Read by the pass of src/text-width-rounding.ts, also inherited.
+  const rounding = keywordCss(values.textWidthRounding);
+  if (rounding) {
+    style.setProperty("--dui-text-width-rounding", rounding);
+    element.dataset.duiTextWidthRounding = rounding;
+  }
   setLength("word-spacing", "wordSpacing");
   setKeyword("text-align", "textAlign");
   setKeyword("text-decoration-line", "textDecorationLine");

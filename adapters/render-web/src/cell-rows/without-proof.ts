@@ -182,8 +182,6 @@ export const WITHOUT_PROOF: Group[] = [
       "truncationTighteningLimit",
       "textWidthMeasure",
       "glyphAdvanceRounding",
-      "textWidthRounding",
-      "letterSpacingEdges",
       "textBackgroundSpreadTop",
       "textBackgroundSpreadBottom",
       "textBackgroundSpreadStart",

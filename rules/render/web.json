@@ -56389,28 +56389,38 @@
     },
     {
       "cell": "style.textWidthRounding=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=none"
     },
     {
       "cell": "style.textWidthRounding=whole",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=whole",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=whole"
     },
     {
       "cell": "style.textWidthRounding=device-pixel",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=device-pixel",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=device-pixel"
     },
     {
       "cell": "style.textWidthRounding=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=inherit"
     },
     {
       "cell": "style.textWidthRounding=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of an inline block of the text at its measured width rounded up of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=token"
     },
     {
       "cell": "style.textWidthRounding=unresolved",
@@ -56493,23 +56503,31 @@
     },
     {
       "cell": "style.letterSpacingEdges=keep",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a block of the text with an end margin of minus the letter spacing of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=keep",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=keep"
     },
     {
       "cell": "style.letterSpacingEdges=trim",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a block of the text with an end margin of minus the letter spacing of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=trim",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=trim"
     },
     {
       "cell": "style.letterSpacingEdges=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a block of the text with an end margin of minus the letter spacing of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=inherit"
     },
     {
       "cell": "style.letterSpacingEdges=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a block of the text with an end margin of minus the letter spacing of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=token"
     },
     {
       "cell": "style.letterSpacingEdges=unresolved",
