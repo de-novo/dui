@@ -5,7 +5,7 @@
 //! lies `1 / magnification` as far from the center, moved by the focus offset
 //! (`_MagnifierPainter`, `packages/flutter/lib/src/widgets/magnifier.dart`, BSD-3-Clause).
 
-use super::{RValue, Raster, Rect, Values, clip_into, sub_raster};
+use super::{RValue, Ramp, Raster, Rect, Values, clip_into, sub_raster};
 use crate::{
     LengthValue,
     raster::Pixel,
@@ -24,11 +24,13 @@ pub(super) struct Lens {
     pub(super) focus: (f32, f32),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) enum Behind {
     /// The standard deviation of the blur in pixels.
     Blurred(f32),
     Lens(Lens),
+    /// Blurred more in one place than in another.
+    Ramp(Ramp),
 }
 
 impl Lens {
@@ -86,22 +88,26 @@ impl Behind {
             Some(RValue::Keyword(keyword)) if keyword == "none" => None,
             Some(_) => return Err(()),
         };
+        let ramp = Ramp::of(values)?.filter(|ramp| ramp.backdrop);
+        let blur = blur.or(ramp.map(Self::Ramp));
         Ok(blur.or_else(|| Lens::of(values).map(Self::Lens)))
     }
 
     /// The property it is reported under.
-    pub(super) fn property(self) -> &'static str {
+    pub(super) fn property(&self) -> &'static str {
         match self {
             Self::Blurred(_) => "backdropBlur",
             Self::Lens(_) => "lensMagnification",
+            Self::Ramp(_) => "blurRamp",
         }
     }
 
     /// The area behind the box that it reads.
-    pub(super) fn area(self, border_box: Rect, scale: f32) -> Rect {
+    pub(super) fn area(&self, border_box: Rect, scale: f32) -> Rect {
         match self {
             Self::Blurred(deviation) => border_box.dilate(px(deviation * 3.0)),
             Self::Lens(lens) => lens.area(border_box, scale).dilate(px(1.0)),
+            Self::Ramp(_) => border_box,
         }
     }
 }

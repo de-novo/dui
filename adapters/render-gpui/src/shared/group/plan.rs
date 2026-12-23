@@ -3,6 +3,7 @@
 
 use super::{
     super::{box_shadow, clip_coverage, clip_path, edge_cutout, light_shadow, projected_layer},
+    Grain, Ramp,
     behind::Behind,
     isolation,
     masks::{mask_border, mirror, mirrored, reflection},
@@ -77,6 +78,12 @@ pub(in crate::shared) fn own_effect(
     if node.edge_fade.is_some() {
         return Some("scrollEdgeEffect");
     }
+    if Ramp::of(values).is_ok_and(|ramp| ramp.is_some_and(|ramp| !ramp.backdrop)) {
+        return Some("blurRamp");
+    }
+    if Grain::of(values).shows(&effects::steps(values, painter.env).unwrap_or_default()) {
+        return Some("grainTexture");
+    }
     if effects::background_only(values, has_content(painter, node)) {
         // A box that paints only its background is drawn by `effects::paint_background`.
         return None;
@@ -149,7 +156,7 @@ pub(in crate::shared) fn pending_effect(
         return Some("backdropBlur");
     }
     if blend && isolation::isolates(painter, node) {
-        return Some("blendMode");
+        return isolation::Pending::of(painter, node).property();
     }
     None
 }
@@ -177,6 +184,12 @@ pub(super) fn reach(
     area: Rect,
 ) -> Rect {
     let area = effects::filter_reach(area, frame(node), values, painter.env, painter.scale);
+    let area = match Ramp::of(values) {
+        Ok(Some(ramp)) if !ramp.backdrop => {
+            area.dilate(px(2.0 * ramp.deviation() * painter.css_pixel(&node.id)))
+        }
+        Ok(_) | Err(()) => area,
+    };
     match reflection(values)
         .and_then(|value| mirror(value, frame(node), painter.env, painter.scale))
     {
