@@ -2,6 +2,13 @@
   "schemaVersion": 1,
   "description": "Motion inputs of the platforms and what they become in the model (source model §9). `curves` name an easing, `timings` give duration, delay, repeats and curve, `properties` say which style value an animated property writes, `transitions` are the start and end of appearing and disappearing content, and `widgets` animate their content by themselves. A `call` reads its numbers from arguments; `defaults` are those of the declaration; `same` takes another rule; `open` names the reason in `gaps` why the documentation does not decide the picture. Every number comes from a page in `sources` or was read from the platform's framework (`measured`).",
   "gaps": {
+    "symbolWay": "The symbol itself says which way it moves, and the fact does not name one",
+    "symbolLayers": "The effect goes through the layers of the symbol, and the fact does not name their nodes",
+    "symbolCount": "The times of this effect were measured for symbols of 3, 4 and 6 layers",
+    "symbolContinuous": "The continuous form of the effect was measured for symbols that move as a whole",
+    "symbolGroups": "The symbol says which of its layers turn together and around which point",
+    "symbolDraw": "The symbol holds the lines along which it is drawn, which no public API gives",
+    "symbolMagic": "The symbols say which of their parts stay and which are redrawn",
     "noFormula": "The reference describes the curve in words and gives no formula or control points",
     "noNumber": "The reference names the value or effect without a number",
     "noCurve": "The reference gives the duration and the direction, but not the curve",
@@ -1423,6 +1430,101 @@
         "symbolEffect": {
           "open": "noNumber"
         }
+      },
+      "symbols": {
+        "bounce": {
+          "ways": ["up", "down"],
+          "up": {
+            "once": {"layers": "late", "tracks": [{"part": "scale", "frames": [0, 13, 26, 42], "values": [1, 1.25, 0.9085, 1], "curves": [[0.55, 0, 0.67, 1], [0.45, 0, 0.67, 1], [0.23, 0, 0.55, 1]]}]},
+            "first": {"layers": "late", "tracks": [{"part": "scale", "frames": [0, 13], "values": [1, 1.05], "curves": [[0.55, 0, 0.67, 1]]}]},
+            "then": {"layers": "late", "tracks": [{"part": "scale", "frames": [0, 13, 26], "values": [1.05, 0.95, 1.05], "curves": [[0.45, 0, 0.67, 1], [0.55, 0, 0.67, 1]]}]}
+          },
+          "down": {
+            "once": {"layers": "late", "tracks": [{"part": "scale", "frames": [0, 13, 26, 42], "values": [1, 0.75, 1.1092, 1], "curves": [[0.55, 0, 0.67, 1], [0.45, 0, 0.67, 1], [0.23, 0, 0.55, 1]]}]},
+            "first": {"layers": "late", "tracks": [{"part": "scale", "frames": [0, 13], "values": [1, 0.95], "curves": [[0.55, 0, 0.67, 1]]}]},
+            "then": {"layers": "late", "tracks": [{"part": "scale", "frames": [0, 13, 26], "values": [0.95, 1.0591, 0.95], "curves": [[0.45, 0, 0.67, 1], [0.55, 0, 0.67, 1]]}]}
+          }
+        },
+        "wiggle": {
+          "ways": ["left", "right", "up", "down", "forward", "backward", "clockwise", "counterClockwise", "custom"], "chosen": true, "pause": 60, "distance": 0.06, "degrees": 10, "directions": {"left": [-1, 0], "right": [1, 0], "up": [0, -1], "down": [0, 1], "forward": [1, 0], "backward": [-1, 0], "clockwise": 1, "counterClockwise": -1},
+          "once": {"layers": "late", "tracks": [{"frames": [0, 10, 20, 30, 40, 56], "values": [0, 1, -0.66667, 0.5, -0.41667, 0], "curves": [[0.55, 0, 0.67, 1], [0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]},
+          "first": {"layers": "late", "tracks": [{"frames": [0, 5], "values": [0, 0.41667], "curves": [[0.33, 0, 0.67, 1]]}]},
+          "then": {"layers": "late", "tracks": [{"frames": [0, 10, 20], "values": [0.41667, -0.41667, 0.41667], "curves": [[0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]},
+          "turned": {
+            "once": {"layers": "late", "tracks": [{"frames": [0, 10, 20, 30, 40, 56], "values": [0, 1, -0.8, 0.6, -0.5, 0], "curves": [[0.55, 0, 0.67, 1], [0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]},
+            "first": {"layers": "late", "tracks": [{"frames": [0, 5], "values": [0, 0.5], "curves": [[0.33, 0, 0.67, 1]]}]},
+            "then": {"layers": "late", "tracks": [{"frames": [0, 10, 20], "values": [0.5, -0.5, 0.5], "curves": [[0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]}
+          }
+        },
+        "scale": {
+          "ways": ["up", "down"], "stays": true,
+          "up": {
+            "once": {"layers": "early", "tracks": [{"part": "scale", "frames": [0, 15], "values": [1, 1.25], "curves": [[0.33, 0, 0.67, 1]]}]},
+            "removed": {"layers": "lateReversed", "tracks": [{"part": "scale", "frames": [0, 15], "values": [1.25, 1], "curves": [[0.33, 0, 0.67, 1]]}]}
+          },
+          "down": {
+            "once": {"layers": "lateReversed", "tracks": [{"part": "scale", "frames": [0, 15], "values": [1, 0.5], "curves": [[0.75, 0, 0.65, 1]]}]},
+            "removed": {"layers": "early", "tracks": [{"part": "scale", "frames": [0, 15], "values": [0.5, 1], "curves": [[0.35, 0, 0.25, 1]]}]}
+          }
+        },
+        "appear": {
+          "ways": ["up", "down"], "stays": true,
+          "up": {
+            "once": {"layers": "late", "tracks": [{"part": "scale", "frames": [0, 15], "values": [0.75, 1], "curves": [[0.33, 0, 0.2, 1]]}, {"property": "opacity", "frames": [0, 15], "values": [0, 1], "curves": [[0.33, 0, 0.67, 1]]}]}
+          },
+          "down": {
+            "once": {"layers": "late", "tracks": [{"part": "scale", "frames": [0, 15], "values": [1.25, 1], "curves": [[0.33, 0, 0.2, 1]]}, {"property": "opacity", "frames": [0, 15], "values": [0, 1], "curves": [[0.33, 0, 0.67, 1]]}]}
+          }
+        },
+        "disappear": {
+          "ways": ["down", "up"], "stays": true, "step": [2, 6],
+          "down": {
+            "once": {"layers": "lateReversed", "tracks": [{"part": "scale", "frames": [0, 10], "values": [1, 0.75], "curves": [[0.41, 0, 1, 1]]}, {"property": "opacity", "frames": [0, 10], "values": [1, 0], "curves": [[0.33, 0, 0.67, 1]]}]}
+          },
+          "up": {
+            "once": {"layers": "lateReversed", "tracks": [{"part": "scale", "frames": [0, 10], "values": [1, 1.25], "curves": [[0.32, 0, 0.81, 0.71]]}, {"property": "opacity", "frames": [0, 10], "values": [1, 0], "curves": [[0.33, 0, 0.67, 1]]}]}
+          }
+        },
+        "rotate": {
+          "ways": ["clockwise", "counterClockwise"], "pause": 60, "grouped": true, "degrees": 1, "directions": {"clockwise": 1, "counterClockwise": -1},
+          "once": {"layers": "together", "tracks": [{"frames": [0, 120], "values": [0, 360], "curves": [[0.25, 0.25, 0.25, 1]]}]},
+          "first": {"layers": "together", "tracks": [{"frames": [0, 150], "values": [0, 360], "curves": [[0.32, 0, 0.84, 0.77]]}]},
+          "then": {"layers": "together", "tracks": [{"frames": [0, 120], "values": [0, 360], "curves": [[0, 0, 1, 1]]}]}
+        },
+        "breathe": {
+          "ways": ["pulse", "plain"], "step": [10, 15],
+          "pulse": {
+            "once": {"layers": "slower", "tracks": [{"part": "scale", "frames": [0, 90, 180], "values": [1, 1.2, 1], "curves": [[0.4, 0, 0.6, 1], [0.4, 0, 0.6, 1]]}, {"property": "opacity", "frames": [0, 90, 180], "values": [1, 0.3, 1], "curves": [[0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]}
+          },
+          "plain": {
+            "once": {"layers": "slower", "tracks": [{"part": "scale", "frames": [0, 90, 180], "values": [1, 1.2, 1], "curves": [[0.4, 0, 0.6, 1], [0.4, 0, 0.6, 1]]}]}
+          }
+        },
+        "pulse": {
+          "repeats": true,
+          "once": {"layers": "together", "tracks": [{"property": "opacity", "frames": [0, 60, 120], "values": [1, 0.3, 1], "curves": [[0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]}
+        },
+        "variableColor": {
+          "ways": ["cumulative", "iterative"], "wave": {"dimInactiveLayers": 0.3, "hideInactiveLayers": 0}, "repeats": true, "fade": 20, "spread": 40, "pause": 20, "ending": 25,
+          "iterative": {"share": 80, "trails": {"3": 1, "4": 4, "6": 5}},
+          "reversing": {"halves": {"3": 40, "4": 75, "6": 75}, "trails": {"3": 1, "4": 4, "6": 5}}
+        },
+        "replace": {
+          "ways": ["downUp", "upUp", "offUp"], "stays": true,
+          "downUp": {
+            "exit": {"layers": "lateReversed", "tracks": [{"part": "scale", "frames": [0, 15], "values": [1, 0.5], "curves": [[0.75, 0, 0.8, 1]]}]},
+            "enter": {"begin": 15, "layers": "early", "tracks": [{"part": "scale", "frames": [15, 30], "values": [0.5, 1], "curves": [[0.2, 0, 0.25, 1]]}]}
+          },
+          "upUp": {
+            "exit": {"layers": "early", "tracks": [{"part": "scale", "frames": [0, 15], "values": [1, 1.245], "curves": [[0.35, 0, 0.89, 0.95]]}, {"property": "opacity", "frames": [0, 15], "values": [1, 0], "curves": [[0.33, 0, 0.8, 0.8]]}]},
+            "enter": {"layers": "late", "tracks": [{"part": "scale", "frames": [10, 30], "values": [0.389, 1], "curves": [[0.28, 0.36, 0.71, 1]]}, {"property": "opacity", "frames": [10, 30], "values": [0, 1], "curves": [[0.18, 0.18, 0.67, 1]]}]}
+          },
+          "offUp": {
+            "enter": {"layers": "early", "tracks": [{"part": "scale", "frames": [0, 15], "values": [0.5, 1], "curves": [[0.2, 0, 0.25, 1]]}, {"property": "opacity", "frames": [0, 15], "values": [0, 1], "curves": [[0.33, 0, 0.67, 1]]}]}
+          }
+        },
+        "drawOn": {"open": "symbolDraw"},
+        "drawOff": {"open": "symbolDraw"}
       },
       "widgets": {
         "UITextCursorView": {"mark": "cursor", "color": "tintColor", "mode": "isBlinking", "periodMs": 1000, "blink": {"true": [[0, 1], [0.5375, 0.75], [0.575, 0.5], [0.6125, 0.25], [0.65, 0], [0.8875, 0.25], [0.925, 0.5], [0.9625, 0.75]], "false": [[0, 1]]}, "defaults": {"isBlinking": true}},

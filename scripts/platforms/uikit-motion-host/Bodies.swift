@@ -17,9 +17,6 @@ final class Body: NSObject, UIDynamicItem {
   }
 }
 
-func point(_ value: Any?) -> CGPoint? {
-  (value as? [String: Double]).map { CGPoint(x: $0["x"] ?? $0["dx"] ?? 0, y: $0["y"] ?? $0["dy"] ?? 0) }
-}
 func vector(_ value: Any?) -> CGVector? { point(value).map { CGVector(dx: $0.x, dy: $0.y) } }
 
 /// Sets the properties of a behavior that hold a number or a switch by their names.
