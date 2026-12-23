@@ -5,9 +5,14 @@ import { Facts } from "../gtk-look/facts.mjs";
 import { nodeOf } from "./probes.mjs";
 
 export class ViewFacts extends Facts {
+  /// What the host says about a view inside a case.
+  node(id, name, at = 0) {
+    return nodeOf(this.case(id), name, at);
+  }
+
   /// The frame of a view inside a case.
   view(id, name, at = 0) {
-    return nodeOf(this.case(id), name, at).frame;
+    return this.node(id, name, at).frame;
   }
 
   /// Where a view draws one of its pictures.

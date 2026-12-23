@@ -110,9 +110,15 @@ final class MaterialWindows {
     return Markup.spec(kind, PLACE + "progressindicator." + type, "android:progress=\"40\"").number("value", 0.4).number("minimum", 0).number("maximum", 1).given(width, null);
   }
 
+  /** The shape that turns into others; it has no known part. */
+  private static Spec loading(String variant, String name) {
+    return Markup.spec("progress-ring", PLACE + "loadingindicator.LoadingIndicator", style(name)).variant(variant).states("indeterminate").starting();
+  }
+
   static Stream<Spec> all() {
     return Stream.of(
         snackBar(null), snackBar("Action"), item("", "disabled"), menu(), alert(),
-        progress("progress-bar", "LinearProgressIndicator", 160), progress("progress-ring", "CircularProgressIndicator", null));
+        progress("progress-bar", "LinearProgressIndicator", 160), progress("progress-ring", "CircularProgressIndicator", null),
+        loading("morphing", "LoadingIndicator"), loading("morphing-contained", "LoadingIndicator.Contained"));
   }
 }

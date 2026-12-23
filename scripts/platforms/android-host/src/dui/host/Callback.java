@@ -29,7 +29,9 @@ final class Callback extends LayoutlibCallback {
 
   @Override
   public Object loadView(String name, Class[] signature, Object[] arguments) throws Exception {
-    return Class.forName(name).getConstructor(signature).newInstance(arguments);
+    // The bridge fills every list with rows of its own and names the abstract class for them.
+    Class<?> type = Class.forName(name.endsWith("RecyclerView$Adapter") ? "dui.host.NoRows" : name);
+    return type.getConstructor(signature).newInstance(arguments);
   }
 
   /** The framework's drawables may be classes of its own. */

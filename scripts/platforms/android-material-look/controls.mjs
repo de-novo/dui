@@ -1,5 +1,19 @@
 // Every kind whose look differs from `material3`, and the builder of its entry.
-import { button, floatingButton, iconButton } from "./buttons.mjs";
+import {
+  bottomSheet,
+  listRow,
+  navigationDrawer,
+  navigationDrawerItem,
+  toolbar,
+} from "./bars.mjs";
+import {
+  button,
+  floatingButton,
+  iconButton,
+  splitButton,
+  splitButtonLeading,
+  splitButtonTrailing,
+} from "./buttons.mjs";
 import {
   checkbox,
   chip,
@@ -28,13 +42,17 @@ import { progressBar, progressRing, rangeSlider, slider } from "./ranges.mjs";
 export const CONTROLS = {
   "alert-dialog": alertDialog,
   badge: badge,
+  "bottom-sheet": bottomSheet,
   button: button,
   checkbox: checkbox,
   chip: chip,
   "floating-action-button": floatingButton,
   "icon-button": iconButton,
+  "list-row": listRow,
   "menu-item": menuItem,
   "navigation-bar": navigationBar,
+  "navigation-drawer": navigationDrawer,
+  "navigation-drawer-item": navigationDrawerItem,
   "navigation-rail": navigationRail,
   "navigation-rail-item": navigationRailItem,
   "progress-bar": progressBar,
@@ -46,12 +64,16 @@ export const CONTROLS = {
   "segmented-control": segmentedControl,
   slider: slider,
   "snack-bar": snackBar,
+  "split-button": splitButton,
+  "split-button-leading": splitButtonLeading,
+  "split-button-trailing": splitButtonTrailing,
   switch: toggleSwitch,
   tab: tab,
   "tab-bar": tabBar,
   "tab-bar-item": tabBarItem,
   "tab-strip": tabStrip,
   "text-field": textField,
+  toolbar: toolbar,
   tooltip: tooltip,
 };
 
