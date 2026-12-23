@@ -1,6 +1,8 @@
 // What the pickers of the library share: texts, pictures and buttons at the places the host has
 // them in the window of the dialog.
-export { rule } from "./shared.mjs";
+import { rule } from "./shared.mjs";
+
+export { rule };
 
 export const CENTRED = { alignItems: "center", justifyContent: "center" };
 const round = (value) => Math.round(value * 100) / 100;
@@ -30,8 +32,8 @@ export class Window {
     return { ...labels[at], at };
   }
 
-  /// The style of a text in a color that the picture shows it in.
-  font(text, color, after) {
+  /// The style of a text in a color that the picture shows it in. `upper` is a text in capitals.
+  font(text, color, { after, upper } = {}) {
     const { font, at } = this.words(text, after);
     this.facts.textColor(this.id, color, at);
     const spacing = font.letterSpacing ?? 0;
@@ -41,19 +43,26 @@ export class Window {
       letterSpacing: round(font.size * spacing),
       fontExtentPadding: "font-extents",
       whiteSpace: "nowrap",
+      ...(upper && { textTransform: "uppercase" }),
       color,
     };
   }
 
   /// A text at its place in the window.
-  text(text, color, part) {
+  text(text, color, part, form) {
     const { frame } = this.words(text);
-    const style = { position: "absolute", left: frame.x, top: frame.y, ...this.font(text, color) };
+    const style = {
+      position: "absolute",
+      left: frame.x,
+      top: frame.y,
+      ...this.font(text, color, form),
+    };
     return { name: "text", style, ...part };
   }
 
-  /// A picture in the middle of a button that has no ground, at its place from the `edge`.
-  picture(name, frame, glyph, color, edge = "left") {
+  /// A picture in the middle of a button that has no ground, at its place from the `edge`, or
+  /// `before` the middle.
+  picture(name, frame, glyph, color, edge = "left", before = 0) {
     const from = edge === "left" ? frame.x : this.frame.width - frame.x - frame.width;
     return {
       name,
@@ -66,12 +75,13 @@ export class Window {
         height: frame.height,
         color,
       },
-      parts: [{ name: "i", style: { square: 24 }, glyph }],
+      parts: [{ name: "i", style: { square: 24, ...(before && { marginEnd: 2 * before }) }, glyph }],
     };
   }
 
-  /// A button with a text at its place from the right side. `ready` says when it can be used.
-  action(name, id, label, ready) {
+  /// A button with a text at its place from the right side. `ready` says when it can be used, and
+  /// `ink` is the color of its text on a ground that the plain button is not made for.
+  action(name, id, label, ready, ink) {
     const { x, y, width, height } = this.named(id);
     const placed = (state) => ({
       kind: "button",
@@ -87,6 +97,16 @@ export class Window {
       width,
       height,
     };
+    if (ink) {
+      const text = {
+        name: "label",
+        type: "labelLarge",
+        style: { whiteSpace: "nowrap", color: ink },
+        when: [rule([`!${ready}`], { color: `${ink}/0.6` })],
+        text: label,
+      };
+      return [{ name, style: place, parts: [text] }];
+    }
     if (!ready) return [{ name, style: place, parts: [{ name: "button", use: placed() }] }];
     return [
       { name, only: [ready], style: place, parts: [{ name: "button", use: placed() }] },
@@ -100,11 +120,11 @@ export class Window {
   }
 }
 
-/// The window of a dialog: a high surface with large corners over the page.
-export function ground(facts, id) {
+/// The window of a dialog: a surface in `color` with its corners over the page.
+export function ground(facts, id, color, corner = facts.corner(id)) {
   return {
-    borderRadius: facts.corner(id),
-    background: facts.paint(id, "fill", "$surfaceContainerHigh"),
+    borderRadius: corner,
+    background: facts.paint(id, "fill", color),
     color: "$onSurface",
     elevation: facts.elevation(id),
   };

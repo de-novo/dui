@@ -30,7 +30,9 @@ export function bindingFor(platform, type) {
   // A full name of a package whose classes the table lists by their short name.
   for (const prefix of table.prefixes ?? []) if (type.startsWith(prefix)) names.push(type.slice(prefix.length));
   const name = names.find((candidate) => Object.hasOwn(table.classes, candidate));
-  return name && { look: table.look, ...table.classes[name], shared: table.arguments ?? {} };
+  // A second look of a platform reads the arguments that every class has as the first does.
+  const shared = table.arguments ?? own(platforms, table.extends)?.arguments ?? {};
+  return name && { look: table.look, ...table.classes[name], shared };
 }
 
 /** The control of a widget, with the content of its slots and the arguments that are not

@@ -8875,9 +8875,6 @@
               "top": 52,
               "width": 52,
               "height": 79,
-              "direction": "column",
-              "border": 1,
-              "borderColor": "$outline",
               "borderRadius": 8,
               "overflow": "hidden"
             },
@@ -8893,8 +8890,11 @@
                   "fontExtentPadding": "font-extents",
                   "whiteSpace": "nowrap",
                   "color": "$onSurfaceVariant",
-                  "width": "fill",
-                  "height": 38
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                  "height": 40
                 },
                 "when": [
                   {
@@ -8908,14 +8908,6 @@
                 "text": "AM"
               },
               {
-                "name": "line",
-                "style": {
-                  "width": "fill",
-                  "height": 1,
-                  "background": "$outline"
-                }
-              },
-              {
                 "name": "pm",
                 "style": {
                   "alignItems": "center",
@@ -8926,8 +8918,11 @@
                   "fontExtentPadding": "font-extents",
                   "whiteSpace": "nowrap",
                   "color": "$onSurfaceVariant",
-                  "width": "fill",
-                  "height": 38
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 39,
+                  "height": 40
                 },
                 "when": [
                   {
@@ -8939,6 +8934,26 @@
                   }
                 ],
                 "text": "PM"
+              },
+              {
+                "name": "line",
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "right": 1,
+                  "top": 39,
+                  "height": 1,
+                  "background": "$outline"
+                }
+              },
+              {
+                "name": "outline",
+                "style": {
+                  "inset": 0,
+                  "border": 1,
+                  "borderColor": "$outline",
+                  "borderRadius": "inherit"
+                }
               }
             ]
           }
@@ -9154,9 +9169,6 @@
               "top": 52,
               "width": 52,
               "height": 79,
-              "direction": "column",
-              "border": 1,
-              "borderColor": "$outline",
               "borderRadius": 8,
               "overflow": "hidden"
             },
@@ -9172,8 +9184,11 @@
                   "fontExtentPadding": "font-extents",
                   "whiteSpace": "nowrap",
                   "color": "$onSurfaceVariant",
-                  "width": "fill",
-                  "height": 38
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                  "height": 40
                 },
                 "when": [
                   {
@@ -9187,14 +9202,6 @@
                 "text": "AM"
               },
               {
-                "name": "line",
-                "style": {
-                  "width": "fill",
-                  "height": 1,
-                  "background": "$outline"
-                }
-              },
-              {
                 "name": "pm",
                 "style": {
                   "alignItems": "center",
@@ -9205,8 +9212,11 @@
                   "fontExtentPadding": "font-extents",
                   "whiteSpace": "nowrap",
                   "color": "$onSurfaceVariant",
-                  "width": "fill",
-                  "height": 38
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 39,
+                  "height": 40
                 },
                 "when": [
                   {
@@ -9218,6 +9228,26 @@
                   }
                 ],
                 "text": "PM"
+              },
+              {
+                "name": "line",
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "right": 1,
+                  "top": 39,
+                  "height": 1,
+                  "background": "$outline"
+                }
+              },
+              {
+                "name": "outline",
+                "style": {
+                  "inset": 0,
+                  "border": 1,
+                  "borderColor": "$outline",
+                  "borderRadius": "inherit"
+                }
               }
             ]
           },

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { readControl } from "../../adapters/native-map/controls.mjs";
+import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
 import { convertElement } from "./convert.mjs";
 
@@ -10,7 +10,7 @@ const LITERALS = { true: true, false: false };
 // The name of a widget style of the framework, its compatible copy or Material Components:
 // `borderlessButtonStyle` for `?android:attr/borderlessButtonStyle`, `Button.Colored` for
 // `@android:style/Widget.Material.Light.Button.Colored`.
-const STYLE = /^(?:\?(?:[\w.]+:)?(?:attr\/)?|@(?:[\w.]+:)?style\/Widget\.(?:(?:Material|DeviceDefault|Holo|AppCompat)\.(?:Light\.)?|Material3\.)?)([\w.]+)$/;
+const STYLE = /^(?:\?(?:[\w.]+:)?(?:attr\/)?|@(?:[\w.]+:)?style\/Widget\.(?:(?:Material|DeviceDefault|Holo|AppCompat)\.(?:Light\.)?|Material3\.|MaterialComponents\.)?)([\w.]+)$/;
 const styleName = (raw) => raw?.match(STYLE)?.[1];
 
 const LIBRARY = "com.google.android.material.";
@@ -26,19 +26,33 @@ const TOOLBARS = {
   [LIBRARY + "dockedtoolbar.DockedToolbarLayout"]: "DockedToolbar",
   [LIBRARY + "floatingtoolbar.FloatingToolbarLayout"]: "FloatingToolbar",
 };
-// Under a Material 3 theme the library makes its own view for a plain tag of a layout.
+// Under a theme of the library it makes its own view for a plain tag of a layout.
 // https://developer.android.com/reference/com/google/android/material/theme/MaterialComponentsViewInflater
 const REPLACED = {
   Button: LIBRARY + "button.MaterialButton",
   CheckBox: LIBRARY + "checkbox.MaterialCheckBox",
   RadioButton: LIBRARY + "radiobutton.MaterialRadioButton",
 };
-const isMaterial = (theme, style) => !!theme?.startsWith("Theme.Material3.") || !!style?.startsWith("@style/Widget.Material3.");
+/// The designs of the library by the names of their themes and styles. The bindings hold the
+/// older one, from before Material 3, as a platform of its own.
+const NEWER = "android";
+const OLDER = "android-material2";
+const DESIGNS = [
+  [/^(?:Theme|@style\/Widget)\.Material3(?:\.|$)/, NEWER],
+  [/^(?:Theme|@style\/Widget)\.MaterialComponents(?:\.|$)/, OLDER],
+];
+/// The design that the name of a view's own style says, or else that of the app's theme.
+const designOf = (theme, style) =>
+  [style, theme].map((name) => DESIGNS.find(([names]) => names.test(name ?? ""))?.[1]).find(Boolean);
+
+/// The platform whose bindings know the class: that of its design, or else the other one, for
+/// a view that only one of them has.
+const boundIn = (design, type) => [design ?? NEWER, NEWER, ...(design ? [] : [OLDER])].find((one) => bindingFor(one, type));
 
 /// The class whose look a tag has. A list that a carousel lays out is that carousel.
 function typeOf({ tag, attributes }, theme) {
   if (tag === LISTS && attributes[MANAGER] === CAROUSEL) return CAROUSEL;
-  return isMaterial(theme, attributes.style) && Object.hasOwn(REPLACED, tag) ? REPLACED[tag] : tag;
+  return designOf(theme, attributes.style) && Object.hasOwn(REPLACED, tag) ? REPLACED[tag] : tag;
 }
 
 /// What a view of the library is because of the view that it stands in.
@@ -57,7 +71,7 @@ function placed(one, parent, found) {
 /// The elements as the library reads them: a plain tag is its own view, and the text typed
 /// into a field belongs to the field, whose box and label are drawn around it.
 function withLibrary(elements, theme) {
-  const found = elements.map((one) => ({ ...one, type: typeOf(one, theme), literals: { ...one.literals } }));
+  const found = elements.map((one) => ({ ...one, type: typeOf(one, theme), design: designOf(theme, one.attributes.style), literals: { ...one.literals } }));
   found.forEach((one) => {
     const parent = found[one.parent];
     if (one.type === FIELD_TEXT && parent?.type === FIELD) {
@@ -73,7 +87,7 @@ function withLibrary(elements, theme) {
 
 // A `<Switch android:checked="true"/>` draws a complete control. Attributes the control does
 // not know, and references to resources, stay in `attributes`.
-function controlOf({ type, place = {}, upright, attributes, literals }) {
+function controlOf({ type, design, place = {}, upright, attributes, literals }) {
   if (!type) return {};
   const args = {};
   for (const [name, raw] of Object.entries(literals)) {
@@ -82,7 +96,7 @@ function controlOf({ type, place = {}, upright, attributes, literals }) {
     args[name] = Object.hasOwn(LITERALS, raw) ? LITERALS[raw] : raw;
     if (Number.isFinite(number) && !/text|hint|title/i.test(name)) args[name] = number;
   }
-  const read = readControl({ platform: "android", type, arguments: args, style: place.style ?? styleName(attributes.style) });
+  const read = readControl({ platform: boundIn(design, type), type, arguments: args, style: place.style ?? styleName(attributes.style) });
   if (!read) return {};
   const texts = Object.fromEntries(
     Object.entries(read.slots).map(([slot, content]) => [slot, content.join("")]),

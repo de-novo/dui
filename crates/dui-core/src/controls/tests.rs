@@ -8,10 +8,11 @@ use std::collections::BTreeSet;
 
 mod app_values;
 
-const LOOKS: [&str; 12] = [
+const LOOKS: [&str; 13] = [
     "material3",
     "android-views",
     "android-material",
+    "android-material2",
     "winui",
     "adwaita",
     "gtk",
