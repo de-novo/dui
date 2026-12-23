@@ -2815,10 +2815,27 @@
           "borderColor": "$outline",
           "borderRadius": 9999,
           "overflow": "hidden",
-          "minInteractiveSize": 48
+          "minInteractiveSize": 48,
+          "display": "grid",
+          "gridAutoFlow": "column",
+          "gridAutoColumns": {"kind": "tracks", "tracks": [{"fr": 1}]}
         },
         "when": [{"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}],
-        "parts": [{"name": "item", "repeat": "slot:content", "slot": "item"}]
+        "parts": [
+          {
+            "name": "item",
+            "repeat": "slot:content",
+            "slot": "item",
+            "stretch": true,
+            "when": [
+              {
+                "if": ["!first"],
+                "style": {"borderLeftWidth": 1, "borderLeftStyle": "solid", "borderLeftColor": "$outline"}
+              },
+              {"if": ["!first", "disabled"], "style": {"borderLeftColor": "$onSurface/0.12"}}
+            ]
+          }
+        ]
       }
     },
     "slider": {
