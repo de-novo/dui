@@ -106,9 +106,10 @@ pub use document_style::{
     DocumentStyle, ReadableStylesheet, ScreenStyleEvidence, StyleEvidenceKind, UnreadableStylesheet,
 };
 pub use drawing::{
-    DrawBlend, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImageSource, DrawLineCap,
-    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawSpread,
-    DrawStop, DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+    DrawBlend, DrawColorSpace, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImagePaint,
+    DrawImageSource, DrawInterpolation, DrawLineCap, DrawLineJoin, DrawPaint, DrawPaintSource,
+    DrawPath, DrawSegment, DrawShadow, DrawSpread, DrawStop, DrawStroke, DrawTextAlign,
+    DrawTextBaseline, DrawTile, Drawing, DrawingSource,
 };
 pub use edge::{
     Edge, EdgeKind, EdgeTarget, RedirectEdge, RedirectResolution, RedirectTarget, normalize_route,

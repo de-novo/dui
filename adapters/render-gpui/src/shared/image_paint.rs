@@ -101,7 +101,8 @@ pub(super) fn paint_image_node(
         return;
     }
     let found = if drawing::has_drawing(model_node) {
-        drawing::image(painter, model_node, values, (area, opacity), (window, cx))
+        let whole = (node, model_node, drawing::Part::Whole);
+        drawing::image(painter, whole, values, (area, opacity), (window, cx))
     } else if is_svg(model_node) {
         svg_picture(painter, model_node, values, (area, opacity), window)
     } else {

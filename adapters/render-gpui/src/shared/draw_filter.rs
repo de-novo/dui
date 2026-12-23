@@ -47,15 +47,31 @@ pub(super) fn filtered(
     format!("<g filter=\"url(#{id})\"><g clip-path=\"url(#{id}-cut)\">{content}</g></g>")
 }
 
+/// Whether `filtered` writes the filter; the drawing's own raster applies the others.
+pub(super) fn writes(filter: &sm::DrawFilter) -> bool {
+    match filter {
+        sm::DrawFilter::Blur { past, .. } => past.is_decal(),
+        sm::DrawFilter::Offset { .. } | sm::DrawFilter::ColorMatrix { .. } => true,
+        sm::DrawFilter::Shadow { .. } | sm::DrawFilter::AlphaThreshold { .. } => false,
+    }
+}
+
 /// How far past its input a filter can move or spread pixels.
-fn reach(filter: &sm::DrawFilter) -> f64 {
+pub(super) fn reach(filter: &sm::DrawFilter) -> f64 {
     match filter {
         sm::DrawFilter::Blur {
             std_deviation_x,
             std_deviation_y,
+            ..
         } => REACH * std_deviation_x.max(*std_deviation_y),
         sm::DrawFilter::Offset { dx, dy } => dx.abs().max(dy.abs()),
-        sm::DrawFilter::ColorMatrix { .. } => 0.0,
+        sm::DrawFilter::Shadow {
+            std_deviation,
+            dx,
+            dy,
+            ..
+        } => REACH * std_deviation + dx.abs().max(dy.abs()),
+        sm::DrawFilter::ColorMatrix { .. } | sm::DrawFilter::AlphaThreshold { .. } => 0.0,
     }
 }
 
@@ -65,6 +81,7 @@ fn primitive(defs: &mut String, filter: &sm::DrawFilter) {
         sm::DrawFilter::Blur {
             std_deviation_x,
             std_deviation_y,
+            ..
         } => write!(
             defs,
             "<feGaussianBlur stdDeviation=\"{std_deviation_x} {std_deviation_y}\"/>"
@@ -78,6 +95,8 @@ fn primitive(defs: &mut String, filter: &sm::DrawFilter) {
                 .join(" ");
             write!(defs, "<feColorMatrix type=\"matrix\" values=\"{values}\"/>")
         }
+        // `writes` keeps these out.
+        sm::DrawFilter::Shadow { .. } | sm::DrawFilter::AlphaThreshold { .. } => Ok(()),
     };
 }
 
@@ -99,6 +118,7 @@ mod tests {
             sm::DrawFilter::Blur {
                 std_deviation_x: 2.0,
                 std_deviation_y: 1.0,
+                past: sm::DrawTile::Decal,
             },
             sm::DrawFilter::Offset { dx: 3.0, dy: -4.0 },
         ];

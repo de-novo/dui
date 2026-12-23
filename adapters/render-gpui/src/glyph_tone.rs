@@ -13,7 +13,8 @@
 //! 255 levels off. Letters of straight lines are 3 to 6 levels off, letters of curves about 10,
 //! because Chrome bends the edges of the line a little otherwise.
 //!
-//! Only glyphs the CPU draws take these curves; GPUI's own glyph shader has its own.
+//! GPUI blends the glyphs it draws by their bare coverage, which is near the darkest curve, and
+//! on macOS thickens those of lighter text ([`thickened_by_gpui`]). Such text is drawn here.
 
 /// The strength at every sixteenth of coverage, from the darkest quarter to the lightest.
 const CURVES: [[f32; 17]; 4] = [
@@ -60,10 +61,26 @@ const LINES: [[f32; 17]; 4] = [
 #[derive(Clone, Copy)]
 pub(crate) struct Tone(&'static [f32; 17]);
 
+fn luminance([red, green, blue]: [f32; 3]) -> f32 {
+    0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
 /// The quarter of the luminance range a color is in.
-fn quarter([red, green, blue]: [f32; 3]) -> usize {
-    let luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    (luminance * 255.0 / 64.0).clamp(0.0, 3.0) as usize
+fn quarter(color: [f32; 3]) -> usize {
+    (luminance(color) * 255.0 / 64.0).clamp(0.0, 3.0) as usize
+}
+
+/// The channels of a color `0xRRGGBBAA` in `[0, 1]`, without its alpha.
+fn channels(color: u32) -> [f32; 3] {
+    let [red, green, blue, _] = color.to_be_bytes().map(|byte| f32::from(byte) / 255.0);
+    [red, green, blue]
+}
+
+/// Whether GPUI thickens the glyphs of text in the color `0xRRGGBBAA`. On macOS it has Core
+/// Graphics smooth all but the darkest text, by one of four strengths that grow with the
+/// luminance. Chrome never does: it draws the plain coverage with its curves.
+pub(crate) fn thickened_by_gpui(color: u32) -> bool {
+    cfg!(target_os = "macos") && 4.0 * luminance(channels(color)) + 0.5 >= 1.0
 }
 
 impl Tone {
@@ -75,14 +92,12 @@ impl Tone {
     /// The curve of a line along the outline in a color as `0xRRGGBBAA`.
     #[cfg_attr(target_family = "wasm", allow(dead_code))]
     pub(crate) fn of_line(color: u32) -> Self {
-        let [red, green, blue, _] = color.to_be_bytes().map(|byte| f32::from(byte) / 255.0);
-        Self(&LINES[quarter([red, green, blue])])
+        Self(&LINES[quarter(channels(color))])
     }
 
     /// The curve of a color as `0xRRGGBBAA`.
     pub(crate) fn of_color(color: u32) -> Self {
-        let [red, green, blue, _] = color.to_be_bytes().map(|byte| f32::from(byte) / 255.0);
-        Self::of([red, green, blue])
+        Self::of(channels(color))
     }
 
     /// The share of the color in a pixel whose coverage is `coverage` of 255.
@@ -101,7 +116,21 @@ impl Tone {
 
 #[cfg(test)]
 mod tests {
-    use super::Tone;
+    use super::{Tone, thickened_by_gpui};
+
+    #[test]
+    fn gpui_thickens_all_but_the_darkest_text_on_macos() {
+        for (color, thick) in [
+            (0x000000ff, false),
+            (0x1d1b20ff, false),
+            (0x2b2b2bff, true),
+            (0xcac4d0ff, true),
+            (0xffffff80, true),
+        ] {
+            let expected = thick && cfg!(target_os = "macos");
+            assert_eq!(thickened_by_gpui(color), expected, "{color:08x}");
+        }
+    }
 
     #[test]
     fn light_text_is_stronger_than_its_coverage_and_dark_text_weaker() {

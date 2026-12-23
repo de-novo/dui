@@ -13,7 +13,7 @@
 // inverse clip as a `clip` with `inverse: true` and `placeInverseClips` writes the clips
 // once the transform of every command is known.
 
-import { invert, mapInSpace } from "./command-space.mjs";
+import { aroundDrawing, mapInSpace } from "./command-space.mjs";
 
 /** More windings than this make too many clips; such an inverse clip is reported. */
 const MOST_WINDINGS = 32;
@@ -48,34 +48,10 @@ export function windingBound(path) {
   return bound;
 }
 
-/** A rectangle around the drawing in the space of `matrix`, wound `times` times. */
-function around({ width, height }, matrix, times) {
-  const back = invert(matrix);
-  if (!back) return undefined;
-  const [a, b, c, d, e, f] = back;
-  const corners = [
-    [-1, -1],
-    [width + 1, -1],
-    [width + 1, height + 1],
-    [-1, height + 1],
-  ].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
-  const order = times < 0 ? [...corners].reverse() : corners;
-  const segments = [];
-  for (let turn = 0; turn < Math.abs(times); turn += 1)
-    for (const [index, [x, y]] of order.entries())
-      segments.push({
-        kind: index === 0 && turn === 0 ? "move" : "line",
-        x,
-        y,
-      });
-  segments.push({ kind: "close" });
-  return segments;
-}
-
 /** The clips that keep the outside of `path`, or the reason it cannot be written. */
 function outside(path, fillRule, matrix, size) {
   const with_ = (times, rule) => {
-    const rectangle = around(size, matrix, times);
+    const rectangle = aroundDrawing(size, matrix, times);
     return (
       rectangle && {
         op: "clip",

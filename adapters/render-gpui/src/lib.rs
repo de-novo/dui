@@ -106,6 +106,7 @@ pub(crate) use dot_pattern::dot_pattern_spec;
 pub(crate) use fill_geometry::{
     fill_area, fill_axis_position, fill_insets_for_box, fill_length_px,
 };
+pub use font_files::weight_faces;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use model_nodes::proven_image_path;
 pub(crate) use model_nodes::{

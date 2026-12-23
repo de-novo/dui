@@ -5,6 +5,13 @@
 //! list covers them all. Coordinates are in the drawing's own space, `width` by `height`
 //! units mapped onto the element's content box.
 
+mod check;
+mod image;
+#[cfg(test)]
+mod tests;
+
+pub use image::{DrawImagePaint, DrawImageSource, DrawInterpolation, DrawTile};
+
 use serde::{Deserialize, Serialize};
 
 /// An ordered list of drawing commands and the space they draw in.
@@ -16,6 +23,50 @@ pub struct Drawing {
     pub width: f64,
     pub height: f64,
     pub commands: Vec<DrawCommand>,
+    /// The light the commands are blended in. Colors stay written in sRGB.
+    #[serde(default, skip_serializing_if = "DrawColorSpace::is_srgb")]
+    pub color_space: DrawColorSpace,
+}
+
+/// The space colors are mixed in: gamma-encoded sRGB, or sRGB primaries in linear light
+/// (CSS Color 4 `srgb-linear`, SwiftUI `ColorRenderingMode.linear`).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DrawColorSpace {
+    #[default]
+    Srgb,
+    SrgbLinear,
+}
+
+impl DrawColorSpace {
+    pub fn is_srgb(&self) -> bool {
+        *self == Self::Srgb
+    }
+}
+
+impl Drawing {
+    /// Whether the element's own content is painted among the commands.
+    pub fn paints_content(&self) -> bool {
+        self.commands
+            .iter()
+            .any(|command| matches!(command, DrawCommand::Content))
+    }
+
+    /// The children of the element that commands draw as pictures, in the order they are
+    /// first named.
+    pub fn elements(&self) -> Vec<&str> {
+        let mut out = Vec::new();
+        for command in &self.commands {
+            command.each_image(&mut |image| {
+                if let DrawImageSource::Element { element } = image
+                    && !out.contains(&element.as_str())
+                {
+                    out.push(element);
+                }
+            });
+        }
+        out
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -91,6 +142,10 @@ pub enum DrawCommand {
         /// Text wider than this is condensed to fit.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_width: Option<f64>,
+        /// Glyphs stand at their exact positions instead of the text system's steps of a
+        /// pixel (SwiftUI `Text.Layout.DrawingOptions.disablesSubpixelQuantization`).
+        #[serde(default, skip_serializing_if = "is_false")]
+        exact_positions: bool,
     },
     /// A paragraph the platform's text system lays out (Compose `drawText` and
     /// `Paragraph.paint`, `NSString` and `NSAttributedString` `draw(in:)`, SwiftUI
@@ -118,25 +173,61 @@ pub enum DrawCommand {
         paint: DrawPaint,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_lines: Option<u32>,
+        /// Only the characters from the first to before the second UTF-16 offset are
+        /// painted, at their places in the whole paragraph (Compose
+        /// `TextLayoutResult.fillPathForRange`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        range: Option<[u32; 2]>,
+        /// Present when the outline of the glyphs is stroked instead of filled.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        stroke: Option<DrawStroke>,
     },
-    /// Another picture drawn into the rectangle `x`, `y`, `width`, `height`.
+    /// Another picture drawn into the rectangle `x`, `y`, `width`, `height`. A side that is
+    /// absent has the picture's own length: its pixels divided by `pixelsPerUnit`, or the
+    /// units of a drawing and the layout size of an element. The rectangle is placed so
+    /// that its unit point `anchor` lies at `x`, `y`.
     #[serde(rename_all = "camelCase")]
     Image {
         image: DrawImageSource,
         x: f64,
         y: f64,
-        width: f64,
-        height: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        width: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        height: Option<f64>,
+        #[serde(default, skip_serializing_if = "is_origin")]
+        anchor: [f64; 2],
+        #[serde(default = "one", skip_serializing_if = "is_one")]
+        pixels_per_unit: f64,
+        /// The part of the picture that is drawn, `x y width height` in its own pixels or
+        /// units; the whole picture when absent. A sprite of an atlas is such a part.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source_rect: Option<[f64; 4]>,
+        #[serde(default, skip_serializing_if = "DrawInterpolation::is_low")]
+        interpolation: DrawInterpolation,
         opacity: f64,
         blend: DrawBlend,
     },
+    /// The element's own content (its children and text), painted here among the commands:
+    /// Compose `ContentDrawScope.drawContent`, Flutter `CustomPaint` between its painter and
+    /// foreground painter. A drawing without this command stands in place of the content.
+    Content,
     /// Starts a group that is composited as one picture when its `endLayer` comes.
+    #[serde(rename_all = "camelCase")]
     BeginLayer {
         opacity: f64,
         blend: DrawBlend,
         /// Filters the layer's pixels pass through, in order, before it is composited.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         filters: Vec<DrawFilter>,
+        /// The space the filters mix colors in.
+        #[serde(default, skip_serializing_if = "DrawColorSpace::is_srgb")]
+        filter_color_space: DrawColorSpace,
+        /// A 3x3 matrix in rows that maps the filtered layer's points, as `[x y 1]` columns
+        /// in the drawing's space, onto the drawing, with the division by the third
+        /// component: a projective transform, which `transform` cannot say.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        projection: Option<[f64; 9]>,
     },
     EndLayer,
     /// A command the recorder saw but the model cannot express yet. A renderer reports it
@@ -145,6 +236,50 @@ pub enum DrawCommand {
         name: String,
         reason: String,
     },
+}
+
+impl DrawCommand {
+    /// Calls `visit` for each picture the command draws or paints with.
+    pub fn each_image<'a>(&'a self, visit: &mut dyn FnMut(&'a DrawImageSource)) {
+        match self {
+            Self::Image { image, .. } => visit(image),
+            Self::Fill { paint, .. }
+            | Self::Stroke { paint, .. }
+            | Self::Text { paint, .. }
+            | Self::TextBox { paint, .. } => paint.source.each_image(visit),
+            Self::Save
+            | Self::Restore
+            | Self::Transform { .. }
+            | Self::SetTransform { .. }
+            | Self::Clip { .. }
+            | Self::Clear { .. }
+            | Self::Content
+            | Self::BeginLayer { .. }
+            | Self::EndLayer
+            | Self::Unsupported { .. } => {}
+        }
+    }
+}
+
+impl DrawPaintSource {
+    fn each_image<'a>(&'a self, visit: &mut dyn FnMut(&'a DrawImageSource)) {
+        match self {
+            Self::Image(paint) => visit(&paint.image),
+            Self::Composite {
+                destination,
+                source,
+                ..
+            } => {
+                destination.each_image(visit);
+                source.each_image(visit);
+            }
+            Self::Color { .. }
+            | Self::LinearGradient { .. }
+            | Self::RadialGradient { .. }
+            | Self::ConicGradient { .. }
+            | Self::Backdrop => {}
+        }
+    }
 }
 
 /// A path as typed segments, in the space of the current transform.
@@ -213,6 +348,14 @@ pub struct DrawPaint {
     pub blend: DrawBlend,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shadow: Option<DrawShadow>,
+    /// Whether the edges of what is painted are smoothed. Without it a pixel is painted
+    /// whole when its center is inside.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub antialias: bool,
+    /// Whether colors between two steps of the bitmap are dithered. It moves a component
+    /// by less than one step of 8 bits.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub dither: bool,
 }
 
 /// Colors are `#rrggbbaa` in sRGB. Gradient coordinates are in the current transform's
@@ -231,6 +374,12 @@ pub enum DrawPaintSource {
         stops: Vec<DrawStop>,
         #[serde(default, skip_serializing_if = "DrawSpread::is_pad")]
         spread: DrawSpread,
+        #[serde(
+            default,
+            rename = "colorSpace",
+            skip_serializing_if = "DrawColorSpace::is_srgb"
+        )]
+        color_space: DrawColorSpace,
     },
     /// Two circles, as Canvas 2D and SVG focal gradients describe it.
     RadialGradient {
@@ -243,6 +392,12 @@ pub enum DrawPaintSource {
         stops: Vec<DrawStop>,
         #[serde(default, skip_serializing_if = "DrawSpread::is_pad")]
         spread: DrawSpread,
+        #[serde(
+            default,
+            rename = "colorSpace",
+            skip_serializing_if = "DrawColorSpace::is_srgb"
+        )]
+        color_space: DrawColorSpace,
     },
     /// Around `x`, `y`, starting at `angle` radians from the positive x axis.
     ConicGradient {
@@ -250,11 +405,30 @@ pub enum DrawPaintSource {
         x: f64,
         y: f64,
         stops: Vec<DrawStop>,
+        #[serde(
+            default,
+            rename = "colorSpace",
+            skip_serializing_if = "DrawColorSpace::is_srgb"
+        )]
+        color_space: DrawColorSpace,
     },
+    /// A picture as paint, repeated or continued past its rectangle.
+    Image(Box<DrawImagePaint>),
+    /// Two paints mixed by a blend mode before they are painted as one (Android
+    /// `ComposeShader`, Compose `CompositeShader`).
+    Composite {
+        destination: Box<DrawPaintSource>,
+        source: Box<DrawPaintSource>,
+        blend: DrawBlend,
+    },
+    /// What the drawing holds so far under the shape (SwiftUI
+    /// `GraphicsContext.Shading.backdrop`).
+    Backdrop,
 }
 
 /// How a gradient continues past its ends, as SVG's `spreadMethod` names it: the end colors
-/// (`pad`), the stops again (`repeat`), or the stops again in turn backwards (`reflect`).
+/// (`pad`), the stops again (`repeat`), or the stops again in turn backwards (`reflect`);
+/// or nothing at all past them (`decal`, as Android's tile mode names it).
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DrawSpread {
@@ -262,6 +436,7 @@ pub enum DrawSpread {
     Pad,
     Repeat,
     Reflect,
+    Decal,
 }
 
 impl DrawSpread {
@@ -309,6 +484,9 @@ pub enum DrawBlend {
     Saturation,
     Color,
     Luminosity,
+    /// Every premultiplied component of the source times that of the destination, alpha
+    /// too, with nothing where either has nothing (Compose, Android and Flutter `modulate`).
+    Modulate,
 }
 
 /// A filter of a layer. Its lengths are in the drawing's own space, which the transform
@@ -322,28 +500,38 @@ pub enum DrawFilter {
     Blur {
         std_deviation_x: f64,
         std_deviation_y: f64,
+        /// How the layer goes on past the drawing's edges for the blur, and in its result
+        /// (Compose `TileMode`, Flutter `ImageFilter.blur`); not at all by default.
+        #[serde(default, skip_serializing_if = "DrawTile::is_decal")]
+        past: DrawTile,
     },
     /// Moves the pixels by `dx`, `dy` (`feOffset`).
     Offset { dx: f64, dy: f64 },
     /// A 4×5 matrix in rows, applied to the unpremultiplied sRGB components in 0..=1 with
     /// offsets in the same unit, and clamped (`feColorMatrix` in sRGB).
     ColorMatrix { values: Vec<f64> },
-}
-
-impl DrawFilter {
-    fn first_invalid(&self) -> Option<&'static str> {
-        match self {
-            Self::Blur {
-                std_deviation_x,
-                std_deviation_y,
-            } => (*std_deviation_x < 0.0 || *std_deviation_y < 0.0)
-                .then_some("a blur's standard deviation cannot be negative"),
-            Self::Offset { .. } => None,
-            Self::ColorMatrix { values } => {
-                (values.len() != 20).then_some("a color matrix has 20 values")
-            }
-        }
-    }
+    /// A copy of the layer in one color, blurred and moved, under the layer (SwiftUI
+    /// `GraphicsContext.Filter.shadow`, CSS `drop-shadow`).
+    #[serde(rename_all = "camelCase")]
+    Shadow {
+        color: String,
+        std_deviation: f64,
+        dx: f64,
+        dy: f64,
+        /// The shadow lies over the layer instead of under it.
+        #[serde(default, skip_serializing_if = "is_false")]
+        above: bool,
+        /// The layer itself is not drawn.
+        #[serde(default, skip_serializing_if = "is_false")]
+        only: bool,
+        /// The shadow of what the layer leaves empty, inside the layer and around it. Above a
+        /// layer and clipped to it, an inner shadow.
+        #[serde(default, skip_serializing_if = "is_false")]
+        inverted: bool,
+    },
+    /// Pixels with an alpha from `min` to `max` become `color`, all others transparent
+    /// (SwiftUI `GraphicsContext.Filter.alphaThreshold`).
+    AlphaThreshold { min: f64, max: f64, color: String },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -416,278 +604,30 @@ pub enum DrawTextBaseline {
     Bottom,
 }
 
-/// The picture an image command draws.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
-pub enum DrawImageSource {
-    /// Another drawing, such as a canvas drawn onto this one.
-    Drawing { drawing: Box<Drawing> },
-    /// An image file of the archive, by its asset path.
-    Asset { asset: String },
+fn one() -> f64 {
+    1.0
 }
 
-impl Drawing {
-    /// The first number of the drawing that is not finite, as a JSON pointer below the
-    /// drawing, or `None` when all are.
-    pub fn first_non_finite(&self) -> Option<String> {
-        let value = serde_json::to_value(self).ok()?;
-        non_finite(&value, String::new())
-    }
+fn yes() -> bool {
+    true
 }
 
-impl Drawing {
-    /// The first value of the drawing outside its range, as a JSON pointer below the
-    /// drawing and a message, or `None` when all are in range.
-    pub fn first_invalid(&self) -> Option<(String, &'static str)> {
-        if self.width <= 0.0 || self.height <= 0.0 {
-            return Some((String::new(), "a drawing needs a positive width and height"));
-        }
-        let mut layers = 0usize;
-        for (index, command) in self.commands.iter().enumerate() {
-            let at = format!("/commands/{index}");
-            let problem = match command {
-                DrawCommand::BeginLayer {
-                    opacity, filters, ..
-                } => {
-                    layers += 1;
-                    fraction(*opacity)
-                        .or_else(|| filters.iter().find_map(DrawFilter::first_invalid))
-                }
-                DrawCommand::EndLayer => match layers.checked_sub(1) {
-                    Some(open) => {
-                        layers = open;
-                        None
-                    }
-                    None => Some("an endLayer needs an open beginLayer"),
-                },
-                DrawCommand::Fill { paint, .. } => paint.first_invalid(),
-                DrawCommand::Stroke { paint, stroke, .. } => {
-                    paint.first_invalid().or_else(|| stroke.first_invalid())
-                }
-                DrawCommand::Text {
-                    paint,
-                    stroke,
-                    font,
-                    ..
-                } => paint
-                    .first_invalid()
-                    .or_else(|| stroke.as_ref().and_then(DrawStroke::first_invalid))
-                    .or_else(|| (font.size < 0.0).then_some("a font size cannot be negative")),
-                DrawCommand::TextBox {
-                    paint,
-                    font,
-                    width,
-                    height,
-                    line_height,
-                    anchor,
-                    ..
-                } => paint
-                    .first_invalid()
-                    .or_else(|| (font.size < 0.0).then_some("a font size cannot be negative"))
-                    .or_else(|| {
-                        [*width, *height, *line_height]
-                            .iter()
-                            .flatten()
-                            .any(|length| *length < 0.0)
-                            .then_some("a text box's sizes cannot be negative")
-                    })
-                    .or_else(|| {
-                        anchor
-                            .iter()
-                            .any(|unit| !(0.0..=1.0).contains(unit))
-                            .then_some("a text box's anchor lies in 0..=1")
-                    }),
-                DrawCommand::Image { image, opacity, .. } => {
-                    fraction(*opacity).or_else(|| match image {
-                        DrawImageSource::Drawing { drawing } => {
-                            drawing.first_invalid().map(|(_, message)| message)
-                        }
-                        DrawImageSource::Asset { .. } => None,
-                    })
-                }
-                DrawCommand::Save
-                | DrawCommand::Restore
-                | DrawCommand::Transform { .. }
-                | DrawCommand::SetTransform { .. }
-                | DrawCommand::Clip { .. }
-                | DrawCommand::Clear { .. }
-                | DrawCommand::Unsupported { .. } => None,
-            };
-            if let Some(message) = problem {
-                return Some((at, message));
-            }
-        }
-        (layers > 0).then(|| {
-            (
-                "/commands".to_owned(),
-                "every beginLayer needs its endLayer",
-            )
-        })
-    }
+// `skip_serializing_if` hands over a reference.
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_one(value: &f64) -> bool {
+    *value == 1.0
 }
 
-impl DrawPaint {
-    fn first_invalid(&self) -> Option<&'static str> {
-        let stops = match &self.source {
-            DrawPaintSource::Color { color } => return fraction(self.opacity).or(rgba(color)),
-            DrawPaintSource::LinearGradient { stops, .. }
-            | DrawPaintSource::RadialGradient { stops, .. }
-            | DrawPaintSource::ConicGradient { stops, .. } => stops,
-        };
-        fraction(self.opacity)
-            .or_else(|| {
-                stops
-                    .iter()
-                    .find_map(|stop| fraction(stop.offset).or(rgba(&stop.color)))
-            })
-            .or_else(|| self.shadow.as_ref().and_then(|shadow| rgba(&shadow.color)))
-    }
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_true(value: &bool) -> bool {
+    *value
 }
 
-impl DrawStroke {
-    fn first_invalid(&self) -> Option<&'static str> {
-        (self.width < 0.0 || self.miter_limit < 0.0 || self.dash.iter().any(|dash| *dash < 0.0))
-            .then_some("stroke widths, miter limits and dashes cannot be negative")
-    }
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
-fn fraction(value: f64) -> Option<&'static str> {
-    (!(0.0..=1.0).contains(&value)).then_some("opacities and stop offsets lie in 0..=1")
-}
-
-fn rgba(color: &str) -> Option<&'static str> {
-    let digits = color.strip_prefix('#').unwrap_or_default();
-    (digits.len() != 8
-        || !digits
-            .bytes()
-            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')))
-    .then_some("a drawing color is #rrggbbaa in lower case")
-}
-
-fn non_finite(value: &serde_json::Value, at: String) -> Option<String> {
-    match value {
-        serde_json::Value::Number(number) => {
-            number.as_f64().is_none_or(|n| !n.is_finite()).then_some(at)
-        }
-        serde_json::Value::Array(items) => items
-            .iter()
-            .enumerate()
-            .find_map(|(index, item)| non_finite(item, format!("{at}/{index}"))),
-        serde_json::Value::Object(fields) => fields
-            .iter()
-            .find_map(|(name, item)| non_finite(item, format!("{at}/{name}"))),
-        // JSON has no non-finite numbers; the serializer writes them as null.
-        serde_json::Value::Null => Some(at),
-        serde_json::Value::Bool(_) | serde_json::Value::String(_) => None,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn commands_read_and_write_their_json_form() {
-        let json = serde_json::json!({
-            "source": "canvas-2d", "width": 300.0, "height": 150.0,
-            "commands": [
-                {"op": "setTransform", "matrix": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
-                {"op": "fill", "fillRule": "nonzero",
-                 "path": {"segments": [{"kind": "move", "x": 0.0, "y": 0.0},
-                                       {"kind": "line", "x": 10.0, "y": 0.0}, {"kind": "close"}]},
-                 "paint": {"source": {"kind": "color", "color": "#ff0000ff"},
-                           "opacity": 1.0, "blend": "source-over"}},
-                {"op": "unsupported", "name": "filter", "reason": "a filter is not modeled"}
-            ]
-        });
-        let drawing: Drawing = serde_json::from_value(json.clone()).expect("drawing");
-        assert_eq!(drawing.commands.len(), 3);
-        assert_eq!(serde_json::to_value(&drawing).expect("json"), json);
-        assert_eq!(drawing.first_non_finite(), None);
-    }
-
-    #[test]
-    fn out_of_range_values_are_found_with_their_pointer() {
-        let paint = |color: &str, opacity| DrawPaint {
-            source: DrawPaintSource::Color {
-                color: color.into(),
-            },
-            opacity,
-            blend: DrawBlend::SourceOver,
-            shadow: None,
-        };
-        let fill = |paint| DrawCommand::Fill {
-            path: DrawPath::default(),
-            paint,
-            fill_rule: DrawFillRule::Nonzero,
-        };
-        let drawing = |commands| Drawing {
-            source: DrawingSource::Canvas2d,
-            width: 10.0,
-            height: 10.0,
-            commands,
-        };
-        assert_eq!(
-            drawing(vec![fill(paint("#000000ff", 1.0))]).first_invalid(),
-            None
-        );
-        assert_eq!(
-            drawing(vec![DrawCommand::Save, fill(paint("red", 1.0))])
-                .first_invalid()
-                .map(|(at, _)| at),
-            Some("/commands/1".to_owned())
-        );
-        assert!(
-            drawing(vec![fill(paint("#000000ff", 2.0))])
-                .first_invalid()
-                .is_some()
-        );
-        assert!(
-            drawing(vec![DrawCommand::BeginLayer {
-                opacity: 1.0,
-                blend: DrawBlend::SourceOver,
-                filters: Vec::new(),
-            }])
-            .first_invalid()
-            .is_some()
-        );
-        let layer = |filter| {
-            drawing(vec![
-                DrawCommand::BeginLayer {
-                    opacity: 1.0,
-                    blend: DrawBlend::SourceOver,
-                    filters: vec![filter],
-                },
-                DrawCommand::EndLayer,
-            ])
-            .first_invalid()
-        };
-        assert_eq!(layer(DrawFilter::Offset { dx: 1.0, dy: 2.0 }), None);
-        assert!(
-            layer(DrawFilter::Blur {
-                std_deviation_x: -1.0,
-                std_deviation_y: 1.0
-            })
-            .is_some()
-        );
-        assert!(
-            layer(DrawFilter::ColorMatrix {
-                values: vec![1.0; 4]
-            })
-            .is_some()
-        );
-        assert!(
-            drawing(vec![DrawCommand::EndLayer])
-                .first_invalid()
-                .is_some()
-        );
-        let mut infinite = drawing(Vec::new());
-        infinite.commands.push(DrawCommand::Transform {
-            matrix: [1.0, 0.0, 0.0, f64::INFINITY, 0.0, 0.0],
-        });
-        assert_eq!(
-            infinite.first_non_finite(),
-            Some("/commands/0/matrix/3".to_owned())
-        );
-    }
+fn is_origin(anchor: &[f64; 2]) -> bool {
+    *anchor == [0.0, 0.0]
 }
