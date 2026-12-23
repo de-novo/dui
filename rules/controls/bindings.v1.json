@@ -1839,7 +1839,11 @@
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},
         "SwiftUI.NavigationSplitView": {"kind": "split-view"},
         "SwiftUI.NavigationStack": {"kind": "navigation-bar", "variant": "large"},
-        "SwiftUI.NavigationView": {"kind": "navigation-bar", "variant": "large"},
+        "SwiftUI.NavigationView": {
+          "kind": "navigation-bar",
+          "variant": "large",
+          "arguments": {"navigationViewStyle": {"kindWhen": {"automatic": null, "stack": null, "columns": "split-view"}}}
+        },
         "SwiftUI.NewDocumentButton": {"like": "SwiftUI.Button"},
         "SwiftUI.OutlineGroup": {"kind": "tree"},
         "SwiftUI.PasteButton": {"kind": "paste-button"},
@@ -2343,7 +2347,10 @@
           "arguments": {"datePickerStyle": {"kindWhen": {"graphical": "calendar"}, "variant": {"automatic": null, "stepperField": null, "field": "field", "compact": "compact"}}}
         },
         "SwiftUI.NavigationStack": {"kind": "navigation-bar"},
-        "SwiftUI.NavigationView": {"kind": "navigation-bar"},
+        "SwiftUI.NavigationView": {
+          "kind": "navigation-bar",
+          "arguments": {"navigationViewStyle": {"kindWhen": {"automatic": null, "stack": null, "columns": "split-view"}}}
+        },
         "SwiftUI.Picker": {
           "kind": "drop-down-list",
           "arguments": {

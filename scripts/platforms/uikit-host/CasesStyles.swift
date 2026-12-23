@@ -163,4 +163,13 @@ private let inlineTitle = Spec(
     return bar
   })
 
-let styleSpecs = menus + [inlineTitle] + pageSpecs + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges
+// --- Columns ---
+
+/// A split view whose sidebar is not shown: the button that brings it back stands over the page.
+private let hiddenSidebar = Spec(
+  kind: "split-view", variant: nil, example: "hidden-sidebar", source: "SwiftUI.NavigationSplitViewStyle.prominentDetail",
+  ownProbes: { _ in ["button": .fill(CGRect(x: 0, y: 0, width: 80, height: 70), background: CGPoint(x: 300, y: 150)), "mark": .markOnFill(CGRect(x: 16, y: 16, width: 32, height: 32)), "face": .color(CGPoint(x: 14, y: 32))] },
+  slots: ["content": []], numbers: ["hiddenSidebar": 1],
+  make: { hosted(NavigationSplitView { Color.clear } detail: { Color.clear }.navigationSplitViewStyle(.prominentDetail), size: CGSize(width: 1024, height: 300)) })
+
+let styleSpecs = menus + [inlineTitle, hiddenSidebar] + pageSpecs + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges

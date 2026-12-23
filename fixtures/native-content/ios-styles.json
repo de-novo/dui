@@ -245,6 +245,26 @@
       "widget": {"type":"SwiftUI.NavigationStack","arguments":{"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}},{"name":"toolbarTitleDisplayMode","arguments":{"_":"inline"}}]}}},
       "proves": {"arguments/root/modifiers/1":["SwiftUI.ToolbarTitleDisplayMode.inline"]},
       "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"inline"},"slots":{"title":["Inbox"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.NavigationSplitView","arguments":{"sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Side"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Drinks"}}]},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}},"modifiers":[{"name":"navigationSplitViewStyle","arguments":{"_":"balanced"}}]}]},"modifiers":[{"name":"navigationSplitViewStyle","arguments":{"_":"prominentDetail"}}]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.NavigationSplitViewStyle.balanced","SwiftUI.View.navigationSplitViewStyle(_:)"]},
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit"},"slots":{"pane":[{"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"large"},"slots":{"title":["Drinks"]},"content":[{"tag":"SwiftUICore.Text","content":["Side"]}]}]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.NavigationSplitView","arguments":{"sidebar":{"type":"SwiftUICore.Text","arguments":{"_":"Side"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Drinks"}}]},"detail":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}},"modifiers":[{"name":"navigationSplitViewStyle","arguments":{"_":"prominentDetail"}}]}]},"modifiers":[{"name":"navigationSplitViewStyle","arguments":{"_":"balanced"}}]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.NavigationSplitViewStyle.prominentDetail","SwiftUI.View.navigationSplitViewStyle(_:)"]},
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.NavigationSplitView","control":{"kind":"split-view","look":"uikit","numbers":{"hiddenSidebar":1}},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.NavigationView","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Side"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Drinks"}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}]},"modifiers":[{"name":"navigationViewStyle","arguments":{"_":"stack"}}]}]},"modifiers":[{"name":"navigationViewStyle","arguments":{"_":"columns"}}]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.NavigationViewStyle.stack","SwiftUI.View.navigationViewStyle(_:)"]},
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.NavigationView","control":{"kind":"navigation-bar","look":"uikit","variant":"large"},"slots":{"title":["Drinks"]},"content":[{"tag":"SwiftUICore.Text","content":["Side"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.NavigationView","arguments":{"content":[{"type":"SwiftUICore.Text","arguments":{"_":"Side"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Drinks"}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Page"}}]},"modifiers":[{"name":"navigationViewStyle","arguments":{"_":"columns"}}]}]},"modifiers":[{"name":"navigationViewStyle","arguments":{"_":"stack"}}]},
+      "proves": {"arguments/content/0/modifiers/0":["SwiftUI.NavigationViewStyle.columns","SwiftUI.View.navigationViewStyle(_:)"]},
+      "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.NavigationView","control":{"kind":"split-view","look":"uikit","variant":"large"},"slots":{"pane":[{"tag":"SwiftUICore.Text","content":["Side"]}],"title":["Drinks"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}
     }
   ]
 }

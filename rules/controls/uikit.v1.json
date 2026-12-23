@@ -1857,6 +1857,11 @@
       "source": "drawn",
       "stroke": 1.77
     },
+    "sidebar-columns": {
+      "viewBox": "0 0 25.5 20",
+      "d": "M5 0h15.5a5 5 0 0 1 5 5v10a5 5 0 0 1 -5 5h-15.5a5 5 0 0 1 -5 -5v-10a5 5 0 0 1 5 -5ZM5.15 1.75a3.4 3.4 0 0 0 -3.4 3.4v9.7a3.4 3.4 0 0 0 3.4 3.4h15.2a3.4 3.4 0 0 0 3.4 -3.4v-9.7a3.4 3.4 0 0 0 -3.4 -3.4ZM8.31 1.75h1.75v16.5h-1.75ZM3.8 4.8h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6ZM3.8 7.65h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6ZM3.8 10.55h2.5a0.6 0.6 0 0 1 0.6 0.6v0a0.6 0.6 0 0 1 -0.6 0.6h-2.5a0.6 0.6 0 0 1 -0.6 -0.6v0a0.6 0.6 0 0 1 0.6 -0.6Z",
+      "source": "drawn"
+    },
     "stepper-minus": {
       "viewBox": "0 0 14 2",
       "d": "M0.92 1L13.08 1",
@@ -10951,9 +10956,21 @@
       "source": "split",
       "open": [
         {
-          "what": "The sidebar's glass, which floats 10.5 inside its column"
+          "if": [
+            "slot:title"
+          ],
+          "what": "The title and the buttons of a page in a column of the older NavigationView"
         },
         {
+          "if": [
+            "slot:pane"
+          ],
+          "what": "The sidebar's glass, which floats 10.5 inside its column, and its button that hides it"
+        },
+        {
+          "if": [
+            "slot:pane"
+          ],
           "what": "The sidebar's width in windows narrower than 1024, which the UIKit host has not measured"
         },
         {
@@ -10966,6 +10983,7 @@
       "root": {
         "name": "view",
         "style": {
+          "position": "relative",
           "width": "fill",
           "height": "fill",
           "background": "$systemBackground"
@@ -11004,6 +11022,51 @@
               "width": 364
             },
             "slot": "trailing-pane"
+          },
+          {
+            "name": "sidebar-button",
+            "source": "catalyst",
+            "only": [
+              "has:hiddenSidebar"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 10,
+              "top": 10,
+              "width": 44,
+              "color": "$barButton",
+              "height": 44,
+              "borderRadius": 22,
+              "background": "$barFill",
+              "surfaceLighting": "\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\"",
+              "surfaceRelief": "\"convex 0 1.1\"",
+              "surfaceReflection": "\"diffuse $barLight\""
+            },
+            "parts": [
+              {
+                "name": "sidebar-columns",
+                "glyph": "sidebar-columns",
+                "style": {
+                  "position": "absolute",
+                  "left": 9,
+                  "top": 13,
+                  "width": 25.5,
+                  "height": 20
+                }
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$barButtonInactive",
+                  "background": "$barFillInactive",
+                  "surfaceLighting": "none"
+                }
+              }
+            ]
           }
         ]
       }

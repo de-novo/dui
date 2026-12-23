@@ -190,7 +190,8 @@ function filledControl(node, read, own, rest) {
   for (const slot of read.hidden ?? []) delete filled[slot];
   const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
-  if (bar) {
+  // Pages in columns have no bar over all of them.
+  if (bar && (!["page", "screen"].includes(bar) || read.control.kind === "navigation-bar")) {
     const arranged = barSlots(filled, bar, node.arguments ?? {});
     filled = arranged.slots;
     own.variant = arranged.variant ?? own.variant;
