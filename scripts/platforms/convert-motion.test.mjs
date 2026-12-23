@@ -207,7 +207,7 @@ test("shared elements and moved items change their box", () => {
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
   assert.equal(shared("Compose", "sharedElement", {}).timing.easing.stiffness, 400);
   const bounds = (given) => shared("Compose", "sharedBounds", given).geometry;
-  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true };
+  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true, clipsFading: true };
   assert.deepEqual(bounds({}), wide);
   assert.deepEqual(bounds({ resizeMode: "SharedTransitionDefaults.ResizeMode" }), wide);
   const covering = call("ResizeMode.scaleToBounds", { contentScale: "ContentScale.Crop", alignment: "Alignment.TopStart" });

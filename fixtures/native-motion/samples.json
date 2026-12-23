@@ -15485,6 +15485,22 @@
         "row": [40, 79],
         "column": [45, 74]
       },
+      "alpha outside move": {
+        "row": [50, 79],
+        "column": [50, 69]
+      },
+      "alpha outside scale and move right": {
+        "row": [50, 79],
+        "column": [50, 69]
+      },
+      "alpha outside scale and move left": {
+        "row": [40, 69],
+        "column": [50, 69]
+      },
+      "clip outside small scale": {
+        "row": [40, 79],
+        "column": [52, 67]
+      },
       "scale outside alpha": {
         "row": [30, 89],
         "column": [45, 74]
@@ -15522,6 +15538,48 @@
       "alpha": {
         "half": [40, 79],
         "after": [20, 99]
+      }
+    },
+    "sharedCuts": {
+      "scaled": {
+        "half": {
+          "row": [80, 199],
+          "column": [90, 149]
+        },
+        "after": {
+          "row": [60, 219],
+          "column": [80, 159]
+        }
+      },
+      "scaled fadeIn": {
+        "half": {
+          "row": [110, 169],
+          "column": [100, 139]
+        },
+        "after": {
+          "row": [60, 219],
+          "column": [80, 159]
+        }
+      },
+      "scaled to the bounds fadeIn": {
+        "half": {
+          "row": [110, 169],
+          "column": [100, 139]
+        },
+        "after": {
+          "row": [60, 219],
+          "column": [80, 159]
+        }
+      },
+      "laid out fadeIn": {
+        "half": {
+          "row": [110, 169],
+          "column": [100, 139]
+        },
+        "after": {
+          "row": [60, 219],
+          "column": [80, 159]
+        }
       }
     },
     "squeezed": [

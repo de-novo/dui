@@ -14,12 +14,18 @@ const NONE = { value: 0, unit: "px" };
 /** The box of the element as a clip of everything that it paints. */
 export const BOX_CLIP = { kind: "clipShape", clips: [{ shape: { inset: { top: NONE, right: NONE, bottom: NONE, left: NONE } } }] };
 
+/** The layer that a result belongs to: that of one modifier by its place, or that of a block,
+ * whose moves and turns come as one `layerTransform`. */
+export function layerOf({ input = "", index }) {
+  if (FUNCTIONS.test(input)) return index;
+  return SCOPE.test(input) || input === "layerTransform" ? "block" : undefined;
+}
+
 /** The calls of one element that make one layer: a modifier, or all the values of a block. */
 export function layersOf(results) {
   const layers = new Map();
   for (const result of results) {
-    const input = result.input ?? "";
-    const layer = FUNCTIONS.test(input) ? result.index : SCOPE.test(input) ? "block" : undefined;
+    const layer = layerOf(result);
     if (layer === undefined || !result.style) continue;
     layers.set(layer, [...(layers.get(layer) ?? []), result]);
   }
@@ -75,11 +81,15 @@ function cutFrames(keyframes) {
 /** The animations of one fact of a Compose element with the cut of its layer while it fades.
  * What it paints outside of its box comes back at once when the opacity is 1 (`fadeCuts`). */
 export function withFadeCuts(platform, animations) {
-  // The layer of a scaled shared element has the size of its content, not of the changing box.
-  if (platform !== "Compose" || animations.some(({ geometry }) => geometry?.scaled)) return animations;
+  if (platform !== "Compose") return animations;
+  const fadeOf = ({ part, tracks }) => (part ? undefined : tracks?.find(({ property }) => property === "opacity"));
+  // The layer of a scaled shared element is as large as the changing box, which is not the box
+  // of its content (`sharedCuts`).
+  if (animations.some(({ geometry }) => geometry?.scaled))
+    return animations.some(fadeOf) ? animations.map((one) => (one.geometry?.scaled ? { ...one, geometry: { ...one.geometry, clipsFading: true } } : one)) : animations;
   return animations.map((animation) => {
-    const fade = animation.tracks?.find(({ property }) => property === "opacity");
-    if (!fade || animation.part) return animation;
+    const fade = fadeOf(animation);
+    if (!fade) return animation;
     // Of two values that the application sets at least one is below 1.
     const keyframes = cutFrames(fade.keyframes ?? [{ offset: 0, value: { value: 0 } }, { offset: 1, value: { value: 1 } }]);
     return { ...animation, tracks: [...animation.tracks, { property: "clipShape", keyframes }] };

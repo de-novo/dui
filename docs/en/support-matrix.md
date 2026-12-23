@@ -25,6 +25,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Measured Chrome CSS properties with no model mapping: 134
 - Model properties with zero supported renderer cells anywhere: 173
 - Model properties with zero supported renderer cells anywhere: 166
+- Model properties with zero supported renderer cells anywhere: 175
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -37,6 +38,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `macos-swiftui` | 549/1552 |
 | `web` | 5701/8693 |
 | `web` | 5710/8708 |
+| `web` | 5680/8681 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 

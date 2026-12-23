@@ -120,6 +120,7 @@ impl<'a> Check<'a> {
             || geometry.keeps_place
             || geometry.keeps_content
             || geometry.clip
+            || geometry.clips_fading
             || geometry.path.is_some()
             || geometry.moves_with.is_some()
             || geometry.clip_within.is_some();

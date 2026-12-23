@@ -1,7 +1,7 @@
 //! A box whose content has the layout of its final size while the box itself changes.
 
 use crate::motion::cut::Window;
-use crate::motion::geometry::{is_right_to_left, margins, px, sized};
+use crate::motion::geometry::{Cut, is_right_to_left, margins, px, sized};
 use crate::source_model::animation::GeometryTransition;
 use crate::source_model::{LengthUnit, StyleProperty as P, StyleValue as V};
 
@@ -26,9 +26,10 @@ impl Kept {
     pub fn styles(
         &self,
         transition: &GeometryTransition,
-        cuts: bool,
+        clip: Option<Cut<'_>>,
         own: &impl Fn(P) -> Option<V>,
     ) -> Result<Vec<(P, V)>, &'static str> {
+        let cuts = clip.is_some();
         let laid = self.laid(cuts);
         let seen = if transition.keeps_place {
             self.full
@@ -56,7 +57,7 @@ impl Kept {
                 cuts: [0.0, right, bottom, 0.0],
                 size: self.now,
                 scale: (1.0, 1.0),
-                radii: transition.clip_radii.as_ref(),
+                radii: clip.and_then(|clip| clip.radii),
             };
             if cuts {
                 styles.push(window.of_node(own)?);

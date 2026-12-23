@@ -4,6 +4,7 @@ use super::{
     super::{
         document_scope::DocumentScope,
         element_style::compute_element_style,
+        inline_align::script_raise,
         style_values::{keyword, vertical_align_length_offset},
         text_style::{font_environment, text_style},
         zoom::apply_element_zoom,
@@ -157,7 +158,7 @@ impl Setter<'_> {
                     return;
                 }
                 if is_math(&display) {
-                    *element = self.formula(element, own, items);
+                    *element = self.formula(element, own, around, items);
                     return;
                 }
                 if element.tag == "mtd" {
@@ -186,7 +187,13 @@ impl Setter<'_> {
     }
 
     /// The outermost box of a formula.
-    fn formula(&mut self, element: &sm::Element, own: Styled<'_>, items: bool) -> sm::Element {
+    fn formula(
+        &mut self,
+        element: &sm::Element,
+        own: Styled<'_>,
+        around: Styled<'_>,
+        items: bool,
+    ) -> sm::Element {
         let display = display_of(element, own.style);
         self.notes.element(element, own.style, &display);
         let on_line = display == "math" && !items && !out_of_flow(own.style);
@@ -194,7 +201,7 @@ impl Setter<'_> {
             .content(element, own, Ask::default())
             .unwrap_or_default();
         if on_line {
-            self.on_line(element, own, content)
+            self.on_line(element, own, around, content)
         } else if out_of_flow(own.style) {
             let position = own.word(P::Position).unwrap_or("absolute").to_owned();
             let mut out = content.boxed(element, own, &mut self.notes).element;
@@ -209,7 +216,13 @@ impl Setter<'_> {
     }
 
     /// A formula in a line of text: an atomic box on the baseline of the line.
-    fn on_line(&mut self, element: &sm::Element, own: Styled<'_>, content: Content) -> sm::Element {
+    fn on_line(
+        &mut self,
+        element: &sm::Element,
+        own: Styled<'_>,
+        around: Styled<'_>,
+        content: Content,
+    ) -> sm::Element {
         let part = content.boxed(element, own, &mut self.notes);
         let mut out = part.element;
         let zoom = part.zoom;
@@ -224,10 +237,9 @@ impl Setter<'_> {
                     })
                     .into()
             }
-            Some("sub" | "super") => {
-                let reason = "verticalAlign: a formula is not lowered or raised as a script";
-                self.notes.reason(&element.id, reason);
-                Some(0.0)
+            Some(script @ ("sub" | "super")) => {
+                let size = text_style(around.style, around.env).font.size;
+                Some(script_raise(script == "super", size.max(0.0)))
             }
             Some(_) => None,
         };

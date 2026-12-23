@@ -242,7 +242,6 @@ pub(super) fn test_box(
         copy_tint: None,
         gaps: Vec::new(),
         text_lines: Vec::new(),
-        formula_lines: Vec::new(),
         children,
         transform: None,
     }
