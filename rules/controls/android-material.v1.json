@@ -951,13 +951,13 @@
           {
             "name": "content",
             "type": "labelLarge",
-            "style": {"whiteSpace": "nowrap"},
+            "style": {"whiteSpace": "nowrap", "fontExtentPadding": "none"},
             "slot": "content"
           },
           {
             "name": "label",
             "type": "labelLarge",
-            "style": {"whiteSpace": "nowrap"},
+            "style": {"whiteSpace": "nowrap", "fontExtentPadding": "none"},
             "slot": "label"
           },
           {
@@ -3537,7 +3537,8 @@
                           "display": "inline"
                         }
                       }
-                    ]
+                    ],
+                    "type": "bodyLarge"
                   },
                   {
                     "name": "line",
@@ -6296,7 +6297,13 @@
             ]
           }
         ]
-      }
+      },
+      "open": [
+        {
+          "if": ["!is:steps=0"],
+          "what": "With more steps than marks fit, a mark in the gap beside the handle is cut instead of left out"
+        }
+      ]
     },
     "search-field": {
       "source": "measured",
@@ -8532,7 +8539,13 @@
             ]
           }
         ]
-      }
+      },
+      "open": [
+        {
+          "if": ["!is:steps=0"],
+          "what": "With more steps than marks fit, a mark in the gap beside the handle is cut instead of left out"
+        }
+      ]
     },
     "snack-bar": {
       "source": "measured",
@@ -10574,7 +10587,8 @@
                           "display": "inline"
                         }
                       }
-                    ]
+                    ],
+                    "type": "bodyLarge"
                   },
                   {
                     "name": "line",
@@ -11068,7 +11082,14 @@
           },
           {
             "name": "time",
-            "style": {"position": "absolute", "left": 24, "top": 52},
+            "style": {
+              "position": "absolute",
+              "left": 24,
+              "top": 52,
+              "width": 216,
+              "height": 80,
+              "overflow": "hidden"
+            },
             "parts": [
               {
                 "name": "hour",
@@ -11078,7 +11099,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": -0.22,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "width": 96,
                   "height": 80,
@@ -11169,7 +11190,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": -0.22,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "color": "$onSurface",
                   "width": 24,
@@ -11185,7 +11206,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": -0.22,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "width": 96,
                   "height": 80,
@@ -11654,7 +11675,14 @@
           },
           {
             "name": "time",
-            "style": {"position": "absolute", "left": 24, "top": 53},
+            "style": {
+              "position": "absolute",
+              "left": 24,
+              "top": 53,
+              "width": 216,
+              "height": 80,
+              "overflow": "hidden"
+            },
             "parts": [
               {
                 "name": "hour",
@@ -11664,7 +11692,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": -0.22,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "width": 96,
                   "height": 80,
@@ -11673,6 +11701,13 @@
                   "color": "$onSurface"
                 },
                 "when": [
+                  {
+                    "if": [
+                      "has:touched-hour",
+                      "pressed"
+                    ],
+                    "style": {"elevation": 3}
+                  },
                   {
                     "if": [
                       "has:touched-hour",
@@ -11748,7 +11783,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": -0.22,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "color": "$onSurface",
                   "width": 24,
@@ -11764,7 +11799,7 @@
                   "fontSize": 56,
                   "fontWeight": 400,
                   "letterSpacing": -0.22,
-                  "fontExtentPadding": "font-extents",
+                  "fontExtentPadding": "none",
                   "whiteSpace": "nowrap",
                   "width": 96,
                   "height": 80,
@@ -11773,6 +11808,13 @@
                   "color": "$onSurface"
                 },
                 "when": [
+                  {
+                    "if": [
+                      "has:touched-minute",
+                      "pressed"
+                    ],
+                    "style": {"elevation": 3}
+                  },
                   {
                     "if": [
                       "has:touched-minute",

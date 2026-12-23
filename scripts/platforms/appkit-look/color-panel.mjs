@@ -1,16 +1,13 @@
 // The color panel with its wheel. AppKit paints the wheel from the hue, the saturation and the
 // brightness of the color, in the color space of the display; here that is sRGB.
 import { glass, radius } from "./bars.mjs";
-import { MIDDLE, percent, seeThrough } from "./colors.mjs";
+import { FULL, layers, line, MIDDLE, percent, seeThrough } from "./colors.mjs";
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
 import { lightDisc, windowLights } from "./paint.mjs";
 
 const WHITE = "color-picker-white";
 const [ONE, OPAQUE] = ["has:single", "has:opaque"];
-const FILL = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
-const layers = (...paints) => ({ kind: "fillLayers", layers: paints.map((paint) => ({ paint })) });
-const line = (angle, ...colors) => ({ kind: "linearGradient", angle, stops: colors.map((color, at) => ({ color, start: percent((at * 100) / (colors.length - 1)) })) });
 /// What the platform's faint line lets through of the things it lies on.
 const RIM = "$tertiaryLabel";
 
@@ -76,7 +73,7 @@ function brightness(facts) {
       { name: "hue", style: { ...inner, background: { author: "accentColor", as: "hue", else: "#ffffff" } } },
       { name: "white", style: { ...inner, background: "#ffffff", opacity: { times: "saturation", by: -1, plus: 1 } } },
       { name: "black", style: { ...inner, fillLayers: layers(line(90, "#00000000", "#000000")) } },
-      { name: "edge", style: { ...FILL, borderRadius: 4, border: 1, borderColor: RIM } },
+      { name: "edge", style: { ...FULL, borderRadius: 4, border: 1, borderColor: RIM } },
       { name: "middle", source: "measured", style: { position: "absolute", left: 103, top: 0, width: 2, height: 3, background: "$label" } },
       { name: "knob", source: "measured", style: { position: "absolute", left: { times: "brightness", by: -200, plus: 200 }, top: -2, width: 8, height: 16, borderRadius: 4, background: facts.color("colorKnob", WHITE, "knob"), boxShadow: "0px 0.5px 1px 0px #0000004d" } },
     ],
@@ -114,7 +111,7 @@ function kept(facts) {
         style: { position: "absolute", left: 17, top: 6, width: 33, height: 31, borderRadius: 6 },
         parts: [
           { ...seeThrough(33 / 31), style: { ...seeThrough(33 / 31).style, borderRadius: 6 } },
-          { name: "color", style: { ...FILL, borderRadius: 6, background: { author: "accentColor", else: "#ffffff" }, border: 1, borderColor: RIM } },
+          { name: "color", style: { ...FULL, borderRadius: 6, background: { author: "accentColor", else: "#ffffff" }, border: 1, borderColor: RIM } },
         ],
       },
       { name: "pipette", source: "measured", glyph: "color-pipette", style: { position: "absolute", left: 57, top: 13, width: 14, height: 15, color: "$secondaryLabel" } },

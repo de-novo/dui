@@ -1,4 +1,4 @@
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{SourceModel, StyleProperty, style_keywords};
 use serde_json::{json, Value};
 use std::env;
 use std::fs;
@@ -54,30 +54,15 @@ fn derive() -> Result<Value, String> {
     let schema_text = fs::read_to_string("schemas/source-model.v1.schema.json")
         .map_err(|error| format!("read schema: {error}"))?;
     let schema: Value = serde_json::from_str(&schema_text).map_err(|error| format!("parse schema: {error}"))?;
-    let validate_text = fs::read_to_string("crates/dui-core/src/source_model/validate.rs")
-        .map_err(|error| format!("read validate.rs: {error}"))?;
-    let accepts_start = validate_text.find("fn accepts(").ok_or("accepts function missing")?;
-    let accepts = &validate_text[accepts_start..];
     let properties = schema["$defs"]["styleProperty"]["enum"].as_array().ok_or("styleProperty enum missing")?;
     let units = schema["$defs"]["length"]["properties"]["unit"]["enum"].as_array().ok_or("length unit enum missing")?;
     let roles = schema["$defs"]["elementRole"]["enum"].as_array().ok_or("elementRole enum missing")?;
 
-    let mut literals = Vec::<String>::new();
-    let bytes = accepts.as_bytes();
-    let mut at = 0usize;
-    while at < bytes.len() {
-        if bytes[at] == b'\"' {
-            let mut end = at + 1;
-            while end < bytes.len() && bytes[end] != b'\"' { end += 1; }
-            if end < bytes.len() {
-                let value = &accepts[at + 1..end];
-                if value.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') && !literals.iter().any(|seen| seen == value) {
-                    literals.push(value.to_owned());
-                }
-                at = end;
-            }
-        }
-        at += 1;
+    let names = serde_json::from_value::<Vec<StyleProperty>>(schema["$defs"]["styleProperty"]["enum"].clone())
+        .map_err(|error| format!("style properties: {error}"))?;
+    let mut literals = Vec::<&str>::new();
+    for word in names.into_iter().flat_map(style_keywords) {
+        if !literals.contains(&word) { literals.push(word); }
     }
 
     let clamp_value = json!({"kind":"clamp","min":{"value":1,"unit":"px"},"preferred":{"value":2,"unit":"px"},"max":{"value":3,"unit":"px"}});
@@ -114,8 +99,8 @@ fn derive() -> Result<Value, String> {
             values.push("text".to_owned());
         } else {
             for literal in &literals {
-                if literal != "inherit" && accepted(property, keyword(literal)) {
-                    values.push(literal.clone());
+                if accepted(property, keyword(literal)) {
+                    values.push((*literal).to_owned());
                 }
             }
         }

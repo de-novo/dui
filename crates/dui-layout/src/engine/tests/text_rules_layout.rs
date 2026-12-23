@@ -947,6 +947,68 @@ fn the_tallest_glyphs_of_the_font_make_room_over_and_under_a_block() {
     );
 }
 
+/// The metrics of Roboto on a screen with two pixels for one CSS pixel.
+struct TwoPixels(DeterministicTextMeasurer);
+
+impl TextMeasurer for TwoPixels {
+    fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+        self.0.measure(text, style, width)
+    }
+
+    fn device_scale(&mut self) -> f64 {
+        2.0
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        Some((style.font.size * 0.9277, style.font.size * 0.2441))
+    }
+
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        FontMetrics {
+            glyph_extent: Some((style.font.size * 1.0562, style.font.size * 0.271)),
+            ..self.0.font_metrics(style)
+        }
+    }
+}
+
+#[test]
+fn the_room_for_the_tallest_glyphs_ends_on_a_pixel_of_the_screen() {
+    let mut root = sized_text_root("root", "09", 100.0);
+    root.style.push(declaration(P::FontSize, px(60.0)));
+    root.style.push(declaration(P::LineHeight, px(71.0)));
+    root.style
+        .push(declaration(P::FontExtentPadding, keyword("font-extents")));
+    let mut measurer = TwoPixels(DeterministicTextMeasurer::default());
+    let tree = layout_test_tree_with_measurer(root, &mut measurer);
+    let node = box_by_id(&tree, "root");
+    // Android at 2x: 63.4 and 16.3 take 127 and 33 pixels, a view of 80dp with its baseline
+    // at 63.5dp.
+    assert_eq!((node.text_lines[0].baseline, node.height), (63.5, 80.0));
+}
+
+#[test]
+fn a_flex_container_centers_a_text_with_the_room_of_its_font() {
+    let mut item = element("item", "div", vec![text("t", "09")]);
+    item.style.extend([
+        declaration(P::Display, keyword("flex")),
+        declaration(P::AlignItems, keyword("center")),
+        declaration(P::Position, keyword("absolute")),
+        declaration(P::Top, px(8.0)),
+    ]);
+    let mut root = element("root", "div", vec![sm::Node::Element(item)]);
+    root.style.extend([
+        declaration(P::Position, keyword("relative")),
+        declaration(P::FontSize, px(60.0)),
+        declaration(P::LineHeight, px(71.0)),
+        declaration(P::FontExtentPadding, keyword("font-extents")),
+    ]);
+    let mut measurer = TwoPixels(DeterministicTextMeasurer::default());
+    let tree = layout_test_tree_with_measurer(root, &mut measurer);
+    let item = box_by_id(&tree, "item");
+    // The room of its font under the text is as much a part of it as that above.
+    assert_eq!((item.text_lines[0].baseline, item.height), (63.5, 80.0));
+}
+
 fn inline_block_line(chip_styles: &[(P, sm::StyleValue)], content: &str) -> (BoxNode, BoxNode) {
     let mut chip = element("chip", "span", vec![text("t", content)]);
     chip.style.extend([

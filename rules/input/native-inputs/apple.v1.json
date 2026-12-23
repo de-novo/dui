@@ -3984,13 +3984,6 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "where a popover goes that finds no room beside its source: the header allows it over the source and names no place",
-     "inputs": [
-      "UIKit.UIPopoverPresentationController.canOverlapSourceViewRect"
-     ]
-    },
-    {
      "reason": "element",
      "needs": "the bar beside the view, which takes room from it (`modifiers.safeAreaInset`)",
      "inputs": [

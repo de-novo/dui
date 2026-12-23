@@ -14841,8 +14841,8 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
-          "total": 4
+          "supported": 7,
+          "total": 8
         }
       },
       "viewerCssProperty": null
@@ -25456,7 +25456,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         }
       },
@@ -25675,7 +25675,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         }
       },
@@ -25751,8 +25751,8 @@
           "total": 0
         },
         "web": {
-          "supported": 11,
-          "total": 12
+          "supported": 15,
+          "total": 16
         }
       },
       "viewerCssProperty": null
@@ -37709,6 +37709,48 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "inherited": false,
+      "property": "repeatedCopyDelay",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": false,
       "property": "surfaceReflection",
       "renderers": {
         "android": {
@@ -42627,8 +42669,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 538,
-    "modelPropertiesWithoutRendererSupport": 175,
+    "modelProperties": 539,
+    "modelPropertiesWithoutRendererSupport": 173,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42655,8 +42697,8 @@
         "total": 1552
       },
       "web": {
-        "supported": 5680,
-        "total": 8681
+        "supported": 5701,
+        "total": 8693
       }
     },
     "unmappedChromeProperties": 134

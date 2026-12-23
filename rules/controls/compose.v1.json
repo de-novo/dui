@@ -2913,8 +2913,12 @@
                   "slots": {
                     "text": "text"
                   },
+                  "state": [
+                    "focused"
+                  ],
                   "texts": {
-                    "label": "Date"
+                    "label": "Date",
+                    "placeholder": "MM/DD/YYYY"
                   }
                 }
               }
@@ -2946,8 +2950,12 @@
                   "slots": {
                     "text": "text"
                   },
+                  "state": [
+                    "focused"
+                  ],
                   "texts": {
-                    "label": "Start date"
+                    "label": "Start date",
+                    "placeholder": "MM/DD/YYYY"
                   }
                 }
               },

@@ -400,6 +400,11 @@ pub const GENERATED_FIRST_LETTER_TAG: &str = "dui:first-letter";
 /// Tag of the element node in [`GeneratedBoxes::first_line`].
 pub const GENERATED_FIRST_LINE_TAG: &str = "dui:first-line";
 
+/// Tag of the element nodes after the content of a box with `repeatedCopies` that hold the
+/// content of the second copy, the third and so on, where a moment gives the copies different
+/// content. Without them every copy looks like the content.
+pub const GENERATED_COPY_TAG: &str = "dui:copy";
+
 /// Identity of an external component boundary omitted from a proven box-free document
 /// projection. The element is evidence about the source boundary, not a layout child.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

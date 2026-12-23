@@ -404,6 +404,7 @@ impl<'a> SharedPainter<'a> {
                 marker_symbol: None,
                 turn: None,
                 squeeze: None,
+                glyphs: Vec::new(),
                 x: anchor.x,
                 y: anchor.y,
                 width: anchor.available,

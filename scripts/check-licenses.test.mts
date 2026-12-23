@@ -10,6 +10,7 @@ import {
   parseSpdx,
   satisfies,
   skipReason,
+  sourceWithLocalImports,
   type NpmLockfile,
 } from "./check-licenses.mts";
 
@@ -392,4 +393,27 @@ test("skipReason skips fixtures/ and examples/ only, and examples/locale-product
     lockfile: exampleLock,
   });
   assert.equal(exampleResult.failures.length, 15);
+});
+
+test("release code that moved to a module of its own is still checked", () => {
+  const files: Record<string, string> = {
+    "scripts/package-release.mts": `import { join } from "node:path";
+      import { archive } from "./release/archive.mts";
+      function assertNoBuildOnlyArtifacts() { return /lightningcss/; }`,
+    "scripts/release/archive.mts": `import { root } from "../package-release.mts";
+      const late = () => import("./late.mts");`,
+    "scripts/release/late.mts": `copy("node_modules/lightningcss");`,
+  };
+  const read = (path: string): string => {
+    const source = files[path];
+    assert.ok(source !== undefined, path);
+    return source;
+  };
+  const failures = checkBuildOnlyExclusion({
+    packageReleaseSource: sourceWithLocalImports("scripts/package-release.mts", read),
+    buildRsSource: "",
+    manifests: [],
+  });
+  assert.equal(failures.length, 1);
+  assert.match(failures[0] ?? "", /must not copy or package node_modules/);
 });

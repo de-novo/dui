@@ -154,7 +154,7 @@ fn is_between_edges(record: &Record, style: &Style, horizontal: bool) -> bool {
     let pending = |entry: &String| names.iter().any(|name| entry.starts_with(name));
     edges.iter().all(|edge| !edge.is_auto())
         && !record.unresolved.iter().any(pending)
-        && style.aspect_ratio.is_none()
+        && (style.aspect_ratio.is_none() || !horizontal && width_follows_height(style))
         && matches!(along, None | Some(AlignItems::NORMAL | AlignItems::STRETCH))
 }
 
@@ -238,10 +238,18 @@ fn flex_main_axis_item(builder: &Builder<'_>, index: usize, vertical: bool) -> b
         }
 }
 
+/// Whether the ratio of a box outside the flow gives its width, so that its edges give its height.
+fn width_follows_height(style: &Style) -> bool {
+    style.size.width.is_auto() && (style.inset.left.is_auto() || style.inset.right.is_auto())
+}
+
 /// The laid-out content height of a box whose height does not depend on what is inside it: a
 /// box outside the flow with a height, or with both edges set (CSS 2.2 §10.6.4), and a box
 /// with a percentage of such a height.
-fn settled_content_height(builder: &Builder<'_>, index: usize) -> Result<Option<f64>, LayoutError> {
+pub(in crate::engine) fn settled_content_height(
+    builder: &Builder<'_>,
+    index: usize,
+) -> Result<Option<f64>, LayoutError> {
     let error = |error: taffy::TaffyError| LayoutError(error.to_string());
     let mut current = index;
     loop {

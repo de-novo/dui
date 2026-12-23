@@ -15,7 +15,6 @@ use super::length::LengthUnit;
 use super::property::StyleProperty as P;
 use super::tree::{Element, Expr, Node, StyleDeclaration, Text};
 use super::value::StyleValue;
-use std::collections::BTreeMap;
 
 /// How far each list level moves the text, where the marker starts in that room, and the
 /// interval of the stops that follow.
@@ -225,31 +224,7 @@ fn written(owner: &str, value: String, near: &Element) -> Node {
 }
 
 fn plain(id: String, tag: &str, children: Vec<Node>, near: &Element) -> Element {
-    Element {
-        prop_sources: Vec::new(),
-        id,
-        tag: tag.to_owned(),
-        role: None,
-        role_provenance: None,
-        module: None,
-        package: None,
-        props: BTreeMap::new(),
-        class_evidence: None,
-        style: Vec::new(),
-        unresolved_style: Vec::new(),
-        unmodeled_style: Vec::new(),
-        generated_text: None,
-        generated_boxes: None,
-        marker: None,
-        omitted_component_ancestors: Vec::new(),
-        drawing: None,
-        control: None,
-        symbol: None,
-        particles: None,
-        children,
-        shadow_root: None,
-        location: near.location.clone(),
-    }
+    Element::plain(id, tag, children, near.location.clone())
 }
 
 fn declare(element: &mut Element, property: P, value: StyleValue) {

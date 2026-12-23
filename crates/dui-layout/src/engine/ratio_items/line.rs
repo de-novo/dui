@@ -4,6 +4,7 @@ use super::item::{Extent, Item};
 use crate::engine::{
     atomic_inline::height_basis::{AtomicOuterHeightBasis, atomic_containing_block_height_basis},
     output::LayoutError,
+    percentages::bases::settled_content_height,
     tree_build::{builder::Builder, item_context::length},
 };
 use std::collections::BTreeMap;
@@ -41,6 +42,8 @@ impl Line {
         let edges = layout.padding.sum_axes() + layout.border.sum_axes();
         let inner = layout.size - edges;
         let height = atomic_containing_block_height_basis(builder, indices, index, 0)?;
+        let height = matches!(height, AtomicOuterHeightBasis::Definite(_))
+            || settled_content_height(builder, index)?.is_some();
         Ok(Some(Self {
             node,
             main: match style.flex_direction {
@@ -51,8 +54,7 @@ impl Line {
             // The width of a box is settled before its height.
             known: Size {
                 width: Some(inner.width),
-                height: matches!(height, AtomicOuterHeightBasis::Definite(_))
-                    .then_some(inner.height),
+                height: height.then_some(inner.height),
             },
             single: style.flex_wrap == FlexWrap::NoWrap,
             align: style.align_items,

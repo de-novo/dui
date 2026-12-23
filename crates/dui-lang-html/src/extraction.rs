@@ -11,6 +11,7 @@ use super::{
     external_styles::RemoteCssState,
     fonts::{self, FontIntake},
     media_assets::{MediaAsset, sha256},
+    page_styles,
     paths::{entry_site_relative, project_relative, resolve_html_link, safe_project_path},
     style_evidence::{document_files, document_style_evidence},
     unknown_sheets::scan_static_unknown_sheets,
@@ -217,7 +218,7 @@ impl Documents {
         diagnostics.append(&mut fonts.diagnostics);
         let mut contents = Contents::default();
         if styles.separate {
-            let pages = directory::page_styles(
+            let pages = page_styles::page_styles(
                 &self.site_root,
                 &self.doms,
                 &mut styles.css_files,
@@ -274,7 +275,7 @@ impl Documents {
     /// evidence. The shared CSS crate parses and records that order; it does not decide the
     /// cascade here.
     fn shared_styles(&self, diagnostics: &mut Vec<m::Diagnostic>) -> SharedStyles {
-        if self.entry.is_none() && !directory::same_sheet_sequence(&self.doms) {
+        if self.entry.is_none() && !page_styles::same_sheet_sequence(&self.doms) {
             diagnostics.push(m::Diagnostic {
                 code: "html-directory-distinct-styles".into(),
                 message: "The directory records document-specific stylesheet sequences.".into(),
