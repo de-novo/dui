@@ -17,6 +17,7 @@ class Spec {
     required this.build,
     this.texts = const {},
     this.numbers = const {},
+    this.inks = const {},
   });
 
   final String kind;
@@ -33,6 +34,10 @@ class Spec {
   final Widget Function(Set<String> states) build;
   final Map<String, Object> texts;
   final Map<String, num> numbers;
+
+  /// Rectangles of the widget, in its own coordinates, whose inks the host reads at 1x: the
+  /// color most pixels have, and the most common one that differs from it.
+  final Map<String, Rect> inks;
 }
 
 void noop() {}
@@ -236,6 +241,8 @@ final List<Spec> specs = [
       ['disabled'],
       ['checked', 'disabled'],
     ],
+    // Inside the corners of the 14dp box in the middle of the 44dp target.
+    inks: const {'box': Rect.fromLTWH(17, 17, 10, 10)},
     build: (states) => CupertinoCheckbox(
       tristate: states.contains('mixed'),
       value: states.contains('mixed') ? null : states.contains('checked'),
@@ -252,6 +259,8 @@ final List<Spec> specs = [
       ['disabled'],
       ['checked', 'disabled'],
     ],
+    // The ring left of the dot, inside its outline, and the dot in its middle.
+    inks: const {'ring': Rect.fromLTWH(3, 7, 2, 4), 'dot': Rect.fromLTWH(8, 8, 2, 2)},
     build: (states) => RadioGroup<int>(
       groupValue: states.contains('checked') ? 1 : 0,
       onChanged: ignore,

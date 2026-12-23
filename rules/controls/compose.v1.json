@@ -1581,8 +1581,15 @@
                     "style": {
                       "color": "$onSurfaceVariant"
                     },
-                    "slot": "placeholder",
                     "when": [
+                      {
+                        "if": [
+                          "disabled"
+                        ],
+                        "style": {
+                          "color": "$onSurface/0.38"
+                        }
+                      },
                       {
                         "if": [
                           "!variant:outlined",
@@ -1637,7 +1644,8 @@
                           "color": "$onSurface/0.38"
                         }
                       }
-                    ]
+                    ],
+                    "slot": "placeholder"
                   },
                   {
                     "name": "content",
