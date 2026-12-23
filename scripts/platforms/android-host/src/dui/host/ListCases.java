@@ -27,6 +27,7 @@ final class ListCases {
     return LayoutInflater.from(context).inflate(layout, new FrameLayout(context), false);
   }
 
+  /** A row in no state: the list above it draws the highlight, not the row. */
   private static Spec row(String form, String name, int layout) {
     return new Spec("list-row", "@android:layout/" + name, (context, states) -> {
       View row = inflate(context, layout);
@@ -79,7 +80,7 @@ final class ListCases {
 
   static List<Spec> all() {
     return Stream.of(
-        row(null, "simple_list_item_1", R.layout.simple_list_item_1).states("", "disabled", "pressed", "selected"),
+        row(null, "simple_list_item_1", R.layout.simple_list_item_1),
         row("two-lines", "simple_list_item_2", R.layout.simple_list_item_2).slot("supporting-text", "Detail"),
         row("multiple", "simple_list_item_multiple_choice", R.layout.simple_list_item_multiple_choice).slot("trailing", new java.util.LinkedHashMap<>(java.util.Map.of("kind", "checkbox"))).states("", "checked"),
         list(), grid(), divider(), tabs())

@@ -67,6 +67,7 @@ function facts() {
     source: `Measured by scripts/platforms/android-host with layoutlib, Android ${system.release} (SDK ${system.sdk}, build ${system.build})`,
     system,
     colors: colorsOf(join(ROOT, "pictures")),
+    theme: shares[0].theme,
     cases: Object.fromEntries(Object.keys(cases).sort().map((id) => [id, described(id, cases[id])])),
   };
 }

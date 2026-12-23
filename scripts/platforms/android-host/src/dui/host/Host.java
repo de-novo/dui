@@ -1,5 +1,6 @@
 package dui.host;
 
+import android.view.View;
 import com.android.ide.common.rendering.api.RenderSession;
 import java.io.File;
 import java.nio.file.Files;
@@ -26,6 +27,7 @@ public final class Host {
   private final Studio studio;
   private final File pictures;
   private final Map<String, Map<String, Object>> facts = new LinkedHashMap<>();
+  private final Map<String, Object> theme = new LinkedHashMap<>();
 
   private Host(Studio studio, File pictures) {
     this.studio = studio;
@@ -43,6 +45,8 @@ public final class Host {
   private void draw(List<Case> cases, Screen screen) throws Exception {
     RenderSession session = studio.open(THEMES.get(screen.dark()), screen);
     Clock clock = new Clock(session);
+    View page = (View) session.getRootViews().get(0).getViewObject();
+    if (screen.scale() == 1) session.execute(() -> theme.put(screen.scheme(), Theme.read(page.getContext())));
     try {
       for (Case one : cases) {
         Facts found;
@@ -98,7 +102,7 @@ public final class Host {
     system.put("build", studio.release.getProperty("ro.build.id"));
     system.put("scales", List.of(1, 2));
     system.put("screen", Map.of("width", Folder.WIDTH, "height", Folder.HEIGHT));
-    return Map.of("system", system, "cases", facts);
+    return Map.of("system", system, "theme", theme, "cases", facts);
   }
 
   public static void main(String[] arguments) throws Exception {

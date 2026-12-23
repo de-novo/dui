@@ -60,7 +60,8 @@ final class Facts {
     node.put("name", view.getClass().getSimpleName());
     if (view.getId() != View.NO_ID) node.put("id", idOf(view));
     node.put("frame", rect(x, y, view.getWidth(), view.getHeight()));
-    if (view.getElevation() != 0) node.put("elevation", dp(view.getElevation()));
+    // The height with what a pressed view rises.
+    if (view.getZ() != 0) node.put("elevation", dp(view.getZ()));
     Map<String, Object> drawables = drawables(view, x, y);
     if (!drawables.isEmpty()) node.put("drawables", drawables);
     nodes.add(node);
@@ -114,7 +115,7 @@ final class Facts {
     if (view.getLetterSpacing() != 0) font.put("letterSpacing", Math.round(view.getLetterSpacing() * PRECISION) / PRECISION);
     Map<String, Object> label = new LinkedHashMap<>();
     label.put("text", shown.toString());
-    label.put("frame", rect(x + view.getTotalPaddingLeft() + left, top, right - left, layout.getHeight()));
+    label.put("frame", rect(x + view.getTotalPaddingLeft() + left - view.getScrollX(), top, right - left, layout.getHeight()));
     label.put("baseline", dp(y + view.getBaseline()));
     label.put("font", font);
     labels.add(label);

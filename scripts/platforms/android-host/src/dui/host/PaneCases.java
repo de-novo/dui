@@ -6,7 +6,7 @@ import android.widget.Toolbar;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Bars and what opens over a page. */
+/** Bars and what opens over a page. A toast is not here: since Android 11 the system draws it, not the app. */
 final class PaneCases {
   private static final int WIDTH = 360;
 
@@ -34,7 +34,6 @@ final class PaneCases {
     return Stream.of(
         toolbar(null),
         toolbar("Subtitle"),
-        inflated("toast", "transient_notification", com.android.internal.R.layout.transient_notification, "Saved"),
         inflated("tooltip", "tooltip", com.android.internal.R.layout.tooltip, "Tooltip"))
         .toList();
   }
