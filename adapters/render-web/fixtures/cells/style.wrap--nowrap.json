@@ -183,7 +183,7 @@
                 "property": "wrap",
                 "value": {
                   "kind": "keyword",
-                  "value": "wrap"
+                  "value": "balance"
                 },
                 "from": {
                   "syntax": "inline",

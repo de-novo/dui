@@ -312,7 +312,7 @@
                 "property": "outlineStyle",
                 "value": {
                   "kind": "keyword",
-                  "value": "solid"
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",

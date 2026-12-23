@@ -201,7 +201,7 @@
                 "property": "fontFamily",
                 "value": {
                   "kind": "keyword",
-                  "value": "auto"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

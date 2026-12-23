@@ -201,7 +201,7 @@
                 "property": "textAlign",
                 "value": {
                   "kind": "keyword",
-                  "value": "start"
+                  "value": "left"
                 },
                 "from": {
                   "syntax": "inline",

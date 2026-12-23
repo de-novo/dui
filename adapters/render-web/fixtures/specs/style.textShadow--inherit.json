@@ -1,0 +1,130 @@
+{
+  "cell": "style.textShadow=inherit",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; text-shadow: 3px 3px 0px #ff0000\"><div style=\"font-size: 30px; line-height: 40px; background-color: #eeeeee; color: #0000aa; text-shadow: 0px 4px 2px #0000ff, -2px -2px 0px #00aa00; text-shadow: 3px 3px 0px #ff0000\">Ag jy Moon</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; text-shadow: 3px 3px 0px #ff0000\"><div style=\"font-size: 30px; line-height: 40px; background-color: #eeeeee; color: #0000aa; text-shadow: 0px 4px 2px #0000ff, -2px -2px 0px #00aa00\">Ag jy Moon</div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; text-shadow: 3px 3px 0px #ff0000\"><div style=\"font-size: 30px; line-height: 40px; background-color: #eeeeee; color: #0000aa; text-shadow: 0px 4px 2px #0000ff, -2px -2px 0px #00aa00; text-shadow: 3px 3px 0px #ff0000\">Ag jy Moon</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; text-shadow: 3px 3px 0px #ff0000\"><div style=\"font-size: 30px; line-height: 40px; background-color: #eeeeee; color: #0000aa; text-shadow: 0px 4px 2px #0000ff, -2px -2px 0px #00aa00\">Ag jy Moon</div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    }
+  ]
+}

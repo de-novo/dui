@@ -1,0 +1,130 @@
+{
+  "cell": "style.maskBorder=none",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ddddff; border-width: 12px; border-style: solid; border-color: #888888; -webkit-mask-box-image-source: linear-gradient(90deg, #000000, #00000000); -webkit-mask-box-image-slice: 10 10 10 10 fill; -webkit-mask-box-image-width: 1 1 1 1; -webkit-mask-box-image-outset: 0 0 0 0; -webkit-mask-box-image-repeat: stretch stretch; -webkit-mask-box-image: none; color: #111111; font-size: 20px\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ddddff; border-width: 12px; border-style: solid; border-color: #888888; -webkit-mask-box-image-source: linear-gradient(90deg, #000000, #00000000); -webkit-mask-box-image-slice: 10 10 10 10 fill; -webkit-mask-box-image-width: 1 1 1 1; -webkit-mask-box-image-outset: 0 0 0 0; -webkit-mask-box-image-repeat: stretch stretch; color: #111111; font-size: 20px\"></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ddddff; border-width: 12px; border-style: solid; border-color: #888888; -webkit-mask-box-image-source: linear-gradient(90deg, #000000, #00000000); -webkit-mask-box-image-slice: 10 10 10 10 fill; -webkit-mask-box-image-width: 1 1 1 1; -webkit-mask-box-image-outset: 0 0 0 0; -webkit-mask-box-image-repeat: stretch stretch; -webkit-mask-box-image: none; color: #111111; font-size: 20px\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"position: absolute; left: 20px; top: 12px; width: 120px; height: 70px; background-color: #ddddff; border-width: 12px; border-style: solid; border-color: #888888; -webkit-mask-box-image-source: linear-gradient(90deg, #000000, #00000000); -webkit-mask-box-image-slice: 10 10 10 10 fill; -webkit-mask-box-image-width: 1 1 1 1; -webkit-mask-box-image-outset: 0 0 0 0; -webkit-mask-box-image-repeat: stretch stretch; color: #111111; font-size: 20px\"></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    }
+  ]
+}
