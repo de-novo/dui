@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deriveCells, repoRoot, type Cell, type Json, type PropertyAcceptance } from "./cells.js";
 import { cellRow, type CellRow } from "./cell-rows/index.js";
+import { cellFont } from "./cell-fonts.js";
 import { ROOT_FONT_UNIT_EXAMPLES } from "./cell-rows/kit.js";
 import { withoutProofReason } from "./cell-rows/without-proof.js";
 import { findingReason } from "./cell-rows/findings.js";
@@ -1190,7 +1191,13 @@ function sceneFor(property: string, test?: Json): SceneNode {
   // Japanese phrases: six characters fill a line, so `normal` breaks inside 中野 while
   // `auto-phrase` breaks before it (CSS Text 4 §5.2).
   if (property === "wordBreak" && test?.kind === "keyword" && test.value === "auto-phrase")
-    return textScene([decl("contentLanguage", keyword('"ja"'))], "私の名前は中野です");
+    return {
+      ...textScene(
+        [decl("contentLanguage", keyword('"ja"')), decl("fontFamily", keyword("DuiCellPhrase"))],
+        "私の名前は中野です",
+      ),
+      fonts: [cellFont("cell-phrase.ttf", "DuiCellPhrase")],
+    };
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
   if (property === "inlineTruncation") {
     return textScene(

@@ -57,8 +57,9 @@ export const DROPPED_REFERENCE_CSS = `(() => {
     for (const element of root.querySelectorAll("[style]"))
       for (const [name, text] of split(element.getAttribute("style") ?? "")) check(id, name, text);
     for (const sheet of root.querySelectorAll("style"))
-      for (const block of (sheet.textContent ?? "").matchAll(/\\{([^{}]*)\\}/g))
-        for (const [name, text] of split(block[1])) check(id, name, text);
+      // Font face rules hold descriptors, not properties.
+      for (const block of (sheet.textContent ?? "").matchAll(/(@[\\w-]+)?[^{}]*\\{([^{}]*)\\}/g))
+        if (block[1] !== "@font-face") for (const [name, text] of split(block[2])) check(id, name, text);
   }
   return out;
 })()`;

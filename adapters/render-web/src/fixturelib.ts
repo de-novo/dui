@@ -25,7 +25,21 @@ export type SceneNode = {
   target?: boolean;
   cellTarget?: boolean;
   symbol?: Json;
+  /** On the root: the test fonts of fixtures/cell-fonts the scene draws with. */
+  fonts?: CellFont[];
 };
+
+/** A test font of the cells, with its bytes (src/cell-fonts.ts). */
+export type CellFont = {
+  family: string;
+  path: string;
+  sha256: string;
+  bytes: number;
+  base64: string;
+};
+
+/** The family the reference gives a test font, so it draws with a face of its own. */
+const referenceFamily = (family: string) => `${family}Reference`;
 
 export type View = { width: number; height: number };
 export const VIEWS: View[] = [
@@ -1242,6 +1256,26 @@ export function baseModel(root: SceneNode, tokens: Json[] = []): Json {
     ],
   };
   if (tokens.length) model.tokens = tokenDefinitions(tokens);
+  if (root.fonts?.length)
+    model.documentStyle = {
+      fontFaces: root.fonts.map((font) => ({
+        id: `face-${font.family}`,
+        family: font.family,
+        screenEvidence: { status: "applies", media: "" },
+        sources: [
+          {
+            kind: "asset",
+            path: font.path,
+            asset: `asset-${font.sha256}.ttf`,
+            sha256: font.sha256,
+            bytes: font.bytes,
+            format: "truetype",
+          },
+        ],
+        origin: "syntax",
+        location: LOCATION,
+      })),
+    };
   annotateSceneListMarkers(model, root, new Map(tokens.map((token) => [token.id, token] as const)));
   return model;
 }
@@ -1710,7 +1744,19 @@ export function sceneArtifacts(
     ids,
     "baseline",
   );
-  return { model, referenceHtml, baselineHtml };
+  // The reference loads the test fonts itself, under families of its own.
+  const fonts = prepared.scene.fonts ?? [];
+  const withFonts = (html: string) =>
+    fonts.length
+      ? `<style>${fonts
+          .map(
+            (font) =>
+              `@font-face{font-family:${referenceFamily(font.family)};src:url(data:font/ttf;base64,${font.base64}) format("truetype")}`,
+          )
+          .join("")}</style>` +
+        fonts.reduce((out, font) => out.replaceAll(font.family, referenceFamily(font.family)), html)
+      : html;
+  return { model, referenceHtml: withFonts(referenceHtml), baselineHtml: withFonts(baselineHtml) };
 }
 
 function collectElementIds(node: SceneNode, out: Set<string> = new Set()): Set<string> {
