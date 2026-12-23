@@ -27,7 +27,7 @@ fn server_worker_state(
     inputs: Option<&Value>,
     state: Option<&str>,
     build_output: &Path,
-) -> Value {
+) -> Result<Value, String> {
     let mut read_roots = vec![build_output.to_path_buf()];
     if let Some(values) = server.get("dependencyRoots").and_then(Value::as_array) {
         for value in values.iter().filter_map(Value::as_str) {
@@ -70,7 +70,12 @@ fn server_worker_state(
         let target = worker_state
             .get_mut("request")
             .and_then(Value::as_object_mut)
-            .expect("request object");
+            .ok_or_else(|| {
+                format!(
+                    "execution-input-missing: route {route}: the state gives \
+                     execution.server.request without the execution.request it extends"
+                )
+            })?;
         merge_objects(target, server_request);
     }
     if let Some(provenance) = layered_state(inputs, state).and_then(|(_, entry)| {
@@ -82,7 +87,7 @@ fn server_worker_state(
     }) {
         worker_state["requestProvenance"] = provenance;
     }
-    worker_state
+    Ok(worker_state)
 }
 
 pub(super) fn server_document_html(
@@ -107,7 +112,7 @@ pub(super) fn server_document_html(
         .and_then(Value::as_str)
         .unwrap_or(".next");
     let build_output = path_in_project(project, build_output);
-    let worker_state = server_worker_state(project, route, server, inputs, state, &build_output);
+    let worker_state = server_worker_state(project, route, server, inputs, state, &build_output)?;
     let request_url = route.to_owned();
     let job = BrowserlessServerRenderJob {
         build_output_root: build_output.canonicalize().unwrap_or(build_output),
@@ -188,4 +193,46 @@ fn rendered_html<'a>(route: &str, output: &'a Value) -> Result<&'a str, String> 
         ));
     }
     Ok(html)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn worker_state_for(execution: Value) -> Result<Value, String> {
+        let directory = tempfile::tempdir().expect("project");
+        let inputs = json!({"defaultState":"default","states":{"default":{"execution":execution}}});
+        server_worker_state(
+            directory.path(),
+            "/account",
+            &json!({}),
+            Some(&inputs),
+            None,
+            directory.path(),
+        )
+    }
+
+    #[test]
+    fn server_request_fields_extend_the_request_of_the_state() {
+        let state = worker_state_for(json!({
+            "request":{"method":"GET"},
+            "server":{"request":{"headers":{"x-tenant":"one"}}},
+        }))
+        .expect("state");
+        assert_eq!(
+            state["request"],
+            json!({"method":"GET","headers":{"x-tenant":"one"}})
+        );
+    }
+
+    #[test]
+    fn server_request_fields_without_a_request_are_an_error_with_a_reason() {
+        let reason = worker_state_for(json!({"server":{"request":{"method":"GET"}}}))
+            .expect_err("nothing to extend");
+        assert!(
+            reason.starts_with("execution-input-missing: route /account:"),
+            "{reason}"
+        );
+        assert!(reason.contains("execution.server.request"), "{reason}");
+    }
 }
