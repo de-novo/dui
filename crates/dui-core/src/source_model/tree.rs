@@ -20,6 +20,7 @@ use super::shadow::{
 };
 use super::source::Location;
 use super::symbol::Symbol;
+use super::text_selection::Highlight;
 use super::type_ref::TypeRef;
 use super::value::StyleValue;
 use serde::{Deserialize, Serialize};
@@ -868,4 +869,7 @@ pub struct Condition {
     /// When present, `expr` must resolve to exactly this JSON value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub equals: Option<Value>,
+    /// The declaration styles this highlighted part of the element's text, never the element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlight: Option<Highlight>,
 }

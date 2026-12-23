@@ -533,6 +533,7 @@ impl Contents {
             viewport_values: Vec::new(),
             environment: None,
             executed_document: None,
+            text_selection: None,
         };
         m::validate(&model).map_err(|errors| {
             errors

@@ -32,6 +32,7 @@ mod refinements;
 mod runtime;
 mod selection;
 mod static_media;
+mod text_selection;
 mod viewport;
 mod viewport_reads;
 

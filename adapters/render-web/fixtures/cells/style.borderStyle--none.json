@@ -274,7 +274,7 @@
                 "property": "borderStyle",
                 "value": {
                   "kind": "keyword",
-                  "value": "hidden"
+                  "value": "dotted"
                 },
                 "from": {
                   "syntax": "inline",

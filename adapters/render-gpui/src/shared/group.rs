@@ -56,15 +56,16 @@ const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
 const COARSE: &str = "the effect group is drawn below the device resolution to fit the CPU raster";
 const UNDRAWN: &str = "the effect group could not be drawn on the CPU raster";
 
-/// Glyph coverage of a text fragment at a raster scale: the coverage, the device offset of
-/// its top-left corner from the line origin, and the line's ascent in pixels. `None` when
+/// Glyph coverage of a text fragment at a raster scale, its line starting `start` device
+/// pixels inside a pixel: the coverage, the device offset of its top-left corner from the
+/// line origin, and the line's ascent in pixels. `None` when
 /// the line has colour glyphs or cannot be shaped.
 pub(super) trait Glyphs {
     fn coverage(
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         text: &str,
-        scale: f32,
+        at: (f32, f32),
     ) -> Option<(image::GrayImage, i32, i32, f32)>;
 }
 
@@ -81,7 +82,7 @@ impl Glyphs for WindowGlyphs<'_> {
         &mut self,
         fragment: &dui_layout::TextLineFragment,
         text: &str,
-        scale: f32,
+        (scale, start): (f32, f32),
     ) -> Option<(image::GrayImage, i32, i32, f32)> {
         let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
         let font_size = text_font::glyph_size(&fragment.style);
@@ -113,7 +114,7 @@ impl Glyphs for WindowGlyphs<'_> {
             // Colour glyphs are not coverage; the GPU path draws them.
             return None;
         }
-        let (mask, left, top) = crate::text_shadow::coverage(&line, scale, self.cx)?;
+        let (mask, left, top) = crate::text_shadow::coverage_from(&line, scale, start, self.cx)?;
         Some((mask, left, top, f32::from(line.ascent)))
     }
 }

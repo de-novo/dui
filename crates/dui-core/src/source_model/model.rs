@@ -13,6 +13,7 @@ use super::motion::Motion;
 use super::screen::Screen;
 use super::slot::{FetchRead, SessionRead, SessionWrite};
 use super::source::{Extractor, Location, SourceFile};
+use super::text_selection::TextSelection;
 use super::token::Token;
 use serde::{Deserialize, Serialize};
 
@@ -88,6 +89,10 @@ pub struct SourceModel {
     /// same-origin resources from the build output the executor served.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub executed_document: Option<ExecutedDocument>,
+    /// The selected text of the input state ([`TextSelection`]). Source extraction never
+    /// writes this field; expansion copies it from the selected state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_selection: Option<TextSelection>,
 }
 
 /// Follows declared redirect edges from `route`. Pure: the same model and route always give

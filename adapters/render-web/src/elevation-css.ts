@@ -18,7 +18,8 @@ export function elevationCss(
   spot: string,
   ambient: string,
 ): string | undefined {
-  if (elevation?.kind !== "length" || elevation.unit !== "px") return undefined;
+  // Material's levels are in dp, which the model draws as CSS pixels.
+  if (elevation?.kind !== "length" || !["px", "dp"].includes(elevation.unit)) return undefined;
   const levels = [0, 1, 3, 6, 8, 12];
   const key = [
     [0, 0],

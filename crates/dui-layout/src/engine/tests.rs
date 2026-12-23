@@ -67,6 +67,7 @@ mod text_control_layout;
 mod text_indent_layout;
 mod text_line_layout;
 mod text_rules_layout;
+mod text_selection_layout;
 mod transform_layout;
 mod truncation_layout;
 mod units_layout;
@@ -297,6 +298,7 @@ fn test_model(root: sm::Element) -> sm::SourceModel {
         viewport_values: Vec::new(),
         environment: None,
         executed_document: None,
+        text_selection: None,
     }
 }
 

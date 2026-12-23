@@ -385,7 +385,14 @@ impl<'a> SharedPainter<'a> {
                 baseline: anchor.baseline,
                 style: anchor.style.clone(),
             };
-            self.paint_fragment(node, &fragment, opacity, window, cx);
+            self.paint_fragment(
+                node,
+                &fragment,
+                super::text_paint::TextPass::default(),
+                opacity,
+                window,
+                cx,
+            );
         }
         self.paint_broken_image(node, opacity, window);
         let values = self.values(node);

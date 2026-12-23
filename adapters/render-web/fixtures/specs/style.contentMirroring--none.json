@@ -1,0 +1,133 @@
+{
+  "cell": "style.contentMirroring=none",
+  "input": {
+    "fontScale": 1.5,
+    "assetBaseUrl": "https://fixture.invalid/"
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5,
+        "assetBaseUrl": "https://fixture.invalid/"
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"direction: rtl; color: #111111; font-size: 20px\"><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAHGVYSWZNTQAqAAAACAABARIAAwAAAAEABgAAAAAAAAAAFOiMbgAAAG9JREFUeAEBZACb/wD/AAD/AAD/AAD/AAAAoAAAoAAAoAAAoAAA/wAA/wAA/wAA/wAAAKAAAKAAAKAAAKAAAAAA/wAA/wAA/wAA///IAP/IAP/IAP/IAAAAAP8AAP8AAP8AAP//yAD/yAD/yAD/yADsTyMp32FddAAAAABJRU5ErkJggg==\" alt=\"\" style=\"display: block; width: 80px; height: 40px; scale: -1 1; scale: none; color: #111111; font-size: 20px; direction: rtl\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"direction: rtl; color: #111111; font-size: 20px\"><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAHGVYSWZNTQAqAAAACAABARIAAwAAAAEABgAAAAAAAAAAFOiMbgAAAG9JREFUeAEBZACb/wD/AAD/AAD/AAD/AAAAoAAAoAAAoAAAoAAA/wAA/wAA/wAA/wAAAKAAAKAAAKAAAKAAAAAA/wAA/wAA/wAA///IAP/IAP/IAP/IAAAAAP8AAP8AAP8AAP//yAD/yAD/yAD/yADsTyMp32FddAAAAABJRU5ErkJggg==\" alt=\"\" style=\"display: block; width: 80px; height: 40px; scale: -1 1; color: #111111; font-size: 20px; direction: rtl\"></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5,
+        "assetBaseUrl": "https://fixture.invalid/"
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"direction: rtl; color: #111111; font-size: 20px\"><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAHGVYSWZNTQAqAAAACAABARIAAwAAAAEABgAAAAAAAAAAFOiMbgAAAG9JREFUeAEBZACb/wD/AAD/AAD/AAD/AAAAoAAAoAAAoAAAoAAA/wAA/wAA/wAA/wAAAKAAAKAAAKAAAKAAAAAA/wAA/wAA/wAA///IAP/IAP/IAP/IAAAAAP8AAP8AAP8AAP//yAD/yAD/yAD/yADsTyMp32FddAAAAABJRU5ErkJggg==\" alt=\"\" style=\"display: block; width: 80px; height: 40px; scale: -1 1; scale: none; color: #111111; font-size: 20px; direction: rtl\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"direction: rtl; color: #111111; font-size: 20px\"><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAHGVYSWZNTQAqAAAACAABARIAAwAAAAEABgAAAAAAAAAAFOiMbgAAAG9JREFUeAEBZACb/wD/AAD/AAD/AAD/AAAAoAAAoAAAoAAAoAAA/wAA/wAA/wAA/wAAAKAAAKAAAKAAAKAAAAAA/wAA/wAA/wAA///IAP/IAP/IAP/IAAAAAP8AAP8AAP8AAP//yAD/yAD/yAD/yADsTyMp32FddAAAAABJRU5ErkJggg==\" alt=\"\" style=\"display: block; width: 80px; height: 40px; scale: -1 1; color: #111111; font-size: 20px; direction: rtl\"></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    }
+  ]
+}

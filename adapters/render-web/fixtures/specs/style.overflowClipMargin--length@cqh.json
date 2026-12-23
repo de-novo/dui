@@ -1,0 +1,130 @@
+{
+  "cell": "style.overflowClipMargin=length:cqh",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"margin-inline-start: 30px; margin-top: 20px; width: 60px; height: 40px; padding-top: 6px; padding-inline-start: 6px; background-color: #ddddff; overflow-x: clip; overflow-y: clip; overflow-clip-margin: padding-box 0.5cqh; overflow-clip-margin: padding-box 0.5cqh; color: #111111; font-size: 20px\"><div style=\"margin-inline-start: -40px; margin-top: -40px; width: 160px; height: 100px; background-color: #ff8000; color: #111111; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"margin-inline-start: 30px; margin-top: 20px; width: 60px; height: 40px; padding-top: 6px; padding-inline-start: 6px; background-color: #ddddff; overflow-x: clip; overflow-y: clip; overflow-clip-margin: padding-box 1cqh; color: #111111; font-size: 20px\"><div style=\"margin-inline-start: -40px; margin-top: -40px; width: 160px; height: 100px; background-color: #ff8000; color: #111111; font-size: 20px\"></div></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"margin-inline-start: 30px; margin-top: 20px; width: 60px; height: 40px; padding-top: 6px; padding-inline-start: 6px; background-color: #ddddff; overflow-x: clip; overflow-y: clip; overflow-clip-margin: padding-box 0.5cqh; overflow-clip-margin: padding-box 0.5cqh; color: #111111; font-size: 20px\"><div style=\"margin-inline-start: -40px; margin-top: -40px; width: 160px; height: 100px; background-color: #ff8000; color: #111111; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"margin-inline-start: 30px; margin-top: 20px; width: 60px; height: 40px; padding-top: 6px; padding-inline-start: 6px; background-color: #ddddff; overflow-x: clip; overflow-y: clip; overflow-clip-margin: padding-box 1cqh; color: #111111; font-size: 20px\"><div style=\"margin-inline-start: -40px; margin-top: -40px; width: 160px; height: 100px; background-color: #ff8000; color: #111111; font-size: 20px\"></div></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    }
+  ]
+}

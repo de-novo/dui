@@ -62,6 +62,7 @@ fn accepts_structured(value_type: ValueType, value: &StyleValue) -> bool {
         // A ray is a path, not an area, so it clips nothing.
         ValueType::ClipShape => {
             matches!(value, StyleValue::ClipShape { clips } if clips.iter().all(|clip| !matches!(clip.shape, ClipShape::Ray(_))))
+                || keyword(INHERIT)
         }
         ValueType::OffsetPath => {
             // A box path is drawn in shares of a box, which an offset path does not have here.
@@ -401,5 +402,14 @@ mod tests {
             StyleProperty::OutlineOffset,
             &length(10.0, LengthUnit::Percent)
         ));
+    }
+
+    #[test]
+    fn a_clip_shape_can_be_inherited() {
+        let keyword = |value: &str| StyleValue::Keyword {
+            value: value.into(),
+        };
+        assert!(accepts(StyleProperty::ClipShape, &keyword("inherit")));
+        assert!(!accepts(StyleProperty::ClipShape, &keyword("circle")));
     }
 }

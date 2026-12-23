@@ -255,12 +255,13 @@ export function button(facts) {
 }
 
 /// Chevrons that AppKit draws in a bezel, in the color of its arrows: `marks` names each
-/// probe with the direction of its chevron.
-function arrows(facts, kind, marks) {
+/// probe with the direction of its chevron. A control whose arrows dim otherwise in an
+/// inactive window names its own `token`.
+function arrows(facts, kind, marks, token = "arrow") {
   const id = (size, ...states) => [kind, size, ...states].join("-");
   const [first] = Object.keys(marks);
-  const color = facts.color("arrow", id("regular"), first, "color");
-  const disabled = facts.color("arrowDisabled", id("regular", "disabled"), first, "color");
+  const color = facts.color(token, id("regular"), first, "color");
+  const disabled = facts.color(`${token}Disabled`, id("regular", "disabled"), first, "color");
   return Object.entries(marks).flatMap(([probe, direction]) =>
     markParts(facts, {
       name: `${kind}-${probe}`,
@@ -375,7 +376,7 @@ export function stepper(facts) {
       source: "measured",
       style: { position: "relative", background: "$buttonFill", ...regular },
       when: [...entries, { if: ["disabled"], style: { background: "$buttonDisabled" } }],
-      parts: [divider, ...arrows(facts, "stepper", { upArrow: "up", downArrow: "down" })],
+      parts: [divider, ...arrows(facts, "stepper", { upArrow: "up", downArrow: "down" }, "stepperArrow")],
     },
   };
 }

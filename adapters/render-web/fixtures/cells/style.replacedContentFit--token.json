@@ -260,7 +260,7 @@
                 "property": "replacedContentFit",
                 "value": {
                   "kind": "keyword",
-                  "value": "fill"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",
@@ -448,7 +448,7 @@
                 "property": "replacedContentFit",
                 "value": {
                   "kind": "keyword",
-                  "value": "fill"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-23：英文版外观表的条件新增 `at:number`、`before:number`、`after:number` 和多个 `index-2`，长度可以省略 `times`。本译文尚未同步。
+> 2026-12-23：英文版新增了选中文本的输入状态 `textSelection`（文本节点与 UTF-8 字节偏移）以及只作用于选中文字的样式条件 `highlight: "selection"`（CSS `::selection`）的说明。本译文尚未同步。
 > 2026-12-23：英文版外观表的颜色值新增将一种颜色叠在另一种之上的 `over`。本译文尚未同步。
 > 2026-12-23：英文版外观列表新增扩展 `material3` 的 `flutter` 外观。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增控件的最小交互尺寸 `minInteractiveSize`。本译文尚未同步。
