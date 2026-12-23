@@ -4,6 +4,7 @@
 //! controls. What each platform draws is data in `rules/controls`, with its source.
 //! See docs/en/source-model.md, "Platform controls".
 
+mod app_size;
 mod draw;
 mod table;
 mod value;

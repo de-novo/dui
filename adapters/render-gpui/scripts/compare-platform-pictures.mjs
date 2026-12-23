@@ -25,6 +25,7 @@ import { adapterRoot, option, repoRoot, run } from "./chrome-models.mjs";
 import { marks } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
+import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
 
 const HOSTS = {
   appkit: {
@@ -67,8 +68,12 @@ const HOSTS = {
     pictures: "target/compose-host/pictures",
     margin: 8,
     windowColor: "surface",
-    look: () => "material3",
+    look: (one) => one.look,
     compared: () => true,
+    // Each composable sizes itself, and its frame holds the 48dp minimum interactive size.
+    framesRoom: () => true,
+    // The Roboto faces the host loaded.
+    fonts: () => composeFonts(),
   },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
@@ -149,6 +154,8 @@ function model(id, one, scene, width, height) {
   const { frame } = one.geometry;
   const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (!host.framesRoom?.(one)) element.style = sized;
+  // A width the app gave the control, as a container gives one, stays the app's layout.
+  else if (one.given?.width) element.style = [declare("width", px(one.given.width))];
   if (children.length) element.children = children;
   const room = host.framesRoom?.(one)
     ? {
