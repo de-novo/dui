@@ -60,6 +60,10 @@
    "op": "roundRect"
   },
   {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawVertices",
+   "op": "vertices"
+  },
+  {
    "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.restore",
    "op": "restore"
   },
@@ -146,6 +150,10 @@
   {
    "input": "Compose/androidx.compose.ui.graphics.Canvas.drawRoundRect",
    "op": "roundRect"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawVertices",
+   "op": "vertices"
   },
   {
    "input": "Compose/androidx.compose.ui.graphics.Canvas.restore",
@@ -457,6 +465,14 @@
   {
    "input": "iOS/UIKit.UIRectFillUsingBlendMode(_:_:)",
    "op": "rect"
+  },
+  {
+   "input": "iOS/UIKit.UIRectFrame(_:)",
+   "op": "rectFrame"
+  },
+  {
+   "input": "iOS/UIKit.UIRectFrameUsingBlendMode(_:_:)",
+   "op": "rectFrame"
   },
   {
    "input": "iOS/UIKit.UITextField.drawPlaceholder(in:)",
