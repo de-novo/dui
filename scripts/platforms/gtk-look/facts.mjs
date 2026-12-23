@@ -67,9 +67,9 @@ export class Facts {
 
   /// The channels of a color of the table in one scheme.
   resolve(color, scheme) {
-    if (color.includes(" over ")) {
-      const [top, under] = color.split(" over ");
-      return over(this.resolve(top, scheme), this.resolve(under, scheme));
+    const [top, ...under] = color.split(" over ");
+    if (under.length) {
+      return over(this.resolve(top, scheme), this.resolve(under.join(" over "), scheme));
     }
     const [base, opacity = "1"] = color.split("/");
     if (base.startsWith("$") && !this.colors[base.slice(1)]) throw new Error(`no color ${base}`);
