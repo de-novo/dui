@@ -295,14 +295,15 @@ impl Drawer<'_, '_> {
             .or_else(|| color_value(owner, "color"))
             .or_else(|| color_value(fallback, "color"))
             .unwrap_or(0x000000ff);
-        let (mask, left, top, ascent) = glyphs.coverage(fragment, &text, out.scale)?;
-        let origin = self.shift
-            + point(
-                px((node.x + fragment.x) as f32),
-                px((node.y + fragment.baseline) as f32 - ascent),
-            );
-        let column = (f32::from(origin.x) * out.scale).round() as i32 + left - out.left;
-        let row = (f32::from(origin.y) * out.scale).round() as i32 + top - out.top;
+        // The glyphs stand where the GPU path puts them: the line keeps its place inside a
+        // device pixel along it, and its baseline is on a whole device row.
+        let start = (f32::from(self.shift.x) + (node.x + fragment.x) as f32) * out.scale;
+        let (mask, left, top, ascent) =
+            glyphs.coverage(fragment, &text, (out.scale, start - start.floor()))?;
+        let baseline = (f32::from(self.shift.y) + (node.y + fragment.baseline) as f32) * out.scale;
+        let column = start.floor() as i32 + left - out.left;
+        let row =
+            round_half_toward_zero(baseline) - (ascent * out.scale).round() as i32 + top - out.top;
         let ink = raster::color_pixel(color).map(|value| value * alpha);
         let highlight = context.highlight(node, (index, fragment));
         // The selected glyphs, between these device columns, take the `::selection` colour
@@ -440,4 +441,9 @@ pub(super) fn sample_bgra(bytes: &[u8], width: u32, height: u32, x: f32, y: f32)
 fn shadow_color(shadow: &gpui::BoxShadow) -> Pixel {
     let rgba = shadow.color.to_rgb();
     [rgba.r, rgba.g, rgba.b, rgba.a]
+}
+
+/// `value` rounded to a whole number, halves toward zero, as GPUI places a glyph's baseline.
+fn round_half_toward_zero(value: f32) -> i32 {
+    (value.abs() - 0.5).ceil().copysign(value) as i32
 }
