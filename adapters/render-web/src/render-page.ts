@@ -57,6 +57,7 @@ import { trimLetterSpacingEdges } from "./letter-spacing-edges.js";
 import { roundTextWidths } from "./text-width-rounding.js";
 import { serveItemsInOrder } from "./shrink-order.js";
 import { raisePaintedTopLayers } from "./top-layer-paint.js";
+import { clearGlyphRounding, roundGlyphAdvances } from "./glyph-advance-rounding.js";
 import {
   clearDecorationLayers,
   decorationBlocked,
@@ -125,6 +126,8 @@ const trimLetterSpacingEdges = ${trimLetterSpacingEdges.toString()};
 const roundTextWidths = ${roundTextWidths.toString()};
 const serveItemsInOrder = ${serveItemsInOrder.toString()};
 const raisePaintedTopLayers = ${raisePaintedTopLayers.toString()};
+const clearGlyphRounding = ${clearGlyphRounding.toString()};
+const roundGlyphAdvances = ${roundGlyphAdvances.toString()};
 const clearDecorationLayers = ${clearDecorationLayers.toString()};
 const decorationRectangle = ${decorationRectangle.toString()};
 const decorationBlocked = ${decorationBlocked.toString()};

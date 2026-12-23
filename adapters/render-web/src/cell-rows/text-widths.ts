@@ -8,6 +8,10 @@
 //   the screen, which the captures have one of per px. The reference gives the text that
 //   width from the font's table: boxes 0.6em wide at a declared size, so 4 letters at
 //   15.1px are 36.24px wide and take 37px.
+// - `glyphAdvanceRounding: device-pixel` (Android with font hinting) rounds the advance of
+//   each glyph to a pixel of the screen, one per px in the captures. The reference sets each
+//   letter in an inline block of its rounded advance from the font's table: boxes 0.6em wide
+//   at 15.8px advance 9.48px and take 9px, so 8 letters end 3.84px sooner.
 import { cellFont } from "../cell-fonts.js";
 import type { Json } from "../cells.js";
 import { div, row, stage, target, type CellRow, type ReferenceCss } from "./kit.js";
@@ -68,6 +72,28 @@ const sizedBox = () => ({
   fonts: [cellFont("cell-boxes.ttf", "DuiCellBoxes")],
 });
 
+/** Each letter in an inline block of its advance from the font's table, rounded. */
+function roundedGlyphs(text: string, values: Record<string, Json>): string {
+  const rounding = values.glyphAdvanceRounding;
+  const size = values.fontSize;
+  if (rounding?.kind !== "keyword" || rounding.value !== "device-pixel") return text;
+  if (size?.kind !== "length" || size.unit !== "px" || /[^!-~]/.test(text)) return text;
+  const width = Math.round(0.6 * Number(size.value));
+  return [...text]
+    .map(
+      (letter) => `<span style="display: inline-block; inline-size: ${width}px">${letter}</span>`,
+    )
+    .join("");
+}
+
+/** A line of 8 boxes at 15.8px, each 9.48px wide. */
+const glyphLine = () => ({
+  ...stage([
+    target(div({ fontFamily: "DuiCellBoxes", fontSize: "15.8px", color: "#2060d0" }, "Rounding")),
+  ]),
+  fonts: [cellFont("cell-boxes.ttf", "DuiCellBoxes")],
+});
+
 export function textWidthRows(): Record<string, CellRow> {
   return {
     letterSpacingEdges: {
@@ -82,6 +108,19 @@ export function textWidthRows(): Record<string, CellRow> {
         "construction of a block of the text with an end margin of minus the letter spacing",
       ),
       textHtml: (text, values) => trimmedText(text, values),
+      ownTextOnly: true,
+    },
+    glyphAdvanceRounding: {
+      ...row(
+        {
+          value: "device-pixel",
+          contrast: "none",
+          scene: glyphLine,
+          css: none,
+        },
+        "construction of a span per letter whose letter spacing adds what rounding its advance adds",
+      ),
+      textHtml: (text, values) => roundedGlyphs(text, values),
       ownTextOnly: true,
     },
     textWidthRounding: {

@@ -27,6 +27,8 @@ export declare const trimLetterSpacingEdges: typeof import("../letter-spacing-ed
 export declare const roundTextWidths: typeof import("../text-width-rounding.js").roundTextWidths;
 export declare const serveItemsInOrder: typeof import("../shrink-order.js").serveItemsInOrder;
 export declare const raisePaintedTopLayers: typeof import("../top-layer-paint.js").raisePaintedTopLayers;
+export declare const clearGlyphRounding: typeof import("../glyph-advance-rounding.js").clearGlyphRounding;
+export declare const roundGlyphAdvances: typeof import("../glyph-advance-rounding.js").roundGlyphAdvances;
 export declare const clearDecorationLayers: typeof import("../decoration-area.js").clearDecorationLayers;
 export declare const paintOnDecorationAreas: typeof import("../decoration-area.js").paintOnDecorationAreas;
 

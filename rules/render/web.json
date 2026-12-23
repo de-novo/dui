@@ -56369,23 +56369,31 @@
     },
     {
       "cell": "style.glyphAdvanceRounding=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=none"
     },
     {
       "cell": "style.glyphAdvanceRounding=device-pixel",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=device-pixel",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=device-pixel"
     },
     {
       "cell": "style.glyphAdvanceRounding=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=inherit"
     },
     {
       "cell": "style.glyphAdvanceRounding=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS construction of a span per letter whose letter spacing adds what rounding its advance adds of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=token"
     },
     {
       "cell": "style.glyphAdvanceRounding=unresolved",

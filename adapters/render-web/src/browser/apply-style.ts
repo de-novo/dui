@@ -300,6 +300,12 @@ export function applyResolvedStyle(
     style.setProperty("--dui-text-width-rounding", rounding);
     element.dataset.duiTextWidthRounding = rounding;
   }
+  // Read by the pass of src/glyph-advance-rounding.ts, also inherited.
+  const glyphRounding = keywordCss(values.glyphAdvanceRounding);
+  if (glyphRounding) {
+    style.setProperty("--dui-glyph-advance-rounding", glyphRounding);
+    element.dataset.duiGlyphAdvanceRounding = glyphRounding;
+  } else delete element.dataset.duiGlyphAdvanceRounding;
   // Read by the pass of src/shrink-order.ts, which serves the items one after the other.
   const order = keywordCss(values.shrinkOrder);
   if (order === "last-first") element.dataset.duiShrinkOrder = order;
