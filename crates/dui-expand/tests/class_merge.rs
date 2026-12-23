@@ -82,3 +82,34 @@ fn unproven_merge_conflicts_stay_maybe_without_hiding_unrelated_classes() {
         "{name} is uncertain rather than dropped: {evidence:#?}"
     );
 }
+
+#[test]
+fn a_text_overflow_class_replaces_only_another_text_overflow_class() {
+    let presence = |classes: &str| {
+        let model = expand_class_expr(registry_class(
+            "tailwindMerge",
+            vec![json!({"kind":"literal","value":classes})],
+        ));
+        let sm::Node::Element(root) = &model.components[0].root else {
+            panic!("root must be an element")
+        };
+        let evidence = root.class_evidence.as_ref().expect("class evidence");
+        evidence
+            .classes
+            .iter()
+            .map(|class| (class.name.clone(), class.presence))
+            .collect::<Vec<_>>()
+    };
+    let present = |name: &str| (name.to_owned(), sm::ElementClassPresence::Present);
+    for overflow in ["text-ellipsis", "text-clip"] {
+        assert_eq!(
+            presence(&format!("text-red-500 {overflow}")).len(),
+            2,
+            "{overflow} is no text colour"
+        );
+        assert_eq!(
+            presence(&format!("truncate {overflow}")),
+            [present(overflow)]
+        );
+    }
+}

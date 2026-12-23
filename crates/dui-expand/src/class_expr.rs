@@ -1245,6 +1245,9 @@ fn text_conflict(
     ) {
         return exact("text-align");
     }
+    if base == "text-ellipsis" || base == "text-clip" {
+        return exact("text-overflow");
+    }
     if base.starts_with("text-[length:") || base.starts_with("text-[size:") {
         return exact("font-size");
     }
@@ -1317,7 +1320,7 @@ fn typography_conflict(base: &str) -> Option<UtilityConflict> {
     if base.starts_with("whitespace-") {
         return Some(exact("white-space"));
     }
-    if base == "truncate" || base.starts_with("text-ellipsis") || base.starts_with("text-clip") {
+    if base == "truncate" {
         return Some(exact("text-overflow"));
     }
     if base.starts_with("underline-offset-") {
