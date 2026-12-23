@@ -217,6 +217,9 @@
     },
     "compose": {
       "prefixes": ["androidx.compose.material3.","androidx.compose.material.","androidx.compose.foundation.","androidx.compose.foundation.text.","androidx.compose.foundation.layout.","androidx.compose.ui.res."],
+      "themes": {
+        "roots": {"MaterialTheme":{"data":"colorScheme","as":"colorScheme"},"MaterialExpressiveTheme":{"data":"colorScheme","as":"colorScheme"}}
+      },
       "types": {
         "*": {"content":{"children":true}},
         "Icon": {"$style":{"fontSize":24},"imageVector":{"symbol":"compose"},"painter":{"image":true},"bitmap":{"image":true},"contentDescription":null},

@@ -10,6 +10,7 @@ import { dialogSlots } from "./dialog-buttons.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { themed } from "./theme-arguments.mjs";
+import { themeColors, withThemeColors } from "./theme-colors.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 
@@ -227,7 +228,7 @@ function filledControl(node, read, own, rest) {
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
-  return { control: control ?? facts, slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
+  return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
 
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
@@ -236,7 +237,7 @@ export function controlTree(root, convert) {
   const build = (item, id, parent) => {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const node = withParts({ platform: parent.platform, apple: parent.apple, ...item, location }, (one) => kindIn(parent.platform, one));
+    const node = withParts({ platform: parent.platform, apple: parent.apple, theme: parent.theme, ...item, location }, (one) => kindIn(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);
@@ -294,6 +295,10 @@ export function controlTree(root, convert) {
   if (!root?.location) throw new Error("A widget tree needs a source location");
   const kindOf = ({ type }) => bindingFor(root.platform, type)?.kind;
   const compose = (node) => composedArguments({ ...node, platform: root.platform });
-  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), { compose, nameOf: (type, rules) => nameIn(root.platform, type, rules) });
+  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), {
+    compose,
+    nameOf: (type, rules) => nameIn(root.platform, type, rules),
+    colors: (theme, type, around) => themeColors(root.platform, theme, type, around),
+  });
   return build(ready, root.id ?? "root", root);
 }

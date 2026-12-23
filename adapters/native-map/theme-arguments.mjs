@@ -1,6 +1,9 @@
 // Arguments that a widget leaves to the theme it stands in: `themes` of
 // rules/input/content.v1.json. The nearest theme of the app and the nearest theme of the kind
 // of widget decide, and what the widget says itself is stronger than both.
+import { isDeepStrictEqual } from "node:util";
+import { colorPairs } from "./theme-colors.mjs";
+
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
@@ -31,15 +34,27 @@ function themeArgument({ data, dark, mode }, args) {
 
 const without = (args, names) => Object.fromEntries(Object.entries(args).filter(([name]) => !names.includes(name)));
 
-/** The app's theme in a widget that sets one, and the other arguments of that widget. */
+const sameFacts = (one, other, names) => isDeepStrictEqual(without(one, names), without(other, names));
+
+/** The app's theme in a widget that sets one, and the other arguments of that widget. In a rule
+ * with `as` the argument is not a whole theme but that member of one. */
 function appTheme(rules, root, args, scope) {
   const name = themeArgument(root, args);
   if (!isNode(given(args, name))) return { args, scope };
-  const theme = withDefaults(dataOf(args[name], scope.theme), rules.defaults);
-  const unknown = Object.keys(theme).filter((one) => !isKnown(rules, one, theme[one]));
+  const read = (value, around) => {
+    const theme = root.as ? { ...scope.theme, [root.as]: value } : withDefaults(dataOf(value, scope.theme), rules.defaults);
+    return { theme, looks: around.map((one) => rules.colors?.(theme, value.type, one)).filter(Boolean) };
+  };
+  // A copy of a theme that is there for both schemes changes both of them.
+  const { theme, looks } = read(args[name], scope.looks ?? [undefined]);
+  const colorNames = looks[0]?.read ?? [];
+  const unknown = Object.keys(theme).filter((one) => !colorNames.includes(one) && !isKnown(rules, one, theme[one]));
   // Without a mode the scheme of the system decides between the two.
   const isDecided = ["light", "dark"].includes(lastName(given(args, root.mode)));
-  return { args: without(args, isDecided ? [root.data, root.dark, root.mode] : [name]), scope: { ...scope, theme }, unknown: unknown.map((one) => `${name}.${one}`) };
+  const other = !isDecided && isNode(given(args, root.dark)) ? read(args[root.dark], [undefined]) : undefined;
+  const isRead = isDecided || !isNode(given(args, root.dark)) || (other && sameFacts(theme, other.theme, [...colorNames, ...(other.looks[0]?.read ?? [])]));
+  const rest = without(args, isRead ? [root.data, root.dark, root.mode] : [name]);
+  return { args: rest, scope: { ...scope, theme, looks: [...looks, ...(other?.looks ?? [])] }, unknown: unknown.map((one) => (one === root.as ? name : `${name}.${one}`)) };
 }
 
 /** The theme of one kind of widget in a widget that sets it: in its data, or as its own
@@ -98,11 +113,19 @@ function withThemes(rules, rule, args, scope) {
 
 const mapValue = (value, change) => (Array.isArray(value) ? value.map((item) => mapValue(item, change)) : isNode(value) || value?.control ? change(value) : value);
 
-/** A widget tree in which every widget has the arguments that its themes decide. `compose` gives
+/** The colors at a place, and the scheme when the themes there have only one. */
+function looksAt({ looks = [] }) {
+  if (!looks.length) return {};
+  const schemes = new Set(looks.map(({ scheme }) => scheme));
+  return { theme: { colors: colorPairs(looks), scheme: schemes.size === 1 ? [...schemes][0] : undefined } };
+}
+
+/** A widget tree in which every widget has the arguments that its themes decide, and as `theme`
+ * the colors that they set: `colors` reads those of one theme. `compose` gives
  * the arguments of a widget with the control it builds into itself, which has themes too, and
  * `nameOf` the name of a class in some rules. */
-export function themed(root, { roots = {}, parts = {}, types = {}, everywhere = [], ...more } = {}, { compose, nameOf } = {}) {
-  const rules = { roots, parts, everywhere, ...more };
+export function themed(root, { roots = {}, parts = {}, types = {}, everywhere = [], ...more } = {}, { compose, nameOf, colors } = {}) {
+  const rules = { roots, parts, everywhere, colors, ...more };
   const byPart = Object.fromEntries(Object.entries(parts).map(([part, { by }]) => [by, part]));
   const visit = (node, outer) => {
     const type = node.type ?? "";
@@ -111,7 +134,7 @@ export function themed(root, { roots = {}, parts = {}, types = {}, everywhere = 
     const rule = own(types, nameOf?.(type, types) ?? type);
     const all = rule ? withThemes(rules, rule, args, scope) : args;
     const inner = (value) => visit(value, scope);
-    const inside = { ...node };
+    const inside = { ...node, ...looksAt(scope) };
     if (node.arguments || Object.keys(all).length) inside.arguments = Object.fromEntries(Object.entries(all).map(([name, value]) => [name, mapValue(value, inner)]));
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
     if (unknown.length) inside.unread = [...(node.unread ?? []), ...unknown];
