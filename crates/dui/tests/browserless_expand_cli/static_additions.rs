@@ -711,3 +711,33 @@ fn static_document_runtime_leaves_cannot_prove_new_content_or_replacements() {
         assert_eq!(response["execution"]["fallback"], "static-labelled");
     }
 }
+
+#[test]
+fn a_font_the_browser_refuses_too_is_no_unresolved_resource() {
+    // (file served as the font, status)
+    for (font, expected) in [("not a font", "executed"), ("", "execution-failed")] {
+        let dir = tempfile::tempdir().expect("dir");
+        // Without the file, the request has no answer at all.
+        let name = if font.is_empty() {
+            "https://fonts.example/a.woff2"
+        } else {
+            "/a.woff2"
+        };
+        write_static_fixture(
+            dir.path(),
+            &format!(
+                "new FontFace('A', 'url({name})').load().catch(() => {{}});const d=document.createElement('div');d.setAttribute('style','width:1px');document.body.append(d);"
+            ),
+            r#"<script src="./site.js"></script>"#,
+        );
+        if !font.is_empty() {
+            fs::write(dir.path().join("static-project/a.woff2"), font).expect("font");
+        }
+        let out = dir.path().join("out.json");
+        let (response, stderr) = run_static_expand(dir.path(), &out, &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], expected,
+            "{name} {response} {stderr}"
+        );
+    }
+}
