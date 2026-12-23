@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- `dialog` 안에 다른 `dialog`가 있거나, 두 `dialog`의 화면 이름이 같아지거나, 읽을 수 없는 스타일시트(없는 파일의 `@import`, HTTP·HTTPS가 아닌 주소)가 있어도 정적 HTML 사이트를 더 이상 거부하지 않습니다. 그런 스타일시트는 이유와 함께 읽지 못한 것으로 표시합니다. `rel="STYLESHEET"`도 `rel="stylesheet"`와 똑같이 읽습니다.
+
 ## [v0.2.1] - 2026-12-20
 
 - 컴파일러 오라클이 TypeScript 7.1 안정 API 하위 경로를 지원해 TypeScript 7.1 이상 프로젝트에서 `dui`가 정상 동작합니다([#1590](https://github.com/de-novo/dui/pull/1590)).

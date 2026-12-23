@@ -79,6 +79,7 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         Some(sm::StyleValue::Number { value }) => Some(value * size),
         other => other.and_then(|value| value_length_px(value, env, specified_size, size)),
     };
+    let line_height = line_height.or_else(|| super::line_height_multiple::used(style, zoom));
     let line_height = bounded_line_height(style, env, line_height);
     let family = match style.values.get(&sm::StyleProperty::FontFamily) {
         Some(sm::StyleValue::Keyword { value }) => value.clone(),
@@ -255,6 +256,7 @@ pub(super) fn font_environment(
             },
         );
     }
+    super::line_height_multiple::record(style, own_metrics.normal_line_height);
     let line_probe = text_style(style, line_env);
     let line_height = bounded_line_height(
         style,

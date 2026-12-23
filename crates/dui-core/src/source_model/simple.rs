@@ -355,6 +355,15 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MinLines
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
+                | P::LineHeightMultiple
+                | P::LineStrutFontFamily
+                | P::LineStrutFontSize
+                | P::LineStrutFontWeight
+                | P::LineStrutFontStyle
+                | P::LineStrutLineHeight
+                | P::LineStrutLeading
+                | P::LineStrutLeadingDistribution
+                | P::LineStrutMode
                 | P::BalancedLineCount
                 | P::WillChange
                 | P::InitialScrollTarget
@@ -870,6 +879,28 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
     MaxLineBoxHeight, "maxLineBoxHeight", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    LineHeightMultiple, "lineHeightMultiple", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false,
+        keywords: &["none"] };
+    LineStrutFontFamily, "lineStrutFontFamily", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Text(&["auto", "system-ui"]);
+    LineStrutFontSize, "lineStrutFontSize", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    LineStrutFontWeight, "lineStrutFontWeight", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 1.0, max: 1000.0, integer: false, keywords: &["auto"] };
+    LineStrutFontStyle, "lineStrutFontStyle", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "normal", "italic"]);
+    LineStrutLineHeight, "lineStrutLineHeight", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false,
+        keywords: &["auto", "normal"] };
+    LineStrutLeading, "lineStrutLeading", false, true, SimpleInitial::Keyword("font"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["font"] };
+    LineStrutLeadingDistribution, "lineStrutLeadingDistribution", false, true,
+        SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: 1.0, integer: false,
+        keywords: &["auto", "proportional"] };
+    LineStrutMode, "lineStrutMode", false, true, SimpleInitial::Keyword("minimum"),
+        SimpleValue::Keywords(&["minimum", "exact"]);
     FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
@@ -1053,6 +1084,8 @@ simple_styles! {
         SimpleValue::Number { min: 0.0, max: 1000.0, integer: true, keywords: &["auto"] };
     TickMarkSide, "tickMarkSide", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "before", "after", "both"]);
+    MinInteractiveSize, "minInteractiveSize", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
     PathData, "pathData", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     VectorViewBox, "vectorViewBox", false, false, SimpleInitial::Keyword("none"),

@@ -3,6 +3,7 @@
 //! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`. The report goes to `OUT.png.json`.
 //! One pixel of the picture is one logical pixel.
 
+use dui_core::source_model::SourceModel;
 use dui_render_gpui::{Card, begin_frame, card_env, register_text_system};
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
@@ -21,6 +22,19 @@ impl Render for Sheet {
     }
 }
 
+/// The model, when `dui-core` accepts it. A model the core rejects is never drawn, so a
+/// picture cannot stand for a model no viewer would show.
+fn valid_model(text: &str) -> Result<Value, String> {
+    if let Err(errors) = SourceModel::from_json(text) {
+        let first = errors.first().map_or_else(
+            || "validation failed".to_owned(),
+            |error| format!("{}: {}", error.pointer, error.message),
+        );
+        return Err(format!("invalid model: {first}"));
+    }
+    serde_json::from_str(text).map_err(|error| error.to_string())
+}
+
 fn draw(
     cx: &mut HeadlessAppContext,
     window: WindowHandle<Sheet>,
@@ -29,9 +43,9 @@ fn draw(
     (width, height): (f32, f32),
 ) -> Result<Value, String> {
     let asset_dir = Path::new(model).parent().map(Path::to_owned);
-    let model: Value = fs::read_to_string(model)
+    let model = fs::read_to_string(model)
         .map_err(|error| error.to_string())
-        .and_then(|text| serde_json::from_str(&text).map_err(|error| error.to_string()))?;
+        .and_then(|text| valid_model(&text))?;
     let env = card_env(&model, width, height, asset_dir);
     let report = cx
         .update_window(window.into(), |view, window, cx| {
@@ -56,6 +70,31 @@ fn draw(
     serde_json::to_value(&report).map_err(|error| error.to_string())
 }
 
+/// Gives the text system the font files of `dir`, such as the faces a toolkit's own test
+/// draws with, so that the pictures compare the same faces.
+fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
+    let mut files: Vec<_> = fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|entry| entry.path())
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    for file in files {
+        let face = matches!(
+            file.extension().and_then(|extension| extension.to_str()),
+            Some("ttf" | "otf")
+        );
+        if let (true, Ok(bytes)) = (face, fs::read(&file))
+            && let Err(error) = fonts.add_fonts(vec![std::borrow::Cow::Owned(bytes)])
+        {
+            eprintln!("draw-models: {} was not taken: {error}", file.display());
+        }
+    }
+}
+
 fn main() {
     let list = env::args().nth(1).unwrap_or_else(|| {
         eprintln!("usage: draw-models LIST");
@@ -66,6 +105,9 @@ fn main() {
         process::exit(2);
     });
     let fonts = gpui_platform::current_platform(true).text_system();
+    if let Ok(dir) = env::var("DUI_DRAW_FONTS") {
+        add_fonts(fonts.as_ref(), Path::new(&dir));
+    }
     let mut cx = HeadlessAppContext::with_platform(
         fonts.clone(),
         Arc::new(()),

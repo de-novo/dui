@@ -22,6 +22,7 @@ use super::rule_state::rule_state_uncached;
 use super::writing_proof::writing_proof;
 use crate::cascade::writing_mode;
 use dui_core::source_model as sm;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -106,8 +107,8 @@ fn finished_without_effect(
 fn animations_finished_without_effect(
     values: &[(String, Option<String>)],
     ctx: ElementCascadeCtx<'_>,
-    evaluation_tree: &ElementTree,
 ) -> bool {
+    use dui_css::animation::{AnimationTimings, animation_shorthand_timings};
     let Some(quiet_ms) = ctx.tree.execution_quiet_ms else {
         return false;
     };
@@ -117,174 +118,151 @@ fn animations_finished_without_effect(
     {
         return false;
     }
-
     let mut shorthand_items = Vec::new();
     let mut has_shorthand = false;
-    let mut timing_longhand_seen = false;
-    let mut any_active_name = false;
-    // The initial values participate in every maximum: a candidate declaration can lose
-    // the cascade, in which case the longhand takes its initial value (duration 0s,
-    // delay 0s, iteration-count 1). Fill-mode, play-state and timeline initials are the
-    // inert defaults, so only explicit candidates can make them worse.
-    let mut max_duration_ms = 0.0f64;
-    let mut max_delay_ms = 0.0f64;
-    let mut max_count = 1.0f64;
-    let mut fill_may_retain = false;
-    let mut may_be_paused = false;
-    let mut may_be_non_document = false;
-
+    let mut longhands = LonghandTimings::initial();
     for (property, raw) in values {
-        let canonical = property.strip_prefix("-webkit-").unwrap_or(property);
-        let Some(raw) = raw.as_deref() else {
+        let Some(text) = raw
+            .as_deref()
+            .and_then(|raw| animation_value_text(raw, ctx))
+        else {
             return false;
         };
-        let substituted = if raw.to_ascii_lowercase().contains("var(") {
-            let Substitution::Value { text, .. } = substitute_vars(
-                raw,
-                ElementCascadeCtx {
-                    table: ctx.table,
-                    tree: evaluation_tree,
-                    element: ctx.element,
-                    viewport: ctx.viewport,
-                    color_scheme: ctx.color_scheme,
-                },
-                &mut BTreeSet::new(),
-                0,
-            ) else {
-                return false;
-            };
-            text
-        } else {
-            raw.to_owned()
-        };
-        match canonical {
+        match property.strip_prefix("-webkit-").unwrap_or(property) {
             "animation" => {
                 has_shorthand = true;
-                let dui_css::animation::AnimationTimings::Items(items) =
-                    dui_css::animation::animation_shorthand_timings(&substituted)
-                else {
+                let AnimationTimings::Items(items) = animation_shorthand_timings(&text) else {
                     return false;
                 };
                 shorthand_items.extend(items);
             }
-            "animation-name" => {
-                timing_longhand_seen = true;
-                let Some(names) = dui_css::animation::animation_name_values(&substituted) else {
+            longhand => {
+                if longhands.add(longhand, &text).is_none() {
                     return false;
-                };
-                if names.iter().any(Option::is_some) {
-                    any_active_name = true;
                 }
             }
-            "animation-duration" => {
-                timing_longhand_seen = true;
-                let Some(durations) = dui_css::animation::animation_duration_values(&substituted)
-                else {
-                    return false;
-                };
-                for duration in durations {
-                    max_duration_ms = max_duration_ms.max(duration);
-                }
-            }
-            "animation-delay" => {
-                timing_longhand_seen = true;
-                let Some(delays) = dui_css::animation::animation_delay_values(&substituted) else {
-                    return false;
-                };
-                for delay in delays {
-                    max_delay_ms = max_delay_ms.max(delay);
-                }
-            }
-            "animation-iteration-count" => {
-                timing_longhand_seen = true;
-                let Some(counts) =
-                    dui_css::animation::animation_iteration_count_values(&substituted)
-                else {
-                    return false;
-                };
-                for count in counts {
-                    match count {
-                        dui_css::animation::AnimationIterationCount::Finite(count) => {
-                            max_count = max_count.max(count);
-                        }
-                        dui_css::animation::AnimationIterationCount::Infinite => return false,
-                    }
-                }
-            }
-            "animation-fill-mode" => {
-                timing_longhand_seen = true;
-                let Some(modes) = dui_css::animation::animation_fill_mode_values(&substituted)
-                else {
-                    return false;
-                };
-                if modes.iter().any(|mode| {
-                    matches!(
-                        mode,
-                        dui_css::animation::AnimationFillMode::Forwards
-                            | dui_css::animation::AnimationFillMode::Both
-                    )
-                }) {
-                    fill_may_retain = true;
-                }
-            }
-            "animation-play-state" => {
-                timing_longhand_seen = true;
-                let Some(states) = dui_css::animation::animation_play_state_values(&substituted)
-                else {
-                    return false;
-                };
-                if states.contains(&dui_css::animation::AnimationPlayState::Paused) {
-                    may_be_paused = true;
-                }
-            }
-            "animation-timeline" => {
-                timing_longhand_seen = true;
-                let Some(document) =
-                    dui_css::animation::animation_document_timeline_values(&substituted)
-                else {
-                    return false;
-                };
-                if document.iter().any(|document| !document) {
-                    may_be_non_document = true;
-                }
-            }
-            // Direction, timing-function and composition change how an active effect is
-            // applied, never whether an effect exists at the settled time.
-            "animation-direction" | "animation-timing-function" | "animation-composition" => {}
-            // Future or unrecognized animation longhands (for example animation-range)
-            // are outside this proof.
-            _ => return false,
         }
     }
-
     if has_shorthand {
         // A shorthand resets every longhand at its own cascade position while a competing
         // longhand can still win its own property. That interaction is full cascade order,
         // which this proof does not reconstruct.
-        if timing_longhand_seen {
-            return false;
+        return !longhands.declared
+            && shorthand_items
+                .iter()
+                .all(|timing| timing.name.is_none() || finished_without_effect(timing, quiet_ms));
+    }
+    longhands.finished_without_effect(quiet_ms)
+}
+
+/// An animation declaration's value with its custom properties resolved, when they are proven.
+fn animation_value_text<'v>(raw: &'v str, ctx: ElementCascadeCtx<'_>) -> Option<Cow<'v, str>> {
+    if !raw.to_ascii_lowercase().contains("var(") {
+        return Some(Cow::Borrowed(raw));
+    }
+    match substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
+        Substitution::Value { text, .. } => Some(Cow::Owned(text)),
+        Substitution::Invalid | Substitution::Unknown => None,
+    }
+}
+
+/// The worst case of every candidate of the animation longhands.
+struct LonghandTimings {
+    /// Whether a longhand that decides about an effect is declared at all.
+    declared: bool,
+    names_keyframes: bool,
+    duration_ms: f64,
+    delay_ms: f64,
+    count: f64,
+    may_outlast_its_end: bool,
+}
+
+impl LonghandTimings {
+    /// The initial values participate in every maximum: a candidate declaration can lose
+    /// the cascade, in which case the longhand takes its initial value (duration 0s,
+    /// delay 0s, iteration-count 1). Fill-mode, play-state and timeline initials are the
+    /// inert defaults, so only explicit candidates can make them worse.
+    fn initial() -> Self {
+        Self {
+            declared: false,
+            names_keyframes: false,
+            duration_ms: 0.0,
+            delay_ms: 0.0,
+            count: 1.0,
+            may_outlast_its_end: false,
         }
-        return shorthand_items
-            .iter()
-            .all(|timing| timing.name.is_none() || finished_without_effect(timing, quiet_ms));
     }
 
-    if !any_active_name {
-        // No candidate names a keyframes rule: the computed animation-name is `none`
+    /// None when the value is not understood or never ends.
+    fn add(&mut self, property: &str, text: &str) -> Option<()> {
+        use dui_css::animation::{
+            AnimationFillMode, AnimationIterationCount, AnimationPlayState, animation_delay_values,
+            animation_document_timeline_values, animation_duration_values,
+            animation_fill_mode_values, animation_iteration_count_values, animation_name_values,
+            animation_play_state_values,
+        };
+        match property {
+            "animation-name" => {
+                self.names_keyframes |= animation_name_values(text)?.iter().any(Option::is_some);
+            }
+            "animation-duration" => {
+                self.duration_ms = animation_duration_values(text)?
+                    .into_iter()
+                    .fold(self.duration_ms, f64::max);
+            }
+            "animation-delay" => {
+                self.delay_ms = animation_delay_values(text)?
+                    .into_iter()
+                    .fold(self.delay_ms, f64::max);
+            }
+            "animation-iteration-count" => {
+                for count in animation_iteration_count_values(text)? {
+                    let AnimationIterationCount::Finite(count) = count else {
+                        return None;
+                    };
+                    self.count = self.count.max(count);
+                }
+            }
+            "animation-fill-mode" => {
+                self.may_outlast_its_end |= animation_fill_mode_values(text)?.iter().any(|mode| {
+                    matches!(mode, AnimationFillMode::Forwards | AnimationFillMode::Both)
+                });
+            }
+            "animation-play-state" => {
+                self.may_outlast_its_end |=
+                    animation_play_state_values(text)?.contains(&AnimationPlayState::Paused);
+            }
+            "animation-timeline" => {
+                self.may_outlast_its_end |=
+                    animation_document_timeline_values(text)?.contains(&false);
+            }
+            // Direction, timing-function and composition change how an active effect is
+            // applied, never whether an effect exists at the settled time.
+            "animation-direction" | "animation-timing-function" | "animation-composition" => {
+                return Some(());
+            }
+            // Future or unrecognized animation longhands (for example animation-range)
+            // are outside this proof.
+            _ => return None,
+        }
+        self.declared = true;
+        Some(())
+    }
+
+    fn finished_without_effect(&self, quiet_ms: u64) -> bool {
+        // When no candidate names a keyframes rule the computed animation-name is `none`
         // either way, so there is no animation at all.
-        return true;
+        !self.names_keyframes
+            || (!self.may_outlast_its_end
+                && self.delay_ms + self.duration_ms * self.count <= quiet_ms as f64 + 1e-6)
     }
-    if may_be_paused || may_be_non_document || fill_may_retain {
-        return false;
-    }
-    let end_ms = max_delay_ms + max_duration_ms * max_count;
-    end_ms <= quiet_ms as f64 + 1e-6
 }
 
 pub(super) fn animation_override_evidence_uncached(
     ctx: ElementCascadeCtx<'_>,
     lookup: AnimationLookup,
 ) -> AnimationOverrideEvidence {
+    use dui_css::animation::AnimationNames;
     let rule_ids = animation_candidate_rule_ids(ctx.table, ctx.tree.table_identity);
     if rule_ids.is_empty() {
         return AnimationOverrideEvidence::None;
@@ -298,169 +276,149 @@ pub(super) fn animation_override_evidence_uncached(
             }
         ) && unresolved_intersection_observer_measurement(ctx.tree, ctx.element);
     let uncertain_tree;
-    let (evaluation_table, evaluation_tree) = if use_uncertain_attributes {
-        let mut elements = ctx.tree.elements.clone();
-        let record = &mut elements[ctx.element];
-        let attribute_names = record.attrs.keys().cloned().collect::<Vec<_>>();
-        record.unknown_attrs.extend(attribute_names);
-        record.attrs_open = true;
-        uncertain_tree = ElementTree {
-            subject_index: None,
-            autofocus: Default::default(),
-            elements,
-            by_id: ctx.tree.by_id.clone(),
-            table_identity: ctx.tree.table_identity,
-            evaluation_scope: next_evaluation_scope(),
-            container_inline_sizes: ctx.tree.container_inline_sizes.clone(),
-            font_minimums: ctx.tree.font_minimums,
-            scrollbar: ctx.tree.scrollbar,
-            execution_quiet_ms: ctx.tree.execution_quiet_ms,
-            scroll_markers: ctx.tree.scroll_markers.clone(),
-        };
-        (ctx.table, &uncertain_tree)
+    let ctx = if use_uncertain_attributes {
+        uncertain_tree = with_uncertain_attributes(ctx.tree, ctx.element);
+        ElementCascadeCtx {
+            tree: &uncertain_tree,
+            ..ctx
+        }
     } else {
-        (ctx.table, ctx.tree)
+        ctx
+    };
+    let Some(candidates) = AnimationCandidates::collect(ctx, &rule_ids) else {
+        return AnimationOverrideEvidence::All;
     };
 
-    let mut ranked_entries: Vec<(bool, String, Option<String>, FullRank)> = Vec::new();
-    let mut best_yes_name_rank: Option<FullRank> = None;
-    let mut best_yes_lane_rank: BTreeMap<String, FullRank> = BTreeMap::new();
-    for rule_id in rule_ids.iter() {
-        let Some(rule_index) = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id) else {
-            return AnimationOverrideEvidence::All;
-        };
-        let rule = &evaluation_table.rules[rule_index];
-        if dui_css::rule_targets_pseudo_element(rule) {
-            continue;
-        }
-        let values = animation_rule_ranked_values(evaluation_table, rule);
-        if values.is_empty() {
-            continue;
-        }
-        let state = rule_state_uncached(
-            rule,
-            rule_index,
-            ElementCascadeCtx {
-                table: evaluation_table,
-                tree: evaluation_tree,
-                element: ctx.element,
-                viewport: ctx.viewport,
-                color_scheme: ctx.color_scheme,
-            },
-        )
-        .0;
-        if state == Tri::No {
-            continue;
-        }
-        let definitely_matches = state == Tri::Yes;
-        for (property, raw, full_rank) in values {
-            if definitely_matches {
-                let canonical = canonical_animation_property(&property);
-                if matches!(canonical, "animation" | "animation-name")
-                    && best_yes_name_rank.is_none_or(|best| full_rank > best)
-                {
-                    best_yes_name_rank = Some(full_rank);
-                }
-                let entry = best_yes_lane_rank
-                    .entry(canonical.to_owned())
-                    .or_insert(full_rank);
-                if full_rank > *entry {
-                    *entry = full_rank;
-                }
-            }
-            ranked_entries.push((definitely_matches, property, raw, full_rank));
-        }
-    }
-    for (index, (property, value, important)) in ctx
-        .tree
-        .element(ctx.element)
-        .inline_animation_declarations
-        .iter()
-        .enumerate()
-    {
-        let full_rank = inline_animation_full_rank(*important, index);
-        let canonical = canonical_animation_property(property);
-        if matches!(canonical, "animation" | "animation-name")
-            && best_yes_name_rank.is_none_or(|best| full_rank > best)
-        {
-            best_yes_name_rank = Some(full_rank);
-        }
-        let entry = best_yes_lane_rank
-            .entry(canonical.to_owned())
-            .or_insert(full_rank);
-        if full_rank > *entry {
-            *entry = full_rank;
-        }
-        ranked_entries.push((true, property.clone(), Some(value.clone()), full_rank));
-    }
-
-    let best_yes_shorthand_rank = best_yes_lane_rank.get("animation").copied();
-    let mut merged = dui_css::animation::AnimationNames::None;
+    let mut merged = AnimationNames::None;
     let mut timing_values = Vec::new();
-    for (_, property, raw, full_rank) in ranked_entries {
-        let canonical = canonical_animation_property(&property);
-        // CSS Cascade 5 + CSS Animations 1 §4.9: a declaration strictly outranked by a
-        // proven matching (`Tri::Yes`) rule on the same property (or by a higher-ranked
-        // `animation` shorthand that resets its longhand) cannot win. `Tri::Maybe` rules
-        // at or above the winning rank remain in the conservative union.
-        let superseded_name = matches!(canonical, "animation" | "animation-name")
-            && best_yes_name_rank.is_some_and(|best| full_rank < best);
-        let lane_floor = best_yes_lane_rank.get(canonical).copied();
-        let shorthand_floor = animation_shorthand_reset_longhand(canonical)
-            .then_some(best_yes_shorthand_rank)
-            .flatten();
-        let effective_floor = match (lane_floor, shorthand_floor) {
-            (Some(a), Some(b)) => Some(a.max(b)),
-            (a, b) => a.or(b),
-        };
-        let superseded_lane = effective_floor.is_some_and(|best| full_rank < best);
-        if !superseded_lane {
+    for (property, raw, rank) in &candidates.entries {
+        if candidates.may_win(property, *rank) {
             timing_values.push((property.clone(), raw.clone()));
         }
-        if !animation_declaration_property(&property) || superseded_name {
+        if !animation_declaration_property(property) || !candidates.may_name(property, *rank) {
             continue;
         }
-        let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
-            let substituted = if raw.to_ascii_lowercase().contains("var(") {
-                if matches!(lookup, AnimationLookup::CustomProperty) {
-                    return dui_css::animation::AnimationNames::Unknown;
-                }
-                match substitute_vars(
-                    &raw,
-                    ElementCascadeCtx {
-                        table: evaluation_table,
-                        tree: evaluation_tree,
-                        element: ctx.element,
-                        viewport: ctx.viewport,
-                        color_scheme: ctx.color_scheme,
-                    },
-                    &mut BTreeSet::new(),
-                    0,
-                ) {
-                    Substitution::Value { text, .. } => text,
-                    Substitution::Invalid | Substitution::Unknown => {
-                        return dui_css::animation::AnimationNames::Unknown;
-                    }
-                }
+        let text = raw.as_deref().and_then(|raw| {
+            let substitutes = !matches!(lookup, AnimationLookup::CustomProperty);
+            if substitutes || !raw.to_ascii_lowercase().contains("var(") {
+                animation_value_text(raw, ctx)
             } else {
-                raw
-            };
-            dui_css::animation::animation_names(&property, &substituted)
+                None
+            }
+        });
+        let parsed = text.map_or(AnimationNames::Unknown, |text| {
+            dui_css::animation::animation_names(property, &text)
         });
         merged = merge_animation_names(merged, parsed);
-        if merged == dui_css::animation::AnimationNames::Unknown {
+        if merged == AnimationNames::Unknown {
             return AnimationOverrideEvidence::All;
         }
     }
-    if animations_finished_without_effect(&timing_values, ctx, evaluation_tree) {
+    if animations_finished_without_effect(&timing_values, ctx) {
         return AnimationOverrideEvidence::None;
     }
     match merged {
-        dui_css::animation::AnimationNames::None => AnimationOverrideEvidence::None,
-        dui_css::animation::AnimationNames::Unknown => AnimationOverrideEvidence::All,
-        dui_css::animation::AnimationNames::Names(names) => {
-            keyframes_override_evidence(ctx.table, &names)
+        AnimationNames::None => AnimationOverrideEvidence::None,
+        AnimationNames::Unknown => AnimationOverrideEvidence::All,
+        AnimationNames::Names(names) => keyframes_override_evidence(ctx.table, &names),
+    }
+}
+
+/// A copy of the tree in which nothing about the element's attributes is certain.
+fn with_uncertain_attributes(tree: &ElementTree, element: usize) -> ElementTree {
+    let mut elements = tree.elements.clone();
+    let record = &mut elements[element];
+    let attribute_names = record.attrs.keys().cloned().collect::<Vec<_>>();
+    record.unknown_attrs.extend(attribute_names);
+    record.attrs_open = true;
+    ElementTree {
+        subject_index: None,
+        autofocus: Default::default(),
+        elements,
+        by_id: tree.by_id.clone(),
+        table_identity: tree.table_identity,
+        evaluation_scope: next_evaluation_scope(),
+        container_inline_sizes: tree.container_inline_sizes.clone(),
+        font_minimums: tree.font_minimums,
+        scrollbar: tree.scrollbar,
+        execution_quiet_ms: tree.execution_quiet_ms,
+        scroll_markers: tree.scroll_markers.clone(),
+    }
+}
+
+/// The animation declarations that may apply to an element, with the highest rank that
+/// certainly applies.
+///
+/// CSS Cascade 5 + CSS Animations 1 §4.9: a declaration strictly outranked by a
+/// proven matching (`Tri::Yes`) rule on the same property (or by a higher-ranked
+/// `animation` shorthand that resets its longhand) cannot win. `Tri::Maybe` rules
+/// at or above the winning rank remain in the conservative union.
+#[derive(Default)]
+struct AnimationCandidates {
+    entries: Vec<(String, Option<String>, FullRank)>,
+    /// The best rank of `animation` and `animation-name` together.
+    proven_name: Option<FullRank>,
+    proven: BTreeMap<String, FullRank>,
+}
+
+impl AnimationCandidates {
+    /// None when a rule of the table cannot be found.
+    fn collect(ctx: ElementCascadeCtx<'_>, rule_ids: &[String]) -> Option<Self> {
+        let mut out = Self::default();
+        for rule_id in rule_ids {
+            let rule_index = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id)?;
+            let rule = &ctx.table.rules[rule_index];
+            if dui_css::rule_targets_pseudo_element(rule) {
+                continue;
+            }
+            let values = animation_rule_ranked_values(ctx.table, rule);
+            if values.is_empty() {
+                continue;
+            }
+            let state = rule_state_uncached(rule, rule_index, ctx).0;
+            if state == Tri::No {
+                continue;
+            }
+            for (property, raw, rank) in values {
+                if state == Tri::Yes {
+                    out.prove(&property, rank);
+                }
+                out.entries.push((property, raw, rank));
+            }
         }
+        let inline = &ctx.tree.element(ctx.element).inline_animation_declarations;
+        for (index, (property, value, important)) in inline.iter().enumerate() {
+            let rank = inline_animation_full_rank(*important, index);
+            out.prove(property, rank);
+            out.entries
+                .push((property.clone(), Some(value.clone()), rank));
+        }
+        Some(out)
+    }
+
+    fn prove(&mut self, property: &str, rank: FullRank) {
+        let canonical = canonical_animation_property(property);
+        if matches!(canonical, "animation" | "animation-name") {
+            self.proven_name = self.proven_name.max(Some(rank));
+        }
+        let best = self.proven.entry(canonical.to_owned()).or_insert(rank);
+        *best = (*best).max(rank);
+    }
+
+    fn may_name(&self, property: &str, rank: FullRank) -> bool {
+        !matches!(
+            canonical_animation_property(property),
+            "animation" | "animation-name"
+        ) || self.proven_name.is_none_or(|best| rank >= best)
+    }
+
+    fn may_win(&self, property: &str, rank: FullRank) -> bool {
+        let canonical = canonical_animation_property(property);
+        let shorthand = animation_shorthand_reset_longhand(canonical)
+            .then(|| self.proven.get("animation"))
+            .flatten();
+        let floor = self.proven.get(canonical).max(shorthand);
+        floor.is_none_or(|best| rank >= *best)
     }
 }
 

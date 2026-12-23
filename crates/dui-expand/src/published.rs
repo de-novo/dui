@@ -69,8 +69,6 @@ pub(crate) fn keep_component_screens(
             output.document_style = None;
         }
     }
-    // An expanded id may itself be the source id of another node.
-    follow_expanded_ids(output, id_map);
     let expanded: BTreeSet<&String> = id_map.values().collect();
     output
         .motion

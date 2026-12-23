@@ -6,7 +6,7 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const LOOKS: [&str; 8] = [
+const LOOKS: [&str; 9] = [
     "material3",
     "android-views",
     "winui",
@@ -15,6 +15,7 @@ const LOOKS: [&str; 8] = [
     "qt-quick",
     "appkit",
     "uikit",
+    "flutter",
 ];
 const STATES: [ControlState; 11] = [
     ControlState::Disabled,
@@ -200,6 +201,17 @@ fn every_control_draws_in_every_state_variant_and_scheme() {
     assert!(count > 1000, "{count} pictures");
 }
 
+/// A disabled slider thumb is the disabled color laid over the surface, opaque: Flutter
+/// 3.50.4 draws #a8a3aa on the light surface #fef7ff (rules/controls/measured/flutter.v1.json).
+#[test]
+fn a_color_laid_over_another_is_opaque() {
+    let slider = drawn(
+        json!({ "kind": "slider", "look": "flutter", "state": ["disabled"], "numbers": { "value": 0.25 } }),
+        &[],
+    );
+    assert_eq!(paint(part(root(&slider), "handle")), "#a8a3aa");
+}
+
 /// The numbers of the official pages the tables name.
 #[test]
 fn switches_have_the_published_sizes_and_colors() {
@@ -286,6 +298,34 @@ fn the_own_declarations_of_the_app_win() {
     );
     expand(&mut switch, ColorScheme::Light).expect("the control is drawn");
     assert_eq!(paint(part(root(&switch), "track")), "#0000ff");
+}
+
+/// Compose draws `TextField(Modifier.width(160.dp))` 160 dp wide although its own minimum,
+/// `TextFieldDefaults.MinWidth`, is 280 dp (rules/controls/measured/compose.v1.json): a side the
+/// app fixes drops the look's minimum of it, and a size that fits the content keeps it.
+#[test]
+fn a_size_the_app_fixes_wins_over_the_minimum_of_the_look() {
+    let width = |value: Value| {
+        json!([{ "property": "width", "value": value,
+                 "from": { "syntax": "inline", "text": "own", "location": location() } }])
+    };
+    let field = |style: Value| {
+        let mut field = model(
+            json!({ "kind": "text-field", "look": "material3" }),
+            &["placeholder"],
+            style,
+        );
+        expand(&mut field, ColorScheme::Light).expect("the control is drawn");
+        root(&field)
+            .style
+            .iter()
+            .any(|declaration| declaration.property == P::MinWidth)
+    };
+    assert!(!field(width(
+        json!({ "kind": "length", "value": 160, "unit": "dp" })
+    )));
+    assert!(field(width(json!({ "kind": "keyword", "value": "fit" }))));
+    assert!(field(json!([])));
 }
 
 #[test]

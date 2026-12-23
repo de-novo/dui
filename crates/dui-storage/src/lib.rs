@@ -9,6 +9,7 @@ mod cache;
 mod comment_targets;
 mod comments;
 mod migrations;
+mod opening;
 mod prune;
 mod query;
 mod runs;
@@ -22,7 +23,7 @@ use dui_core::{
     },
     storage::StoreResult,
 };
-use migrations::apply_migrations;
+use opening::open_database;
 use query::db_err;
 use rusqlite::Connection;
 use serde_json::Value;
@@ -49,17 +50,7 @@ impl SqliteStore {
             .mode(0o700)
             .create(&blobs_dir)
             .map_err(db_err)?;
-        let db_path = dui_home.join("dui.db");
-        let mut conn = Connection::open(&db_path).map_err(db_err)?;
-        conn.execute_batch(
-            "PRAGMA busy_timeout = 10000;
-             PRAGMA journal_mode = WAL;
-             PRAGMA synchronous = NORMAL;
-             PRAGMA foreign_keys = ON;",
-        )
-        .map_err(db_err)?;
-
-        let applied = apply_migrations(&mut conn)?;
+        let (conn, applied) = open_database(dui_home)?;
         Ok((Self { conn, blobs_dir }, applied))
     }
 }

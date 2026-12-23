@@ -2,6 +2,7 @@
 
 use super::{
     canvas_sizes::collect_canvas_laid_out_sizes,
+    container_fixed_point::cascade_decisions,
     measurement_reads::{limit_measurement_evidence, mark_absent_read_paths, unknown_read_target},
     model_queries::{collect_expanded_elements, element_style_value, literal_string},
     visual_rects::collect_visual_rects,
@@ -59,7 +60,7 @@ fn probe_rectangles(
     };
     if texts.len() > 256 || !matches!(element.children.as_slice(),[sm::Node::Text(_)])
         || !matches!(element.tag.as_str(), "span" | "div" | "p")
-        || [html, body, element].iter().any(|e| !crate::layout_reads::text_probe_style_proven(e))
+        || [html, body, element].iter().any(|e| !dui_layout_reads::text_probe_style_proven(e))
         || matches!(property(P::Display), Some(sm::StyleValue::Keyword { value }) if !matches!(value.as_str(), "block" | "inline" | "inline-block"))
         || !matches!(property(P::Position), Some(sm::StyleValue::Keyword { value }) if value == "absolute")
         || [P::Width,P::Height,P::MinWidth,P::MaxWidth,P::MinHeight,P::MaxHeight,
@@ -160,11 +161,11 @@ pub(super) fn measurement_feedback(
         .executed_document
         .as_ref()
         .and_then(|document| document.time.as_ref());
-    let evidence = crate::layout_reads::geometry_evidence(root);
-    let index = crate::layout_reads::measurement_elements_with_report(
+    let evidence = dui_layout_reads::geometry_evidence(root);
+    let index = dui_layout_reads::measurement_elements(
         &evidence,
         model.built_css_cascade.as_ref(),
-        cascade_report,
+        cascade_report.map(cascade_decisions).as_ref(),
         execution_time,
     );
     let animation_translations =
@@ -202,12 +203,12 @@ pub(super) fn measurement_feedback(
         .map(|(id, rect)| {
             (
                 id,
-                rect.map(|rect| crate::layout_reads::VisualRect {
+                rect.map(|rect| dui_layout_reads::VisualRect {
                     x: rect.x,
                     y: rect.y,
                     width: rect.width,
                     height: rect.height,
-                    matrix: rect.matrix.map(|matrix| crate::layout_reads::VisualMatrix {
+                    matrix: rect.matrix.map(|matrix| dui_layout_reads::VisualMatrix {
                         a: matrix.a,
                         b: matrix.b,
                         c: matrix.c,
@@ -220,20 +221,22 @@ pub(super) fn measurement_feedback(
         })
         .collect();
     let (mut boxes, mut unresolved, invariance) =
-        crate::layout_reads::measurement_boxes_with_invariance(
+        dui_layout_reads::measurement_boxes_with_invariance(
             index,
-            &tree,
-            &facts,
-            &visuals,
-            measurer.estimated_advances_only(),
-            model.built_css_cascade.as_ref(),
-            empty_cascade_complete,
-            &reads["reads"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(unknown_read_target)
-                .collect(),
+            &dui_layout_reads::MeasurementInputs {
+                tree: &tree,
+                facts: &facts,
+                visuals: &visuals,
+                estimated_advances_only: measurer.estimated_advances_only(),
+                cascade: model.built_css_cascade.as_ref(),
+                empty_cascade_complete,
+                read_targets: &reads["reads"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(unknown_read_target)
+                    .collect(),
+            },
             |text, node, slack| measurer.proves_wrapped_text(text, node, slack),
         );
     // Compose a second visual matrix only for the exact clock origin.

@@ -351,13 +351,13 @@
            "kind": "fontVariationAxes",
            "axes": [
             {
-             "tag": "wght",
-             "value": 700,
+             "tag": "opsz",
+             "value": 48,
              "origin": "explicit"
             },
             {
-             "tag": "opsz",
-             "value": 48,
+             "tag": "wght",
+             "value": 700,
              "origin": "explicit"
             }
            ]

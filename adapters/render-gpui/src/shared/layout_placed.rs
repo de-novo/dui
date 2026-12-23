@@ -64,6 +64,15 @@ pub(super) const PROPERTIES: &[&str] = &[
     "minLines",
     "minLineBoxHeight",
     "maxLineBoxHeight",
+    "lineHeightMultiple",
+    "lineStrutFontFamily",
+    "lineStrutFontSize",
+    "lineStrutFontWeight",
+    "lineStrutFontStyle",
+    "lineStrutLineHeight",
+    "lineStrutLeading",
+    "lineStrutLeadingDistribution",
+    "lineStrutMode",
     "balancedLineCount",
     "containedIntrinsicWidth",
     "containedIntrinsicHeight",
@@ -142,6 +151,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "combinedUprightText",
     "listMarkerGap",
     "listMarkerSize",
+    // dui-layout grows the frame to the minimum interactive size and centers the control.
+    "minInteractiveSize",
 ];
 
 #[cfg(test)]

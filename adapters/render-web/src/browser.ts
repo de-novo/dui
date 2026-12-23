@@ -7,6 +7,7 @@ declare const boxPathCss: typeof import("./box-path-css.js").boxPathCss;
 declare const symbolNode: typeof import("./symbols.js").symbolNode;
 declare const installSymbolFonts: typeof import("./symbols.js").installSymbolFonts;
 declare const nativeText: typeof import("./native-text.js").nativeText;
+declare const lineStrut: typeof import("./line-strut-css.js").lineStrut;
 declare const nativeBox: typeof import("./native-box.js").nativeBox;
 declare const edgeCutout: typeof import("./edge-cutout.js").edgeCutout;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
@@ -285,6 +286,7 @@ const INHERITED_PROPERTIES = new Set([
   "leadingDistribution",
   "minLineBoxHeight",
   "maxLineBoxHeight",
+  "lineHeightMultiple",
   "paragraphSpacing",
   "glyphScaleX",
   "glyphSkewX",
@@ -3781,6 +3783,7 @@ function applyResolvedStyle(
       });
   }
   nativeText(element, values, (value) => scalarCss(value, input), unresolved);
+  lineStrut(element, values, (value) => scalarCss(value, input), unresolved);
   nativeBox(element, values, unresolved);
   edgeCutout(element, values, unresolved);
   applyMaskLayers(style, values.maskLayers, input, unresolved);

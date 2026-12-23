@@ -41,7 +41,9 @@ pub enum SymbolSet {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SymbolGlyph {
     pub character: char,
-    /// The families that have it, first choice first.
+    /// The families that have it, first choice first. May be empty when `asset` carries the
+    /// font: a reader draws the glyph from that file, and a source that ships only the file
+    /// need not know a family name.
     pub families: Vec<String>,
     /// The font file among the model's assets, when the source shipped it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -75,7 +77,9 @@ pub(super) fn problems(symbol: &Symbol) -> Vec<(String, &'static str)> {
         found.push(("name".into(), "must not be empty"));
     }
     if let Some(glyph) = &symbol.glyph {
-        if glyph.families.is_empty() || glyph.families.iter().any(String::is_empty) {
+        if (glyph.families.is_empty() && glyph.asset.is_none())
+            || glyph.families.iter().any(String::is_empty)
+        {
             found.push(("glyph/families".into(), "must name the icon font"));
         }
         let own = |asset: &String| asset.starts_with("asset-") && !asset.contains(['/', '\\']);
@@ -142,6 +146,17 @@ mod tests {
         let mut outside = home();
         outside.glyph.as_mut().unwrap().asset = Some("../icons.ttf".into());
         assert_eq!(fields(&outside), ["glyph/asset"]);
+        // The font file alone names the font; without it a family must.
+        let mut file_only = home();
+        let glyph = file_only.glyph.as_mut().unwrap();
+        glyph.families.clear();
+        glyph.asset = Some("asset-icons.ttf".into());
+        assert!(fields(&file_only).is_empty());
+        file_only.glyph.as_mut().unwrap().asset = None;
+        assert_eq!(fields(&file_only), ["glyph/families"]);
+        let mut blank = home();
+        blank.glyph.as_mut().unwrap().families.push(String::new());
+        assert_eq!(fields(&blank), ["glyph/families"]);
         let mut both = home();
         both.drawing = Some(SymbolDrawing {
             width: 0.0,

@@ -741,6 +741,30 @@ pub enum StyleProperty {
     MinLineBoxHeight,
     /// The greatest height of a line box (`NSParagraphStyle.maximumLineHeight`).
     MaxLineBoxHeight,
+    /// A line height that is a multiple of the font's own normal line height
+    /// (`NSParagraphStyle.lineHeightMultiple`).
+    LineHeightMultiple,
+    /// The font family of the strut every line box of a block starts with (Flutter
+    /// `StrutStyle.fontFamily`); `auto` is the block's own font, as in CSS.
+    LineStrutFontFamily,
+    /// The font size of the line strut (`StrutStyle.fontSize`).
+    LineStrutFontSize,
+    /// The font weight of the line strut (`StrutStyle.fontWeight`).
+    LineStrutFontWeight,
+    /// The font style of the line strut (`StrutStyle.fontStyle`).
+    LineStrutFontStyle,
+    /// The line height of the line strut as a multiple of its font size, or the font's
+    /// normal one (`StrutStyle.height`).
+    LineStrutLineHeight,
+    /// Extra room added evenly above and below the line strut: the font's own leading, or a
+    /// multiple of the strut's font size (`StrutStyle.leading`).
+    LineStrutLeading,
+    /// The share of the strut's extra line height placed above its glyphs
+    /// (`StrutStyle.leadingDistribution`).
+    LineStrutLeadingDistribution,
+    /// Whether the strut is the least height of each line or its exact height
+    /// (`StrutStyle.forceStrutHeight`).
+    LineStrutMode,
     /// Whether the first and last line keep room for the tallest glyphs of the font (Android
     /// `includeFontPadding`).
     FontExtentPadding,
@@ -989,6 +1013,11 @@ pub enum StyleProperty {
     TickMarks,
     /// The side of the marks (`NSSlider.TickMarkPosition`).
     TickMarkSide,
+    /// The smallest square a control takes part in layout with, so that it can be touched:
+    /// the frame grows to at least this size and the drawn control stays centered in it at
+    /// its own size (Flutter `MaterialTapTargetSize.padded`, Compose
+    /// `minimumInteractiveComponentSize`). `0` adds nothing.
+    MinInteractiveSize,
     /// The outline a vector shape draws: one path in user units (SVG 2 §9.3 [`d`](https://www.w3.org/TR/SVG2/paths.html#TheDProperty),
     /// Android `pathData`, Compose `PathData`, SwiftUI `Shape.path(in:)`), or `none`.
     PathData,

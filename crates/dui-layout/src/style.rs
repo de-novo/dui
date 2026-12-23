@@ -193,6 +193,10 @@ pub struct FontState {
     /// [`BORDER_SIDES`]. A side without a line style uses no width but still has one that a
     /// child can inherit (CSS Backgrounds 3 §3.3).
     pub border_widths: [Option<f64>; 4],
+    /// The used line height that `lineHeightMultiple` gives this element's own font, in CSS
+    /// pixels before zoom. Each element works it out from its own font, so it is not
+    /// inherited.
+    pub multiplied_line_height: Option<f64>,
 }
 
 /// The width and line style of each border side: top, right, bottom, left.
@@ -276,6 +280,7 @@ impl FontState {
             block_rtl: parent.font_state.block_rtl_below,
             block_rtl_below: parent.font_state.block_rtl_below,
             border_widths: [None; 4],
+            multiplied_line_height: None,
         }
     }
 

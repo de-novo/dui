@@ -403,7 +403,7 @@
  "textSelection": {
   "start": {
    "node": "root.0.0/text",
-   "offset": 3
+   "offset": 4
   },
   "end": {
    "node": "root.0.2/text",

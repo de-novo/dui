@@ -29,3 +29,12 @@ export function appleLineHeight(value, unit) {
   )
     return { kind: "length", value: exact.value, unit: "dp" };
 }
+
+// `NSParagraphStyle.lineHeightMultiple` as the model's `lineHeightMultiple`. The reference
+// (developer.apple.com/documentation/uikit/nsparagraphstyle/lineheightmultiple): "multiplies
+// the natural line height of the receiver by this factor (if positive)", default 0.0. A
+// factor that is not positive leaves the natural line height, `none`.
+export function lineHeightFactor(value, unit) {
+  if (unit !== undefined || !Number.isFinite(value)) return;
+  return value > 0 ? { kind: "number", value } : { kind: "keyword", value: "none" };
+}

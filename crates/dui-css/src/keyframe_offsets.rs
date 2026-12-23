@@ -4,7 +4,7 @@
 //! decimal point makes the whole block an error. The parser gets a digit in place of the
 //! point. The byte ranges stay, so every reader still finds the offset itself in the source.
 
-use crate::source::{find_subslice, skip_string};
+use crate::syntax::{find_subslice, skip_string};
 use std::borrow::Cow;
 
 const AT_RULE: &[u8] = b"keyframes";

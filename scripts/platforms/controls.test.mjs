@@ -6,10 +6,13 @@ import { bindingFor, controlTree, readControl } from "../../adapters/native-map/
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
+import { table as composeTable } from "./compose-look.mjs";
+import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
 const bindings = read("rules/controls/bindings.v1.json");
+const content = read("rules/input/content.v1.json");
 const looks = lookTables();
 const ajv = new Ajv2020({ strict: false });
 ajv.addSchema(schema);
@@ -28,7 +31,7 @@ test("a widget with its arguments becomes a control", () => {
     id: "root",
     tag: "Switch",
     location,
-    control: { kind: "switch", look: "material3", state: ["disabled", "checked"] },
+    control: { kind: "switch", look: "compose", state: ["disabled", "checked"] },
   });
 });
 
@@ -38,7 +41,7 @@ test("the label and icon of a widget go to their slots, its content does not", (
   );
   assert.deepEqual(node.control, {
     kind: "tab-bar-item",
-    look: "material3",
+    look: "compose",
     state: ["selected"],
     slots: { icon: ["root.0"], label: ["root.1"] },
   });
@@ -63,6 +66,17 @@ test("one class can be several controls", () => {
   assert.equal(kind("gtk", "GtkCheckButton", { active: true }).kind, "checkbox");
   assert.equal(kind("gtk", "GtkCheckButton", { group: "other" }).kind, "radio-button");
   assert.equal(kind("ios", "Picker", { pickerStyle: "wheel" }).kind, "picker-wheel");
+});
+
+test("the compose look is what its generator writes from the Compose host's measurements", () => {
+  const generated = composeTable(read("rules/controls/measured/compose.v1.json"), read("rules/controls/material3.v1.json"));
+  assert.deepEqual(read("rules/controls/compose.v1.json"), generated);
+  // Compose 1.13 draws an outlined button in outlineVariant and onSurfaceVariant
+  // (ButtonDefaults.outlinedButtonBorder and outlinedButtonColors in the measured file).
+  const outlined = generated.controls.button.root.when.find((rule) => rule.if.join() === "variant:outlined,!disabled");
+  assert.deepEqual(outlined.style, { background: "#00000000", color: "$onSurfaceVariant", borderColor: "$outlineVariant" });
+  // The slider pads to the 48 dp minimum interactive size the host measured.
+  assert.equal(generated.controls.slider.root.style.minInteractiveSize, 48);
 });
 
 test("macOS controls take the look that the AppKit host measured", () => {
@@ -92,12 +106,21 @@ test("Flutter widgets take the look of their library", () => {
   const read = (type, args) => readControl({ platform: "flutter", type, arguments: args }).control;
   assert.deepEqual(read("material.Switch", { value: true, onChanged: null }), {
     kind: "switch",
-    look: "material3",
+    look: "flutter",
     state: ["disabled", "checked"],
   });
   assert.equal(read("cupertino.CupertinoSwitch", { value: false }).look, "cupertino");
   assert.deepEqual(read("material.Checkbox", { value: null }).state, ["mixed"]);
   assert.deepEqual(read("material.CircularProgressIndicator", {}).state, ["indeterminate"]);
+});
+
+test("the cupertino look holds the colors and inks the Flutter host measured", () => {
+  const text = readFileSync(new URL("../../rules/controls/cupertino.v1.json", import.meta.url), "utf8");
+  const measured = read("rules/controls/measured/flutter.v1.json");
+  assert.equal(cupertinoLook(text, measured), text);
+  const colors = JSON.parse(text).colors;
+  assert.deepEqual([colors.systemBlue.light, colors.systemBlue.dark], ["#007aff", "#0a84ff"]);
+  assert.deepEqual([colors.checkFill.dark, colors.checkMark.dark], ["#3264d7", "#dee8f8"]);
 });
 
 test("an argument that is not understood is reported, not dropped", () => {
@@ -151,19 +174,34 @@ test("a class that is no platform control stays without one", () => {
   assert.equal(tree({ platform: "compose", type: "Column", location, children: ["a"] }).control, undefined);
 });
 
+/** Every kind of control that a rule names, by itself or for a value of an argument, with the
+ * look that draws it. */
+function* kindsIn(rule, look) {
+  if (!rule || typeof rule !== "object") return;
+  const inside = rule.look ?? look;
+  for (const [key, value] of Object.entries(rule)) {
+    const names = key === "kindWhen" && typeof value !== "string" ? Object.values(value) : [value];
+    const isKind = ["kind", "kindWhen", "draws", "shows", "item"].includes(key) && names.every((name) => typeof name === "string");
+    if (isKind) yield* names.map((name) => [inside, name]);
+    else yield* kindsIn(value, inside);
+  }
+}
+
 test("every binding names a kind that its look draws, or one that is documented as open", () => {
   const undrawn = new Set();
-  for (const [platform, table] of Object.entries(bindings.platforms))
-    for (const [name, binding] of Object.entries(table.classes)) {
-      const look = looks[binding.look ?? table.look];
-      assert.ok(look, `${platform} ${name} has a look`);
-      if (!controlOf(looks, look.look, binding.kind)) undrawn.add(`${look.look}/${binding.kind}`);
-    }
+  for (const [platform, table] of Object.entries(bindings.platforms)) {
+    const look = looks[table.look];
+    assert.ok(look, `${platform} has a look`);
+    // Classes name a kind, and so do some of their arguments and the entries of a control.
+    for (const [name, kind] of kindsIn([table.classes, content.platforms[platform]], table.look))
+      if (!controlOf(looks, name, kind)) undrawn.add(`${name}/${kind}`);
+  }
   // The kinds without a published description are listed in the document, one row per look.
   const document = readFileSync(new URL("../../docs/en/platform-inventory.md", import.meta.url), "utf8");
-  for (const name of undrawn) {
+  const isListed = (name) => {
     const [look, kind] = name.split("/");
     const row = document.split("\n").find((line) => line.startsWith(`| \`${look}\` |`)) ?? "";
-    assert.ok(row.includes("`" + kind + "`"), `${name} is documented as open`);
-  }
+    return row.includes("`" + kind + "`");
+  };
+  assert.deepEqual([...undrawn].filter((name) => !isListed(name)).sort(), [], "kinds that are not documented as open");
 });

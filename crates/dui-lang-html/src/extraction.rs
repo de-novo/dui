@@ -420,11 +420,21 @@ impl Documents {
                 }
             })
             .collect();
-        files.extend(css_files.into_iter().map(|(path, hash)| m::SourceFile {
-            imports: css_imports.get(&path).cloned().unwrap_or_default(),
-            path,
-            language: m::Language::Css,
-            sha256: hash,
+        files.extend(css_files.iter().map(|(path, hash)| {
+            m::SourceFile {
+                // An `@import` of a file that was not read is an unread sheet of the documents,
+                // not a file of the model.
+                imports: css_imports
+                    .get(path)
+                    .into_iter()
+                    .flatten()
+                    .filter(|import| *import != path && css_files.contains_key(*import))
+                    .cloned()
+                    .collect(),
+                path: path.clone(),
+                language: m::Language::Css,
+                sha256: hash.clone(),
+            }
         }));
         files.sort_by(|a, b| a.path.cmp(&b.path));
         files

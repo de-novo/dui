@@ -275,7 +275,7 @@ fn remote_stylesheets(dom: &Dom) -> Vec<String> {
             && let Some(href) = node.attrs.get("href").and_then(|v| v.as_str())
             && (href.starts_with("//") || href.contains("://"))
         {
-            out.insert(href.to_owned());
+            out.extend(super::external_styles::listed_external_url(href));
         }
     }
     out.into_iter().collect()

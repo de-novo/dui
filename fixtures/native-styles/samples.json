@@ -11137,6 +11137,22 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.material3.InteractiveComponentSizeKt.LocalMinimumInteractiveComponentSize",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minInteractiveSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.material3.LabelAlignment",
   "value": "CenterHorizontally",
   "style": [
@@ -17423,15 +17439,7 @@
   "value": "padded",
   "style": [
    [
-    "minWidth",
-    {
-     "kind": "length",
-     "value": 48,
-     "unit": "dp"
-    }
-   ],
-   [
-    "minHeight",
+    "minInteractiveSize",
     {
      "kind": "length",
      "value": 48,
@@ -25115,6 +25123,512 @@
     {
      "kind": "keyword",
      "value": "pre-wrap"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.strutStyle",
+  "value": {
+   "fontFamily": {
+    "value": "en"
+   }
+  },
+  "style": [
+   [
+    "lineStrutFontSize",
+    {
+     "kind": "length",
+     "value": 14,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lineStrutFontWeight",
+    {
+     "kind": "number",
+     "value": 400
+    }
+   ],
+   [
+    "lineStrutFontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLineHeight",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLeading",
+    {
+     "kind": "keyword",
+     "value": "font"
+    }
+   ],
+   [
+    "lineStrutMode",
+    {
+     "kind": "keyword",
+     "value": "minimum"
+    }
+   ],
+   [
+    "lineStrutFontFamily",
+    {
+     "kind": "keyword",
+     "value": "\"en\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.strutStyle",
+  "value": {
+   "fontSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "lineStrutFontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ],
+   [
+    "lineStrutFontWeight",
+    {
+     "kind": "number",
+     "value": 400
+    }
+   ],
+   [
+    "lineStrutFontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLineHeight",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLeading",
+    {
+     "kind": "keyword",
+     "value": "font"
+    }
+   ],
+   [
+    "lineStrutMode",
+    {
+     "kind": "keyword",
+     "value": "minimum"
+    }
+   ],
+   [
+    "lineStrutFontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.strutStyle",
+  "value": {
+   "fontWeight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "lineStrutFontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ],
+   [
+    "lineStrutFontSize",
+    {
+     "kind": "length",
+     "value": 14,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lineStrutFontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLineHeight",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLeading",
+    {
+     "kind": "keyword",
+     "value": "font"
+    }
+   ],
+   [
+    "lineStrutMode",
+    {
+     "kind": "keyword",
+     "value": "minimum"
+    }
+   ],
+   [
+    "lineStrutFontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.strutStyle",
+  "value": {
+   "fontStyle": {
+    "value": "normal"
+   }
+  },
+  "style": [
+   [
+    "lineStrutFontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ],
+   [
+    "lineStrutFontSize",
+    {
+     "kind": "length",
+     "value": 14,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lineStrutFontWeight",
+    {
+     "kind": "number",
+     "value": 400
+    }
+   ],
+   [
+    "lineStrutLineHeight",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLeading",
+    {
+     "kind": "keyword",
+     "value": "font"
+    }
+   ],
+   [
+    "lineStrutMode",
+    {
+     "kind": "keyword",
+     "value": "minimum"
+    }
+   ],
+   [
+    "lineStrutFontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.strutStyle",
+  "value": {
+   "height": {
+    "value": 1
+   },
+   "leadingDistribution": {
+    "value": "even"
+   }
+  },
+  "style": [
+   [
+    "lineStrutFontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ],
+   [
+    "lineStrutFontSize",
+    {
+     "kind": "length",
+     "value": 14,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lineStrutFontWeight",
+    {
+     "kind": "number",
+     "value": 400
+    }
+   ],
+   [
+    "lineStrutFontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLeading",
+    {
+     "kind": "keyword",
+     "value": "font"
+    }
+   ],
+   [
+    "lineStrutMode",
+    {
+     "kind": "keyword",
+     "value": "minimum"
+    }
+   ],
+   [
+    "lineStrutLineHeight",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "lineStrutLeadingDistribution",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.strutStyle",
+  "value": {
+   "leading": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "lineStrutFontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ],
+   [
+    "lineStrutFontSize",
+    {
+     "kind": "length",
+     "value": 14,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lineStrutFontWeight",
+    {
+     "kind": "number",
+     "value": 400
+    }
+   ],
+   [
+    "lineStrutFontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLineHeight",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutMode",
+    {
+     "kind": "keyword",
+     "value": "minimum"
+    }
+   ],
+   [
+    "lineStrutLeading",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.strutStyle",
+  "value": {
+   "leadingDistribution": {
+    "value": "even"
+   }
+  },
+  "style": [
+   [
+    "lineStrutFontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ],
+   [
+    "lineStrutFontSize",
+    {
+     "kind": "length",
+     "value": 14,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lineStrutFontWeight",
+    {
+     "kind": "number",
+     "value": 400
+    }
+   ],
+   [
+    "lineStrutFontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLineHeight",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLeading",
+    {
+     "kind": "keyword",
+     "value": "font"
+    }
+   ],
+   [
+    "lineStrutMode",
+    {
+     "kind": "keyword",
+     "value": "minimum"
+    }
+   ],
+   [
+    "lineStrutLeadingDistribution",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.strutStyle",
+  "value": {
+   "forceStrutHeight": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "lineStrutFontFamily",
+    {
+     "kind": "keyword",
+     "value": "system-ui"
+    }
+   ],
+   [
+    "lineStrutFontSize",
+    {
+     "kind": "length",
+     "value": 14,
+     "unit": "dp"
+    }
+   ],
+   [
+    "lineStrutFontWeight",
+    {
+     "kind": "number",
+     "value": 400
+    }
+   ],
+   [
+    "lineStrutFontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLineHeight",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "lineStrutLeading",
+    {
+     "kind": "keyword",
+     "value": "font"
+    }
+   ],
+   [
+    "lineStrutMode",
+    {
+     "kind": "keyword",
+     "value": "exact"
     }
    ]
   ],
@@ -42664,6 +43178,20 @@
     {
      "kind": "keyword",
      "value": "keep-all"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSParagraphStyle.lineHeightMultiple",
+  "value": 1.5,
+  "style": [
+   [
+    "lineHeightMultiple",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],

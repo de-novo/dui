@@ -147,3 +147,34 @@ export const lengthSumPictures: [property: string, name: string, style: Style][]
     },
   ],
 ];
+
+const tracks = (...list: Json[]): Json => ({ kind: "tracks", tracks: list });
+
+/** The style of a grid with four items, one track of which adds two units. */
+export const trackSumPictures: [property: string, name: string, style: Style][] = [
+  [
+    "gridTemplateColumns",
+    "sum-in-a-wide-grid",
+    { width: "190px", gridTemplateColumns: tracks(sum(50, -24), { fr: 1 }) },
+  ],
+  [
+    "gridTemplateColumns",
+    "sum-in-a-grid-as-wide-as-its-items",
+    { float: "left", gridTemplateColumns: tracks(sum(50, 12), px(44)) },
+  ],
+  [
+    "gridTemplateColumns",
+    "sum-as-the-least-width",
+    { width: "190px", gridTemplateColumns: tracks({ min: sum(20, 9), max: { fr: 1 } }, px(90)) },
+  ],
+  [
+    "gridTemplateRows",
+    "sum-in-a-high-grid",
+    { width: "190px", height: "120px", gridTemplateRows: tracks(sum(50, -14), { fr: 1 }) },
+  ],
+  [
+    "gridTemplateRows",
+    "sum-in-a-grid-as-high-as-its-items",
+    { width: "190px", gridTemplateRows: tracks(sum(50, 7), px(20)) },
+  ],
+];

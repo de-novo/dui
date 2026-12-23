@@ -11,7 +11,6 @@ use dui_ports::{
 };
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
     io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -125,6 +124,32 @@ fn compiler_go_memory_limit(memory_cap_bytes: u64) -> Option<String> {
     Some(format!("{}MiB", target_mib.max(64)))
 }
 
+/// Writes the service script and the module it imports to a folder of their own.
+fn write_service(source: &str) -> std::io::Result<(tempfile::TempDir, PathBuf)> {
+    let temp = tempfile::tempdir()?;
+    let adapter_dir = temp.path().join("typescript");
+    std::fs::create_dir_all(&adapter_dir)?;
+    let script = adapter_dir.join("semantic-service.mjs");
+    std::fs::write(&script, source)?;
+    std::fs::write(
+        temp.path().join("typescript-compiler-discovery.mjs"),
+        COMPILER_DISCOVERY_SOURCE,
+    )?;
+    Ok((temp, script))
+}
+
+fn read_lines(stdout: std::process::ChildStdout) -> Receiver<std::io::Result<String>> {
+    let (sender, responses) = mpsc::channel();
+    thread::spawn(move || {
+        for line in BufReader::new(stdout).lines() {
+            if sender.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    responses
+}
+
 impl TypeScriptSemanticSession {
     fn start(
         project: &Path,
@@ -161,16 +186,7 @@ impl TypeScriptSemanticSession {
                 tsconfig.display()
             )));
         }
-        let temp = tempfile::tempdir().map_err(|error| error.to_string())?;
-        let adapter_dir = temp.path().join("typescript");
-        std::fs::create_dir_all(&adapter_dir).map_err(|error| error.to_string())?;
-        let script = adapter_dir.join("semantic-service.mjs");
-        std::fs::write(&script, source).map_err(|error| error.to_string())?;
-        std::fs::write(
-            temp.path().join("typescript-compiler-discovery.mjs"),
-            COMPILER_DISCOVERY_SOURCE,
-        )
-        .map_err(|error| error.to_string())?;
+        let (temp, script) = write_service(source).map_err(|error| error.to_string())?;
         let mut command = Command::new("node");
         command
             .arg(script)
@@ -190,57 +206,42 @@ impl TypeScriptSemanticSession {
                 )));
             }
         };
-        let Some(stdin) = child.stdin.take() else {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err("compiler service stdin unavailable".into());
-        };
-        let Some(stdout) = child.stdout.take() else {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err("compiler service stdout unavailable".into());
-        };
-        let (sender, responses) = mpsc::channel();
-        thread::spawn(move || {
-            let reader = BufReader::new(stdout);
-            for line in reader.lines() {
-                if sender.send(line).is_err() {
-                    break;
-                }
+        let (stdin, stdout) = match (child.stdin.take(), child.stdout.take()) {
+            (Some(stdin), Some(stdout)) => (stdin, stdout),
+            (stdin, _) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let missing = if stdin.is_none() { "stdin" } else { "stdout" };
+                return Err(format!("compiler service {missing} unavailable"));
             }
-        });
-        let mut service = Self {
+        };
+        Ok(Self {
             child,
             stdin,
-            responses,
+            responses: read_lines(stdout),
             next_id: 0,
             timeout,
             memory_cap_bytes,
             failed: false,
             last_error: None,
             _temp: temp,
-        };
-        match service.receive_startup() {
-            Ok((true, _)) => {
-                if let Err(error) = service.begin_warmup() {
-                    service.stop();
-                    return Ok(SemanticSessionStart::unavailable(format!(
-                        "compiler service warmup failed: {error}"
-                    )));
-                }
-                Ok(SemanticSessionStart::ready(service))
-            }
-            Ok((false, reason)) => {
-                service.stop();
-                Ok(SemanticSessionStart::unavailable(reason.unwrap_or_else(
-                    || "compiler service did not report ready".into(),
-                )))
-            }
-            Err(error) => {
-                service.stop();
-                Ok(SemanticSessionStart::unavailable(error))
-            }
         }
+        .await_ready())
+    }
+
+    fn await_ready(mut self) -> SemanticSessionStart {
+        let unavailable = match self.receive_startup() {
+            Ok((true, _)) => match self.begin_warmup() {
+                Ok(()) => return SemanticSessionStart::ready(self),
+                Err(error) => format!("compiler service warmup failed: {error}"),
+            },
+            Ok((false, reason)) => {
+                reason.unwrap_or_else(|| "compiler service did not report ready".into())
+            }
+            Err(error) => error,
+        };
+        self.stop();
+        SemanticSessionStart::unavailable(unavailable)
     }
 
     /// Open the compiler project while callers continue their syntax-path work. The empty
@@ -441,159 +442,119 @@ fn normalize_type_query_response(response: &mut Value) {
     }
 }
 
+fn flag(value: &Value, name: &str) -> bool {
+    value.get(name).and_then(Value::as_bool).unwrap_or(false)
+}
+
+fn text<'a>(value: &'a Value, name: &str) -> Option<&'a str> {
+    value.get(name).and_then(Value::as_str)
+}
+
+fn offset(value: &Value, name: &str) -> Option<u32> {
+    value.get(name)?.as_u64()?.try_into().ok()
+}
+
+/// The rows of a list that `read` understands.
+fn rows<T>(value: &Value, name: &str, read: impl Fn(&Value) -> Option<T>) -> Vec<T> {
+    value
+        .get(name)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(read)
+        .collect()
+}
+
+fn compiler_diagnostic(item: &Value) -> Option<CompilerDiagnostic> {
+    Some(CompilerDiagnostic {
+        line: offset(item, "line")?,
+        column: offset(item, "column")?,
+        start: offset(item, "start")?,
+        end: offset(item, "end")?,
+        message: text(item, "message")?.to_owned(),
+    })
+}
+
+fn compiler_text_range(item: &Value) -> Option<CompilerTextRange> {
+    Some(CompilerTextRange {
+        start: offset(item, "start")?,
+        end: offset(item, "end")?,
+        kind: text(item, "kind")?.to_owned(),
+    })
+}
+
+fn module_resolution(entry: &Value) -> Option<CompilerModuleResolution> {
+    match text(entry, "status")? {
+        "file" => Some(CompilerModuleResolution::File {
+            path: PathBuf::from(text(entry, "path")?),
+            is_declaration: flag(entry, "isDeclaration"),
+            is_external_library: flag(entry, "isExternalLibrary"),
+        }),
+        "ambient" => Some(CompilerModuleResolution::Ambient),
+        "unresolved" => Some(CompilerModuleResolution::Unresolved {
+            matches_paths: flag(entry, "matchesPaths"),
+        }),
+        _ => None,
+    }
+}
+
+fn default_export(export: &Value) -> Option<CompilerDefaultExport> {
+    match text(export, "status")? {
+        "resolved" => Some(CompilerDefaultExport::Resolved {
+            path: PathBuf::from(text(export, "path")?),
+            name: text(export, "name")?.to_owned(),
+            kind: text(export, "kind").unwrap_or_default().to_owned(),
+        }),
+        "missing" => Some(CompilerDefaultExport::Missing),
+        "unresolved" => Some(CompilerDefaultExport::Unresolved {
+            reason: text(export, "reason")
+                .unwrap_or("compiler could not resolve the default export")
+                .to_owned(),
+        }),
+        _ => None,
+    }
+}
+
+fn external_symbol(entry: &Value) -> Option<CompilerExternalSymbol> {
+    let named = |name| text(entry, name).filter(|text| !text.is_empty());
+    Some(CompilerExternalSymbol {
+        module: named("module")?.to_owned(),
+        symbol: named("symbol")?.to_owned(),
+    })
+}
+
 fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
-    let file = value
-        .get("file")
-        .and_then(Value::as_str)
-        .filter(|file| !file.is_empty())
-        .map(PathBuf::from);
-    let in_program = value
-        .get("inProgram")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    let syntax_ok = value
-        .get("syntaxOk")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    let syntax_errors = value
-        .get("syntaxErrors")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|item| {
-            Some(CompilerDiagnostic {
-                line: item.get("line")?.as_u64()?.try_into().ok()?,
-                column: item.get("column")?.as_u64()?.try_into().ok()?,
-                start: item.get("start")?.as_u64()?.try_into().ok()?,
-                end: item.get("end")?.as_u64()?.try_into().ok()?,
-                message: item.get("message")?.as_str()?.to_owned(),
-            })
-        })
-        .collect();
-    let type_only_regions = value
-        .get("typeOnlyRegions")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|item| {
-            Some(CompilerTextRange {
-                start: item.get("start")?.as_u64()?.try_into().ok()?,
-                end: item.get("end")?.as_u64()?.try_into().ok()?,
-                kind: item.get("kind")?.as_str()?.to_owned(),
-            })
-        })
-        .collect();
-    let mut resolutions = BTreeMap::new();
-    if let Some(entries) = value.get("resolutions").and_then(Value::as_object) {
-        for (specifier, entry) in entries {
-            let parsed = match entry.get("status").and_then(Value::as_str) {
-                Some("file") => {
-                    let Some(path) = entry.get("path").and_then(Value::as_str) else {
-                        continue;
-                    };
-                    CompilerModuleResolution::File {
-                        path: PathBuf::from(path),
-                        is_declaration: entry
-                            .get("isDeclaration")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(false),
-                        is_external_library: entry
-                            .get("isExternalLibrary")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(false),
-                    }
-                }
-                Some("ambient") => CompilerModuleResolution::Ambient,
-                Some("unresolved") => CompilerModuleResolution::Unresolved {
-                    matches_paths: entry
-                        .get("matchesPaths")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(false),
-                },
-                _ => continue,
-            };
-            resolutions.insert(specifier.clone(), parsed);
-        }
-    }
-    let default_export = value.get("defaultExport").and_then(|export| {
-        match export.get("status").and_then(Value::as_str)? {
-            "resolved" => Some(CompilerDefaultExport::Resolved {
-                path: PathBuf::from(export.get("path")?.as_str()?),
-                name: export.get("name")?.as_str()?.to_owned(),
-                kind: export
-                    .get("kind")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned(),
-            }),
-            "missing" => Some(CompilerDefaultExport::Missing),
-            "unresolved" => Some(CompilerDefaultExport::Unresolved {
-                reason: export
-                    .get("reason")
-                    .and_then(Value::as_str)
-                    .unwrap_or("compiler could not resolve the default export")
-                    .to_owned(),
-            }),
-            _ => None,
-        }
-    });
-    let session_reads = value
-        .get("sessionReads")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|row| serde_json::from_value(row.clone()).ok())
-        .collect();
-    let session_writes = value
-        .get("sessionWrites")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|row| serde_json::from_value(row.clone()).ok())
-        .collect();
-    let fetch_reads = value
-        .get("fetchReads")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|row| serde_json::from_value(row.clone()).ok())
-        .collect();
-    let mut jsx_symbols = BTreeMap::new();
-    if let Some(entries) = value.get("jsxSymbols").and_then(Value::as_object) {
-        for (offset, entry) in entries {
-            let Ok(start) = offset.parse::<u32>() else {
-                continue;
-            };
-            let Some(module) = entry.get("module").and_then(Value::as_str) else {
-                continue;
-            };
-            let Some(symbol) = entry.get("symbol").and_then(Value::as_str) else {
-                continue;
-            };
-            if module.is_empty() || symbol.is_empty() {
-                continue;
-            }
-            jsx_symbols.insert(
-                start,
-                CompilerExternalSymbol {
-                    module: module.to_owned(),
-                    symbol: symbol.to_owned(),
-                },
-            );
-        }
-    }
+    let entries = |name: &str| {
+        value
+            .get(name)
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+    };
     CompilerFileFacts {
-        file,
-        session_reads,
-        session_writes,
-        fetch_reads,
-        in_program,
-        syntax_ok,
-        syntax_errors,
-        type_only_regions,
-        resolutions,
-        default_export,
-        jsx_symbols,
+        file: text(value, "file")
+            .filter(|file| !file.is_empty())
+            .map(PathBuf::from),
+        session_reads: rows(value, "sessionReads", |row| {
+            serde_json::from_value(row.clone()).ok()
+        }),
+        session_writes: rows(value, "sessionWrites", |row| {
+            serde_json::from_value(row.clone()).ok()
+        }),
+        fetch_reads: rows(value, "fetchReads", |row| {
+            serde_json::from_value(row.clone()).ok()
+        }),
+        in_program: flag(value, "inProgram"),
+        syntax_ok: flag(value, "syntaxOk"),
+        syntax_errors: rows(value, "syntaxErrors", compiler_diagnostic),
+        type_only_regions: rows(value, "typeOnlyRegions", compiler_text_range),
+        resolutions: entries("resolutions")
+            .filter_map(|(specifier, entry)| Some((specifier.clone(), module_resolution(entry)?)))
+            .collect(),
+        default_export: value.get("defaultExport").and_then(default_export),
+        jsx_symbols: entries("jsxSymbols")
+            .filter_map(|(start, entry)| Some((start.parse().ok()?, external_symbol(entry)?)))
+            .collect(),
     }
 }
 

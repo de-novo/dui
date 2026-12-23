@@ -1,7 +1,7 @@
 //! The parts of `text-decoration`.
 
-use super::border::color_like;
 use crate::css_text::css_words;
+use crate::value::color_like;
 
 fn text_decoration_thickness_token(word: &str) -> bool {
     let lower = word.to_ascii_lowercase();

@@ -7,14 +7,10 @@
 use crate::svg_number::SvgNumbers;
 use dui_core::source_model::{self as m, StyleValue as V};
 
+mod operations;
 mod translation;
 
-fn px(value: f64) -> m::Length {
-    m::Length {
-        value,
-        unit: m::LengthUnit::Px,
-    }
-}
+use operations::{depth, px, rotate, rotate_axis, scale, skew, translate};
 
 /// Split function arguments at top-level commas, or at whitespace when no comma is
 /// written. The flag tells which one, because CSS needs the commas.
@@ -83,63 +79,6 @@ fn angle(raw: &str) -> Option<f64> {
         return Some(degrees);
     }
     number(raw).filter(|value| *value == 0.0)
-}
-
-/// A depth length: percentages are not allowed on the z axis.
-fn depth(raw: &str, parse_length: &impl Fn(&str) -> Option<m::Length>) -> Option<m::Length> {
-    parse_length(raw).filter(|length| length.unit != m::LengthUnit::Percent)
-}
-
-fn nonzero_depth(length: m::Length) -> Option<m::Length> {
-    (length.value != 0.0).then_some(length)
-}
-
-fn translate(x: m::Length, y: m::Length, z: Option<m::Length>) -> m::TransformOperation {
-    m::TransformOperation::Translate(m::TranslateOperation {
-        translate: m::TranslateAxes {
-            x,
-            y,
-            z: z.and_then(nonzero_depth),
-        },
-    })
-}
-
-fn scale(x: f64, y: f64, z: f64) -> m::TransformOperation {
-    m::TransformOperation::Scale(m::ScaleOperation {
-        scale: m::ScaleAxes {
-            x,
-            y,
-            z: (z != 1.0).then_some(z),
-        },
-    })
-}
-
-fn rotate(degrees: f64) -> m::TransformOperation {
-    m::TransformOperation::Rotate(m::RotateOperation {
-        rotate: m::RotateDegrees {
-            degrees: if degrees == 0.0 { 0.0 } else { degrees },
-        },
-    })
-}
-
-/// A rotation around `[x, y, z]`. A rotation around the positive or negative z axis is the
-/// planar rotation, so it keeps the 2D form.
-pub(crate) fn rotate_axis(x: f64, y: f64, z: f64, degrees: f64) -> m::TransformOperation {
-    if x == 0.0 && y == 0.0 {
-        // CSS Transforms 2 §12: a vector without a direction rotates nothing. The operation
-        // stays in the list, because any transform forms a stacking context.
-        let turn = if z == 0.0 { 0.0 } else { z.signum() * degrees };
-        return rotate(turn);
-    }
-    m::TransformOperation::Rotate3d(m::Rotate3dOperation {
-        rotate3d: m::RotateAxisDegrees { x, y, z, degrees },
-    })
-}
-
-fn skew(x: f64, y: f64) -> m::TransformOperation {
-    m::TransformOperation::Skew(m::SkewOperation {
-        skew: m::SkewDegrees { x, y },
-    })
 }
 
 /// Parse a CSS transform function list. Any function outside the grammar rejects the whole

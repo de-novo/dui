@@ -77,6 +77,7 @@ const KINDS = {
   strokeOnly: { value: 3 },
   underlineLine: { value: ["single", "patternDot"] },
   underlineStyle: { value: ["single", "patternDot"] },
+  lineHeightFactor: { value: 1.5 },
   appleLineHeight: api("Foundation.AttributedString.LineHeight.multiple(factor:)", {
     factor: { value: 1.5 },
   }),

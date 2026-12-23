@@ -3991,14 +3991,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "lineHeightMultiple: line height as a multiple of the font's own line",
-     "inputs": [
-      "UIKit.NSMutableParagraphStyle.lineHeightMultiple",
-      "UIKit.NSParagraphStyle.lineHeightMultiple"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "lineLeading: whether lines include the font's own leading",
      "inputs": [
       "SwiftUICore.Font.Resolved.leading",
@@ -7848,14 +7840,6 @@
      "inputs": [
       "AppKit.NSLayoutManager.showsControlCharacters",
       "AppKit.NSLayoutManager.showsInvisibleCharacters"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "lineHeightMultiple: line height as a multiple of the font's own line",
-     "inputs": [
-      "AppKit.NSMutableParagraphStyle.lineHeightMultiple",
-      "AppKit.NSParagraphStyle.lineHeightMultiple"
      ]
     },
     {

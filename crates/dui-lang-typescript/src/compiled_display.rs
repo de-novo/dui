@@ -2,6 +2,9 @@
 //! determine its cascade independently of other pages. No source or build script is executed.
 use super::{fonts, syntax};
 use dui_core::source_model as m;
+use dui_css::evaluation::width_condition;
+use dui_css::syntax::{DottedLayer, LayerTree, is_layer_name, parse_dotted_layer_at};
+use dui_css::value::css_ident;
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
@@ -9,6 +12,7 @@ use std::{
     path::{Component, Path},
     sync::{Arc, Mutex, OnceLock},
 };
+use tree_sitter::Node as Ast;
 
 type Rules = Arc<Vec<m::ClassDisplay>>;
 static CACHE: OnceLock<Mutex<BTreeMap<(String, String), Rules>>> = OnceLock::new();
@@ -27,252 +31,291 @@ fn local_asset(root: &Path, path: &Path, limit: u64) -> Option<String> {
     fs::read_to_string(absolute).ok()
 }
 
+/// The width condition and the cascade layer that hold for a part of the stylesheet.
+#[derive(Clone)]
+struct RuleContext {
+    when: Option<m::Condition>,
+    layer: usize,
+    layer_name: Option<String>,
+}
+
+/// The layer of rules outside every `@layer`.
+const UNLAYERED: usize = usize::MAX;
+
+enum WorkItem<'tree> {
+    Node(Ast<'tree>, RuleContext),
+    /// A rule the parser joined to the statement before it; its selector starts at the offset.
+    RuleWithStart(Ast<'tree>, usize, RuleContext),
+    RegisterLayers(Option<String>, Vec<String>),
+    /// The block of a named layer inside the context.
+    EnterLayer(Ast<'tree>, String, RuleContext),
+}
+
+/// What orders the declarations of equal specificity.
+struct CascadePlace {
+    important: bool,
+    layer: usize,
+    start: usize,
+}
+
+struct ClassRuleReader<'tree> {
+    file: &'tree syntax::File,
+    work: Vec<WorkItem<'tree>>,
+    layers: LayerTree,
+    rules: Vec<(CascadePlace, m::ClassDisplay)>,
+}
+
+/// Walks syntax siblings independently. An unsupported CSS value elsewhere in the generated
+/// file does not invalidate a complete rule, but never descends through an error or unknown
+/// at-rule.
 pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
-    use dui_css::evaluation::width_condition;
-    use dui_css::value::css_ident;
-    enum WorkItem<'tree> {
-        Node(
-            tree_sitter::Node<'tree>,
-            Option<m::Condition>,
-            usize,
-            Option<String>,
-        ),
-        RuleWithStart(
-            tree_sitter::Node<'tree>,
-            usize,
-            Option<m::Condition>,
-            usize,
-            Option<String>,
-        ),
-        RegisterLayers(Option<String>, Vec<String>),
-        EnterLayer(
-            tree_sitter::Node<'tree>,
-            Option<m::Condition>,
-            Option<String>,
-            String,
-        ),
+    let root = RuleContext {
+        when: None,
+        layer: UNLAYERED,
+        layer_name: None,
+    };
+    let mut reader = ClassRuleReader {
+        file,
+        work: vec![WorkItem::Node(file.tree.root_node(), root)],
+        layers: LayerTree::default(),
+        rules: Vec::new(),
+    };
+    while let Some(item) = reader.work.pop() {
+        reader.read(item);
     }
-    let mut rules: Vec<((bool, usize, usize), m::ClassDisplay)> = vec![];
-    // Walk syntax siblings independently. An unsupported CSS value elsewhere in the generated
-    // file does not invalidate a complete rule, but never descend through an error or unknown at-rule.
-    let mut work: Vec<WorkItem<'_>> = vec![WorkItem::Node(
-        file.tree.root_node(),
-        None,
-        usize::MAX,
-        None,
-    )];
-    let mut layer_tree = dui_css::syntax::LayerTree::default();
-    while let Some(item) = work.pop() {
-        let (node, sel_start_override, when, layer, layer_name) = match item {
-            WorkItem::RegisterLayers(parent_layer, names) => {
+    reader.finish()
+}
+
+impl<'tree> ClassRuleReader<'tree> {
+    fn read(&mut self, item: WorkItem<'tree>) {
+        let (node, context) = match item {
+            WorkItem::RegisterLayers(parent, names) => {
                 for name in names {
-                    layer_tree.register(parent_layer.as_deref(), &name);
+                    self.layers.register(parent.as_deref(), &name);
                 }
-                continue;
+                return;
             }
-            WorkItem::EnterLayer(block, when, parent_layer, name) => {
-                let (id, full) = layer_tree.register(parent_layer.as_deref(), &name);
-                (block, None, when, id, Some(full))
+            WorkItem::RuleWithStart(rule, start, context) => {
+                self.read_rule(rule, Some(start), &context);
+                return;
             }
-            WorkItem::RuleWithStart(node, start, when, layer, layer_name) => {
-                (node, Some(start), when, layer, layer_name)
-            }
-            WorkItem::Node(node, when, layer, layer_name) => (node, None, when, layer, layer_name),
+            WorkItem::EnterLayer(block, name, context) => (block, self.enter_layer(&name, context)),
+            WorkItem::Node(node, context) => (node, context),
         };
-        let parts = syntax::children(node);
         match node.kind() {
-            "stylesheet" | "block" => {
-                let mut next = Vec::new();
-                let mut i = 0usize;
-                while i < parts.len() {
-                    if let Some(dotted) =
-                        dui_css::syntax::parse_dotted_layer_at(&file.src, &parts, i)
-                    {
-                        match dotted {
-                            dui_css::syntax::DottedLayer::Statement {
-                                names,
-                                next_index,
-                                trailing_rule,
-                                ..
-                            } => {
-                                next.push(WorkItem::RegisterLayers(layer_name.clone(), names));
-                                if let Some((rule_node, start)) = trailing_rule {
-                                    next.push(WorkItem::RuleWithStart(
-                                        rule_node,
-                                        start,
-                                        when.clone(),
-                                        layer,
-                                        layer_name.clone(),
-                                    ));
-                                }
-                                i = next_index;
-                            }
-                            dui_css::syntax::DottedLayer::Block {
-                                name,
-                                block,
-                                next_index,
-                                ..
-                            } => {
-                                next.push(WorkItem::EnterLayer(
-                                    block,
-                                    when.clone(),
-                                    layer_name.clone(),
-                                    name,
-                                ));
-                                i = next_index;
-                            }
-                        }
-                        continue;
-                    }
-                    next.push(WorkItem::Node(
-                        parts[i],
-                        when.clone(),
-                        layer,
-                        layer_name.clone(),
-                    ));
-                    i += 1;
-                }
-                work.extend(next.into_iter().rev());
-            }
+            "stylesheet" | "block" => self.read_block(node, &context),
             "media_statement" => {
-                if let [query, block] = parts.as_slice()
-                    && when.is_none()
-                    && let Some(condition) = width_condition(file.text(*query))
+                if let [query, block] = syntax::children(node).as_slice()
+                    && context.when.is_none()
+                    && let Some(condition) = width_condition(self.file.text(*query))
                 {
-                    work.push(WorkItem::Node(*block, Some(condition), layer, layer_name));
-                }
-            }
-            "at_rule" => {
-                let raw = file.text(node);
-                let Some(rest) = raw
-                    .get(..6)
-                    .filter(|head| head.eq_ignore_ascii_case("@layer"))
-                    .and_then(|_| raw.get(6..))
-                else {
-                    continue;
-                };
-                let block = parts.into_iter().find(|n| n.kind() == "block");
-                let header = rest.split([';', '{']).next().unwrap_or("").trim();
-                if let Some(block) = block {
-                    if header.is_empty() {
-                        let (id, full) = layer_tree.register_anonymous(layer_name.as_deref());
-                        work.push(WorkItem::Node(block, when, id, Some(full)));
-                    } else if dui_css::syntax::is_layer_name(header) {
-                        let (id, full) = layer_tree.register(layer_name.as_deref(), header);
-                        work.push(WorkItem::Node(block, when, id, Some(full)));
-                    }
-                } else {
-                    for name in header.split(',').map(str::trim).filter(|n| !n.is_empty()) {
-                        if dui_css::syntax::is_layer_name(name) {
-                            layer_tree.register(layer_name.as_deref(), name);
-                        }
-                    }
-                }
-            }
-            "rule_set" => {
-                let Some(block) = parts.iter().copied().find(|n| n.kind() == "block") else {
-                    continue;
-                };
-                let selector_text = if let Some(start) = sel_start_override {
-                    if block.start_byte() <= start {
-                        continue;
-                    }
-                    &file.src[start..block.start_byte()]
-                } else {
-                    let [selector, _] = parts.as_slice() else {
-                        continue;
+                    let context = RuleContext {
+                        when: Some(condition),
+                        ..context
                     };
-                    file.text(*selector)
-                };
-                // Only exact single-class selectors have interchangeable specificity in this lane.
-                let Some(raw) = selector_text.trim().strip_prefix('.') else {
-                    continue;
-                };
-                let Some(class) = css_ident(raw) else {
-                    continue;
-                };
-                if class.is_empty()
-                    || !class
-                        .bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b':'))
-                    || class.replace(':', "\\:") != raw
-                {
-                    continue;
-                }
-                for d in syntax::children(block)
-                    .into_iter()
-                    .filter(|n| n.kind() == "declaration" && !n.has_error())
-                {
-                    let Some((name, value)) = file.text(d).trim_end_matches(';').split_once(':')
-                    else {
-                        continue;
-                    };
-                    if name.trim() != "display" {
-                        continue;
-                    }
-                    let important = value.trim_end().ends_with("!important");
-                    let value = value.trim().trim_end_matches("!important").trim();
-                    if !matches!(
-                        value,
-                        "none"
-                            | "block"
-                            | "inline"
-                            | "inline-block"
-                            | "flex"
-                            | "inline-flex"
-                            | "grid"
-                            | "inline-grid"
-                            | "contents"
-                            | "table"
-                            | "inline-table"
-                            | "table-cell"
-                            | "table-row"
-                            | "list-item"
-                    ) {
-                        continue;
-                    }
-                    rules.push((
-                        (important, layer, d.start_byte()),
-                        m::ClassDisplay {
-                            class_name: class.clone(),
-                            declaration: m::StyleDeclaration {
-                                important: None,
-                                property: m::StyleProperty::Display,
-                                value: m::StyleValue::Keyword {
-                                    value: value.into(),
-                                },
-                                when: when.clone(),
-                                provenance: None,
-                                cascade: None,
-                                font_size_evidence: None,
-                                from: m::StyleSource {
-                                    syntax: m::StyleSyntax::Stylesheet,
-                                    text: file.text(d).into(),
-                                    location: file.loc(d),
-                                },
-                            },
-                        },
-                    ));
+                    self.work.push(WorkItem::Node(*block, context));
                 }
             }
+            "at_rule" => self.read_layer_rule(node, context),
+            "rule_set" => self.read_rule(node, None, &context),
             _ => {}
         }
     }
-    let layer_ranks = layer_tree.post_order_ranks();
-    rules.sort_by_key(|((important, layer, start), _)| {
-        let resolved = if *layer == usize::MAX {
-            usize::MAX
-        } else {
-            layer_ranks.get(*layer).copied().unwrap_or(*layer)
+
+    fn enter_layer(&mut self, name: &str, context: RuleContext) -> RuleContext {
+        let (layer, full) = self.layers.register(context.layer_name.as_deref(), name);
+        RuleContext {
+            layer,
+            layer_name: Some(full),
+            ..context
+        }
+    }
+
+    fn read_block(&mut self, block: Ast<'tree>, context: &RuleContext) {
+        let parts = syntax::children(block);
+        let mut next = Vec::new();
+        let mut index = 0usize;
+        while index < parts.len() {
+            match parse_dotted_layer_at(&self.file.src, &parts, index) {
+                Some(DottedLayer::Statement {
+                    names,
+                    next_index,
+                    trailing_rule,
+                    ..
+                }) => {
+                    next.push(WorkItem::RegisterLayers(context.layer_name.clone(), names));
+                    if let Some((rule, start)) = trailing_rule {
+                        next.push(WorkItem::RuleWithStart(rule, start, context.clone()));
+                    }
+                    index = next_index;
+                }
+                Some(DottedLayer::Block {
+                    name,
+                    block,
+                    next_index,
+                    ..
+                }) => {
+                    next.push(WorkItem::EnterLayer(block, name, context.clone()));
+                    index = next_index;
+                }
+                None => {
+                    next.push(WorkItem::Node(parts[index], context.clone()));
+                    index += 1;
+                }
+            }
+        }
+        self.work.extend(next.into_iter().rev());
+    }
+
+    fn read_layer_rule(&mut self, rule: Ast<'tree>, context: RuleContext) {
+        let raw = self.file.text(rule);
+        let Some(rest) = raw
+            .get(..6)
+            .filter(|head| head.eq_ignore_ascii_case("@layer"))
+            .and_then(|_| raw.get(6..))
+        else {
+            return;
         };
-        let rank = if *important {
-            usize::MAX - resolved
-        } else {
-            resolved
+        let header = rest.split([';', '{']).next().unwrap_or("").trim();
+        let block = syntax::children(rule)
+            .into_iter()
+            .find(|part| part.kind() == "block");
+        let Some(block) = block else {
+            for name in header.split(',').map(str::trim) {
+                if is_layer_name(name) {
+                    self.layers.register(context.layer_name.as_deref(), name);
+                }
+            }
+            return;
         };
-        (*important, rank, *start)
-    });
-    rules.into_iter().map(|(_, r)| r).collect()
+        let context = if header.is_empty() {
+            let (layer, full) = self
+                .layers
+                .register_anonymous(context.layer_name.as_deref());
+            RuleContext {
+                layer,
+                layer_name: Some(full),
+                ..context
+            }
+        } else if is_layer_name(header) {
+            self.enter_layer(header, context)
+        } else {
+            return;
+        };
+        self.work.push(WorkItem::Node(block, context));
+    }
+
+    fn read_rule(&mut self, rule: Ast<'tree>, start: Option<usize>, context: &RuleContext) {
+        let parts = syntax::children(rule);
+        let Some(block) = parts.iter().copied().find(|part| part.kind() == "block") else {
+            return;
+        };
+        let selector = match (start, parts.as_slice()) {
+            (Some(start), _) => self.file.src.get(start..block.start_byte()),
+            (None, [selector, _]) => Some(self.file.text(*selector)),
+            (None, _) => None,
+        };
+        let Some(class) = selector.and_then(single_class) else {
+            return;
+        };
+        for declaration in syntax::children(block)
+            .into_iter()
+            .filter(|part| part.kind() == "declaration" && !part.has_error())
+        {
+            let text = self.file.text(declaration);
+            let Some((value, important)) = display_keyword(text) else {
+                continue;
+            };
+            let place = CascadePlace {
+                important,
+                layer: context.layer,
+                start: declaration.start_byte(),
+            };
+            let declaration = m::StyleDeclaration {
+                important: None,
+                property: m::StyleProperty::Display,
+                value: m::StyleValue::Keyword {
+                    value: value.into(),
+                },
+                when: context.when.clone(),
+                provenance: None,
+                cascade: None,
+                font_size_evidence: None,
+                from: m::StyleSource {
+                    syntax: m::StyleSyntax::Stylesheet,
+                    text: text.into(),
+                    location: self.file.loc(declaration),
+                },
+            };
+            self.rules.push((
+                place,
+                m::ClassDisplay {
+                    class_name: class.clone(),
+                    declaration,
+                },
+            ));
+        }
+    }
+
+    /// The rules in cascade order. Important declarations reverse the order of the layers.
+    fn finish(mut self) -> Vec<m::ClassDisplay> {
+        let ranks = self.layers.post_order_ranks();
+        self.rules.sort_by_key(|(place, _)| {
+            let layer = if place.layer == UNLAYERED {
+                UNLAYERED
+            } else {
+                ranks.get(place.layer).copied().unwrap_or(place.layer)
+            };
+            let rank = if place.important {
+                usize::MAX - layer
+            } else {
+                layer
+            };
+            (place.important, rank, place.start)
+        });
+        self.rules.into_iter().map(|(_, rule)| rule).collect()
+    }
+}
+
+/// The class of a selector that is exactly one class. Only those have interchangeable
+/// specificity in this lane.
+fn single_class(selector: &str) -> Option<String> {
+    let raw = selector.trim().strip_prefix('.')?;
+    let class = css_ident(raw)?;
+    let plain = !class.is_empty()
+        && class
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b':'))
+        && class.replace(':', "\\:") == raw;
+    plain.then_some(class)
+}
+
+/// The keyword of a `display` declaration and whether it is important.
+fn display_keyword(declaration: &str) -> Option<(&str, bool)> {
+    let (name, value) = declaration.trim_end_matches(';').split_once(':')?;
+    if name.trim() != "display" {
+        return None;
+    }
+    let important = value.trim_end().ends_with("!important");
+    let value = value.trim().trim_end_matches("!important").trim();
+    matches!(
+        value,
+        "none"
+            | "block"
+            | "inline"
+            | "inline-block"
+            | "flex"
+            | "inline-flex"
+            | "grid"
+            | "inline-grid"
+            | "contents"
+            | "table"
+            | "inline-table"
+            | "table-cell"
+            | "table-row"
+            | "list-item"
+    )
+    .then_some((value, important))
 }
 
 fn read_rules(project: &Path, path: &str) -> Option<(m::SourceFile, Rules)> {

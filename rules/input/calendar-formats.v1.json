@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "description": "What a date or time control writes for its value. Keys are `platform/look` and the kind of control. `texts` fills a slot with a date: `of` is the chosen day (`selected`), the month on show (`shown`) or the chosen range, `format` the fields as `Intl.DateTimeFormat` names them, `join` what stands between them in place of the words of the language. A mode of the control has its own entry in `modes`. `grid` gives the days of the month on show as numbers. `clock` fills the time: `digits` of the hour on a 12-hour clock, and where the half of the day goes, a `slot` or the `variant`.",
+  "sources": [
+    {"platform": "compose", "url": "https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerDefaults", "facts": "skeletons yMMMd for the chosen date and yMMMM for the month"},
+    {"platform": "compose", "url": "https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt", "facts": "hour and minute with two digits"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/material_localizations.dart", "facts": "formatMediumDate, formatMonthYear, formatHour and formatMinute"},
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/cupertino/localizations.dart", "facts": "the texts of the wheels"},
+    {"platform": "android", "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/DatePickerCalendarDelegate.java", "facts": "pattern EMMMd below the year"},
+    {"platform": "winui", "url": "https://learn.microsoft.com/windows/apps/design/controls/date-picker", "facts": "month in full, day and year as numbers; a 12-hour clock with AM and PM"},
+    {"platform": "gtk", "url": "https://docs.gtk.org/gtk4/class.Calendar.html", "facts": "the month and the year above the days"},
+    {"platform": "ios", "url": "https://developer.apple.com/documentation/uikit/uidatepicker/mode", "facts": "an example of the columns of each mode"}
+  ],
+  "controls": {
+    "compose/material3": {
+      "date-picker": {
+        "grid": true,
+        "texts": {
+          "headline": {"of": "selected", "format": {"year": "numeric", "month": "short", "day": "numeric"}},
+          "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
+        }
+      },
+      "time-picker": {"clock": {"digits": 2, "period": "variant"}}
+    },
+    "flutter/material3": {
+      "date-picker": {
+        "grid": true,
+        "texts": {
+          "headline": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}},
+          "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
+        }
+      },
+      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}},
+      "text-field": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "2-digit", "day": "2-digit"}}}},
+      "time-picker": {"clock": {"digits": 1, "period": "variant"}}
+    },
+    "flutter/cupertino": {
+      "date-picker": {
+        "mode": "dateAndTime",
+        "modes": {
+          "date": {
+            "texts": {
+              "month": {"of": "selected", "format": {"month": "long"}},
+              "day": {"of": "selected", "format": {"day": "numeric"}},
+              "year": {"of": "selected", "format": {"year": "numeric"}}
+            }
+          },
+          "monthYear": {
+            "texts": {
+              "month": {"of": "selected", "format": {"month": "long"}},
+              "year": {"of": "selected", "format": {"year": "numeric"}}
+            }
+          },
+          "time": {"clock": {"digits": 1, "period": "slot"}},
+          "dateAndTime": {
+            "texts": {"day": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}, "join": " "}},
+            "clock": {"digits": 1, "period": "slot"}
+          }
+        }
+      },
+      "time-picker": {"timer": {"hour": "hour", "hours": "hours", "minute": "min.", "second": "sec."}}
+    },
+    "android/android-views": {
+      "date-picker": {
+        "grid": true,
+        "texts": {
+          "year": {"of": "selected", "format": {"year": "numeric"}},
+          "headline": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}},
+          "month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}
+        }
+      },
+      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}},
+      "time-picker": {"clock": {"digits": 1, "period": "variant"}}
+    },
+    "winui/winui": {
+      "date-picker": {
+        "texts": {
+          "month": {"of": "selected", "format": {"month": "long"}},
+          "day": {"of": "selected", "format": {"day": "numeric"}},
+          "year": {"of": "selected", "format": {"year": "numeric"}}
+        }
+      },
+      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}},
+      "drop-down-list": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
+      "time-picker": {"clock": {"digits": 1, "period": "slot"}}
+    },
+    "gtk/adwaita": {
+      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}}
+    },
+    "ios/uikit": {
+      "date-picker": {
+        "mode": "dateAndTime",
+        "modes": {
+          "date": {
+            "texts": {
+              "month": {"of": "selected", "format": {"month": "long"}},
+              "day": {"of": "selected", "format": {"day": "numeric"}},
+              "year": {"of": "selected", "format": {"year": "numeric"}}
+            }
+          },
+          "yearAndMonth": {
+            "texts": {
+              "month": {"of": "selected", "format": {"month": "long"}},
+              "year": {"of": "selected", "format": {"year": "numeric"}}
+            }
+          },
+          "time": {"clock": {"digits": 1, "period": "slot"}},
+          "dateAndTime": {
+            "texts": {"day": {"of": "selected", "format": {"weekday": "short", "month": "short", "day": "numeric"}, "join": " "}},
+            "clock": {"digits": 1, "period": "slot"}
+          },
+          "countDownTimer": {"timer": {"hour": "hour", "hours": "hours", "minute": "min", "second": "sec"}}
+        }
+      },
+      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}}
+    },
+    "macos/appkit": {
+      "date-picker": {
+        "mode": "date",
+        "modes": {
+          "date": {"texts": {"text": {"of": "selected", "format": {"year": "numeric", "month": "numeric", "day": "numeric"}}}},
+          "time": {"texts": {"text": {"of": "selected", "format": {"hour": "numeric", "minute": "2-digit", "second": "2-digit"}}}},
+          "dateAndTime": {
+            "texts": {
+              "text": {
+                "of": "selected",
+                "format": {"year": "numeric", "month": "numeric", "day": "numeric", "hour": "numeric", "minute": "2-digit", "second": "2-digit"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

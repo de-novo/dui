@@ -6,9 +6,9 @@
 //   node scripts/platforms/uikit-controls.mjs            measure and compare with the file
 //   node scripts/platforms/uikit-controls.mjs --write    measure and record
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { compact, format, swiftSources } from "./appkit-controls.mjs";
+import { compact, record, swiftSources } from "./appkit-controls.mjs";
 
 const root = new URL("../../", import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
@@ -50,13 +50,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     colors: facts.colors,
     cases: compact(facts),
   };
-  const text = format(document);
-  if (process.argv.includes("--write")) {
-    writeFileSync(OUTPUT, text);
-    console.log(`wrote ${Object.keys(document.cases).length} cases`);
-  } else {
-    const same = readFileSync(OUTPUT, "utf8") === text;
-    console.log(same ? "uikit controls: same as recorded" : "uikit controls: differ from the recorded file");
-    process.exitCode = same ? 0 : 1;
-  }
+  record("uikit", OUTPUT, document);
 }

@@ -2,7 +2,7 @@
 
 use super::{
     dom::{Dom, DomNode},
-    external_styles::{RemoteCssState, external_stylesheet_url},
+    external_styles::{RemoteCssState, external_stylesheet_url, unfetched_reason},
     paths::{normalize_relative, project_relative, safe_project_path},
 };
 use dui_core::{
@@ -20,17 +20,8 @@ use std::{
 pub(super) fn document_files(dom: &Dom) -> Vec<String> {
     let mut out = Vec::new();
     for node in &dom.nodes {
-        if node.tag.as_deref() != Some("link") {
-            continue;
-        }
-        let rel = node
-            .attrs
-            .get("rel")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        if rel
-            .split_ascii_whitespace()
-            .any(|part| part == "stylesheet")
+        if node.tag.as_deref() == Some("link")
+            && node.links_stylesheet()
             && let Some(href) = node.attrs.get("href").and_then(Value::as_str)
             && let Some(path) = normalize_relative(&dom.site_path, href)
             && !out.contains(&path)
@@ -104,8 +95,8 @@ impl StylesheetImportEvidence<'_> {
             let url = import.url;
             if url.starts_with("//") || url.contains("://") {
                 self.unreadable.push(m::UnreadableStylesheet {
+                    reason: unfetched_reason(&url).into(),
                     href: url,
-                    reason: "external stylesheet rules are unavailable without fetching".into(),
                 });
                 continue;
             }
@@ -228,10 +219,7 @@ impl DocumentEvidence<'_> {
     fn remote_link(&mut self, href: &str) {
         let remotes = self.remotes;
         let Some(remote) = external_stylesheet_url(href).and_then(|url| remotes.get(&url)) else {
-            self.unreadable(
-                href,
-                "external stylesheet rules are unavailable without fetching",
-            );
+            self.unreadable(href, unfetched_reason(href));
             return;
         };
         if remote.readable

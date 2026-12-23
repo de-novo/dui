@@ -1,7 +1,7 @@
 //! Builds the parts of one control from its look table.
 
 use super::{
-    Chain, Looks,
+    Chain, Looks, app_size,
     table::{Amount, Arc, Look, Part, Repeat, Table, Use},
     value::{Context, Style, amount, apply, color, property, rounded},
 };
@@ -48,8 +48,10 @@ pub(super) fn control(
             };
             match scene.root(&element.id, &mut slots) {
                 Ok((style, children)) => {
-                    // The app's own declarations follow and win.
+                    // The app's own declarations follow and win, and a side the app fixes
+                    // drops the look's minimum of it.
                     let mut style = scene.declarations(style, &look.root);
+                    app_size::yield_minimums(&mut style, &element.style);
                     style.append(&mut element.style);
                     element.style = style;
                     element.children = children;

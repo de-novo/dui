@@ -102,6 +102,134 @@ const fn color(keywords: &'static [&'static str]) -> ValueType {
 const SIZE: &[&str] = &["auto", "fill", "fit", "max-content", "min-content"];
 // CSS Box Sizing: `none` is the initial value of the maximum sizes and means no limit.
 const MAX_SIZE: &[&str] = &["auto", "fill", "fit", "max-content", "min-content", "none"];
+const DISPLAY: &[&str] = &[
+    "grid",
+    "flex",
+    "inline-flex",
+    "block",
+    "inline",
+    "inline-block",
+    "inline-grid",
+    "flow-root",
+    "contents",
+    "table",
+    "inline-table",
+    "table-cell",
+    "table-row",
+    "table-row-group",
+    "table-header-group",
+    "table-footer-group",
+    "table-column",
+    "table-column-group",
+    "table-caption",
+    "list-item",
+    "none",
+];
+const BREAK_INSIDE: &[&str] = &[
+    "auto",
+    "avoid",
+    "avoid-page",
+    "avoid-column",
+    "avoid-region",
+];
+const JUSTIFY_CONTENT: &[&str] = &[
+    "start",
+    "center",
+    "end",
+    "stretch",
+    "spaceBetween",
+    "spaceAround",
+    "spaceEvenly",
+];
+const SELF_ALIGNMENT: &[&str] = &[
+    "auto",
+    "start",
+    "center",
+    "end",
+    "stretch",
+    "baseline",
+    "anchorCenter",
+];
+const ALIGN_CONTENT: &[&str] = &[
+    "start",
+    "center",
+    "end",
+    "stretch",
+    "baseline",
+    "spaceBetween",
+    "spaceAround",
+    "spaceEvenly",
+];
+const FLEX_WRAP: &[&str] = &[
+    "wrap",
+    "nowrap",
+    "wrap-reverse",
+    "balance",
+    "balance-reverse",
+];
+const FLEX_BASIS: &[&str] = &[
+    "auto",
+    "min-content",
+    "max-content",
+    "content",
+    "fit-content",
+];
+const FONT_SIZE: &[&str] = &[
+    "xx-small",
+    "x-small",
+    "small",
+    "medium",
+    "large",
+    "x-large",
+    "xx-large",
+    "xxx-large",
+    "smaller",
+    "larger",
+];
+const VERTICAL_ALIGN: &[&str] = &[
+    "baseline",
+    "top",
+    "middle",
+    "bottom",
+    "text-top",
+    "text-bottom",
+    "sub",
+    "super",
+    "baseline-middle",
+];
+const WHITE_SPACE: &[&str] = &[
+    "normal",
+    "pre",
+    "nowrap",
+    "pre-wrap",
+    "pre-line",
+    "break-spaces",
+];
+const BORDER_STYLE: &[&str] = &[
+    "none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
+];
+const OUTLINE_STYLE: &[&str] = &[
+    "auto", "none", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
+];
+const TEXT_ALIGN: &[&str] = &[
+    "start",
+    "center",
+    "end",
+    "justify",
+    "left",
+    "right",
+    "-webkit-left",
+    "-webkit-center",
+    "-webkit-right",
+];
+const CLEAR: &[&str] = &[
+    "left",
+    "right",
+    "both",
+    "none",
+    "inline-start",
+    "inline-end",
+];
 
 impl ValueType {
     /// The type of every property that is not a simple style, one row each.
@@ -139,29 +267,7 @@ impl ValueType {
             P::BackgroundClip => Self::BackgroundClip,
             P::TextDecorationLine => Self::TextDecorationLine,
             P::TextUnderlinePosition => Self::UnderlinePosition,
-            P::Display => keywords(&[
-                "grid",
-                "flex",
-                "inline-flex",
-                "block",
-                "inline",
-                "inline-block",
-                "inline-grid",
-                "flow-root",
-                "contents",
-                "table",
-                "inline-table",
-                "table-cell",
-                "table-row",
-                "table-row-group",
-                "table-header-group",
-                "table-footer-group",
-                "table-column",
-                "table-column-group",
-                "table-caption",
-                "list-item",
-                "none",
-            ]),
+            P::Display => keywords(DISPLAY),
             P::OverflowX | P::OverflowY => {
                 keywords(&["auto", "scroll", "hidden", "clip", "visible"])
             }
@@ -184,13 +290,7 @@ impl ValueType {
             P::ColumnWidth => length(&["auto"]),
             P::ColumnFill => keywords(&["auto", "balance", "balance-all"]),
             P::ColumnSpan => keywords(&["none", "all"]),
-            P::BreakInside => keywords(&[
-                "auto",
-                "avoid",
-                "avoid-page",
-                "avoid-column",
-                "avoid-region",
-            ]),
+            P::BreakInside => keywords(BREAK_INSIDE),
             P::Position => keywords(&["static", "relative", "absolute", "fixed", "sticky"]),
             P::Top | P::Right | P::Bottom | P::Left => length(&["auto"]),
             P::ZIndex => number(&["auto"]),
@@ -211,50 +311,13 @@ impl ValueType {
                 keywords(&["row", "column", "row-reverse", "column-reverse", "overlay"])
             }
             P::AlignItems => keywords(&["start", "center", "end", "stretch", "baseline"]),
-            P::JustifyContent => keywords(&[
-                "start",
-                "center",
-                "end",
-                "stretch",
-                "spaceBetween",
-                "spaceAround",
-                "spaceEvenly",
-            ]),
+            P::JustifyContent => keywords(JUSTIFY_CONTENT),
             P::JustifyItems => keywords(&["start", "center", "end", "stretch", "baseline"]),
-            P::JustifySelf | P::AlignSelf => keywords(&[
-                "auto",
-                "start",
-                "center",
-                "end",
-                "stretch",
-                "baseline",
-                "anchorCenter",
-            ]),
-            P::AlignContent => keywords(&[
-                "start",
-                "center",
-                "end",
-                "stretch",
-                "baseline",
-                "spaceBetween",
-                "spaceAround",
-                "spaceEvenly",
-            ]),
-            P::Wrap => keywords(&[
-                "wrap",
-                "nowrap",
-                "wrap-reverse",
-                "balance",
-                "balance-reverse",
-            ]),
+            P::JustifySelf | P::AlignSelf => keywords(SELF_ALIGNMENT),
+            P::AlignContent => keywords(ALIGN_CONTENT),
+            P::Wrap => keywords(FLEX_WRAP),
             P::Shrink | P::Order | P::Grow | P::Opacity | P::FontWeight => number(&[]),
-            P::FlexBasis => length(&[
-                "auto",
-                "min-content",
-                "max-content",
-                "content",
-                "fit-content",
-            ]),
+            P::FlexBasis => length(FLEX_BASIS),
             P::RowGap
             | P::ColumnGap
             | P::Gap
@@ -274,18 +337,7 @@ impl ValueType {
             P::AspectRatio => number(&["auto"]),
             P::Color | P::Background | P::BorderColor => color(&[]),
             P::FontFamily => Self::Scalar(Scalar::ANY_KEYWORD),
-            P::FontSize => length(&[
-                "xx-small",
-                "x-small",
-                "small",
-                "medium",
-                "large",
-                "x-large",
-                "xx-large",
-                "xxx-large",
-                "smaller",
-                "larger",
-            ]),
+            P::FontSize => length(FONT_SIZE),
             P::FontStyle => keywords(&["normal", "italic"]),
             P::LineHeight => length_or_number(&["normal"]),
             P::TextDecorationColor => color(&[]),
@@ -298,34 +350,14 @@ impl ValueType {
             P::TableLayout => keywords(&["auto", "fixed"]),
             P::WordBreak => keywords(&["normal", "break-all", "keep-all", "break-word"]),
             P::OverflowWrap => keywords(&["normal", "break-word", "anywhere"]),
-            P::VerticalAlign => length(&[
-                "baseline",
-                "top",
-                "middle",
-                "bottom",
-                "text-top",
-                "text-bottom",
-                "sub",
-                "super",
-                "baseline-middle",
-            ]),
+            P::VerticalAlign => length(VERTICAL_ALIGN),
             P::TextTransform => keywords(&["none", "uppercase", "lowercase", "capitalize"]),
-            P::WhiteSpace => keywords(&[
-                "normal",
-                "pre",
-                "nowrap",
-                "pre-wrap",
-                "pre-line",
-                "break-spaces",
-            ]),
+            P::WhiteSpace => keywords(WHITE_SPACE),
             P::BorderStyle
             | P::BorderTopStyle
             | P::BorderRightStyle
             | P::BorderBottomStyle
-            | P::BorderLeftStyle => keywords(&[
-                "none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge",
-                "inset", "outset",
-            ]),
+            | P::BorderLeftStyle => keywords(BORDER_STYLE),
             P::BorderTopWidth
             | P::BorderRightWidth
             | P::BorderBottomWidth
@@ -335,32 +367,12 @@ impl ValueType {
                 color(&[])
             }
             P::OutlineColor => color(&[]),
-            P::OutlineStyle => keywords(&[
-                "auto", "none", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset",
-                "outset",
-            ]),
+            P::OutlineStyle => keywords(OUTLINE_STYLE),
             P::OutlineWidth => length(&[]),
             P::OutlineOffset => length(&[]),
-            P::TextAlign => keywords(&[
-                "start",
-                "center",
-                "end",
-                "justify",
-                "left",
-                "right",
-                "-webkit-left",
-                "-webkit-center",
-                "-webkit-right",
-            ]),
+            P::TextAlign => keywords(TEXT_ALIGN),
             P::Float => keywords(&["left", "right", "none", "inline-start", "inline-end"]),
-            P::Clear => keywords(&[
-                "left",
-                "right",
-                "both",
-                "none",
-                "inline-start",
-                "inline-end",
-            ]),
+            P::Clear => keywords(CLEAR),
             P::WritingDirection => keywords(&["ltr", "rtl"]),
             P::ColorScheme => keywords(&["normal", "light", "dark"]),
             P::BoxSizing => keywords(&["content-box", "border-box"]),
