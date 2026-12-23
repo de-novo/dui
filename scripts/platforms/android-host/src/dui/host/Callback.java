@@ -6,6 +6,7 @@ import com.android.ide.common.rendering.api.ILayoutPullParser;
 import com.android.ide.common.rendering.api.LayoutlibCallback;
 import com.android.ide.common.rendering.api.ResourceReference;
 import com.android.ide.common.rendering.api.ResourceValue;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.HashMap;
@@ -71,8 +72,10 @@ final class Callback extends LayoutlibCallback {
     return createXmlParserForFile(file);
   }
 
+  /** Null for a value that is no file: a library asks for the file of a color to find out whether it is one. */
   @Override
   public XmlPullParser createXmlParserForFile(String file) {
+    if (!new File(file).isFile()) return null;
     try {
       XmlPullParser parser = createXmlParser();
       parser.setInput(new FileInputStream(file), "UTF-8");

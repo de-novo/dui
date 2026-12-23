@@ -51,7 +51,12 @@ final class Case {
     });
     clock.frame();
     if (states.contains("indeterminate")) clock.midway();
-    else clock.settle();
+    else if (states.contains("pressed")) clock.hold();
+    else {
+      clock.settle();
+      // What the focus started then only began to move.
+      if (states.contains("focused")) clock.settle();
+    }
     Facts[] facts = new Facts[1];
     session.execute(() -> facts[0] = new Facts(made[0]));
     write(session, made[0], picture);
@@ -89,7 +94,8 @@ final class Case {
     params.setMargins(margin, margin, margin, margin);
     page.addView(view, params);
     if (states.contains("disabled")) disable(view);
-    if (states.contains("focused")) {
+    // A group gives the focus to the view inside it that takes it.
+    if (states.contains("focused") && !view.requestFocus()) {
       view.setFocusableInTouchMode(true);
       view.requestFocus();
     }

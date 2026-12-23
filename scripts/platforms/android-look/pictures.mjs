@@ -10,8 +10,8 @@ export function measure(base, one) {
   return probe && existsSync(`${base}@2x.png`) ? probe(new Shot(base), one) : {};
 }
 
-/// The color of the page behind the views, from a picture's corner.
-export function colorsOf(pictures) {
-  const corner = (scheme) => new Shot(join(pictures, `text-label-${scheme}`)).color({ x: 1 - MARGIN, y: 1 - MARGIN });
+/// The color of the page behind the views, from the corner of a view's picture.
+export function colorsOf(pictures, view) {
+  const corner = (scheme) => new Shot(join(pictures, `${view}-${scheme}`)).color({ x: 1 - MARGIN, y: 1 - MARGIN });
   return { window: { light: corner("light"), dark: corner("dark") } };
 }

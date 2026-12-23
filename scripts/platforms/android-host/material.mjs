@@ -63,8 +63,8 @@ function source(name, { names, styleables }, numbers) {
   const types = Map.groupBy(names, ([type]) => type);
   const inner = [...types].map(([type, all]) => `public static final class ${type} {${all.map(([, one]) => `public static final int ${one}=${numbers.of(type, one)};`).join("\n")}}`);
   const arrays = styleables.map(({ name: group, values, at }) => {
-    // An attribute of the framework comes with its number, one of a library with a zero.
-    const given = values.map((value, index) => (Number(value) ? value : numbers.of("attr", at[index])));
+    // An attribute of the framework comes with its number, one of a library with none or its own.
+    const given = values.map((value, index) => (Number(value) >>> 24 === 1 ? value : numbers.of("attr", at[index])));
     return `public static final int[] ${group}={${given.join(",")}};\n${at.map((one, index) => `public static final int ${group}_${one}=${index};`).join("\n")}`;
   });
   return `package ${name};\npublic final class R {\n${inner.join("\n")}\npublic static final class styleable {${arrays.join("\n")}}\n}\n`;
