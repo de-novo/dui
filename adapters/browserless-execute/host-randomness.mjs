@@ -8,6 +8,7 @@ const { webcrypto } = crypto;
 function replace(target, members) {
   for (const [name, value] of Object.entries(members)) {
     if (typeof target[name] === 'function') {
+      Object.defineProperty(value, 'name', { value: name, configurable: true });
       Object.defineProperty(target, name, { value, configurable: true, writable: true });
     }
   }

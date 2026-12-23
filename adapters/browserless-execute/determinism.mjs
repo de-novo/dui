@@ -30,11 +30,14 @@ export function createSeededPrng(seed = defaultSeed, { onRandom } = {}) {
     z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
     return (z ^ (z >>> 14)) >>> 0;
   }
-  function random() {
-    if (typeof onRandom === 'function') onRandom();
-    return nextUint32() / 4294967296;
-  }
-  return { nextUint32, random };
+  return {
+    nextUint32,
+    // A method keeps its name in the bundle, and applications see this function.
+    random() {
+      if (typeof onRandom === 'function') onRandom();
+      return nextUint32() / 4294967296;
+    },
+  };
 }
 
 /** The text form of 16 bytes (RFC 9562 §4). */

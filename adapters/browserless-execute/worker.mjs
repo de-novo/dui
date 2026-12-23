@@ -12,6 +12,7 @@ import { installHostErrorHandlers, installWindowErrorHandlers } from './host/err
 import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './host/missing-apis.mjs';
 import { installCrypto, installPlatformGlobals, installRequestGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
+import { installPlatformNames } from './host/platform-names.mjs';
 import { installTimers } from './time/virtual-tasks.mjs';
 import { installTimeObserver } from './time/time-mutations.mjs';
 import { installMessaging } from './time/messages.mjs';
@@ -118,6 +119,7 @@ installMountObserver();
 // The probes answer only for what no step above installed.
 installMissingAccessorProbes();
 installMissingBrowserApiProbes();
+installPlatformNames();
 
 await runDocument(mappedDialog);
 const progress = settlingProgress();

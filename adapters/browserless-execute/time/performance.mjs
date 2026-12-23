@@ -10,13 +10,11 @@ import { virtualNow } from './clock.mjs';
 // Timing methods that jsdom omits so browser code querying navigation entries
 // or recording marks works deterministically.
 const deterministicPerformance = Object.create(window.Performance.prototype);
-function performanceEntryToJSON() {
-  const out = {};
-  for (const [key, value] of Object.entries(this)) {
-    if (typeof value !== 'function') out[key] = value;
-  }
-  return out;
-}
+const { toJSON } = {
+  toJSON() {
+    return Object.fromEntries(Object.entries(this).filter(([, value]) => typeof value !== 'function'));
+  },
+};
 const navigationEntry = {
   name: window.location?.href ?? baseUrl,
   entryType: 'navigation',
@@ -49,7 +47,7 @@ const navigationEntry = {
   loadEventEnd: 0,
   type: 'navigate',
   redirectCount: 0,
-  toJSON: performanceEntryToJSON,
+  toJSON,
 };
 const performanceEntries = [navigationEntry];
 function resolvePerformanceMarkTime(markOrTime, fallback) {
@@ -99,7 +97,7 @@ function installUserTiming() {
         startTime,
         duration: 0,
         detail: options?.detail ?? null,
-        toJSON: performanceEntryToJSON,
+        toJSON,
       };
       performanceEntries.push(entry);
       return entry;
@@ -130,7 +128,7 @@ function installUserTiming() {
         startTime,
         duration: endTime - startTime,
         detail,
-        toJSON: performanceEntryToJSON,
+        toJSON,
       };
       performanceEntries.push(entry);
       return entry;

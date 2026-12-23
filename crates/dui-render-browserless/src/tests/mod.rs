@@ -7,6 +7,7 @@ use std::{fs, time::Duration};
 
 mod dom;
 mod limits;
+mod names;
 mod resources;
 mod scheduling;
 mod script_effects;
