@@ -13,6 +13,10 @@ pub(super) const PROPERTIES: &[&str] = &[
     "safeAreaInsets",
     // dui-layout solves the edge constraints and gives the boxes their frames.
     "edgeConstraint",
+    "contentHuggingX",
+    "contentHuggingY",
+    "contentResistanceX",
+    "contentResistanceY",
     // dui-layout places a native popup on its side of the anchor.
     "anchorPlacement",
     // dui-layout decides the popover arrow and the painter fills it.

@@ -2269,6 +2269,62 @@
       "UIKit.UIGraphicsImageRendererFormat.scale",
       "UIKit.UIView.contentScaleFactor"
      ]
+    },
+    {
+     "as": "UIKit.NSLayoutManager.usesFontLeading",
+     "inputs": [
+      "UIKit.NSTextLayoutManager.usesFontLeading"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.imageScale(_:)",
+     "inputs": [
+      "SwiftUICore.EnvironmentValues.imageScale"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.symbolColorRenderingMode(_:)",
+     "inputs": [
+      "SwiftUICore.EnvironmentValues.symbolColorRenderingMode"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.symbolVariableValueMode(_:)",
+     "inputs": [
+      "SwiftUICore.EnvironmentValues.symbolVariableValueMode"
+     ]
+    },
+    {
+     "as": "SwiftUICore.View.materialActiveAppearance(_:)",
+     "inputs": [
+      "SwiftUICore.EnvironmentValues.materialActiveAppearance",
+      "SwiftUICore.Material.materialActiveAppearance(_:)",
+      "SwiftUICore.ShapeStyle.materialActiveAppearance(_:)"
+     ]
+    },
+    {
+     "as": "UIKit.UITableView.separatorInset",
+     "inputs": [
+      "UIKit.UITableViewCell.separatorInset"
+     ]
+    },
+    {
+     "as": "UIKit.UIListSeparatorConfiguration.bottomSeparatorInsets",
+     "inputs": [
+      "UIKit.UIListSeparatorConfiguration.topSeparatorInsets"
+     ]
+    },
+    {
+     "as": "UIKit.UIView.setContentHuggingPriority(_:for:)",
+     "inputs": [
+      "UIKit.UIView.contentHuggingPriority(for:)"
+     ]
+    },
+    {
+     "as": "UIKit.UIView.setContentCompressionResistancePriority(_:for:)",
+     "inputs": [
+      "UIKit.UIView.contentCompressionResistancePriority(for:)"
+     ]
     }
    ],
    "bundles": [
@@ -3127,8 +3183,10 @@
      "reason": "component",
      "needs": "iOS/UIKit.NSParagraphStyle.textLists",
      "inputs": [
+      "UIKit.NSTextList.Options.prependEnclosingMarker",
       "UIKit.NSTextList.init(markerFormat:options:)",
       "UIKit.NSTextList.init(markerFormat:options:startingItemNumber:)",
+      "UIKit.NSTextList.listOptions",
       "UIKit.NSTextList.marker(forItemNumber:)"
      ]
     },
@@ -3348,6 +3406,7 @@
       "SwiftUICore.GraphicsContext.Filter.hueRotation(_:)",
       "SwiftUICore.GraphicsContext.Filter.saturation(_:)",
       "SwiftUICore.GraphicsContext.Filter.shadow(color:radius:x:y:blendMode:options:)",
+      "SwiftUICore.GraphicsContext.GradientOptions.repeat",
       "SwiftUICore.GraphicsContext.rotate(by:)",
       "UIKit.CGRect.inset(by:)",
       "UIKit.UIBezierPath.fill()",
@@ -3898,66 +3957,8 @@
      "inputs": [
       "UIKit.UIPopoverArrowDirection.left",
       "UIKit.UIPopoverArrowDirection.right",
-      "UIKit.UIPopoverBackgroundView.arrowOffset",
       "UIKit.UIPopoverBackgroundView.wantsDefaultContentAppearance",
-      "UIKit.UIPopoverBackgroundViewMethods.arrowBase()",
-      "UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
-      "UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
-      "UIKit.UIPopoverController.layoutMargins",
-      "UIKit.UIPopoverPresentationController.canOverlapSourceViewRect",
-      "UIKit.UIPopoverPresentationController.popoverLayoutMargins"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "backdropFilters: filters over what lies behind",
-     "inputs": [
-      "QuartzCore.CALayer.backgroundFilters"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "colorMatrix: a filter that maps each pixel's channels",
-     "inputs": [
-      "SwiftUICore.ColorMatrix.r1"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "colorMultiply: a filter that multiplies every pixel by a color",
-     "inputs": [
-      "SwiftUICore.GraphicsContext.Filter.colorMultiply(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "dynamicRangeHeadroom: how bright a color may be above white",
-     "inputs": [
-      "QuartzCore.CALayer.contentsHeadroom",
-      "QuartzCore.CALayer.wantsExtendedDynamicRangeContent",
-      "QuartzCore.CAMetalLayer.wantsExtendedDynamicRangeContent",
-      "SwiftUICore.Color.ResolvedHDR.headroom",
-      "SwiftUICore.Color.ResolvedHDR.init(_:headroom:)",
-      "SwiftUICore.Color.exposureAdjust(_:)",
-      "SwiftUICore.Color.headroom(_:)",
-      "UIKit.UIColor.applyingContentHeadroom(_:)",
-      "UIKit.UIColor.init(red:green:blue:alpha:exposure:)",
-      "UIKit.UIColor.init(red:green:blue:alpha:linearExposure:)",
-      "UIKit.UIMutableTraits.headroomUsageLimit",
-      "UIKit.UITraitCollection.init(HDRHeadroomUsageLimit:)",
-      "UIKit.UITraitCollection.init(hdrHeadroomUsageLimit:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "edgeAntialiasing: whether the edges of a turned layer are smoothed",
-     "inputs": [
-      "QuartzCore.CAEdgeAntialiasingMask.layerBottomEdge",
-      "QuartzCore.CAEdgeAntialiasingMask.layerLeftEdge",
-      "QuartzCore.CAEdgeAntialiasingMask.layerRightEdge",
-      "QuartzCore.CAEdgeAntialiasingMask.layerTopEdge",
-      "QuartzCore.CALayer.allowsEdgeAntialiasing",
-      "QuartzCore.CALayer.edgeAntialiasingMask"
+      "UIKit.UIPopoverPresentationController.canOverlapSourceViewRect"
      ]
     },
     {
@@ -3969,20 +3970,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "glyphPositioning: whether glyphs may sit between pixels",
-     "inputs": [
-      "QuartzCore.CATextLayer.allowsFontSubpixelQuantization"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "gradientStopRange: repeated or reflected gradients",
-     "inputs": [
-      "SwiftUICore.GraphicsContext.GradientOptions.repeat"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "imageCrop: the part of an image that is drawn",
      "inputs": [
       "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
@@ -3990,88 +3977,9 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "imageScale: size of a symbol relative to its text",
-     "inputs": [
-      "SwiftUICore.EnvironmentValues.imageScale",
-      "SwiftUICore.View.imageScale(_:)",
-      "UIKit.UIImage.SymbolConfiguration.configurationWithoutPointSizeAndWeight()",
-      "UIKit.UIImage.SymbolConfiguration.configurationWithoutScale()",
-      "UIKit.UIImage.SymbolConfiguration.configurationWithoutTextStyle()",
-      "UIKit.UIImage.SymbolConfiguration.configurationWithoutWeight()"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "innerShadow: a shadow inside the shape",
-     "inputs": [
-      "SwiftUICore.ShapeStyle.shadow(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "invisibleCharacterMarks: drawn spaces and control characters",
-     "inputs": [
-      "UIKit.NSLayoutManager.showsControlCharacters",
-      "UIKit.NSLayoutManager.showsInvisibleCharacters"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "lineLeading: whether lines include the font's own leading",
-     "inputs": [
-      "SwiftUICore.Font.Resolved.leading",
-      "SwiftUICore.Font.leading(_:)",
-      "UIKit.NSLayoutManager.usesFontLeading",
-      "UIKit.NSStringDrawingOptions.truncatesLastVisibleLine",
-      "UIKit.NSStringDrawingOptions.usesFontLeading",
-      "UIKit.NSTextLayoutManager.usesFontLeading",
-      "UIKit.UIFont.leading",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitLooseLeading",
-      "UIKit.UIFontDescriptor.SymbolicTraits.traitTightLeading"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "listMarkerFormat: marker shapes and nesting beyond the CSS list styles",
      "inputs": [
-      "UIKit.NSMutableParagraphStyle.textLists",
-      "UIKit.NSParagraphStyle.textLists",
-      "UIKit.NSTextList.Options.prependEnclosingMarker",
-      "UIKit.NSTextList.includesTextListMarkers",
-      "UIKit.NSTextList.listOptions",
-      "UIKit.NSTextListElement.init(childElements:textList:nestingLevel:)",
-      "UIKit.NSTextListElement.init(children:textList:nestingLevel:)",
-      "UIKit.NSTextListElement.init(contents:markerAttributes:textList:childElements:)",
-      "UIKit.NSTextListElement.init(contents:markerAttributes:textList:children:)",
-      "UIKit.NSTextListElement.init(parent:textList:contents:markerAttributes:children:)",
-      "UIKit.NSTextListElement.init(parentElement:textList:contents:markerAttributes:childElements:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "luminanceToAlpha: a filter that turns brightness into coverage",
-     "inputs": [
-      "SwiftUICore.GraphicsContext.Filter.luminanceToAlpha",
-      "SwiftUICore.View.luminanceToAlpha()"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "materialActiveAppearance: a material of an inactive window",
-     "inputs": [
-      "SwiftUICore.EnvironmentValues.materialActiveAppearance",
-      "SwiftUICore.Material.materialActiveAppearance(_:)",
-      "SwiftUICore.MaterialActiveAppearance.matchWindow",
-      "SwiftUICore.ShapeStyle.materialActiveAppearance(_:)",
-      "SwiftUICore.View.materialActiveAppearance(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "materialUnion: neighbouring glass drawn as one surface",
-     "inputs": [
-      "SwiftUICore.GlassEffectContainer.init(spacing:content:)",
-      "UIKit.UIGlassContainerEffect.spacing"
+      "UIKit.NSMutableParagraphStyle.textLists"
      ]
     },
     {
@@ -4090,27 +3998,14 @@
      "needs": "minificationSampling: how an image is drawn smaller than its pixels",
      "inputs": [
       "QuartzCore.CAEmitterCell.minificationFilter",
-      "QuartzCore.CAEmitterCell.minificationFilterBias",
-      "QuartzCore.CALayer.minificationFilter",
-      "QuartzCore.CALayer.minificationFilterBias"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "opticalInsets: edges of an image that do not take part in alignment",
-     "inputs": [
-      "UIKit.UIImage.imageWithoutBaseline()",
-      "UIKit.UIImage.withAlignmentRectInsets(_:)",
-      "UIKit.UIImage.withBaselineOffset(fromBottom:)",
-      "UIKit.UIViewController.Transition.ZoomOptions.AlignmentRectContext.sourceView"
+      "QuartzCore.CAEmitterCell.minificationFilterBias"
      ]
     },
     {
      "reason": "no-model-property",
      "needs": "paragraphSpacingBefore: space above a paragraph that is not the first line of the text",
      "inputs": [
-      "UIKit.NSMutableParagraphStyle.paragraphSpacingBefore",
-      "UIKit.NSParagraphStyle.paragraphSpacingBefore"
+      "UIKit.NSMutableParagraphStyle.paragraphSpacingBefore"
      ]
     },
     {
@@ -4121,7 +4016,6 @@
       "QuartzCore.CAEmitterCell.emissionLatitude",
       "QuartzCore.CAEmitterCell.emitterCells",
       "QuartzCore.CAEmitterCell.magnificationFilter",
-      "QuartzCore.CAEmitterCell.style",
       "QuartzCore.CAEmitterCell.zAcceleration",
       "QuartzCore.CAEmitterLayer.emitterDepth",
       "QuartzCore.CAEmitterLayer.emitterZPosition",
@@ -4136,17 +4030,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "pinnedSection: headers that stay in view while their section scrolls",
-     "inputs": [
-      "SwiftUICore.PinnedScrollableViews.sectionFooters",
-      "SwiftUICore.PinnedScrollableViews.sectionHeaders",
-      "UIKit.NSCollectionLayoutBoundarySupplementaryItem.pinToVisibleBounds",
-      "UIKit.UICollectionViewFlowLayout.sectionFootersPinToVisibleBounds",
-      "UIKit.UICollectionViewFlowLayout.sectionHeadersPinToVisibleBounds"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "rotation in depth about an axis with a perspective relative to the element's size",
      "inputs": [
       "SwiftUICore.View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)",
@@ -4155,98 +4038,9 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "rowDividerInset: how far a row divider starts from the edges",
-     "inputs": [
-      "SwiftUICore.HorizontalAlignment.listRowSeparatorLeading",
-      "SwiftUICore.HorizontalAlignment.listRowSeparatorTrailing",
-      "UIKit.UIListSeparatorConfiguration.automaticInsets",
-      "UIKit.UIListSeparatorConfiguration.bottomSeparatorInsets",
-      "UIKit.UIListSeparatorConfiguration.topSeparatorInsets",
-      "UIKit.UITableView.separatorInset",
-      "UIKit.UITableViewCell.separatorInset"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "safeAreaInsets: space the system reserves at the edges",
      "inputs": [
       "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:content:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "sublayerTransform: a transform shared by the children",
-     "inputs": [
-      "QuartzCore.CALayer.anchorPointZ",
-      "QuartzCore.CALayer.sublayerTransform"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "symbolColorRenderingMode: flat or gradient symbol ink",
-     "inputs": [
-      "SwiftUICore.EnvironmentValues.symbolColorRenderingMode",
-      "SwiftUICore.Image.symbolColorRenderingMode(_:)",
-      "SwiftUICore.SymbolColorRenderingMode.flat",
-      "SwiftUICore.SymbolColorRenderingMode.gradient",
-      "SwiftUICore.View.symbolColorRenderingMode(_:)",
-      "UIKit.UIImage.SymbolConfiguration.init(colorRenderingMode:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "symbolVariableValueMode: how a symbol shows its variable value",
-     "inputs": [
-      "SwiftUICore.EnvironmentValues.symbolVariableValueMode",
-      "SwiftUICore.Image.symbolVariableValueMode(_:)",
-      "SwiftUICore.SymbolVariableValueMode.color",
-      "SwiftUICore.View.symbolVariableValueMode(_:)",
-      "UIKit.UIImage.SymbolConfiguration.init(variableValueMode:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "textScale: a smaller text size inside a line, chosen by the platform",
-     "inputs": [
-      "SwiftUICore.Text.textScale(_:isEnabled:)",
-      "SwiftUICore.View.textScale(_:isEnabled:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "textSecurity: typed characters drawn as dots",
-     "inputs": [
-      "UIKit.UITextInputTraits.isSecureTextEntry"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "tick marks at places of their own on a slider",
-     "inputs": [
-      "SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)",
-      "SwiftUI.Slider.init(value:in:step:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:tick:onEditingChanged:)",
-      "SwiftUI.SliderTick.init(_:_:)",
-      "SwiftUI.SliderTick.init(_:label:)",
-      "UIKit.UISlider.TrackConfiguration.Tick.init(position:title:image:)",
-      "UIKit.UISlider.TrackConfiguration.Tick.position",
-      "UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:ticks:)",
-      "UIKit.UISlider.TrackConfiguration.ticks"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "toneMapping: how bright colors are brought into range",
-     "inputs": [
-      "QuartzCore.CALayer.ToneMapMode.ifSupported",
-      "QuartzCore.CALayer.ToneMapMode.never",
-      "QuartzCore.CALayer.toneMapMode"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "wrapShape: areas that lines of the text avoid",
-     "inputs": [
-      "UIKit.NSTextContainer.exclusionPaths"
      ]
     },
     {
@@ -5537,16 +5331,6 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "edgeConstraint priorities of a view's own content size",
-     "inputs": [
-      "UIKit.UIView.contentCompressionResistancePriority(for:)",
-      "UIKit.UIView.contentHuggingPriority(for:)",
-      "UIKit.UIView.setContentCompressionResistancePriority(_:for:)",
-      "UIKit.UIView.setContentHuggingPriority(_:for:)"
-     ]
-    },
-    {
      "reason": "context",
      "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
      "inputs": [
@@ -5591,14 +5375,6 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "the insets of one scroll indicator alone; the model's scrollbar insets hold for both",
-     "inputs": [
-      "UIKit.UIScrollView.horizontalScrollIndicatorInsets",
-      "UIKit.UIScrollView.verticalScrollIndicatorInsets"
-     ]
-    },
-    {
      "reason": "not-visual",
      "needs": "it compiles a shader ahead of its first use",
      "inputs": [
@@ -5638,6 +5414,101 @@
      "needs": "which font face the system chose",
      "inputs": [
       "UIKit.UIFontDescriptor.SymbolicTraits.traitVertical"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/SwiftUICore.GraphicsContext.Filter.colorMatrix(_:)",
+     "inputs": [
+      "SwiftUICore.ColorMatrix.r1"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:ticks:)",
+     "inputs": [
+      "UIKit.UISlider.TrackConfiguration.Tick.position",
+      "UIKit.UISlider.TrackConfiguration.Tick.init(position:title:image:)"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)",
+     "inputs": [
+      "SwiftUI.SliderTick.init(_:_:)",
+      "SwiftUI.SliderTick.init(_:label:)"
+     ]
+    },
+    {
+     "reason": "measure-code",
+     "needs": "the app's own code, which picks the tick for each step or the box of the source view",
+     "inputs": [
+      "SwiftUI.Slider.init(value:in:step:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:tick:onEditingChanged:)",
+      "UIKit.UIViewController.Transition.ZoomOptions.AlignmentRectContext.sourceView"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "how far above white the display goes at the moment",
+     "inputs": [
+      "SwiftUICore.Color.ResolvedHDR.init(_:headroom:)",
+      "SwiftUICore.Color.ResolvedHDR.headroom",
+      "SwiftUICore.Color.exposureAdjust(_:)",
+      "SwiftUICore.Color.headroom(_:)",
+      "UIKit.UIColor.init(red:green:blue:alpha:exposure:)",
+      "UIKit.UIColor.init(red:green:blue:alpha:linearExposure:)",
+      "UIKit.UIColor.applyingContentHeadroom(_:)",
+      "UIKit.UITraitCollection.init(HDRHeadroomUsageLimit:)",
+      "UIKit.UITraitCollection.init(hdrHeadroomUsageLimit:)",
+      "UIKit.UIMutableTraits.headroomUsageLimit"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the symbol configuration it is called on",
+     "inputs": [
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutPointSizeAndWeight()",
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutScale()",
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutTextStyle()",
+      "UIKit.UIImage.SymbolConfiguration.configurationWithoutWeight()"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "where the content of the row begins and ends",
+     "inputs": [
+      "SwiftUICore.HorizontalAlignment.listRowSeparatorLeading",
+      "SwiftUICore.HorizontalAlignment.listRowSeparatorTrailing",
+      "UIKit.UIListSeparatorConfiguration.automaticInsets"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "the font states it and the app cannot set it",
+     "inputs": [
+      "UIKit.UIFont.leading",
+      "SwiftUICore.Font.Resolved.leading"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "it says whether the text already holds its markers, not how they look",
+     "inputs": [
+      "UIKit.NSTextList.includesTextListMarkers"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "its documentation: not supported on layers in iOS",
+     "inputs": [
+      "QuartzCore.CALayer.backgroundFilters"
+     ]
+    },
+    {
+     "reason": "shorthand",
+     "needs": "the properties the dictionary names",
+     "inputs": [
+      "QuartzCore.CAEmitterCell.style"
      ]
     }
    ]
@@ -6797,6 +6668,66 @@
      "inputs": [
       "AppKit.NSPopUpButtonCell.preferredEdge"
      ]
+    },
+    {
+     "as": "UIKit.NSLayoutManager.usesFontLeading",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSATSTypesetter.usesFontLeading",
+      "AppKit.NSTypesetter.usesFontLeading"
+     ]
+    },
+    {
+     "as": "UIKit.UIGlassContainerEffect.spacing",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSGlassEffectContainerView.spacing"
+     ]
+    },
+    {
+     "as": "UIKit.UICollectionViewFlowLayout.sectionHeadersPinToVisibleBounds",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSCollectionViewFlowLayout.sectionHeadersPinToVisibleBounds"
+     ]
+    },
+    {
+     "as": "UIKit.UICollectionViewFlowLayout.sectionFootersPinToVisibleBounds",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSCollectionViewFlowLayout.sectionFootersPinToVisibleBounds"
+     ]
+    },
+    {
+     "as": "AppKit.NSView.wantsExtendedDynamicRangeOpenGLSurface",
+     "inputs": [
+      "AppKit.NSOpenGLView.wantsExtendedDynamicRangeOpenGLSurface"
+     ]
+    },
+    {
+     "as": "AppKit.NSLevelIndicator.numberOfMajorTickMarks",
+     "inputs": [
+      "AppKit.NSLevelIndicatorCell.numberOfMajorTickMarks"
+     ]
+    },
+    {
+     "as": "QuartzCore.CALayer.backgroundFilters",
+     "inputs": [
+      "AppKit.NSView.backgroundFilters"
+     ]
+    },
+    {
+     "as": "SwiftUICore.GraphicsContext.Filter.colorMatrix(_:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore._ColorMatrixEffect.matrix"
+     ]
+    },
+    {
+     "as": "AppKit.NSParagraphStyle.tighteningFactorForTruncation",
+     "inputs": [
+      "AppKit.NSMutableParagraphStyle.tighteningFactorForTruncation"
+     ]
     }
    ],
    "bundles": [
@@ -7121,8 +7052,7 @@
       "SwiftUICore._ColorMatrix.m11",
       "SwiftUICore._ColorMatrix.m21",
       "SwiftUICore._ColorMatrix.m31",
-      "SwiftUICore._ColorMatrix.m41",
-      "SwiftUICore._ColorMatrixEffect.matrix"
+      "SwiftUICore._ColorMatrix.m41"
      ]
     },
     {
@@ -7782,65 +7712,10 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "alphaThreshold: a filter that keeps pixels above a coverage",
-     "inputs": [
-      "SwiftUICore._AlphaThresholdEffect.amount",
-      "SwiftUICore._AlphaThresholdEffect.color"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "alternatingRowBackground: colors that repeat down the rows",
-     "inputs": [
-      "AppKit.NSCollectionView.backgroundColors",
-      "AppKit.NSCollectionViewGridLayout.backgroundColors",
-      "AppKit.NSTableView.usesAlternatingRowBackgroundColors",
-      "SwiftUI.SwiftUICore.View.alternatingRowBackgrounds(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "backdropFilters: filters over what lies behind",
-     "inputs": [
-      "AppKit.NSView.backgroundFilters",
-      "QuartzCore.CALayer.backgroundFilters"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "colorMatrix: a filter that maps each pixel's channels",
      "inputs": [
-      "SwiftUICore.ColorMatrix.r1",
-      "SwiftUICore._ColorMonochromeEffect.amount",
-      "SwiftUICore._ColorMonochromeEffect.bias",
-      "SwiftUICore._ColorMonochromeEffect.color",
       "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
       "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "colorMultiply: a filter that multiplies every pixel by a color",
-     "inputs": [
-      "SwiftUICore.GraphicsContext.colorMultiply(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "dynamicRangeHeadroom: how bright a color may be above white",
-     "inputs": [
-      "AppKit.NSOpenGLView.wantsExtendedDynamicRangeOpenGLSurface",
-      "AppKit.NSView.wantsExtendedDynamicRangeOpenGLSurface",
-      "SwiftUICore.Color.exposureAdjust(_:)",
-      "SwiftUICore.Color.headroom",
-      "SwiftUICore.Color.headroom(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "edgeAntialiasing: whether the edges of a turned layer are smoothed",
-     "inputs": [
-      "QuartzCore.CALayer.edgeAntialiasingMask"
      ]
     },
     {
@@ -7852,101 +7727,10 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "glyphPositioning: whether glyphs may sit between pixels",
-     "inputs": [
-      "QuartzCore.CATextLayer.allowsFontSubpixelQuantization"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "imageScale: size of a symbol relative to its text",
-     "inputs": [
-      "SwiftUICore.EnvironmentValues.imageScale",
-      "SwiftUICore.View.imageScale(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "innerShadow: a shadow inside the shape",
-     "inputs": [
-      "SwiftUICore.ShapeStyle.shadow(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "invisibleCharacterMarks: drawn spaces and control characters",
-     "inputs": [
-      "AppKit.NSLayoutManager.showsControlCharacters",
-      "AppKit.NSLayoutManager.showsInvisibleCharacters"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "lineLeading: whether lines include the font's own leading",
-     "inputs": [
-      "AppKit.NSATSTypesetter.usesFontLeading",
-      "AppKit.NSFont.leading",
-      "AppKit.NSLayoutManager.usesFontLeading",
-      "AppKit.NSTextLayoutManager.usesFontLeading",
-      "AppKit.NSTypesetter.usesFontLeading",
-      "SwiftUICore.Font.leading",
-      "SwiftUICore.Font.leading(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "listMarkerFormat: marker shapes and nesting beyond the CSS list styles",
-     "inputs": [
-      "AppKit.NSMutableParagraphStyle.textLists",
-      "AppKit.NSParagraphStyle.textLists",
-      "AppKit.NSTextList.includesTextListMarkers",
-      "AppKit.NSTextList.listOptions",
-      "AppKit.NSTextList.ordered"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "luminanceToAlpha: a filter that turns brightness into coverage",
-     "inputs": [
-      "SwiftUICore.GraphicsContext.luminanceToAlpha",
-      "SwiftUICore.View.luminanceToAlpha()"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "materialActiveAppearance: a material of an inactive window",
-     "inputs": [
-      "AppKit.NSVisualEffectView.emphasized",
-      "SwiftUICore.EnvironmentValues.materialActiveAppearance",
-      "SwiftUICore.Material.materialActiveAppearance(_:)",
-      "SwiftUICore.MaterialActiveAppearance.matchWindow",
-      "SwiftUICore.ShapeStyle.materialActiveAppearance(_:)",
-      "SwiftUICore.View.materialActiveAppearance(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "materialUnion: neighbouring glass drawn as one surface",
-     "inputs": [
-      "AppKit.NSGlassEffectContainerView.spacing"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "minificationSampling: how an image is drawn smaller than its pixels",
      "inputs": [
       "QuartzCore.CAEmitterCell.minificationFilter",
-      "QuartzCore.CAEmitterCell.minificationFilterBias",
-      "QuartzCore.CALayer.minificationFilter",
-      "QuartzCore.CALayer.minificationFilterBias"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "paragraphSpacingBefore: space above a paragraph that is not the first line of the text",
-     "inputs": [
-      "AppKit.NSMutableParagraphStyle.paragraphSpacingBefore",
-      "AppKit.NSParagraphStyle.paragraphSpacingBefore"
+      "QuartzCore.CAEmitterCell.minificationFilterBias"
      ]
     },
     {
@@ -7957,23 +7741,10 @@
       "QuartzCore.CAEmitterCell.emissionLatitude",
       "QuartzCore.CAEmitterCell.emitterCells",
       "QuartzCore.CAEmitterCell.magnificationFilter",
-      "QuartzCore.CAEmitterCell.style",
       "QuartzCore.CAEmitterCell.zAcceleration",
       "QuartzCore.CAEmitterLayer.emitterDepth",
       "QuartzCore.CAEmitterLayer.emitterZPosition",
       "QuartzCore.CAEmitterLayer.preservesDepth"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "pinnedSection: headers that stay in view while their section scrolls",
-     "inputs": [
-      "AppKit.NSCollectionLayoutBoundarySupplementaryItem.pinToVisibleBounds",
-      "AppKit.NSCollectionViewFlowLayout.sectionFootersPinToVisibleBounds",
-      "AppKit.NSCollectionViewFlowLayout.sectionHeadersPinToVisibleBounds",
-      "AppKit.NSTableView.floatsGroupRows",
-      "SwiftUICore.PinnedScrollableViews.sectionFooters",
-      "SwiftUICore.PinnedScrollableViews.sectionHeaders"
      ]
     },
     {
@@ -7986,99 +7757,9 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "rowDividerInset: how far a row divider starts from the edges",
-     "inputs": [
-      "SwiftUICore.HorizontalAlignment.listRowSeparatorLeading",
-      "SwiftUICore.HorizontalAlignment.listRowSeparatorTrailing"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "safeAreaInsets: space the system reserves at the edges",
      "inputs": [
       "SwiftUICore.View.safeAreaInset(edge:alignment:spacing:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "scrollbarInset: distance of the scroll indicator from the edges",
-     "inputs": [
-      "SwiftUI._ScrollViewConfig.contentInsets",
-      "SwiftUI._ScrollViewConfig.indicatorInsets"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "sublayerTransform: a transform shared by the children",
-     "inputs": [
-      "QuartzCore.CALayer.anchorPointZ",
-      "QuartzCore.CALayer.sublayerTransform"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "symbolColorRenderingMode: flat or gradient symbol ink",
-     "inputs": [
-      "SwiftUICore.EnvironmentValues.symbolColorRenderingMode",
-      "SwiftUICore.Image.symbolColorRenderingMode(_:)",
-      "SwiftUICore.SymbolColorRenderingMode.flat",
-      "SwiftUICore.SymbolColorRenderingMode.gradient",
-      "SwiftUICore.View.symbolColorRenderingMode(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "symbolVariableValueMode: how a symbol shows its variable value",
-     "inputs": [
-      "SwiftUICore.EnvironmentValues.symbolVariableValueMode",
-      "SwiftUICore.Image.symbolVariableValueMode(_:)",
-      "SwiftUICore.SymbolVariableValueMode.color",
-      "SwiftUICore.View.symbolVariableValueMode(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "textBlockLayout: nested blocks and tables inside attributed text",
-     "inputs": [
-      "AppKit.NSMutableParagraphStyle.textBlocks",
-      "AppKit.NSParagraphStyle.textBlocks",
-      "AppKit.NSTextBlock.contentWidth",
-      "AppKit.NSTextBlock.contentWidthValueType",
-      "AppKit.NSTextTableBlock.columnSpan",
-      "AppKit.NSTextTableBlock.rowSpan",
-      "AppKit.NSTextTableBlock.startingColumn",
-      "AppKit.NSTextTableBlock.startingRow"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "textScale: a smaller text size inside a line, chosen by the platform",
-     "inputs": [
-      "SwiftUICore.Text.textScale(_:isEnabled:)",
-      "SwiftUICore.View.textScale(_:isEnabled:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "the longer tick marks of a level indicator",
-     "inputs": [
-      "AppKit.NSLevelIndicator.numberOfMajorTickMarks",
-      "AppKit.NSLevelIndicatorCell.numberOfMajorTickMarks"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "tighteningFactor: how far a truncated line may be tightened",
-     "inputs": [
-      "AppKit.NSMutableParagraphStyle.tighteningFactorForTruncation",
-      "AppKit.NSParagraphStyle.tighteningFactorForTruncation"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "wrapShape: areas that lines of the text avoid",
-     "inputs": [
-      "AppKit.NSTextContainer.exclusionPaths"
      ]
     },
     {
@@ -8996,6 +8677,42 @@
       "SwiftUICore.DepthAlignment.back",
       "SwiftUICore.DepthAlignment.center",
       "SwiftUICore.DepthAlignment.front"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "macOS/AppKit.NSTextBlock.contentWidth",
+     "inputs": [
+      "AppKit.NSTextBlock.contentWidthValueType"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "how far above white the display goes at the moment",
+     "inputs": [
+      "SwiftUICore.Color.headroom"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "the font states it and the app cannot set it",
+     "inputs": [
+      "SwiftUICore.Font.leading"
+     ]
+    },
+    {
+     "reason": "element",
+     "needs": "the boxes around the paragraph; each block converts by its own members",
+     "inputs": [
+      "AppKit.NSParagraphStyle.textBlocks",
+      "AppKit.NSMutableParagraphStyle.textBlocks"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "iOS/UIKit.NSParagraphStyle.textLists",
+     "inputs": [
+      "AppKit.NSTextList.ordered"
      ]
     }
    ]

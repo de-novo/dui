@@ -12,6 +12,7 @@ import { extendedEdges, safeAreaIgnore, safeAreaRegions } from "./safe-area.mjs"
 import { tabStopSet } from "./tab-stops.mjs";
 import { pathOutline, vectorViewport } from "./vector-outline.mjs";
 import { composeForeground } from "./foreground-layers.mjs";
+import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
 import { glassUnion, presence } from "./one-word-kinds.mjs";
 
 const finite = (arg) =>
@@ -388,6 +389,7 @@ const KINDS = {
   extendedEdges,
   reservedMargin,
   pathOutline,
+  ...OPEN_PROPERTY_KINDS,
   presence,
   glassUnion,
   composeForeground,

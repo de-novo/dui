@@ -3306,7 +3306,11 @@
         "scrollbarThickness",
         "blurRamp",
         "textExclusion",
-        "lineHeightMode"
+        "lineHeightMode",
+        "contentHuggingX",
+        "contentHuggingY",
+        "contentResistanceX",
+        "contentResistanceY"
       ]
     },
     "length": {

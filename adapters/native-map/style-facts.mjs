@@ -6,6 +6,7 @@ import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
 import { SET_GROUPS } from "./native-sets.mjs";
 import { FOREGROUND_GROUPS } from "./foreground-layers.mjs";
 import { ANCHORED_GROUPS } from "./anchored-boxes.mjs";
+import { OPEN_PROPERTY_GROUPS } from "./open-property-kinds.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
 import { convertView, VIEW_KINDS } from "./android-views.mjs";
 import { namedCalls, namedValues } from "./named-values.mjs";
@@ -813,7 +814,7 @@ function groupedAxes(entries, sourceForGroup) {
 }
 
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
-const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...FOREGROUND_GROUPS, ...ANCHORED_GROUPS };
+const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS, ...FOREGROUND_GROUPS, ...ANCHORED_GROUPS, ...OPEN_PROPERTY_GROUPS };
 const GROUPS = {
   fontAxisSet: [groupedAxes, "A font variation axis is invalid"],
   androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],

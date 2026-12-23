@@ -1301,4 +1301,20 @@ pub enum StyleProperty {
     /// How the line height acts on lines with taller content: every line keeps it, grows from
     /// it, or is measured by its own content (Compose `LineHeightStyle.Mode`).
     LineHeightMode,
+    /// How strongly a box placed by `edgeConstraint` keeps to the width of its content when
+    /// there is room, as a priority of those rules; `auto` is 250 (UIKit and AppKit
+    /// `setContentHuggingPriority`).
+    ContentHuggingX,
+    /// How strongly a box placed by `edgeConstraint` keeps to the height of its content when
+    /// there is room, as a priority of those rules; `auto` is 250 (UIKit and AppKit
+    /// `setContentHuggingPriority`).
+    ContentHuggingY,
+    /// How strongly a box placed by `edgeConstraint` refuses to be narrower than its content,
+    /// as a priority of those rules; `auto` is 750 (UIKit and AppKit
+    /// `setContentCompressionResistancePriority`).
+    ContentResistanceX,
+    /// How strongly a box placed by `edgeConstraint` refuses to be lower than its content, as a
+    /// priority of those rules; `auto` is 750 (UIKit and AppKit
+    /// `setContentCompressionResistancePriority`).
+    ContentResistanceY,
 }

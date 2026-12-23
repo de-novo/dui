@@ -1270,6 +1270,14 @@ simple_styles! {
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     LineHeightMode, "lineHeightMode", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "fixed", "minimum", "per-line", "tight"]);
+    ContentHuggingX, "contentHuggingX", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
+    ContentHuggingY, "contentHuggingY", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
+    ContentResistanceX, "contentResistanceX", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
+    ContentResistanceY, "contentResistanceY", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: 1000.0, integer: false, keywords: &["auto"] };
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.

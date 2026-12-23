@@ -1,5 +1,7 @@
 // Complete sample facts for inputs whose value is a structure or needs other facts of the
 // element, by input or by value kind. `with` holds those other facts.
+import { openFacts } from "./open-samples.mjs";
+
 const dp = (value) => ({ value, unit: "dp" });
 const plain = (value) => ({ value });
 const api = (name, args) => ({ api: name, ...(args ? { args } : {}) });
@@ -75,6 +77,11 @@ Object.assign(INPUTS, {
   ],
 });
 
+Object.assign(INPUTS, {
+  "iOS/UIKit.UIView.setContentHuggingPriority(_:for:)": [plain({ priority: plain(251), axis: plain("horizontal") })],
+  "iOS/UIKit.UIView.setContentCompressionResistancePriority(_:for:)": [plain({ priority: plain(749), axis: plain("vertical") })],
+});
+
 const KINDS = {
   presence: () => [plain("Component")],
   pathOutline: () => [plain({ data: triangle, fillType: "nonzero" })],
@@ -88,5 +95,5 @@ const KINDS = {
 export function moreFacts(entry) {
   if (Object.hasOwn(INPUTS, entry.input)) return structuredClone(INPUTS[entry.input]);
   const kind = entry.kind ?? entry.writes?.[0]?.kind;
-  return Object.hasOwn(KINDS, kind ?? "") ? KINDS[kind](entry) : undefined;
+  return Object.hasOwn(KINDS, kind ?? "") ? KINDS[kind](entry) : openFacts(entry);
 }

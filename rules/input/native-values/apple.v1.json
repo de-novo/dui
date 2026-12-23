@@ -444,6 +444,45 @@
       "container",
       "keyboard"
      ]
+    },
+    {
+     "type": "SwiftUICore.SymbolColorRenderingMode",
+     "names": [
+      "flat",
+      "gradient"
+     ]
+    },
+    {
+     "type": "SwiftUICore.SymbolVariableValueMode",
+     "names": [
+      "color",
+      "draw"
+     ]
+    },
+    {
+     "type": "SwiftUICore.MaterialActiveAppearance",
+     "names": [
+      "automatic",
+      "active",
+      "inactive",
+      "matchWindow"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Image.Scale",
+     "names": [
+      "small",
+      "medium",
+      "large"
+     ]
+    },
+    {
+     "type": "SwiftUICore.Font.Leading",
+     "names": [
+      "standard",
+      "tight",
+      "loose"
+     ]
     }
    ],
    "constants": [
@@ -1443,6 +1482,15 @@
      "inputs": [
       "SwiftUICore.ShadowStyle.inner(color:radius:x:y:)"
      ]
+    },
+    {
+     "make": "fontWith",
+     "set": {
+      "leading": "leading"
+     },
+     "inputs": [
+      "SwiftUICore.Font.leading(_:)"
+     ]
     }
    ]
   },
@@ -1998,6 +2046,45 @@
      "names": [
       "horizontal",
       "vertical"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.SymbolConfiguration.ColorRenderingMode",
+     "names": [
+      "automatic",
+      "flat",
+      "gradient"
+     ]
+    },
+    {
+     "type": "UIKit.UIImage.SymbolConfiguration.VariableValueMode",
+     "names": [
+      "automatic",
+      "color",
+      "draw"
+     ]
+    },
+    {
+     "type": "UIKit.NSTextList.Options",
+     "names": [
+      "prependEnclosingMarker"
+     ]
+    },
+    {
+     "type": "QuartzCore.CALayer.ToneMapMode",
+     "names": [
+      "automatic",
+      "never",
+      "ifSupported"
+     ]
+    },
+    {
+     "type": "QuartzCore.CAEdgeAntialiasingMask",
+     "names": [
+      "layerLeftEdge",
+      "layerRightEdge",
+      "layerBottomEdge",
+      "layerTopEdge"
      ]
     }
    ],

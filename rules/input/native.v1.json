@@ -20882,6 +20882,15 @@
       "part": "startPoint"
     },
     {
+      "input": "iOS/QuartzCore.CALayer.allowsEdgeAntialiasing",
+      "property": "edgeAntialiasing",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "none"
+      }
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.allowsGroupOpacity",
       "property": "opacityCompositing",
       "kind": "keyword",
@@ -20898,6 +20907,11 @@
       ],
       "kind": "layerFrame",
       "part": "anchor"
+    },
+    {
+      "input": "iOS/QuartzCore.CALayer.anchorPointZ",
+      "property": "transformOriginZ",
+      "kind": "signedDp"
     },
     {
       "input": "iOS/QuartzCore.CALayer.backgroundColor",
@@ -21116,6 +21130,14 @@
       ]
     },
     {
+      "input": "iOS/QuartzCore.CALayer.contentsHeadroom",
+      "property": "dynamicRangeHeadroom",
+      "kind": "number",
+      "values": {
+        "0": "auto"
+      }
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.contentsRect",
       "writes": [
         {
@@ -21171,6 +21193,16 @@
       "input": "iOS/QuartzCore.CALayer.cornerRadius",
       "property": "borderRadius",
       "kind": "dp"
+    },
+    {
+      "input": "iOS/QuartzCore.CALayer.edgeAntialiasingMask",
+      "writes": [
+        {
+          "property": "edgeAntialiasing",
+          "kind": "smoothedEdges",
+          "precedence": -1
+        }
+      ]
     },
     {
       "input": "iOS/QuartzCore.CALayer.frame",
@@ -21271,6 +21303,21 @@
       ]
     },
     {
+      "input": "iOS/QuartzCore.CALayer.minificationFilter",
+      "property": "imageMinification",
+      "kind": "keyword",
+      "values": {
+        "linear": "smooth",
+        "nearest": "pixelated",
+        "trilinear": "mipmap"
+      }
+    },
+    {
+      "input": "iOS/QuartzCore.CALayer.minificationFilterBias",
+      "property": "imageMinificationBias",
+      "kind": "number"
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.opacity",
       "property": "opacity",
       "kind": "opacity"
@@ -21314,10 +21361,35 @@
       "part": "opacity"
     },
     {
+      "input": "iOS/QuartzCore.CALayer.shadowPath",
+      "writes": [
+        {
+          "property": "shadowOutline",
+          "kind": "pathOutline",
+          "space": "layer"
+        }
+      ]
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.shadowRadius",
       "property": "filter",
       "kind": "layerShadow",
       "part": "radius"
+    },
+    {
+      "input": "iOS/QuartzCore.CALayer.sublayerTransform",
+      "property": "perspectiveDistance",
+      "kind": "layerPerspective"
+    },
+    {
+      "input": "iOS/QuartzCore.CALayer.toneMapMode",
+      "property": "toneMapping",
+      "kind": "keyword",
+      "values": {
+        "automatic": "auto",
+        "never": "none",
+        "ifSupported": "when-supported"
+      }
     },
     {
       "input": "iOS/QuartzCore.CALayer.transform",
@@ -21325,9 +21397,27 @@
       "kind": "matrixTransform"
     },
     {
+      "input": "iOS/QuartzCore.CALayer.wantsExtendedDynamicRangeContent",
+      "property": "dynamicRangeLimit",
+      "kind": "keyword",
+      "values": {
+        "true": "no-limit",
+        "false": "standard"
+      }
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.zPosition",
       "property": "zIndex",
       "kind": "signedInteger"
+    },
+    {
+      "input": "iOS/QuartzCore.CAMetalLayer.wantsExtendedDynamicRangeContent",
+      "property": "dynamicRangeLimit",
+      "kind": "keyword",
+      "values": {
+        "true": "no-limit",
+        "false": "standard"
+      }
     },
     {
       "input": "iOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
@@ -21512,6 +21602,15 @@
           "mirroredValues": true
         }
       ]
+    },
+    {
+      "input": "iOS/QuartzCore.CATextLayer.allowsFontSubpixelQuantization",
+      "property": "glyphPlacement",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "subpixel"
+      }
     },
     {
       "input": "iOS/QuartzCore.CATextLayer.fontSize",
@@ -21868,6 +21967,43 @@
       }
     },
     {
+      "input": "iOS/SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)",
+      "writes": [
+        {
+          "property": "tickMarkPositions",
+          "kind": "markPositions",
+          "fields": {
+            "ticks": "ticks",
+            "from": "in.lowerBound",
+            "to": "in.upperBound"
+          },
+          "defaults": {
+            "from": 0,
+            "to": 1
+          }
+        }
+      ],
+      "accepts": {
+        "neutralValue": [
+          null
+        ],
+        "enabledBounds": [
+          null
+        ]
+      },
+      "ignore": [
+        "value",
+        "label",
+        "currentValueLabel",
+        "minimumValueLabel",
+        "maximumValueLabel",
+        "onEditingChanged"
+      ],
+      "required": [
+        "ticks"
+      ]
+    },
+    {
       "input": "iOS/SwiftUI.TableColumnContent.alignment(_:)",
       "property": "textAlign",
       "kind": "keyword",
@@ -21906,6 +22042,16 @@
       "input": "iOS/SwiftUI.UIHostingController.safeAreaRegions",
       "property": "safeAreaInsets",
       "kind": "safeAreaRegions"
+    },
+    {
+      "input": "iOS/SwiftUI.View.alternatingRowBackgrounds(_:)",
+      "property": "rowStripeColor",
+      "kind": "keyword",
+      "values": {
+        "enabled": "auto",
+        "disabled": "none"
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUI.View.backgroundExtensionEffect()",
@@ -22426,6 +22572,35 @@
       }
     },
     {
+      "input": "iOS/SwiftUICore.GlassEffectContainer.init(spacing:content:)",
+      "writes": [
+        {
+          "property": "materialUnionDistance",
+          "kind": "dp",
+          "field": "spacing",
+          "automatic": "The value names the platform's own spacing, which the SDK does not state"
+        }
+      ],
+      "ignore": [
+        "content"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.GraphicsContext.Filter.colorMatrix(_:)",
+      "property": "filter",
+      "kind": "matrixFields"
+    },
+    {
+      "input": "iOS/SwiftUICore.GraphicsContext.Filter.colorMultiply(_:)",
+      "property": "filter",
+      "kind": "multiplyFilter"
+    },
+    {
+      "input": "iOS/SwiftUICore.GraphicsContext.Filter.luminanceToAlpha",
+      "property": "filter",
+      "kind": "luminanceFilter"
+    },
+    {
       "input": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
       "writes": [
         {
@@ -22710,6 +22885,88 @@
       }
     },
     {
+      "input": "iOS/SwiftUICore.PinnedScrollableViews.sectionFooters",
+      "on": "sectionFooter",
+      "writes": [
+        {
+          "property": "position",
+          "kind": "keyword",
+          "values": {
+            "true": "sticky"
+          },
+          "partial": true
+        },
+        {
+          "property": "top",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        },
+        {
+          "property": "bottom",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.PinnedScrollableViews.sectionHeaders",
+      "on": "sectionHeader",
+      "writes": [
+        {
+          "property": "position",
+          "kind": "keyword",
+          "values": {
+            "true": "sticky"
+          },
+          "partial": true
+        },
+        {
+          "property": "top",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        },
+        {
+          "property": "bottom",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "iOS/SwiftUICore.Shape.fill(_:style:)",
       "writes": [
         {
@@ -22832,6 +23089,68 @@
           "value": 1
         }
       }
+    },
+    {
+      "input": "iOS/SwiftUICore.ShapeStyle.shadow(_:)",
+      "writes": [
+        {
+          "property": "filter",
+          "kind": "styleShadow",
+          "fields": {
+            "type": "type",
+            "color": "color",
+            "radius": "radius",
+            "x": "x",
+            "y": "y"
+          },
+          "defaults": {
+            "color": null,
+            "x": {
+              "value": 0
+            },
+            "y": {
+              "value": 0
+            }
+          },
+          "when": {
+            "field": "type",
+            "any": [
+              "drop"
+            ]
+          }
+        },
+        {
+          "property": "boxShadow",
+          "kind": "styleShadow",
+          "fields": {
+            "type": "type",
+            "color": "color",
+            "radius": "radius",
+            "x": "x",
+            "y": "y"
+          },
+          "defaults": {
+            "color": null,
+            "x": {
+              "value": 0
+            },
+            "y": {
+              "value": 0
+            }
+          },
+          "when": {
+            "field": "type",
+            "any": [
+              "inner"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "type",
+        "radius"
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.Spacer.init(minLength:)",
@@ -23418,6 +23737,12 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.View.colorMultiply(_:)",
+      "property": "filter",
+      "kind": "multiplyFilter",
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.colorScheme(_:)",
       "property": "colorScheme",
       "kind": "keyword",
@@ -23484,6 +23809,56 @@
         "isEnabled": {
           "value": true
         }
+      },
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.fixedSize()",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "constant",
+          "constant": "max-content",
+          "always": true
+        },
+        {
+          "property": "height",
+          "kind": "constant",
+          "constant": "max-content",
+          "always": true
+        }
+      ],
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.fixedSize(horizontal:vertical:)",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "keyword",
+          "field": "horizontal",
+          "values": {
+            "true": "max-content"
+          },
+          "partial": true
+        },
+        {
+          "property": "height",
+          "kind": "keyword",
+          "field": "vertical",
+          "values": {
+            "true": "max-content"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": {
+        "horizontal": [
+          false
+        ],
+        "vertical": [
+          false
+        ]
       },
       "modifier": "inner-first"
     },
@@ -23585,6 +23960,17 @@
           "property": "fontFeatures",
           "kind": "fontFeatures",
           "field": "features",
+          "unset": true
+        },
+        {
+          "property": "fontLeading",
+          "kind": "keyword",
+          "values": {
+            "standard": "standard",
+            "tight": "tight",
+            "loose": "loose"
+          },
+          "field": "leading",
           "unset": true
         }
       ],
@@ -23979,6 +24365,17 @@
       ]
     },
     {
+      "input": "iOS/SwiftUICore.View.imageScale(_:)",
+      "property": "symbolScale",
+      "kind": "keyword",
+      "values": {
+        "small": "small",
+        "medium": "medium",
+        "large": "large"
+      },
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.italic(_:)",
       "writes": [
         {
@@ -24091,6 +24488,29 @@
       "input": "iOS/SwiftUICore.View.lineSpacing(_:)",
       "property": "lineSpacing",
       "kind": "dp",
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.luminanceToAlpha()",
+      "writes": [
+        {
+          "property": "filter",
+          "kind": "luminanceFilter",
+          "always": true
+        }
+      ],
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.materialActiveAppearance(_:)",
+      "property": "materialActivity",
+      "kind": "keyword",
+      "values": {
+        "automatic": "auto",
+        "active": "active",
+        "inactive": "inactive",
+        "matchWindow": "match-window"
+      },
       "modifier": "inner-first"
     },
     {
@@ -24563,6 +24983,18 @@
       }
     },
     {
+      "input": "iOS/SwiftUICore.View.symbolColorRenderingMode(_:)",
+      "property": "symbolColorRenderingMode",
+      "kind": "keyword",
+      "values": {
+        "null": "auto",
+        "automatic": "auto",
+        "flat": "flat",
+        "gradient": "gradient"
+      },
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.symbolRenderingMode(_:)",
       "property": "symbolRenderingMode",
       "kind": "keyword",
@@ -24572,6 +25004,18 @@
         "hierarchical": "hierarchical",
         "palette": "palette",
         "null": "automatic"
+      },
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.symbolVariableValueMode(_:)",
+      "property": "symbolVariableValueMode",
+      "kind": "keyword",
+      "values": {
+        "null": "auto",
+        "automatic": "auto",
+        "color": "color",
+        "draw": "draw"
       },
       "modifier": "inner-first"
     },
@@ -24597,6 +25041,36 @@
         "uppercase": "uppercase",
         "lowercase": "lowercase",
         "null": "none"
+      },
+      "modifier": "inner-first"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.textScale(_:isEnabled:)",
+      "writes": [
+        {
+          "property": "textScale",
+          "kind": "keyword",
+          "field": "scale",
+          "values": {
+            "default": "auto",
+            "secondary": "secondary"
+          },
+          "needs": {
+            "isEnabled": [
+              true
+            ]
+          }
+        }
+      ],
+      "declared": {
+        "isEnabled": {
+          "value": true
+        }
+      },
+      "noEffect": {
+        "isEnabled": [
+          false
+        ]
       },
       "modifier": "inner-first"
     },
@@ -24985,6 +25459,46 @@
       }
     },
     {
+      "input": "iOS/UIKit.NSCollectionLayoutBoundarySupplementaryItem.pinToVisibleBounds",
+      "writes": [
+        {
+          "property": "position",
+          "kind": "keyword",
+          "values": {
+            "true": "sticky"
+          },
+          "partial": true
+        },
+        {
+          "property": "top",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        },
+        {
+          "property": "bottom",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "iOS/UIKit.NSCollectionLayoutEdgeSpacing.bottom",
       "writes": [
         {
@@ -25213,6 +25727,27 @@
       ]
     },
     {
+      "input": "iOS/UIKit.NSLayoutManager.showsControlCharacters",
+      "property": "invisibleCharacterMarks",
+      "kind": "invisibleMarks",
+      "part": "controls"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutManager.showsInvisibleCharacters",
+      "property": "invisibleCharacterMarks",
+      "kind": "invisibleMarks",
+      "part": "blanks"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutManager.usesFontLeading",
+      "property": "fontLeading",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "none"
+      }
+    },
+    {
       "input": "iOS/UIKit.NSParagraphStyle.addTabStop(_:)",
       "property": "tabStops",
       "kind": "tabStopSet",
@@ -25309,6 +25844,11 @@
       "kind": "dp"
     },
     {
+      "input": "iOS/UIKit.NSParagraphStyle.paragraphSpacingBefore",
+      "property": "paragraphSpacingBefore",
+      "kind": "dp"
+    },
+    {
       "input": "iOS/UIKit.NSParagraphStyle.removeTabStop(_:)",
       "property": "tabStops",
       "kind": "tabStopSet",
@@ -25331,6 +25871,11 @@
       "part": "tail"
     },
     {
+      "input": "iOS/UIKit.NSParagraphStyle.textLists",
+      "property": "listMarkerFormat",
+      "kind": "listMarker"
+    },
+    {
       "input": "iOS/UIKit.NSParagraphStyle.usesDefaultHyphenation",
       "property": "hyphenation",
       "kind": "keyword",
@@ -25338,6 +25883,36 @@
         "true": "auto",
         "false": "manual"
       }
+    },
+    {
+      "input": "iOS/UIKit.NSStringDrawingOptions.truncatesLastVisibleLine",
+      "writes": [
+        {
+          "property": "blockEllipsis",
+          "kind": "keyword",
+          "values": {
+            "true": "ellipsis"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
+      "input": "iOS/UIKit.NSStringDrawingOptions.usesFontLeading",
+      "property": "fontLeading",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "none"
+      }
+    },
+    {
+      "input": "iOS/UIKit.NSTextContainer.exclusionPaths",
+      "property": "textExclusion",
+      "kind": "mergedOutline"
     },
     {
       "input": "iOS/UIKit.NSTextContainer.lineFragmentPadding",
@@ -25377,6 +25952,140 @@
         "lowercaseRoman": "lower-roman",
         "uppercaseRoman": "upper-roman"
       }
+    },
+    {
+      "input": "iOS/UIKit.NSTextListElement.init(childElements:textList:nestingLevel:)",
+      "writes": [
+        {
+          "property": "listMarkerFormat",
+          "kind": "listMarker",
+          "field": "textList"
+        }
+      ],
+      "accepts": {
+        "markerAttributes": [
+          null
+        ]
+      },
+      "ignore": [
+        "childElements",
+        "nestingLevel"
+      ],
+      "required": [
+        "textList"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.NSTextListElement.init(children:textList:nestingLevel:)",
+      "writes": [
+        {
+          "property": "listMarkerFormat",
+          "kind": "listMarker",
+          "field": "textList"
+        }
+      ],
+      "accepts": {
+        "markerAttributes": [
+          null
+        ]
+      },
+      "ignore": [
+        "children",
+        "nestingLevel"
+      ],
+      "required": [
+        "textList"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.NSTextListElement.init(contents:markerAttributes:textList:childElements:)",
+      "writes": [
+        {
+          "property": "listMarkerFormat",
+          "kind": "listMarker",
+          "field": "textList"
+        }
+      ],
+      "accepts": {
+        "markerAttributes": [
+          null
+        ]
+      },
+      "ignore": [
+        "contents",
+        "childElements"
+      ],
+      "required": [
+        "textList"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.NSTextListElement.init(contents:markerAttributes:textList:children:)",
+      "writes": [
+        {
+          "property": "listMarkerFormat",
+          "kind": "listMarker",
+          "field": "textList"
+        }
+      ],
+      "accepts": {
+        "markerAttributes": [
+          null
+        ]
+      },
+      "ignore": [
+        "contents",
+        "children"
+      ],
+      "required": [
+        "textList"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.NSTextListElement.init(parent:textList:contents:markerAttributes:children:)",
+      "writes": [
+        {
+          "property": "listMarkerFormat",
+          "kind": "listMarker",
+          "field": "textList"
+        }
+      ],
+      "accepts": {
+        "markerAttributes": [
+          null
+        ]
+      },
+      "ignore": [
+        "parent",
+        "contents",
+        "children"
+      ],
+      "required": [
+        "textList"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.NSTextListElement.init(parentElement:textList:contents:markerAttributes:childElements:)",
+      "writes": [
+        {
+          "property": "listMarkerFormat",
+          "kind": "listMarker",
+          "field": "textList"
+        }
+      ],
+      "accepts": {
+        "markerAttributes": [
+          null
+        ]
+      },
+      "ignore": [
+        "parentElement",
+        "contents",
+        "childElements"
+      ],
+      "required": [
+        "textList"
+      ]
     },
     {
       "input": "iOS/UIKit.UIBackgroundConfiguration.backgroundInsets",
@@ -25706,6 +26415,88 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UICollectionViewFlowLayout.sectionFootersPinToVisibleBounds",
+      "on": "sectionFooter",
+      "writes": [
+        {
+          "property": "position",
+          "kind": "keyword",
+          "values": {
+            "true": "sticky"
+          },
+          "partial": true
+        },
+        {
+          "property": "top",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        },
+        {
+          "property": "bottom",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UICollectionViewFlowLayout.sectionHeadersPinToVisibleBounds",
+      "on": "sectionHeader",
+      "writes": [
+        {
+          "property": "position",
+          "kind": "keyword",
+          "values": {
+            "true": "sticky"
+          },
+          "partial": true
+        },
+        {
+          "property": "top",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        },
+        {
+          "property": "bottom",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "iOS/UIKit.UICollectionViewFlowLayout.sectionInsetReference",
       "property": "safeAreaInsets",
       "kind": "keyword",
@@ -25789,6 +26580,65 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIFontDescriptor.SymbolicTraits.traitLooseLeading",
+      "writes": [
+        {
+          "property": "fontLeading",
+          "kind": "keyword",
+          "values": {
+            "true": "loose"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIFontDescriptor.SymbolicTraits.traitTightLeading",
+      "writes": [
+        {
+          "property": "fontLeading",
+          "kind": "keyword",
+          "values": {
+            "true": "tight"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIGlassContainerEffect.spacing",
+      "property": "materialUnionDistance",
+      "kind": "dp"
+    },
+    {
+      "input": "iOS/UIKit.UIImage.SymbolConfiguration.init(colorRenderingMode:)",
+      "property": "symbolColorRenderingMode",
+      "kind": "keyword",
+      "values": {
+        "null": "auto",
+        "automatic": "auto",
+        "flat": "flat",
+        "gradient": "gradient"
+      }
+    },
+    {
+      "input": "iOS/UIKit.UIImage.SymbolConfiguration.init(variableValueMode:)",
+      "property": "symbolVariableValueMode",
+      "kind": "keyword",
+      "values": {
+        "null": "auto",
+        "automatic": "auto",
+        "color": "color",
+        "draw": "draw"
+      }
+    },
+    {
       "input": "iOS/UIKit.UIImage.alignmentRectInsets",
       "writes": [
         {
@@ -25825,6 +26675,17 @@
         "true": "rtl",
         "false": "none"
       }
+    },
+    {
+      "input": "iOS/UIKit.UIImage.imageWithoutBaseline()",
+      "writes": [
+        {
+          "property": "lastBaselineOffset",
+          "kind": "constant",
+          "constant": "none",
+          "always": true
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIImage.init(CGImage:scale:orientation:)",
@@ -25932,6 +26793,40 @@
       "input": "iOS/UIKit.UIImage.scale",
       "property": "imageResolution",
       "kind": "positive"
+    },
+    {
+      "input": "iOS/UIKit.UIImage.withAlignmentRectInsets(_:)",
+      "writes": [
+        {
+          "property": "opticalInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "opticalInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "opticalInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "opticalInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.withBaselineOffset(fromBottom:)",
+      "property": "lastBaselineOffset",
+      "kind": "dp"
     },
     {
       "input": "iOS/UIKit.UIImage.withTintColor(_:)",
@@ -26303,6 +27198,25 @@
       "on": "texts"
     },
     {
+      "input": "iOS/UIKit.UIListSeparatorConfiguration.bottomSeparatorInsets",
+      "writes": [
+        {
+          "property": "rowDividerInsetCapStart",
+          "kind": "signedDp",
+          "field": "leading"
+        },
+        {
+          "property": "rowDividerInsetCapEnd",
+          "kind": "signedDp",
+          "field": "trailing"
+        }
+      ],
+      "ignore": [
+        "top",
+        "bottom"
+      ]
+    },
+    {
       "input": "iOS/UIKit.UINavigationBar.setTitleVerticalPositionAdjustment(_:for:)",
       "writes": [
         {
@@ -26348,6 +27262,50 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UIPopoverBackgroundView.arrowOffset",
+      "property": "popoverArrowOffset",
+      "kind": "signedDp"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowBase()",
+      "property": "popoverArrowWidth",
+      "kind": "dp"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
+      "property": "popoverArrowHeight",
+      "kind": "dp"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
+      "writes": [
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIPopoverController.contentSize",
       "writes": [
         {
@@ -26366,6 +27324,31 @@
           "constant": "border-box",
           "default": true,
           "field": "width"
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverController.layoutMargins",
+      "writes": [
+        {
+          "property": "placementMarginTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "placementMarginBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "placementMarginLeft",
+          "kind": "dp",
+          "field": "left"
+        },
+        {
+          "property": "placementMarginRight",
+          "kind": "dp",
+          "field": "right"
         }
       ]
     },
@@ -26393,6 +27376,31 @@
             "right": "right",
             "any": "auto"
           }
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverPresentationController.popoverLayoutMargins",
+      "writes": [
+        {
+          "property": "placementMarginTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "placementMarginBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "placementMarginLeft",
+          "kind": "dp",
+          "field": "left"
+        },
+        {
+          "property": "placementMarginRight",
+          "kind": "dp",
+          "field": "right"
         }
       ]
     },
@@ -26519,6 +27527,12 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets",
+      "property": "scrollbarInsetTop",
+      "kind": "indicatorInsets",
+      "part": "horizontal"
+    },
+    {
       "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
       "writes": [
         {
@@ -26546,6 +27560,12 @@
           "mirrored": true
         }
       ]
+    },
+    {
+      "input": "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets",
+      "property": "scrollbarInsetTop",
+      "kind": "indicatorInsets",
+      "part": "vertical"
     },
     {
       "input": "iOS/UIKit.UISearchBar.showsBookmarkButton",
@@ -26604,6 +27624,32 @@
       "ignore": [
         "allowsTickValuesOnly"
       ]
+    },
+    {
+      "input": "iOS/UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:ticks:)",
+      "writes": [
+        {
+          "property": "tickMarkPositions",
+          "kind": "markPositions",
+          "field": "ticks"
+        }
+      ],
+      "accepts": {
+        "neutralValue": [
+          0
+        ]
+      },
+      "ignore": [
+        "allowsTickValuesOnly"
+      ],
+      "required": [
+        "ticks"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UISlider.TrackConfiguration.ticks",
+      "property": "tickMarkPositions",
+      "kind": "markPositions"
     },
     {
       "input": "iOS/UIKit.UISlider.thumbTintColor",
@@ -26828,6 +27874,29 @@
       "kind": "rgba"
     },
     {
+      "input": "iOS/UIKit.UITableView.separatorInset",
+      "writes": [
+        {
+          "property": "rowDividerInsetCapStart",
+          "kind": "signedDp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "rowDividerInsetCapEnd",
+          "kind": "signedDp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ],
+      "ignore": [
+        "top",
+        "bottom"
+      ]
+    },
+    {
       "input": "iOS/UIKit.UITableView.separatorStyle",
       "writes": [
         {
@@ -26850,6 +27919,22 @@
           "property": "textFitMinimumSize",
           "kind": "dp"
         }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UITextInputTraits.isSecureTextEntry",
+      "writes": [
+        {
+          "property": "textMask",
+          "kind": "keyword",
+          "values": {
+            "true": "disc"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
       ]
     },
     {
@@ -27274,6 +28359,68 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIView.setContentCompressionResistancePriority(_:for:)",
+      "writes": [
+        {
+          "property": "contentResistanceX",
+          "kind": "number",
+          "field": "priority",
+          "when": {
+            "field": "axis",
+            "any": [
+              "horizontal"
+            ]
+          }
+        },
+        {
+          "property": "contentResistanceY",
+          "kind": "number",
+          "field": "priority",
+          "when": {
+            "field": "axis",
+            "any": [
+              "vertical"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "priority",
+        "axis"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIView.setContentHuggingPriority(_:for:)",
+      "writes": [
+        {
+          "property": "contentHuggingX",
+          "kind": "number",
+          "field": "priority",
+          "when": {
+            "field": "axis",
+            "any": [
+              "horizontal"
+            ]
+          }
+        },
+        {
+          "property": "contentHuggingY",
+          "kind": "number",
+          "field": "priority",
+          "when": {
+            "field": "axis",
+            "any": [
+              "vertical"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "priority",
+        "axis"
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIView.tintColor",
       "writes": [
         {
@@ -27604,6 +28751,12 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSCollectionView.backgroundColors",
+      "property": "background",
+      "kind": "gridColor",
+      "empty": null
+    },
+    {
       "input": "macOS/AppKit.NSCollectionViewFlowLayout.itemSize",
       "writes": [
         {
@@ -27664,6 +28817,11 @@
           }
         }
       ]
+    },
+    {
+      "input": "macOS/AppKit.NSCollectionViewGridLayout.backgroundColors",
+      "property": "background",
+      "kind": "gridColor"
     },
     {
       "input": "macOS/AppKit.NSControl.alignment",
@@ -28157,6 +29315,20 @@
       }
     },
     {
+      "input": "macOS/AppKit.NSLevelIndicator.numberOfMajorTickMarks",
+      "property": "majorTickMarks",
+      "kind": "nonnegativeInteger",
+      "range": [
+        0,
+        1000
+      ]
+    },
+    {
+      "input": "macOS/AppKit.NSParagraphStyle.tighteningFactorForTruncation",
+      "property": "truncationTighteningLimit",
+      "kind": "number"
+    },
+    {
       "input": "macOS/AppKit.NSPopUpButton.preferredEdge",
       "on": "menu",
       "writes": [
@@ -28344,6 +29516,47 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSTableView.floatsGroupRows",
+      "on": "groupRow",
+      "writes": [
+        {
+          "property": "position",
+          "kind": "keyword",
+          "values": {
+            "true": "sticky"
+          },
+          "partial": true
+        },
+        {
+          "property": "top",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        },
+        {
+          "property": "bottom",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSTableView.gridColor",
       "writes": [
         {
@@ -28386,6 +29599,35 @@
         }
       ],
       "on": "row"
+    },
+    {
+      "input": "macOS/AppKit.NSTableView.usesAlternatingRowBackgroundColors",
+      "property": "rowStripeColor",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "none"
+      }
+    },
+    {
+      "input": "macOS/AppKit.NSTextBlock.contentWidth",
+      "writes": [
+        {
+          "property": "width",
+          "by": {
+            "input": "macOS/AppKit.NSTextBlock.contentWidthValueType",
+            "cases": {
+              "absoluteValueType": {
+                "kind": "dp"
+              },
+              "percentageValueType": {
+                "kind": "hundredths"
+              }
+            },
+            "missing": "absoluteValueType"
+          }
+        }
+      ]
     },
     {
       "input": "macOS/AppKit.NSTextBlock.verticalAlignment",
@@ -28482,6 +29724,36 @@
         "automaticLayoutAlgorithm": "auto",
         "fixedLayoutAlgorithm": "fixed"
       }
+    },
+    {
+      "input": "macOS/AppKit.NSTextTableBlock.columnSpan",
+      "property": "gridColumnSpan",
+      "kind": "positiveInteger"
+    },
+    {
+      "input": "macOS/AppKit.NSTextTableBlock.rowSpan",
+      "property": "gridRowSpan",
+      "kind": "positiveInteger"
+    },
+    {
+      "input": "macOS/AppKit.NSTextTableBlock.startingColumn",
+      "property": "gridColumnStart",
+      "kind": "positiveInteger",
+      "add": 1,
+      "range": [
+        0,
+        10000
+      ]
+    },
+    {
+      "input": "macOS/AppKit.NSTextTableBlock.startingRow",
+      "property": "gridRowStart",
+      "kind": "positiveInteger",
+      "add": 1,
+      "range": [
+        0,
+        10000
+      ]
     },
     {
       "input": "macOS/AppKit.NSTextView.textContainerInset",
@@ -28644,9 +29916,32 @@
       "assigns": true
     },
     {
+      "input": "macOS/AppKit.NSView.wantsExtendedDynamicRangeOpenGLSurface",
+      "property": "dynamicRangeLimit",
+      "kind": "keyword",
+      "values": {
+        "true": "no-limit",
+        "false": "standard"
+      }
+    },
+    {
+      "input": "macOS/AppKit.NSVisualEffectView.emphasized",
+      "property": "materialEmphasis",
+      "kind": "keyword",
+      "values": {
+        "true": "emphasized",
+        "false": "normal"
+      }
+    },
+    {
       "input": "macOS/QuartzCore.CALayer.backgroundColor",
       "property": "background",
       "kind": "rgba"
+    },
+    {
+      "input": "macOS/QuartzCore.CALayer.backgroundFilters",
+      "property": "backdropBlur",
+      "kind": "backdropBlur"
     },
     {
       "input": "macOS/QuartzCore.CALayer.contentsCenter",
@@ -28936,6 +30231,56 @@
       "input": "macOS/QuartzCore.CAShapeLayer.strokeStart",
       "property": "pathTrimStart",
       "kind": "opacity"
+    },
+    {
+      "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",
+      "writes": [
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "leading"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "trailing"
+        }
+      ]
+    },
+    {
+      "input": "macOS/SwiftUI._ScrollViewConfig.indicatorInsets",
+      "writes": [
+        {
+          "property": "scrollbarInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "scrollbarInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "scrollbarInsetStart",
+          "kind": "dp",
+          "field": "leading"
+        },
+        {
+          "property": "scrollbarInsetEnd",
+          "kind": "dp",
+          "field": "trailing"
+        }
+      ]
     },
     {
       "input": "macOS/SwiftUICore.FillStyle.isAntialiased",
@@ -29240,6 +30585,17 @@
           "property": "fontFeatures",
           "kind": "fontFeatures",
           "field": "features",
+          "unset": true
+        },
+        {
+          "property": "fontLeading",
+          "kind": "keyword",
+          "values": {
+            "standard": "standard",
+            "tight": "tight",
+            "loose": "loose"
+          },
+          "field": "leading",
           "unset": true
         }
       ],
@@ -29854,6 +31210,36 @@
       "property": "zIndex",
       "kind": "signedInteger",
       "modifier": "inner-first"
+    },
+    {
+      "input": "macOS/SwiftUICore._AlphaThresholdEffect.amount",
+      "property": "filter",
+      "kind": "threshold",
+      "part": "amount"
+    },
+    {
+      "input": "macOS/SwiftUICore._AlphaThresholdEffect.color",
+      "property": "filter",
+      "kind": "threshold",
+      "part": "color"
+    },
+    {
+      "input": "macOS/SwiftUICore._ColorMonochromeEffect.amount",
+      "property": "filter",
+      "kind": "monochrome",
+      "part": "amount"
+    },
+    {
+      "input": "macOS/SwiftUICore._ColorMonochromeEffect.bias",
+      "property": "filter",
+      "kind": "monochrome",
+      "part": "bias"
+    },
+    {
+      "input": "macOS/SwiftUICore._ColorMonochromeEffect.color",
+      "property": "filter",
+      "kind": "monochrome",
+      "part": "color"
     }
   ],
   "reasons": {
@@ -30090,10 +31476,6 @@
       "reason": "not-visual"
     },
     {
-      "input": "iOS/QuartzCore.CALayer.shadowPath",
-      "reason": "no-model-property"
-    },
-    {
       "input": "iOS/SwiftUICore.View.aspectRatio(_:contentMode:)",
       "reason": "context"
     },
@@ -30114,24 +31496,12 @@
       "reason": "resource"
     },
     {
-      "input": "iOS/SwiftUICore.View.colorMultiply(_:)",
-      "reason": "no-model-property"
-    },
-    {
       "input": "iOS/SwiftUICore.View.compositingGroup()",
       "reason": "context"
     },
     {
       "input": "iOS/SwiftUICore.View.drawingGroup(opaque:colorMode:)",
       "reason": "context"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.fixedSize()",
-      "reason": "no-model-property"
-    },
-    {
-      "input": "iOS/SwiftUICore.View.fixedSize(horizontal:vertical:)",
-      "reason": "no-model-property"
     },
     {
       "input": "iOS/SwiftUICore.View.frame()",
@@ -30170,10 +31540,6 @@
       "reason": "runtime-state"
     },
     {
-      "input": "macOS/QuartzCore.CALayer.shadowPath",
-      "reason": "no-model-property"
-    },
-    {
       "input": "macOS/SwiftUICore.View.aspectRatio(_:contentMode:)",
       "reason": "context"
     },
@@ -30190,24 +31556,12 @@
       "reason": "resource"
     },
     {
-      "input": "macOS/SwiftUICore.View.colorMultiply(_:)",
-      "reason": "no-model-property"
-    },
-    {
       "input": "macOS/SwiftUICore.View.compositingGroup()",
       "reason": "context"
     },
     {
       "input": "macOS/SwiftUICore.View.drawingGroup(opaque:colorMode:)",
       "reason": "context"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.fixedSize()",
-      "reason": "no-model-property"
-    },
-    {
-      "input": "macOS/SwiftUICore.View.fixedSize(horizontal:vertical:)",
-      "reason": "no-model-property"
     },
     {
       "input": "macOS/SwiftUICore.View.frame()",
