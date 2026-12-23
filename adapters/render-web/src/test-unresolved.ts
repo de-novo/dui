@@ -1238,6 +1238,92 @@ async function implicitGridTest(cdp: ChromeCdp, scratch: string): Promise<void> 
   await cdp.closePage(page);
 }
 
+/**
+ * `gridAutoFlow: row-lanes` stacks every item in the lane that ends first; an item across two
+ * lanes starts behind the longer one; a right-to-left grid starts its lanes on the right; a
+ * grid whose lanes do not start at its start is reported.
+ */
+async function laneGridTest(cdp: ChromeCdp, scratch: string): Promise<void> {
+  const item = (id: string, height: number, span = false): SceneNode => ({
+    id,
+    tag: "div",
+    style: [
+      decl("height", length(height)),
+      ...(span ? [decl("gridColumnSpan", { kind: "number", value: 2 })] : []),
+    ],
+  });
+  const grid = (id: string, style: SceneDecl[]): SceneNode => ({
+    id,
+    tag: "div",
+    style: [
+      decl("display", keyword("grid")),
+      decl("width", length(140)),
+      decl("gridTemplateColumns", {
+        kind: "tracks",
+        tracks: [40, 40, 40].map((value) => ({ value, unit: "px" })),
+      }),
+      decl("columnGap", length(10)),
+      decl("rowGap", length(6)),
+      decl("gridAutoFlow", keyword("row-lanes")),
+      ...style,
+    ],
+    children: [
+      item(id + "0", 30),
+      item(id + "1", 50),
+      item(id + "2", 20),
+      item(id + "3", 10, true),
+      item(id + "4", 15),
+    ],
+  });
+  const scene: SceneNode = {
+    id: "grids",
+    tag: "div",
+    children: [
+      grid("ltr", []),
+      grid("rtl", [decl("writingDirection", keyword("rtl"))]),
+      grid("centred", [decl("justifyContent", keyword("center"))]),
+    ],
+  };
+  const { page } = await openModel(cdp, scratch, "lane-grid", baseModel(scene), {
+    unresolvedLabels: false,
+  });
+  const result = (await cdp.evaluate(
+    page,
+    `(() => {
+    const result = {};
+    for (const el of document.querySelector('[data-dui-node="grids"]').children) {
+      const parent = el.getBoundingClientRect();
+      result[el.dataset.duiNode] = {
+        height: parent.height, unresolved: el.dataset.duiUnresolved ?? "",
+        boxes: Array.from(el.children, child => {
+          const rect = child.getBoundingClientRect();
+          return [rect.x - parent.x, rect.y - parent.y, rect.width, rect.height];
+        }),
+      };
+    }
+    return result;
+  })()`,
+  )) as Json;
+  assert.deepEqual(result.ltr.boxes, [
+    [0, 0, 40, 30],
+    [50, 0, 40, 50],
+    [100, 0, 40, 20],
+    [0, 56, 90, 10],
+    [100, 26, 40, 15],
+  ]);
+  assert.equal(result.ltr.height, 66);
+  assert.deepEqual(result.rtl.boxes, [
+    [100, 0, 40, 30],
+    [50, 0, 40, 50],
+    [0, 0, 40, 20],
+    [50, 56, 90, 10],
+    [0, 26, 40, 15],
+  ]);
+  assert.match(result.centred.unresolved, /gridAutoFlow/);
+  assert.doesNotMatch(result.ltr.unresolved, /gridAutoFlow/);
+  await cdp.closePage(page);
+}
+
 async function overflowWrapTest(cdp: ChromeCdp, scratch: string): Promise<void> {
   const wrap = (value: string) => decl("overflowWrap", keyword(value));
   const row = (id: string, style: SceneDecl[] = [], width = 80): SceneNode => ({
@@ -1627,6 +1713,7 @@ async function main(): Promise<void> {
     await referenceStyleAnimationTest(cdp, scratch);
     await elementScrollTest(cdp, scratch);
     await implicitGridTest(cdp, scratch);
+    await laneGridTest(cdp, scratch);
     await overflowWrapTest(cdp, scratch);
     await rootStyleTest(cdp, scratch);
     await simpleStyleTest(cdp, scratch);

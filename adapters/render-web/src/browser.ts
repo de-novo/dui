@@ -19,6 +19,7 @@ declare const readElementScroll: typeof import("./element-scroll.js").readElemen
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
 declare const pseudoRule: typeof import("./pseudo-rules.js").pseudoRule;
 declare const drawStrokesApart: typeof import("./apart-strokes.js").drawStrokesApart;
+declare const stackLaneGrids: typeof import("./lane-grids.js").stackLaneGrids;
 
 type RenderInput = {
   component?: string;
@@ -3850,6 +3851,7 @@ function applyResolvedStyle(
   setKeyword("box-sizing", "boxSizing");
   const flow = keywordCss(values.gridAutoFlow);
   if (flow === "row" || flow === "column") style.gridAutoFlow = flow;
+  markLaneGrid(element, values, unresolved);
   for (const property of [
     "gridTemplateColumns",
     "gridTemplateRows",
@@ -4037,13 +4039,42 @@ function applyMiddleAlign(
   element.style.marginTop = `${(line - box) / 2}px`;
 }
 
+/**
+ * `gridAutoFlow: row-lanes` and `column-lanes`: the grid is laid out with `row` or `column`
+ * flow, its items keep their own length along the lanes, and `stackLaneGrids` stacks them.
+ */
+function markLaneGrid(element: HTMLElement, values: StyleValues, unresolved: UnresolvedIssue[]) {
+  const flow = keywordCss(values.gridAutoFlow);
+  const display = keywordCss(values.display);
+  const lanes =
+    (flow === "row-lanes" || flow === "column-lanes") &&
+    (display === "grid" || display === "inline-grid");
+  if (!lanes) {
+    delete element.dataset.duiLanes;
+    return;
+  }
+  const down = flow === "row-lanes";
+  const content = keywordCss(down ? values.justifyContent : values.alignContent);
+  const writing = keywordCss(values.writingMode);
+  if (
+    (content !== undefined && !["normal", "start", "stretch", "flex-start"].includes(content)) ||
+    (writing !== undefined && writing !== "horizontal-tb")
+  ) {
+    delete element.dataset.duiLanes;
+    unresolved.push({
+      property: "gridAutoFlow",
+      text: `gridAutoFlow: ${flow}`,
+      reason: "only lanes from the start of a horizontal grid are stacked",
+    });
+    return;
+  }
+  element.style.gridAutoFlow = down ? "row" : "column";
+  element.dataset.duiLanes = down ? "down" : "along";
+}
+
 /** Keywords of the model that CSS has no word for and that this renderer does not draw yet. */
 const KEYWORDS_BEYOND_CSS: Record<string, Record<string, string>> = {
   tableLayout: { grow: "columns that share the room left over" },
-  gridAutoFlow: {
-    "row-lanes": "a grid whose items stack in columns without rows",
-    "column-lanes": "a grid whose items line up in rows without columns",
-  },
 };
 
 /** Reports each value that the browser would drop without a word. */
@@ -5115,6 +5146,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
     if (!input.nativeColumns) layoutMulticolContainers(mount);
     drawStrokesApart(mount);
+    stackLaneGrids(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

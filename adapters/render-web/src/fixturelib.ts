@@ -1490,6 +1490,63 @@ function textHash(text: string): string {
   return hash.toString(16);
 }
 
+/** The pixel length a scene node declares last for a property. */
+function declaredPx(node: SceneNode, property: string): number | undefined {
+  const value = [...(node.style ?? [])]
+    .reverse()
+    .find((entry) => entry.property === property)?.value;
+  return value?.kind === "length" && value.unit === "px" ? Number(value.value) : undefined;
+}
+
+/**
+ * The positioned block the reference draws for a grid with `gridAutoFlow: row-lanes` (items
+ * stack down columns) or `column-lanes` (items stack along rows), from the scene's pixel
+ * lanes, gaps, padding and item lengths. Each item goes to the lane that ends first, the
+ * earlier lane of two that end alike, one gap behind the item before it, and fills its lane
+ * across. The grid is as long as its longest lane, and as wide or high as its lanes across.
+ */
+function laneGridHtml(
+  node: SceneNode,
+  values: Record<string, Json>,
+  children: string[],
+): { css: string[]; children: string[] } | undefined {
+  const flow = values.gridAutoFlow;
+  if (flow?.kind !== "keyword" || (flow.value !== "row-lanes" && flow.value !== "column-lanes"))
+    return undefined;
+  const down = flow.value === "row-lanes";
+  const lanes = values[down ? "gridTemplateColumns" : "gridTemplateRows"];
+  const sizes: number[] = (lanes?.tracks ?? []).map((track: Json) => {
+    if (track?.unit !== "px") throw new Error("lane grid references need pixel lanes");
+    return Number(track.value);
+  });
+  const across = declaredPx(node, down ? "columnGap" : "rowGap") ?? 0;
+  const gap = declaredPx(node, down ? "rowGap" : "columnGap") ?? 0;
+  const left = declaredPx(node, "paddingStart") ?? 0;
+  const top = declaredPx(node, "paddingTop") ?? 0;
+  const offsets = sizes.map((_, lane) =>
+    sizes.slice(0, lane).reduce((sum, size) => sum + size + across, 0),
+  );
+  const ends = sizes.map(() => 0);
+  let longest = 0;
+  const placed = (node.children ?? []).map((child, index) => {
+    const along = declaredPx(child, down ? "height" : "width");
+    if (along === undefined) throw new Error("lane grid references need pixel item lengths");
+    const lane = ends.indexOf(Math.min(...ends));
+    const start = ends[lane];
+    ends[lane] = start + along + gap;
+    longest = Math.max(longest, start + along);
+    const [x, y] = down ? [offsets[lane], start] : [start, offsets[lane]];
+    const [width, height] = down ? [sizes[lane], along] : [along, sizes[lane]];
+    const box = `position: absolute; left: ${left + x}px; top: ${top + y}px; width: ${width}px; height: ${height}px; `;
+    return children[index].replace('style="', `style="${box}`);
+  });
+  const acrossLength = sizes.reduce((sum, size) => sum + size, 0) + across * (sizes.length - 1);
+  const css = ["display: block", "position: relative"];
+  if (down) css.push(`height: ${longest}px`);
+  else css.push(`height: ${acrossLength}px`, `min-width: ${longest}px`);
+  return { css, children: placed };
+}
+
 function referenceHtmlNode(
   node: SceneNode,
   parentValues: Record<string, Json>,
@@ -1512,6 +1569,11 @@ function referenceHtmlNode(
     let html = referenceHtmlNode(child, values, tokens, view);
     if (overlay) html = html.replace('style="', 'style="grid-area: 1/1; ');
     children.push(html);
+  }
+  const lanes = laneGridHtml(node, values, children.slice(node.text === undefined ? 0 : 1));
+  if (lanes) {
+    css.push(...lanes.css);
+    children.splice(node.text === undefined ? 0 : 1, lanes.children.length, ...lanes.children);
   }
   // Table rows drawn with a box over the content (a foreground layer).
   for (const property of new Set((node.style ?? []).map((entry) => entry.property))) {

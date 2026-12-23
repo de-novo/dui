@@ -1095,7 +1095,53 @@ function inlineBoxScene(): SceneNode {
   };
 }
 
+/**
+ * A grid of three pixel lanes whose items differ in length along them, so stacking each in
+ * the lane that ends first differs from rows or columns across the lanes.
+ */
+function laneGridScene(down: boolean): SceneNode {
+  const lengths = [30, 50, 20, 40, 25];
+  const colors = ["#ff0000", "#0000ff", "#008000", "#aa00aa", "#aa5500"];
+  const lanes = { kind: "tracks", tracks: [0, 1, 2].map(() => bareLength(down ? 40 : 20)) };
+  return {
+    id: "root",
+    tag: "div",
+    style: [decl("width", length(160)), decl("height", length(100))],
+    children: [
+      {
+        id: "grid",
+        tag: "div",
+        target: true,
+        style: [
+          decl("display", keyword("grid")),
+          decl("width", length(150)),
+          decl(down ? "gridTemplateColumns" : "gridTemplateRows", lanes),
+          decl("columnGap", length(down ? 10 : 8)),
+          decl("rowGap", length(6)),
+          decl("paddingTop", length(4)),
+          decl("paddingStart", length(3)),
+          decl("background", color("#eeeeee")),
+        ],
+        children: lengths.map((size, index) => ({
+          id: `item${index}`,
+          tag: "div",
+          style: [
+            decl(down ? "height" : "width", length(size)),
+            decl("background", color(colors[index])),
+          ],
+        })),
+      },
+    ],
+  };
+}
+
 function sceneFor(property: string, test?: Json): SceneNode {
+  if (
+    property === "gridAutoFlow" &&
+    test?.kind === "keyword" &&
+    (test.value === "row-lanes" || test.value === "column-lanes")
+  )
+    return laneGridScene(test.value === "row-lanes");
   // Alignments of a box in a line of text, not of a table cell.
   if (
     property === "verticalAlign" &&
@@ -1613,11 +1659,7 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   // not-implemented instead of drawing fixtures the renderer ignores.
   const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
   // CSS has no word for these, and the adapter reports them (KEYWORDS_BEYOND_CSS).
-  const unimplementedCells = new Set([
-    "style.tableLayout=grow",
-    "style.gridAutoFlow=row-lanes",
-    "style.gridAutoFlow=column-lanes",
-  ]);
+  const unimplementedCells = new Set(["style.tableLayout=grow"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     unimplementedCells.has(cell.id) ||
     (cell.group === "style" &&
