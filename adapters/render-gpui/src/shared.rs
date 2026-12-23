@@ -97,6 +97,7 @@ mod text_paint;
 mod text_runs;
 mod text_selection;
 pub(crate) mod vector_values;
+mod vertical_forms;
 mod vertical_metrics;
 mod warped_fill;
 

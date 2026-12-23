@@ -10,6 +10,7 @@ use super::{
     style_values::{Values, color_value, frame, keyword, with_opacity},
     text_font,
     text_runs::{line_glyphs, styled_runs, tracked_layout},
+    vertical_forms,
 };
 use crate::{decoration::DecoratingBox, hsla};
 use dui_layout::{BoxNode, TextStyle};
@@ -176,7 +177,9 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if let Some((flat, pivot, transform)) = crate::vertical_text::transformed(node, fragment) {
+        if let Some((flat, pivot, transform)) =
+            crate::vertical_text::transformed(node, fragment, window.scale_factor())
+        {
             let scale = self.scale;
             crate::transform::paint(
                 &pivot,
@@ -353,6 +356,7 @@ impl SharedPainter<'_> {
             runs,
             None,
         );
+        vertical_forms::apply(&mut line, (text, runs), &fragment.style);
         self.coverage.count_line(&line);
         let plain = (*line).clone();
         let font = &fragment.style.font;

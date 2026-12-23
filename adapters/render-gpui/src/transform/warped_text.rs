@@ -2,7 +2,10 @@
 //! rasterized at the resolution the warp shows them at, composed into rasters that each
 //! fit the limits, and resampled through the warp.
 
-use super::{Key, Upright, Warp, current, local_mask, local_rect, paint_warped, upright};
+use super::{
+    Key, Upright, Warp, current, local_mask, local_rect, paint_warped, upright,
+    warp_maths::quarter_turn,
+};
 use crate::glyph_outline::{Form, paint_coverage};
 use crate::glyph_paint::{self, Edges};
 use crate::glyph_tone::Tone;
@@ -67,6 +70,31 @@ impl Placed {
     }
 }
 
+/// The quarters of a device pixel that glyphs of a line turned a quarter stand at on the
+/// screen, as those of an upright line do: `y' = b · x + f` in device pixels.
+#[derive(Clone, Copy)]
+struct Steps {
+    b: f64,
+    f: f64,
+}
+
+impl Steps {
+    fn of(warp: &Warp, device: f32) -> Option<Self> {
+        let device = f64::from(device);
+        quarter_turn(&warp.plane).map(|(b, f)| Self {
+            b: b * device,
+            f: f * device,
+        })
+    }
+
+    /// The local `x` of the step nearest to `x`; halfway between two it is the lower one on
+    /// the screen, whichever way the line reads.
+    fn nearest(self, x: f64) -> f64 {
+        let quarters = (self.b * x + self.f) * 4.0;
+        ((quarters + 0.5 + f64::from(TIE)).floor() / 4.0 - self.f) / self.b
+    }
+}
+
 /// Paint a shaped line of one color with its top-left at `origin`, as
 /// [`ShapedLine::paint`] does with left alignment.
 pub(crate) fn line(
@@ -96,14 +124,16 @@ pub(crate) fn line(
     let Some(fonts) = crate::text_shadow::platform_fonts(cx) else {
         return;
     };
-    let placed = Placed::of(line, origin, line_height);
+    let mut placed = Placed::of(line, origin, line_height);
     if let Some(moved) = upright(placed.area()) {
         upright_line(line, &placed, moved, color, window, cx);
         return;
     }
     let raster = raster_scale(line, &warp, &placed, window);
+    let steps = Steps::of(&warp, window.scale_factor());
+    placed.left = steps.map_or(placed.left, |steps| steps.nearest(placed.left));
     let glyphs = visible_glyphs(
-        line,
+        (line, steps),
         &*fonts,
         &placed,
         raster,
@@ -286,7 +316,7 @@ fn raster_scale(line: &ShapedLine, warp: &Warp, placed: &Placed, window: &Window
 
 /// The line's glyphs at `raster` pixels per px that reach `shown`, the visible local area.
 fn visible_glyphs(
-    line: &ShapedLine,
+    (line, steps): (&ShapedLine, Option<Steps>),
     fonts: &dyn gpui::PlatformTextSystem,
     placed: &Placed,
     raster: f32,
@@ -313,8 +343,11 @@ fn visible_glyphs(
             if w <= 0 || h <= 0 {
                 continue;
             }
-            let x = (f64::from(f32::from(glyph.position.x)) * k).round() as i64
-                + i64::from(rect.origin.x.0);
+            let along = f64::from(f32::from(glyph.position.x));
+            let along = steps.map_or(along, |steps| {
+                steps.nearest(placed.left + along) - placed.left
+            });
+            let x = (along * k).round() as i64 + i64::from(rect.origin.x.0);
             let y = (f64::from(f32::from(glyph.position.y)) * k).round() as i64
                 + i64::from(rect.origin.y.0);
             let at = [x, y, x + w, y + h];
@@ -431,6 +464,23 @@ fn glyph_groups(glyphs: Vec<Glyph>) -> Vec<(Extent, Vec<Glyph>)> {
 mod tests {
     use super::*;
     use gpui::px;
+
+    #[test]
+    fn glyphs_of_a_turned_line_stand_at_the_nearest_quarter_down_the_screen() {
+        let near = |steps: Steps, x: f64, want: f64| {
+            let found = steps.nearest(x);
+            assert!((found - want).abs() < 1e-9, "{x}: {found}, not {want}");
+        };
+        let down = Steps { b: 1.0, f: 10.0 };
+        near(down, 0.1, 0.0);
+        near(down, 0.125, 0.25);
+        // Upwards the same halves go down the screen, back along the line.
+        let up = Steps { b: -1.0, f: 10.0 };
+        near(up, 0.125, 0.0);
+        near(up, 0.13, 0.25);
+        let twice = Steps { b: 2.0, f: 0.5 };
+        near(twice, 0.1, 0.125);
+    }
 
     #[test]
     fn a_long_line_is_split_into_rasters_that_fit() {

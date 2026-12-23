@@ -12,6 +12,7 @@ import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
 import { boxPathPictures } from "./box-path-pictures.js";
 import { painterPictures } from "./painter-pictures.js";
+import { verticalPictures } from "./vertical-pictures.js";
 import { lineStrutPictures } from "./line-strut-pictures.js";
 import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
 import { lengthSumPictures, trackSumPictures } from "./length-sum-pictures.js";
@@ -55,7 +56,11 @@ const sides = (name: string, [top, end, bottom, start]: number[]): Style => ({
 
 /** The box that Chrome's own style sheet gives a control, as extraction writes it. */
 function controlStyle(tag: string, type: string): Style {
-  const line = { borderWidth: "2px", borderStyle: "inset", borderColor: "#767676" };
+  const line = {
+    borderWidth: "2px",
+    borderStyle: "inset",
+    borderColor: "#767676",
+  };
   if (tag === "button")
     return {
       ...line,
@@ -88,7 +93,10 @@ function el(tag: string, style: Style = {}, content?: Content, props?: Json): Sc
         value: value(input),
         userAgent: true,
       })),
-      ...Object.entries(style).map(([property, input]) => ({ property, value: value(input) })),
+      ...Object.entries(style).map(([property, input]) => ({
+        property,
+        value: value(input),
+      })),
     ],
     ...(typeof content === "string" ? { text: content } : { children: content ?? [] }),
   };
@@ -166,7 +174,10 @@ function selectionStyle(node: SceneNode, style: Style): SceneNode {
 
 /** The selected-text state from byte `start` of text node `from` to byte `end` of `to`. */
 const selecting = (from: string, start: number, to: string, end: number): Json => ({
-  textSelection: { start: { node: from, offset: start }, end: { node: to, offset: end } },
+  textSelection: {
+    start: { node: from, offset: start },
+    end: { node: to, offset: end },
+  },
 });
 
 /** The same scene once for each value, and once with the last value coming from the parent. */
@@ -267,7 +278,12 @@ const RED_SVG = `asset-${redSvgHash}.svg`;
 files.set(RED_SVG, redSvg);
 const redSvgPaint = {
   kind: "image",
-  reference: { kind: "asset", asset: RED_SVG, sha256: redSvgHash, bytes: redSvg.length },
+  reference: {
+    kind: "asset",
+    asset: RED_SVG,
+    sha256: redSvgHash,
+    bytes: redSvg.length,
+  },
 };
 
 // ---- Text ------------------------------------------------------------------------------
@@ -609,7 +625,12 @@ pictures(
   for (const mode of ["vertical-rl", "vertical-lr"])
     picture("writingMode", `${mode}-mixed`, [
       div(
-        { fontFamily: "Hiragino Sans", height: "140px", background: "#ddddff", writingMode: mode },
+        {
+          fontFamily: "Hiragino Sans",
+          height: "140px",
+          background: "#ddddff",
+          writingMode: mode,
+        },
         "国a国bc 12あ",
       ),
     ]);
@@ -638,17 +659,30 @@ pictures(
           intrinsicHeight: 4,
         }),
         run("cd"),
-        span({ display: "inline-block", width: "30px", height: "14px", background: "#88cc88" }),
+        span({
+          display: "inline-block",
+          width: "30px",
+          height: "14px",
+          background: "#88cc88",
+        }),
         run("ef"),
       ]),
     ]);
   // How the glyphs of a vertical line stand (CSS Writing Modes 4 §5.1): an upright cell
   // advances by the font's vertical advance, a sideways run by its horizontal advances.
   pictures("verticalGlyphOrientation", ["mixed", "upright", "sideways"], (style) => [
-    div({ height: "160px", background: "#eeeeee", writingMode: "vertical-rl", ...style }, [
-      div({ background: "#ddddff" }, "Ab 国x"),
-      div({ fontFamily: "Hiragino Sans", background: "#ffdddd" }, "国a12あ"),
-    ]),
+    div(
+      {
+        height: "160px",
+        background: "#eeeeee",
+        writingMode: "vertical-rl",
+        ...style,
+      },
+      [
+        div({ background: "#ddddff" }, "Ab 国x"),
+        div({ fontFamily: "Hiragino Sans", background: "#ffdddd" }, "国a12あ"),
+      ],
+    ),
   ]);
   // Line rules of drafts Chrome does not implement: it places and breaks the lines as if
   // they were not set, and so does dui, which reports them.
@@ -705,7 +739,12 @@ pictures(
   );
   pictures("paragraphSpacing", ["0px", "12px"], (style) => [
     div(
-      { width: "200px", background: "#ddddff", whiteSpace: "pre-line", ...style },
+      {
+        width: "200px",
+        background: "#ddddff",
+        whiteSpace: "pre-line",
+        ...style,
+      },
       "First\nSecond para\nThird",
     ),
   ]);
@@ -743,28 +782,37 @@ pictures(
     "opacityCompositing",
     ["group", "per-draw"],
     (style) => [
-      div({ position: "relative", width: "160px", height: "90px", opacity: 0.5, ...style }, [
-        div({
-          position: "absolute",
-          left: "0px",
-          top: "0px",
-          width: "100px",
-          height: "60px",
-          background: "#ff0000",
-        }),
-        div(
-          {
+      div(
+        {
+          position: "relative",
+          width: "160px",
+          height: "90px",
+          opacity: 0.5,
+          ...style,
+        },
+        [
+          div({
             position: "absolute",
-            left: "50px",
-            top: "30px",
+            left: "0px",
+            top: "0px",
             width: "100px",
             height: "60px",
-            background: "#0000ff",
-            color: "#ffffff",
-          },
-          "Ag",
-        ),
-      ]),
+            background: "#ff0000",
+          }),
+          div(
+            {
+              position: "absolute",
+              left: "50px",
+              top: "30px",
+              width: "100px",
+              height: "60px",
+              background: "#0000ff",
+              color: "#ffffff",
+            },
+            "Ag",
+          ),
+        ],
+      ),
     ],
     false,
   );
@@ -788,17 +836,33 @@ pictures(
   // Android `View` fading edges: the content fades toward the edges it can scroll past.
   const stripes = (count: number) =>
     Array.from({ length: count }, (_, index) =>
-      div({ height: "20px", background: index % 2 === 0 ? "#ff8000" : "#0060ff" }),
+      div({
+        height: "20px",
+        background: index % 2 === 0 ? "#ff8000" : "#0060ff",
+      }),
     );
   const scroller = (style: Style) =>
     div({ display: "flex", columnGap: "10px", background: "#ffffff" }, [
       div(
-        { width: "120px", height: "100px", overflowX: "hidden", overflowY: "hidden", ...style },
+        {
+          width: "120px",
+          height: "100px",
+          overflowX: "hidden",
+          overflowY: "hidden",
+          ...style,
+        },
         stripes(8),
       ),
-      div({ width: "80px", height: "60px", overflowX: "hidden", overflowY: "hidden", ...style }, [
-        div({ width: "200px", height: "60px", background: "#00a060" }, "Wide row"),
-      ]),
+      div(
+        {
+          width: "80px",
+          height: "60px",
+          overflowX: "hidden",
+          overflowY: "hidden",
+          ...style,
+        },
+        [div({ width: "200px", height: "60px", background: "#00a060" }, "Wide row")],
+      ),
     ]);
   pictures("scrollEdgeEffect", ["none", "soft", "hard"], (style) => [scroller(style)], false);
   pictures(
@@ -850,7 +914,11 @@ pictures(
   picture(
     "edgeCutoutEdge",
     "bordered",
-    notched({ borderWidth: "4px", borderStyle: "solid", borderColor: "#c02000" }),
+    notched({
+      borderWidth: "4px",
+      borderStyle: "solid",
+      borderColor: "#c02000",
+    }),
   );
   picture("edgeCutoutEdge", "rounded", notched({ borderRadius: "30px" }));
   picture("edgeCutoutEdge", "wider", notched({ edgeCutoutMargin: "70px" }));
@@ -896,7 +964,15 @@ for (const [property, fit, limit] of [
   ["textFitMinimumSize", "shrink", "80%"],
 ] as const)
   picture(property, limit, [
-    div({ width: "200px", background: "#eeeeee", textFit: fit, [property]: limit }, "short"),
+    div(
+      {
+        width: "200px",
+        background: "#eeeeee",
+        textFit: fit,
+        [property]: limit,
+      },
+      "short",
+    ),
     div(
       {
         width: "80px",
@@ -912,13 +988,22 @@ picture("textFit", "mixed content", [
   div({ width: "200px", background: "#eeeeee", textFit: "grow", lineHeight: 1.2 }, [
     run("ab "),
     span(
-      { background: "#ffcc00", ...sides("padding", [3, 3, 3, 3]), verticalAlign: "super" },
+      {
+        background: "#ffcc00",
+        ...sides("padding", [3, 3, 3, 3]),
+        verticalAlign: "super",
+      },
       "cd",
     ),
     span({ textDecorationLine: "underline", fontSize: "12px" }, " ef"),
   ]),
   div(
-    { width: "160px", background: "#ddddff", textFit: "shrink per-line-all", whiteSpace: "pre" },
+    {
+      width: "160px",
+      background: "#ddddff",
+      textFit: "shrink per-line-all",
+      whiteSpace: "pre",
+    },
     "a first line that is long\nshort\nthe second long line",
   ),
 ]);
@@ -1209,7 +1294,11 @@ for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
       children,
     ),
   ];
-  const border = { borderWidth: "4px", borderStyle: "solid", borderColor: "#aa0000" };
+  const border = {
+    borderWidth: "4px",
+    borderStyle: "solid",
+    borderColor: "#aa0000",
+  };
   for (const corner of corners)
     pictures(`border${corner}RadiusY`, ["10px", "50%", "0px", "auto"], (style) =>
       box({ ...border, [`border${corner}Radius`]: "40px", ...style }),
@@ -1227,7 +1316,15 @@ for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
     ["overfull", all("90px", "30px")],
     ["uneven-border", { ...flat, ...border, borderLeftWidth: "12px", borderBottomWidth: "0px" }],
     ["dashed-border", { ...flat, ...border, borderStyle: "dashed" }],
-    ["outline", { ...flat, outlineWidth: "5px", outlineStyle: "solid", outlineColor: "#0000aa" }],
+    [
+      "outline",
+      {
+        ...flat,
+        outlineWidth: "5px",
+        outlineStyle: "solid",
+        outlineColor: "#0000aa",
+      },
+    ],
     ["shadow", { ...flat, shadowX: "6px", shadowY: "6px", shadowColor: "#00000080" }],
     ["inset-shadow", { ...flat, boxShadow: "inset 0 0 0 6px #00aa00" }],
     [
@@ -1328,29 +1425,53 @@ pictures(
   const anchor = (style: Style) =>
     div({ width: "40px", height: "20px", background: "#8888cc", ...style });
   const target = (background: string, style: Style) =>
-    div({ position: "absolute", width: "30px", height: "30px", background, ...style });
-  const clipper = { overflowX: "hidden", overflowY: "hidden", width: "50px", height: "50px" };
+    div({
+      position: "absolute",
+      width: "30px",
+      height: "30px",
+      background,
+      ...style,
+    });
+  const clipper = {
+    overflowX: "hidden",
+    overflowY: "hidden",
+    width: "50px",
+    height: "50px",
+  };
   pictures(
     "placementVisibility",
     ["always", "anchor-valid", "anchor-visible", "no-overflow"],
     (style) => [
-      div({ position: "relative", width: "200px", height: "120px", background: "#eeeeee" }, [
-        anchor({ anchorName: "--overflowing", marginStart: "150px" }),
-        div({ ...clipper, background: "#ddddff" }, [
-          anchor({ anchorName: "--clipped", marginTop: "60px" }),
-        ]),
-        target("#cc4444", {
-          placementAnchor: "--overflowing",
-          placementArea: "span-all right",
-          ...style,
-        }),
-        target("#44aa44", {
-          placementAnchor: "--clipped",
-          placementArea: "center right",
-          ...style,
-        }),
-        target("#4444cc", { placementAnchor: "--missing", top: "80px", left: "100px", ...style }),
-      ]),
+      div(
+        {
+          position: "relative",
+          width: "200px",
+          height: "120px",
+          background: "#eeeeee",
+        },
+        [
+          anchor({ anchorName: "--overflowing", marginStart: "150px" }),
+          div({ ...clipper, background: "#ddddff" }, [
+            anchor({ anchorName: "--clipped", marginTop: "60px" }),
+          ]),
+          target("#cc4444", {
+            placementAnchor: "--overflowing",
+            placementArea: "span-all right",
+            ...style,
+          }),
+          target("#44aa44", {
+            placementAnchor: "--clipped",
+            placementArea: "center right",
+            ...style,
+          }),
+          target("#4444cc", {
+            placementAnchor: "--missing",
+            top: "80px",
+            left: "100px",
+            ...style,
+          }),
+        ],
+      ),
     ],
     false,
   );
@@ -1360,9 +1481,19 @@ pictures(
   // A row of links to the sections of a scroller. Without `:target-current` rules the group
   // only decides which link is current; nothing is drawn differently.
   const link = (target: string) =>
-    el("a", { display: "inline-block", width: "40px", height: "20px", background: "#8888cc" }, [], {
-      href: `#${target}`,
-    });
+    el(
+      "a",
+      {
+        display: "inline-block",
+        width: "40px",
+        height: "20px",
+        background: "#8888cc",
+      },
+      [],
+      {
+        href: `#${target}`,
+      },
+    );
   const section = (id: string, background: string) =>
     div({ height: "60px", background }, [], { id });
   pictures(
@@ -1944,7 +2075,11 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     plain: {},
     color: { outlineColor: "#ff0000", outlineWidth: "6px" },
     offset: { outlineOffset: "6px" },
-    border: { borderWidth: "3px", borderStyle: "solid", borderColor: "#888888" },
+    border: {
+      borderWidth: "3px",
+      borderStyle: "solid",
+      borderColor: "#888888",
+    },
     round: { borderTopLeftRadius: "12px", borderBottomRightRadius: "30px" },
   }))
     picture("outlineStyle", `auto-${name}`, [
@@ -2228,11 +2363,21 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       el("marker", {}, children, { id, overflow: "visible", ...props });
     const arrow = (style: Style = { fillPaint: "#d02020" }) =>
       el("path", style, [], { d: "M0 0 L10 5 L0 10 Z" });
-    const dot = el("circle", { fillPaint: "#20a040" }, [], { cx: "3", cy: "3", r: "3" });
+    const dot = el("circle", { fillPaint: "#20a040" }, [], {
+      cx: "3",
+      cy: "3",
+      r: "3",
+    });
     const path = (style: Style, d: string, extra: Style = {}) =>
       el(
         "path",
-        { fillPaint: "none", strokePaint: "#2050c0", strokeWidth: "2px", ...extra, ...style },
+        {
+          fillPaint: "none",
+          strokePaint: "#2050c0",
+          strokeWidth: "2px",
+          ...extra,
+          ...style,
+        },
         [],
         { d },
       );
@@ -2259,7 +2404,11 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
           markerUnits: "userSpaceOnUse",
           orient: "auto",
         },
-        [el("path", { fillPaint: "#8020c0" }, [], { d: "M0 0 L20 10 L0 20 L5 10 Z" })],
+        [
+          el("path", { fillPaint: "#8020c0" }, [], {
+            d: "M0 0 L20 10 L0 20 L5 10 Z",
+          }),
+        ],
       ),
     ];
     const scene = (style: Style, d = "M30 110 L90 40 L170 90") => [
@@ -2408,7 +2557,13 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   ]);
   const viewBox = (x: number, y: number, width: number, height: number): Json => ({
     kind: "clipShape",
-    clips: [{ shape: { xywh: { x: px(x), y: px(y), width: px(width), height: px(height) } } }],
+    clips: [
+      {
+        shape: {
+          xywh: { x: px(x), y: px(y), width: px(width), height: px(height) },
+        },
+      },
+    ],
   });
   for (const [name, box] of [
     ["zoom", viewBox(0, 0, 100, 70)],
@@ -2421,20 +2576,34 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         { display: "block", vectorViewBox: box },
         [
           el("path", { fillPaint: "#0080ff", pathData: triangle }),
-          el("circle", { fillPaint: "#ff8000" }, [], { cx: "50", cy: "35", r: "20" }),
+          el("circle", { fillPaint: "#ff8000" }, [], {
+            cx: "50",
+            cy: "35",
+            r: "20",
+          }),
         ],
         { width: "200", height: "140" },
       ),
     ]);
   // Strokes on one side of their outline and wavy strokes, against the plain SVG that
   // draws them (`apart-strokes.ts`).
-  const ring = { fillPaint: "#ffd080", strokePaint: "#0040c0", strokeWidth: "8px" };
+  const ring = {
+    fillPaint: "#ffd080",
+    strokePaint: "#0040c0",
+    strokeWidth: "8px",
+  };
   for (const [name, side] of [
     ["inside", -1],
     ["outside", 1],
   ] as const) {
     picture("strokeAlignment", `${name}-of-a-circle`, [
-      svg([el("circle", { ...ring, strokeAlignment: side }, [], { cx: "100", cy: "70", r: "40" })]),
+      svg([
+        el("circle", { ...ring, strokeAlignment: side }, [], {
+          cx: "100",
+          cy: "70",
+          r: "40",
+        }),
+      ]),
     ]);
     picture("strokeAlignment", `${name}-of-a-star`, [
       svg([
@@ -2444,7 +2613,11 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       ]),
     ]);
   }
-  const wavy = { fillPaint: "none", strokePaint: "#0040c0", strokeWidth: "3px" };
+  const wavy = {
+    fillPaint: "none",
+    strokePaint: "#0040c0",
+    strokeWidth: "3px",
+  };
   picture("strokeWaveAmplitude", "along-a-line", [
     svg([
       el("line", { ...wavy, strokeWaveAmplitude: "6px", strokeWaveLength: "24px" }, [], {
@@ -2468,7 +2641,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     svg([
       el(
         "path",
-        { ...wavy, strokeLineCap: "round", strokeWaveAmplitude: "5px", strokeWaveLength: "30px" },
+        {
+          ...wavy,
+          strokeLineCap: "round",
+          strokeWaveAmplitude: "5px",
+          strokeWaveLength: "30px",
+        },
         [],
         { d: "M20 110 C60 20 140 20 180 110" },
       ),
@@ -2895,7 +3073,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       kind: "reflection",
       direction: "below",
       offset: px(6),
-      mask: slice({ source: fadeOut, slice: edges(0), width: edges(0), fill: true }),
+      mask: slice({
+        source: fadeOut,
+        slice: edges(0),
+        width: edges(0),
+        fill: true,
+      }),
     },
   };
   const effectBox = (style: Style) => [
@@ -2920,7 +3103,10 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   for (const [name, reflection] of Object.entries(reflections))
     picture("reflection", name, effectBox({ reflection }));
 
-  const filters = (...operations: Json[]): Json => ({ kind: "filters", operations });
+  const filters = (...operations: Json[]): Json => ({
+    kind: "filters",
+    operations,
+  });
   const effects: Record<string, Json> = {
     none: filters(),
     blur: filters({ kind: "blur", radius: px(4) }),
@@ -3034,7 +3220,13 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   // `::selection` style.
   const paragraph = (style: Style = {}) =>
     div(
-      { width: "120px", lineHeight: "40px", marginTop: "10px", marginStart: "10px", ...style },
+      {
+        width: "120px",
+        lineHeight: "40px",
+        marginTop: "10px",
+        marginStart: "10px",
+        ...style,
+      },
       "Hello world here and",
     );
   picture(
@@ -3068,7 +3260,9 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       selectionStyle(
         div({ marginTop: "10px", marginStart: "10px", lineHeight: "30px" }, [
           run("Grüße "),
-          selectionStyle(span({ color: "#008800" }, "über"), { color: "#ffff00" }),
+          selectionStyle(span({ color: "#008800" }, "über"), {
+            color: "#ffff00",
+          }),
           run(" Welt"),
         ]),
         { background: "#2040c0", color: "#ffffff" },
@@ -3147,7 +3341,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   ]);
   picture("opacity", "moved-by-half-a-pixel", [
     moved(
-      { opacity: 0.5, borderWidth: "3px", borderStyle: "solid", borderColor: "#0044aa" },
+      {
+        opacity: 0.5,
+        borderWidth: "3px",
+        borderStyle: "solid",
+        borderColor: "#0044aa",
+      },
       label(),
     ),
   ]);
@@ -3491,7 +3690,11 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     "columnDividerStyle",
     "solid-blocks",
     columns(
-      { columnDividerWidth: "4px", columnDividerStyle: "solid", columnDividerColor: "#ff0000" },
+      {
+        columnDividerWidth: "4px",
+        columnDividerStyle: "solid",
+        columnDividerColor: "#ff0000",
+      },
       six,
     ),
   );
@@ -3525,7 +3728,10 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     columns({ columnCount: 3, fontSize: "16px" }, [
       el(
         "p",
-        { marginTop: "0px", fillLayers: fill(gradient(180, "#ff0000", "#0000ff")) },
+        {
+          marginTop: "0px",
+          fillLayers: fill(gradient(180, "#ff0000", "#0000ff")),
+        },
         lines(28),
       ),
     ]),
@@ -3664,7 +3870,9 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     div({ width: "220px", fontSize: "16px" }, [
       {
         ...el("p", { marginTop: "0px" }, text),
-        generatedBoxes: { firstLine: el("dui:first-line", { color: "#c02020" }) },
+        generatedBoxes: {
+          firstLine: el("dui:first-line", { color: "#c02020" }),
+        },
       },
     ]),
   ]);
@@ -3674,7 +3882,9 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       {
         ...div({}, own),
         children,
-        generatedBoxes: { firstLine: el("dui:first-line", { color: "#c02020" }) },
+        generatedBoxes: {
+          firstLine: el("dui:first-line", { color: "#c02020" }),
+        },
       },
     ]),
   ];
@@ -3747,7 +3957,10 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   files.set(QUARTERS, quarters);
   const length = (value: number, unit = "px") => ({ value, unit });
   const zero = length(0);
-  const shape = (shape: Json): Json => ({ kind: "clipShape", clips: [{ shape }] });
+  const shape = (shape: Json): Json => ({
+    kind: "clipShape",
+    clips: [{ shape }],
+  });
   const cropped = (style: Style) => [
     el("img", { display: "block", ...style }, [], {
       src: QUARTERS,
@@ -3761,26 +3974,50 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ["none", "none", { width: "160px" }],
     [
       "inset",
-      shape({ inset: { top: zero, right: length(50, "percent"), bottom: zero, left: zero } }),
+      shape({
+        inset: {
+          top: zero,
+          right: length(50, "percent"),
+          bottom: zero,
+          left: zero,
+        },
+      }),
       { width: "80px" },
     ],
     [
       "xywh",
       shape({
-        xywh: { x: length(5), y: length(2), width: length(10), height: length(6) },
+        xywh: {
+          x: length(5),
+          y: length(2),
+          width: length(10),
+          height: length(6),
+        },
       }),
       { width: "100px" },
     ],
     [
       "rect",
       shape({
-        rect: { top: length(5), right: length(20), bottom: length(10), left: length(10) },
+        rect: {
+          top: length(5),
+          right: length(20),
+          bottom: length(10),
+          left: length(10),
+        },
       }),
       { width: "100px" },
     ],
     [
       "inset-contain",
-      shape({ inset: { top: zero, right: zero, bottom: zero, left: length(50, "percent") } }),
+      shape({
+        inset: {
+          top: zero,
+          right: zero,
+          bottom: zero,
+          left: length(50, "percent"),
+        },
+      }),
       {
         display: "inline-block",
         verticalAlign: "top",
@@ -3866,7 +4103,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ],
     [
       "image",
-      { foregroundLayers: veil({ paint: checkerPaint, size: { kind: "contain" } }) },
+      {
+        foregroundLayers: veil({
+          paint: checkerPaint,
+          size: { kind: "contain" },
+        }),
+      },
       false,
     ],
     ["later", { foregroundLayers: veil({ paint: half }) }, true],
@@ -3877,7 +4119,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   const pc = (value: number) => length(value, "percent");
   const corners = (radius: number) => {
     const corner = { x: length(radius), y: length(radius) };
-    return { topLeft: corner, topRight: corner, bottomRight: corner, bottomLeft: corner };
+    return {
+      topLeft: corner,
+      topRight: corner,
+      bottomRight: corner,
+      bottomLeft: corner,
+    };
   };
   const outline = (...clips: Json[]): Json => ({ kind: "clipShape", clips });
   const shaped = (style: Style) => [
@@ -3905,7 +4152,13 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         boxShape: outline(
           {
             shape: {
-              inset: { top: zero, right: zero, bottom: zero, left: zero, round: corners(20) },
+              inset: {
+                top: zero,
+                right: zero,
+                bottom: zero,
+                left: zero,
+                round: corners(20),
+              },
             },
           },
           {
@@ -3944,12 +4197,19 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         boxShape: outline(
           {
             shape: {
-              inset: { top: length(-4), right: length(-4), bottom: length(-4), left: length(-4) },
+              inset: {
+                top: length(-4),
+                right: length(-4),
+                bottom: length(-4),
+                left: length(-4),
+              },
             },
             referenceBox: "contentBox",
           },
           {
-            shape: { inset: { top: zero, right: zero, bottom: zero, left: zero } },
+            shape: {
+              inset: { top: zero, right: zero, bottom: zero, left: zero },
+            },
             referenceBox: "contentBox",
           },
         ),
@@ -3999,9 +4259,21 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     picture("imageSlice", name, [
       el(
         "img",
-        { display: "block", width: "62px", height: "41px", imageSlice: slice, ...style },
+        {
+          display: "block",
+          width: "62px",
+          height: "41px",
+          imageSlice: slice,
+          ...style,
+        },
         [],
-        { src: NINE, assetSrc: NINE, alt: "", intrinsicWidth: 12, intrinsicHeight: 12 },
+        {
+          src: NINE,
+          assetSrc: NINE,
+          alt: "",
+          intrinsicWidth: 12,
+          intrinsicHeight: 12,
+        },
       ),
     ]);
 }
@@ -4018,7 +4290,10 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   };
   const plain = font("material-icons.ttf");
   const variable = font("material-symbols.ttf");
-  const icon = (symbol: Json, style: Style): SceneNode => ({ ...el("Icon", style), symbol });
+  const icon = (symbol: Json, style: Style): SceneNode => ({
+    ...el("Icon", style),
+    symbol,
+  });
   const glyph = (set: string, name: string, asset: string, code: number): Json => ({
     set,
     name,
@@ -4046,13 +4321,22 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     row(
       icon(home, { fontSize: "24px" }),
       icon(home, { fontSize: "48px" }),
-      icon(home, { fontSize: "40px", width: "80px", height: "64px", background: "#eeeeee" }),
+      icon(home, {
+        fontSize: "40px",
+        width: "80px",
+        height: "64px",
+        background: "#eeeeee",
+      }),
       icon(home, { fontSize: "24px", color: "#ff000080" }),
     ),
   );
   const axes = (...values: [string, number][]): Json => ({
     kind: "fontVariationAxes",
-    axes: values.map(([tag, amount]) => ({ tag, value: amount, origin: "explicit" })),
+    axes: values.map(([tag, amount]) => ({
+      tag,
+      value: amount,
+      origin: "explicit",
+    })),
   });
   picture(
     "symbol",
@@ -4060,8 +4344,14 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     row(
       icon(symbol, { fontSize: "48px" }),
       icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["FILL", 1]) }),
-      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["opsz", 48], ["wght", 700]) }),
-      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["GRAD", 200]) }),
+      icon(symbol, {
+        fontSize: "48px",
+        fontVariationAxes: axes(["opsz", 48], ["wght", 700]),
+      }),
+      icon(symbol, {
+        fontSize: "48px",
+        fontVariationAxes: axes(["GRAD", 200]),
+      }),
       icon(symbol, { fontSize: "40px", fontWeight: 200 }),
     ),
   );
@@ -4071,8 +4361,17 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     row(
       icon(drawing, { fontSize: "24px" }),
       icon(drawing, { fontSize: "48px", color: "#ff8000" }),
-      icon(drawing, { fontSize: "24px", width: "60px", height: "72px", background: "#eeeeee" }),
-      icon(drawing, { width: "60px", height: "72px", replacedContentFit: "contain" }),
+      icon(drawing, {
+        fontSize: "24px",
+        width: "60px",
+        height: "72px",
+        background: "#eeeeee",
+      }),
+      icon(drawing, {
+        width: "60px",
+        height: "72px",
+        replacedContentFit: "contain",
+      }),
     ),
   );
   picture("symbol", "wide-drawing-in-text", [
@@ -4086,6 +4385,18 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 
 scrollAnchorPictures({ pictures, div });
 boxPathPictures({ pictures, div });
+verticalPictures({
+  picture,
+  div,
+  el,
+  image: {
+    src: CHECKER,
+    assetSrc: CHECKER,
+    alt: "",
+    intrinsicWidth: 5,
+    intrinsicHeight: 4,
+  },
+});
 painterPictures(
   { picture, div, span },
   {
