@@ -27,6 +27,7 @@ export const SOURCES = {
   switch: `${DOCS}nsswitch`,
   slider: `${DOCS}nsslider`,
   progress: `${DOCS}nsprogressindicator`,
+  level: `${DOCS}nslevelindicator`,
   field: `${DOCS}nstextfield`,
   popup: `${DOCS}nspopupbutton`,
   stepper: `${DOCS}nsstepper`,

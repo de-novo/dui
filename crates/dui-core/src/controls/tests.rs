@@ -491,6 +491,50 @@ fn a_condition_counts_what_a_slot_holds() {
     assert_eq!(direction(&["a", "b", "c"]), keyword("column"));
 }
 
+/// A gauge drawn from a table of its own, with a picture for its places.
+fn drawn_level(root: Value, numbers: Value) -> Element {
+    let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
+        "controls": { "gauge": { "source": "page", "root": root } } });
+    let looks = Looks::parse(&[&table.to_string()]).expect("a table");
+    let mut element: Element = serde_json::from_value(json!({
+        "id": "level", "tag": "Level", "location": location(),
+        "control": { "kind": "gauge", "look": "a", "numbers": numbers, "slots": { "icon": ["heart"] } },
+        "children": [{ "kind": "text", "id": "heart", "location": location(),
+            "parts": [{ "kind": "literal", "value": "♥" }] }]
+    }))
+    .expect("an element");
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    assert_eq!(missing, Ok(None));
+    element
+}
+
+#[test]
+fn a_level_counts_whole_steps_from_its_minimum() {
+    let level = drawn_level(
+        json!({ "parts": [{ "name": "place", "repeat": "steps", "when": [
+            { "if": ["reaches:level=1"], "style": { "opacity": 0.5 } },
+            { "if": ["reaches:level=0.5", "below:value=maximum"], "style": { "width": 10 } }
+        ], "parts": [{ "name": "icon", "slot": "icon", "copies": true }] }] }),
+        json!({ "value": 3.6, "minimum": 1, "maximum": 5 }),
+    );
+    let (mut ids, mut styled) = (Vec::new(), Vec::new());
+    for child in &level.children {
+        let Node::Element(place) = child else {
+            panic!("only places are drawn: {child:?}");
+        };
+        let has = |property| place.style.iter().any(|one| one.property == property);
+        styled.push((has(P::Opacity), has(P::Width)));
+        let Some(Node::Element(icon)) = place.children.first() else {
+            panic!("the place has a picture");
+        };
+        ids.extend(icon.children.iter().map(|copy| copy.id().to_owned()));
+    }
+    let on = [(true, true), (true, true), (false, true), (false, false)];
+    assert_eq!(styled, on);
+    let unique: BTreeSet<_> = ids.iter().collect();
+    assert_eq!((ids.len(), unique.len()), (4, 4));
+}
+
 #[test]
 fn a_repeated_part_knows_its_row_and_the_days_that_bound_it() {
     let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },

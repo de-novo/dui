@@ -1642,8 +1642,26 @@
         },
         "AppKit.NSFontPanel": {"kind": "font-picker"},
         "AppKit.NSFormCell": {"kind": "text-field"},
-        "AppKit.NSLevelIndicator": {"kind": "gauge"},
-        "AppKit.NSLevelIndicatorCell": {"kind": "gauge"},
+        "AppKit.NSLevelIndicator": {
+          "kind": "gauge",
+          "absent": {"levelIndicatorStyle": {"variant": "discrete"}},
+          "arguments": {
+            "levelIndicatorStyle": {
+              "kindWhen": {"rating": "rating-bar"},
+              "variant": {"continuousCapacity": "continuous", "discreteCapacity": "discrete", "relevancy": "relevancy"}
+            }
+          }
+        },
+        "AppKit.NSLevelIndicatorCell": {
+          "kind": "gauge",
+          "absent": {"levelIndicatorStyle": {"variant": "discrete"}},
+          "arguments": {
+            "levelIndicatorStyle": {
+              "kindWhen": {"rating": "rating-bar"},
+              "variant": {"continuousCapacity": "continuous", "discreteCapacity": "discrete", "relevancy": "relevancy"}
+            }
+          }
+        },
         "AppKit.NSMenu": {"kind": "menu"},
         "AppKit.NSMenuItem": {"kind": "menu-item"},
         "AppKit.NSPathCell": {"kind": "path-control"},
@@ -1735,6 +1753,22 @@
           }
         },
         "SwiftUI.Divider": {"kind": "divider"},
+        "SwiftUI.Gauge": {
+          "kind": "gauge",
+          "absent": {"gaugeStyle": {"variant": "linear"}},
+          "arguments": {
+            "gaugeStyle": {
+              "variant": {
+                "automatic": "linear",
+                "linearCapacity": "linear",
+                "accessoryLinear": "accessory-linear",
+                "accessoryLinearCapacity": "accessory-linear-capacity",
+                "accessoryCircular": "accessory-circular",
+                "accessoryCircularCapacity": "accessory-circular-capacity"
+              }
+            }
+          }
+        },
         "SwiftUI.GroupBox": {"kind": "group-box"},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.DatePicker": {

@@ -279,12 +279,12 @@
     {
       "widget": {"type":"AppKit.NSLevelIndicator","arguments":{"doubleValue":3,"minValue":0,"maxValue":9,"warningValue":5,"criticalValue":7}},
       "proves": {"arguments/minValue":["AppKit.NSLevelIndicator.minValue"],"arguments/maxValue":["AppKit.NSLevelIndicator.maxValue"],"arguments/warningValue":["AppKit.NSLevelIndicator.warningValue"],"arguments/criticalValue":["AppKit.NSLevelIndicator.criticalValue"]},
-      "gives": {"tag":"AppKit.NSLevelIndicator","control":{"kind":"gauge","look":"appkit","numbers":{"maximum":9,"minimum":0,"value":3,"warning":5,"critical":7}}}
+      "gives": {"tag":"AppKit.NSLevelIndicator","control":{"kind":"gauge","look":"appkit","variant":"discrete","numbers":{"maximum":9,"minimum":0,"value":3,"warning":5,"critical":7}}}
     },
     {
       "widget": {"type":"AppKit.NSLevelIndicator","arguments":{"cell":{"type":"AppKit.NSLevelIndicatorCell","arguments":{"doubleValue":3,"minValue":0,"maxValue":9,"warningValue":5,"criticalValue":7}}}},
       "proves": {"arguments/cell/arguments/minValue":["AppKit.NSLevelIndicatorCell.minValue"],"arguments/cell/arguments/maxValue":["AppKit.NSLevelIndicatorCell.maxValue"],"arguments/cell/arguments/warningValue":["AppKit.NSLevelIndicatorCell.warningValue"],"arguments/cell/arguments/criticalValue":["AppKit.NSLevelIndicatorCell.criticalValue"]},
-      "gives": {"tag":"AppKit.NSLevelIndicator","control":{"kind":"gauge","look":"appkit","numbers":{"maximum":9,"minimum":0,"value":3,"warning":5,"critical":7}}}
+      "gives": {"tag":"AppKit.NSLevelIndicator","control":{"kind":"gauge","look":"appkit","variant":"discrete","numbers":{"maximum":9,"minimum":0,"value":3,"warning":5,"critical":7}}}
     },
     {
       "widget": {"type":"AppKit.NSStatusItem","arguments":{"title":"Net","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"wifi"}}}},
@@ -580,6 +580,16 @@
       "widget": {"type":"AppKit.NSDatePicker","arguments":{"cell":{"type":"AppKit.NSDatePickerCell","arguments":{"dateValue":"2026-01-06T09:41:00","datePickerStyle":"clockAndCalendar","datePickerElements":["yearMonthDay"],"datePickerMode":"range","timeInterval":259200}}}},
       "proves": {"arguments/cell/arguments/datePickerMode":["AppKit.NSDatePickerCell.datePickerMode"],"arguments/cell/arguments/timeInterval":["AppKit.NSDatePickerCell.timeInterval"]},
       "gives": {"tag":"AppKit.NSDatePicker","control":{"kind":"calendar","look":"appkit","numbers":{"days":31,"firstWeekday":4,"index":5,"range-end":8}},"slots":{"after":["1","2","3","4","5","6","7"],"before":["28","29","30","31"],"month":["Jan 2026"],"weekdays":["Su","Mo","Tu","We","Th","Fr","Sa"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSLevelIndicator","arguments":{"levelIndicatorStyle":"rating","doubleValue":3,"maxValue":5,"ratingImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"heart.fill"}},"ratingPlaceholderImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"heart"}}}},
+      "proves": {"arguments/ratingImage":["AppKit.NSLevelIndicator.ratingImage"],"arguments/ratingPlaceholderImage":["AppKit.NSLevelIndicator.ratingPlaceholderImage"]},
+      "gives": {"tag":"AppKit.NSLevelIndicator","control":{"kind":"rating-bar","look":"appkit","numbers":{"maximum":5,"value":3}},"slots":{"empty-icon":[{"tag":"AppKit.NSImage","symbol":"heart"}],"filled-icon":[{"tag":"AppKit.NSImage","symbol":"heart.fill"}]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.Gauge","arguments":{"value":4,"in":[0,10],"label":{"type":"SwiftUI.Text","arguments":{"content":"Heat"}},"currentValueLabel":{"type":"SwiftUI.Text","arguments":{"content":"4"}}}},
+      "proves": {},
+      "gives": {"tag":"SwiftUI.Gauge","control":{"kind":"gauge","look":"appkit","variant":"linear","numbers":{"value":4,"minimum":0,"maximum":10}},"slots":{"label":[{"tag":"SwiftUI.Text","content":["Heat"]}],"value-label":[{"tag":"SwiftUI.Text","content":["4"]}]}}
     }
   ]
 }

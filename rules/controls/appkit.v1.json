@@ -18,6 +18,7 @@
     "switch": "https://developer.apple.com/documentation/appkit/nsswitch",
     "slider": "https://developer.apple.com/documentation/appkit/nsslider",
     "progress": "https://developer.apple.com/documentation/appkit/nsprogressindicator",
+    "level": "https://developer.apple.com/documentation/appkit/nslevelindicator",
     "field": "https://developer.apple.com/documentation/appkit/nstextfield",
     "popup": "https://developer.apple.com/documentation/appkit/nspopupbutton",
     "stepper": "https://developer.apple.com/documentation/appkit/nsstepper",
@@ -473,6 +474,26 @@
       "dark": "#272727",
       "source": "measured"
     },
+    "gaugeCritical": {
+      "light": "#ff383c",
+      "dark": "#ff4245",
+      "source": "measured"
+    },
+    "gaugeFine": {
+      "light": "#34c759",
+      "dark": "#30d158",
+      "source": "measured"
+    },
+    "gaugeRest": {
+      "light": "#ededed",
+      "dark": "#353535",
+      "source": "measured"
+    },
+    "gaugeWarning": {
+      "light": "#ffcc00",
+      "dark": "#ffd600",
+      "source": "measured"
+    },
     "glassFill": {
       "light": "#ffffff",
       "dark": "#262626",
@@ -816,6 +837,16 @@
     "smallSquarePressedFill": {
       "light": "#bababa",
       "dark": "#515151",
+      "source": "measured"
+    },
+    "star": {
+      "light": "#808080",
+      "dark": "#9a9a9a",
+      "source": "measured"
+    },
+    "starEmpty": {
+      "light": "#e6e6e6",
+      "dark": "#343434",
       "source": "measured"
     },
     "stepperArrow": {
@@ -1300,6 +1331,11 @@
     "window-button": {
       "viewBox": "0 0 14 14",
       "d": "M7 0.5A6.5 6.5 0 1 1 7 13.5A6.5 6.5 0 1 1 7 0.5Z",
+      "source": "drawn"
+    },
+    "star": {
+      "viewBox": "0 0 12 12",
+      "d": "M6 0.66L7.41 4.99L11.96 4.99L8.28 7.67L9.69 12L6 9.32L2.31 12L3.72 7.67L0.04 4.99L4.59 4.99Z",
       "source": "drawn"
     },
     "magnifier-mini": {
@@ -5671,6 +5707,272 @@
         ]
       }
     },
+    "gauge": {
+      "source": "level",
+      "defaults": {
+        "minimum": 0,
+        "maximum": 5,
+        "value": 0,
+        "warning": 0,
+        "critical": 0
+      },
+      "open": [
+        {
+          "if": [
+            "has:tickMarks"
+          ],
+          "what": "The tick marks under the bar"
+        },
+        {
+          "if": [
+            "!variant:continuous|discrete|linear"
+          ],
+          "what": "The picture of this style of a gauge, which the AppKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {
+          "width": "fill",
+          "direction": "column",
+          "alignItems": "stretch",
+          "height": 18,
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:linear"
+            ],
+            "style": {
+              "height": "auto",
+              "justifyContent": "center",
+              "lineHeight": 16
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "label",
+            "only": [
+              "slot:label"
+            ],
+            "style": {
+              "whiteSpace": "nowrap",
+              "alignSelf": "center",
+              "marginBottom": 8
+            },
+            "slot": "label"
+          },
+          {
+            "name": "row",
+            "style": {
+              "alignItems": "center",
+              "gap": 8
+            },
+            "parts": [
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "relative",
+                  "grow": 1,
+                  "height": 16
+                },
+                "parts": [
+                  {
+                    "name": "track",
+                    "source": "measured",
+                    "only": [
+                      "variant:continuous|linear"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": 0,
+                      "left": 0,
+                      "height": 16,
+                      "borderRadius": 1.8,
+                      "right": 0,
+                      "background": "$gaugeRest"
+                    }
+                  },
+                  {
+                    "name": "filled",
+                    "source": "measured",
+                    "only": [
+                      "variant:continuous|linear"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": 0,
+                      "left": 0,
+                      "height": 16,
+                      "borderRadius": 1.8,
+                      "width": {
+                        "times": "value",
+                        "percent": 100
+                      },
+                      "background": "$gaugeFine"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "below:warning=critical",
+                          "!below:value=warning"
+                        ],
+                        "style": {
+                          "background": "$gaugeWarning"
+                        }
+                      },
+                      {
+                        "if": [
+                          "below:critical=warning",
+                          "!below:warning=value"
+                        ],
+                        "style": {
+                          "background": "$gaugeWarning"
+                        }
+                      },
+                      {
+                        "if": [
+                          "below:warning=critical",
+                          "!below:value=critical"
+                        ],
+                        "style": {
+                          "background": "$gaugeCritical"
+                        }
+                      },
+                      {
+                        "if": [
+                          "below:critical=warning",
+                          "!below:critical=value"
+                        ],
+                        "style": {
+                          "background": "$gaugeCritical"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "edge",
+                    "source": "measured",
+                    "only": [
+                      "variant:continuous|linear"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "top": 0,
+                      "left": 0,
+                      "height": 16,
+                      "borderRadius": 1.8,
+                      "right": 0,
+                      "boxShadow": "inset 0px 0px 0px 0.5px #00000021"
+                    }
+                  },
+                  {
+                    "name": "cell",
+                    "source": "measured",
+                    "only": [
+                      "variant:discrete"
+                    ],
+                    "style": {
+                      "height": 16,
+                      "borderRadius": 1.8,
+                      "boxShadow": "inset 0px 0px 0px 0.5px #00000021",
+                      "grow": 1,
+                      "flexBasis": 0,
+                      "background": "$gaugeRest"
+                    },
+                    "repeat": "steps",
+                    "when": [
+                      {
+                        "if": [
+                          "reaches:level=1"
+                        ],
+                        "style": {
+                          "background": "$gaugeFine"
+                        }
+                      },
+                      {
+                        "if": [
+                          "reaches:level=1",
+                          "below:warning=critical",
+                          "!below:value=warning"
+                        ],
+                        "style": {
+                          "background": "$gaugeWarning"
+                        }
+                      },
+                      {
+                        "if": [
+                          "reaches:level=1",
+                          "below:critical=warning",
+                          "!below:warning=value"
+                        ],
+                        "style": {
+                          "background": "$gaugeWarning"
+                        }
+                      },
+                      {
+                        "if": [
+                          "reaches:level=1",
+                          "below:warning=critical",
+                          "!below:value=critical"
+                        ],
+                        "style": {
+                          "background": "$gaugeCritical"
+                        }
+                      },
+                      {
+                        "if": [
+                          "reaches:level=1",
+                          "below:critical=warning",
+                          "!below:critical=value"
+                        ],
+                        "style": {
+                          "background": "$gaugeCritical"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "maximum-label"
+              }
+            ]
+          },
+          {
+            "name": "value-label",
+            "only": [
+              "slot:value-label"
+            ],
+            "style": {
+              "whiteSpace": "nowrap",
+              "alignSelf": "center",
+              "marginTop": 5
+            },
+            "slot": "value-label"
+          }
+        ]
+      }
+    },
     "group-box": {
       "source": "box",
       "root": {
@@ -7033,6 +7335,107 @@
               "whiteSpace": "nowrap"
             },
             "slot": "label"
+          }
+        ]
+      }
+    },
+    "rating-bar": {
+      "source": "level",
+      "defaults": {
+        "minimum": 0,
+        "maximum": 5,
+        "value": 0
+      },
+      "open": [
+        {
+          "if": [
+            "!slot:filled-icon"
+          ],
+          "what": "The star is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        }
+      ],
+      "root": {
+        "name": "row",
+        "style": {
+          "display": "grid",
+          "gridAutoFlow": "column",
+          "gridAutoColumns": {
+            "kind": "tracks",
+            "tracks": [
+              {
+                "fr": 1
+              }
+            ]
+          }
+        },
+        "parts": [
+          {
+            "name": "place",
+            "repeat": "steps",
+            "style": {
+              "minWidth": 12,
+              "minHeight": 12,
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "parts": [
+              {
+                "name": "star",
+                "source": "measured",
+                "only": [
+                  "!slot:filled-icon",
+                  "reaches:level=0.5"
+                ],
+                "glyph": "star",
+                "style": {
+                  "square": 12,
+                  "color": "$star"
+                }
+              },
+              {
+                "name": "empty-star",
+                "source": "measured",
+                "only": [
+                  "!slot:filled-icon|empty-icon",
+                  "!reaches:level=0.5"
+                ],
+                "glyph": "star",
+                "style": {
+                  "square": 12,
+                  "color": "$starEmpty"
+                }
+              },
+              {
+                "name": "filled-icon",
+                "slot": "filled-icon",
+                "copies": true,
+                "only": [
+                  "reaches:level=0.5"
+                ],
+                "style": {}
+              },
+              {
+                "name": "empty-icon",
+                "slot": "empty-icon",
+                "copies": true,
+                "only": [
+                  "!reaches:level=0.5"
+                ],
+                "style": {}
+              },
+              {
+                "name": "filled-icon",
+                "slot": "filled-icon",
+                "copies": true,
+                "only": [
+                  "!slot:empty-icon",
+                  "!reaches:level=0.5"
+                ],
+                "style": {
+                  "opacity": 0.25
+                }
+              }
+            ]
           }
         ]
       }

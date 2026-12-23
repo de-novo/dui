@@ -20,6 +20,8 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "stepper": return stepper
   case "group-box": return box
   case "progress-ring": return ring
+  case "gauge": return level
+  case "rating-bar": return stars
   case "list-row":
     return { view in
       let (x, y) = (view.frame.width / 2, view.frame.height / 2)

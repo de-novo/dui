@@ -6,6 +6,7 @@
 
 mod app_size;
 mod condition;
+mod copy;
 mod draw;
 mod table;
 mod value;

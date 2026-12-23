@@ -581,8 +581,8 @@
         "AppKit.NSSearchToolbarItem": {"view":{"spread":true},"searchField":{"spread":true},"itemIdentifier":null},
         "AppKit.NSSearchField": {"tokens":{"slot":"tokens"},"toolbarRole":{"marks":{"search":"variant toolbar"}}},
         "AppKit.NSToolbarItemGroup": {"$bar":"group","subitems":{"slot":"content"},"titles":null,"images":null,"labels":null,"selectionMode":{"marks":{"selectOne":"variant select-one","selectAny":"variant select-one","momentary":"variant momentary"}},"selectedIndex":null,"controlRepresentation":null,"itemIdentifier":null},
-        "AppKit.NSLevelIndicator": {"warningValue":{"amount":"warning"},"criticalValue":{"amount":"critical"},"cell":{"spread":true}},
-        "AppKit.NSLevelIndicatorCell": {"warningValue":{"amount":"warning"},"criticalValue":{"amount":"critical"}},
+        "AppKit.NSLevelIndicator": {"warningValue":{"amount":"warning"},"criticalValue":{"amount":"critical"},"ratingImage":{"slot":"filled-icon"},"ratingPlaceholderImage":{"slot":"empty-icon"},"cell":{"spread":true}},
+        "AppKit.NSLevelIndicatorCell": {"warningValue":{"amount":"warning"},"criticalValue":{"amount":"critical"},"ratingImage":{"slot":"filled-icon"},"ratingPlaceholderImage":{"slot":"empty-icon"}},
         "AppKit.NSStatusItem": {"alternateImage":{"slot":"icon","over":true,"when":{"isHighlighted":true}},"view":{"slot":"content"}},
         "AppKit.NSComboButton": {"menu":null},
         "AppKit.NSPathControl": {"pathItems":{"slot":"content"}},
@@ -604,6 +604,7 @@
       },
       "kinds": {
         "alert-dialog": {"dismissButton":{"slot":"actions"},"primaryButton":{"slot":"actions"},"secondaryButton":{"slot":"actions"},"actions":{"slot":"actions"},"icon":{"slot":"icon"},"severity":{"marks":{"automatic":null,"standard":null,"critical":"variant critical"}},"suppression":{"slot":"suppression"}},
+        "gauge": {"in":{"range":["minimum","maximum"]},"label":{"slot":"label"},"currentValueLabel":{"slot":"value-label"},"minimumValueLabel":{"slot":"minimum-label"},"maximumValueLabel":{"slot":"maximum-label"}},
         "navigation-bar": {"title":{"slot":"title"},"subtitle":{"slot":"subtitle"},"search":{"slot":"trailing"},"scopes":{"slot":"scopes"},"content":{"slot":"content"}},
         "drop-down-list": {"options":{"chosen":"selection","among":"sources","by":"tag","into":"label"},"selection":null,"sources":null}
       }

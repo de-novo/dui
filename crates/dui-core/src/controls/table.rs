@@ -112,6 +112,9 @@ pub(super) struct Part {
     /// The controls of the slot are as wide as this part.
     #[serde(default)]
     pub stretch: bool,
+    /// Each repetition of the parts around holds the slot's nodes, copied.
+    #[serde(default)]
+    pub copies: bool,
     pub text: Option<String>,
     /// One text per repetition.
     #[serde(default)]

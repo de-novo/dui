@@ -50,6 +50,24 @@ impl Scene<'_> {
                     .map_err(|_| format!("bad condition {condition}"))?;
                 self.number("value").is_ok_and(|value| value > fraction)
             }
+            // `below:value=warning`: one number of the control is less than another.
+            Some(("below", test)) => {
+                let (name, other) = test
+                    .split_once('=')
+                    .ok_or_else(|| format!("bad condition {condition}"))?;
+                self.raw(name)
+                    .zip(self.raw(other))
+                    .is_some_and(|(value, other)| value < other)
+            }
+            // `reaches:level=0.5`: the number covers this share of the repetition.
+            Some(("reaches", test)) => {
+                let (name, share) = test
+                    .split_once('=')
+                    .and_then(|(name, share)| Some((name, share.parse::<f64>().ok()?)))
+                    .ok_or_else(|| format!("bad condition {condition}"))?;
+                let number = self.number(name)?;
+                item(&|index, _| number >= index as f64 + share)
+            }
             // `before:first`, `after:last`: the repetition lies before or after the one that a
             // number of the control names.
             Some(("before", name)) => {

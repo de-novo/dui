@@ -11,23 +11,27 @@ function ofCondition(condition) {
   if (field === "more") return [`slot ${names.split("=")[0]}`];
   if (field === "is") return [`number ${names.split("=")[0]}`];
   if (field === "above") return ["number value"];
+  if (field === "below") return names.split("=").map((name) => `number ${name}`);
+  if (field === "reaches") return numberPlaces(names.split("=")[0]);
   if (field === "before" || field === "after") return [`number ${names}`];
   if (field === "column") return [`number ${names.split("/")[0]}`];
   return names.split("|").map((name) => `${field} ${name}`);
 }
 
+// The numbers of the control that a computed number of a look comes from.
+const NUMBERS = { rest: ["value"], span: ["start"], level: ["value"], steps: ["minimum", "maximum"] };
+const numberPlaces = (name) => (NUMBERS[name] ?? [name]).map((one) => `number ${one}`);
 // A number of the control inside a length, wherever a style, an arc or a use has one.
-const NUMBERS = { rest: "value", span: "start" };
 function* numbersIn(value) {
   if (!value || typeof value !== "object") return;
-  if (typeof value.times === "string") yield `number ${NUMBERS[value.times] ?? value.times}`;
+  if (typeof value.times === "string") yield* numberPlaces(value.times);
   for (const inner of Object.values(value)) yield* numbersIn(inner);
 }
 
 function* ofPart(part) {
   for (const condition of [...(part.only ?? []), ...(part.when ?? []).flatMap((when) => when.if)]) yield* ofCondition(condition);
   if (part.slot) yield `slot ${part.slot}`;
-  if (typeof part.repeat === "string") yield part.repeat.startsWith("slot:") ? `slot ${part.repeat.slice(5)}` : `number ${part.repeat}`;
+  if (typeof part.repeat === "string") yield* part.repeat.startsWith("slot:") ? [`slot ${part.repeat.slice(5)}`] : numberPlaces(part.repeat);
   for (const slot of Object.values(part.use?.slots ?? {})) yield `slot ${slot}`;
   for (const state of part.use?.inherit ?? []) yield `state ${state}`;
   yield* numbersIn([part.style, part.arc, part.use?.numbers, (part.when ?? []).map((when) => when.style)]);

@@ -170,3 +170,16 @@ export function disc(mark, source) {
   const arc = `A${radius} ${radius} 0 1 1`;
   return { viewBox: `0 0 ${side} ${side}`, d: `M0 ${radius}${arc} ${side} ${radius}${arc} 0 ${radius}Z`, source };
 }
+
+/// A regular five-pointed star of the measured area, with its feet on the lower edge of a square
+/// place of `side` that it stands in the middle of. An outer radius r covers 1.1226 r².
+export function star(mark, side, source) {
+  const outer = Math.sqrt(mark.area / 1.1226);
+  const inner = outer * (Math.sin(Math.PI / 10) / Math.sin((7 * Math.PI) / 10));
+  const middle = side - outer * Math.cos(Math.PI / 5);
+  const points = Array.from({ length: 10 }, (_, at) => {
+    const [turn, radius] = [(at * Math.PI) / 5, at % 2 ? inner : outer];
+    return `${round(side / 2 + radius * Math.sin(turn))} ${round(middle - radius * Math.cos(turn))}`;
+  });
+  return { viewBox: `0 0 ${side} ${side}`, d: `M${points.join("L")}Z`, source };
+}

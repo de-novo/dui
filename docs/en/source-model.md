@@ -799,7 +799,7 @@ One table per look, `rules/controls/<look>.v1.json`, holds the data:
 | `text`, `glyphs` | Text styles, and shapes with a view box |
 | `controls` | Kind to `parts` tree, `defaults` for numbers the app leaves out, `open` notes, and `plain`, the variants and sizes that the unconditional parts draw. Any other name that no condition mentions is reported in the control's `open` |
 
-A part has `style`, `when` (more style while conditions hold), `only` (the part exists while they hold), and one kind of content: `slot`, `text`, `glyph`, `arc`, `use` (another control of the look) or `parts`. `repeat` makes one part per number or per slotted child. `stretch` makes the controls in a slot as wide as the part.
+A part has `style`, `when` (more style while conditions hold), `only` (the part exists while they hold), and one kind of content: `slot`, `text`, `glyph`, `arc`, `use` (another control of the look) or `parts`. `repeat` makes one part per number or per slotted child. `stretch` makes the controls in a slot as wide as the part. `copies` shows the content of a slot in every repetition, as a rating shows its picture.
 
 Conditions, with `!` for not:
 
@@ -811,13 +811,15 @@ Conditions, with `!` for not:
 | `has:number` | The app states the number |
 | `is:number=7` | The number has this value |
 | `above:0.5` | `value` lies above this fraction of the range |
+| `below:number=other` | The first number is less than the second |
 | `scheme:dark` | The control is drawn in the dark scheme |
 | `first`, `last` | Inside `repeat`: the first or last part |
 | `before:number`, `after:number` | Inside `repeat`: the part lies before or after the one that the number names |
+| `reaches:number=0.5` | Inside `repeat`: the number covers this share of the part, counting whole parts from 0 |
 | `column:number/7=0` | Inside `repeat`: the parts fill rows of 7, the first part in the column that the number names, and this part is in column 0 |
 | `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |
 
-Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
+Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `steps` is the range in whole steps, and `level` how far `value` lies above `minimum`. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
 
 A size, color or shape without a published source is not in a table. The control lists it in `open`. A kind without a table entry keeps its content and gets a placeholder with the reason. So does a control that lacks a number its look needs, such as the days of a month. The offline converter reads [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) to turn an SDK class and its arguments into `control`. See [Platform inventory](platform-inventory.md#controls).
 

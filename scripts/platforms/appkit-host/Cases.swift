@@ -112,35 +112,6 @@ let valueSpecs: [Spec] = [
          ring.doubleValue = 40
          return ring
        }),
-  Spec(kind: "gauge", variant: "continuous", source: "NSLevelIndicator.Style.continuousCapacity",
-       states: [[]], width: 160,
-       make: {
-         let gauge = NSLevelIndicator()
-         gauge.levelIndicatorStyle = .continuousCapacity
-         gauge.maxValue = 10
-         gauge.warningValue = 7
-         gauge.criticalValue = 9
-         gauge.doubleValue = 4
-         return gauge
-       }),
-  Spec(kind: "gauge", variant: "discrete", source: "NSLevelIndicator.Style.discreteCapacity",
-       states: [[]], width: 160,
-       make: {
-         let gauge = NSLevelIndicator()
-         gauge.levelIndicatorStyle = .discreteCapacity
-         gauge.maxValue = 10
-         gauge.doubleValue = 4
-         return gauge
-       }),
-  Spec(kind: "rating-bar", variant: nil, source: "NSLevelIndicator.Style.rating",
-       states: [[]],
-       make: {
-         let gauge = NSLevelIndicator()
-         gauge.levelIndicatorStyle = .rating
-         gauge.maxValue = 5
-         gauge.doubleValue = 3
-         return gauge
-       }),
 ]
 
 let fieldSpecs: [Spec] = [
@@ -253,7 +224,7 @@ func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   return row
 }
 
-let specs = (buttonSpecs + choiceSpecs + valueSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + choiceSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

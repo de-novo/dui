@@ -2,6 +2,7 @@
 
 use super::{
     Chain, Looks, app_size,
+    copy::copies,
     table::{Amount, Arc, Look, Part, Repeat, Table, Use},
     value::{Context, Style, amount, apply, color, property, rounded},
 };
@@ -111,6 +112,8 @@ pub(super) struct Slots {
     nodes: BTreeMap<String, Vec<Node>>,
     /// How many nodes each slot had at the start, for the conditions.
     pub(super) present: BTreeMap<String, usize>,
+    /// The slots whose nodes several places show.
+    copied: BTreeSet<String>,
 }
 
 impl Slots {
@@ -120,7 +123,11 @@ impl Slots {
             .filter(|(_, nodes)| !nodes.is_empty())
             .map(|(name, nodes)| (name.clone(), nodes.len()))
             .collect();
-        Self { nodes, present }
+        Self {
+            nodes,
+            present,
+            copied: BTreeSet::new(),
+        }
     }
 
     fn fill(control: &Control, children: Vec<Node>) -> Self {
@@ -156,10 +163,16 @@ impl Slots {
         self.nodes.remove(slot).unwrap_or_default()
     }
 
+    /// The nodes of a slot for one more place, under ids of their own. The slot counts as placed.
+    fn copy(&mut self, slot: &str, place: &str) -> Vec<Node> {
+        self.copied.insert(slot.to_owned());
+        copies(self.nodes.get(slot).map_or(&[], Vec::as_slice), place)
+    }
+
     fn rest(self) -> impl Iterator<Item = (String, Vec<Node>)> {
         self.nodes
             .into_iter()
-            .filter(|(_, nodes)| !nodes.is_empty())
+            .filter(move |(slot, nodes)| !nodes.is_empty() && !self.copied.contains(slot))
     }
 }
 
@@ -200,16 +213,10 @@ impl Context for Scene<'_> {
     }
 
     fn number(&self, name: &str) -> Result<f64, String> {
-        let raw = |name: &str| {
-            self.control
-                .numbers
-                .get(name)
-                .or_else(|| self.look.defaults.get(name))
-                .copied()
-        };
+        let low = self.raw("minimum").unwrap_or(0.0);
+        let high = self.raw("maximum").unwrap_or(1.0);
         let fraction = |name: &str| {
-            let (low, high) = (raw("minimum").unwrap_or(0.0), raw("maximum").unwrap_or(1.0));
-            raw(name).map(|value| {
+            self.raw(name).map(|value| {
                 if high > low {
                     ((value - low) / (high - low)).clamp(0.0, 1.0)
                 } else {
@@ -224,7 +231,10 @@ impl Context for Scene<'_> {
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
             "item" => self.item.map(|(index, _)| index as f64),
-            _ => raw(name),
+            // The range in whole steps, and how far into it the value lies.
+            "steps" => Some((high - low).max(0.0).round()),
+            "level" => self.raw("value").map(|value| value - low),
+            _ => self.raw(name),
         };
         found.ok_or_else(|| format!("{} has no number {name}", self.control.kind))
     }
@@ -246,6 +256,12 @@ impl Context for Scene<'_> {
 }
 
 impl Scene<'_> {
+    /// A number as the app states it, or as the platform assumes it.
+    pub(super) fn raw(&self, name: &str) -> Option<f64> {
+        let stated = self.control.numbers.get(name);
+        stated.or_else(|| self.look.defaults.get(name)).copied()
+    }
+
     /// The control's own box and what is inside it.
     fn root(&mut self, id: &str, slots: &mut Slots) -> Result<(Style, Vec<Node>), String> {
         for open in &self.look.open {
@@ -311,7 +327,11 @@ impl Scene<'_> {
     fn content(&mut self, part: &Part, id: &str, slots: &mut Slots) -> Result<Vec<Node>, String> {
         let mut children = Vec::new();
         if let Some(slot) = &part.slot {
-            children = slots.take(slot);
+            children = if part.copies {
+                slots.copy(slot, id)
+            } else {
+                slots.take(slot)
+            };
             if part.stretch {
                 children.iter_mut().for_each(widen);
             }
