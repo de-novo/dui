@@ -1,6 +1,6 @@
 //! Resolved style values (`RValue`), their lengths, and the readers the painters share.
 
-use crate::{RenderIssue, text_shadow, unsupported};
+use crate::{RenderIssue, calculation::Calculation, text_shadow, unsupported};
 use gpui::{AbsoluteLength, Pixels, px};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -9,6 +9,8 @@ use std::sync::Arc;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum RValue {
     Length(LengthValue),
+    /// A length that depends on the size of its box.
+    Calculation(Calculation),
     Number(f64),
     Color(u32),
     Keyword(String),
@@ -28,11 +30,27 @@ pub(crate) enum LengthValue {
     Fraction(f32),
 }
 
+impl RValue {
+    /// A length in pixels, or what a calculation gives in them, times `factor`. Whether it
+    /// was one of them.
+    pub(crate) fn scale_pixels(&mut self, factor: f32) -> bool {
+        if let Self::Length(LengthValue::Px(length)) = self {
+            *length *= factor;
+        } else if let Self::Calculation(calculation) = self {
+            calculation.scale(factor);
+        } else {
+            return false;
+        }
+        true
+    }
+}
+
 pub(crate) fn as_length(value: &RValue) -> Option<LengthValue> {
     match value {
         RValue::Length(length) => Some(*length),
         RValue::Number(number) if *number == 0.0 => Some(LengthValue::Px(0.0)),
         RValue::Number(_)
+        | RValue::Calculation(_)
         | RValue::Color(_)
         | RValue::Keyword(_)
         | RValue::Tracks(_)

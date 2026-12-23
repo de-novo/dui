@@ -25,7 +25,6 @@ use super::{
     text_runs::{styled_runs, tracked_layout},
 };
 use crate::{
-    RValue,
     paint_order::{Chain, Painted, Step},
     raster::{self, Raster},
     transform::Upright,
@@ -462,9 +461,7 @@ impl SharedPainter<'_> {
         }
         let mut scaled = values.clone();
         for value in scaled.values_mut() {
-            if let RValue::Length(crate::LengthValue::Px(length)) = value {
-                *length *= self.scale;
-            }
+            value.scale_pixels(self.scale);
         }
         std::borrow::Cow::Owned(scaled)
     }

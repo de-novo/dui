@@ -104,14 +104,20 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         | "borderTopRightRadius"
         | "borderBottomRightRadius"
         | "borderBottomLeftRadius" => {
-            matches!(values.get(property), Some(crate::RValue::Length(_)))
+            matches!(
+                values.get(property),
+                Some(crate::RValue::Length(_) | crate::RValue::Calculation(_))
+            )
         }
         "borderTopLeftRadiusY"
         | "borderTopRightRadiusY"
         | "borderBottomRightRadiusY"
         | "borderBottomLeftRadiusY" => {
             keyword(values, property) == Some("auto")
-                || matches!(values.get(property), Some(crate::RValue::Length(_)))
+                || matches!(
+                    values.get(property),
+                    Some(crate::RValue::Length(_) | crate::RValue::Calculation(_))
+                )
         }
         "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(

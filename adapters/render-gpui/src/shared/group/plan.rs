@@ -85,8 +85,10 @@ pub(in crate::shared) fn own_effect(
         return Some("grainTexture");
     }
     if effects::background_only(values, has_content(painter, node)) {
-        // A box that paints only its background is drawn by `effects::paint_background`.
-        return None;
+        // A box that paints only its background is drawn by `effects::paint_background`, or
+        // on the GPU, which paints one layer after the other.
+        return (faded(values) && effects::paints_layers_apart(values, painter.env))
+            .then_some("opacity");
     }
     if !effects::layers(values, "maskLayers").is_empty() {
         return Some("maskLayers");
@@ -98,10 +100,7 @@ pub(in crate::shared) fn own_effect(
     // The block container fades the text of an undecorated inline box by itself. Opacity
     // composited per drawing step (Android `hasOverlappingRendering` false) is no group:
     // the GPU path fades every step on its own.
-    if number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
-        && keyword(values, "opacityCompositing") != Some("per-draw")
-        && (node.inline_fragments.is_empty() || inline_decorated(node, values))
-    {
+    if faded(values) && (node.inline_fragments.is_empty() || inline_decorated(node, values)) {
         return Some("opacity");
     }
     if node.edge_cutout.is_some()
@@ -120,6 +119,12 @@ pub(in crate::shared) fn own_effect(
 
 /// The areas of a box's clip shapes, in the coordinates it is painted in.
 pub(in crate::shared) fn clip_areas(
+/// Whether the box is faded as a whole.
+fn faded(values: &Values) -> bool {
+    number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
+        && keyword(values, "opacityCompositing") != Some("per-draw")
+}
+
     painter: &SharedPainter<'_>,
     node: &BoxNode,
     clips: &[dui_core::source_model::ClipShapeClip],

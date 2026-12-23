@@ -52,7 +52,9 @@ pub use measure::{
 pub use pixel_snapping::PixelSnapping;
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};
 pub use repeated_copies::CopyTint;
-pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
+pub use style::{
+    inherited, paint_length_px, property_affects_geometry, px_expression, unresolved_entry_property,
+};
 pub use svg_instance::{SvgGroup, SvgInstanceIssue, SvgInstances};
 pub use svg_style::{
     SvgObjectBox, SvgStyle, SvgTransformInput, activated_by, filters_in_linear_light,

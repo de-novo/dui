@@ -695,6 +695,24 @@ pub(crate) fn length_expression_px(
     (value.length_power == 1 && value.value.is_finite()).then_some(value.value)
 }
 
+/// The pixels of a calculation whose lengths are pixels already; a percentage is a part of
+/// `percent_base`. `None` when one has no base, or when the result is no length.
+pub fn px_expression(
+    expression: &sm::LengthExpressionNode,
+    percent_base: Option<f64>,
+) -> Option<f64> {
+    let env = LayoutEnvironment {
+        width: 0.0,
+        height: 0.0,
+        root_font_size: 0.0,
+        font_scale: 1.0,
+        zoom: 1.0,
+        dark: false,
+        font: FontUnitMetrics::default(),
+    };
+    length_expression_px(expression, env, 0.0, percent_base, None)
+}
+
 pub fn value_length_px(
     value: &sm::StyleValue,
     env: LayoutEnvironment,

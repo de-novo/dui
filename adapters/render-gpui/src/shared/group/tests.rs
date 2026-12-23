@@ -387,6 +387,37 @@ fn group_opacity_composites_the_children_first() {
 }
 
 #[test]
+#[test]
+fn opacity_applies_once_to_all_the_background_layers() {
+    let flat = |color: &str| {
+        json!({"paint": {"kind": "linearGradient", "angle": 90,
+            "stops": [{"color": color}, {"color": color}]}})
+    };
+    let style = |compositing: &str| {
+        json!({
+            "opacity": {"kind": "number", "value": 0.5},
+            "opacityCompositing": {"kind": "keyword", "value": compositing},
+            "background": {"kind": "color", "value": "#00ff00"},
+            "fillLayers": {"kind": "fillLayers", "layers": [flat("#ff0000"), flat("#0000ff")]},
+        })
+    };
+    let bounds = [0.0, 0.0, 20.0, 20.0, 0.0];
+    let out = draw(
+        &[("g", None, bounds, style("group"))],
+        area(20.0, 20.0),
+        1.0,
+    );
+    // Only the front layer shows, faded.
+    assert_eq!(at(&out, 10, 10), [0.0, 0.0, 0.5, 0.5]);
+    // Composited per drawing step, the layers fade on their own and no group forms.
+    let specs = [("g", None, bounds, style("per-draw"))];
+    let (context, node) = scene(&specs);
+    let env = crate::RenderEnv::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
+    let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
+    assert_eq!(super::plan::own_effect(&painter, &node), None);
+}
+
 fn a_group_filter_blurs_the_whole_subtree() {
     let specs = [
         (

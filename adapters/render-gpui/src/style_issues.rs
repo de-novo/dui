@@ -17,6 +17,7 @@ fn keyword(value: &RValue) -> Option<&str> {
     match value {
         RValue::Keyword(keyword) => Some(keyword),
         RValue::Length(_)
+        | RValue::Calculation(_)
         | RValue::Number(_)
         | RValue::Color(_)
         | RValue::Tracks(_)
@@ -190,6 +191,7 @@ fn text(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<Ren
                 RValue::Color(_) => property != "opacity",
                 RValue::Number(_) => property == "opacity",
                 RValue::Length(_)
+                | RValue::Calculation(_)
                 | RValue::Keyword(_)
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)

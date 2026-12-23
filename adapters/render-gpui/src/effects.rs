@@ -691,6 +691,18 @@ impl BoxEffect {
     }
 }
 
+/// Whether the background of a box that paints nothing else is several layers on the GPU.
+/// Opacity applies to all of them together (CSS Color 4 §3.3).
+pub(crate) fn paints_layers_apart(values: &Values, env: &RenderEnv) -> bool {
+    let colored = ["backgroundColor", "background"]
+        .iter()
+        .find_map(|name| color(values, name))
+        .is_some_and(|color| color & 0xff != 0);
+    let dotted = values.contains_key("dotRadius");
+    layers(values, "fillLayers").len() + usize::from(colored) + usize::from(dotted) > 1
+        && BoxEffect::of(values, env, false).is_none()
+}
+
 /// Paints the box's background when it needs the CPU: background blend modes, a mask, or
 /// a filter that needs a group. Returns `false` when the GPU background paint should run.
 /// `content` says whether the box paints anything besides its background.
@@ -773,12 +785,8 @@ fn unscaled(values: &Values, scale: f32) -> Values {
     values
         .iter()
         .map(|(name, value)| {
-            let value = match value {
-                RValue::Length(crate::LengthValue::Px(length)) => {
-                    RValue::Length(crate::LengthValue::Px(length / scale))
-                }
-                other => other.clone(),
-            };
+            let mut value = value.clone();
+            value.scale_pixels(1.0 / scale);
             (name.clone(), value)
         })
         .collect()

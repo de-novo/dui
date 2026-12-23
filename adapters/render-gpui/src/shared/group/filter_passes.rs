@@ -66,6 +66,19 @@ fn mirrored(index: i32, length: i32) -> i32 {
     index.min(2 * length - 1 - index)
 }
 
+/// The `steps` with no blur wider than `widest`. A row and its mirror image repeat after twice
+/// its length, so a deviation of that much already gives their mean color everywhere: a wider
+/// one changes nothing but the pixels it needs.
+fn even(steps: &[Step], widest: f32) -> Vec<Step> {
+    let mut steps = steps.to_vec();
+    for step in &mut steps {
+        if let Step::Blur(deviation) = step {
+            *deviation = deviation.min(widest);
+        }
+    }
+    steps
+}
+
 /// Fills `layer` with the backdrop in `out` behind `border_box`, filtered by the
 /// `steps` in their order and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
 /// inside the border box is read; its edges are mirrored outward for the blur, so no
@@ -82,6 +95,7 @@ pub(super) fn backdrop(
     };
     over_into(&mut inside, out, 1.0);
     let scale = unit * out.scale;
+    let steps = &even(steps, 2.0 * inside.width.max(inside.height) as f32 / scale);
     let reach = crate::effect_group::extent(steps)
         .into_iter()
         .fold(0.0, f32::max);
@@ -123,7 +137,13 @@ pub(super) fn backdrop(
 
 #[cfg(test)]
 mod tests {
-    use super::mirrored;
+    use super::{Step, even, mirrored};
+
+    #[test]
+    fn a_blur_past_an_even_color_is_no_wider() {
+        let steps = even(&[Step::Blur(900.0), Step::Blur(4.0)], 160.0);
+        assert!(matches!(steps[..], [Step::Blur(a), Step::Blur(b)] if (a, b) == (160.0, 4.0)));
+    }
 
     #[test]
     fn a_blur_wider_than_the_box_mirrors_it_again_and_again() {
