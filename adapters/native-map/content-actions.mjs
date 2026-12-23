@@ -72,6 +72,10 @@ function iconAt([lowest, highest = lowest, ...between], at) {
   return between[Math.min(Math.floor(at * between.length), between.length - 1)];
 }
 
+/// How UIKit's content modes that scale place a picture.
+const FITS = { scaleToFill: "fill", scaleAspectFit: "contain", scaleAspectFill: "cover", center: "none" };
+const fitted = (item, fit) => ({ ...item, declares: [["width", "100%"], ["height", "100%"], ["replacedContentFit", fit]] });
+
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
 export const ACTIONS = {
@@ -138,9 +142,10 @@ export const ACTIONS = {
     if (!Number.isFinite(value)) return false;
     found.style.push([rule.number, value]);
   },
-  // A named value of a style property.
-  keyword(found, value, { rule }) {
-    const keyword = own(rule.values, value);
+  // A named value of a style property. Its names can mean something else while the argument
+  // `while` is true.
+  keyword(found, value, { rule, given }) {
+    const keyword = own(given[rule.while] === true ? rule.then : rule.values, value);
     if (keyword === undefined) return false;
     if (keyword === null) return;
     found.style.push([rule.keyword, keyword]);
@@ -238,7 +243,7 @@ export const ACTIONS = {
     items.forEach((item, index) => put(found, rule.places[Math.min(index, rule.places.length - 1)], [item]));
   },
   // Content in a named place of the control.
-  slot(found, value, { rule }) {
+  slot(found, value, { rule, given }) {
     const items = value === null ? [] : list(value);
     if (!items || (rule.needed && !items.length)) return false;
     if (rule.before) {
@@ -251,6 +256,10 @@ export const ACTIONS = {
     }
     // Content of a class that has a place of its own in the control.
     const placeOf = (item) => own(rule.typed, isNode(item) ? lastName(item.type) : undefined) ?? rule.slot;
+    // A picture behind the content of the control fills its place as another argument says.
+    const fit = rule.fitted && own(FITS, lastName(given[rule.fitted] ?? "scaleToFill"));
+    if (rule.fitted && !fit) return false;
+    if (fit) items.splice(0, items.length, ...items.map((item) => fitted(item, fit)));
     // An entry that is an object, not a widget, shows one of its arguments.
     const shown = rule.entry ? items.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
     for (const item of shown) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
