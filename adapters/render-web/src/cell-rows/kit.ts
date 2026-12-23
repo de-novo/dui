@@ -181,9 +181,10 @@ export function plain(name: string, words: Record<string, string> = {}): Referen
   };
 }
 
-export type RowSpec = Omit<CellRow, "value" | "contrast" | "mapping"> & {
+export type RowSpec = Omit<CellRow, "value" | "contrast" | "mapping" | "keywordContrast"> & {
   value: Json | string | number;
   contrast: Json | string | number;
+  keywordContrast?: Record<string, Json | string | number>;
   mapping?: string;
 };
 
@@ -193,6 +194,11 @@ export function row(spec: RowSpec, cssName?: string): CellRow {
     ...spec,
     value: value(spec.value),
     contrast: value(spec.contrast),
+    keywordContrast:
+      spec.keywordContrast &&
+      Object.fromEntries(
+        Object.entries(spec.keywordContrast).map(([word, own]) => [word, value(own)]),
+      ),
     mapping:
       spec.mapping ??
       `adapter writes the model value as the CSS ${cssName ?? "construction"} of the same meaning`,
