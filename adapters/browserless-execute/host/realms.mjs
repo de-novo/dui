@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import { fixPerformanceClock, fixRealmClock, fixedDate } from '../clock.mjs';
 import { seedHostRandomness } from '../host-randomness.mjs';
 import { clockInstant, readClockInstant, virtualNow } from '../time/clock.mjs';
-import { seededRandom } from '../time/randomness.mjs';
+import { seededRandom, unseededOperations } from '../time/randomness.mjs';
 import { fixedNow, seed } from './options.mjs';
 
 // The DOM engine takes times and random values from this process on its own account. They get
@@ -19,7 +19,7 @@ export const languageGlobals = new Set();
 export function fixRealms() {
   globalThis.Date = fixedDate(globalThis.Date, clockInstant);
   fixPerformanceClock(fixedNow, () => virtualNow);
-  seedHostRandomness(seed ^ HOST_SEED_MASK);
+  seedHostRandomness(seed ^ HOST_SEED_MASK, (name) => unseededOperations.add(name));
   const { createContext } = vm;
   vm.createContext = (...args) => {
     const realm = createContext(...args);

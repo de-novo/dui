@@ -6,12 +6,13 @@ import { seedHostRandomness } from './host-randomness.mjs';
 import { watchHostWork } from './server-host-work.mjs';
 import { installServerTimers, serverNow } from './server-timers.mjs';
 
-export function fixServerInputs() {
+/** `noteUnseeded` receives the name of every operation whose result stays random. */
+export function fixServerInputs(noteUnseeded) {
   fixRealmClock(globalThis, () => defaultNow);
   watchHostWork();
   installServerTimers();
   fixPerformanceClock(defaultNow, () => serverNow);
-  seedHostRandomness(defaultSeed);
+  seedHostRandomness(defaultSeed, noteUnseeded);
   // The process clocks count from an arbitrary point, here from the start.
   process.hrtime = Object.assign(([seconds, nanoseconds] = [0, 0]) => {
     const elapsed = serverNow * 1e6 - seconds * 1e9 - nanoseconds;

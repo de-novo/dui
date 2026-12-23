@@ -483,7 +483,9 @@ try {
   if (!contract || typeof contract !== 'object' || typeof contract.export !== 'string') {
     throw new Error('built server entry has no declared construction contract');
   }
-  fixServerInputs();
+  fixServerInputs((name) => {
+    diagnostics.unseeded = [...new Set([...(diagnostics.unseeded ?? []), name])].sort();
+  });
   const mod = await loadServerEntryModule(entry);
   await memoryCheckpoint('entry-loaded');
   let manifest;

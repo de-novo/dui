@@ -6,6 +6,8 @@ export let randomReads = 0;
 export function noteRandomRead() {
   randomReads += 1;
 }
+/** The operations whose results stay random, because their algorithm draws where no seed reaches. */
+export const unseededOperations = new Set();
 export const { nextUint32: seededUint32, random: seededRandom } = createSeededPrng(seed, {
   onRandom: noteRandomRead,
 });

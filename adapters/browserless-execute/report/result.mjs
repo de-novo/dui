@@ -33,7 +33,7 @@ import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { preferredColorScheme } from '../style/viewport.mjs';
 import { clockReads } from '../time/clock.mjs';
-import { randomReads } from '../time/randomness.mjs';
+import { randomReads, unseededOperations } from '../time/randomness.mjs';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
@@ -66,6 +66,7 @@ function determinismReport() {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || defaultTimezone,
     clockReads,
     randomReads,
+    ...(unseededOperations.size ? { unseeded: [...unseededOperations].sort() } : {}),
   };
 }
 // The document as the selected time state recorded it, or as it is now.

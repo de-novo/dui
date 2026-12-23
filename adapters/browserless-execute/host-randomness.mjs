@@ -2,6 +2,8 @@
 // frames of a client document use them behind the application; a server entry uses them itself.
 import crypto from 'node:crypto';
 import { createDeterministicCrypto, createSeededPrng, fillSeededBytes, formatUuid } from './determinism.mjs';
+import { noteUnseededObjects, seededNodeKeys } from './seeded-node-keys.mjs';
+import { seededSubtle } from './seeded-subtle.mjs';
 
 const { webcrypto } = crypto;
 
@@ -62,32 +64,14 @@ function seededNodeCrypto(random, nextUint32) {
   return members;
 }
 
-// A symmetric key is random bytes; importing seeded ones gives the same kind of key. The key
-// pairs and the random parts of asymmetric signatures come from OpenSSL and stay random.
-function seededKeyGeneration(subtle, nextUint32) {
-  const generateKey = subtle.generateKey.bind(subtle);
-  const importKey = subtle.importKey.bind(subtle);
-  const hashBlockBits = { 'SHA-1': 512, 'SHA-256': 512, 'SHA-384': 1024, 'SHA-512': 1024 };
-  return {
-    async generateKey(algorithm, extractable, usages) {
-      const key = await generateKey(algorithm, extractable, usages);
-      if (key.type !== 'secret') return key;
-      const { name, hash, length } = key.algorithm;
-      if (!/^(?:AES-|HMAC$)/.test(name)) return key;
-      const bits = length ?? hashBlockBits[hash?.name];
-      const bytes = fillSeededBytes(new Uint8Array(Math.ceil(bits / 8)), nextUint32);
-      const parameters = name === 'HMAC' ? { name, hash, length: bits } : { name };
-      return importKey('raw', bytes, parameters, extractable, usages);
-    },
-  };
-}
-
-export function seedHostRandomness(seed) {
+/** Seeds this process. `noteUnseeded` receives the name of every operation that stays random. */
+export function seedHostRandomness(seed, noteUnseeded = () => {}) {
   const { nextUint32, random } = createSeededPrng(seed);
   const { getRandomValues, randomUUID } = createDeterministicCrypto(webcrypto, nextUint32);
   replace(Math, { random });
   // `crypto.getRandomValues` and `crypto.subtle` are views of `crypto.webcrypto`.
-  replace(crypto, { ...seededNodeCrypto(random, nextUint32), randomUUID });
+  replace(crypto, { ...seededNodeCrypto(random, nextUint32), ...seededNodeKeys(nextUint32, noteUnseeded), randomUUID });
+  noteUnseededObjects(replace, noteUnseeded);
   replace(webcrypto, { getRandomValues, randomUUID });
-  replace(webcrypto.subtle, seededKeyGeneration(webcrypto.subtle, nextUint32));
+  replace(webcrypto.subtle, seededSubtle(webcrypto.subtle, nextUint32, noteUnseeded));
 }
