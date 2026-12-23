@@ -1,6 +1,7 @@
 # dui 소스 모델
 > 2026-12-24: 영어판의 `opacityCompositing`에 그림자만 따로 옅어지는 `shadow-apart`가, §6 표에 내용이 잘리는 가장자리의 모서리를 정하는 `overflowClipRadius`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 눌린 곳에서 퍼지는 빛과 그 가장자리의 반짝임을 그리는 채우기 `ripple`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 `topLayerScope`에 웹 렌더러가 그 상자를 격리하고 안의 `painted` 상자를 맨 위로 올려 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 줄 양 끝의 자간을 빼는 `letterSpacingEdges`와, `pathTrimOffset`이 윤곽의 끝을 지나 처음으로 이어지는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `backdropBlur`가 길이 하나뿐 아니라 `filters` 목록도 받을 수 있게 되었다(`backdrop-filter: saturate(180%) blur(20px)`). 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 비치는 상자 아래의 그림자 `elevationUnderBox`, 글자 폭을 기기 픽셀로 맞추는 `glyphAdvanceRounding`, 글 전체의 폭을 올림하는 `textWidthRounding`과, 글 배경·`glyphPlacement`·`rowStripeColor`의 자세한 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

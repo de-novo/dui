@@ -23,7 +23,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 537
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 186
+- Model properties with zero supported renderer cells anywhere: 180
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5568/8650 |
+| `web` | 5618/8672 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -106,7 +106,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `whiteSpace` | `all`, `white-space` | conservative | yes | yes | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/9 |
 | `wordBreak` | `all`, `word-break` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/6 |
 | `overflowWrap` | `all`, `overflow-wrap`, `word-wrap` | conservative, text-layout | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
-| `backdropBlur` | `all`, `backdrop-filter` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 35/37 | 0/33 |
+| `backdropBlur` | `all`, `backdrop-filter` | conservative, paint | no | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 46/48 | 0/33 |
 | `position` | `all`, `position` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
 | `top` | `all`, `inset`, `inset-block`, `inset-block-start`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right`, `top` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 0/34 |
 | `right` | `all`, `bottom`, `inset`, `inset-block`, `inset-block-end`, `inset-block-start`, `inset-inline`, `inset-inline-end`, `inset-inline-start`, `left`, `right`, `top` | conservative | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 17/22 | 17/22 | 37/38 | layout 0/34 |
@@ -372,7 +372,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `minimumLinesBeforeBreak` | `all`, `orphans` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
-| `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
+| `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `elevation` | — | — | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 4/36 | 0/32 |
 | `elevationAmbientColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
 | `elevationSpotColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
@@ -421,7 +421,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `lineThroughStyle` | — | — | no | no | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | 6/9 |
 | `minLines` | — | — | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 1/4 |
 | `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/4 | — |
-| `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/3 | layout |
+| `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 12/14 | layout |
 | `offsetPath` | `offset-path` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout |
 | `offsetDistance` | `all`, `offset`, `offset-distance` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout |
 | `offsetRotateMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout |
@@ -579,13 +579,13 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `contentHuggingY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
 | `contentResistanceX` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
 | `contentResistanceY` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
-| `topLayerScope` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `topLayerScope` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | — |
 | `elevationUnderBox` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | — |
 | `glyphAdvanceRounding` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
-| `textWidthRounding` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
-| `decorationArea` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout |
-| `shrinkOrder` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
-| `letterSpacingEdges` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `textWidthRounding` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout |
+| `decorationArea` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout |
+| `shrinkOrder` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
+| `letterSpacingEdges` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

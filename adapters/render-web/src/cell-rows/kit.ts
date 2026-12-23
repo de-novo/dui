@@ -39,7 +39,7 @@ export type CellRow = {
     values: Record<string, Json>,
   ) => string[];
   /** Markup the reference appends as the element's last child for a winning value. */
-  appendHtml?: (value: Json, view: View) => string;
+  appendHtml?: (value: Json, view: View, values: Record<string, Json>) => string;
   /**
    * The element's own text, already escaped, as the reference writes it when the element
    * declares the property: for constructions on the glyphs rather than on the box.

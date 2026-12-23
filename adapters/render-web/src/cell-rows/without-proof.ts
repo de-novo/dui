@@ -141,7 +141,6 @@ export const WITHOUT_PROOF: Group[] = [
       "depthAlignment",
       "fittingAlternative",
       "maxItemsPerLine",
-      "shrinkOrder",
       "spacePriority",
       "scrollbarPlacement",
       "scrollbarInsetTop",
@@ -152,7 +151,6 @@ export const WITHOUT_PROOF: Group[] = [
       "opticalInsetBottom",
       "opticalInsetStart",
       "opticalInsetEnd",
-      "decorationArea",
       "pixelSnapping",
       "initialScrollPosition",
       "contentHuggingX",
@@ -186,8 +184,6 @@ export const WITHOUT_PROOF: Group[] = [
       "truncationTighteningLimit",
       "textWidthMeasure",
       "glyphAdvanceRounding",
-      "textWidthRounding",
-      "letterSpacingEdges",
       "textBackgroundSpreadTop",
       "textBackgroundSpreadBottom",
       "textBackgroundSpreadStart",
@@ -255,13 +251,7 @@ export const WITHOUT_PROOF: Group[] = [
   {
     reason:
       "no visible effect in a still, standard-dynamic-range capture without forced colors or text autosizing",
-    properties: [
-      "dynamicRangeLimit",
-      "systemColorOverride",
-      "textSizeAdjust",
-      "topLayer",
-      "topLayerScope",
-    ],
+    properties: ["dynamicRangeLimit", "systemColorOverride", "textSizeAdjust", "topLayer"],
   },
 ];
 
