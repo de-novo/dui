@@ -76,6 +76,9 @@ function suggestions(facts) {
   const color = colorsOf(facts, SUGGESTIONS);
   const [line, mark] = ["line", "arrow"].map((name) => facts.probe(SUGGESTIONS, name));
   const glyph = "touch-close";
+  // A word stands a point over the middle of its field, and as far before it as its ink says.
+  const [next, ink] = ["secondLine", "wordInk"].map((name) => facts.probe(SUGGESTIONS, name));
+  const before = round(line.x + line.width + next.x - 2 * (ink.x + ink.width / 2));
   return {
     name: "suggestions",
     source: "measured",
@@ -90,7 +93,7 @@ function suggestions(facts) {
         style: { alignItems: "stretch", grow: 1, shrink: 1, width: 0 },
         parts: [
           { name: "line", source: "measured", style: { width: line.width, shrink: 0, background: color("suggestionLine", "line", "color") } },
-          { name: "field", source: "measured", style: { grow: 1, alignItems: "center", justifyContent: "center", color: color("suggestionText", "wordInk", "color"), fontSize: 15 }, parts: [text("word", "item")] },
+          { name: "field", source: "measured", style: { grow: 1, alignItems: "center", justifyContent: "center", paddingEnd: before, paddingBottom: 2, color: color("suggestionText", "wordInk", "color"), fontSize: 15 }, parts: [text("word", "item")] },
         ],
       },
     ],

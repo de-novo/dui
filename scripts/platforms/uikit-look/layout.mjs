@@ -84,18 +84,27 @@ export function menuPicker(facts) {
   };
 }
 
-/// Buttons side by side. In a bar they share one capsule of glass.
+/// Buttons side by side: on one capsule of glass in a bar, or `apart`.
 export function controlGroup(facts) {
   const { surface, space } = sharedGlass(facts);
   return {
     source: "group",
-    open: [unmeasured("The space between the buttons", "!variant:bar"), unmeasured("The surface behind the buttons", "!variant:bar")],
     hands: [`number:${IN_BAR}`],
     root: {
       name: "row",
       style: { alignItems: "center" },
       when: [{ if: ["variant:bar"], style: surface }],
-      parts: [{ name: "content", style: { alignItems: "center" }, when: [{ if: ["variant:bar"], style: { gap: space } }], slot: "content" }],
+      parts: [
+        {
+          name: "content",
+          style: { alignItems: "center" },
+          when: [
+            { if: ["variant:bar"], style: { gap: space } },
+            { if: ["variant:apart"], style: { gap: gapOf(facts, "button-group.apart.blocks") } },
+          ],
+          slot: "content",
+        },
+      ],
     },
   };
 }

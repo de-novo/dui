@@ -44,7 +44,8 @@ function shared(facts) {
       card(facts),
       {
         name: "words",
-        style: { position: "absolute", left: 104, right: COLUMN.x, top: COLUMN.x + 0.6, height: CARD, direction: "column", justifyContent: "center" },
+        style: { position: "absolute", left: 103.33, right: COLUMN.x, top: COLUMN.x + 0.33, height: CARD, direction: "column", justifyContent: "center" },
+        when: [{ if: ["slot:title"], style: { paddingBottom: 2 } }],
         parts: [
           { name: "title", only: ["slot:title"], style: row({ fontWeight: 600, color: "$shareInk" }), slot: "title" },
           { name: "label", only: ["slot:label"], style: row({ color: facts.color("shareSecond", ID, "words.label", "color") }), slot: "label" },

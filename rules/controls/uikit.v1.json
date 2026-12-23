@@ -8,7 +8,12 @@
     "fontSize": 17,
     "fontWeight": 400,
     "pixelSnapping": "none",
-    "letterSpacing": 0.3071
+    "letterSpacing": 0.3071,
+    "lineHeight": {
+      "kind": "number",
+      "value": 1.205882
+    },
+    "textWidthRounding": "device-pixel"
   },
   "sources": {
     "measured": "rules/controls/measured/uikit.v1.json (scripts/platforms/uikit-host, Mac Catalyst with the iPad idiom)",
@@ -16,6 +21,7 @@
     "colors": "https://developer.apple.com/design/human-interface-guidelines/color",
     "elementColors": "https://developer.apple.com/documentation/uikit/ui-element-colors",
     "button": "https://developer.apple.com/documentation/uikit/uibutton/configuration",
+    "toggleButton": "https://developer.apple.com/documentation/swiftui/togglestyle/button",
     "switch": "https://developer.apple.com/documentation/uikit/uiswitch",
     "slider": "https://developer.apple.com/documentation/uikit/uislider",
     "progress": "https://developer.apple.com/documentation/uikit/uiprogressview",
@@ -246,6 +252,12 @@
       "dark": "#464646",
       "source": "catalyst"
     },
+    "borderedAccentTitle": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "borderedPressedFill": {
       "light": "#efeff0",
       "dark": "#454547",
@@ -295,6 +307,12 @@
       "light": "#ececec",
       "dark": "#f0f0f0",
       "source": "catalyst"
+    },
+    "borderlessTitle": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
     },
     "browserChosen": {
       "light": "#ececec",
@@ -362,6 +380,16 @@
     "colorWellRim": {
       "light": "#00000019",
       "dark": "#ffffff19",
+      "source": "measured"
+    },
+    "destructiveFill": {
+      "light": "#ff383c",
+      "dark": "#ff4245",
+      "source": "measured"
+    },
+    "destructiveTitle": {
+      "light": "#ff383c",
+      "dark": "#ff4245",
       "source": "measured"
     },
     "dictionaryClose": {
@@ -802,6 +830,12 @@
       "source": "measured",
       "author": "accentColor"
     },
+    "gaugeThinFill": {
+      "light": "#0087fc",
+      "dark": "#008ffc",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "glassDisabledFill": {
       "light": "#fdfdfd",
       "dark": "#1a1a1a",
@@ -1074,6 +1108,12 @@
       "dark": "#008ffc",
       "source": "measured"
     },
+    "prominentFill": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "prominentGlassDisabledFill": {
       "light": "#cdcdcc",
       "dark": "#404040",
@@ -1344,6 +1384,11 @@
     "stepperFill": {
       "light": "#f3f3f3",
       "dark": "#292929",
+      "source": "measured"
+    },
+    "styledTitleDisabled": {
+      "light": "#bcbcbd",
+      "dark": "#5f5f61",
       "source": "measured"
     },
     "switchKnob": {
@@ -1651,9 +1696,26 @@
       "dark": "#9a9a9a",
       "source": "catalyst"
     },
+    "toggleFill": {
+      "light": "#d1eaff",
+      "dark": "#193347",
+      "source": "measured",
+      "author": "accentColor"
+    },
+    "toggleTitle": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
+    },
     "toolbarButton": {
       "light": "#191919",
       "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "undecoratedTitleDisabled": {
+      "light": "#939393",
+      "dark": "#7e7e7e",
       "source": "measured"
     }
   },
@@ -2154,9 +2216,9 @@
                 "name": "title",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": 20.5,
                   "fontSize": 17,
                   "fontWeight": 400,
-                  "lineHeight": 20.5,
                   "color": "$alertTitle",
                   "justifyContent": "center",
                   "textAlign": "center"
@@ -2168,6 +2230,10 @@
                     ],
                     "style": {
                       "letterSpacing": 0.3071,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.205882
+                      },
                       "fontSize": 17,
                       "fontWeight": 600,
                       "justifyContent": "start",
@@ -2181,9 +2247,9 @@
                 "name": "text",
                 "style": {
                   "letterSpacing": 0.2783,
+                  "lineHeight": 19,
                   "fontSize": 15,
                   "fontWeight": 400,
-                  "lineHeight": 19,
                   "color": "$alertMessage",
                   "marginTop": 5.5
                 },
@@ -2288,6 +2354,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "position": "relative",
           "height": 44,
           "minWidth": 44,
@@ -2393,6 +2463,13 @@
             "!size:medium"
           ],
           "what": "The second line and the arrows in the other sizes, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "variant:borderless|undecorated|bordered-accent|prominent",
+            "pressed"
+          ],
+          "what": "A button of SwiftUI while it is touched, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -2400,6 +2477,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "position": "relative",
           "alignItems": "center",
           "justifyContent": "center",
@@ -2428,6 +2509,10 @@
             ],
             "style": {
               "letterSpacing": 0.2783,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.266667
+              },
               "minHeight": 29,
               "paddingTop": 5,
               "paddingBottom": 5,
@@ -2443,6 +2528,10 @@
             ],
             "style": {
               "letterSpacing": 0.2783,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.266667
+              },
               "minHeight": 29,
               "paddingTop": 5,
               "paddingBottom": 5,
@@ -2912,6 +3001,207 @@
             "style": {
               "borderRadius": 25.25
             }
+          },
+          {
+            "if": [
+              "variant:borderless|undecorated"
+            ],
+            "style": {
+              "letterSpacing": 0.3071,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.205882
+              },
+              "minHeight": 20.5,
+              "fontSize": 17,
+              "paddingTop": 0,
+              "paddingBottom": 0,
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "borderRadius": 0
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "size:small"
+            ],
+            "style": {
+              "letterSpacing": 0.2783,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.266667
+              },
+              "minHeight": 19,
+              "fontSize": 15
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "size:large"
+            ],
+            "style": {
+              "letterSpacing": 0.3071,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.205882
+              },
+              "minHeight": 20.5,
+              "fontSize": 17
+            }
+          },
+          {
+            "if": [
+              "variant:undecorated",
+              "size:small"
+            ],
+            "style": {
+              "letterSpacing": 0.3071,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.205882
+              },
+              "minHeight": 20.5,
+              "fontSize": 17
+            }
+          },
+          {
+            "if": [
+              "variant:undecorated",
+              "size:large"
+            ],
+            "style": {
+              "letterSpacing": 0.3071,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.205882
+              },
+              "minHeight": 20.5,
+              "fontSize": 17
+            }
+          },
+          {
+            "if": [
+              "variant:undecorated"
+            ],
+            "style": {
+              "color": "$label"
+            }
+          },
+          {
+            "if": [
+              "variant:undecorated",
+              "disabled"
+            ],
+            "style": {
+              "color": "$undecoratedTitleDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless"
+            ],
+            "style": {
+              "color": "$borderlessTitle"
+            }
+          },
+          {
+            "if": [
+              "variant:bordered-accent"
+            ],
+            "style": {
+              "background": "$secondarySystemFill",
+              "color": "$borderedAccentTitle"
+            }
+          },
+          {
+            "if": [
+              "variant:prominent"
+            ],
+            "style": {
+              "background": "$prominentFill",
+              "color": "#ffffff"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless|bordered-accent",
+              "has:destructive"
+            ],
+            "style": {
+              "color": "$destructiveTitle"
+            }
+          },
+          {
+            "if": [
+              "variant:prominent",
+              "has:destructive"
+            ],
+            "style": {
+              "background": "$destructiveFill"
+            }
+          },
+          {
+            "if": [
+              "variant:borderless",
+              "disabled"
+            ],
+            "style": {
+              "color": "$tertiaryLabel"
+            }
+          },
+          {
+            "if": [
+              "variant:bordered-accent|prominent",
+              "disabled"
+            ],
+            "style": {
+              "background": "$secondarySystemFill",
+              "color": "$styledTitleDisabled"
+            }
+          },
+          {
+            "if": [
+              "has:rectangle"
+            ],
+            "style": {
+              "borderRadius": 7,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous"
+            }
+          },
+          {
+            "if": [
+              "has:rectangle",
+              "size:small"
+            ],
+            "style": {
+              "borderRadius": 6
+            }
+          },
+          {
+            "if": [
+              "has:rectangle",
+              "size:large"
+            ],
+            "style": {
+              "borderRadius": 9
+            }
+          },
+          {
+            "if": [
+              "has:rectangle",
+              "has:radius"
+            ],
+            "style": {
+              "borderRadius": {
+                "times": "radius",
+                "dp": 1
+              }
+            }
           }
         ],
         "parts": [
@@ -3076,9 +3366,9 @@
                 "name": "subtitle",
                 "style": {
                   "letterSpacing": 0.2603,
+                  "lineHeight": 16,
                   "whiteSpace": "nowrap",
                   "fontSize": 13,
-                  "lineHeight": 16,
                   "marginTop": 1
                 },
                 "slot": "subtitle"
@@ -3119,26 +3409,19 @@
                 }
               }
             ]
+          },
+          {
+            "name": "menu",
+            "style": {
+              "display": "none"
+            },
+            "slot": "menu"
           }
         ]
       }
     },
     "button-group": {
       "source": "group",
-      "open": [
-        {
-          "if": [
-            "!variant:bar"
-          ],
-          "what": "The space between the buttons, which the UIKit host has not measured"
-        },
-        {
-          "if": [
-            "!variant:bar"
-          ],
-          "what": "The surface behind the buttons, which the UIKit host has not measured"
-        }
-      ],
       "hands": [
         "number:navigation"
       ],
@@ -3182,6 +3465,14 @@
               {
                 "if": [
                   "variant:bar"
+                ],
+                "style": {
+                  "gap": 8
+                }
+              },
+              {
+                "if": [
+                  "variant:apart"
                 ],
                 "style": {
                   "gap": 8
@@ -3277,6 +3568,10 @@
                     "name": "month",
                     "style": {
                       "letterSpacing": 0.3071,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.205882
+                      },
                       "whiteSpace": "nowrap",
                       "fontSize": 17,
                       "fontWeight": 600,
@@ -3378,6 +3673,10 @@
                 "name": "weekday",
                 "style": {
                   "letterSpacing": 0.2603,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.230769
+                  },
                   "alignItems": "center",
                   "justifyContent": "center",
                   "width": "14.28%",
@@ -3405,6 +3704,10 @@
                 "name": "weekday",
                 "style": {
                   "letterSpacing": 0.2603,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.230769
+                  },
                   "alignItems": "center",
                   "justifyContent": "center",
                   "width": "14.28%",
@@ -3513,6 +3816,10 @@
                     "name": "number",
                     "style": {
                       "letterSpacing": 0,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.2
+                      },
                       "position": "relative",
                       "fontSize": 20,
                       "fontWeight": 400,
@@ -3639,6 +3946,10 @@
                     "name": "disc",
                     "style": {
                       "letterSpacing": 0,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.2
+                      },
                       "alignItems": "center",
                       "justifyContent": "center",
                       "position": "relative",
@@ -3673,6 +3984,10 @@
                         ],
                         "style": {
                           "letterSpacing": 0,
+                          "lineHeight": {
+                            "kind": "number",
+                            "value": 1.2
+                          },
                           "fontSize": 20,
                           "fontWeight": 600,
                           "color": "$calendarChosen",
@@ -3687,6 +4002,10 @@
                         ],
                         "style": {
                           "letterSpacing": 0,
+                          "lineHeight": {
+                            "kind": "number",
+                            "value": 1.2
+                          },
                           "fontSize": 20,
                           "fontWeight": 600,
                           "color": "$calendarWeek"
@@ -3800,6 +4119,10 @@
                     "name": "number",
                     "style": {
                       "letterSpacing": 0,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.2
+                      },
                       "position": "relative",
                       "fontSize": 20,
                       "fontWeight": 400,
@@ -3916,6 +4239,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "alignItems": "center",
           "height": 24.5,
           "paddingX": 4,
@@ -3994,6 +4321,10 @@
             "name": "label",
             "style": {
               "letterSpacing": 0.3071,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.205882
+              },
               "whiteSpace": "nowrap",
               "fontSize": 17,
               "grow": 1,
@@ -4154,6 +4485,10 @@
                         "name": "month",
                         "style": {
                           "letterSpacing": 0.3071,
+                          "lineHeight": {
+                            "kind": "number",
+                            "value": 1.205882
+                          },
                           "whiteSpace": "nowrap",
                           "fontSize": 17,
                           "fontWeight": 600,
@@ -4257,6 +4592,10 @@
                     "name": "weekday",
                     "style": {
                       "letterSpacing": 0.2603,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.230769
+                      },
                       "alignItems": "center",
                       "justifyContent": "center",
                       "width": 32.5,
@@ -4284,6 +4623,10 @@
                     "name": "weekday",
                     "style": {
                       "letterSpacing": 0.2603,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.230769
+                      },
                       "alignItems": "center",
                       "justifyContent": "center",
                       "width": 32.5,
@@ -4356,6 +4699,10 @@
                         "name": "disc",
                         "style": {
                           "letterSpacing": 0,
+                          "lineHeight": {
+                            "kind": "number",
+                            "value": 1.2
+                          },
                           "alignItems": "center",
                           "justifyContent": "center",
                           "width": 44,
@@ -4389,6 +4736,10 @@
                             ],
                             "style": {
                               "letterSpacing": 0,
+                              "lineHeight": {
+                                "kind": "number",
+                                "value": 1.2
+                              },
                               "fontSize": 20,
                               "fontWeight": 600,
                               "color": "$calendarChosen",
@@ -4405,6 +4756,10 @@
                         "name": "disc-small",
                         "style": {
                           "letterSpacing": 0,
+                          "lineHeight": {
+                            "kind": "number",
+                            "value": 1.2
+                          },
                           "alignItems": "center",
                           "justifyContent": "center",
                           "width": 37.5,
@@ -4438,6 +4793,10 @@
                             ],
                             "style": {
                               "letterSpacing": 0,
+                              "lineHeight": {
+                                "kind": "number",
+                                "value": 1.2
+                              },
                               "fontSize": 20,
                               "fontWeight": 600,
                               "color": "$calendarChosen",
@@ -4474,10 +4833,10 @@
                     "name": "time-word",
                     "style": {
                       "letterSpacing": 0.3071,
+                      "lineHeight": 20.5,
                       "fontSize": 17,
                       "fontWeight": 600,
                       "color": "$label",
-                      "lineHeight": 20.5,
                       "marginTop": 4,
                       "whiteSpace": "nowrap"
                     },
@@ -4493,6 +4852,10 @@
                         "name": "time",
                         "style": {
                           "letterSpacing": 0.3071,
+                          "lineHeight": {
+                            "kind": "number",
+                            "value": 1.205882
+                          },
                           "height": 36.5,
                           "borderRadius": 18.25,
                           "paddingX": 12,
@@ -4531,6 +4894,10 @@
                 "name": "time",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
                   "height": 36.5,
                   "borderRadius": 18.25,
                   "paddingX": 12,
@@ -4753,6 +5120,7 @@
                       },
                       "numbers": {
                         "index": 4,
+                        "equal-digits": 1,
                         "after": 224.5,
                         "chosenAfter": 221
                       }
@@ -4776,6 +5144,7 @@
                       },
                       "numbers": {
                         "index": 4,
+                        "equal-digits": 1,
                         "before": 0,
                         "after": 10.5,
                         "chosenBefore": 0,
@@ -4889,6 +5258,7 @@
                       },
                       "numbers": {
                         "index": 4,
+                        "equal-digits": 1,
                         "after": 143.5,
                         "chosenAfter": 140
                       }
@@ -4912,6 +5282,7 @@
                       },
                       "numbers": {
                         "index": 4,
+                        "equal-digits": 1,
                         "before": 131.5,
                         "after": 0,
                         "chosenBefore": 133,
@@ -4979,6 +5350,7 @@
                       },
                       "numbers": {
                         "index": 4,
+                        "equal-digits": 1,
                         "after": 219.5,
                         "chosenAfter": 216
                       }
@@ -5002,6 +5374,7 @@
                       },
                       "numbers": {
                         "index": 4,
+                        "equal-digits": 1,
                         "after": 132.5,
                         "chosenAfter": 129
                       }
@@ -5013,11 +5386,11 @@
                 "name": "hour-unit",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": 21,
                   "whiteSpace": "nowrap",
                   "position": "absolute",
                   "left": 110,
                   "top": 99.5,
-                  "lineHeight": 21,
                   "fontSize": 17,
                   "fontWeight": 700,
                   "color": "$label"
@@ -5028,11 +5401,11 @@
                 "name": "minute-unit",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": 21,
                   "whiteSpace": "nowrap",
                   "position": "absolute",
                   "left": 197,
                   "top": 99.5,
-                  "lineHeight": 21,
                   "fontSize": 17,
                   "fontWeight": 700,
                   "color": "$label"
@@ -5056,6 +5429,10 @@
                 "name": "date",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
                   "height": 36.5,
                   "borderRadius": 18.25,
                   "paddingX": 12,
@@ -5073,6 +5450,10 @@
                 "name": "time",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
                   "height": 36.5,
                   "borderRadius": 18.25,
                   "paddingX": 12,
@@ -5098,6 +5479,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "alignItems": "center",
           "justifyContent": "center",
           "width": "fill",
@@ -5131,6 +5516,10 @@
             ],
             "style": {
               "letterSpacing": 0.3071,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.205882
+              },
               "fontSize": 17,
               "fontWeight": 600,
               "borderRadius": 8,
@@ -5360,11 +5749,11 @@
             "name": "label",
             "style": {
               "letterSpacing": 0,
+              "lineHeight": 26,
               "whiteSpace": "nowrap",
               "fontSize": 22,
               "fontWeight": 700,
-              "color": "$label",
-              "lineHeight": 26
+              "color": "$label"
             },
             "slot": "label"
           },
@@ -5372,11 +5761,11 @@
             "name": "content",
             "style": {
               "letterSpacing": 0,
+              "lineHeight": 26,
               "whiteSpace": "nowrap",
               "fontSize": 22,
               "fontWeight": 700,
-              "color": "$label",
-              "lineHeight": 26
+              "color": "$label"
             },
             "slot": "content"
           },
@@ -5384,11 +5773,11 @@
             "name": "supporting-text",
             "style": {
               "letterSpacing": 0.2783,
+              "lineHeight": 19,
               "marginTop": 3,
               "fontSize": 15,
               "fontWeight": 400,
-              "color": "$secondaryLabel",
-              "lineHeight": 19
+              "color": "$secondaryLabel"
             },
             "slot": "supporting-text",
             "when": [
@@ -5452,10 +5841,10 @@
             "name": "done",
             "style": {
               "letterSpacing": 0.2783,
+              "lineHeight": 19,
               "position": "absolute",
               "left": 16,
               "top": 12.5,
-              "lineHeight": 19,
               "whiteSpace": "nowrap",
               "fontSize": 15,
               "fontWeight": 700,
@@ -5518,8 +5907,8 @@
                 "name": "text",
                 "style": {
                   "letterSpacing": 0.3071,
-                  "whiteSpace": "nowrap",
                   "lineHeight": 20.5,
+                  "whiteSpace": "nowrap",
                   "marginTop": 0.5,
                   "fontSize": 17,
                   "fontWeight": 400,
@@ -5534,8 +5923,8 @@
                 ],
                 "style": {
                   "letterSpacing": 0.3071,
-                  "whiteSpace": "nowrap",
                   "lineHeight": 20.5,
+                  "whiteSpace": "nowrap",
                   "marginTop": 0.5,
                   "fontSize": 17,
                   "fontWeight": 400,
@@ -5668,7 +6057,10 @@
           "what": "The value is not known"
         },
         {
-          "what": "The other gauge styles, which the UIKit host has not measured"
+          "if": [
+            "variant:accessory-circular|accessory-circular-capacity"
+          ],
+          "what": "A longer text in a ring, which SwiftUI draws in smaller letters until it fits"
         },
         {
           "if": [
@@ -5686,20 +6078,1027 @@
           "width": "fill",
           "color": "$label"
         },
+        "when": [
+          {
+            "if": [
+              "variant:accessory-circular|accessory-circular-capacity"
+            ],
+            "style": {
+              "width": "auto"
+            }
+          }
+        ],
         "parts": [
+          {
+            "name": "linear",
+            "only": [
+              "variant:accessory-linear"
+            ],
+            "style": {
+              "alignItems": "center",
+              "width": "fill",
+              "height": 8,
+              "gap": 9.5
+            },
+            "parts": [
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "lineHeight": 20,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fontFamily": ".SF NS Rounded, ui-rounded, system-ui"
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "bar",
+                "style": {
+                  "position": "relative",
+                  "grow": 1,
+                  "height": 8
+                },
+                "parts": [
+                  {
+                    "name": "before",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "top": 0,
+                      "bottom": 0,
+                      "left": 0,
+                      "width": {
+                        "times": "value",
+                        "percent": 100,
+                        "dp": -8,
+                        "plus": 4
+                      },
+                      "borderTopLeftRadius": 4,
+                      "borderBottomLeftRadius": 4,
+                      "background": "$label",
+                      "maskLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "radialGradient",
+                              "shape": "circle",
+                              "extent": "farthestSide",
+                              "radius": {
+                                "x": {
+                                  "value": 16,
+                                  "unit": "dp"
+                                },
+                                "y": {
+                                  "value": 16,
+                                  "unit": "dp"
+                                }
+                              },
+                              "center": {
+                                "x": {
+                                  "alignment": 1
+                                },
+                                "y": {
+                                  "alignment": 0.5
+                                }
+                              },
+                              "stops": [
+                                {
+                                  "color": "#00000000",
+                                  "start": {
+                                    "value": 7.75,
+                                    "unit": "dp"
+                                  }
+                                },
+                                {
+                                  "color": "#000000ff",
+                                  "start": {
+                                    "value": 8.25,
+                                    "unit": "dp"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "after",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "top": 0,
+                      "bottom": 0,
+                      "right": 0,
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "dp": -8,
+                        "plus": 4
+                      },
+                      "borderTopRightRadius": 4,
+                      "borderBottomRightRadius": 4,
+                      "background": "$label",
+                      "maskLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "radialGradient",
+                              "shape": "circle",
+                              "extent": "farthestSide",
+                              "radius": {
+                                "x": {
+                                  "value": 16,
+                                  "unit": "dp"
+                                },
+                                "y": {
+                                  "value": 16,
+                                  "unit": "dp"
+                                }
+                              },
+                              "center": {
+                                "x": {
+                                  "alignment": 0
+                                },
+                                "y": {
+                                  "alignment": 0.5
+                                }
+                              },
+                              "stops": [
+                                {
+                                  "color": "#00000000",
+                                  "start": {
+                                    "value": 7.75,
+                                    "unit": "dp"
+                                  }
+                                },
+                                {
+                                  "color": "#000000ff",
+                                  "start": {
+                                    "value": 8.25,
+                                    "unit": "dp"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": {
+                        "times": "value",
+                        "percent": 100,
+                        "dp": -8,
+                        "plus": 0
+                      },
+                      "top": 0,
+                      "square": 8,
+                      "borderRadius": 4,
+                      "background": "$label"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "lineHeight": 20,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fontFamily": ".SF NS Rounded, ui-rounded, system-ui"
+                },
+                "slot": "maximum-label"
+              },
+              {
+                "name": "no-label",
+                "only": [
+                  "variant:accessory-linear",
+                  "slot:label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "label"
+              },
+              {
+                "name": "no-value-label",
+                "only": [
+                  "variant:accessory-linear",
+                  "slot:value-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "value-label"
+              }
+            ]
+          },
+          {
+            "name": "capacity",
+            "only": [
+              "variant:accessory-linear-capacity"
+            ],
+            "style": {
+              "alignItems": "center",
+              "width": "fill",
+              "gap": 8,
+              "color": "$label"
+            },
+            "parts": [
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "lineHeight": 20,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 17,
+                  "fontWeight": 400
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "middle",
+                "style": {
+                  "direction": "column",
+                  "grow": 1
+                },
+                "parts": [
+                  {
+                    "name": "label",
+                    "only": [
+                      "slot:label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "letterSpacing": 0.3071,
+                      "lineHeight": 20,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 17,
+                      "fontWeight": 400,
+                      "marginBottom": 4.5
+                    },
+                    "slot": "label"
+                  },
+                  {
+                    "name": "track",
+                    "source": "measured",
+                    "style": {
+                      "height": 4,
+                      "borderRadius": 2,
+                      "position": "relative",
+                      "overflow": "hidden",
+                      "background": "$systemFill"
+                    },
+                    "parts": [
+                      {
+                        "name": "filled",
+                        "source": "measured",
+                        "style": {
+                          "height": 4,
+                          "borderRadius": 2,
+                          "width": {
+                            "times": "value",
+                            "percent": 100
+                          },
+                          "background": "$gaugeThinFill"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:value-label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "letterSpacing": 0.2578,
+                      "lineHeight": 15,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 12,
+                      "fontWeight": 400,
+                      "color": "$secondaryLabel",
+                      "marginTop": 4
+                    },
+                    "slot": "value-label"
+                  }
+                ]
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.3071,
+                  "lineHeight": 20,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 17,
+                  "fontWeight": 400
+                },
+                "slot": "maximum-label"
+              }
+            ]
+          },
+          {
+            "name": "open-ring",
+            "only": [
+              "variant:accessory-circular",
+              "slot:minimum-label|maximum-label"
+            ],
+            "style": {
+              "position": "relative",
+              "square": 58,
+              "color": "$label"
+            },
+            "parts": [
+              {
+                "name": "around-dot",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 240,
+                      "plus": -120
+                    }
+                  },
+                  "maskLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 9.46,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 9.46,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0,
+                              "offset": {
+                                "value": 2.75,
+                                "unit": "dp"
+                              }
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 4.48,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#000000ff",
+                              "start": {
+                                "value": 4.98,
+                                "unit": "dp"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "ring",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "square": "100%",
+                      "transformOriginX": "50%",
+                      "transformOriginY": "50%",
+                      "transform": {
+                        "rotate": {
+                          "times": "value",
+                          "by": -240
+                        }
+                      },
+                      "color": "$label"
+                    },
+                    "arc": {
+                      "size": 58,
+                      "stroke": 5.5,
+                      "from": 0,
+                      "to": 0.6666666666666666,
+                      "round": true
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "at-dot",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 240,
+                      "plus": -120
+                    }
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 26.25,
+                      "top": 0,
+                      "square": 5.5,
+                      "borderRadius": 2.75,
+                      "background": "$label"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "inside",
+                "only": [],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:value-label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "letterSpacing": 0,
+                      "lineHeight": 30,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 24.3,
+                      "marginBottom": 1,
+                      "fontWeight": 500
+                    },
+                    "slot": "value-label"
+                  }
+                ]
+              },
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.2471,
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 41,
+                  "left": 11.5
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.2471,
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 41,
+                  "right": 11.5
+                },
+                "slot": "maximum-label"
+              },
+              {
+                "name": "no-label",
+                "only": [
+                  "variant:accessory-circular",
+                  "slot:label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "label"
+              }
+            ]
+          },
+          {
+            "name": "wider-ring",
+            "only": [
+              "variant:accessory-circular",
+              "!slot:minimum-label|maximum-label"
+            ],
+            "style": {
+              "position": "relative",
+              "square": 58,
+              "color": "$label"
+            },
+            "parts": [
+              {
+                "name": "around-dot",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 272.16,
+                      "plus": -136.08
+                    }
+                  },
+                  "maskLayers": {
+                    "kind": "fillLayers",
+                    "layers": [
+                      {
+                        "paint": {
+                          "kind": "radialGradient",
+                          "shape": "circle",
+                          "extent": "farthestSide",
+                          "radius": {
+                            "x": {
+                              "value": 9.46,
+                              "unit": "dp"
+                            },
+                            "y": {
+                              "value": 9.46,
+                              "unit": "dp"
+                            }
+                          },
+                          "center": {
+                            "x": {
+                              "alignment": 0.5
+                            },
+                            "y": {
+                              "alignment": 0,
+                              "offset": {
+                                "value": 2.75,
+                                "unit": "dp"
+                              }
+                            }
+                          },
+                          "stops": [
+                            {
+                              "color": "#00000000",
+                              "start": {
+                                "value": 4.48,
+                                "unit": "dp"
+                              }
+                            },
+                            {
+                              "color": "#000000ff",
+                              "start": {
+                                "value": 4.98,
+                                "unit": "dp"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "ring",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "square": "100%",
+                      "transformOriginX": "50%",
+                      "transformOriginY": "50%",
+                      "transform": {
+                        "rotate": {
+                          "times": "value",
+                          "by": -272.16
+                        }
+                      },
+                      "color": "$label"
+                    },
+                    "arc": {
+                      "size": 58,
+                      "stroke": 5.5,
+                      "from": 0,
+                      "to": 0.756,
+                      "round": true
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "at-dot",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 272.16,
+                      "plus": -136.08
+                    }
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 26.25,
+                      "top": 0,
+                      "square": 5.5,
+                      "borderRadius": 2.75,
+                      "background": "$label"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "inside",
+                "only": [],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:value-label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "letterSpacing": 0,
+                      "lineHeight": 30,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 24.3,
+                      "marginBottom": 1,
+                      "fontWeight": 500
+                    },
+                    "slot": "value-label"
+                  }
+                ]
+              },
+              {
+                "name": "minimum-label",
+                "only": [
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.2471,
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 41,
+                  "left": 11.5
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "maximum-label",
+                "only": [
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.2471,
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 41,
+                  "right": 11.5
+                },
+                "slot": "maximum-label"
+              },
+              {
+                "name": "label",
+                "only": [
+                  "slot:label"
+                ],
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0.2471,
+                  "lineHeight": 13,
+                  "whiteSpace": "nowrap",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "position": "absolute",
+                  "top": 40.5,
+                  "left": 0,
+                  "right": 0,
+                  "justifyContent": "center"
+                },
+                "slot": "label"
+              }
+            ]
+          },
+          {
+            "name": "whole-ring",
+            "only": [
+              "variant:accessory-circular-capacity"
+            ],
+            "style": {
+              "position": "relative",
+              "square": 58,
+              "color": "$label"
+            },
+            "parts": [
+              {
+                "name": "rest",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "color": "$label/0.35"
+                },
+                "arc": {
+                  "size": 58,
+                  "stroke": 5.5,
+                  "from": 0,
+                  "to": 1
+                }
+              },
+              {
+                "name": "filled",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "color": "$label"
+                },
+                "arc": {
+                  "size": 58,
+                  "stroke": 5.5,
+                  "from": 0,
+                  "to": {
+                    "times": "value"
+                  }
+                }
+              },
+              {
+                "name": "end",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": 0
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 26.25,
+                      "top": 0,
+                      "square": 5.5,
+                      "borderRadius": 2.75,
+                      "background": "$label"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "end",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "50%",
+                  "transform": {
+                    "rotate": {
+                      "times": "value",
+                      "by": 360
+                    }
+                  }
+                },
+                "parts": [
+                  {
+                    "name": "dot",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 26.25,
+                      "top": 0,
+                      "square": 5.5,
+                      "borderRadius": 2.75,
+                      "background": "$label"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "inside",
+                "only": [],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "value-label",
+                    "only": [
+                      "slot:value-label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "letterSpacing": 0,
+                      "lineHeight": 31,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 25.2,
+                      "fontWeight": 500
+                    },
+                    "slot": "value-label"
+                  }
+                ]
+              },
+              {
+                "name": "inside",
+                "only": [
+                  "!slot:value-label"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "parts": [
+                  {
+                    "name": "label",
+                    "only": [
+                      "slot:label"
+                    ],
+                    "source": "measured",
+                    "style": {
+                      "letterSpacing": 0.2783,
+                      "lineHeight": 18,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 15,
+                      "fontWeight": 500
+                    },
+                    "slot": "label"
+                  }
+                ]
+              },
+              {
+                "name": "no-label",
+                "only": [
+                  "variant:accessory-circular-capacity",
+                  "slot:label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "label"
+              },
+              {
+                "name": "no-minimum-label",
+                "only": [
+                  "variant:accessory-circular-capacity",
+                  "slot:minimum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "minimum-label"
+              },
+              {
+                "name": "no-maximum-label",
+                "only": [
+                  "variant:accessory-circular-capacity",
+                  "slot:maximum-label"
+                ],
+                "source": "measured",
+                "style": {
+                  "display": "none"
+                },
+                "slot": "maximum-label"
+              }
+            ]
+          },
           {
             "name": "label",
             "style": {
               "letterSpacing": 0.3071,
+              "lineHeight": 20.5,
               "whiteSpace": "nowrap",
               "fontSize": 17,
-              "lineHeight": 20.5,
               "marginBottom": 11
             },
-            "slot": "label"
+            "slot": "label",
+            "only": [
+              "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity"
+            ]
           },
           {
             "name": "row",
+            "only": [
+              "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity"
+            ],
             "style": {
               "alignItems": "center",
               "width": "fill",
@@ -5720,6 +7119,10 @@
                 "name": "minimum-label",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
                   "whiteSpace": "nowrap",
                   "fontSize": 17
                 },
@@ -5757,6 +7160,10 @@
                 "name": "maximum-label",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
                   "whiteSpace": "nowrap",
                   "fontSize": 17
                 },
@@ -5768,12 +7175,15 @@
             "name": "value-label",
             "style": {
               "letterSpacing": 0.3071,
+              "lineHeight": 20.5,
               "whiteSpace": "nowrap",
               "fontSize": 17,
-              "lineHeight": 20.5,
               "marginTop": 6
             },
-            "slot": "value-label"
+            "slot": "value-label",
+            "only": [
+              "!variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity"
+            ]
           }
         ]
       }
@@ -5811,10 +7221,10 @@
                 "name": "label",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": 20.5,
                   "whiteSpace": "nowrap",
                   "fontSize": 17,
-                  "fontWeight": 600,
-                  "lineHeight": 20.5
+                  "fontWeight": 600
                 },
                 "slot": "label"
               }
@@ -6016,9 +7426,9 @@
                 "name": "letter",
                 "style": {
                   "letterSpacing": 0.2471,
+                  "lineHeight": 24,
                   "justifyContent": "center",
                   "whiteSpace": "nowrap",
-                  "lineHeight": 24,
                   "fontSize": 11,
                   "fontWeight": 700,
                   "color": "$tableIndex"
@@ -6064,6 +7474,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "alignItems": "center",
           "width": "fill",
           "minHeight": 50.5,
@@ -6343,10 +7757,10 @@
                     "name": "supporting-text",
                     "style": {
                       "letterSpacing": 0.2783,
+                      "lineHeight": 19,
                       "fontSize": 15,
                       "fontWeight": 400,
                       "color": "$secondaryLabel",
-                      "lineHeight": 19,
                       "marginTop": 0
                     },
                     "slot": "supporting-text"
@@ -6357,6 +7771,10 @@
                 "name": "value",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
                   "whiteSpace": "nowrap",
                   "fontSize": 17,
                   "fontWeight": 400,
@@ -6512,11 +7930,11 @@
             ],
             "style": {
               "letterSpacing": 0,
+              "lineHeight": 20.5,
               "height": 40.5,
               "paddingTop": 10,
               "paddingX": 16,
               "whiteSpace": "nowrap",
-              "lineHeight": 20.5,
               "fontSize": 17,
               "fontWeight": 600,
               "color": "$secondaryLabel"
@@ -6674,11 +8092,11 @@
             ],
             "style": {
               "letterSpacing": 0,
+              "lineHeight": 16,
               "height": 30,
               "paddingTop": 8,
               "paddingX": 16,
               "whiteSpace": "nowrap",
-              "lineHeight": 16,
               "fontSize": 13,
               "fontWeight": 400,
               "color": "$secondaryLabel"
@@ -6703,9 +8121,9 @@
                 "name": "text",
                 "style": {
                   "letterSpacing": 0,
+                  "lineHeight": 20.5,
                   "fontSize": 17,
                   "fontWeight": 400,
-                  "lineHeight": 20.5,
                   "color": "$label"
                 },
                 "slot": "footer"
@@ -6740,6 +8158,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "position": "relative",
           "width": "fill",
           "fontSize": 17,
@@ -6857,14 +8279,14 @@
             "name": "prompt",
             "style": {
               "letterSpacing": 0.2603,
+              "lineHeight": 16,
               "justifyContent": "center",
               "paddingTop": 9,
               "height": 34,
               "whiteSpace": "nowrap",
               "fontSize": 13,
               "fontWeight": 400,
-              "color": "$label",
-              "lineHeight": 16
+              "color": "$label"
             },
             "slot": "prompt"
           },
@@ -6919,8 +8341,8 @@
                         "name": "title",
                         "style": {
                           "letterSpacing": 0.3071,
-                          "whiteSpace": "nowrap",
                           "lineHeight": 21,
+                          "whiteSpace": "nowrap",
                           "fontSize": 17,
                           "fontWeight": 600,
                           "color": "$label"
@@ -6932,8 +8354,8 @@
                             ],
                             "style": {
                               "letterSpacing": 0.2783,
-                              "whiteSpace": "nowrap",
                               "lineHeight": 19,
+                              "whiteSpace": "nowrap",
                               "fontSize": 15,
                               "fontWeight": 600,
                               "color": "$label"
@@ -6976,8 +8398,8 @@
                     "name": "subtitle",
                     "style": {
                       "letterSpacing": 0.2578,
-                      "whiteSpace": "nowrap",
                       "lineHeight": 14,
+                      "whiteSpace": "nowrap",
                       "fontSize": 12,
                       "color": "$secondaryLabel",
                       "marginTop": 0
@@ -7066,8 +8488,8 @@
                         "name": "title",
                         "style": {
                           "letterSpacing": 0.3071,
-                          "whiteSpace": "nowrap",
                           "lineHeight": 21,
+                          "whiteSpace": "nowrap",
                           "fontSize": 17,
                           "fontWeight": 600,
                           "color": "$label"
@@ -7079,8 +8501,8 @@
                             ],
                             "style": {
                               "letterSpacing": 0.2783,
-                              "whiteSpace": "nowrap",
                               "lineHeight": 19,
+                              "whiteSpace": "nowrap",
                               "fontSize": 15,
                               "fontWeight": 600,
                               "color": "$label"
@@ -7123,8 +8545,8 @@
                     "name": "subtitle",
                     "style": {
                       "letterSpacing": 0.2578,
-                      "whiteSpace": "nowrap",
                       "lineHeight": 14,
+                      "whiteSpace": "nowrap",
                       "fontSize": 12,
                       "color": "$secondaryLabel",
                       "marginTop": 0
@@ -7379,8 +8801,8 @@
                 "name": "title",
                 "style": {
                   "letterSpacing": 0,
-                  "whiteSpace": "nowrap",
                   "lineHeight": 40.5,
+                  "whiteSpace": "nowrap",
                   "fontSize": 34,
                   "fontWeight": 700,
                   "color": "$label"
@@ -7391,8 +8813,8 @@
                 "name": "subtitle",
                 "style": {
                   "letterSpacing": 0.2471,
-                  "whiteSpace": "nowrap",
                   "lineHeight": 14,
+                  "whiteSpace": "nowrap",
                   "fontSize": 11,
                   "fontWeight": 500,
                   "color": "$secondaryLabel",
@@ -7619,6 +9041,7 @@
                 "name": "row",
                 "style": {
                   "letterSpacing": 0,
+                  "lineHeight": 25,
                   "display": "none",
                   "position": "absolute",
                   "left": 0,
@@ -7635,8 +9058,7 @@
                   "paddingEnd": {
                     "times": "after"
                   },
-                  "paddingTop": 2.5,
-                  "lineHeight": 26.5,
+                  "paddingTop": 3.25,
                   "fontSize": 21,
                   "transformOriginX": 0,
                   "transformOriginY": 0
@@ -7938,6 +9360,7 @@
                     ],
                     "style": {
                       "letterSpacing": 0,
+                      "lineHeight": 28,
                       "display": "flex",
                       "opacity": 0.77,
                       "top": 92,
@@ -7947,9 +9370,41 @@
                       "paddingEnd": {
                         "times": "chosenAfter"
                       },
-                      "paddingTop": 0.5,
-                      "lineHeight": 29.5,
+                      "paddingTop": 1.25,
                       "fontSize": 23.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:equal-digits"
+                    ],
+                    "style": {
+                      "fontFeatures": {
+                        "kind": "fontFeatures",
+                        "settings": [
+                          {
+                            "tag": "tnum",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:column"
+                    ],
+                    "style": {
+                      "paddingTop": 3.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:column",
+                      "from:index=0"
+                    ],
+                    "style": {
+                      "paddingTop": 2
                     }
                   }
                 ],
@@ -7995,10 +9450,10 @@
             "name": "label",
             "style": {
               "letterSpacing": 0.3071,
+              "lineHeight": 20,
               "whiteSpace": "nowrap",
               "fontSize": 17,
               "fontWeight": 400,
-              "lineHeight": 20,
               "marginTop": 0,
               "marginBottom": 4.5,
               "color": "$label"
@@ -8037,10 +9492,10 @@
             "name": "value-label",
             "style": {
               "letterSpacing": 0.2578,
+              "lineHeight": 15,
               "whiteSpace": "nowrap",
               "fontSize": 12,
               "fontWeight": 400,
-              "lineHeight": 15,
               "marginTop": 4,
               "color": "$secondaryLabel"
             },
@@ -8480,10 +9935,10 @@
                 "name": "label",
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": 20,
                   "whiteSpace": "nowrap",
                   "fontSize": 17,
                   "fontWeight": 400,
-                  "lineHeight": 20,
                   "marginTop": 6.5,
                   "color": "$secondaryLabel"
                 },
@@ -8493,10 +9948,10 @@
                 "name": "value-label",
                 "style": {
                   "letterSpacing": 0.2578,
+                  "lineHeight": 15,
                   "whiteSpace": "nowrap",
                   "fontSize": 12,
                   "fontWeight": 400,
-                  "lineHeight": 15,
                   "marginTop": 2.5,
                   "color": "$secondaryLabel"
                 },
@@ -8663,6 +10118,10 @@
                 ],
                 "style": {
                   "letterSpacing": 0.3071,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.205882
+                  },
                   "fontSize": 17,
                   "fontWeight": 500
                 }
@@ -8722,6 +10181,10 @@
                     "repeat": "slot:scopes",
                     "style": {
                       "letterSpacing": 0.2783,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.266667
+                      },
                       "position": "relative",
                       "width": 126,
                       "shrink": 1,
@@ -8881,6 +10344,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.2603,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.230769
+          },
           "alignItems": "center",
           "justifyContent": "center",
           "width": "fill",
@@ -8942,7 +10409,6 @@
         "source": "measured",
         "style": {
           "height": 32,
-          "padding": 2,
           "borderRadius": 16,
           "background": "$tertiarySystemFill",
           "color": "$label"
@@ -8965,7 +10431,8 @@
               "shrink": 1,
               "flexBasis": 0,
               "minWidth": 0,
-              "direction": "column"
+              "direction": "column",
+              "padding": 2
             },
             "repeat": "slot:content",
             "slot": "item"
@@ -9779,6 +11246,7 @@
             ],
             "style": {
               "letterSpacing": 0.2441,
+              "lineHeight": 13,
               "position": "absolute",
               "top": 34,
               "left": 0,
@@ -9786,8 +11254,7 @@
               "justifyContent": "center",
               "whiteSpace": "nowrap",
               "fontSize": 10,
-              "fontWeight": 500,
-              "lineHeight": 13
+              "fontWeight": 500
             },
             "when": [
               {
@@ -9796,6 +11263,10 @@
                 ],
                 "style": {
                   "letterSpacing": 0.2441,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.3
+                  },
                   "fontSize": 10,
                   "fontWeight": 600
                 }
@@ -9810,6 +11281,10 @@
             ],
             "style": {
               "letterSpacing": 0.2578,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.25
+              },
               "position": "absolute",
               "top": 2,
               "left": {
@@ -9915,6 +11390,10 @@
                     ],
                     "style": {
                       "letterSpacing": 0.3071,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.205882
+                      },
                       "justifyContent": "center",
                       "fontSize": 17,
                       "fontWeight": 500,
@@ -9968,6 +11447,10 @@
         "source": "catalyst",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "alignItems": "center",
           "width": "fill",
           "minHeight": 41.5,
@@ -10024,6 +11507,10 @@
             ],
             "style": {
               "letterSpacing": 0.2783,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.266667
+              },
               "fontSize": 15,
               "fontWeight": 600,
               "color": "$tabSidebarGroup",
@@ -10098,6 +11585,10 @@
             "name": "badge",
             "style": {
               "letterSpacing": 0.3071,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.205882
+              },
               "whiteSpace": "nowrap",
               "fontSize": 17,
               "fontWeight": 400,
@@ -10191,6 +11682,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "alignItems": "center",
           "width": "fill",
           "height": 44,
@@ -10205,6 +11700,10 @@
             ],
             "style": {
               "letterSpacing": 0,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.266667
+              },
               "height": 41,
               "fontSize": 15,
               "fontWeight": 600,
@@ -10239,7 +11738,7 @@
               "position": "absolute",
               "left": {
                 "times": "depth",
-                "dp": 21,
+                "dp": 20,
                 "plus": 21
               },
               "right": 21,
@@ -10301,7 +11800,7 @@
                     "style": {
                       "marginStart": {
                         "times": "depth",
-                        "dp": 21
+                        "dp": 20
                       }
                     }
                   },
@@ -10403,6 +11902,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "alignItems": "center",
           "width": "fill",
           "height": 34,
@@ -10532,6 +12035,107 @@
         ]
       }
     },
+    "toggle-button": {
+      "source": "toggleButton",
+      "open": [
+        {
+          "if": [
+            "pressed"
+          ],
+          "what": "A toggle button while it is touched, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "bezel",
+        "source": "catalyst",
+        "style": {
+          "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 34.5,
+          "paddingTop": 7,
+          "paddingBottom": 7,
+          "paddingStart": 12,
+          "paddingEnd": 12,
+          "fontSize": 17,
+          "borderRadius": 17,
+          "color": "$toggleTitle"
+        },
+        "when": [
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "letterSpacing": 0.2783,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.266667
+              },
+              "minHeight": 29,
+              "paddingTop": 5,
+              "paddingBottom": 5,
+              "paddingStart": 10,
+              "paddingEnd": 10,
+              "fontSize": 15,
+              "borderRadius": 14
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "letterSpacing": 0.3071,
+              "lineHeight": {
+                "kind": "number",
+                "value": 1.205882
+              },
+              "minHeight": 50.5,
+              "paddingTop": 15,
+              "paddingBottom": 15,
+              "paddingStart": 20,
+              "paddingEnd": 20,
+              "fontSize": 17,
+              "borderRadius": 25
+            }
+          },
+          {
+            "if": [
+              "checked"
+            ],
+            "style": {
+              "background": "$toggleFill"
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$tertiaryLabel"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          }
+        ]
+      }
+    },
     "toolbar-button": {
       "source": "navigation",
       "open": [
@@ -10556,6 +12160,10 @@
         "source": "measured",
         "style": {
           "letterSpacing": 0.3071,
+          "lineHeight": {
+            "kind": "number",
+            "value": 1.205882
+          },
           "position": "relative",
           "height": 44,
           "minWidth": 44,
@@ -10743,6 +12351,7 @@
             ],
             "style": {
               "letterSpacing": 0.2578,
+              "lineHeight": 15,
               "position": "absolute",
               "top": -2.5,
               "right": -3,
@@ -10755,7 +12364,6 @@
               "fontSize": 12,
               "fontWeight": 500,
               "color": "#ffffff",
-              "lineHeight": 15,
               "background": "$barBadge"
             },
             "slot": "badge"
@@ -10838,11 +12446,11 @@
                 "text": "Colors",
                 "style": {
                   "letterSpacing": 0,
+                  "lineHeight": 22,
                   "position": "absolute",
                   "left": 178.4,
                   "top": 16.7,
                   "fontSize": 17,
-                  "lineHeight": 22,
                   "fontWeight": 600,
                   "whiteSpace": "nowrap",
                   "color": "$pickedInk"
@@ -10879,6 +12487,10 @@
                 "text": "Grid",
                 "style": {
                   "letterSpacing": 0,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.230769
+                  },
                   "grow": 1,
                   "shrink": 1,
                   "flexBasis": 0,
@@ -10898,6 +12510,10 @@
                 "text": "Spectrum",
                 "style": {
                   "letterSpacing": 0,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.230769
+                  },
                   "grow": 1,
                   "shrink": 1,
                   "flexBasis": 0,
@@ -10916,6 +12532,10 @@
                 "text": "Sliders",
                 "style": {
                   "letterSpacing": 0,
+                  "lineHeight": {
+                    "kind": "number",
+                    "value": 1.230769
+                  },
                   "grow": 1,
                   "shrink": 1,
                   "flexBasis": 0,
@@ -12533,11 +14153,11 @@
                 "text": "OPACITY",
                 "style": {
                   "letterSpacing": 0,
+                  "lineHeight": 18,
                   "position": "absolute",
                   "left": 16,
                   "top": 16.2,
                   "fontSize": 13,
-                  "lineHeight": 18,
                   "fontWeight": 600,
                   "whiteSpace": "nowrap",
                   "color": "$pickedHeading"
@@ -12641,6 +14261,7 @@
                 "text": "{opacity}%",
                 "style": {
                   "letterSpacing": 0,
+                  "lineHeight": "normal",
                   "position": "absolute",
                   "right": 16,
                   "top": 38.67,
@@ -12870,8 +14491,8 @@
                 "name": "title",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": 22,
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontWeight": 600,
                   "position": "absolute",
@@ -12943,8 +14564,8 @@
                 "text": "Search",
                 "style": {
                   "letterSpacing": 0.2,
-                  "fontSize": 17,
                   "lineHeight": 22,
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "marginStart": 39.6,
                   "marginTop": 1,
@@ -12970,8 +14591,8 @@
             "source": "measured",
             "style": {
               "letterSpacing": 0,
-              "fontSize": 17,
               "lineHeight": 22,
+              "fontSize": 17,
               "whiteSpace": "nowrap",
               "fontWeight": 600,
               "color": "$fontLetter",
@@ -13005,8 +14626,8 @@
                 "text": "Academy Engraved LET",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"Academy Engraved LET\", system-ui",
                   "paddingTop": 1.6,
@@ -13023,8 +14644,8 @@
                 "text": "Al Nile",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "system-ui",
                   "paddingTop": 4.2,
@@ -13043,8 +14664,8 @@
                 "text": "American Typewriter",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"American Typewriter\", system-ui",
                   "paddingTop": 1.6,
@@ -13063,8 +14684,8 @@
                 "text": "Apple Color Emoji",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "system-ui",
                   "paddingTop": 4,
@@ -13083,8 +14704,8 @@
                 "text": "Apple SD Gothic Neo",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"Apple SD Gothic Neo\", system-ui",
                   "paddingTop": 1.6,
@@ -13103,8 +14724,8 @@
                 "text": "Apple Symbols",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"Apple Symbols\", system-ui",
                   "paddingTop": 1.6,
@@ -13123,8 +14744,8 @@
                 "text": "Arial",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"Arial\", system-ui",
                   "paddingTop": 1.6,
@@ -13143,8 +14764,8 @@
                 "text": "Arial Hebrew",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "system-ui",
                   "paddingTop": 4,
@@ -13163,8 +14784,8 @@
                 "text": "Arial Rounded MT Bold",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"Arial Rounded MT Bold\", system-ui",
                   "paddingTop": 1.6,
@@ -13183,8 +14804,8 @@
                 "text": "Avenir",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"Avenir\", system-ui",
                   "paddingTop": 1.6,
@@ -13203,8 +14824,8 @@
                 "text": "Avenir Next",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"Avenir Next\", system-ui",
                   "paddingTop": 1.6,
@@ -13223,8 +14844,8 @@
                 "text": "Avenir Next Condensed",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": "normal",
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontFamily": "\"Avenir Next Condensed\", system-ui",
                   "paddingTop": 1.6,
@@ -13282,8 +14903,8 @@
                 "name": "title",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": 22,
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontWeight": 600,
                   "position": "absolute",
@@ -13330,8 +14951,8 @@
             "source": "measured",
             "style": {
               "letterSpacing": 0,
-              "fontSize": 17,
               "lineHeight": 22,
+              "fontSize": 17,
               "whiteSpace": "nowrap",
               "fontWeight": 600,
               "color": "$sheetInk",
@@ -13348,8 +14969,8 @@
             "source": "measured",
             "style": {
               "letterSpacing": 0,
-              "fontSize": 17,
               "lineHeight": 22,
+              "fontSize": 17,
               "whiteSpace": "nowrap",
               "color": "$tint",
               "position": "absolute",
@@ -13375,8 +14996,8 @@
             "source": "measured",
             "style": {
               "letterSpacing": 0,
-              "fontSize": 17,
               "lineHeight": 22,
+              "fontSize": 17,
               "whiteSpace": "nowrap",
               "color": "$tint",
               "position": "absolute",
@@ -13539,13 +15160,23 @@
                 "name": "words",
                 "style": {
                   "position": "absolute",
-                  "left": 104,
+                  "left": 103.33,
                   "right": 24.33,
-                  "top": 24.93,
+                  "top": 24.659999999999997,
                   "height": 64,
                   "direction": "column",
                   "justifyContent": "center"
                 },
+                "when": [
+                  {
+                    "if": [
+                      "slot:title"
+                    ],
+                    "style": {
+                      "paddingBottom": 2
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "title",
@@ -13554,8 +15185,8 @@
                     ],
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 15,
                       "lineHeight": 20,
+                      "fontSize": 15,
                       "whiteSpace": "nowrap",
                       "fontWeight": 600,
                       "color": "$shareInk"
@@ -13569,8 +15200,8 @@
                     ],
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 15,
                       "lineHeight": 20,
+                      "fontSize": 15,
                       "whiteSpace": "nowrap",
                       "color": "$shareSecond"
                     },
@@ -13629,8 +15260,8 @@
                 "text": "Reminders",
                 "style": {
                   "letterSpacing": 0.12,
-                  "fontSize": 12,
                   "lineHeight": 16,
+                  "fontSize": 12,
                   "textAlign": "center",
                   "color": "$shareInk",
                   "marginTop": 7.3,
@@ -13714,8 +15345,8 @@
                 "text": "More",
                 "style": {
                   "letterSpacing": 0.12,
-                  "fontSize": 12,
                   "lineHeight": 16,
+                  "fontSize": 12,
                   "textAlign": "center",
                   "color": "$shareInk",
                   "marginTop": 7.3,
@@ -13814,8 +15445,8 @@
                 "text": "Copy",
                 "style": {
                   "letterSpacing": 0.12,
-                  "fontSize": 12,
                   "lineHeight": 16,
+                  "fontSize": 12,
                   "textAlign": "center",
                   "color": "$shareInk",
                   "marginTop": 5.3,
@@ -13902,8 +15533,8 @@
                 "text": "Save to Files",
                 "style": {
                   "letterSpacing": 0.12,
-                  "fontSize": 12,
                   "lineHeight": 16,
+                  "fontSize": 12,
                   "textAlign": "center",
                   "color": "$shareInk",
                   "marginTop": 5.3,
@@ -13993,8 +15624,8 @@
                 "text": "Add to Reading List",
                 "style": {
                   "letterSpacing": 0.12,
-                  "fontSize": 12,
                   "lineHeight": 16,
+                  "fontSize": 12,
                   "textAlign": "center",
                   "color": "$shareInk",
                   "marginTop": 5.3,
@@ -14080,8 +15711,8 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 17,
                   "lineHeight": 22,
+                  "fontSize": 17,
                   "whiteSpace": "nowrap",
                   "fontWeight": 600,
                   "left": 60,
@@ -14210,8 +15841,8 @@
                     "text": "Search",
                     "style": {
                       "letterSpacing": 0.2,
-                      "fontSize": 17,
                       "lineHeight": 22,
+                      "fontSize": 17,
                       "whiteSpace": "nowrap",
                       "marginStart": 39.8,
                       "marginTop": 0.33,
@@ -14246,8 +15877,8 @@
                     "text": "No Recents",
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 22,
                       "lineHeight": 28,
+                      "fontSize": 22,
                       "whiteSpace": "nowrap",
                       "fontWeight": 700,
                       "marginTop": 17.5
@@ -14258,8 +15889,8 @@
                     "text": "Recently opened documents will appear here.",
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 15,
                       "lineHeight": 20,
+                      "fontSize": 15,
                       "whiteSpace": "nowrap",
                       "color": "$filesSecond",
                       "marginTop": 0.67
@@ -14332,8 +15963,8 @@
                         "text": "Recents",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 10,
                           "lineHeight": 12,
+                          "fontSize": 10,
                           "whiteSpace": "nowrap",
                           "fontWeight": 600,
                           "position": "absolute",
@@ -14369,8 +16000,8 @@
                         "text": "Shared",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 10,
                           "lineHeight": 12,
+                          "fontSize": 10,
                           "whiteSpace": "nowrap",
                           "fontWeight": 500,
                           "position": "absolute",
@@ -14406,8 +16037,8 @@
                         "text": "Browse",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 10,
                           "lineHeight": 12,
+                          "fontSize": 10,
                           "whiteSpace": "nowrap",
                           "fontWeight": 500,
                           "position": "absolute",
@@ -14435,18 +16066,18 @@
             "parts": [
               {
                 "name": "title",
+                "slot": "title",
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 34,
                   "lineHeight": 41,
+                  "fontSize": 34,
                   "whiteSpace": "nowrap",
                   "fontWeight": 700,
                   "left": 16,
                   "top": 57,
                   "position": "absolute"
                 },
-                "slot": "title",
                 "only": [
                   "slot:title"
                 ]
@@ -14457,8 +16088,8 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": 0,
-                  "fontSize": 34,
                   "lineHeight": 41,
+                  "fontSize": 34,
                   "whiteSpace": "nowrap",
                   "fontWeight": 700,
                   "left": 16,
@@ -14497,15 +16128,15 @@
                     "repeat": "slot:leading",
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 17,
                       "lineHeight": 22,
+                      "fontSize": 17,
                       "whiteSpace": "nowrap",
                       "fontWeight": 500,
                       "height": "fill",
                       "shrink": 0,
                       "alignItems": "center",
                       "justifyContent": "center",
-                      "paddingX": 16.67
+                      "paddingX": 15.67
                     },
                     "slot": "item"
                   }
@@ -14632,8 +16263,8 @@
                     "text": "Search",
                     "style": {
                       "letterSpacing": 0.2,
-                      "fontSize": 17,
                       "lineHeight": 22,
+                      "fontSize": 17,
                       "whiteSpace": "nowrap",
                       "marginStart": 39.8,
                       "marginTop": 0.33,
@@ -14668,8 +16299,8 @@
                     "text": "No Recents",
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 22,
                       "lineHeight": 28,
+                      "fontSize": 22,
                       "whiteSpace": "nowrap",
                       "fontWeight": 700,
                       "marginTop": 17.5
@@ -14680,8 +16311,8 @@
                     "text": "Recently opened documents will appear here.",
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 15,
                       "lineHeight": 20,
+                      "fontSize": 15,
                       "whiteSpace": "nowrap",
                       "color": "$browserSecond",
                       "marginTop": 0.67
@@ -14754,8 +16385,8 @@
                         "text": "Recents",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 10,
                           "lineHeight": 12,
+                          "fontSize": 10,
                           "whiteSpace": "nowrap",
                           "fontWeight": 600,
                           "position": "absolute",
@@ -14791,8 +16422,8 @@
                         "text": "Shared",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 10,
                           "lineHeight": 12,
+                          "fontSize": 10,
                           "whiteSpace": "nowrap",
                           "fontWeight": 500,
                           "position": "absolute",
@@ -14828,8 +16459,8 @@
                         "text": "Browse",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 10,
                           "lineHeight": 12,
+                          "fontSize": 10,
                           "whiteSpace": "nowrap",
                           "fontWeight": 500,
                           "position": "absolute",
@@ -14982,8 +16613,8 @@
                 "source": "measured",
                 "style": {
                   "letterSpacing": "normal",
-                  "fontSize": 64,
                   "lineHeight": 72.7,
+                  "fontSize": 64,
                   "whiteSpace": "nowrap",
                   "fontWeight": 600,
                   "position": "relative",
@@ -15010,8 +16641,8 @@
                     "source": "measured",
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 17,
                       "lineHeight": 22,
+                      "fontSize": 17,
                       "whiteSpace": "nowrap",
                       "fontWeight": 500,
                       "width": 280,
@@ -15201,8 +16832,8 @@
                     "text": "No Recents",
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 21.12,
                       "lineHeight": 26.89,
+                      "fontSize": 21.12,
                       "whiteSpace": "nowrap",
                       "fontWeight": 700,
                       "marginTop": 16.8
@@ -15213,8 +16844,8 @@
                     "text": "Recently opened documents will appear here.",
                     "style": {
                       "letterSpacing": 0,
-                      "fontSize": 14.4,
                       "lineHeight": 19.2,
+                      "fontSize": 14.4,
                       "whiteSpace": "nowrap",
                       "color": "$launchSecond",
                       "marginTop": 0.64
@@ -15286,14 +16917,14 @@
                         "text": "Recents",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 9.6,
                           "lineHeight": 11.52,
+                          "fontSize": 9.6,
                           "whiteSpace": "nowrap",
                           "fontWeight": 600,
                           "position": "absolute",
                           "left": 3.84,
                           "width": 90.26,
-                          "top": 37.13,
+                          "top": 37.800000000000004,
                           "justifyContent": "center"
                         }
                       }
@@ -15323,14 +16954,14 @@
                         "text": "Shared",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 9.6,
                           "lineHeight": 11.52,
+                          "fontSize": 9.6,
                           "whiteSpace": "nowrap",
                           "fontWeight": 500,
                           "position": "absolute",
                           "left": 86.42,
                           "width": 90.26,
-                          "top": 37.13,
+                          "top": 37.800000000000004,
                           "justifyContent": "center"
                         }
                       }
@@ -15360,14 +16991,14 @@
                         "text": "Browse",
                         "style": {
                           "letterSpacing": 0,
-                          "fontSize": 9.6,
                           "lineHeight": 11.52,
+                          "fontSize": 9.6,
                           "whiteSpace": "nowrap",
                           "fontWeight": 500,
                           "position": "absolute",
                           "left": 169,
                           "width": 90.26,
-                          "top": 37.13,
+                          "top": 37.800000000000004,
                           "justifyContent": "center"
                         }
                       }
@@ -15428,11 +17059,11 @@
                 "text": "Format",
                 "style": {
                   "letterSpacing": -0.08,
+                  "lineHeight": 24.32,
                   "position": "absolute",
                   "left": 15.36,
                   "top": 22.41,
                   "fontSize": 20.16,
-                  "lineHeight": 24.32,
                   "fontWeight": 600,
                   "whiteSpace": "nowrap",
                   "color": "$formatInk"
@@ -15544,9 +17175,9 @@
                                 "text": "B",
                                 "style": {
                                   "letterSpacing": 0,
+                                  "lineHeight": 20,
                                   "whiteSpace": "nowrap",
                                   "fontSize": 19.4,
-                                  "lineHeight": 20,
                                   "fontWeight": 700,
                                   "marginEnd": 1.3
                                 }
@@ -16080,13 +17711,13 @@
                                 "name": "name",
                                 "style": {
                                   "letterSpacing": -0.08,
+                                  "lineHeight": 21.12,
                                   "grow": 1,
                                   "shrink": 1,
                                   "minWidth": 0,
                                   "overflow": "hidden",
                                   "whiteSpace": "nowrap",
                                   "fontSize": 16.32,
-                                  "lineHeight": 21.12,
                                   "marginBottom": 1.2,
                                   "marginStart": 16.32,
                                   "color": "$formatInk"
@@ -16785,12 +18416,12 @@
                                     "text": "1",
                                     "style": {
                                       "letterSpacing": 0,
+                                      "lineHeight": 6,
                                       "whiteSpace": "nowrap",
                                       "position": "absolute",
                                       "left": -5.2,
                                       "top": -2.7,
                                       "fontSize": 6,
-                                      "lineHeight": 6,
                                       "fontWeight": 800
                                     }
                                   },
@@ -16799,12 +18430,12 @@
                                     "text": "2",
                                     "style": {
                                       "letterSpacing": 0,
+                                      "lineHeight": 6,
                                       "whiteSpace": "nowrap",
                                       "position": "absolute",
                                       "left": -5.2,
                                       "top": 3.05,
                                       "fontSize": 6,
-                                      "lineHeight": 6,
                                       "fontWeight": 800
                                     }
                                   },
@@ -16813,12 +18444,12 @@
                                     "text": "3",
                                     "style": {
                                       "letterSpacing": 0,
+                                      "lineHeight": 6,
                                       "whiteSpace": "nowrap",
                                       "position": "absolute",
                                       "left": -5.2,
                                       "top": 8.8,
                                       "fontSize": 6,
-                                      "lineHeight": 6,
                                       "fontWeight": 800
                                     }
                                   }
@@ -17241,9 +18872,9 @@
                     "text": "B",
                     "style": {
                       "letterSpacing": 0,
+                      "lineHeight": 20,
                       "whiteSpace": "nowrap",
                       "fontSize": 19.4,
-                      "lineHeight": 20,
                       "fontWeight": 700,
                       "marginEnd": 1.3
                     }
@@ -17508,9 +19139,9 @@
                     "text": "B",
                     "style": {
                       "letterSpacing": 0,
+                      "lineHeight": 20,
                       "whiteSpace": "nowrap",
                       "fontSize": 19.4,
-                      "lineHeight": 20,
                       "fontWeight": 700,
                       "marginEnd": 1.3
                     }
@@ -17686,13 +19317,13 @@
                     "name": "name",
                     "style": {
                       "letterSpacing": -0.08,
+                      "lineHeight": 21.12,
                       "grow": 1,
                       "shrink": 1,
                       "minWidth": 0,
                       "overflow": "hidden",
                       "whiteSpace": "nowrap",
                       "fontSize": 16.32,
-                      "lineHeight": 21.12,
                       "marginBottom": 1.2,
                       "marginStart": 16.32,
                       "color": "$formatInk"
@@ -18879,12 +20510,12 @@
                         "text": "1",
                         "style": {
                           "letterSpacing": 0,
+                          "lineHeight": 6,
                           "whiteSpace": "nowrap",
                           "position": "absolute",
                           "left": -5.2,
                           "top": -2.7,
                           "fontSize": 6,
-                          "lineHeight": 6,
                           "fontWeight": 800
                         }
                       },
@@ -18893,12 +20524,12 @@
                         "text": "2",
                         "style": {
                           "letterSpacing": 0,
+                          "lineHeight": 6,
                           "whiteSpace": "nowrap",
                           "position": "absolute",
                           "left": -5.2,
                           "top": 3.05,
                           "fontSize": 6,
-                          "lineHeight": 6,
                           "fontWeight": 800
                         }
                       },
@@ -18907,12 +20538,12 @@
                         "text": "3",
                         "style": {
                           "letterSpacing": 0,
+                          "lineHeight": 6,
                           "whiteSpace": "nowrap",
                           "position": "absolute",
                           "left": -5.2,
                           "top": 8.8,
                           "fontSize": 6,
-                          "lineHeight": 6,
                           "fontWeight": 800
                         }
                       }

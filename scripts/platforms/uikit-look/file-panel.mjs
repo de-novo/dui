@@ -63,7 +63,7 @@ export function filePanel(facts) {
   color("filesTitle", PANEL, "words.title", "color");
   color("filesMark", PANEL, "more", "color");
   color("filesTools", PANEL, "tools");
-  const title = (name, text, style, more = {}) => ({ name, ...(text === undefined ? {} : { text }), source: "measured", style: { ...words(style), position: "absolute" }, ...more });
+  const title = (shown, style, only) => ({ name: "title", ...shown, source: "measured", style: { ...words(style), position: "absolute" }, ...(only ? { only: [only] } : {}) });
   const large = { fontSize: 34, lineHeight: 41, fontWeight: 700, left: 16, top: 57 };
   return {
     source: "filePanel",
@@ -84,7 +84,7 @@ export function filePanel(facts) {
           only: [`!${IS_BROWSER}`],
           style: { position: "absolute", inset: 0 },
           parts: [
-            title("title", "Recents", { fontWeight: 600, left: 60, right: 60, top: 27.5, justifyContent: "center" }),
+            title({ text: "Recents" }, { fontWeight: 600, left: 60, right: 60, top: 27.5, justifyContent: "center" }),
             tools(facts, 16, PANEL, "cross", cross),
             field(facts, 71, PANEL, "$filesTools"),
             ...filesPage(facts, { id: PANEL, prefix: "files", at: { top: 369.33 } }),
@@ -95,9 +95,9 @@ export function filePanel(facts) {
           only: [IS_BROWSER],
           style: { position: "absolute", inset: 0 },
           parts: [
-            { ...title("title", undefined, large), slot: "title", only: ["slot:title"] },
-            title("title", "Recents", large, { only: ["!slot:title"] }),
-            { ...capsule(facts, "leading", "left", 0, [{ name: "tool", repeat: "slot:leading", style: { ...words({ fontWeight: 500 }), height: "fill", shrink: 0, alignItems: "center", justifyContent: "center", paddingX: 16.67 }, slot: "item" }]), only: ["slot:leading"] },
+            title({ slot: "title" }, large, "slot:title"),
+            title({ text: "Recents" }, large, "!slot:title"),
+            { ...capsule(facts, "leading", "left", 0, [{ name: "tool", repeat: "slot:leading", style: { ...words({ fontWeight: 500 }), height: "fill", shrink: 0, alignItems: "center", justifyContent: "center", paddingX: 15.67 }, slot: "item" }]), only: ["slot:leading"] },
             tools(facts, 0, BROWSER, "plus", plus),
             field(facts, 107, BROWSER, color("browserField", BROWSER, "field")),
             ...filesPage(facts, { id: BROWSER, prefix: "browser", at: { top: 392.33 } }),

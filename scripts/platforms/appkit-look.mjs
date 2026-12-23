@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CONTROLS } from "./appkit-look/controls.mjs";
 import { LABEL, rounded } from "./appkit-look/rounding.mjs";
+import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { Facts } from "./appkit-look/facts.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 
@@ -103,14 +104,16 @@ export function table(measured) {
   // The builders have read every color; AppKit fills a selected row with the
   // unemphasized color while its window is inactive.
   const twins = { ...facts.inactive, selectedContent: "unemphasizedSelectedContent" };
-  for (const look of Object.values(controls)) look.root = withInactive(look.root, twins);
+  const heights = labelHeights(measured.cases);
+  const line = (size) => lineOf(size, heights);
+  for (const look of Object.values(controls)) look.root = typeset(withInactive(look.root, twins), line);
   Object.assign(colors, facts.tokens);
   const font = measured.fonts.systemFontSize;
   return {
     schemaVersion: 1,
     look: "appkit",
     textUnit: "dp",
-    base: { fontFamily: "system-ui", fontSize: font.regular, fontWeight: 400, pixelSnapping: "half-down", textWidthRounding: LABEL },
+    base: { fontFamily: "system-ui", fontSize: font.regular, ...line(font.regular), fontWeight: 400, pixelSnapping: "half-down", textWidthRounding: LABEL },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,
