@@ -29947,13 +29947,17 @@
     },
     {
       "cell": "style.placementVisibility=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementVisibility=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementVisibility=inherit"
     },
     {
       "cell": "style.placementVisibility=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-visibility of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementVisibility=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementVisibility=token"
     },
     {
       "cell": "style.placementVisibility=unresolved",
@@ -32223,18 +32227,24 @@
     },
     {
       "cell": "style.anchorName=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS anchor-name of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.anchor.json#style.anchorName=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.anchorName=none"
     },
     {
       "cell": "style.anchorName=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS anchor-name of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.anchor.json#style.anchorName=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.anchorName=inherit"
     },
     {
       "cell": "style.anchorName=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS anchor-name of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.anchor.json#style.anchorName=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.anchorName=token"
     },
     {
       "cell": "style.anchorName=unresolved",
@@ -32246,23 +32256,31 @@
     },
     {
       "cell": "style.anchorScope=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS anchor-scope of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.anchor.json#style.anchorScope=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.anchorScope=none"
     },
     {
       "cell": "style.anchorScope=all",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS anchor-scope of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.anchor.json#style.anchorScope=all",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.anchorScope=all"
     },
     {
       "cell": "style.anchorScope=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS anchor-scope of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.anchor.json#style.anchorScope=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.anchorScope=inherit"
     },
     {
       "cell": "style.anchorScope=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS anchor-scope of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.anchor.json#style.anchorScope=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.anchorScope=token"
     },
     {
       "cell": "style.anchorScope=unresolved",
@@ -32274,28 +32292,38 @@
     },
     {
       "cell": "style.placementAnchor=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementAnchor=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementAnchor=none"
     },
     {
       "cell": "style.placementAnchor=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementAnchor=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementAnchor=auto"
     },
     {
       "cell": "style.placementAnchor=normal",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementAnchor=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementAnchor=normal"
     },
     {
       "cell": "style.placementAnchor=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementAnchor=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementAnchor=inherit"
     },
     {
       "cell": "style.placementAnchor=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementAnchor=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementAnchor=token"
     },
     {
       "cell": "style.placementAnchor=unresolved",
@@ -32307,53 +32335,73 @@
     },
     {
       "cell": "style.placementArea=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=none"
     },
     {
       "cell": "style.placementArea=left",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=left"
     },
     {
       "cell": "style.placementArea=right",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=right"
     },
     {
       "cell": "style.placementArea=center",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=center"
     },
     {
       "cell": "style.placementArea=top",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=top",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=top"
     },
     {
       "cell": "style.placementArea=bottom",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=bottom",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=bottom"
     },
     {
       "cell": "style.placementArea=inline-start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=inline-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=inline-start"
     },
     {
       "cell": "style.placementArea=inline-end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=inline-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=inline-end"
     },
     {
       "cell": "style.placementArea=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=inherit"
     },
     {
       "cell": "style.placementArea=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-area of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementArea=token"
     },
     {
       "cell": "style.placementArea=unresolved",
@@ -32365,53 +32413,73 @@
     },
     {
       "cell": "style.placementFallbacks=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=none"
     },
     {
       "cell": "style.placementFallbacks=left",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=left"
     },
     {
       "cell": "style.placementFallbacks=right",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=right"
     },
     {
       "cell": "style.placementFallbacks=center",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=center"
     },
     {
       "cell": "style.placementFallbacks=top",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=top",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=top"
     },
     {
       "cell": "style.placementFallbacks=bottom",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=bottom",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=bottom"
     },
     {
       "cell": "style.placementFallbacks=inline-start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=inline-start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=inline-start"
     },
     {
       "cell": "style.placementFallbacks=inline-end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=inline-end",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=inline-end"
     },
     {
       "cell": "style.placementFallbacks=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=inherit"
     },
     {
       "cell": "style.placementFallbacks=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-fallbacks of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbacks=token"
     },
     {
       "cell": "style.placementFallbacks=unresolved",
@@ -32423,18 +32491,24 @@
     },
     {
       "cell": "style.placementFallbackOrder=normal",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbackOrder=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbackOrder=normal"
     },
     {
       "cell": "style.placementFallbackOrder=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbackOrder=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbackOrder=inherit"
     },
     {
       "cell": "style.placementFallbackOrder=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS position-try-order of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbackOrder=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.placementFallbackOrder=token"
     },
     {
       "cell": "style.placementFallbackOrder=unresolved",
