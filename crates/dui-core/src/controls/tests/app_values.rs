@@ -133,3 +133,15 @@ fn the_editor_of_a_color_chooser_shows_where_the_color_lies() {
         (0, 0)
     );
 }
+
+#[test]
+fn a_well_shows_black_and_white_only_under_a_color_that_lets_something_through() {
+    for (chosen, under) in [("#123456", 0), ("#123456ff", 0), ("#12345680", 1)] {
+        let accent = json!([{ "property": "accentColor", "value": { "kind": "color", "value": chosen },
+            "from": { "syntax": "inline", "text": "app", "location": location() } }]);
+        let well = json!({ "kind": "color-button", "look": "appkit" });
+        let mut model = model(well, &[], accent);
+        expand(&mut model, ColorScheme::Light).expect("the well is drawn");
+        assert_eq!(all(&model, "under").len(), under, "{chosen}");
+    }
+}

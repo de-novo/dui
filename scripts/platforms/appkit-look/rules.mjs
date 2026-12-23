@@ -64,6 +64,7 @@ export function ruleRow(facts) {
   const line = facts.probe(EDITOR, "line");
   return {
     source: "rules",
+    defaults: { depth: 0 },
     open: [{ if: ["!has:fixed"], ...DRAWN("The minus and the plus") }],
     root: {
       name: "row",

@@ -89,11 +89,14 @@ impl Scene<'_> {
                 .any(|name| self.control.numbers.contains_key(name)),
             "scheme" if test == "dark" => self.scheme == ColorScheme::Dark,
             // `accent:#3584e4|#1c71d8`: the accent color the app gives the control is one of
-            // these. `accent:any` holds for every color.
+            // these. `accent:any` holds for every color, `accent:clear` for one that lets
+            // something through.
             "accent" => match self.author(P::AccentColor) {
                 Some(V::Color { value, .. }) => {
                     let value = color(&value, self)?;
-                    test.split('|').any(|one| one == "any" || one == value)
+                    let is_clear = value.len() == "#rrggbbaa".len() && !value.ends_with("ff");
+                    test.split('|')
+                        .any(|one| one == "any" || one == value || (one == "clear" && is_clear))
                 }
                 Some(_) | None => false,
             },

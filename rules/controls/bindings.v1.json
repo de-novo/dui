@@ -1644,7 +1644,7 @@
           }
         },
         "AppKit.NSColorPanel": {"kind": "color-picker"},
-        "AppKit.NSColorWell": {"kind": "color-picker"},
+        "AppKit.NSColorWell": {"kind": "color-button", "arguments": {"colorWellStyle": {"variant": {"minimal": "minimal", "expanded": "expanded"}}}},
         "AppKit.NSComboBox": {"kind": "autocomplete-field", "arguments": {}},
         "AppKit.NSComboBoxCell": {"kind": "autocomplete-field"},
         "AppKit.NSComboButton": {"kind": "split-button", "arguments": {"style": {"variant": {"unified": "unified"}}}},

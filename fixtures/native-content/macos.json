@@ -297,9 +297,9 @@
       "gives": {"tag":"AppKit.NSComboButton","control":{"kind":"split-button","look":"appkit"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"paperplane"}],"label":["Send"]}}
     },
     {
-      "widget": {"type":"AppKit.NSColorWell","arguments":{"color":"#ff0000","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"paintbrush"}}}},
-      "proves": {"arguments/image":["AppKit.NSColorWell.image"]},
-      "gives": {"tag":"AppKit.NSColorWell","control":{"kind":"color-picker","look":"appkit"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"paintbrush"}]},"style":{"color":"#ff0000"}}
+      "widget": {"type":"AppKit.NSColorWell","arguments":{"color":"#ff0000","colorWellStyle":"expanded","isEnabled":false}},
+      "proves": {},
+      "gives": {"tag":"AppKit.NSColorWell","control":{"kind":"color-button","look":"appkit","variant":"expanded","state":["disabled"]},"style":{"accentColor":"#ff0000"}}
     },
     {
       "widget": {"type":"AppKit.NSPathControl","arguments":{"pathItems":[{"type":"AppKit.NSPathControlItem","arguments":{"title":"Home","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"house"}}}}]}},

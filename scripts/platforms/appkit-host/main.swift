@@ -95,7 +95,9 @@ func answers(_ spec: Spec, _ view: NSView) -> Facts {
     facts["parts"] = around.merging(["labels": words(view).map { ["frame": rect($0)] }]) { $1 }
   }
   if spec.unshown > 0 { facts["unshown"] = spec.unshown }
-  if spec.stage != nil || !spec.given.isEmpty { facts["given"] = ["slots": spec.given] }
+  var given: Facts = spec.stage != nil || !spec.given.isEmpty ? ["slots": spec.given] : [:]
+  given["accentColor"] = spec.accent
+  if !given.isEmpty { facts["given"] = given }
   return facts
 }
 
