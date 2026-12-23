@@ -9,12 +9,15 @@ const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key]
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 
-// A name with or without the type it belongs to: `Open` and `DrawerValue.Open`.
-const isSame = (value, wanted) => value === wanted || (isText(value) && isText(wanted) && value.endsWith("." + wanted));
-/** Whether the other arguments let this one show: `when` one has a value, `unless` one is there. */
+// A name with or without the type it belongs to: `Open` and `DrawerValue.Open`. `*` is any
+// value that is not empty.
+const isSame = (value, wanted) => value === wanted || (wanted === "*" && Boolean(value)) || (isText(value) && isText(wanted) && value.endsWith("." + wanted));
+/** Whether the other arguments let this one show: `when` one has a value, or one of
+ * several such lists holds, `unless` one is there. */
 function holds({ when = {}, unless, default: defaults }, given) {
   const valueOf = (key) => (Object.hasOwn(given, key) ? given[key] : own(defaults, key));
-  return Object.entries(when).every(([key, value]) => isSame(valueOf(key), value)) && (!unless || valueOf(unless) == null);
+  const allSame = (wanted) => Object.entries(wanted).every(([key, value]) => isSame(valueOf(key), value));
+  return [when].flat().some(allSame) && (!unless || valueOf(unless) == null);
 }
 
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */

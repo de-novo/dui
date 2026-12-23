@@ -80,6 +80,15 @@ let searchSpecs: [Spec] = [
            $0.showsScopeBar = true
          }
        }),
+  Spec(kind: "search-field", variant: "bar", example: "icons", source: "UISearchBar.setImage(_:for:state:)",
+       slots: ["icon": [box(20, 20)], "trailing": [box(16, 12)]], inset: 0,
+       make: {
+         searchBar(width: 320) {
+           $0.showsBookmarkButton = true
+           $0.setImage(blockImage(20, 20), for: .search, state: .normal)
+           $0.setImage(blockImage(16, 12), for: .bookmark, state: .normal)
+         }
+       }),
   Spec(kind: "search-field", variant: "bar", example: "suggestions", source: "UISearchController.searchSuggestions",
        states: [["focused"]],
        slots: ["placeholder": ["Search"], "suggestions": [suggestion("Apple"), suggestion("Pear", box(20, 20))]],

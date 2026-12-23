@@ -501,6 +501,11 @@
       "dark": "#1c1c1c",
       "source": "catalyst"
     },
+    "searchIcon": {
+      "light": "#000000",
+      "dark": "#f4f4f4",
+      "source": "measured"
+    },
     "searchLine": {
       "light": "#e6e6e6",
       "dark": "#464646",
@@ -1917,6 +1922,13 @@
               "whiteSpace": "nowrap"
             },
             "slot": "label"
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
           }
         ],
         "when": [
@@ -2917,6 +2929,12 @@
             "slot:scopes"
           ],
           "what": "The width of a scope bar with long titles; two short titles are measured"
+        },
+        {
+          "if": [
+            "slot:suggestions"
+          ],
+          "what": "The lines of SwiftUI's own list of suggestions, which all start 16 points from the edge; UIKit's are drawn"
         }
       ],
       "root": {
@@ -2973,7 +2991,8 @@
           {
             "name": "magnifier",
             "only": [
-              "!variant:bar"
+              "!variant:bar",
+              "!slot:icon"
             ],
             "glyph": "magnifier",
             "style": {
@@ -2987,7 +3006,8 @@
           {
             "name": "magnifierBar",
             "only": [
-              "variant:bar"
+              "variant:bar",
+              "!slot:icon"
             ],
             "glyph": "magnifierBar",
             "style": {
@@ -2997,6 +3017,16 @@
               "marginEnd": 9,
               "color": "$magnifier"
             }
+          },
+          {
+            "name": "icon",
+            "style": {
+              "marginStart": -2,
+              "marginTop": -1,
+              "marginEnd": 7,
+              "color": "$searchIcon"
+            },
+            "slot": "icon"
           },
           {
             "name": "token",
@@ -3049,6 +3079,22 @@
               "whiteSpace": "nowrap"
             },
             "slot": "content"
+          },
+          {
+            "name": "trailing",
+            "only": [
+              "slot:trailing"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "right": 15,
+              "alignItems": "center",
+              "marginTop": 0,
+              "color": "$searchIcon"
+            },
+            "slot": "trailing"
           },
           {
             "name": "scope-bar",

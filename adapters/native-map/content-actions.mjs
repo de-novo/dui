@@ -42,8 +42,8 @@ function fontIcon({ fontFamily, fontPackage, fontFamilyFallback, matchTextDirect
 }
 
 // A part of a control that the platform makes itself, such as one segment. `controlTree`
-// gives it the look of the control around it.
-export const partOf = (item, kind, state = []) => ({ control: { kind, ...(state.length ? { state } : {}) }, content: [item] });
+// gives it the look of the control around it. `part` is its kind, or its kind and variant.
+export const partOf = (item, part, state = []) => ({ control: { ...(isText(part) ? { kind: part } : part), ...(state.length ? { state } : {}) }, content: [item] });
 
 /** What the application chose: a value, or with `among` the one value that all of its sources
  * have in the field of that name. */
@@ -209,9 +209,12 @@ export const ACTIONS = {
     rule.range.forEach((name, index) => (found.numbers[name] = value[index]));
   },
   // A number of the control, such as the buffered part of a slider. A part that is there or
-  // not, such as a close button, counts as one or none.
-  amount(found, value, { rule }) {
-    const number = typeof value === "boolean" ? Number(value) : value;
+  // not, such as a close button, counts as one or none. With `among` it is the place of the
+  // entry that carries the value.
+  amount(found, value, { rule, given }) {
+    const place = rule.among && [given[rule.among] ?? []].flat().findIndex((entry) => rule.by.some((name) => entry?.arguments?.[name] === value));
+    const number = place ?? (typeof value === "boolean" ? Number(value) : value);
+    if (place === -1) return false;
     if (!Number.isFinite(number)) return false;
     found.numbers[rule.amount] = number;
   },

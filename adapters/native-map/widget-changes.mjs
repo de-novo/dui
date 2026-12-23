@@ -60,7 +60,7 @@ function withModifiers(node, rules) {
   let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
   const up = [];
   for (const { name, arguments: given = {} } of modifiers) {
-    const rule = own(rules, name);
+    const rule = own(rules, `${name}(${Object.keys(given).map((label) => `${label}:`).join("")})`) ?? own(rules, name);
     const known = rule && Object.keys(given).every((label) => [...Object.keys(rule.gives ?? {}), ...(rule.shown ?? []), ...(rule.silent ?? []), "content"].includes(label));
     const over = known && rule.over && presented(rule, given);
     if (!known || (rule.over && !over)) output.unread.push(name);
@@ -68,7 +68,7 @@ function withModifiers(node, rules) {
       if (isShown(rule, given)) output = { type: "modified", arguments: {}, unread: [], children: [output, over] };
     } else {
       const made = rule.makes ? { [rule.as]: { type: rule.makes, arguments: taken(rule.gives, given) } } : taken(rule.gives, given);
-      if (rule.on) up.push({ on: rule.on, name, arguments: { ...rule.sets, ...made } });
+      if (rule.on) up.push({ on: rule.on, belongs: rule.belongs, name, arguments: { ...rule.sets, ...made } });
       else Object.assign(output.arguments, rule.sets, made);
     }
   }
@@ -77,6 +77,14 @@ function withModifiers(node, rules) {
 
 const mapValue = (value, change) =>
   Array.isArray(value) ? value.map((item) => mapValue(item, change)) : isNode(value) || value?.control ? change(value) : value;
+
+// Arguments for the widget in another argument, such as the scopes of the search in a bar.
+function givenTo(node, { belongs, arguments: given }) {
+  const inner = own(node.arguments, belongs);
+  if (!isNode(inner)) return false;
+  node.arguments = { ...node.arguments, [belongs]: { ...inner, arguments: { ...given, ...inner.arguments } } };
+  return true;
+}
 
 /** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
  * `rules` are the `calls` and `modifiers` of the platform. */
@@ -94,8 +102,10 @@ export function settled(root, { calls = {}, modifiers = {} }, kindOf) {
     const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers);
     const kind = kindOf(node);
     // What the widget says itself is stronger than what its content says.
-    for (const { arguments: given } of waiting.filter(({ on }) => on === kind)) changed.arguments = { ...given, ...changed.arguments };
-    return { node: tidy(changed), up: [...waiting.filter(({ on }) => on !== kind), ...up] };
+    const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
+    for (const { arguments: given } of mine.filter(({ belongs }) => !belongs)) changed.arguments = { ...given, ...changed.arguments };
+    others.push(...mine.filter((one) => one.belongs && !givenTo(changed, one)));
+    return { node: tidy(changed), up: [...others, ...up] };
   };
   const { node, up } = visit(root);
   return up.length ? { ...node, unread: [...(node.unread ?? []), ...up.map(({ name }) => name)] } : node;

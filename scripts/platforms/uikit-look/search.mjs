@@ -9,6 +9,7 @@ import { font, label, text, unmeasured, WEIGHTS } from "./shared.mjs";
 const FIELD = "search-field";
 const TOKENS = "search-field.tokens";
 const SCOPES = "search-field.bar.scopes";
+const ICONS = "search-field.bar.icons";
 const LIST = "search-field.bar.suggestions-focused";
 const endX = ({ x, width }) => x + width;
 const endY = ({ y, height }) => y + height;
@@ -38,6 +39,7 @@ export function token(facts) {
       parts: [
         { name: "icon", style: { marginEnd: round(two.frame.x - endX(icon)) }, slot: "icon" },
         text("label", "label"),
+        text("content", "content"),
       ],
     },
   };
@@ -120,6 +122,19 @@ function suggestions(facts, field, border) {
   };
 }
 
+/// The pictures an application puts in a search bar: one in place of the magnifier, and one for
+/// the bookmark button at the end. Each stands at its own size around the measured middle.
+function pictures(facts, field, border, words) {
+  const [icon, button] = facts.case(ICONS).parts.pictures;
+  const middle = (one) => round(2 * (one.y - field.y) + one.height - field.height);
+  const color = facts.color("searchIcon", ICONS, "magnifier", "color");
+  const placeholder = label(facts, ICONS, "Search");
+  return {
+    icon: { name: "icon", style: { marginStart: round(icon.x - field.x - words.x), marginTop: middle(icon), marginEnd: round(placeholder.frame.x - endX(icon)), color }, slot: "icon" },
+    trailing: { name: "trailing", only: ["slot:trailing"], style: { position: "absolute", top: 0, bottom: 0, right: round(endX(field) - endX(button) - border), alignItems: "center", marginTop: middle(button), color }, slot: "trailing" },
+  };
+}
+
 /// A search field: a glass capsule with a 1-point edge, the magnifier, and the words where the
 /// text rect starts. As a `bar`, a UISearchBar, it is taller and stands inside its bar; the
 /// scope bar and, while the search is active, the suggestions stand under it.
@@ -137,10 +152,11 @@ export function search(facts) {
   // Both marks stand a little above the middle of the field.
   const glyph = (name, only, one, box, next) => ({
     name,
-    only: [only],
+    only: [only, "!slot:icon"],
     glyph: name,
     style: { width: one.width, height: one.height, marginTop: round(2 * (one.y - box.y) + one.height - box.height), marginEnd: round(next - endX(one)), color },
   });
+  const { icon, trailing } = pictures(facts, field, border, mark);
   return {
     source: "search",
     open: [
@@ -148,6 +164,7 @@ export function search(facts) {
       { what: "The magnifier is our own drawing from plain geometry at the measured box and stroke; the symbol UIKit draws has its own curves" },
       { what: "The clear button, which UIKit does not draw in a window off the screen" },
       { if: ["slot:scopes"], what: "The width of a scope bar with long titles; two short titles are measured" },
+      { if: ["slot:suggestions"], what: "The lines of SwiftUI's own list of suggestions, which all start 16 points from the edge; UIKit's are drawn" },
     ],
     root: {
       name: "field",
@@ -160,10 +177,12 @@ export function search(facts) {
       parts: [
         glyph("magnifier", "!variant:bar", mark, { y: 0, height }, words.x),
         glyph("magnifierBar", "variant:bar", heavy, field, placeholder.frame.x),
+        icon,
         tokens(facts, words),
         text("text", "text"),
         { ...text("placeholder", "placeholder", { color: "$placeholderText" }), when: [{ if: ["variant:bar"], style: font(placeholder) }] },
         text("content", "content"),
+        trailing,
         scopeBar(facts, field, border),
         suggestions(facts, field, border),
       ],
