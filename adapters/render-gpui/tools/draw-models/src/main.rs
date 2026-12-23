@@ -5,7 +5,7 @@
 //! `OUT.png.json`.
 
 use dui_core::source_model::SourceModel;
-use dui_render_gpui::{Card, begin_frame, card_env, register_text_system, weight_faces};
+use dui_render_gpui::{Card, begin_frame, card_env, know_font_files, register_text_system, weight_faces};
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
 use serde_json::{Value, json};
@@ -75,6 +75,7 @@ fn draw(
 /// draws with, so that the pictures compare the same faces. A variable font comes in as one
 /// face for each weight.
 fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
+    let mut known = Vec::new();
     let mut files: Vec<_> = fs::read_dir(dir)
         .map(|entries| {
             entries
@@ -94,12 +95,16 @@ fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
         };
         let taken = weight_faces(&bytes).and_then(|faces| {
             let faces = faces.unwrap_or_else(|| vec![bytes]);
+            known.extend(faces.iter().cloned());
             let faces = faces.into_iter().map(std::borrow::Cow::Owned).collect();
             fonts.add_fonts(faces).map_err(|error| error.to_string())
         });
         if let Err(error) = taken {
             eprintln!("draw-models: {} was not taken: {error}", file.display());
         }
+    }
+    if let Err(error) = know_font_files(known) {
+        eprintln!("draw-models: {error}");
     }
 }
 
