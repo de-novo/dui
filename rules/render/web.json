@@ -23275,18 +23275,24 @@
     },
     {
       "cell": "style.pathTrimStart=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimStart=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimStart=number"
     },
     {
       "cell": "style.pathTrimStart=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimStart=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimStart=inherit"
     },
     {
       "cell": "style.pathTrimStart=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimStart=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimStart=token"
     },
     {
       "cell": "style.pathTrimStart=unresolved",
@@ -23298,18 +23304,24 @@
     },
     {
       "cell": "style.pathTrimEnd=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimEnd=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimEnd=number"
     },
     {
       "cell": "style.pathTrimEnd=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimEnd=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimEnd=inherit"
     },
     {
       "cell": "style.pathTrimEnd=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimEnd=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimEnd=token"
     },
     {
       "cell": "style.pathTrimEnd=unresolved",
@@ -23321,18 +23333,24 @@
     },
     {
       "cell": "style.pathTrimOffset=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimOffset=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimOffset=number"
     },
     {
       "cell": "style.pathTrimOffset=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimOffset=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimOffset=inherit"
     },
     {
       "cell": "style.pathTrimOffset=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS dash of the outline's trimmed part of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.path.json#style.pathTrimOffset=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.pathTrimOffset=token"
     },
     {
       "cell": "style.pathTrimOffset=unresolved",
@@ -44156,18 +44174,24 @@
     },
     {
       "cell": "style.strokeAlignment=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS stroke twice as wide, clipped or masked by the outline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeAlignment=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeAlignment=number"
     },
     {
       "cell": "style.strokeAlignment=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS stroke twice as wide, clipped or masked by the outline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeAlignment=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeAlignment=inherit"
     },
     {
       "cell": "style.strokeAlignment=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS stroke twice as wide, clipped or masked by the outline of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeAlignment=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeAlignment=token"
     },
     {
       "cell": "style.strokeAlignment=unresolved",
@@ -44179,178 +44203,248 @@
     },
     {
       "cell": "style.strokeWaveAmplitude=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:px"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:rem"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:em"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:ch"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:ex"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:cap"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:ic"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:lh"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:rlh"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:rex"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:rch"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:rcap"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:ric"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:pt"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:dp"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:vw"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:vh"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:svw"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:svh"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:lvw"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:lvh"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:dvw"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:dvh"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:vmin"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:vmax"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:cqw"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:cqh"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:cqi"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:cqb"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:cqmin"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:cqmax"
     },
     {
       "cell": "style.strokeWaveAmplitude=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=length:sp"
     },
     {
       "cell": "style.strokeWaveAmplitude=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=clamp"
     },
     {
       "cell": "style.strokeWaveAmplitude=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=inherit"
     },
     {
       "cell": "style.strokeWaveAmplitude=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveAmplitude=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveAmplitude=token"
     },
     {
       "cell": "style.strokeWaveAmplitude=unresolved",
@@ -44362,178 +44456,248 @@
     },
     {
       "cell": "style.strokeWaveLength=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:px"
     },
     {
       "cell": "style.strokeWaveLength=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:rem"
     },
     {
       "cell": "style.strokeWaveLength=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:em"
     },
     {
       "cell": "style.strokeWaveLength=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:ch"
     },
     {
       "cell": "style.strokeWaveLength=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:ex"
     },
     {
       "cell": "style.strokeWaveLength=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:cap"
     },
     {
       "cell": "style.strokeWaveLength=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:ic"
     },
     {
       "cell": "style.strokeWaveLength=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:lh"
     },
     {
       "cell": "style.strokeWaveLength=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:rlh"
     },
     {
       "cell": "style.strokeWaveLength=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:rex"
     },
     {
       "cell": "style.strokeWaveLength=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:rch"
     },
     {
       "cell": "style.strokeWaveLength=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:rcap"
     },
     {
       "cell": "style.strokeWaveLength=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:ric"
     },
     {
       "cell": "style.strokeWaveLength=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:pt"
     },
     {
       "cell": "style.strokeWaveLength=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:dp"
     },
     {
       "cell": "style.strokeWaveLength=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:vw"
     },
     {
       "cell": "style.strokeWaveLength=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:vh"
     },
     {
       "cell": "style.strokeWaveLength=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:svw"
     },
     {
       "cell": "style.strokeWaveLength=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:svh"
     },
     {
       "cell": "style.strokeWaveLength=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:lvw"
     },
     {
       "cell": "style.strokeWaveLength=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:lvh"
     },
     {
       "cell": "style.strokeWaveLength=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:dvw"
     },
     {
       "cell": "style.strokeWaveLength=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:dvh"
     },
     {
       "cell": "style.strokeWaveLength=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:vmin"
     },
     {
       "cell": "style.strokeWaveLength=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:vmax"
     },
     {
       "cell": "style.strokeWaveLength=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:cqw"
     },
     {
       "cell": "style.strokeWaveLength=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:cqh"
     },
     {
       "cell": "style.strokeWaveLength=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:cqi"
     },
     {
       "cell": "style.strokeWaveLength=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:cqb"
     },
     {
       "cell": "style.strokeWaveLength=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:cqmin"
     },
     {
       "cell": "style.strokeWaveLength=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:cqmax"
     },
     {
       "cell": "style.strokeWaveLength=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=length:sp"
     },
     {
       "cell": "style.strokeWaveLength=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=clamp"
     },
     {
       "cell": "style.strokeWaveLength=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=inherit"
     },
     {
       "cell": "style.strokeWaveLength=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS outline moved along its normal by a sine of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.stroke.json#style.strokeWaveLength=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.strokeWaveLength=token"
     },
     {
       "cell": "style.strokeWaveLength=unresolved",
