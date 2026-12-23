@@ -535,7 +535,7 @@ impl Scene<'_> {
             &glyph.view_box,
             glyph.d.clone(),
             glyph.stroke,
-            true,
+            "round",
             "100%",
         ))
     }
@@ -548,12 +548,17 @@ impl Scene<'_> {
         }
         let view_box = format!("0 0 {0} {0}", arc.size);
         let d = shapes::arc(arc, from, to);
+        let ends = match (arc.square, arc.round) {
+            (true, _) => "square",
+            (false, true) => "round",
+            (false, false) => "butt",
+        };
         Ok(Some(self.drawing(
             id,
             &view_box,
             d,
             Some(arc.stroke),
-            arc.round,
+            ends,
             "100%",
         )))
     }
@@ -567,7 +572,7 @@ impl Scene<'_> {
         };
         let (from, to) = (find(&morph.from)?, find(&morph.to)?);
         let d = shapes::between(&from.d, &to.d, amount(&morph.at, self)?)?;
-        Ok(self.drawing(id, &from.view_box, d, from.stroke, true, "100%"))
+        Ok(self.drawing(id, &from.view_box, d, from.stroke, "round", "100%"))
     }
 
     fn drawing(
@@ -576,7 +581,7 @@ impl Scene<'_> {
         view_box: &str,
         d: String,
         stroke: Option<f64>,
-        round: bool,
+        cap: &str,
         size: &str,
     ) -> Node {
         let mut paint = Style::new();
@@ -591,11 +596,7 @@ impl Scene<'_> {
                     unit: LengthUnit::Px,
                 },
             );
-            let (cap, join) = if round {
-                ("round", "round")
-            } else {
-                ("butt", "miter")
-            };
+            let join = if cap == "round" { "round" } else { "miter" };
             paint.insert(P::StrokeLineCap, keyword(cap));
             paint.insert(P::StrokeLineJoin, keyword(join));
         } else {

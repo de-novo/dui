@@ -111,7 +111,12 @@
         "android.widget.ZoomControls": {"kind": "zoom-controls"},
         "com.google.android.material.appbar.MaterialToolbar": {"kind": "navigation-bar", "look": "android-material"},
         "com.google.android.material.badge.BadgeDrawable": {"kind": "badge", "look": "android-material"},
-        "com.google.android.material.bottomappbar.BottomAppBar": {"kind": "toolbar", "look": "android-material", "variant": "bottom"},
+        "com.google.android.material.bottomappbar.BottomAppBar": {
+          "kind": "toolbar",
+          "look": "android-material",
+          "variant": "bottom",
+          "styles": {"BottomAppBar.Legacy": {"variant": "bottom-legacy"}}
+        },
         "com.google.android.material.bottomnavigation.BottomNavigationView": {"kind": "tab-bar", "look": "android-material"},
         "com.google.android.material.button.MaterialButton": {
           "kind": "button",

@@ -30,8 +30,11 @@ final class Spec {
   final Map<String, List<Object>> slots = new LinkedHashMap<>();
   boolean starting;
   boolean followed;
+  /** The id of the view inside that takes the states, instead of the whole. */
+  Integer touched;
   Integer width;
   Integer height;
+  Integer top;
 
   Spec(String kind, String source, Build build) {
     this.kind = kind;
@@ -84,6 +87,13 @@ final class Spec {
     return this;
   }
 
+  /** The states are those of one part, which the model names in the number {@code touched-NAME}. */
+  Spec touched(String name, int id) {
+    touched = id;
+    form = form == null ? name : form + "-" + name;
+    return number("touched-" + name, 1);
+  }
+
   /** An endless movement is drawn at its start, not half way through. */
   Spec starting() {
     starting = true;
@@ -94,6 +104,12 @@ final class Spec {
   Spec given(Integer width, Integer height) {
     this.width = width;
     this.height = height;
+    return this;
+  }
+
+  /** How far the control starts below the edge of the picture, which holds more than the control. */
+  Spec below(int top) {
+    this.top = top;
     return this;
   }
 

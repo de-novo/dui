@@ -179,6 +179,9 @@ pub(super) struct Arc {
     pub to: Amount,
     #[serde(default)]
     pub round: bool,
+    /// The ends go on straight for half the stroke.
+    #[serde(default)]
+    pub square: bool,
     pub wave: Option<Wave>,
 }
 

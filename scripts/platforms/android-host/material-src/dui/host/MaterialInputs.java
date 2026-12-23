@@ -48,12 +48,26 @@ final class MaterialInputs {
   }
 
   /** A slider that stops at five places between its ends. */
-  static Spec stepped() {
+  private static Spec stepped() {
     return slider("slider", "Slider", "android:value=\"60\" android:stepSize=\"20\"").form("steps").number("value", 60).number("steps", 4).states("", "disabled");
   }
 
+  /** A slider with more steps than its track has room for. */
+  private static Spec crowded(String form, int size) {
+    return slider("slider", "Slider", "android:value=\"60\" android:stepSize=\"" + size + "\"").form(form).number("value", 60).number("steps", 100 / size - 1);
+  }
+
+  /** The sliders with steps: a few, more than there is room for, and between two handles. */
+  static Stream<Spec> steps() {
+    return Stream.of(stepped(), crowded("steps-5", 5), crowded("steps-4", 4), crowded("steps-2", 2), crowded("steps-1", 1), range("android:stepSize=\"20\"").form("steps").number("steps", 4));
+  }
+
   static Spec range() {
-    Spec plain = slider("range-slider", "RangeSlider", "");
+    return range("");
+  }
+
+  private static Spec range(String more) {
+    Spec plain = slider("range-slider", "RangeSlider", more);
     return new Spec(plain.kind, plain.source, (context, states) -> {
       RangeSlider view = (RangeSlider) plain.build.in(context, states);
       view.setValues(20f, 60f);
@@ -85,7 +99,7 @@ final class MaterialInputs {
   }
 
   /** A field that opens a menu: the text is chosen there, and an arrow stands at the end. */
-  private static Spec dropDown(String variant, String name, String text) {
+  private static Spec dropDown(String variant, String name, String text, boolean failed) {
     String style = "TextInputLayout." + name + ".ExposedDropdownMenu";
     Spec spec = new Spec("drop-down-list", PLACE + "textfield.TextInputLayout " + style(style).replace('"', '\''), (context, states) -> {
       TextInputLayout box = (TextInputLayout) Markup.view(context, PLACE + "textfield.TextInputLayout", style(style) + " app:hintAnimationEnabled=\"false\" android:hint=\"Label\"");
@@ -94,13 +108,16 @@ final class MaterialInputs {
       box.addView(edit, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
       if (text != null) edit.setText(text, false);
       edit.setCursorVisible(false);
+      if (failed) box.setError("Error");
       return box;
-    }).variant(variant).form(text == null ? "label" : "label-text").given(FIELD, null).slot("label", "Label").states("", "disabled", "focused");
+    }).variant(variant).form(text == null ? "label" : "label-text").given(FIELD, null).slot("label", "Label");
+    if (failed) spec.slot("supporting-text", "Error").states("error");
+    else spec.states("", "disabled", "focused");
     return text == null ? spec : spec.slot("text", text);
   }
 
   static Stream<Spec> dropDowns() {
-    return Stream.of(dropDown(null, "FilledBox", null), dropDown(null, "FilledBox", "Text"), dropDown("outlined", "OutlinedBox", null), dropDown("outlined", "OutlinedBox", "Text"));
+    return Stream.of(false, true).flatMap(failed -> Stream.of(dropDown(null, "FilledBox", null, failed), dropDown(null, "FilledBox", "Text", failed), dropDown("outlined", "OutlinedBox", null, failed), dropDown("outlined", "OutlinedBox", "Text", failed)));
   }
 
   /** The marks under a pointer. */
@@ -109,7 +126,7 @@ final class MaterialInputs {
   }
 
   static Stream<Spec> all() {
-    return Stream.of(rest(), dropDowns(), hovered("materialswitch.MaterialSwitch"), Stream.of(stepped())).flatMap(one -> one);
+    return Stream.of(rest(), dropDowns(), hovered("materialswitch.MaterialSwitch"), steps()).flatMap(one -> one);
   }
 
   private static Stream<Spec> rest() {

@@ -1,6 +1,6 @@
 // The ways to choose a date: a dialog with one month, the page of months for a range, and the
 // fields of both to type into (`MaterialDatePicker`).
-import { CENTRED, Window, formed, ground, rule } from "./dialogs.mjs";
+import { CENTRED, Window, formed, ground, inks, rule } from "./dialogs.mjs";
 import { agrees } from "./shared.mjs";
 
 const ONE = "date-picker";
@@ -25,7 +25,10 @@ const MATERIAL_3 = {
   bar: "$secondaryContainer",
   line: INK,
   field: "outlined",
+  touched: { colors: inks("$primary", [0.08, 0.09, 0.1]), corner: 9999 },
 };
+/// The button at the title has the highlight of the framework, which reaches 20dp around it.
+const HEADER = { colors: ["$rowHovered", "$rowPressed", "$rowFocused"], size: 40 };
 const COLUMNS = 7;
 /// The share of a column, cut so that seven of them never need more than there is.
 const COLUMN = Math.floor(100000 / COLUMNS) / 1000;
@@ -119,7 +122,10 @@ function head(window, { title: { ink, upper } }, title, headline, fallback) {
   const [edit, calendar] = ["materialEdit", "materialCalendar"].map((glyph) =>
     window.picture("toggle", toggle, glyph, ink, "right"),
   );
+  const room = (toggle.width - HEADER.size) / 2;
+  const circle = { x: toggle.x + room, y: toggle.y + room, width: HEADER.size, height: HEADER.size };
   return [
+    window.highlight("toggle", circle, HEADER.colors, 9999, "right"),
     { ...at, name: "title", only: ["!slot:title"], text: title },
     { ...at, name: "title", only: ["slot:title"], slot: "title" },
     { ...window.text(headline, ink), name: "headline", slot: "headline", text: fallback },
@@ -132,12 +138,14 @@ function head(window, { title: { ink, upper } }, title, headline, fallback) {
 function monthName(window, design) {
   const name = window.named("month_navigation_fragment_toggle");
   const label = window.words("January 2025").frame;
+  const [gap, arrow] = [4, 24];
+  const { colors, corner: borderRadius } = design.touched;
   return (
     {
       name: "month-row",
       style: {
         alignItems: "center",
-        gap: 4,
+        gap,
         position: "absolute",
         left: label.x,
         top: name.y,
@@ -146,11 +154,22 @@ function monthName(window, design) {
       },
       parts: [
         {
+          ...window.highlight("month", name, colors, borderRadius),
+          style: {
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: name.x - label.x,
+            right: label.x + label.width + gap + arrow - name.x - name.width,
+            borderRadius,
+          },
+        },
+        {
           name: "month",
           style: window.font("January 2025", design.quiet, { upper: design.title.upper }),
           slot: "month",
         },
-        { name: "years", style: { square: 24 }, glyph: "dropDown" },
+        { name: "years", style: { square: arrow }, glyph: "dropDown" },
       ],
     }
   );
@@ -163,8 +182,13 @@ function month(facts, window, design) {
   const [previous, next] = ["previous", "next"].map((one) =>
     window.named(`month_navigation_${one}`),
   );
+  const { corner } = design.touched;
+  const colors = window.touched("next", design.touched.colors, design.ground);
+  window.touched("month", colors, design.ground);
   return [
     monthName(window, design),
+    window.highlight("previous", previous, colors, corner, "right"),
+    window.highlight("next", next, colors, corner, "right"),
     window.picture("previous", previous, "materialChevronLeft", design.quiet, "right", design.arrow),
     window.picture("next", next, "materialChevronRight", design.quiet, "right", design.arrow),
     weekdays(window, design, window.named("mtrl_calendar_days_of_week")),

@@ -1,5 +1,5 @@
 // Every kind whose look differs from `material3`, and the builder of its entry.
-import { bottomSheet, listRow, navigationDrawer, navigationDrawerItem, toolbar } from "./bars.mjs";
+import { barCut, bottomSheet, listRow, navigationDrawer, navigationDrawerItem, toolbar } from "./bars.mjs";
 import {
   button,
   floatingButton,
@@ -83,6 +83,7 @@ export const CONTROLS = {
 /// Plain geometry at the places the host shows.
 export const GLYPHS = {
   materialWave: materialWave(),
+  barCut,
   materialBack: {
     viewBox: "0 0 24 24",
     d: "M20 11H7.8L13.4 5.4L12 4L4 12L12 20L13.4 18.6L7.8 13H20Z",

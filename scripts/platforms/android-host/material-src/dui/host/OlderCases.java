@@ -44,7 +44,7 @@ final class OlderCases {
         MaterialInputs.choice("switch", "switchmaterial.SwitchMaterial", null).states(marks), MaterialInputs.choice("switch", "switchmaterial.SwitchMaterial", "Switch").states("", "checked"),
         MaterialInputs.chip("assist", "Action", "", "disabled", "pressed", "focused"), MaterialInputs.chip("filter", "Filter", "", "selected", "disabled", "selected,disabled"),
         MaterialInputs.chip("choice", "Choice", "", "selected", "disabled", "selected,disabled"), MaterialInputs.chip("input", "Entry", "", "selected", "disabled"),
-        MaterialInputs.slider("slider", "Slider", "android:value=\"40\"").number("value", 40).states("", "disabled", "focused"), MaterialInputs.range(), MaterialInputs.stepped());
+        MaterialInputs.slider("slider", "Slider", "android:value=\"40\"").number("value", 40).states("", "disabled", "focused"), MaterialInputs.range());
   }
 
   private static Stream<Spec> fields(String variant, String size, String name) {
@@ -80,10 +80,11 @@ final class OlderCases {
         MaterialPanes.places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", variant, style("BottomNavigationView.PrimarySurface"), WIDTH, null),
         MaterialPanes.places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", variant, style("NavigationRailView.PrimarySurface"), null, 280),
         MaterialPanes.toolbar(variant, style("Toolbar.PrimarySurface"), "Subtitle", false), MaterialPanes.toolbar("surface", style("Toolbar.Surface"), "Subtitle", false),
-        MaterialBars.bottom("bottom", "", false), MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), MaterialBars.bottom("bottom-primary-surface", style("BottomAppBar.PrimarySurface"), false));
+        MaterialBars.bottom("bottom", "", false), MaterialBars.anchored(MaterialBars.bottom("bottom", "", false), "", 56), MaterialBars.anchored(MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), "", 56),
+        MaterialBars.anchored(MaterialBars.bottom("bottom", "app:fabAlignmentMode=\"end\"", false), "", 56).form("button-end").number("button-end", 1), MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), MaterialBars.bottom("bottom-primary-surface", style("BottomAppBar.PrimarySurface"), false));
   }
 
   static Stream<Spec> all() {
-    return Stream.of(buttons(), choices(), fields(null, null, "FilledBox"), fields("outlined", null, "OutlinedBox"), fields(null, "dense", "FilledBox.Dense"), fields("outlined", "dense", "OutlinedBox.Dense"), panes(), windows(), MaterialPickers.all(), primarySurface(), MaterialInputs.dropDowns(), MaterialInputs.hovered("switchmaterial.SwitchMaterial")).flatMap(one -> one);
+    return Stream.of(buttons(), choices(), fields(null, null, "FilledBox"), fields("outlined", null, "OutlinedBox"), fields(null, "dense", "FilledBox.Dense"), fields("outlined", "dense", "OutlinedBox.Dense"), panes(), windows(), MaterialPickers.all(), primarySurface(), MaterialInputs.dropDowns(), MaterialInputs.steps(), MaterialInputs.hovered("switchmaterial.SwitchMaterial")).flatMap(one -> one);
   }
 }
