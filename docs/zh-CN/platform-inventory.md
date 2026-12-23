@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-23：英文版新增了用 layoutlib 绘制 Android 自有视图的 Android 测量宿主、由其测量生成的 `android-views` 外观、2 倍比较、比较表以及更新后的 GTK 表数字。本译文尚未同步。
 > 2026-12-23：英文版新增了 GTK `GtkRevealer` 与 `GtkStack` 过渡的实测曲线、颜色选择器的编辑器、滑块刻度、日历中前后月份的日期以及新的比较数字。本译文尚未同步。
 
 # 平台清单

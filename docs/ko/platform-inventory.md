@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-23: 영어판에 Android 자체 뷰를 layoutlib로 그리는 Android 측정 호스트, 그 측정에서 생성하는 `android-views` 룩, 2배 비교, 비교 표와 갱신된 GTK 표 수가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 GTK `GtkRevealer`·`GtkStack` 전환의 측정된 곡선, 색 선택기 편집기, 슬라이더 표시, 달력의 앞뒤 달 날짜와 새 비교 수치가 추가되었다. 이 번역은 아직 반영하지 않았다.
 
 # 플랫폼 목록

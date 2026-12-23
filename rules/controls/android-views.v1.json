@@ -1676,7 +1676,7 @@
         "style": {
           "direction": "column",
           "borderRadius": 2,
-          "background": "$floating",
+          "background": "$background",
           "color": "$textPrimary",
           "elevation": 16
         },
