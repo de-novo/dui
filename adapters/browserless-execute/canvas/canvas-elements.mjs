@@ -70,119 +70,125 @@ function emptyCanvasBlob(canvas, type, record, method) {
   return new BlobCtor([EMPTY_PNG_BYTES], { type: normalizedType });
 }
 
-export function installCanvasElements() {
-  if (window.HTMLCanvasElement) {
-    const canvasProto = window.HTMLCanvasElement.prototype;
-    Object.defineProperty(canvasProto, 'getContext', {
-      configurable: true,
-      writable: true,
-      value(kind, options) {
-        return acquireCanvasContext(this, kind, options, 'html-canvas', CanvasRenderingContext2D);
-      },
-    });
-    Object.defineProperty(canvasProto, 'toDataURL', {
-      configurable: true,
-      writable: true,
-      value(type) {
-        const record = ensureCanvasRecord(this, 'html-canvas');
-        return emptyCanvasDataUrl(this, type, record);
-      },
-    });
-    Object.defineProperty(canvasProto, 'toBlob', {
-      configurable: true,
-      writable: true,
-      value(callback, type) {
-        if (typeof callback !== 'function') {
-          throw new window.TypeError("Failed to execute 'toBlob': callback must be a function.");
-        }
-        const record = ensureCanvasRecord(this, 'html-canvas');
-        const blob = emptyCanvasBlob(this, type, record, 'toBlob');
-        scheduleVirtual(() => callback(blob), 0, [], false);
-      },
-    });
-    Object.defineProperty(canvasProto, 'transferControlToOffscreen', {
-      configurable: true,
-      writable: true,
-      value() {
-        const record = ensureCanvasRecord(this, 'html-canvas');
-        if (record.contextType !== null || record.controlTransferred) {
-          throw new window.DOMException(
-            'Cannot transfer control from a canvas that has a rendering context or transferred control.',
-            'InvalidStateError',
-          );
-        }
-        const width = normalizeCanvasLength(this.width, 300);
-        const height = normalizeCanvasLength(this.height, 150);
-        const offscreen = new window.OffscreenCanvas(width, height);
-        record.controlTransferred = true;
-        return offscreen;
-      },
-    });
-    for (const dim of ['width', 'height']) {
-      const desc = Object.getOwnPropertyDescriptor(canvasProto, dim);
-      if (desc?.get && desc?.set) {
-        canvasSizeGetters[dim] = desc.get;
-        Object.defineProperty(canvasProto, dim, {
-          configurable: true,
-          enumerable: desc.enumerable ?? true,
-          get() { return desc.get.call(this); },
-          set(value) {
-            const record = canvasRecords.get(this);
-            if (record?.controlTransferred) {
-              throw new window.DOMException(
-                'Cannot resize a canvas that has transferred its control to offscreen.',
-                'InvalidStateError',
-              );
-            }
-            desc.set.call(this, value);
-            if (record?.context2d) resetCanvasContextBitmap(record.context2d);
-          },
-        });
+function installHtmlCanvasMethods() {
+  const canvasProto = window.HTMLCanvasElement.prototype;
+  Object.defineProperty(canvasProto, 'getContext', {
+    configurable: true,
+    writable: true,
+    value(kind, options) {
+      return acquireCanvasContext(this, kind, options, 'html-canvas', CanvasRenderingContext2D);
+    },
+  });
+  Object.defineProperty(canvasProto, 'toDataURL', {
+    configurable: true,
+    writable: true,
+    value(type) {
+      const record = ensureCanvasRecord(this, 'html-canvas');
+      return emptyCanvasDataUrl(this, type, record);
+    },
+  });
+  Object.defineProperty(canvasProto, 'toBlob', {
+    configurable: true,
+    writable: true,
+    value(callback, type) {
+      if (typeof callback !== 'function') {
+        throw new window.TypeError("Failed to execute 'toBlob': callback must be a function.");
       }
+      const record = ensureCanvasRecord(this, 'html-canvas');
+      const blob = emptyCanvasBlob(this, type, record, 'toBlob');
+      scheduleVirtual(() => callback(blob), 0, [], false);
+    },
+  });
+  Object.defineProperty(canvasProto, 'transferControlToOffscreen', {
+    configurable: true,
+    writable: true,
+    value() {
+      const record = ensureCanvasRecord(this, 'html-canvas');
+      if (record.contextType !== null || record.controlTransferred) {
+        throw new window.DOMException(
+          'Cannot transfer control from a canvas that has a rendering context or transferred control.',
+          'InvalidStateError',
+        );
+      }
+      const width = normalizeCanvasLength(this.width, 300);
+      const height = normalizeCanvasLength(this.height, 150);
+      const offscreen = new window.OffscreenCanvas(width, height);
+      record.controlTransferred = true;
+      return offscreen;
+    },
+  });
+}
+function installHtmlCanvasSize() {
+  const canvasProto = window.HTMLCanvasElement.prototype;
+  for (const dim of ['width', 'height']) {
+    const desc = Object.getOwnPropertyDescriptor(canvasProto, dim);
+    if (desc?.get && desc?.set) {
+      canvasSizeGetters[dim] = desc.get;
+      Object.defineProperty(canvasProto, dim, {
+        configurable: true,
+        enumerable: desc.enumerable ?? true,
+        get() { return desc.get.call(this); },
+        set(value) {
+          const record = canvasRecords.get(this);
+          if (record?.controlTransferred) {
+            throw new window.DOMException(
+              'Cannot resize a canvas that has transferred its control to offscreen.',
+              'InvalidStateError',
+            );
+          }
+          desc.set.call(this, value);
+          if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+        },
+      });
     }
   }
-  if (!window.OffscreenCanvas) {
-    define('OffscreenCanvas', class OffscreenCanvas {
-      constructor(w, h) {
-        offscreenSizes.set(this, {
-          width: normalizeCanvasLength(w, 0),
-          height: normalizeCanvasLength(h, 0),
-        });
-      }
-      get [Symbol.toStringTag]() { return 'OffscreenCanvas'; }
-      get width() { return offscreenSizes.get(this).width; }
-      set width(value) {
-        offscreenSizes.get(this).width = normalizeCanvasLength(value, 0);
-        const record = canvasRecords.get(this);
-        if (record?.context2d) resetCanvasContextBitmap(record.context2d);
-      }
-      get height() { return offscreenSizes.get(this).height; }
-      set height(value) {
-        offscreenSizes.get(this).height = normalizeCanvasLength(value, 0);
-        const record = canvasRecords.get(this);
-        if (record?.context2d) resetCanvasContextBitmap(record.context2d);
-      }
-      getContext(kind, options) {
-        return acquireCanvasContext(this, kind, options, 'offscreen-canvas', OffscreenCanvasRenderingContext2D);
-      }
-      convertToBlob(options = {}) {
-        const record = ensureCanvasRecord(this, 'offscreen-canvas');
-        const blob = emptyCanvasBlob(this, options?.type, record, 'convertToBlob');
-        if (!blob) {
-          return window.Promise.reject(
-            new window.DOMException('The canvas width or height is 0.', 'IndexSizeError'),
-          );
-        }
-        return window.Promise.resolve(blob);
-      }
-      transferToImageBitmap() {
-        const record = ensureCanvasRecord(this, 'offscreen-canvas');
-        recordCanvasCall(record, 'image', 'transferToImageBitmap');
-        contextInternals.get(record.context2d)?.frame?.reject('bitmap-transfer');
-        return { width: this.width, height: this.height, close() {} };
-      }
+}
+class SandboxOffscreenCanvas {
+  constructor(w, h) {
+    offscreenSizes.set(this, {
+      width: normalizeCanvasLength(w, 0),
+      height: normalizeCanvasLength(h, 0),
     });
   }
+  get [Symbol.toStringTag]() { return 'OffscreenCanvas'; }
+  get width() { return offscreenSizes.get(this).width; }
+  set width(value) {
+    offscreenSizes.get(this).width = normalizeCanvasLength(value, 0);
+    const record = canvasRecords.get(this);
+    if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+  }
+  get height() { return offscreenSizes.get(this).height; }
+  set height(value) {
+    offscreenSizes.get(this).height = normalizeCanvasLength(value, 0);
+    const record = canvasRecords.get(this);
+    if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+  }
+  getContext(kind, options) {
+    return acquireCanvasContext(this, kind, options, 'offscreen-canvas', OffscreenCanvasRenderingContext2D);
+  }
+  convertToBlob(options = {}) {
+    const record = ensureCanvasRecord(this, 'offscreen-canvas');
+    const blob = emptyCanvasBlob(this, options?.type, record, 'convertToBlob');
+    if (!blob) {
+      return window.Promise.reject(
+        new window.DOMException('The canvas width or height is 0.', 'IndexSizeError'),
+      );
+    }
+    return window.Promise.resolve(blob);
+  }
+  transferToImageBitmap() {
+    const record = ensureCanvasRecord(this, 'offscreen-canvas');
+    recordCanvasCall(record, 'image', 'transferToImageBitmap');
+    contextInternals.get(record.context2d)?.frame?.reject('bitmap-transfer');
+    return { width: this.width, height: this.height, close() {} };
+  }
+}
+export function installCanvasElements() {
+  if (window.HTMLCanvasElement) {
+    installHtmlCanvasMethods();
+    installHtmlCanvasSize();
+  }
+  if (!window.OffscreenCanvas) define('OffscreenCanvas', SandboxOffscreenCanvas);
 }
 
 function serializedCanvasEvidence(element) {
