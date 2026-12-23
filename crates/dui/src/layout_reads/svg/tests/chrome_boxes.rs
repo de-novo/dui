@@ -435,7 +435,7 @@ fn svg_border_padding_zoom_anchor_and_css_transform_override() {
         )),
     )]);
     let (boxes, unresolved) = measurement_boxes(
-        measurement_elements_with_report(&root, None, None, None),
+        measurement_elements(&root, None, None, None),
         &tree,
         &facts,
         &visuals,

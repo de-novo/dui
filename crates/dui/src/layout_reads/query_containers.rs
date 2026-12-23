@@ -1,6 +1,7 @@
 //! Decides which query containers have a width the reads may rely on.
 
 use super::{
+    CascadeDecisions,
     context::Context,
     elements::{ElementEntry, horizontal_axis},
     own_geometry::own_geometry_unknowns,
@@ -216,7 +217,7 @@ pub(super) fn independent_query_containers(
 fn undecided_container_subtree(
     elements: &BTreeMap<String, ElementEntry<'_>>,
     children: &BTreeMap<String, Vec<String>>,
-    report: &dui_expand::BuiltCssCascadeReport,
+    decisions: &CascadeDecisions<'_>,
 ) -> BTreeSet<String> {
     let mut blocked = BTreeSet::new();
     let mut changed = true;
@@ -231,9 +232,9 @@ fn undecided_container_subtree(
                 .into_iter()
                 .flatten()
                 .any(|child| blocked.contains(child));
-            if report
-                .undecided_container_rules
-                .contains_key(&entry.element.id)
+            if decisions
+                .undecided_container_elements
+                .contains(entry.element.id.as_str())
                 || child_blocked
             {
                 blocked.insert(id.clone());
@@ -245,14 +246,14 @@ fn undecided_container_subtree(
 }
 
 /// Query containers whose potentially matching layout-affecting rules were all decided
-/// by this expansion. The cascade report is authoritative: it knows selector and query
+/// by this expansion. The cascade is authoritative: it knows selector and query
 /// outcomes, while layout only needs the resulting guarantee before it may honour the
 /// container's inline-size containment.
 pub(super) fn decided_query_containers(
     elements: &BTreeMap<String, ElementEntry<'_>>,
     children: &BTreeMap<String, Vec<String>>,
     cascade: Option<&sm::BuiltCssCascade>,
-    report: &dui_expand::BuiltCssCascadeReport,
+    decisions: &CascadeDecisions<'_>,
 ) -> BTreeSet<String> {
     let Some(table) = cascade else {
         return BTreeSet::new();
@@ -274,7 +275,7 @@ pub(super) fn decided_query_containers(
     {
         return BTreeSet::new();
     }
-    let blocked = undecided_container_subtree(elements, children, report);
+    let blocked = undecided_container_subtree(elements, children, decisions);
     elements
         .values()
         .filter(|entry| {
@@ -553,11 +554,14 @@ impl<'a> Context<'a> {
 #[cfg(test)]
 mod tests {
     use crate::layout_reads::{
-        indexing::{measurement_context, measurement_elements_with_report},
+        indexing::{measurement_context, measurement_elements},
         proof::Taint,
         proven_container_inline_sizes,
         style_values::style_value,
-        tests::{display, element, fact, keyword_style, location, test_box, unresolved_style},
+        tests::{
+            cascade_decisions, display, element, fact, keyword_style, location, test_box,
+            unresolved_style,
+        },
     };
     use dui_core::source_model as sm;
     use dui_layout::{BoxTree, LayoutFacts};
@@ -637,10 +641,10 @@ mod tests {
                 let model = &expanded.model;
                 let root = &model.components[0].root;
                 let cascade = model.built_css_cascade.as_ref();
-                let index = measurement_elements_with_report(
+                let index = measurement_elements(
                     root,
                     cascade,
-                    Some(&expanded.report.built_css_cascade),
+                    Some(&cascade_decisions(&expanded.report.built_css_cascade)),
                     None,
                 );
                 let input = LayoutInput {
@@ -753,7 +757,7 @@ mod tests {
                 ("sibling".into(), fact("block")),
             ]);
             let mut ctx = measurement_context(
-                measurement_elements_with_report(&root, None, None, None),
+                measurement_elements(&root, None, None, None),
                 &tree,
                 &facts,
                 false,

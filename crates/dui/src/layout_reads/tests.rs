@@ -1,6 +1,6 @@
 //! Reads of whole documents, by topic. This file holds the model builders they share.
 
-use super::{context::Context, indexing::measurement_elements_with_report};
+use super::{CascadeDecisions, context::Context, indexing::measurement_elements};
 use dui_core::source_model as sm;
 use dui_layout::{BoxNode, LayoutFacts, NodeLayoutFacts};
 use serde_json::Value;
@@ -9,6 +9,20 @@ use std::collections::{BTreeMap, BTreeSet};
 mod animation_reads;
 mod scrollbar_reads;
 mod zoom_reads;
+
+pub(super) fn cascade_decisions(
+    report: &dui_expand::BuiltCssCascadeReport,
+) -> CascadeDecisions<'_> {
+    CascadeDecisions {
+        undecided_container_elements: report
+            .undecided_container_rules
+            .keys()
+            .map(String::as_str)
+            .collect(),
+        possible_quote_content_elements: &report.possible_quote_content_elements,
+        quote_content_unknown: report.quote_content_unknown,
+    }
+}
 
 pub(super) fn location() -> sm::Location {
     sm::Location {
@@ -125,7 +139,7 @@ pub(super) fn unresolved_style(
 }
 
 pub(super) fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {
-    let index = measurement_elements_with_report(root, None, None, None);
+    let index = measurement_elements(root, None, None, None);
     Context {
         elements: index.elements,
         children: index.children,

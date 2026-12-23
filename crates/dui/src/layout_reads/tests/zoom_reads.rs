@@ -51,7 +51,7 @@ fn zoomed_boxes_report_scaled_rectangles_and_unscaled_cssom_metrics() {
         ("zoomed".to_owned(), zoom_fact),
     ]);
     let (boxes, unresolved) = measurement_boxes(
-        measurement_elements_with_report(&root, None, None, None),
+        measurement_elements(&root, None, None, None),
         &tree,
         &facts,
         &BTreeMap::new(),
@@ -119,7 +119,7 @@ fn zoomed_query_container_width_is_unscaled_for_container_queries() {
         ("container".to_owned(), container_fact),
     ]);
     let widths = proven_container_inline_sizes(
-        measurement_elements_with_report(&root, None, None, None),
+        measurement_elements(&root, None, None, None),
         &tree,
         &facts,
         true,
@@ -304,7 +304,7 @@ fn zoomed_marker_image_and_fixed_scroll_container_scale_declared_dimensions() {
         (id.to_owned(), fact)
     });
     let facts = LayoutFacts::from(facts);
-    let elements = measurement_elements_with_report(&root, None, None, None);
+    let elements = measurement_elements(&root, None, None, None);
     let (boxes, unresolved) = measurement_boxes(
         elements,
         &tree,

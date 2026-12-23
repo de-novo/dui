@@ -1,7 +1,7 @@
 //! Reads of shapes inside SVG content.
 
 use crate::layout_reads::{
-    indexing::measurement_elements_with_report,
+    indexing::measurement_elements,
     measurement_boxes,
     rects::{VisualMatrix, VisualRect},
     svg::{
@@ -64,7 +64,7 @@ fn viewport_fixture(mut svg: sm::Element) -> (Map<String, Value>, Vec<Value>) {
         Some(translated_visual(20.0, 30.0, 100.0, 100.0)),
     )]);
     measurement_boxes(
-        measurement_elements_with_report(&root, None, None, None),
+        measurement_elements(&root, None, None, None),
         &tree,
         &facts,
         &visuals,

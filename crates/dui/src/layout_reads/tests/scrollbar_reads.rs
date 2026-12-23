@@ -78,7 +78,7 @@ fn scrollbar_measurement_fixture_with_edges(
         ),
     ]);
     measurement_boxes(
-        measurement_elements_with_report(&root, None, None, None),
+        measurement_elements(&root, None, None, None),
         &tree,
         &facts,
         &Default::default(),
@@ -334,7 +334,7 @@ fn assert_scrollbar_chrome_reference(reference_json: &str, environment: sm::Scro
     let mut measurer = dui_layout::DeterministicTextMeasurer::default();
     let (tree, facts) = dui_layout::layout_model_with_facts(&model, &input, &mut measurer)
         .expect("scrollbar probe layout");
-    let elements = measurement_elements_with_report(&model.components[0].root, None, None, None);
+    let elements = measurement_elements(&model.components[0].root, None, None, None);
     let (boxes, unresolved) = measurement_boxes(
         elements,
         &tree,

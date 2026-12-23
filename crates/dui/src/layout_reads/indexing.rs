@@ -1,7 +1,7 @@
 //! Builds the index of a document's elements, boxes and query containers.
 
 use super::{
-    animation,
+    CascadeDecisions, animation,
     context::Context,
     controls,
     elements::{ElementEntry, MeasurementElements, horizontal_axis, literal_text},
@@ -104,26 +104,26 @@ pub(super) fn collect_boxes<'a>(
 
 /// Only offer the layout engine axes with known containment semantics. The
 /// engine must independently confirm that its intrinsic sizing pass succeeded.
-pub(crate) fn measurement_elements_with_report<'a>(
+pub(crate) fn measurement_elements<'a>(
     root: &'a sm::Node,
     cascade: Option<&sm::BuiltCssCascade>,
-    cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
+    decisions: Option<&CascadeDecisions<'_>>,
     execution_time: Option<&sm::ExecutionTimeEvidence>,
 ) -> MeasurementElements<'a> {
     use sm::StyleProperty as P;
     let mut index = MeasurementElements::default();
     collect_elements(root, None, false, &mut index);
-    index.query_containers = cascade_report.map_or_else(
+    index.query_containers = decisions.map_or_else(
         || independent_query_containers(&index.elements, cascade),
-        |report| decided_query_containers(&index.elements, &index.children, cascade, report),
+        |decisions| decided_query_containers(&index.elements, &index.children, cascade, decisions),
     );
-    // The expansion report enumerates every undecided layout-affecting `@container`
+    // The expansion enumerates every undecided layout-affecting `@container`
     // rule and the elements it can reach. In that complete-cascade case a name does
     // not need a second layout guard: CSS Containment 3 §4.1 makes the name only a
     // query selector, while any geometry selected through that query is already the
-    // rule evidence above. Without the report, or when sheet/query matching is
+    // rule evidence above. Without its decisions, or when sheet/query matching is
     // incomplete, the name must keep its conservative guard.
-    index.container_query_effects_accounted = cascade_report.is_some()
+    index.container_query_effects_accounted = decisions.is_some()
         && cascade.is_some_and(|table| {
             table.unknown_sheets.is_empty()
                 && !table
@@ -168,9 +168,9 @@ pub(crate) fn measurement_elements_with_report<'a>(
             )
         })
         .collect();
-    if let Some(report) = cascade_report {
-        index.quote_content_elements = report.possible_quote_content_elements.clone();
-        index.quote_content_unknown = report.quote_content_unknown;
+    if let Some(decisions) = decisions {
+        index.quote_content_elements = decisions.possible_quote_content_elements.clone();
+        index.quote_content_unknown = decisions.quote_content_unknown;
     } else {
         index.quote_content_unknown = true;
     }

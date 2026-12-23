@@ -1,7 +1,7 @@
 //! Measurements of whole SVG documents. This file holds the model builders they share.
 
 use crate::layout_reads::{
-    indexing::measurement_elements_with_report,
+    indexing::measurement_elements,
     measurement_boxes,
     rects::{VisualMatrix, VisualRect},
 };
@@ -175,7 +175,7 @@ pub(super) fn run_svg_fixture(
     ]);
     let visuals = BTreeMap::from([("svg".to_owned(), visual)]);
     measurement_boxes(
-        measurement_elements_with_report(&root, None, None, None),
+        measurement_elements(&root, None, None, None),
         &tree,
         &facts,
         &visuals,

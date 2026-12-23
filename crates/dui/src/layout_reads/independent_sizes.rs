@@ -545,11 +545,11 @@ impl<'a> Context<'a> {
 #[cfg(test)]
 mod tests {
     use crate::layout_reads::{
-        indexing::{collect_boxes, measurement_elements_with_report},
+        indexing::{collect_boxes, measurement_elements},
         measurement_context,
         tests::{
-            dependency_context, display, element, fact, keyword_style, literal, location,
-            measured_line_box, px_style, test_box, unresolved_style,
+            cascade_decisions, dependency_context, display, element, fact, keyword_style, literal,
+            location, measured_line_box, px_style, test_box, unresolved_style,
         },
     };
     use dui_core::source_model as sm;
@@ -796,10 +796,10 @@ mod tests {
             let model = &expanded.model;
             let root = &model.components[0].root;
             let cascade = model.built_css_cascade.as_ref();
-            let index = measurement_elements_with_report(
+            let index = measurement_elements(
                 root,
                 cascade,
-                Some(&expanded.report.built_css_cascade),
+                Some(&cascade_decisions(&expanded.report.built_css_cascade)),
                 None,
             );
             let input = LayoutInput {

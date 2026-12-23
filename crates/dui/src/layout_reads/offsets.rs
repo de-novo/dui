@@ -144,7 +144,7 @@ impl<'a> Context<'a> {
 #[cfg(test)]
 mod tests {
     use crate::layout_reads::{
-        indexing::measurement_elements_with_report,
+        indexing::measurement_elements,
         measurement_boxes,
         tests::{display, element, keyword_style, metric, number_style, test_box, xpath},
     };
@@ -211,7 +211,7 @@ mod tests {
                 ["html", "body", "spacer", "holder", "t"].map(|id| (id.to_owned(), fact())),
             );
             let (boxes, _) = measurement_boxes(
-                measurement_elements_with_report(&root, None, None, None),
+                measurement_elements(&root, None, None, None),
                 &tree,
                 &facts,
                 &BTreeMap::new(),
@@ -269,7 +269,7 @@ mod tests {
             ("child".to_owned(), zoomed_fact(4.0)),
         ]);
         let (boxes, unresolved) = measurement_boxes(
-            measurement_elements_with_report(&root, None, None, None),
+            measurement_elements(&root, None, None, None),
             &tree,
             &facts,
             &BTreeMap::new(),
