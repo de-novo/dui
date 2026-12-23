@@ -115,10 +115,12 @@ fn alignment(span: &usvg::TextSpan) -> AlignmentBaseline {
 /// The place of a baseline on the axis of the screen it stands across, as offset and scale.
 /// `None` for text that is turned by less than a quarter.
 fn across(place: Transform) -> Option<(f32, f32)> {
-    if place.kx == 0.0 && place.ky == 0.0 {
+    // A turn by a quarter leaves the noise of its cosine.
+    let nothing = |one: f32, other: f32| one.abs() <= 1e-5 * other.abs();
+    if nothing(place.kx, place.sy) && nothing(place.ky, place.sx) {
         return Some((place.ty, place.sy));
     }
-    (place.sx == 0.0 && place.sy == 0.0).then_some((place.tx, place.kx))
+    (nothing(place.sx, place.ky) && nothing(place.sy, place.kx)).then_some((place.tx, place.kx))
 }
 
 /// How far up a piece of text at `y` moves, in its own units, from where `usvg` puts it on
@@ -149,29 +151,14 @@ fn raise(span: &usvg::TextSpan, metrics: &Metrics, y: f32, place: Transform) -> 
     y - (pixel - offset) / step - given
 }
 
-/// Whether a rule of a style sheet can hold for an element because of its place or its name
-/// among text, so that wrapping text would change what the sheet selects.
-fn may_select_spans(sheet: &str) -> bool {
-    let selectors = sheet
-        .split('}')
-        .filter_map(|rule| rule.split('{').next())
-        .collect::<String>();
-    ["*", ":", ">", "+", "~", "tspan"]
-        .iter()
-        .any(|part| selectors.contains(part))
-}
-
 impl Baselines {
     /// `None` for a drawing without text, or one whose text cannot be told apart.
-    pub(crate) fn read(svg: &str, document: &roxmltree::Document<'_>) -> Option<Self> {
-        let styled = document
-            .descendants()
-            .filter(|node| node.tag_name().name() == "style")
-            .filter_map(|node| node.text())
-            .any(may_select_spans);
-        if styled || svg.contains("<!DOCTYPE") {
+    pub(crate) fn read(svg: &str, tree: &usvg::Tree) -> Option<Self> {
+        if !svg.contains("<text") {
             return None;
         }
+        let svg = &crate::svg_written::written(tree)?;
+        let document = roxmltree::Document::parse(svg).ok()?;
         let (mut parts, mut names, mut from) = (Vec::new(), Vec::new(), 0);
         for node in document.descendants().filter(roxmltree::Node::is_text) {
             let element = |name: &str| {
@@ -218,7 +205,8 @@ impl Baselines {
                 format!("alignment-baseline=\"alphabetic\" baseline-shift=\"{up}\"")
             })
         });
-        usvg::Tree::from_str(&svg, &options).ok()
+        let tree = usvg::Tree::from_str(&svg, &options).ok()?;
+        crate::svg_glyphs::drawn(&svg, &tree, place).or(Some(tree))
     }
 }
 
@@ -290,7 +278,6 @@ fn measure_text(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::vector_image::Vector;
 
     /// The rows of the drawing of `text` that have ink: the first and the one after the last,
@@ -367,17 +354,11 @@ mod tests {
     }
 
     #[test]
-    fn a_rule_that_selects_by_place_leaves_the_text_alone() {
-        let read = |sheet: &str| {
-            let svg = format!(
-                "<svg xmlns='http://www.w3.org/2000/svg'><style>{sheet}</style>\
-                 <text>a</text></svg>"
-            );
-            let document = roxmltree::Document::parse(&svg).expect("svg");
-            Baselines::read(&svg, &document).is_some()
-        };
-        assert!(read(".a{fill:red} text{fill:blue}"));
-        assert!(!read("tspan{fill:red}"));
-        assert!(!read(".a{fill:red} text &gt; .b{fill:blue}"));
+    fn a_rule_that_selects_by_place_still_holds() {
+        let sheet = "<style>text > tspan:first-child{font-size:25px} text{font-size:10px} \
+                     tspan{dominant-baseline:central}</style>";
+        let sheet = sheet.replace("text > tspan", "text &gt; tspan");
+        let text = format!("{sheet}<text x='4' y='60'><tspan>H</tspan></text>");
+        assert_eq!(rows(&text, 1).0, 69);
     }
 }
