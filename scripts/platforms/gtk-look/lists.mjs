@@ -75,6 +75,8 @@ export function tableRow(facts) {
         when: [
           // The columns the app does not let expand.
           { if: ["current:kept"], style: { grow: 0 } },
+          // GTK centers a heading on whole points, the odd one below it.
+          { if: ["variant:header"], style: { paddingBottom: head.height - 2 * first.y - first.height } },
           { if: ["!first"], style: { paddingStart: second.x - edge.x } },
           { if: [TREE], style: { display: "flex", alignItems: "center", flexBasis: 0, paddingX: tree.padding, paddingBottom: tree.below } },
           { if: [TREE, "!first"], style: { paddingStart: tree.padding + tree.apart } },
