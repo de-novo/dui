@@ -9,6 +9,7 @@ import { memoryCheckpoint } from '../host/memory.mjs';
 import { baseUrl, documentScriptsMode, htmlPath, shellClassicScriptsMode } from '../host/options.mjs';
 import { context, window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
+import { documentBaseUrl } from '../network/served-resources.mjs';
 import {
   documentScriptFailures, executeExternalClassicScript, executeInlineScript, readScriptRecord,
 } from './classic-scripts.mjs';
@@ -37,7 +38,7 @@ function instantiateInlineDocumentModule(source, index) {
     context,
     identifier,
     initializeImportMeta(meta) {
-      meta.url = window.document.baseURI || baseUrl;
+      meta.url = documentBaseUrl();
       meta.resolve = (spec) => {
         const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
         return /^[a-z]+:/.test(resolved) ? resolved : asWebUrl(resolved);
@@ -65,7 +66,7 @@ function evaluateDocumentModule(mod) {
 export function documentLifecyclePlan() {
   const scripts = [...window.document.querySelectorAll('script')];
   const base = window.document.querySelector('base[href]');
-  const scriptBase = window.document.baseURI || baseUrl;
+  const scriptBase = documentBaseUrl();
   // Earlier scripts can change the base or a later src. Never substitute a
   // different file for the static document input that passed preflight.
   const initialUrls = new Map();

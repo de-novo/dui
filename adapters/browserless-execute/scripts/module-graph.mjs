@@ -7,7 +7,8 @@ import {
   assetPrefix, insideRoot, moduleFileError, moduleLoadError, mountedAsset, readArtifact, rootReal,
 } from '../host/artifacts.mjs';
 import { baseUrl, htmlPath, root } from '../host/options.mjs';
-import { context, window } from '../host/sandbox.mjs';
+import { context } from '../host/sandbox.mjs';
+import { documentBaseUrl } from '../network/served-resources.mjs';
 
 export const moduleCache = new Map();
 export const moduleRecords = new WeakMap();
@@ -25,7 +26,7 @@ export function asWebUrl(file) {
 export function resolveSpecifier(specifier, referrerFile, moduleRole = 'dependency') {
   if (assetPrefix) {
     const referrer = referrerFile && referrerFile !== path.resolve(htmlPath)
-      ? asWebUrl(referrerFile) : window.document.baseURI || baseUrl;
+      ? asWebUrl(referrerFile) : documentBaseUrl();
     if (!/^(?:\.{1,2}\/|\/|https?:)/.test(specifier) || specifier.includes('\\')) {
       throw moduleLoadError('unsupported mounted module specifier');
     }

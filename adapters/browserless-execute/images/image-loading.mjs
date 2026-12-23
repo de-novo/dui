@@ -2,14 +2,14 @@
 import path from 'node:path';
 import { imageResponseDecision } from '../remote-rules.mjs';
 import { assetPrefix, readArtifact, rootReal, servedContentType } from '../host/artifacts.mjs';
-import { baseUrl } from '../host/options.mjs';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { computeIntersection } from '../layout/intersection-observer.mjs';
 import { network } from '../network/ledger.mjs';
 import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mjs';
 import { answerDeclaredResource } from '../network/responses.mjs';
 import {
-  absoluteRequestUrl, executedOrigin, remoteResourceEntry, resolveLocal, resourceEntry,
+  absoluteRequestUrl, documentBaseUrl, executedOrigin, remoteResourceEntry, resolveLocal,
+  resourceEntry,
 } from '../network/served-resources.mjs';
 import { noteStyleInputChange } from '../time/clock.mjs';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
@@ -24,8 +24,7 @@ function imageEvidenceState(element) {
 }
 function resolvedImageUrl(src) {
   if (!src) return undefined;
-  const documentBase = window.document?.baseURI || baseUrl;
-  try { return new URL(src, documentBase).href; } catch { return undefined; }
+  try { return new URL(src, documentBaseUrl()).href; } catch { return undefined; }
 }
 // The URL a loaded image was fetched from, resolved against the document base URL (which
 // honours `<base href>`) as a browser resolves `src`.

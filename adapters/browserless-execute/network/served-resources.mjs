@@ -94,8 +94,7 @@ export function crossOriginUrl(urlText) {
 
 export function resolveLocal(urlText, exactRoot = false) {
   let url;
-  const documentBase = windowForResources?.document?.baseURI || baseUrl;
-  try { url = new URL(urlText, documentBase); } catch { return null; }
+  try { url = new URL(urlText, documentBaseUrl()); } catch { return null; }
   if (assetPrefix) return mountedAsset(url);
   if (url.protocol === "file:") {
     try {
