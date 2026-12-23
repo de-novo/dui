@@ -79,6 +79,11 @@ fn constant(node: &Node) -> Option<f64> {
             preferred,
             max,
         } => constant(preferred)?.min(constant(max)?).max(constant(min)?),
+        Node::Round {
+            strategy,
+            value,
+            step,
+        } => strategy.round(constant(value)?, constant(step)?),
         Node::Anchor { .. } => return None,
     })
 }
@@ -96,6 +101,7 @@ mod tests {
             ("calc(3 * 100ms)", Some(300.0)),
             ("calc(1s - 250ms)", Some(750.0)),
             ("max(0.2s, 100ms)", Some(200.0)),
+            ("round(up, 210ms, 100ms)", Some(300.0)),
             ("0", None),
             ("calc(1px + 1s)", None),
             ("calc(2 * 3)", None),

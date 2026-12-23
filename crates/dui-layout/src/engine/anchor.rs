@@ -667,6 +667,15 @@ fn remap(node: &Node, map: &dyn Fn(bool, &str) -> Option<String>) -> Node {
             preferred: one(preferred),
             max: one(max),
         },
+        Node::Round {
+            strategy,
+            value,
+            step,
+        } => Node::Round {
+            strategy: *strategy,
+            value: one(value),
+            step: one(step),
+        },
         Node::Anchor {
             size,
             name,
@@ -913,6 +922,15 @@ impl Frame<'_> {
                 min: one(min)?,
                 preferred: one(preferred)?,
                 max: one(max)?,
+            },
+            Node::Round {
+                strategy,
+                value,
+                step,
+            } => Node::Round {
+                strategy: *strategy,
+                value: one(value)?,
+                step: one(step)?,
             },
             Node::Anchor {
                 size,

@@ -3,8 +3,8 @@
 use super::hsv::Hsv;
 use super::table::{Amount, Linear, Values};
 use crate::source_model::{
-    LengthExpressionNode as Node, LengthUnit, RotateDegrees, RotateOperation, StyleProperty as P,
-    StyleValue as V, TransformOperation, accepts_style_value,
+    LengthExpressionNode as Node, LengthUnit, RotateDegrees, RotateOperation, RoundStrategy,
+    StyleProperty as P, StyleValue as V, TransformOperation, accepts_style_value,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -195,14 +195,10 @@ fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, Strin
                 .transpose()
                 .map_err(|error| error.to_string())?
                 .ok_or("rotate needs degrees")?;
-            let degrees = match turn {
-                Amount::Fixed(degrees) => degrees,
-                Amount::Linear(linear) => amount(times(&linear, context)?, &linear),
-            };
             Ok(V::Transforms {
                 operations: vec![TransformOperation::Rotate(RotateOperation {
                     rotate: RotateDegrees {
-                        degrees: rounded(degrees),
+                        degrees: rounded(amount(&turn, context)?),
                     },
                 })],
             })
@@ -269,7 +265,10 @@ fn text_value(property: P, text: &str, context: &dyn Context) -> Result<V, Strin
 
 fn linear_value(property: P, linear: &Linear, context: &dyn Context) -> Result<V, String> {
     let times = times(linear, context)?;
-    let fixed = times * linear.dp.or(linear.by).unwrap_or(0.0) + linear.plus;
+    let fixed = times * linear.dp.or(linear.by).unwrap_or(0.0) + plus(linear, context)?;
+    if let Some(percent) = linear.percent.filter(|_| linear.floor) {
+        return Ok(whole_points(times * percent, fixed));
+    }
     if let Some(percent) = linear.percent {
         let term = |value, unit| Node::Dimension {
             value: rounded(value),
@@ -288,13 +287,34 @@ fn linear_value(property: P, linear: &Linear, context: &dyn Context) -> Result<V
             }
         });
     }
-    let value = rounded(amount(times, linear));
+    let value = rounded(line(times, linear, context)?);
     let value = if linear.floor { value.floor() } else { value };
     Ok(if is_factor(property) {
         V::Number { value }
     } else {
         length(value, LengthUnit::Dp)
     })
+}
+
+/// A share of the parent and a fixed length, rounded down to whole points. Both keep all their
+/// digits, so that rounding does not lose a point to a rounded share.
+fn whole_points(percent: f64, fixed: f64) -> V {
+    let dimension = |value, unit| Node::Dimension { value, unit };
+    let share = dimension(percent, LengthUnit::Percent);
+    let value = if fixed == 0.0 {
+        share
+    } else {
+        Node::Sum {
+            terms: vec![share, dimension(fixed, LengthUnit::Dp)],
+        }
+    };
+    V::LengthExpression {
+        expression: Node::Round {
+            strategy: RoundStrategy::Down,
+            value: Box::new(value),
+            step: Box::new(dimension(1.0, LengthUnit::Dp)),
+        },
+    }
 }
 
 /// The number a length grows with: one when it names none.
@@ -305,12 +325,27 @@ fn times(linear: &Linear, context: &dyn Context) -> Result<f64, String> {
         .map_or(Ok(1.0), |name| context.number(name))
 }
 
-/// `times × by + plus`, where `by` is one unless written.
-pub(super) fn amount(times: f64, linear: &Linear) -> f64 {
-    times * linear.by.or(linear.dp).unwrap_or(1.0) + linear.plus
+/// The length or number at the start of the line of a [`Linear`]: zero when it names none.
+fn plus(linear: &Linear, context: &dyn Context) -> Result<f64, String> {
+    linear
+        .plus
+        .as_deref()
+        .map_or(Ok(0.0), |start| amount(start, context))
 }
 
-/// Four decimals keep recorded models stable between machines.
+/// `times × by + plus`, where `by` is one unless written.
+fn line(times: f64, linear: &Linear, context: &dyn Context) -> Result<f64, String> {
+    Ok(times * linear.by.or(linear.dp).unwrap_or(1.0) + plus(linear, context)?)
+}
+
+/// A number of a look, with those of the control in it.
+pub(super) fn amount(amount: &Amount, context: &dyn Context) -> Result<f64, String> {
+    match amount {
+        Amount::Fixed(value) => Ok(*value),
+        Amount::Linear(linear) => line(times(linear, context)?, linear, context),
+    }
+}
+
 pub(super) fn rounded(value: f64) -> f64 {
     let value = (value * 10_000.0).round() / 10_000.0;
     if value == 0.0 { 0.0 } else { value }

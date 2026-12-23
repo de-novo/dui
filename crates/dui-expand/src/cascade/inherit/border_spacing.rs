@@ -16,7 +16,7 @@ struct MathValue {
 
 impl MathValue {
     /// Two operands of one type combined into a third of that type.
-    fn combine(self, other: Self, combine: fn(f64, f64) -> f64) -> Result<Self, String> {
+    fn combine(self, other: Self, combine: impl Fn(f64, f64) -> f64) -> Result<Self, String> {
         if self.length_power != other.length_power {
             return Err(TYPE_MISMATCH.into());
         }
@@ -104,6 +104,18 @@ fn math_value(
                 return Ok(None);
             };
             preferred.clamp(min, max).map(Some)
+        }
+        Node::Round {
+            strategy,
+            value,
+            step,
+        } => {
+            let (Some(value), Some(step)) = (operand(value)?, operand(step)?) else {
+                return Ok(None);
+            };
+            value
+                .combine(step, |value, step| strategy.round(value, step))
+                .map(Some)
         }
         Node::Anchor { .. } => {
             Err("Cannot resolve inherited border-spacing from an anchor box".into())

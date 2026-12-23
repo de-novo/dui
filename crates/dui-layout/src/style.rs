@@ -654,6 +654,21 @@ fn evaluate_length_expression_node(
                 length_power: min.length_power,
             })
         }
+        Node::Round {
+            strategy,
+            value,
+            step,
+        } => {
+            let one = |node| {
+                evaluate_length_expression_node(node, env, font_size, percent_base, container_bases)
+            };
+            let (mut value, step) = (one(value)?, one(step)?);
+            if !value.same_type(step) {
+                return None;
+            }
+            value.value = strategy.round(value.value, step.value);
+            Some(value)
+        }
         // Anchor geometry exists only after in-flow layout; the anchored pass replaces these
         // nodes with lengths before it evaluates the calculation.
         Node::Anchor { .. } => None,

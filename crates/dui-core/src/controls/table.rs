@@ -239,9 +239,10 @@ pub(super) struct Linear {
     pub by: Option<f64>,
     pub percent: Option<f64>,
     pub dp: Option<f64>,
-    #[serde(default)]
-    pub plus: f64,
-    /// A length in whole points, rounded down.
+    /// A number of its own, so it may follow another one than `times`.
+    pub plus: Option<Box<Amount>>,
+    /// A length in whole points, rounded down, also when a percentage makes it known only to
+    /// the layout.
     #[serde(default)]
     pub floor: bool,
 }

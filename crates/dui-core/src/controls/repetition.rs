@@ -21,6 +21,11 @@ impl Repetition {
         self.index as f64
     }
 
+    /// How many come after this one, as a share of all.
+    pub fn later(self) -> f64 {
+        (self.count - 1 - self.index) as f64 / self.count as f64
+    }
+
     /// Where the step a repetition stands for lies in the range of a control. Both ends of
     /// the range are not steps.
     pub fn step(self) -> f64 {

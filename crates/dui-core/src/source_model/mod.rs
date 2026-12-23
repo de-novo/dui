@@ -142,7 +142,7 @@ pub use grid_areas::{
 };
 pub use item_schema::{Field, ItemSchema};
 pub use json::ScreenEdge;
-pub use length::{Length, LengthExpressionNode, LengthUnit, anchor_side_valid};
+pub use length::{Length, LengthExpressionNode, LengthUnit, RoundStrategy, anchor_side_valid};
 pub use length_sum::{LengthSum, LengthTerms};
 pub use list_marker::{
     ListMarker, ListMarkerContent, ListMarkerFont, ListMarkerFontResolved, ListMarkerPosition,

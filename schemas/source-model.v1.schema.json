@@ -3513,6 +3513,33 @@
         {
           "additionalProperties": false,
           "required": [
+            "strategy",
+            "value",
+            "step"
+          ],
+          "properties": {
+            "kind": {
+              "const": "round"
+            },
+            "strategy": {
+              "enum": [
+                "nearest",
+                "up",
+                "down",
+                "toZero"
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            },
+            "step": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
             "side"
           ],
           "properties": {

@@ -48,7 +48,7 @@ impl Scene<'_> {
             "first" => self.place().is_some_and(Repetition::is_first),
             "last" => self.place().is_some_and(Repetition::is_last),
             // A repetition the control's `index` names, and those below its `value`.
-            "current" => self.is_chosen(),
+            "current" => self.is_named("index"),
             "filled" => {
                 let value = self.control.numbers.get("value").copied().unwrap_or(0.0);
                 self.item.is_some_and(|item| item.place() < value)
@@ -131,7 +131,7 @@ impl Scene<'_> {
             ("below", _) => against(&|item, number| item.step() < number),
             ("at", _) => against(&|item, number| item.step() == rounded(number)),
             // The repetition a number names, and those on both sides of it.
-            ("current", _) => against(&|item, number| item.place() == number),
+            ("current", _) => self.is_named(test),
             ("before", _) => against(&|item, number| item.place() < number),
             ("after", _) => against(&|item, number| item.place() > number),
             // `reaches:level=0.5`: the number covers this share of the repetition.
@@ -174,10 +174,10 @@ impl Scene<'_> {
 
     /// Whether `index` names this repetition, or `index-2`, `index-3` and so on, which a
     /// control has when several are chosen.
-    fn is_chosen(&self) -> bool {
+    fn is_named(&self, number: &str) -> bool {
         let names = (1_usize..).map(|at| match at {
-            1 => "index".to_owned(),
-            _ => format!("index-{at}"),
+            1 => number.to_owned(),
+            _ => format!("{number}-{at}"),
         });
         names
             .map_while(|name| self.number(&name).ok())
