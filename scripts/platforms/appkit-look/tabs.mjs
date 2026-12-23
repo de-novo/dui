@@ -1,6 +1,7 @@
 // Tab views: a page in a box, with the segments that choose it over one side of the box.
 import { round } from "./facts.mjs";
-import { corner, glassShadow, rings } from "./splits.mjs";
+import { rings } from "./paint.mjs";
+import { corner, glassShadow } from "./splits.mjs";
 import { besideSidebar } from "./tab-sidebar.mjs";
 import { segment, segmentedControl, segmentHeight } from "./segments.mjs";
 

@@ -67,16 +67,9 @@ func titlePlacement(_ box: NSBox, in rep: NSBitmapImageRep, scale: CGFloat) -> F
   return placement(of: cell.attributedStringValue, in: flipped, font: cell.font, rep: rep, scale: scale)
 }
 
-/// Where `string` starts and where its baseline lies, found by its ink inside `title`.
-func placement(
-  of string: NSAttributedString, in title: NSRect, font fallback: NSFont?, rep: NSBitmapImageRep,
-  scale: CGFloat
-) -> Facts? {
-  let device = { (value: CGFloat) in Int(((value + margin) * scale).rounded(.down)) }
-  let area = (device(title.minX), device(title.minY), device(title.maxX), device(title.maxY))
-  let background = pixel(rep, device(title.minX), device(title.minY))
-  guard let shown = inkCentre(rep, in: area, background: background) else { return nil }
-  // The same words alone, with their origin at a known whole pixel.
+/// The ink of `string` drawn alone in black on white, and where the top left of its line lies in
+/// that picture, in points.
+func drawnAlone(_ string: NSAttributedString, scale: CGFloat) -> (ink: (Double, Double, Double)?, origin: NSPoint)? {
   let size = string.size()
   let pad: CGFloat = 4
   let width = Int(((size.width + 2 * pad) * scale).rounded(.up))
@@ -98,14 +91,24 @@ func placement(
   // below the top of the picture.
   black.draw(at: NSPoint(x: pad, y: pad))
   NSGraphicsContext.restoreGraphicsState()
-  guard
-    let reference = inkCentre(
-      alone, in: (0, 0, width, height), background: [255, 255, 255, 255])
-  else { return nil }
+  let ink = inkCentre(alone, in: (0, 0, width, height), background: [255, 255, 255, 255])
+  return (ink, NSPoint(x: pad, y: alone.size.height - pad - size.height))
+}
+
+/// Where `string` starts and where its baseline lies, found by its ink inside `title`.
+func placement(
+  of string: NSAttributedString, in title: NSRect, font fallback: NSFont?, rep: NSBitmapImageRep,
+  scale: CGFloat
+) -> Facts? {
+  let device = { (value: CGFloat) in Int(((value + margin) * scale).rounded(.down)) }
+  let area = (device(title.minX), device(title.minY), device(title.maxX), device(title.maxY))
+  let background = pixel(rep, device(title.minX), device(title.minY))
+  guard let shown = inkCentre(rep, in: area, background: background) else { return nil }
+  guard let alone = drawnAlone(string, scale: scale), let reference = alone.ink else { return nil }
   let font = string.attribute(.font, at: 0, effectiveRange: nil) as? NSFont ?? fallback
   let ascender = font?.ascender ?? 0
-  let x = (shown.0 - reference.0) / Double(scale) + Double(pad) - Double(margin)
-  let lineTop = Double(alone.size.height - pad - size.height)
+  let x = (shown.0 - reference.0) / Double(scale) + Double(alone.origin.x) - Double(margin)
+  let lineTop = Double(alone.origin.y)
   let top = (shown.1 - reference.1) / Double(scale) + lineTop - Double(margin)
   return ["x": number(CGFloat(x)), "baseline": number(CGFloat(top) + ascender)]
 }

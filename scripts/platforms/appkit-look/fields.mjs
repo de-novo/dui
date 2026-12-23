@@ -61,7 +61,7 @@ export function field(facts, kind = "text-field", token = "fieldBorder") {
         boxShadow: `0px 0px 0px 1px ${facts.color(token, id("regular"), "border")}`,
         ...regular,
       },
-      when: [...entries, { if: ["disabled"], style: { color: "$disabledControlText" } }],
+      when: [...entries, ...(facts.cases[id("regular", "disabled")] ? [{ if: ["disabled"], style: { color: "$disabledControlText" } }] : [])],
       parts: [
         text("text", "text"),
         // A placeholder shows where there is no text.
@@ -87,6 +87,33 @@ export function textField(facts, kind = "text-field") {
   return look;
 }
 
+/// A password field. AppKit draws bullets of its own for its text; the bullet of the system font
+/// has the same shape, so the text is written in the size whose bullet is as large, at the
+/// distance and height the host measured.
+export function passwordField(facts) {
+  const look = textField(facts, "password-field");
+  const id = (size) => `password-field-${size}`;
+  const { regular, entries } = sized((size) => {
+    const [marks, bullet] = [facts.probe(id(size), "bullets").reach, facts.probe(id(size), "fontBullet")];
+    const count = facts.case(id(size)).texts.string.length;
+    const start = facts.cell(id(size)).titleRect.x;
+    return {
+      fontSize: bullet.fontSize,
+      letterSpacing: round((marks.width - bullet.width) / (count - 1) - bullet.advance),
+      marginStart: round(marks.x - start - bullet.left),
+      top: round(marks.y + marks.height / 2 - facts.frame(id(size)).height / 2 - (bullet.centre - bullet.middle)),
+    };
+  });
+  look.root.style.color = facts.color("bullets", id("regular"), "bullets", "color");
+  const written = look.root.parts.find((part) => part.name === "text");
+  Object.assign(written, {
+    source: "measured",
+    style: { ...written.style, position: "relative", textMask: "disc", lineHeight: facts.frame(id("regular")).height, ...regular },
+    when: [...(written.when ?? []), ...entries],
+  });
+  return look;
+}
+
 /// A label: text with AppKit's two-point inset on each side.
 export function label(facts) {
   const id = (size) => ["text-label", size].join("-");
@@ -100,7 +127,7 @@ export function label(facts) {
     root: {
       name: "text",
       style: { color: "$label", ...regular },
-      when: [...entries, { if: ["disabled"], style: { color: "$disabledControlText" } }],
+      when: entries,
       parts: [text("text", "text"), text("content", "content")],
     },
   };
@@ -111,7 +138,7 @@ export function label(facts) {
 /// `searchTextRect` says, plus the padding the text container keeps.
 export function search(facts) {
   const look = field(facts, "search-field", "searchBorder");
-  const id = (size) => ["search-field", size].join("-");
+  const id = (size, ...states) => ["search-field", size, ...states].join("-");
   const start = sized((size) => {
     const height = facts.frame(id(size)).height;
     const from = facts.text(id(size))?.x ?? facts.case(id(size)).parts.searchTextRect.x;
@@ -128,6 +155,7 @@ export function search(facts) {
       probe: "magnifier",
       draw: (mark) => magnifier(mark, "drawn"),
       style: { color: facts.color("magnifier", id("regular"), "magnifier", "color") },
+      when: [{ if: ["disabled"], style: { color: facts.color("magnifierDisabled", id("regular", "disabled"), "magnifier", "color") } }],
     }),
     ...look.root.parts,
   ];

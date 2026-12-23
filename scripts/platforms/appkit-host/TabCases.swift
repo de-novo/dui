@@ -105,11 +105,16 @@ private func words(_ one: TabCase) -> (NSView) -> [NSRect] {
   { view in
     let (width, height) = (view.bounds.width, view.bounds.height)
     let track: CGFloat = switch one.size { case .mini: 16; case .small: 20; case .large: 28; default: 24 }
+    // The bar is a segmented control with more room around its labels, but for the large one,
+    // and stands across the edge of the box: at the bottom and the right two points outside.
+    let long = segmentedLength(titles, size: one.size) + (one.size == .large ? 0 : 12)
+    let top: CGFloat = one.size == .large ? 3 : 0
+    let bar = { (area: NSRect) in segmentWords(titles, size: one.size, in: area) }
     switch one.type {
-    case .topTabsBezelBorder: return [NSRect(x: width / 2 - 75, y: track / 2 - 7, width: 150, height: 14)]
-    case .bottomTabsBezelBorder: return [NSRect(x: width / 2 - 75, y: height - track / 2 - 7, width: 150, height: 14)]
-    case .leftTabsBezelBorder: return [NSRect(x: track / 2 - 7, y: height / 2 - 75, width: 14, height: 150)]
-    case .rightTabsBezelBorder: return [NSRect(x: width - track / 2 - 7, y: height / 2 - 75, width: 14, height: 150)]
+    case .topTabsBezelBorder: return bar(NSRect(x: (width - long) / 2, y: top, width: long, height: track))
+    case .bottomTabsBezelBorder: return bar(NSRect(x: (width - long) / 2, y: height - track + 2, width: long, height: track))
+    case .leftTabsBezelBorder: return bar(NSRect(x: 0, y: (height - long) / 2, width: track, height: long))
+    case .rightTabsBezelBorder: return bar(NSRect(x: width - track + 2, y: (height - long) / 2, width: track, height: long))
     default: return []
     }
   }

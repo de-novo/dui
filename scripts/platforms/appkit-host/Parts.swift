@@ -17,7 +17,11 @@ func parts(_ view: NSView) -> Facts {
   case let tabs as NSTabView:
     return ["contentRect": rect(tabs.contentRect), "minimumSize": size(tabs.minimumSize)]
   case let box as NSBox:
-    return ["borderRect": rect(box.borderRect), "titleRect": rect(box.titleRect),
+    // The title from the top left, where a picture has it; the other rects are AppKit's own.
+    let title = box.titleRect
+    let top = box.isFlipped ? title.minY : box.bounds.height - title.maxY
+    return ["borderRect": rect(box.borderRect), "titleRect": rect(title),
+            "titleFrame": rect(NSRect(x: title.minX, y: top, width: title.width, height: title.height)),
             "contentViewMargins": size(box.contentViewMargins),
             "titleFont": describe(box.titleFont)]
   case let row as NSTableRowView:
