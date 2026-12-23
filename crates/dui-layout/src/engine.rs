@@ -64,6 +64,7 @@ mod multicol;
 mod native_sizes;
 mod natural_ratio;
 mod optical_insets;
+mod optical_size;
 mod orthogonal;
 mod out_of_flow;
 mod output;

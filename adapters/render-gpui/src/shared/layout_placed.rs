@@ -155,6 +155,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "paragraphSpacing",
     "paragraphSpacingBefore",
     "fontLeading",
+    // The axis of a page font; the matching of page faces reads it.
+    "fontOpticalSize",
     "fallbackFontSpacing",
     "textScale",
     "listMarkerFormat",
