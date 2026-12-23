@@ -92,7 +92,7 @@ export function selector(paint, only, dial, box, rotate, under = []) {
   const [hand, centre] = [2, 8];
   const middle = dial / 2;
   const color = { background: paint("selector") };
-  const back = typeof rotate === "number" ? -rotate : { ...rotate, by: -rotate.by };
+  const back = typeof rotate === "number" ? 0 - rotate : { ...rotate, by: -rotate.by };
   const disc = middle - box.width / 2;
   const copy = { name: "under", style: { position: "absolute", left: -disc, top: -box.y, square: dial, transformOriginX: "50%", transformOriginY: "50%", transform: { rotate: back } }, parts: under };
   return {
