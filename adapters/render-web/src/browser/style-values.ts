@@ -109,6 +109,15 @@ export function shorthandCssTextForProperty(
   return text;
 }
 
+/** Whether a value counts from the element it is on: a length in font units, a script level
+ * that is a step from the parent's, or the size that goes with one. Written on the child in
+ * place of `inherit` it would count again. */
+function countsAgain(property: string, value: Json | undefined): boolean {
+  if (value?.kind === "keyword")
+    return property === "mathDepth" || (property === "fontSize" && value.value === "math");
+  return FONT_RELATIVE_INHERITED_PROPERTIES.has(property) && isFontRelativeValue(value);
+}
+
 export function resolveStyleValue(
   value: Json,
   property: string,
@@ -169,7 +178,7 @@ export function resolveStyleValue(
   if (value.kind === "keyword" && value.value === "inherit") {
     const inherited = parentValues[property];
     if (inherited) {
-      if (FONT_RELATIVE_INHERITED_PROPERTIES.has(property) && isFontRelativeValue(inherited)) {
+      if (countsAgain(property, inherited)) {
         return { value };
       }
       return { value: inherited };
@@ -208,7 +217,7 @@ export function computeStyleValues(
   for (const property of INHERITED_PROPERTIES) {
     const inherited = parentValues[property];
     if (!inherited) continue;
-    if (FONT_RELATIVE_INHERITED_PROPERTIES.has(property) && isFontRelativeValue(inherited)) {
+    if (countsAgain(property, inherited)) {
       continue;
     }
     values[property] = inherited;

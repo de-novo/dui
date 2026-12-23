@@ -79,18 +79,20 @@ fn the_offset_shorthand_writes_its_five_longhands() {
     );
 }
 
+/// The value that a declaration gives to one longhand.
+fn value(declaration: &m::BuiltCssDeclaration, property: &str) -> m::StyleValue {
+    declaration
+        .longhands
+        .iter()
+        .find(|longhand| longhand.css_property == property)
+        .expect(property)
+        .value
+        .clone()
+}
+
 #[test]
-fn flex_and_text_decoration_decompose_spec_forms() {
+fn flex_with_a_length_is_its_basis() {
     let flex = expand_declaration("flex", "6ch", false, source("flex:6ch;"));
-    let value = |declaration: &m::BuiltCssDeclaration, property: &str| {
-        declaration
-            .longhands
-            .iter()
-            .find(|longhand| longhand.css_property == property)
-            .expect(property)
-            .value
-            .clone()
-    };
     assert_eq!(
         value(&flex, "flex-grow"),
         m::StyleValue::Number { value: 1.0 }
@@ -103,7 +105,10 @@ fn flex_and_text_decoration_decompose_spec_forms() {
         value(&flex, "flex-basis"),
         m::StyleValue::Length { value, unit: m::LengthUnit::Ch } if value == 6.0
     ));
+}
 
+#[test]
+fn text_decoration_decomposes_line_style_color_and_thickness() {
     let text = expand_declaration(
         "text-decoration",
         "underline dotted",
@@ -152,17 +157,6 @@ fn flex_and_text_decoration_decompose_spec_forms() {
         value(&full, "text-decoration-thickness"),
         m::StyleValue::Length { value, unit: m::LengthUnit::Em } if value == 0.125
     ));
-    let omitted = expand_declaration(
-        "text-decoration",
-        "underline",
-        false,
-        source("text-decoration:underline;"),
-    );
-    assert!(matches!(
-        value(&omitted, "text-decoration-thickness"),
-        m::StyleValue::Unresolved { reason, refinement: Some(_), .. }
-            if reason.contains("font metrics")
-    ));
 
     let system = expand_declaration(
         "text-decoration",
@@ -176,6 +170,21 @@ fn flex_and_text_decoration_decompose_spec_forms() {
             value: "canvastext".into()
         }
     );
+}
+
+#[test]
+fn text_decoration_without_a_part_resets_it() {
+    let omitted = expand_declaration(
+        "text-decoration",
+        "underline",
+        false,
+        source("text-decoration:underline;"),
+    );
+    assert!(matches!(
+        value(&omitted, "text-decoration-thickness"),
+        m::StyleValue::Unresolved { reason, refinement: Some(_), .. }
+            if reason.contains("font metrics")
+    ));
 
     let without_line = expand_declaration(
         "text-decoration",
@@ -206,7 +215,10 @@ fn flex_and_text_decoration_decompose_spec_forms() {
         value(&without_line, "text-decoration-thickness"),
         m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
     ));
+}
 
+#[test]
+fn text_decoration_keeps_the_parts_beside_an_unsupported_one() {
     let all_lines = expand_declaration(
         "text-decoration",
         "line-through overline underline blink wavy #0080ff 2px",
@@ -230,28 +242,6 @@ fn flex_and_text_decoration_decompose_spec_forms() {
     assert!(matches!(
         value(&all_lines, "text-decoration-thickness"),
         m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
-    ));
-
-    let calculated = expand_declaration(
-        "text-decoration",
-        "underline clamp(1px, calc(1px + 1px), 3px)",
-        false,
-        source("text-decoration:underline clamp(1px, calc(1px + 1px), 3px);"),
-    );
-    assert!(matches!(
-        value(&calculated, "text-decoration-thickness"),
-        m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
-    ));
-
-    let negative = expand_declaration(
-        "text-decoration",
-        "underline -10px",
-        false,
-        source("text-decoration:underline -10px;"),
-    );
-    assert!(matches!(
-        value(&negative, "text-decoration-thickness"),
-        m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == -10.0
     ));
 
     let hairline = expand_declaration(
@@ -312,6 +302,31 @@ fn flex_and_text_decoration_decompose_spec_forms() {
         "{:?}",
         value(&device_cmyk, "text-decoration-color")
     );
+}
+
+#[test]
+fn text_decoration_thickness_takes_math_and_negative_lengths() {
+    let calculated = expand_declaration(
+        "text-decoration",
+        "underline clamp(1px, calc(1px + 1px), 3px)",
+        false,
+        source("text-decoration:underline clamp(1px, calc(1px + 1px), 3px);"),
+    );
+    assert!(matches!(
+        value(&calculated, "text-decoration-thickness"),
+        m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+    ));
+
+    let negative = expand_declaration(
+        "text-decoration",
+        "underline -10px",
+        false,
+        source("text-decoration:underline -10px;"),
+    );
+    assert!(matches!(
+        value(&negative, "text-decoration-thickness"),
+        m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == -10.0
+    ));
 }
 
 #[test]

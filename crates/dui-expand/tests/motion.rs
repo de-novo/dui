@@ -415,10 +415,14 @@ fn both_radii_of_a_corner_move() {
 
 #[test]
 fn a_property_without_a_place_in_the_model_is_named() {
-    let css = ".parent{animation:k 1s}@keyframes k{to{math-depth:2;cursor:pointer;opacity:0}}";
+    let css =
+        ".parent{animation:k 1s}@keyframes k{to{-webkit-box-pack:end;cursor:pointer;opacity:0}}";
     let notes = motion(css).notes;
     let kinds: Vec<_> = notes.iter().map(|note| note.kind.clone()).collect();
-    assert_eq!(kinds, [MotionNoteKind::Unmodeled("math-depth".into())]);
+    assert_eq!(
+        kinds,
+        [MotionNoteKind::Unmodeled("-webkit-box-pack".into())]
+    );
 }
 
 #[test]

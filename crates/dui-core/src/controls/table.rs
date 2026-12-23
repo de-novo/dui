@@ -131,6 +131,8 @@ pub(super) struct Part {
     pub glyph: Option<String>,
     pub arc: Option<Arc>,
     pub morph: Option<Morph>,
+    /// Paths with gradients and shadows, as the model writes a drawing.
+    pub drawing: Option<serde_json::Value>,
     #[serde(rename = "use")]
     pub control: Option<Use>,
     /// What moves by itself for as long as the control shows the part.
@@ -253,6 +255,8 @@ pub(super) struct Linear {
     pub dp: Option<f64>,
     /// A number of its own, so it may follow another one than `times`.
     pub plus: Option<Box<Amount>>,
+    /// The result is no more than this. A percentage has no limit.
+    pub most: Option<f64>,
     /// A length in whole points, rounded down, also when a percentage makes it known only to
     /// the layout.
     #[serde(default)]

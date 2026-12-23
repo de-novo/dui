@@ -209,7 +209,7 @@ private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-
   return wide
 }
 
-let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + menuSpecs + popoverSpecs + radioSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + menuSpecs + suggestionSpecs + swipeSpecs + popoverSpecs + radioSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

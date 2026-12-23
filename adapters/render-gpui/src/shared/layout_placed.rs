@@ -205,6 +205,10 @@ pub(super) const PROPERTIES: &[&str] = &[
     "listMarkerFormat",
     "textBoxTrim",
     "textSpacingTrim",
+    // dui-layout sets formulas; what it cannot set it reports on the part.
+    "mathStyle",
+    "mathDepth",
+    "mathShift",
     // Fragmentation and float shapes: dui-layout splits the boxes and lines over the
     // columns and shortens the lines beside a float shape. What it cannot place is
     // reported as unresolved on the box.

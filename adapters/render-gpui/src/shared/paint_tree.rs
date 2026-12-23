@@ -149,6 +149,7 @@ impl<'a> SharedPainter<'a> {
                     if self.decorates(of) {
                         self.within(clips, window, &mut |window| {
                             self.paint_decoration(of, window);
+                            self.paint_particles(of, window, cx);
                             self.paint_drawing_side(of, Part::Under, window, cx);
                         });
                     }
@@ -382,6 +383,7 @@ impl<'a> SharedPainter<'a> {
             self.paint_inline_boxes(node, opacity, window, cx);
         }
         self.paint_lines(node, None, opacity, window, cx);
+        self.paint_formula_lines(node, opacity, window);
         // Current layouts emit the measured ellipsis in textLines too.
         // Anchor-only trees still need a glyph, at the supplied baseline.
         for anchor in &node.inline_ellipses {

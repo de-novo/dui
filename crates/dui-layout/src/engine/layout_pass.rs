@@ -19,7 +19,7 @@ use super::{
     float_lines::{float_line_constraints, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
-    intrinsic_limits, lane_grid, line_clamp, margin_trim, max_items_per_line, multicol,
+    intrinsic_limits, lane_grid, line_clamp, margin_trim, math, max_items_per_line, multicol,
     optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
@@ -72,14 +72,17 @@ impl Layout {
             }
         }
         let mut fits = std::collections::BTreeMap::new();
-        if let Some(component) = model
+        let component = model
             .components
             .iter()
-            .find(|component| component.id == self.tree.component)
-        {
+            .find(|component| component.id == self.tree.component);
+        if let Some(component) = component {
             crate::subtree_fit::Fits::of(&component.root).place(&mut self.tree.root, &mut fits);
         }
         crate::transform::apply(&mut self.tree.root, &self.transforms, fits);
+        if let Some(component) = component {
+            crate::particle_view::place(&mut self.tree.root, &component.root);
+        }
         (self.tree, self.facts)
     }
 }
@@ -196,6 +199,13 @@ fn layout_pass(
     let whole_root = whole_root.as_ref();
     let scope = document_scope(model, whole_root, input, root_sizing.outer, measurer);
     // The parts are already in the model of an independent layout inside this one.
+    let formulas = pass
+        .outermost()
+        .then(|| math::prepare(whole_root, &scope, measurer))
+        .flatten();
+    let whole_root = formulas
+        .as_ref()
+        .map_or(whole_root, |formulas| &formulas.root);
     let broken = pass
         .outermost()
         .then(|| split_inline::split(whole_root, &scope.inherited, scope.env))
@@ -254,6 +264,10 @@ fn layout_pass(
         split_inline::join_facts(&mut facts);
     }
     apply_to_boxes(&builder, &mut root_box, pass)?;
+    let transforms = transform_styles(&builder, !pass.outermost());
+    if let Some(formulas) = formulas {
+        math::join(&mut root_box, &mut facts, formulas);
+    }
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -261,7 +275,7 @@ fn layout_pass(
             root: root_box,
         },
         facts,
-        transforms: transform_styles(&builder, !pass.outermost()),
+        transforms,
     })
 }
 

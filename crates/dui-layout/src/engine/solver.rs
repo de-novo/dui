@@ -253,7 +253,7 @@ fn leaf_size(
 
 /// The width of a box around its text: Chrome lays out in units of 1/64 px and rounds the
 /// width of the text up to them, so that the text always fits.
-fn layout_units(width: f64) -> f64 {
+pub(super) fn layout_units(width: f64) -> f64 {
     text_width_rounding::up(width, 1.0 / 64.0)
 }
 

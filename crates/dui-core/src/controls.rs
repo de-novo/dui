@@ -8,6 +8,7 @@ mod app_size;
 mod condition;
 mod copy;
 mod draw;
+mod drawing;
 mod hands;
 mod hsv;
 mod moves;

@@ -4,6 +4,15 @@
 //! gives the one frame every renderer draws: the system has run long enough that as many
 //! particles end as begin, and `seed` alone decides every random part.
 
+mod drawn;
+mod settled;
+#[cfg(test)]
+mod tests;
+
+pub use drawn::ParticleView;
+pub use settled::Particle;
+
+use super::drawing::{DrawImageSource, DrawInterpolation};
 use serde::{Deserialize, Serialize};
 
 /// Where the particles of `cells` begin. Lengths are pixels from the top left corner of the
@@ -22,6 +31,27 @@ pub struct Particles {
     /// Particles begin on the edge of the shape only.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub outline: bool,
+    /// Particles begin only at these places of the shape instead of anywhere in it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on: Option<ParticlePlace>,
+    /// How far the shape reaches towards the viewer and away, around `z`.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub depth: f64,
+    /// How far in front of the element's plane its middle lies. Depth shows only where the
+    /// element is seen in perspective.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub z: f64,
+    /// Which particle of a cell is painted first. Those of a later cell lie over them all, and
+    /// those that a particle sets free over their parents.
+    #[serde(default, skip_serializing_if = "ParticleOrder::is_oldest_first")]
+    pub order: ParticleOrder,
+    /// The light of particles over one another adds up. Together they lie over what is below.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub additive: bool,
+    /// The transforms of the element and around it move the particles only: each keeps its size
+    /// but for its distance, and faces the viewer.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub faces_viewer: bool,
     #[serde(default)]
     pub seed: u32,
     pub cells: Vec<ParticleCell>,
@@ -35,6 +65,61 @@ pub enum ParticleOrigin {
     Line,
     Rectangle,
     Ellipse,
+    /// A box of the width, height and depth.
+    Box,
+    /// An ellipsoid of the width, height and depth.
+    Ball,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ParticlePlace {
+    /// The ends of a line, the corners of a rectangle or box, and the middle of a round shape.
+    Corners,
+    /// The six sides of a box and the surface of a ball. Flat shapes are filled.
+    Sides,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ParticleOrder {
+    #[default]
+    OldestFirst,
+    NewestFirst,
+    FarthestFirst,
+}
+
+impl ParticleOrder {
+    fn is_oldest_first(&self) -> bool {
+        *self == Self::OldestFirst
+    }
+}
+
+/// What a particle shows instead of a box of its color. The color multiplies the picture.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ParticlePicture {
+    pub image: DrawImageSource,
+    /// The part that is drawn, `x y width height` in shares of the picture, at its share of the
+    /// particle's size. Past the picture its edge pixels go on.
+    #[serde(default = "whole", skip_serializing_if = "is_whole")]
+    pub part: [f64; 4],
+    /// The width and height of the picture in pixels. Needed when the two ways below differ.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pixels: Option<[f64; 2]>,
+    /// How the picture is read where it is drawn larger than its pixels, and smaller.
+    #[serde(default, skip_serializing_if = "DrawInterpolation::is_low")]
+    pub enlarged: DrawInterpolation,
+    #[serde(default, skip_serializing_if = "DrawInterpolation::is_low")]
+    pub reduced: DrawInterpolation,
+}
+
+fn whole() -> [f64; 4] {
+    [0.0, 0.0, 1.0, 1.0]
+}
+
+fn is_whole(part: &[f64; 4]) -> bool {
+    *part == whole()
 }
 
 /// One kind of particle. A range is centered on its value: half of it on each side.
@@ -54,10 +139,20 @@ pub struct ParticleCell {
     pub direction: f64,
     #[serde(default, skip_serializing_if = "zero")]
     pub direction_range: f64,
+    /// How far the direction points out of the plane, towards the viewer.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub elevation: f64,
+    /// Particles leave at any angle up to this one from the direction, all around it in space.
+    /// The angles are even, so that more leave near the middle.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub cone: f64,
     #[serde(default, skip_serializing_if = "zero")]
     pub acceleration_x: f64,
     #[serde(default, skip_serializing_if = "zero")]
     pub acceleration_y: f64,
+    /// Towards the viewer.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub acceleration_z: f64,
     pub width: f64,
     pub height: f64,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -83,6 +178,13 @@ pub struct ParticleCell {
     /// No more particles than this at one time.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub most: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<ParticlePicture>,
+    /// What each particle sets free where it is at the moment, `rate` times in a second of its
+    /// life. The direction is measured from the way its parent moves. It starts at the angle
+    /// the parent has then, and its scale and color are multiplied by those of the parent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cells: Vec<ParticleCell>,
 }
 
 fn zero(value: &f64) -> bool {
@@ -97,127 +199,6 @@ fn one() -> f64 {
     1.0
 }
 
-/// A particle of the settled frame. `x` and `y` are its middle.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Particle {
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
-    pub round: bool,
-    /// Degrees clockwise.
-    pub angle: f64,
-    pub color: [f64; 4],
-}
-
-/// More would only repaint the same pixels.
-const MOST: f64 = 10_000.0;
-
-/// Numbers between 0 and 1 from a seed (Steele, Lea and Flood, SplitMix64).
-pub(super) struct Chance(u64);
-
-impl Chance {
-    fn unit(&mut self) -> f64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        ((z ^ (z >> 31)) >> 11) as f64 / (1_u64 << 53) as f64
-    }
-
-    fn around(&mut self, middle: f64, range: f64) -> f64 {
-        middle + (self.unit() - 0.5) * range
-    }
-}
-
-impl Particles {
-    /// The particles alive in the settled frame, the oldest first.
-    pub fn settled(&self) -> Vec<Particle> {
-        let mut out = Vec::new();
-        for (index, cell) in self.cells.iter().enumerate() {
-            let longest = cell.lifetime + cell.lifetime_range.abs() / 2.0;
-            let births = (longest * cell.rate).ceil().clamp(0.0, MOST) as u32;
-            let mut alive: Vec<Particle> = (0..births)
-                .filter_map(|birth| {
-                    let age = (f64::from(birth) + 0.5) / cell.rate;
-                    let seed =
-                        (u64::from(self.seed) << 32) ^ ((index as u64) << 24) ^ u64::from(birth);
-                    self.particle(cell, age, Chance(seed))
-                })
-                .take(cell.most.map_or(usize::MAX, |most| most as usize))
-                .collect();
-            alive.reverse();
-            out.append(&mut alive);
-        }
-        out
-    }
-
-    fn particle(&self, cell: &ParticleCell, age: f64, mut chance: Chance) -> Option<Particle> {
-        let (x, y) = self.birth(&mut chance);
-        if age >= chance.around(cell.lifetime, cell.lifetime_range) {
-            return None;
-        }
-        let speed = chance.around(cell.speed, cell.speed_range);
-        let way = chance
-            .around(cell.direction, cell.direction_range)
-            .to_radians();
-        let scale = chance.around(cell.scale, cell.scale_range) + cell.scale_speed * age;
-        let angle = chance.around(cell.spin, cell.spin_range) * age;
-        let mut color = [0.0; 4];
-        for (part, value) in color.iter_mut().enumerate() {
-            *value = (chance.around(cell.color[part], cell.color_range[part])
-                + cell.color_speed[part] * age)
-                .clamp(0.0, 1.0);
-        }
-        let moved = |start: f64, speed: f64, acceleration: f64| {
-            start + speed * age + acceleration * age * age / 2.0
-        };
-        (scale > 0.0 && color[3] > 0.0).then(|| Particle {
-            x: moved(x, speed * way.cos(), cell.acceleration_x),
-            y: moved(y, speed * way.sin(), cell.acceleration_y),
-            width: cell.width * scale,
-            height: cell.height * scale,
-            round: cell.round,
-            angle,
-            color,
-        })
-    }
-
-    fn birth(&self, chance: &mut Chance) -> (f64, f64) {
-        let (along, across) = (chance.unit(), chance.unit());
-        let (dx, dy) = match self.shape {
-            ParticleOrigin::Point => (0.0, 0.0),
-            ParticleOrigin::Line => (along - 0.5, 0.0),
-            ParticleOrigin::Rectangle if self.outline => {
-                // A walk around the four sides.
-                let way = along * 2.0 * (self.width + self.height);
-                let (w, h) = (self.width, self.height);
-                let share = |part: f64, side: f64| if side > 0.0 { part / side } else { 0.0 };
-                if way < w {
-                    (share(way, w) - 0.5, -0.5)
-                } else if way < w + h {
-                    (0.5, share(way - w, h) - 0.5)
-                } else if way < 2.0 * w + h {
-                    (0.5 - share(way - w - h, w), 0.5)
-                } else {
-                    (-0.5, 0.5 - share(way - 2.0 * w - h, h))
-                }
-            }
-            ParticleOrigin::Rectangle => (along - 0.5, across - 0.5),
-            ParticleOrigin::Ellipse => {
-                let turn = along * std::f64::consts::TAU;
-                let far = if self.outline {
-                    0.5
-                } else {
-                    across.sqrt() / 2.0
-                };
-                (turn.cos() * far, turn.sin() * far)
-            }
-        };
-        (self.x + dx * self.width, self.y + dy * self.height)
-    }
-}
-
 /// The rules a JSON Schema cannot express, as `(field, message)`.
 pub(super) fn problems(particles: &Particles) -> Vec<(String, &'static str)> {
     let mut found = Vec::new();
@@ -225,7 +206,18 @@ pub(super) fn problems(particles: &Particles) -> Vec<(String, &'static str)> {
     if !sides.iter().all(|side| side.is_finite() && *side >= 0.0) {
         found.push(("width".into(), "must not be negative"));
     }
-    for (index, cell) in particles.cells.iter().enumerate() {
+    if !(particles.depth.is_finite() && particles.depth >= 0.0) {
+        found.push(("depth".into(), "must not be negative"));
+    }
+    if particles.outline && particles.on.is_some() {
+        found.push(("on".into(), "the outline is a place of its own"));
+    }
+    cell_problems("cells", &particles.cells, &mut found);
+    found
+}
+
+fn cell_problems(pointer: &str, cells: &[ParticleCell], found: &mut Vec<(String, &'static str)>) {
+    for (index, cell) in cells.iter().enumerate() {
         for (name, value) in [
             ("rate", cell.rate),
             ("lifetime", cell.lifetime),
@@ -233,77 +225,32 @@ pub(super) fn problems(particles: &Particles) -> Vec<(String, &'static str)> {
             ("height", cell.height),
         ] {
             if !(value.is_finite() && value >= 0.0) {
-                found.push((format!("cells/{index}/{name}"), "must not be negative"));
+                found.push((format!("{pointer}/{index}/{name}"), "must not be negative"));
             }
         }
+        if let Some(message) = cell.picture.as_ref().and_then(picture_problem) {
+            found.push((format!("{pointer}/{index}/picture"), message));
+        }
+        cell_problems(&format!("{pointer}/{index}/cells"), &cell.cells, found);
     }
-    found
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn system(cell: serde_json::Value) -> Particles {
-        let mut all = serde_json::json!({
-            "rate": 10, "lifetime": 2, "width": 4, "height": 4, "color": [1, 0, 0, 1]
-        });
-        let (Some(all), Some(own)) = (all.as_object_mut(), cell.as_object()) else {
-            unreachable!()
-        };
-        all.extend(own.clone());
-        serde_json::from_value(serde_json::json!({
-            "x": 50, "y": 50, "shape": "point", "seed": 7, "cells": [all]
-        }))
-        .unwrap()
+fn picture_problem(picture: &ParticlePicture) -> Option<&'static str> {
+    if !(picture.part[2] > 0.0 && picture.part[3] > 0.0) {
+        return Some("the part of a picture has a positive width and height");
     }
-
-    #[test]
-    fn a_settled_frame_has_rate_times_lifetime_particles_and_never_changes() {
-        // CAEmitterCell: `birthRate` a second for `lifetime` seconds are 20 at any time.
-        let still = system(serde_json::json!({}));
-        assert_eq!(still.settled().len(), 20);
-        assert_eq!(still.settled(), still.settled());
-        assert_eq!(system(serde_json::json!({"most": 5})).settled().len(), 5);
-        let moving = system(serde_json::json!({"directionRange": 360, "speed": 10}));
-        let mut other = moving.clone();
-        other.seed = 8;
-        assert_ne!(moving.settled(), other.settled());
+    match picture.pixels {
+        Some([width, height]) if !(width > 0.0 && height > 0.0) => {
+            return Some("a picture has pixels");
+        }
+        None if picture.enlarged != picture.reduced => {
+            return Some("two ways to read a picture need the number of its pixels");
+        }
+        Some(_) | None => {}
     }
-
-    #[test]
-    fn particles_move_fade_and_turn_with_their_age() {
-        // Downwards at 10 px/s and 4 px/s² more: the oldest is 1.95 s old.
-        let cell = serde_json::json!({
-            "speed": 10, "direction": 90, "accelerationY": 4, "spin": 90,
-            "scaleSpeed": -0.5, "colorSpeed": [0, 0, 0, -0.5]
-        });
-        let oldest = system(cell).settled()[0];
-        assert!((oldest.x - 50.0).abs() < 1e-9);
-        assert!((oldest.y - (50.0 + 19.5 + 2.0 * 1.95 * 1.95)).abs() < 1e-9);
-        assert!((oldest.angle - 175.5).abs() < 1e-9);
-        assert!((oldest.width - 4.0 * 0.025).abs() < 1e-9);
-        assert!((oldest.color[3] - 0.025).abs() < 1e-9);
-    }
-
-    #[test]
-    fn particles_begin_inside_or_on_the_shape() {
-        let mut all = system(serde_json::json!({"rate": 100}));
-        (all.width, all.height, all.shape) = (40.0, 20.0, ParticleOrigin::Ellipse);
-        let far = |item: &Particle| {
-            (((item.x - 50.0) / 20.0).powi(2) + ((item.y - 50.0) / 10.0).powi(2)).sqrt()
-        };
-        assert!(all.settled().iter().all(|item| far(item) <= 1.0 + 1e-9));
-        all.outline = true;
-        assert!(
-            all.settled()
-                .iter()
-                .all(|item| (far(item) - 1.0).abs() < 1e-9)
-        );
-        all.shape = ParticleOrigin::Rectangle;
-        assert!(all.settled().iter().all(|item| {
-            let (x, y) = ((item.x - 50.0).abs(), (item.y - 50.0).abs());
-            (x - 20.0).abs() < 1e-9 && y <= 10.0 || (y - 10.0).abs() < 1e-9 && x <= 20.0
-        }));
+    match &picture.image {
+        DrawImageSource::Drawing { drawing } => drawing.first_invalid().map(|(_, message)| message),
+        DrawImageSource::Asset { .. } => None,
+        DrawImageSource::Element { .. } => Some("a particle shows an asset or a drawing"),
     }
 }

@@ -94,7 +94,7 @@ mod tests {
         http::gzip_compress,
         opened_archive::open_archive,
         run_list::review_api,
-        state::{ViewerState, new_state},
+        state::{SharedState, ViewerState, new_state},
         test_support::{get, state},
     };
     use serde_json::{Value, json};
@@ -287,8 +287,20 @@ mod tests {
         }
     }
 
-    #[test]
-    fn http_viewer_compresses_compressible_responses_and_serves_render_trees_on_demand() {
+    /// A viewer of one run with two screens: a long and a short render tree, an HTML snapshot
+    /// and a PNG.
+    struct ArchiveViewer {
+        _run: tempfile::TempDir,
+        state: SharedState,
+        run_key: String,
+        graph: Value,
+        tree_0: Vec<Value>,
+        tree_1: Vec<Value>,
+        snapshot_name: String,
+        png_bytes: Vec<u8>,
+    }
+
+    fn archive_viewer() -> ArchiveViewer {
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path();
         let snapshot_name = format!("{}-1440.html", "c".repeat(64));
@@ -345,9 +357,9 @@ mod tests {
                     "image": "shot.png",
                     "status": "verified",
                     "observation": {
-                        "renderTree": tree_0,
+                        "renderTree": &tree_0,
                         "htmlSnapshot": {
-                            "file": snapshot_name,
+                            "file": &snapshot_name,
                             "assets": [],
                             "fidelity": "full",
                             "omitted": []
@@ -359,7 +371,7 @@ mod tests {
                     "width": 1440,
                     "status": "verified",
                     "observation": {
-                        "renderTree": tree_1
+                        "renderTree": &tree_1
                     }
                 }
             ]
@@ -378,9 +390,23 @@ mod tests {
         assert_eq!(runs_res.status, 200);
         let runs: Value = serde_json::from_slice(&runs_res.body).expect("runs json");
         let run_key = runs[0]["key"].as_str().expect("run key").to_owned();
+        ArchiveViewer {
+            _run: dir,
+            state,
+            run_key,
+            graph: graph_disk,
+            tree_0,
+            tree_1,
+            snapshot_name,
+            png_bytes,
+        }
+    }
 
-        // 1. Uncompressed graph.json (no Accept-Encoding).
-        let plain_graph = send_test_request(&state, "/archive/graph.json", &[]);
+    #[test]
+    fn http_viewer_compresses_the_graph_only_for_a_client_that_accepts_it() {
+        let viewer = archive_viewer();
+        // Uncompressed graph.json (no Accept-Encoding).
+        let plain_graph = send_test_request(&viewer.state, "/archive/graph.json", &[]);
         assert_eq!(plain_graph.status, 200);
         assert!(!plain_graph.headers.contains_key("content-encoding"));
         assert_eq!(
@@ -395,9 +421,9 @@ mod tests {
             Some(plain_graph.body.len().to_string().as_str())
         );
 
-        // 2. Rejected gzip (Accept-Encoding: gzip;q=0) returns uncompressed body cleanly.
+        // Rejected gzip (Accept-Encoding: gzip;q=0) returns uncompressed body cleanly.
         let rejected_gzip = send_test_request(
-            &state,
+            &viewer.state,
             "/archive/graph.json",
             &[("Accept-Encoding", "gzip;q=0")],
         );
@@ -405,9 +431,9 @@ mod tests {
         assert!(!rejected_gzip.headers.contains_key("content-encoding"));
         assert_eq!(rejected_gzip.body, plain_graph.body);
 
-        // 3. Accepted gzip compresses JSON, sets headers, and decodes to exact plain JSON.
+        // Accepted gzip compresses JSON, sets headers, and decodes to exact plain JSON.
         let gzip_graph = send_test_request(
-            &state,
+            &viewer.state,
             "/archive/graph.json",
             &[("Accept-Encoding", "gzip, deflate, br")],
         );
@@ -434,23 +460,30 @@ mod tests {
             plain_graph.body.len()
         );
         assert_eq!(gunzip(&gzip_graph.body), plain_graph.body);
+    }
 
-        // 4. Initial graph omits inline renderTree, preserves linkAnchors, and shrinks drastically.
+    #[test]
+    fn http_viewer_serves_render_trees_on_demand() {
+        let viewer = archive_viewer();
+        let plain_graph = send_test_request(&viewer.state, "/archive/graph.json", &[]);
+        assert_eq!(plain_graph.status, 200);
+
+        // Initial graph omits inline renderTree, preserves linkAnchors, and shrinks drastically.
         let parsed_graph: Value = serde_json::from_slice(&plain_graph.body).expect("graph json");
         let cell0 = &parsed_graph["cells"][0];
         assert!(cell0.get("renderTree").is_none());
         assert_eq!(cell0["renderTreePath"], "render-trees/0.json");
-        assert_eq!(cell0["renderTreeCount"], tree_0.len());
+        assert_eq!(cell0["renderTreeCount"], viewer.tree_0.len());
         assert_eq!(
             cell0["linkAnchors"],
             json!([{"href":"/pricing","rect":{"x":20.0,"y":12.0,"width":96.0,"height":32.0}}])
         );
         let inline_baseline = serde_json::to_vec(&json!({
-            "nodes": graph_disk["nodes"],
-            "edges": graph_disk["edges"],
+            "nodes": viewer.graph["nodes"],
+            "edges": viewer.graph["edges"],
             "cells": [
-                {"path": "/", "width": 1440, "image": "shot.png", "status": "verified", "renderTree": tree_0},
-                {"path": "/pricing", "width": 1440, "status": "verified", "renderTree": tree_1}
+                {"path": "/", "width": 1440, "image": "shot.png", "status": "verified", "renderTree": viewer.tree_0},
+                {"path": "/pricing", "width": 1440, "status": "verified", "renderTree": viewer.tree_1}
             ]
         }))
         .expect("baseline json");
@@ -461,10 +494,10 @@ mod tests {
             inline_baseline.len()
         );
 
-        // 5. On-demand render-tree endpoint serves exact cell tree (gzipped & plain, all route forms).
+        // On-demand render-tree endpoint serves exact cell tree (gzipped & plain, all route forms).
         let tree0_gzip = send_test_request(
-            &state,
-            &format!("/archive/{run_key}/render-trees/0.json"),
+            &viewer.state,
+            &format!("/archive/{}/render-trees/0.json", viewer.run_key),
             &[("Accept-Encoding", "gzip")],
         );
         assert_eq!(tree0_gzip.status, 200);
@@ -481,12 +514,12 @@ mod tests {
         );
         assert_eq!(
             serde_json::from_slice::<Value>(&gunzip(&tree0_gzip.body)).expect("decoded tree 0"),
-            Value::Array(tree_0)
+            Value::Array(viewer.tree_0)
         );
 
         let tree1_plain = send_test_request(
-            &state,
-            &format!("/archive/r/{run_key}/render-trees/1.json"),
+            &viewer.state,
+            &format!("/archive/r/{}/render-trees/1.json", viewer.run_key),
             &[("Accept-Encoding", "gzip")],
         );
         assert_eq!(tree1_plain.status, 200);
@@ -494,24 +527,32 @@ mod tests {
         assert!(!tree1_plain.headers.contains_key("content-encoding"));
         assert_eq!(
             serde_json::from_slice::<Value>(&tree1_plain.body).expect("tree 1"),
-            Value::Array(tree_1)
+            Value::Array(viewer.tree_1)
         );
 
         // Out-of-range and malformed render-tree paths return 404.
         assert_eq!(
-            send_test_request(&state, "/archive/render-trees/99.json", &[]).status,
+            send_test_request(&viewer.state, "/archive/render-trees/99.json", &[]).status,
             404
         );
         assert_eq!(
-            send_test_request(&state, "/archive/render-trees/01.json", &[]).status,
+            send_test_request(&viewer.state, "/archive/render-trees/01.json", &[]).status,
             404
         );
+    }
 
-        // 6. HTML snapshots are also gzipped when accepted and decode back to exact HTML.
-        let snap_plain = send_test_request(&state, &format!("/archive/{snapshot_name}"), &[]);
+    #[test]
+    fn http_viewer_compresses_snapshots_and_leaves_pictures_as_they_are() {
+        let viewer = archive_viewer();
+        // HTML snapshots are also gzipped when accepted and decode back to exact HTML.
+        let snap_plain = send_test_request(
+            &viewer.state,
+            &format!("/archive/{}", viewer.snapshot_name),
+            &[],
+        );
         let snap_gzip = send_test_request(
-            &state,
-            &format!("/archive/{snapshot_name}"),
+            &viewer.state,
+            &format!("/archive/{}", viewer.snapshot_name),
             &[("Accept-Encoding", "gzip")],
         );
         assert_eq!(snap_plain.status, 200);
@@ -525,13 +566,16 @@ mod tests {
         );
         assert_eq!(gunzip(&snap_gzip.body), snap_plain.body);
 
-        // 7. Binary PNG assets are never gzipped.
-        let png_res =
-            send_test_request(&state, "/archive/shot.png", &[("Accept-Encoding", "gzip")]);
+        // Binary PNG assets are never gzipped.
+        let png_res = send_test_request(
+            &viewer.state,
+            "/archive/shot.png",
+            &[("Accept-Encoding", "gzip")],
+        );
         assert_eq!(png_res.status, 200);
         assert!(!png_res.headers.contains_key("content-encoding"));
         assert!(!png_res.headers.contains_key("vary"));
-        assert_eq!(png_res.body, png_bytes);
+        assert_eq!(png_res.body, viewer.png_bytes);
     }
 
     #[test]

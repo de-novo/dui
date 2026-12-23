@@ -493,6 +493,7 @@ mod debug_tests {
         for sheet in [
             crate::ua::HTML_USER_AGENT_CSS,
             crate::ua::SVG_USER_AGENT_CSS,
+            crate::ua::MATHML_USER_AGENT_CSS,
         ] {
             let mut failures = Vec::new();
             let mut depth = 0usize;

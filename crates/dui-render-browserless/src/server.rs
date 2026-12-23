@@ -1,5 +1,6 @@
 //! The confined server worker: renders the HTML of one route from the built server entry.
 
+use crate::budget::ProcessBudget;
 use crate::process::{
     old_space_mebibytes, permission_path, resolve_program, rss_safety_cap_bytes,
     run_bounded_process, worker_output,
@@ -87,8 +88,7 @@ pub(crate) fn render(
     let child = command.spawn()?;
     let (output, _cpu) = run_bounded_process(
         child,
-        job.timeout,
-        rss_safety_cap_bytes(job.memory_cap_bytes),
+        ProcessBudget::cpu(job.timeout).with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),
         job.cancellation.as_ref(),
         None,
     )?;

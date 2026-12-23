@@ -193,6 +193,7 @@ function rest(facts) {
         name: "place",
         repeat: 40,
         style: { position: "relative", height },
+        when: [{ if: ["has:row-height"], style: { height: { times: "row-height" } } }],
         parts: [band("band", ["odd", "!odd:content"]), band("band", ["!odd", "odd:content"]), rowLine(facts, [])],
       },
     ],
@@ -206,7 +207,8 @@ export function table(facts) {
   const list = measures(facts, STYLES["source-list"]);
   return {
     source: "table",
-    hands: ["variant", "size", "focused", "inactive", "number:column-lines"],
+    defaults: { "row-height": parts(facts, STYLES.inset).rowHeight },
+    hands: ["variant", "size", "focused", "inactive", "number:column-lines", "number:row-height"],
     plain: ["inset", "small", "medium", "large"],
     root: {
       name: "table",
@@ -252,6 +254,7 @@ export function tableRow(facts) {
   const list = "table.source-list-chosen";
   return {
     source: "row",
+    defaults: { "row-height": rowHeight },
     plain: ["inset", "medium"],
     root: {
       name: "row",
@@ -259,6 +262,7 @@ export function tableRow(facts) {
       style: { position: "relative", alignItems: "center", width: "fill", minHeight: rowHeight, color: "$label", fontSize: font.pointSize },
       when: [
         { if: EDGE, style: { paddingStart: side } },
+        { if: ["has:row-height"], style: { minHeight: { times: "row-height" } } },
         size("small"),
         size("large"),
         { if: SIDEBAR, style: { color: facts.color("sidebarInk", "table.source-list", "rowInk", "color") } },

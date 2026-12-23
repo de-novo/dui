@@ -219,6 +219,10 @@ pub struct BoxNode {
     /// [`BoxNode::transform`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placed_transform: Option<crate::transform::Matrix4>,
+    /// On a box whose particles have depth: the map from its `x`, `y` and distance in front of
+    /// its plane to the painted page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub particle_view: Option<crate::transform::Matrix4>,
     /// On a copy that `repeatedCopies` adds: the factors its colors and opacity are
     /// multiplied by ([`crate::repeated_copies`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -232,6 +236,10 @@ pub struct BoxNode {
     /// and borders are drawn per fragment, sliced or cloned by `boxDecorationBreak`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub block_fragments: Vec<BoxArea>,
+    /// The lines that belong to a formula, relative to the box and drawn in its text color:
+    /// the bar of a fraction (MathML Core §3.3.2).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub formula_lines: Vec<BoxArea>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
     /// The paint transform of a transformed box. Its layout position above stays the
@@ -263,6 +271,7 @@ impl BoxNode {
             decoration_area: None,
             image_view_box: None,
             block_fragments: Vec::new(),
+            formula_lines: Vec::new(),
             edge_fade: None,
             edge_cutout: None,
             contains_positioned: PositionedContainer::default(),
@@ -274,6 +283,7 @@ impl BoxNode {
             scroll_indicators: None,
             scroll_edge_lines: Vec::new(),
             placed_transform: None,
+            particle_view: None,
             copy_tint: None,
             gaps: Vec::new(),
             children: Vec::new(),

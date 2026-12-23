@@ -5,6 +5,7 @@ import type { Json } from "../cells.js";
 import { clipShapeCss } from "../fixturelib.js";
 import { clipShapeCellValue } from "../clip-shape-values.js";
 import {
+  cssValue,
   div,
   row,
   simple,
@@ -229,6 +230,66 @@ function edgeRows(): Record<string, CellRow> {
   };
 }
 
+/**
+ * Lengths of a frame larger than the 20px box and smaller than the 100px page in both views
+ * and every unit: 48px in absolute and font units, a fraction of the views' sides otherwise.
+ */
+function interactiveLength(unit: string): number {
+  if (unit === "px" || unit === "dp" || unit === "sp" || unit === "q") return 48;
+  if (unit === "pt") return 36;
+  if (unit === "cm") return 1.2;
+  if (unit === "mm") return 12;
+  if (unit === "in") return 0.5;
+  if (unit === "pc") return 3;
+  // About half a font size each.
+  if (/^r?(ex|ch)$/.test(unit)) return 5;
+  // The views are 390 and 1440 wide and 844 and 920 tall.
+  if (/^([sld]?v|cq)(h|b|max)$/.test(unit)) return 5;
+  if (/^([sld]?v|cq)/.test(unit)) return 6;
+  return 2.4;
+}
+
+// The frame a control takes part in layout with (Flutter `MaterialTapTargetSize.padded`,
+// Compose `minimumInteractiveComponentSize`): at least the size on each side, the control
+// centered in it at its own size. A block of a fixed width in flow keeps its place at the
+// start of the frame, so the reference writes the frame as block margins of half the room.
+function interactiveRows(): Record<string, CellRow> {
+  const box = 20;
+  const control = () =>
+    stage([
+      target(div({ width: `${box}px`, height: `${box}px`, background: "#d04020" })),
+      div({ height: "10px", background: "#2060d0" }),
+    ]);
+  const height = (values: Record<string, Json>) =>
+    values.height?.kind === "length" && values.height.unit === "px"
+      ? Number(values.height.value)
+      : 0;
+  return {
+    minInteractiveSize: row({
+      value: "48px",
+      contrast: "0px",
+      lengthAmount: interactiveLength,
+      lengthContrast: (amount) => amount / 2,
+      scene: control,
+      css: (_input, view, values) => {
+        const size = values.minInteractiveSize
+          ? cssValue(values.minInteractiveSize, view)
+          : undefined;
+        if (size === undefined) return [];
+        return [`margin-block: max(0px, calc((${size} - ${height(values)}px) / 2))`];
+      },
+      mapping: "construction of a centering flex frame of at least the size around the control",
+    }),
+  };
+}
+
 export function layoutRows(): Record<string, CellRow> {
-  return { ...containRows(), ...columnRows(), ...lineRows(), ...shapeRows(), ...edgeRows() };
+  return {
+    ...containRows(),
+    ...columnRows(),
+    ...lineRows(),
+    ...shapeRows(),
+    ...edgeRows(),
+    ...interactiveRows(),
+  };
 }

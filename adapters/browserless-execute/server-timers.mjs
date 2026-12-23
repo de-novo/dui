@@ -125,6 +125,21 @@ function run() {
   hostImmediate(pass);
 }
 
+// Quiet looks in a row that prove an entry idle: what one look starts, the next one sees.
+const QUIET_LOOKS = 3;
+const waitingForAnything = () => hostIsWorking() || process.getActiveResourcesInfo().includes('Immediate') ||
+  [...active.values()].some((timer) => timer.hasRef());
+/**
+ * Settles when nothing is left that could continue the work of the entry by itself, unless `stopped`
+ * says that nobody waits any more. It looks on the clock of the host and moves no virtual time.
+ */
+export async function entryIsIdle(stopped) {
+  for (let quiet = 0; quiet < QUIET_LOOKS && !stopped();) {
+    await new Promise((resolve) => { hostTimeout(resolve, 1); });
+    quiet = waitingForAnything() ? 0 : quiet + 1;
+  }
+}
+
 const schedule = (repeat) => (callback, delay, ...args) => {
   // Node's own function has the message for a callback that is none.
   if (typeof callback !== 'function') return hostTimeout(callback);

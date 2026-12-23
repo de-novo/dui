@@ -156,6 +156,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=list-item"
     },
     {
+      "cell": "style.display=math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=math"
+    },
+    {
+      "cell": "style.display=block math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=block math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=block math"
+    },
+    {
       "cell": "style.display=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
@@ -6776,6 +6790,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=medium"
     },
     {
+      "cell": "style.fontSize=math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fontSize",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSize=math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=math"
+    },
+    {
       "cell": "style.fontSize=xx-small",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fontSize",
@@ -8305,6 +8326,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textTransform",
       "fixture": "adapters/render-web/fixtures/cells/style.textTransform--capitalize.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=capitalize"
+    },
+    {
+      "cell": "style.textTransform=math-auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textTransform",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textTransform=math-auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=math-auto"
     },
     {
       "cell": "style.textTransform=inherit",
@@ -37610,6 +37638,42 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=unresolved"
     },
     {
+      "cell": "style.mathDepth=number",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=number"
+    },
+    {
+      "cell": "style.mathDepth=auto-add",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=auto-add",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=auto-add"
+    },
+    {
+      "cell": "style.mathDepth=inherit",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=inherit"
+    },
+    {
+      "cell": "style.mathDepth=token",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=token"
+    },
+    {
+      "cell": "style.mathDepth=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=unresolved"
+    },
+    {
       "cell": "style.elevation=length:px",
       "status": "supported",
       "mapping": "adapter writes the published Material elevation level as two CSS box shadows",
@@ -47141,178 +47205,248 @@
     },
     {
       "cell": "style.minInteractiveSize=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:px"
     },
     {
       "cell": "style.minInteractiveSize=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rem"
     },
     {
       "cell": "style.minInteractiveSize=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:em"
     },
     {
       "cell": "style.minInteractiveSize=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:ch"
     },
     {
       "cell": "style.minInteractiveSize=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:ex"
     },
     {
       "cell": "style.minInteractiveSize=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cap"
     },
     {
       "cell": "style.minInteractiveSize=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:ic"
     },
     {
       "cell": "style.minInteractiveSize=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:lh"
     },
     {
       "cell": "style.minInteractiveSize=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rlh"
     },
     {
       "cell": "style.minInteractiveSize=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rex"
     },
     {
       "cell": "style.minInteractiveSize=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rch"
     },
     {
       "cell": "style.minInteractiveSize=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:rcap"
     },
     {
       "cell": "style.minInteractiveSize=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:ric"
     },
     {
       "cell": "style.minInteractiveSize=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:pt"
     },
     {
       "cell": "style.minInteractiveSize=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:dp"
     },
     {
       "cell": "style.minInteractiveSize=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:vw"
     },
     {
       "cell": "style.minInteractiveSize=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:vh"
     },
     {
       "cell": "style.minInteractiveSize=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:svw"
     },
     {
       "cell": "style.minInteractiveSize=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:svh"
     },
     {
       "cell": "style.minInteractiveSize=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:lvw"
     },
     {
       "cell": "style.minInteractiveSize=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:lvh"
     },
     {
       "cell": "style.minInteractiveSize=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:dvw"
     },
     {
       "cell": "style.minInteractiveSize=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:dvh"
     },
     {
       "cell": "style.minInteractiveSize=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:vmin"
     },
     {
       "cell": "style.minInteractiveSize=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:vmax"
     },
     {
       "cell": "style.minInteractiveSize=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqw"
     },
     {
       "cell": "style.minInteractiveSize=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqh"
     },
     {
       "cell": "style.minInteractiveSize=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqi"
     },
     {
       "cell": "style.minInteractiveSize=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqb"
     },
     {
       "cell": "style.minInteractiveSize=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqmin"
     },
     {
       "cell": "style.minInteractiveSize=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:cqmax"
     },
     {
       "cell": "style.minInteractiveSize=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=length:sp"
     },
     {
       "cell": "style.minInteractiveSize=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=clamp"
     },
     {
       "cell": "style.minInteractiveSize=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=inherit"
     },
     {
       "cell": "style.minInteractiveSize=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "construction of a centering flex frame of at least the size around the control",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.min.json#style.minInteractiveSize=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minInteractiveSize=token"
     },
     {
       "cell": "style.minInteractiveSize=unresolved",

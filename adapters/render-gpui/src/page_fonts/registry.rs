@@ -7,7 +7,7 @@
 //! for the life of the process; [`registered_bytes`] says how much that is.
 
 use super::plan::{self, PlannedFace, Refused, Source};
-use crate::font_files::{self, FaceChanges};
+use crate::font_files::{self, FaceChanges, FormulaFace};
 use gpui::TextSystem;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -159,6 +159,9 @@ thread_local! {
     static PAGES: RefCell<BTreeMap<String, Weak<Page>>> = const { RefCell::new(BTreeMap::new()) };
     static FILES: RefCell<BTreeMap<String, Weak<FaceFile>>> = const { RefCell::new(BTreeMap::new()) };
     static PREPARED: RefCell<BTreeMap<String, Result<String, String>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    /// The formula tables of the prepared faces, by the family GPUI knows them by.
+    static FORMULAS: RefCell<BTreeMap<String, Rc<FormulaFace>>> =
         const { RefCell::new(BTreeMap::new()) };
     static REGISTERED: Cell<usize> = const { Cell::new(0) };
 }
@@ -330,6 +333,11 @@ pub(crate) fn prepared(
     }
     let result = font_files::prepare(&file.bytes, changes).and_then(|face| {
         let size = face.bytes.len();
+        if let Some(formulas) = FormulaFace::read(&face.bytes, 0) {
+            FORMULAS.with(|known| {
+                (known.borrow_mut()).insert(face.family.clone(), Rc::new(formulas));
+            });
+        }
         system
             .add_fonts(vec![Cow::Owned(face.bytes)])
             .map_err(|error| format!("the text system did not take the face: {error}"))?;
@@ -338,6 +346,11 @@ pub(crate) fn prepared(
     });
     PREPARED.with(|prepared| prepared.borrow_mut().insert(key, result.clone()));
     result
+}
+
+/// The formula tables of the prepared face with the family name `family`.
+pub(crate) fn formula_face(family: &str) -> Option<Rc<FormulaFace>> {
+    FORMULAS.with(|known| known.borrow().get(family).cloned())
 }
 
 /// The bytes of every face prepared for the text system so far.

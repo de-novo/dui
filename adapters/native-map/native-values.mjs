@@ -453,6 +453,12 @@ const RECIPES = {
     if (!["device", "perceptual"].includes(value.colorSpace)) return;
     return typeof meshLayers(value) === "string" ? undefined : typed("meshGradient", value);
   },
+  imagePaint: ({ image, sourceRect, scale }) =>
+    typed("imagePaint", {
+      image: image?.value,
+      part: sourceRect ? sourceRect.value : { x: 0, y: 0, width: 1, height: 1 },
+      scale: scale ? finite(scale) : 1,
+    }),
   shape: (args, { shape }) => {
     const { cornerSize, cornerRadii, ...rest } = args;
     const members = { ...rest };

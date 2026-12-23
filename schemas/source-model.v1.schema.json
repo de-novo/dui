@@ -2054,7 +2054,9 @@
             "point",
             "line",
             "rectangle",
-            "ellipse"
+            "ellipse",
+            "box",
+            "ball"
           ]
         },
         "outline": {
@@ -2068,103 +2070,186 @@
         "cells": {
           "type": "array",
           "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "rate",
-              "lifetime",
-              "width",
-              "height",
-              "color"
-            ],
-            "properties": {
-              "rate": {
-                "type": "number",
-                "minimum": 0
-              },
-              "lifetime": {
-                "type": "number",
-                "minimum": 0
-              },
-              "lifetimeRange": {
+            "$ref": "#/$defs/particleCell"
+          }
+        },
+        "on": {
+          "enum": [
+            "corners",
+            "sides"
+          ]
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "z": {
+          "type": "number"
+        },
+        "order": {
+          "enum": [
+            "oldest-first",
+            "newest-first",
+            "farthest-first"
+          ]
+        },
+        "additive": {
+          "type": "boolean"
+        },
+        "facesViewer": {
+          "type": "boolean"
+        }
+      }
+    },
+    "particleCell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rate",
+        "lifetime",
+        "width",
+        "height",
+        "color"
+      ],
+      "properties": {
+        "rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lifetimeRange": {
+          "type": "number"
+        },
+        "speed": {
+          "type": "number"
+        },
+        "speedRange": {
+          "type": "number"
+        },
+        "direction": {
+          "type": "number"
+        },
+        "directionRange": {
+          "type": "number"
+        },
+        "accelerationX": {
+          "type": "number"
+        },
+        "accelerationY": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "round": {
+          "type": "boolean"
+        },
+        "scale": {
+          "type": "number"
+        },
+        "scaleRange": {
+          "type": "number"
+        },
+        "scaleSpeed": {
+          "type": "number"
+        },
+        "spin": {
+          "type": "number"
+        },
+        "spinRange": {
+          "type": "number"
+        },
+        "color": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "colorRange": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "colorSpeed": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "cone": {
+          "type": "number",
+          "description": "Degrees: particles leave at any angle up to this one from the direction, all around it in space."
+        },
+        "accelerationZ": {
+          "type": "number"
+        },
+        "picture": {
+          "type": "object",
+          "description": "What a particle shows instead of a box of its color, which multiplies it.",
+          "additionalProperties": false,
+          "required": [
+            "image"
+          ],
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/drawImageSource"
+            },
+            "part": {
+              "type": "array",
+              "description": "The part that is drawn, x y width height in shares of the picture.",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
                 "type": "number"
-              },
-              "speed": {
-                "type": "number"
-              },
-              "speedRange": {
-                "type": "number"
-              },
-              "direction": {
-                "type": "number"
-              },
-              "directionRange": {
-                "type": "number"
-              },
-              "accelerationX": {
-                "type": "number"
-              },
-              "accelerationY": {
-                "type": "number"
-              },
-              "width": {
-                "type": "number",
-                "minimum": 0
-              },
-              "height": {
-                "type": "number",
-                "minimum": 0
-              },
-              "round": {
-                "type": "boolean"
-              },
-              "scale": {
-                "type": "number"
-              },
-              "scaleRange": {
-                "type": "number"
-              },
-              "scaleSpeed": {
-                "type": "number"
-              },
-              "spin": {
-                "type": "number"
-              },
-              "spinRange": {
-                "type": "number"
-              },
-              "color": {
-                "type": "array",
-                "minItems": 4,
-                "maxItems": 4,
-                "items": {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 1
-                }
-              },
-              "colorRange": {
-                "type": "array",
-                "minItems": 4,
-                "maxItems": 4,
-                "items": {
-                  "type": "number"
-                }
-              },
-              "colorSpeed": {
-                "type": "array",
-                "minItems": 4,
-                "maxItems": 4,
-                "items": {
-                  "type": "number"
-                }
-              },
-              "most": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
               }
+            },
+            "pixels": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "enlarged": {
+              "$ref": "#/$defs/drawInterpolation"
+            },
+            "reduced": {
+              "$ref": "#/$defs/drawInterpolation"
             }
+          }
+        },
+        "cells": {
+          "type": "array",
+          "description": "What each particle sets free on its way.",
+          "items": {
+            "$ref": "#/$defs/particleCell"
           }
         }
       }
@@ -3114,6 +3199,7 @@
         "minimumLinesAfterBreak",
         "mathStyle",
         "mathShift",
+        "mathDepth",
         "elevation",
         "elevationAmbientColor",
         "elevationSpotColor",
@@ -8607,6 +8693,14 @@
             "kind": {
               "const": "image"
             },
+            "part": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
+            },
             "reference": {
               "oneOf": [
                 {
@@ -9189,6 +9283,14 @@
                     "properties": {
                       "kind": {
                         "const": "image"
+                      },
+                      "part": {
+                        "type": "array",
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "number"
+                        }
                       },
                       "reference": {
                         "oneOf": [

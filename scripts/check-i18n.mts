@@ -57,9 +57,8 @@ type I18nReport = {
 const root = resolve(import.meta.dirname, "..");
 const template = join(root, "fixtures/toggle");
 const binary = resolve(process.argv[2] ?? join(root, "target/debug/dui"));
-const stage = mkdtempSync(join(tmpdir(), "dui-i18n-check-"));
 
-function chromeExecutable(): string {
+function findChrome(): string | undefined {
   const candidates = [
     process.env.DUI_CHROMIUM,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -67,10 +66,28 @@ function chromeExecutable(): string {
     "/usr/bin/google-chrome",
     "/usr/bin/chromium-browser",
   ];
-  for (const path of candidates) {
-    if (path && existsSync(path)) return path;
-  }
-  throw new Error("Chrome/Chromium executable not found");
+  return candidates.find((path) => path && existsSync(path));
+}
+
+function chromeExecutable(): string {
+  const path = findChrome();
+  if (!path) throw new Error("Chrome/Chromium executable not found");
+  return path;
+}
+
+/** What this check needs and this checkout does not have, each with the way to get it. */
+function missingPrerequisites(): string[] {
+  const missing: string[] = [];
+  if (!existsSync(binary)) missing.push(`the dui binary ${binary}: cargo build --locked`);
+  if (!existsSync(join(template, "node_modules")))
+    missing.push("the packages of fixtures/toggle: npm ci --prefix fixtures/toggle");
+  if (!findChrome()) missing.push("Chrome or Chromium: set DUI_CHROMIUM to its path");
+  if (!gpuiWebDir() && process.env.DUI_EMBED_GPUI_WASM !== "1")
+    missing.push(
+      "the GPUI WebAssembly viewer: trunk build --release --locked --cargo-profile release-wasm " +
+        "--public-url ./ --dist target/web, in adapters/render-gpui",
+    );
+  return missing;
 }
 
 type GpuiProbe = {
@@ -385,6 +402,16 @@ async function readGpuiProbe(
   });
 }
 
+const missing = missingPrerequisites();
+if (missing.length > 0) {
+  console.error(
+    `check:i18n did not run. It needs\n${missing.map((need) => `- ${need}`).join("\n")}`,
+  );
+  // A gate that skips itself would pass without a check.
+  process.exit(process.env.CI ? 1 : 0);
+}
+
+const stage = mkdtempSync(join(tmpdir(), "dui-i18n-check-"));
 try {
   const appDir = join(stage, "app");
   const homeDir = join(stage, "home");

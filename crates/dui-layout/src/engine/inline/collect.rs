@@ -105,7 +105,11 @@ fn hold_positioned_child(
 
 /// The text of a node as `text-transform` and `text-security` show it, after the text that
 /// was collected before it.
-fn shown_text(text: &sm::Text, inherited: &ComputedStyle, before: &[InlineChar]) -> String {
+pub(in crate::engine) fn shown_text(
+    text: &sm::Text,
+    inherited: &ComputedStyle,
+    before: &[InlineChar],
+) -> String {
     let content = text
         .parts
         .iter()

@@ -130,6 +130,20 @@ pub(super) fn layout_read_taint_message(taint: &LayoutReadTaint) -> String {
     )
 }
 
+/// The diagnostics that make an executed screen unverified. The page that draws a model and the
+/// comparisons with Chrome read the same codes from
+/// `adapters/render-web/src/browser/unverified-executions.ts`.
+const UNVERIFIED_EXECUTIONS: [&str; 8] = [
+    LAYOUT_READ_UNKNOWN,
+    NEVER_SETTLED_TIME_DEPENDENT,
+    TIMER_DRAIN_INCOMPLETE,
+    SCRIPT_ANIMATION_UNVERIFIED,
+    RANDOM_VALUES_UNSEEDED,
+    SHADOW_ROOT_UNRESOLVED,
+    "runtime-only-document-elements",
+    "dialog-presentation-unverified",
+];
+
 /// Screen verification of an executed expansion: `unverified` when execution evidence cannot
 /// bound the values it drew (#922 layout reads, #1001 never-settled combined output, #1479
 /// unfinished deadlines, random values without a seed), else
@@ -141,19 +155,8 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
         .and_then(Value::as_array)?
         .iter()
         .find(|diagnostic| {
-            matches!(
-                diagnostic.get("code").and_then(Value::as_str),
-                Some(
-                    "runtime-only-document-elements"
-                        | "dialog-presentation-unverified"
-                        | LAYOUT_READ_UNKNOWN
-                        | NEVER_SETTLED_TIME_DEPENDENT
-                        | TIMER_DRAIN_INCOMPLETE
-                        | SCRIPT_ANIMATION_UNVERIFIED
-                        | RANDOM_VALUES_UNSEEDED
-                        | SHADOW_ROOT_UNRESOLVED
-                )
-            )
+            (diagnostic.get("code").and_then(Value::as_str))
+                .is_some_and(|code| UNVERIFIED_EXECUTIONS.contains(&code))
         })?;
     let reason = diagnostic.get("code").and_then(Value::as_str)?;
     Some(json!({
@@ -306,6 +309,17 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::label_fallback;
     use serde_json::json;
+
+    #[test]
+    fn the_page_and_the_comparisons_know_every_unverified_execution() {
+        let shared =
+            include_str!("../../../../adapters/render-web/src/browser/unverified-executions.ts");
+        let codes: Vec<_> = shared
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix('"')?.strip_suffix("\","))
+            .collect();
+        assert_eq!(codes, super::UNVERIFIED_EXECUTIONS);
+    }
 
     #[test]
     fn fallback_label_states_the_failure_and_static_provenance() {

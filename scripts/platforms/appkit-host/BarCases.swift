@@ -53,6 +53,8 @@ private func parts(_ contents: [Facts], chosen: Bool) -> [Facts] {
   contents.enumerated().map { at, slots in button(slots, variant: "segment", state: chosen && at == 1 ? ["selected"] : []) }
 }
 private func search(_ slots: Facts) -> Facts { ["kind": "search-field", "variant": "toolbar", "slots": slots] }
+/// AppKit writes the text of its own item paler than SwiftUI writes that of `searchable`.
+private func ownSearch(_ slots: Facts) -> Facts { search(slots).merging(["numbers": ["pale-text": 1]]) { $1 } }
 
 private typealias Choice = NSToolbarItemGroup.SelectionMode
 private func grouped(_ titles: [String]?, _ mode: Choice, _ look: NSToolbarItemGroup.ControlRepresentation = .expanded) -> NSToolbarItemGroup {
@@ -166,14 +168,14 @@ private let barCases: [BarCase] = [
     [grouped(nil, .selectOne, .collapsed)]
   },
   bar(
-    "search", [search(["placeholder": ["Find"]])],
+    "search", [ownSearch(["placeholder": ["Find"]])],
     probes: ["magnifier": .mark(NSRect(x: 262, y: 14, width: 22, height: 24), background: nil), "ink": .mark(NSRect(x: 285, y: 16, width: 40, height: 20), background: nil)]
   ) { [searchItem("")] },
   bar(
-    "search-text", [search(["text": ["milk"], "placeholder": ["Find"]])],
+    "search-text", [ownSearch(["text": ["milk"], "placeholder": ["Find"]])],
     probes: ["clear": .mark(NSRect(x: 443, y: 15, width: 22, height: 22), background: nil), "cross": .markOnFill(NSRect(x: 449, y: 22, width: 9, height: 9)), "ink": .mark(NSRect(x: 285, y: 16, width: 40, height: 20), background: nil)]
   ) { [searchItem("milk")] },
-  bar("icon-search", [iconButton, search(["placeholder": ["Find"]])]) { [icon("a"), searchItem("")] },
+  bar("icon-search", [iconButton, ownSearch(["placeholder": ["Find"]])]) { [icon("a"), searchItem("")] },
   accessory("accessory-trailing", .trailing, block(60, 32), "accessory"),
   accessory("accessory-bottom", .bottom, block(480, 36), "below"),
   picked("selected", [iconSlots, iconSlots]) { [icon("a"), icon("b")] },
