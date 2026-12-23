@@ -685,7 +685,6 @@ async function main() {
   if (!fs.existsSync(binary)) {
     throw new Error(`dui binary not found at ${duiBin} or ${fallbackBin}; build cargo first`);
   }
-  fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
   const archiveDir = path.join(demoDir, "archive");
   if (
@@ -830,12 +829,8 @@ async function main() {
     {
       console.log("[pages-demo] capturing dui.sh official site (current + baseline diff)...");
       const currentSiteDir = path.join(tmpHome, "site-current");
-      fs.cpSync(path.join(root, "site"), currentSiteDir, {
-        recursive: true,
-        filter: (src) => !src.endsWith(path.join("site", "demo")),
-      });
-      // The standalone site capture excludes demo/ (which itself contains this
-      // capture). Only HTML pages belong to its graph, never notices or images.
+      fs.cpSync(path.join(root, "site/dist"), currentSiteDir, { recursive: true });
+      // Only HTML pages belong to its graph, never notices or images.
       const scenarios = fs
         .readdirSync(currentSiteDir)
         .filter((file) => file.endsWith(".html") && file !== "index.html")
@@ -873,16 +868,13 @@ async function main() {
         `[pages-demo] exported dui-site: ${stats.cells} cells (${stats.verified} verified)`,
       );
 
-      // Build a baseline variant of site/ (pre-showcase hero + without the project gallery)
+      // Build a baseline variant of the showcase page (pre-showcase hero + without the project gallery)
       // so visitors can interactively toggle Before / After / Render / Pixel Overlay diff.
       const baselineSiteDir = path.join(tmpHome, "site-baseline");
-      fs.cpSync(path.join(root, "site"), baselineSiteDir, {
-        recursive: true,
-        filter: (src) => !src.endsWith(path.join("site", "demo")),
-      });
+      fs.cpSync(path.join(root, "site/dist"), baselineSiteDir, { recursive: true });
       fs.writeFileSync(path.join(baselineSiteDir, "dui.json"), profile);
-      const baseIndexPath = path.join(baselineSiteDir, "index.html");
-      let baseHtml = fs.readFileSync(baseIndexPath, "utf8");
+      const baselinePage = path.join(baselineSiteDir, "showcase.html");
+      let baseHtml = fs.readFileSync(baselinePage, "utf8");
       baseHtml = baseHtml.replace(
         /<section class="section" id="live-oss-showcase">[\s\S]*?<\/section>/,
         "",
@@ -891,7 +883,7 @@ async function main() {
         '<h1 data-i18n="heroTitle">Make the code the single source of truth for development and UI.</h1>',
         "<h1>Deterministic UI review from your real compiler.</h1>",
       );
-      fs.writeFileSync(baseIndexPath, baseHtml);
+      fs.writeFileSync(baselinePage, baseHtml);
 
       const baseHome = path.join(tmpHome, "home-dui-site-baseline");
       fs.mkdirSync(baseHome, { recursive: true });

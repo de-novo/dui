@@ -66,9 +66,25 @@ const NPM_EXCEPTIONS: Record<string, NpmException> = {
     match: (name) => name === "lru-cache",
     license: "BlueOak-1.0.0",
     scope: "build",
-    allowedRoots: new Set(["."]),
+    allowedRoots: new Set([".", "site"]),
     transitiveOnly: true,
-    why: "jsdom transitive dependency in root lockfile (switched from ISC at 11.2.3)",
+    why: "jsdom in the root lockfile and the Astro cache layer in site/ (switched from ISC at 11.2.3)",
+  },
+  sax: {
+    match: (name) => name === "sax",
+    license: "BlueOak-1.0.0",
+    scope: "build",
+    allowedRoots: new Set(["site"]),
+    transitiveOnly: true,
+    why: "SVG optimizer of the Astro build in site/",
+  },
+  "common-ancestor-path": {
+    match: (name) => name === "common-ancestor-path",
+    license: "BlueOak-1.0.0",
+    scope: "build",
+    allowedRoots: new Set(["site"]),
+    transitiveOnly: true,
+    why: "path helper of the Astro build in site/",
   },
 };
 
@@ -636,7 +652,7 @@ function main(): void {
     .filter((path) => skipReason(path) === undefined)
     .map((path) => ({ path, manifest: JSON.parse(readFileSync(path, "utf8")) as NpmManifest }));
   const builtAssetFiles = [
-    ...collectAssetFiles("site"),
+    ...["site/public", "site/dist", "site/demo"].flatMap(collectAssetFiles),
     ...collectAssetFiles("apps/canvas/dist"),
     ...collectAssetFiles("adapters/render-gpui/target/web"),
   ];

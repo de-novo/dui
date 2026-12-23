@@ -4803,11 +4803,11 @@ phone.addEventListener("change", update);
     #[test]
     fn static_site_extracts_modern_css_local_assets_and_proven_classes_deterministically() {
         let site = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../site")
+            .join("../../site/public")
             .canonicalize()
             .expect("site directory");
-        let first = extract_with_assets(&site, Path::new("index.html")).expect("first extract");
-        let second = extract_with_assets(&site, Path::new("index.html")).expect("second extract");
+        let first = extract_with_assets(&site, Path::new("showcase.html")).expect("first extract");
+        let second = extract_with_assets(&site, Path::new("showcase.html")).expect("second extract");
         m::validate(&first.model).expect("valid site source model");
         assert_eq!(
             serde_json::to_vec(&first.model).expect("first json"),
@@ -4855,8 +4855,8 @@ phone.addEventListener("change", update);
             .model
             .components
             .iter()
-            .find(|component| component.id == "index.html#document")
-            .expect("index document");
+            .find(|component| component.id == "showcase.html#document")
+            .expect("showcase document");
         fn collect_stats(
             node: &m::Node,
             lit_classes: &mut usize,
@@ -4912,24 +4912,24 @@ phone.addEventListener("change", update);
         );
         assert!(
             lit_classes >= 150,
-            "expected proven classes on site/index.html, got {lit_classes}"
+            "expected proven classes on site/public/showcase.html, got {lit_classes}"
         );
         assert_eq!(
             opaque_classes, 0,
-            "no class on site/index.html should be falsely tainted"
+            "no class on site/public/showcase.html should be falsely tainted"
         );
         assert!(
             imgs >= 6,
-            "expected local showcase images on site/index.html, got {imgs}"
+            "expected local showcase images on site/public/showcase.html, got {imgs}"
         );
         assert_eq!(
             asset_imgs, imgs,
-            "every local <img> on site/index.html must resolve assetSrc"
+            "every local <img> on site/public/showcase.html must resolve assetSrc"
         );
         assert_eq!(
             first.assets.len(),
             imgs,
-            "every resolved <img> on site/index.html must be recorded in extraction.assets"
+            "every resolved <img> on site/public/showcase.html must be recorded in extraction.assets"
         );
         assert_eq!(
             opaque_hrefs, 2,

@@ -1,0 +1,18 @@
+{
+  "name": "dui-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "typecheck": "tsc --project .",
+    "build": "npm run typecheck && astro build"
+  },
+  "devDependencies": {
+    "astro": "7.5.3",
+    "sharp": "file:./stubs/sharp",
+    "typescript": "7.1.2"
+  },
+  "overrides": {
+    "sharp": "$sharp"
+  }
+}
