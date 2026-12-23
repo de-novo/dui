@@ -68,6 +68,17 @@ test('a frame runs on the virtual clock of the document, with the same names', (
   });
 });
 
+test('timers and frames call back with their window as `this`', () => {
+  assert.deepEqual(evaluateInDocument(`
+    const frame = document.body.appendChild(document.createElement('iframe')).contentWindow;
+    const receiver = (schedule) => new Promise((resolve) => schedule(function () { resolve(this); }));
+    return [
+      await receiver((callback) => setTimeout(callback)) === window,
+      await receiver((callback) => requestAnimationFrame(callback)) === window,
+      await receiver((callback) => frame.setTimeout(callback)) === frame,
+    ];`), [true, true, true]);
+});
+
 test('Temporal.Now gives the fixed instant where the engine has it', () => {
   const values = evaluateInDocument(`
     if (typeof Temporal === 'undefined') return null;

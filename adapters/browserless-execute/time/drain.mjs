@@ -52,8 +52,8 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     beginVirtualTask(chosen.timer);
     timeObserver.observe(window.document, timeObserverOptions);
     try {
-      const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
-      chosen.timer.callback(...args);
+      const { callback, args, owner, animationFrame } = chosen.timer;
+      Reflect.apply(callback, owner, animationFrame ? [virtualNow] : args);
     } catch (error) {
       errors.push(serializeError(error, { type: 'timer-error' }));
     }
