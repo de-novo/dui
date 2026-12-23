@@ -7,7 +7,6 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import vm from "node:vm";
 import {
-  buildChromeDeterminismScript,
   createDeterministicCrypto,
   createSeededPrng,
   defaultLocale,
@@ -18,6 +17,7 @@ import {
   fixedDate,
 } from "../adapters/browserless-execute/determinism.mjs";
 import { captureChromeReference } from "./capture-chrome-reference.mts";
+import { buildChromeDeterminismScript } from "./chrome-determinism-script.mts";
 import {
   applyChromeDeterminism,
   defaultChromeDeterminism,

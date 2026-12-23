@@ -19,6 +19,13 @@ export declare function createSeededPrng(
   random: () => number;
 };
 
+export declare function formatUuid(bytes: Uint8Array): string;
+
+export declare function fillSeededBytes<T extends ArrayBufferView>(
+  view: T,
+  nextUint32: () => number,
+): T;
+
 export declare function createDeterministicCrypto(
   baseCrypto: Crypto | null | undefined,
   nextUint32: () => number,
@@ -33,10 +40,3 @@ export declare function createDeterministicCrypto(
   getRandomValues: <T extends ArrayBufferView>(typedArray: T) => T;
   randomUUID: () => string;
 };
-
-export declare function buildChromeDeterminismScript(options?: {
-  fixedNow?: number;
-  seed?: number;
-  locale?: string;
-  performanceNow?: number;
-}): string;
