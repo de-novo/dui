@@ -86,6 +86,7 @@ private fun search(variant: String, source: String, screen: Screen, state: @Comp
     source = source,
     states = listOf(emptyList()),
     content = { listOf(block(ICON).at("leading-icon"), words("tea").at("text"), words("Tea shops")) },
+    described = true,
     screen = screen,
     style = { searchStyle(if (variant == "contained") SearchBarDefaults.containedColors(state()) else SearchBarDefaults.colors()) },
     build = { _, _ ->
@@ -104,6 +105,7 @@ private fun field(form: String?, text: String, icon: Boolean) = Spec(
     states = listOf(emptyList()),
     texts = mapOf((if (text.isEmpty()) "placeholder" else "string") to text.ifEmpty { "Search" }),
     content = { listOfNotNull(block(ICON).at("leading-icon").takeIf { icon }) },
+    described = true,
     width = 360,
     build = { _, _ ->
         val state = rememberSearchBarState()

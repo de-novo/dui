@@ -179,6 +179,7 @@ private val buttonGroup = Spec(
         inner("button", "toggle-grouped", content = listOf(words("Week"))),
         inner("button", "toggle-grouped", listOf("selected"), listOf(words("Month"))),
     ) },
+    described = true,
     style = { mapOf("spacing" to number(ButtonGroupDefaults.HorizontalArrangement.spacing.value)) },
     build = { _, _ ->
         ButtonGroup(overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) }) {

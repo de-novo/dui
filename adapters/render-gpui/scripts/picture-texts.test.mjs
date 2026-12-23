@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { compareTexts } from "./picture-texts.mjs";
+
+const [WHITE, BLACK, GREY, BLUE] = [[255, 255, 255], [0, 0, 0], [190, 190, 190], [0, 0, 255]];
+
+/** A picture of one ground with blocks of ink on it. */
+function picture(ground, ...blocks) {
+  const [width, height, channels] = [40, 20, 3];
+  const pixels = Buffer.alloc(width * height * channels);
+  for (let y = 0; y < height; y += 1)
+    for (let x = 0; x < width; x += 1) {
+      const block = blocks.find((one) => x >= one.x && x < one.x + one.width && y >= one.y && y < one.y + one.height);
+      pixels.set(block?.color ?? ground, (y * width + x) * channels);
+    }
+  return { width, height, channels, pixels };
+}
+
+const word = (color, x = 12) => ({ x, y: 8, width: 6, height: 4, color });
+const label = { x: 6, y: 1, width: 20, height: 12 };
+const one = { texts: { label: "Save" }, parts: { labels: [{ frame: label }] }, scenes: {} };
+const model = (...texts) => ({ kind: "element", children: texts.map((value) => ({ kind: "text", parts: [{ value }] })) });
+const compared = (ours, theirs, facts = one, node = model("Save")) => compareTexts(facts, node, [ours, theirs], { margin: 4 });
+const reasons = (found) => [...found.missing, ...found.recolored].map(({ why }) => why);
+
+test("a text that both pictures show at its place is there, wherever its glyphs start", () => {
+  assert.deepEqual(compared(picture(WHITE, word(BLACK, 13)), picture(WHITE, word(BLACK))), { missing: [], recolored: [], unchecked: 0 });
+});
+
+test("a text that only one picture shows is missing", () => {
+  assert.deepEqual(reasons(compared(picture(WHITE), picture(WHITE, word(BLACK)))), ["not drawn"]);
+  assert.deepEqual(reasons(compared(picture(WHITE, word(BLACK)), picture(WHITE))), ["only in ours"]);
+  assert.deepEqual(reasons(compared(picture(WHITE), picture(WHITE))), []);
+});
+
+test("a text outside its place does not count as drawn", () => {
+  assert.deepEqual(reasons(compared(picture(WHITE, word(BLACK, 33)), picture(WHITE, word(BLACK)))), ["not drawn"]);
+});
+
+test("a text in another color is not equal, on whatever ground", () => {
+  const found = compared(picture(BLUE, word(GREY)), picture(BLUE, word(BLACK)));
+  assert.deepEqual([found.missing, reasons(found)], [[], ["another color"]]);
+  assert.deepEqual(reasons(compared(picture(WHITE, word(GREY)), picture(WHITE, word(BLACK)))), ["another color"]);
+});
+
+test("a text the model has no place for is missing, at any depth of the content", () => {
+  const facts = { ...one, slots: { actions: [{ slots: { label: "Undo" } }] } };
+  assert.deepEqual(compared(picture(WHITE), picture(WHITE), facts).missing, [{ text: "Undo", why: "no place in the model" }]);
+  assert.deepEqual(compared(picture(WHITE), picture(WHITE), facts, model("Save", "Undo")).missing, []);
+});
+
+test("a text without a recorded place is counted, not passed over", () => {
+  assert.equal(compared(picture(WHITE), picture(WHITE), { texts: { label: "Save" }, scenes: {} }).unchecked, 1);
+});
+
+test("a mark that is tight around its ink takes its ground from around it", () => {
+  const facts = { texts: { label: "Save" }, scenes: { light: { measured: { "words.label": { x: 8, y: 4, width: 6, height: 4 } } } } };
+  assert.deepEqual(reasons(compared(picture(WHITE, word(BLACK)), picture(WHITE, word(BLACK)), facts)), []);
+  assert.deepEqual(reasons(compared(picture(WHITE), picture(WHITE, word(BLACK)), facts)), ["not drawn"]);
+});
+
+test("the described texts of a host are checked at their frames", () => {
+  const facts = { texts: { label: "Save" }, parts: { described: [{ text: "Save", frame: label }, { text: "", frame: label }] }, scenes: {} };
+  assert.deepEqual(compared(picture(WHITE), picture(WHITE, word(BLACK)), facts).missing.map(({ text }) => text), ["Save"]);
+});
