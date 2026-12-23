@@ -1050,7 +1050,59 @@ const TABLE_CELL = new Set(["verticalAlign"]);
 const MULTICOL_CONTAINER = new Set(["columnCount", "columnWidth", "columnFill"]);
 const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
 
+/**
+ * A small box between two words of a line 40px high, in the box test font, whose ascent
+ * and descent at 20px are 18px and 2px.
+ */
+function inlineBoxScene(): SceneNode {
+  const word = (id: string, text: string): SceneNode => ({ id, tag: "span", text });
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("color", color("#111111")),
+    ],
+    fonts: [cellFont("cell-boxes.ttf", "DuiCellBoxes")],
+    children: [
+      {
+        id: "line",
+        tag: "div",
+        style: [
+          decl("fontFamily", keyword("DuiCellBoxes")),
+          decl("fontSize", length(20)),
+          decl("lineHeight", length(40)),
+          decl("background", color("#eeeeee")),
+        ],
+        children: [
+          word("before", "Ag "),
+          {
+            id: "target",
+            tag: "div",
+            target: true,
+            style: [
+              decl("display", keyword("inline-block")),
+              decl("width", length(20)),
+              decl("height", length(10)),
+              decl("background", color("#4080ff")),
+            ],
+          },
+          word("after", " jy"),
+        ],
+      },
+    ],
+  };
+}
+
 function sceneFor(property: string, test?: Json): SceneNode {
+  // Alignments of a box in a line of text, not of a table cell.
+  if (
+    property === "verticalAlign" &&
+    test?.kind === "keyword" &&
+    (test.value === "text-middle" || test.value === "line-middle")
+  )
+    return inlineBoxScene();
   const row = cellRow(property);
   if (row) return row.scene();
   if (FLEX_CONTAINER.has(property)) return flexContainerScene();
@@ -1563,8 +1615,6 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   // CSS has no word for these, and the adapter reports them (KEYWORDS_BEYOND_CSS).
   const unimplementedCells = new Set([
     "style.tableLayout=grow",
-    "style.verticalAlign=text-middle",
-    "style.verticalAlign=line-middle",
     "style.gridAutoFlow=row-lanes",
     "style.gridAutoFlow=column-lanes",
   ]);

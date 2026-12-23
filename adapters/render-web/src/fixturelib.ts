@@ -38,6 +38,35 @@ export type CellFont = {
   base64: string;
 };
 
+/**
+ * The ascent and descent, in ems, of the test fonts of scripts/generate-cell-fonts.py, for
+ * references that place a box by the font's metrics.
+ */
+const CELL_FONT_METRICS: Record<string, { ascent: number; descent: number }> = {
+  DuiCellBoxes: { ascent: 0.9, descent: 0.1 },
+};
+
+/**
+ * Android `PlaceholderSpan` alignments of a box without lines of its own, whose baseline is
+ * its bottom edge. `text-middle`: its middle at the middle of the ascent and descent of the
+ * text's font, raised from the baseline by half their difference. `line-middle`: its middle
+ * at that of a line as high as the line height, which the box does not reach past.
+ */
+function middleAlignCss(keyword: string, values: Record<string, Json>): string[] {
+  const px = (property: string) =>
+    values[property]?.kind === "length" && values[property].unit === "px"
+      ? Number(values[property].value)
+      : Number.NaN;
+  const height = px("height");
+  if (keyword === "line-middle")
+    return ["vertical-align: top", `margin-top: ${(px("lineHeight") - height) / 2}px`];
+  const metrics = CELL_FONT_METRICS[String(keywordOf(values.fontFamily))];
+  if (!metrics) return [];
+  const size = px("fontSize");
+  const raise = ((metrics.ascent - metrics.descent) * size) / 2 - height / 2;
+  return [`vertical-align: ${raise}px`];
+}
+
 /** The family the reference gives a test font, so it draws with a face of its own. */
 const referenceFamily = (family: string) => `${family}Reference`;
 
@@ -821,6 +850,8 @@ export function referenceCssFor(
     case "verticalAlign":
       if (keywordOf(value) === "baseline-middle")
         push(css, "vertical-align", "-webkit-baseline-middle");
+      else if (keywordOf(value) === "text-middle" || keywordOf(value) === "line-middle")
+        css.push(...middleAlignCss(String(keywordOf(value)), allValues));
       else pushKeyword(css, "vertical-align", value);
       break;
     case "textTransform":

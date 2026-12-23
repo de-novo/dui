@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5383/8571 |
+| `web` | 5385/8571 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -101,7 +101,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `textDecorationLine` | `all`, `text-decoration`, `text-decoration-line` | conservative, paint | no | no | 0/7 | 3/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | 3/7 |
 | `borderCollapse` | `all`, `border-collapse` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `captionSide` | `all`, `caption-side` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
-| `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | 0/11 | 0/41 | 0/11 | 0/11 | 0/11 | 0/11 | 45/48 | layout 0/41 |
+| `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | 0/11 | 0/41 | 0/11 | 0/11 | 0/11 | 0/11 | 47/48 | layout 0/41 |
 | `textTransform` | `all`, `text-transform` | conservative | yes | yes | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | layout 0/7 |
 | `whiteSpace` | `all`, `white-space` | conservative | yes | yes | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/9 |
 | `wordBreak` | `all`, `word-break` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/6 |

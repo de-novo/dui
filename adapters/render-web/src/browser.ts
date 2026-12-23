@@ -3652,9 +3652,12 @@ function applyResolvedStyle(
   reportKeywordsBeyondCss(values, unresolved);
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
-  setKeyword("vertical-align", "verticalAlign");
-  if (keywordCss(values.verticalAlign) === "baseline-middle")
+  const verticalAlign = keywordCss(values.verticalAlign);
+  if (verticalAlign === "baseline-middle")
     style.setProperty("vertical-align", "-webkit-baseline-middle");
+  else if (verticalAlign === "text-middle" || verticalAlign === "line-middle")
+    applyMiddleAlign(element, verticalAlign, values, unresolved);
+  else setKeyword("vertical-align", "verticalAlign");
   setKeyword("text-transform", "textTransform");
   setKeyword("overflow-wrap", "overflowWrap");
   setKeyword("text-overflow", "inlineTruncation");
@@ -3993,13 +3996,50 @@ function applyResolvedStyle(
   applyListMarker(element, marker, input, unresolved);
 }
 
+/**
+ * Android `PlaceholderSpan` alignments of a box without lines of its own, whose baseline is
+ * its bottom edge, from the parent's font and line height as the browser lays them out.
+ * `text-middle` raises the box's middle by half the difference of the font's rounded ascent
+ * and descent; `line-middle` puts it in the middle of a line as high as the line height, so
+ * only a box no higher than that, with no margin of its own, is drawn.
+ */
+function applyMiddleAlign(
+  element: HTMLElement,
+  align: string,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
+  const report = (reason: string): void => {
+    unresolved.push({ property: "verticalAlign", text: align, reason });
+  };
+  const height = values.height;
+  const parent = element.parentElement;
+  if (height?.kind !== "length" || height.unit !== "px" || !parent || element.textContent?.trim())
+    return report("only a box of a pixel height without text of its own is aligned");
+  const box = Number(height.value);
+  const font = getComputedStyle(parent);
+  if (align === "text-middle") {
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return report("the font's ascent and descent cannot be measured");
+    context.font = `${font.fontStyle} ${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
+    const metrics = context.measureText("x");
+    const middle =
+      (Math.round(metrics.fontBoundingBoxAscent) - Math.round(metrics.fontBoundingBoxDescent)) / 2;
+    element.style.verticalAlign = `${middle - box / 2}px`;
+    return;
+  }
+  const line = font.lineHeight.endsWith("px") ? Number.parseFloat(font.lineHeight) : Number.NaN;
+  if (!(line >= box) || values.marginTop)
+    return report(
+      "only a box no higher than a pixel line height, without a top margin, is aligned",
+    );
+  element.style.verticalAlign = "top";
+  element.style.marginTop = `${(line - box) / 2}px`;
+}
+
 /** Keywords of the model that CSS has no word for and that this renderer does not draw yet. */
 const KEYWORDS_BEYOND_CSS: Record<string, Record<string, string>> = {
   tableLayout: { grow: "columns that share the room left over" },
-  verticalAlign: {
-    "text-middle": "a box in the middle of the text's own height",
-    "line-middle": "a box in the middle of its line",
-  },
   gridAutoFlow: {
     "row-lanes": "a grid whose items stack in columns without rows",
     "column-lanes": "a grid whose items line up in rows without columns",
