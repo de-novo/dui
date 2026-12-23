@@ -43,8 +43,7 @@ impl DuiDesktopView {
     /// Close what is on top: a dialog, the 1:1 preview, then the detail view.
     fn step_back(&mut self) {
         if self.picker_open || self.options_open {
-            self.picker_open = false;
-            self.options_open = false;
+            self.close_dialogs();
         } else if self.full_1x_detail {
             self.full_1x_detail = false;
         } else if self.view_mode == ViewMode::Detail {

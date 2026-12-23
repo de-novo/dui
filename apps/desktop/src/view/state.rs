@@ -6,8 +6,9 @@ use crate::{
         self, CellItem, NewCommentAnchor, RunItem, RunRenderTrees, ScreenItem,
         load_run_render_trees,
     },
+    tokens,
 };
-use gpui_kit::{Context, SharedString, Window};
+use gpui_kit::{Context, SharedString, Window, component::Theme};
 
 /// The first other run of the same project.
 pub(super) fn peer_run(runs: &[RunItem], idx: usize) -> Option<usize> {
@@ -85,6 +86,61 @@ impl DuiDesktopView {
             self.ensure_diff_loaded();
         }
         cx.notify();
+    }
+
+    pub(super) fn toggle_picker(&mut self) {
+        self.picker_open = !self.picker_open;
+        self.options_open = false;
+    }
+
+    pub(super) fn toggle_options(&mut self) {
+        self.options_open = !self.options_open;
+        self.picker_open = false;
+    }
+
+    pub(super) fn close_dialogs(&mut self) {
+        self.picker_open = false;
+        self.options_open = false;
+    }
+
+    pub(super) fn toggle_rail(&mut self) {
+        self.rail_collapsed = !self.rail_collapsed;
+    }
+
+    pub(super) fn toggle_theme(&mut self, window: Option<&mut Window>, cx: &mut Context<Self>) {
+        self.dark_mode = !self.dark_mode;
+        Theme::change(tokens::theme_mode(self.dark_mode), window, cx);
+        cx.notify();
+    }
+
+    pub(super) fn theme_sign(&self) -> &'static str {
+        if self.dark_mode { "☾" } else { "☀" }
+    }
+
+    pub(super) fn choose_width(&mut self, width: u32) {
+        self.selected_width = width;
+        self.sync_cell_to_width();
+        self.fit_map();
+    }
+
+    pub(super) fn open_diff(&mut self) {
+        self.close_dialogs();
+        self.view_mode = ViewMode::Diff;
+        self.ensure_diff_loaded();
+    }
+
+    pub(super) fn toggle_canvas_diff(&mut self, peer: usize) {
+        self.canvas_diff_enabled = !self.canvas_diff_enabled;
+        if self.canvas_diff_enabled {
+            self.compare_run = Some(peer);
+            self.ensure_diff_loaded();
+        }
+    }
+
+    pub(super) fn compare_with(&mut self, run: usize) {
+        self.compare_run = Some(run);
+        self.diff_cache_key = None;
+        self.ensure_diff_loaded();
     }
 
     pub(super) fn ensure_diff_loaded(&mut self) {

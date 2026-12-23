@@ -23,6 +23,9 @@ pub struct Palette {
     pub map_link: Hsla,
     pub map_grid: Hsla,
     pub scrim: Hsla,
+    /// Something the newer run has and the older one does not.
+    pub added: Hsla,
+    pub removed: Hsla,
 }
 
 fn rgb(hex: u32) -> Hsla {
@@ -76,6 +79,8 @@ pub fn palette(dark: bool) -> Palette {
             map_link: rgb(0xaaaaaa),
             map_grid: rgb(0x404040),
             scrim: rgba(0, 0, 0, 0.55),
+            added: rgb(0x2f9e66),
+            removed: rgb(0xd94848),
         }
     } else {
         Palette {
@@ -98,6 +103,8 @@ pub fn palette(dark: bool) -> Palette {
             map_link: rgb(0x717171),
             map_grid: rgb(0xcecece),
             scrim: rgba(0, 0, 0, 0.35),
+            added: rgb(0x2f9e66),
+            removed: rgb(0xd94848),
         }
     }
 }
