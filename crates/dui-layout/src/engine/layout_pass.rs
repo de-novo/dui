@@ -58,6 +58,8 @@ pub(super) struct Layout {
 
 impl Layout {
     pub(super) fn with_transforms(mut self, model: &sm::SourceModel) -> (BoxTree, LayoutFacts) {
+        let settled = sm::settled(model);
+        let model = settled.as_ref().unwrap_or(model);
         if self.transforms.values().any(|style| style.asks_for_depth())
             && let Some(component) = model
                 .components

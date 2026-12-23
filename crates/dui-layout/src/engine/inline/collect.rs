@@ -20,6 +20,7 @@ use crate::{
         text_style::{font_environment, specified_font_size_of, text_style},
         zoom::apply_element_zoom,
     },
+    letter_case,
     measure::{TextMeasurer, TextStyle},
     style::{ComputedStyle, LayoutEnvironment},
 };
@@ -102,35 +103,40 @@ fn hold_positioned_child(
     }
 }
 
-/// The text of a node as `text-transform` and `text-security` show it.
-fn shown_text(text: &sm::Text, inherited: &ComputedStyle) -> String {
+/// The text of a node as `text-transform` and `text-security` show it, after the text that
+/// was collected before it.
+fn shown_text(text: &sm::Text, inherited: &ComputedStyle, before: &[InlineChar]) -> String {
     let content = text
         .parts
         .iter()
         .filter_map(literal_expr)
         .collect::<String>();
     let content = match keyword(&inherited.values, sm::StyleProperty::TextTransform) {
-        Some("uppercase") => content.to_uppercase(),
-        Some("lowercase") => content.to_lowercase(),
-        Some("capitalize") => {
-            let mut output = String::with_capacity(content.len());
-            let mut boundary = true;
-            for ch in content.chars() {
-                if boundary {
-                    output.extend(ch.to_uppercase());
-                } else {
-                    output.push(ch);
-                }
-                boundary = ch.is_whitespace();
-            }
-            output
+        None | Some("none") => content,
+        Some(transform) => {
+            let language =
+                keyword(&inherited.values, sm::StyleProperty::ContentLanguage).unwrap_or_default();
+            letter_case::shown(&content, transform, language, &word_before(before))
         }
-        _ => content,
     };
     match text_rules::text_mask(inherited) {
         Some(mask) => text_rules::masked(&content, &mask),
         None => content,
     }
+}
+
+/// The unfinished word at the end of the collected text. The edges of inline boxes do not end
+/// it.
+fn word_before(chars: &[InlineChar]) -> String {
+    let mut word: Vec<char> = chars
+        .iter()
+        .rev()
+        .filter(|ch| ch.edge.is_none())
+        .map(|ch| ch.ch)
+        .take_while(|ch| !ch.is_whitespace())
+        .collect();
+    word.reverse();
+    word.into_iter().collect()
 }
 
 pub(super) struct Collector<'a> {
@@ -162,7 +168,7 @@ impl<'a> Collector<'a> {
     fn collect_text(&mut self, text: &sm::Text, around: Surroundings<'_>) {
         let Surroundings { inherited, env, .. } = around;
         let style = text_style(inherited, env);
-        let content = shown_text(text, inherited);
+        let content = shown_text(text, inherited, &self.chars);
         let mut rules = text_rules::TextRules::of(inherited, env);
         // No soft wrap opportunity exists inside text that does not wrap.
         let soft_hyphen = text_rules::soft_hyphen(inherited)

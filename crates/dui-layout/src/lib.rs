@@ -15,6 +15,7 @@ mod engine;
 mod gap_cells;
 mod gaps;
 mod length_sum;
+pub mod letter_case;
 mod measure;
 mod motion;
 mod pixel_snapping;
