@@ -7,7 +7,6 @@
     "symbolWay": "The symbol itself says which way it moves, and the fact does not name one",
     "symbolLayers": "The effect goes through the layers of the symbol, and the fact does not name their nodes",
     "symbolCount": "The times of this effect were measured for symbols of 3, 4 and 6 layers",
-    "symbolContinuous": "The continuous form of the effect was measured for symbols that move as a whole",
     "symbolGroups": "The symbol says which of its layers turn together and around which point",
     "symbolDraw": "The symbol holds the lines along which it is drawn, which no public API gives",
     "symbolMagic": "The symbols say which of their parts stay and which are redrawn",
@@ -1484,6 +1483,7 @@
           "open": "noNumber"
         }
       },
+      "symbolViews": {"repeats": {"pulse": "periodic", "variableColor": "periodic"}, "goesBack": true},
       "symbols": {
         "bounce": {
           "ways": ["up", "down"],
@@ -1554,11 +1554,10 @@
           }
         },
         "pulse": {
-          "repeats": true,
           "once": {"layers": "together", "tracks": [{"property": "opacity", "frames": [0, 60, 120], "values": [1, 0.3, 1], "curves": [[0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]}
         },
         "variableColor": {
-          "ways": ["cumulative", "iterative"], "wave": {"dimInactiveLayers": 0.3, "hideInactiveLayers": 0}, "repeats": true, "fade": 20, "spread": 40, "pause": 20, "ending": 25,
+          "ways": ["cumulative", "iterative"], "wave": {"dimInactiveLayers": 0.3, "hideInactiveLayers": 0}, "fade": 20, "spread": 40, "pause": 20, "ending": 25,
           "iterative": {"share": 80, "trails": {"3": 1, "4": 4, "6": 5}},
           "reversing": {"halves": {"3": 40, "4": 75, "6": 75}, "trails": {"3": 1, "4": 4, "6": 5}}
         },
@@ -1622,6 +1621,7 @@
     },
     "macos": {
       "extends": "ios",
+      "symbolViews": {"repeats": {"pulse": 3}, "goesBack": false},
       "transitions": {
         "CATransition.push": {
           "phase": "both",

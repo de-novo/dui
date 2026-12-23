@@ -1,7 +1,7 @@
 // The effects of Apple's symbols, such as `bounce`, `wiggle` and `replace`, as animations of the
 // node of the symbol or of the nodes of its layers. The rules hold frames of 1/60 second, as
 // measured with scripts/platforms/uikit-motion-host.
-import { gap, isNode, ruleOf } from "./motion-table.mjs";
+import { gap, isNode, motionTable, ruleOf } from "./motion-table.mjs";
 import { partTrack } from "./motion-tracks.mjs";
 import { waveRounds } from "./motion-waves.mjs";
 
@@ -79,14 +79,15 @@ function layersOf({ rule, words, name }, layers) {
   return nodes.map((node, index) => ({ node, index, count: nodes.length, step: nodes.length > 1 ? Math.min(most, all / (nodes.length - 1)) : 0 }));
 }
 
-/** How often the effect runs: `count`, the `rest` in frames between two rounds, or `continuous`. */
-function roundsOf({ rule, way }, { speed = 1, repeat, delay }) {
+/** How often the effect runs: `count`, the `rest` in frames between two rounds, or `continuous`.
+ * In SwiftUI a new value runs one round, and a switch keeps the effect going while it is on. */
+function roundsOf(platform, { rule, way, name }, { speed = 1, repeat, delay }, runs) {
   if (!(speed > 0)) gap("A motion value is not known", "speed");
-  const repeats = repeat === undefined ? rule.repeats : repeat !== "none";
-  const count = typeof repeat === "number" ? repeat : repeats ? "infinite" : 1;
+  const chosen = repeat ?? { value: "none", active: "continuous" }[runs] ?? motionTable(platform).symbolViews.repeats[name] ?? "none";
+  const count = typeof chosen === "number" ? chosen : chosen === "none" ? 1 : "infinite";
   // A pause keeps its length at any speed.
   const rest = (delay === undefined ? (rule.pause ?? 0) : (delay * 1000) / FRAME) * speed;
-  return { speed, count, rest, isPaused: delay !== undefined, isContinuous: repeat === "continuous" && !!(rule[way] ?? rule).then };
+  return { speed, count, rest, isPaused: delay !== undefined, isContinuous: chosen === "continuous" && !!(rule[way] ?? rule).then };
 }
 
 const timingFor = (frames, { speed }, more) => ({ durationMs: (frames * FRAME) / speed, ...more });
@@ -96,8 +97,12 @@ function roundsFor(platform, { rule, way, words, mover }, layer, rounds) {
   if (rule.wave) return waveRounds(rule, { way, words, layer, rounds });
   const forms = { ...rule, ...(typeof rule.directions?.[way] === "number" ? rule.turned : rule[way]) };
   if (!rounds.isContinuous) return [{ ...shown(platform, forms.once, layer, { rest: rounds.count === 1 ? 0 : rounds.rest, mover }), count: rounds.count }];
-  if (layer.count > 1) gap("symbolContinuous");
-  return [{ ...shown(platform, forms.first, layer, { mover }), count: 1 }, { ...shown(platform, forms.then, layer, { mover }), count: "infinite" }];
+  // Here a layer that is late stays so: it runs the whole effect by a clock of its own.
+  const alone = { index: 0, count: 1, step: 0 };
+  return [
+    { ...shown(platform, forms.first, alone, { mover }), count: 1, late: layer.index * layer.step },
+    { ...shown(platform, forms.then, alone, { mover }), count: "infinite" },
+  ];
 }
 
 function replaced(platform, { rule, way }, layer, phase, speed) {
@@ -114,14 +119,15 @@ function replaced(platform, { rule, way }, layer, phase, speed) {
 
 /** The animations of `effect`. `options` are those of the effect (`speed`, `repeat`: a number,
  * `none`, `periodic` or `continuous`, and `delay`), `layers` the nodes of the symbol's layers from
- * the first to the last, each with the box of the symbol, and `removed` that the effect ends. */
-export function symbolMotion({ platform, effect, options = {}, pointSize, layers, phase, removed }, { direction }) {
+ * the first to the last, each with the box of the symbol, and `removed` that the effect ends.
+ * `runs` is how a view of SwiftUI starts it: by a new `value`, or `active` while a switch is on. */
+export function symbolMotion({ platform, effect, options = {}, pointSize, layers, phase, removed, runs }, { direction }) {
   const found = effectOf(platform, effect, phase);
   const { rule, way } = found;
-  const rounds = roundsOf(found, options);
+  const rounds = roundsOf(platform, found, options, runs);
   if (rule.directions) found.mover = moverOf(rule, way, { pointSize, ...found.arguments }, direction === "rtl");
-  // The round that runs when an effect is removed goes to its end.
-  if (removed && !rule[way]?.removed) return [];
+  // An effect that is removed goes back only where it stays; another ends its round.
+  if (removed && (!rule[way]?.removed || !(runs || motionTable(platform).symbolViews.goesBack))) return [];
   return layersOf(found, layers).flatMap((layer) => {
     const named = (animation) => ({ ...animation, ...(layer.node ? { node: layer.node } : {}) });
     if (found.name === "replace") return replaced(platform, found, layer, phase, rounds.speed).map(named);
@@ -130,7 +136,8 @@ export function symbolMotion({ platform, effect, options = {}, pointSize, layers
       return [named({ timing: timingFor(frames, rounds, { fill: "both" }), tracks })];
     }
     let begin = 0;
-    return roundsFor(platform, found, layer, rounds).map(({ frames, tracks, count }) => {
+    return roundsFor(platform, found, layer, rounds).map(({ frames, tracks, count, late = 0 }) => {
+      begin += late;
       const delayMs = (begin * FRAME) / rounds.speed;
       begin += count === "infinite" ? 0 : frames * count;
       const repeated = count === 1 ? {} : { iterations: count };
