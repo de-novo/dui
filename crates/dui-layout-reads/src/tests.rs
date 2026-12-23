@@ -240,6 +240,7 @@ pub(super) fn test_box(
         placed_transform: None,
         copy_tint: None,
         gaps: Vec::new(),
+        formula_lines: Vec::new(),
         text_lines: Vec::new(),
         children,
         transform: None,
@@ -333,6 +334,7 @@ pub(super) fn measured_line_box() -> BoxNode {
         placed_transform: None,
         copy_tint: None,
         gaps: Vec::new(),
+        formula_lines: Vec::new(),
         text_lines: vec![dui_layout::TextLineFragment {
             line: 0,
             x: 0.0,
