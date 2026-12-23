@@ -16,7 +16,7 @@ export function gap(key, detail) {
   throw new MotionGap((own(gaps, key) ?? key) + (detail ? ": " + detail : ""));
 }
 
-const GROUPS = ["constants", "curves", "timings", "properties", "transitions", "widgets", "effects", "shared", "paths", "simulations", "builders", "drives"];
+const GROUPS = ["constants", "curves", "timings", "properties", "transitions", "widgets", "effects", "shared", "paths", "simulations", "builders", "drives", "behaviors"];
 
 function tableOf(name) {
   const table = own(platforms, name);
