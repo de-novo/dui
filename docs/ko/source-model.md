@@ -131,6 +131,7 @@
 > 2026-12-22: 영어판에 공유 레이아웃이 적용하는 텍스트 규칙(`textMask`, 소프트 하이픈과 `hyphenationCharacter`, `lineBreakStrictness`, `keep-all`, `break-spaces`, `leadingDistribution`, `lineSpacing`, `paragraphSpacing`, `textBoxTrim`)과 GPUI의 잉크 건너뛰기 밑줄, 장식선 인셋, 강조점 그리기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 `wrap` 행에 `balance`와 `balance-reverse`가 추가되었고, 컨테인먼트, `contentVisibility`, `textJustify`가 값에 따라 일부만 레이아웃에 적용된다는 설명이 더해졌다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 단일 값 스타일 130개가 추가되었다. 모서리 모양, 간격 구분선, 원근과 3D, 세로쓰기와 루비, 조각 나눔, 컨테인먼트, 혼합 모드, 이미지, 글자 테두리와 하이픈·줄바꿈·글꼴 합성·강조점, 네이티브 전용 속성(높이, 재질, 틴트, 심벌, 컨트롤 색)의 허용 값과 의미, 그리고 공유 레이아웃이 아직 적용하지 않는 스타일을 미확인으로 다루는 규칙이 정리되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 컨트롤 룩 `gtk`(GTK 기본 테마), 길이를 정수 포인트로 맞추는 `lengthExpression`의 `round` 노드, 남은 너비를 늘어나는 열끼리 나누는 `tableLayout: grow`, 룩의 숫자 `unit`·`later`와 `kept` 열이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-20: 영어판에 `inlineTruncation`(CSS `text-overflow`의 줄 안 overflow 잘림) 모델 속성, CSS 매핑 규칙, 공유 ellipsis 레이아웃 출력 설명이 추가되었다(#1582). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 document ancestry proof 계약, version-1 build element mapping intake artifact, expansion-only `omittedComponentAncestors` 증거, 그리고 누락·오래됨·모호·동적 또는 settled-only 증거를 보수적 경계로 유지하는 규칙이 추가되었다(#1035). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 shadow host 경계 증거 규칙이 추가되었다. 버전화된 `shadowRoot`가 shadow tree, slot 배정, 중첩 root, closed/truncated omission과 scoped stylesheet 순서를 기록한다. slot/stylesheet 목록이 없으면 증거가 불완전하며, 증명되지 않은 shadow host는 빈 leaf가 아니라 unverified/unknown으로 남는다(#1350). 이 번역은 아직 반영하지 않았다.
