@@ -119,4 +119,32 @@ private let groupMenus: [Spec] = [
   Spec(kind: "button", variant: "borderless", example: "group-\(name)", source: "SwiftUI.ControlGroupStyle.\(name)", size: "medium", ownProbes: styleProbes, slots: ["label": ["Button"]], make: { hosted(view) })
 }
 
-let styleSpecs = menus + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges
+// --- Pages ---
+
+/// Pages that are swiped, black so that their white dots show. The dots are the pictures of the tabs, if these have any.
+private func pages(_ pictures: Bool, _ style: (AnyView) -> AnyView = { $0 }) -> UIView {
+  let tabs = TabView {
+    ForEach(0..<3, id: \.self) { at in
+      Color.black.tabItem { if pictures { Label { Text("Page") } icon: { Image(uiImage: blockImage(12, 8)) } } else { Text("Page") } }
+    }
+  }
+  return hosted(style(AnyView(tabs.tabViewStyle(.page))), size: CGSize(width: 320, height: 200))
+}
+
+/// Where the dots stand: along the row through the middle of the control that UIKit makes for them.
+private func pageProbes(_ view: UIView) -> [String: Probe] {
+  guard let dots = firstView(UIPageControl.self, in: view) else { return [:] }
+  let frame = dots.convert(dots.bounds, to: view)
+  return ["dots": .fill(frame, background: CGPoint(x: 160, y: 20)), "row": .segments(frame.midY), "capsule": .extent(CGPoint(x: frame.minX + 14, y: frame.midY))]
+}
+
+private let pageSpecs: [Spec] = [
+  ("dots", "TabViewStyle.page", [:], [:], pages(false)),
+  ("prominent", "IndexViewStyle.page(backgroundDisplayMode:)", ["variant": "prominent"], [:], pages(false) { AnyView($0.indexViewStyle(.page(backgroundDisplayMode: .always))) }),
+  ("pictures", "TabViewStyle.page", [:], ["content": [box(12, 8), box(12, 8), box(12, 8)]], pages(true)),
+].map { (example: String, source: String, facts: Facts, slots: [String: [Any]], view: UIView) in
+  let dots = inner("page-indicator", slots).merging(facts.merging(["numbers": ["count": 3, "index": 0]]) { $1 }) { $1 }
+  return Spec(kind: "page", variant: nil, example: example, source: "SwiftUI.\(source)", ownProbes: pageProbes, slots: ["page-indicator": [dots]], background: "#000000", make: { view })
+}
+
+let styleSpecs = menus + pageSpecs + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges

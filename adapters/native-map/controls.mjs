@@ -228,8 +228,9 @@ export function controlTree(root, convert) {
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
     const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
     const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
-    // The platform's own default comes first, so that a declaration of the widget wins.
-    const style = [...declarations([...(node.declares ?? []), ...own.style, ...rest.style], from), ...declared];
+    // The platform's own default comes first, then what stands around the widget makes of it, so
+    // that a declaration of the widget wins.
+    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style], from), ...declared];
     const element = { kind: "element", id, tag: node.type ?? node.control.kind, location };
     if (own.symbol) element.symbol = own.symbol;
     if (own.particles) element.particles = own.particles;

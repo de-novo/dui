@@ -1027,14 +1027,29 @@
       "dark": "#f4f4f4",
       "source": "measured"
     },
+    "pageCapsule": {
+      "light": "#f1f1f16f",
+      "dark": "#3030306a",
+      "source": "measured"
+    },
     "pageDot": {
       "light": "#ffffff73",
       "dark": "#ffffff73",
       "source": "measured"
     },
+    "pageDotAhead": {
+      "light": "#01010140",
+      "dark": "#ffffff3f",
+      "source": "measured"
+    },
     "pageDotCurrent": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "pageDotPassed": {
+      "light": "#dfdfdf6a",
+      "dark": "#ffffff68",
       "source": "measured"
     },
     "pickedAdd": {
@@ -8941,6 +8956,20 @@
             "slot": "tab-bar"
           },
           {
+            "name": "page-indicator",
+            "only": [
+              "slot:page-indicator"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 12,
+              "justifyContent": "center"
+            },
+            "slot": "page-indicator"
+          },
+          {
             "name": "sidebar",
             "only": [
               "slot:sidebar"
@@ -8965,7 +8994,8 @@
       "open": [
         {
           "if": [
-            "!has:count"
+            "!has:count",
+            "!slot:content"
           ],
           "what": "The number of pages is not known"
         }
@@ -8974,14 +9004,44 @@
         "name": "dots",
         "source": "measured",
         "style": {
+          "position": "relative",
           "alignItems": "center",
           "justifyContent": "center",
           "height": 26,
           "paddingX": 10
         },
+        "when": [
+          {
+            "if": [
+              "slot:content"
+            ],
+            "style": {
+              "height": "auto",
+              "paddingY": 8
+            }
+          }
+        ],
         "parts": [
           {
+            "name": "capsule",
+            "only": [
+              "variant:prominent"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "background": "$pageCapsule",
+              "borderRadius": 13
+            }
+          },
+          {
             "name": "dot",
+            "only": [
+              "!slot:content"
+            ],
             "repeat": "count",
             "style": {
               "width": 8,
@@ -8991,6 +9051,24 @@
               "background": "$pageDot"
             },
             "when": [
+              {
+                "if": [
+                  "variant:prominent",
+                  "before:index"
+                ],
+                "style": {
+                  "background": "$pageDotPassed"
+                }
+              },
+              {
+                "if": [
+                  "variant:prominent",
+                  "after:index"
+                ],
+                "style": {
+                  "background": "$pageDotAhead"
+                }
+              },
               {
                 "if": [
                   "current",
@@ -9029,6 +9107,46 @@
                 }
               }
             ]
+          },
+          {
+            "name": "picture",
+            "only": [
+              "slot:content"
+            ],
+            "repeat": "slot:content",
+            "style": {
+              "marginX": 4,
+              "color": "$pageDot"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:prominent",
+                  "before:index"
+                ],
+                "style": {
+                  "color": "$pageDotPassed"
+                }
+              },
+              {
+                "if": [
+                  "variant:prominent",
+                  "after:index"
+                ],
+                "style": {
+                  "color": "$pageDotAhead"
+                }
+              },
+              {
+                "if": [
+                  "current"
+                ],
+                "style": {
+                  "color": "$pageDotCurrent"
+                }
+              }
+            ],
+            "slot": "item"
           }
         ]
       }

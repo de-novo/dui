@@ -2,6 +2,7 @@
 // around the bar. An iPad shows the entries in a sidebar instead, with a heading over each group.
 import { isDeepStrictEqual } from "node:util";
 import { holds } from "./rule-conditions.mjs";
+import { areSwiped, dotsOf } from "./swiped-pages.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -156,6 +157,10 @@ export function tabs(found, wrapped, { rule, given }) {
   if (inSidebar) {
     const { variant } = rule.sidebar;
     put(found, "sidebar", [{ control: { kind: "tab-sidebar", ...(variant ? { variant } : {}) }, content: rowsOf(pages, page, { ...rule, items: own(given, rule.sidebar.items) }), slots: around(given, rule.sidebar) }]);
+  } else if (areSwiped(rule, given)) {
+    const entries = pages.map((one) => ({ arguments: tabOf(one, rule, false)?.arguments ?? {} }));
+    const dots = dotsOf(entries, chosenPage(pages, given[rule.selected], rule), rule, given);
+    if (dots.length) put(found, "page-indicator", dots);
   } else if (!sideOf(rule, given).isHidden) {
     const made = bar(pages, chosenPage(pages, given[rule.selected], rule), { rule, given, boxes });
     if (!made) return false;

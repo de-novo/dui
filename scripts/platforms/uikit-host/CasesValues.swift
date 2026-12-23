@@ -69,6 +69,13 @@ let valueSpecs: [Spec] = [
            $0.progress = progress
          }
        }),
+  Spec(kind: "page-indicator", variant: "prominent", source: "UIPageControl.backgroundStyle",
+       numbers: ["count": 3, "index": 1], background: "#000000", make: { dots { $0.backgroundStyle = .prominent } }),
+  Spec(kind: "page-indicator", variant: "prominent", example: "on-white", source: "UIPageControl.backgroundStyle",
+       numbers: ["count": 3, "index": 1], background: "#ffffff", make: { dots { $0.backgroundStyle = .prominent; $0.backgroundColor = .white } }),
+  Spec(kind: "page-indicator", variant: nil, example: "pictures", source: "UIPageControl.preferredIndicatorImage",
+       slots: ["content": [box(12, 8), box(12, 8), box(12, 8)]], numbers: ["count": 3, "index": 1], background: "#000000",
+       make: { dots { $0.preferredIndicatorImage = blockImage(12, 8) } }),
   Spec(kind: "stepper", variant: nil, example: "label", source: "SwiftUI.Stepper.init(_:value:in:step:onEditingChanged:)",
        slots: ["label": ["Label"]], numbers: ["value": 1, "minimum": 0, "maximum": 9],
        make: { hosted(Stepper("Label", value: .constant(1), in: 0...9).frame(width: 240)) }),
