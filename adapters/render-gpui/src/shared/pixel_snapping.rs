@@ -15,7 +15,7 @@ use super::{
     style_values::{Rect, Values, keyword},
 };
 use crate::raster::{self, Place, Raster};
-use dui_layout::{BoxNode, PixelSnapping};
+use dui_layout::{BoxNode, PixelSnapping, TextLineFragment};
 use gpui::{Hsla, Rgba, Window};
 use std::collections::BTreeMap;
 
@@ -118,6 +118,48 @@ pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>
     }
 }
 
+/// How far, in device pixels or points, a text may lie beside a whole one and still stand on
+/// it. Sums and shares of a box carry less noise; a text a little wider than a whole number
+/// is more than this beside its place.
+const ON_PLACE: f64 = 1e-3;
+
+/// Where a text of a box starts, from its place there: at the whole point before it with
+/// `text-point`; with `text-pixel` at the next device pixel across and the one before down.
+/// Android takes the width of a centered text for an even number of pixels, so the odd one
+/// that is left over stands before the text, and an odd row under it.
+fn start_of_text(snapping: PixelSnapping, device: f64, (x, y): (f64, f64)) -> Option<(f64, f64)> {
+    let before = |at: f64| (at + ON_PLACE).floor();
+    let after = |at: f64| (at - ON_PLACE).ceil();
+    match snapping {
+        PixelSnapping::TextPoint => Some((before(x), before(y))),
+        PixelSnapping::TextPixel if device > 0.0 => {
+            Some((after(x * device) / device, before(y * device) / device))
+        }
+        PixelSnapping::TextPixel
+        | PixelSnapping::Auto
+        | PixelSnapping::Round
+        | PixelSnapping::HalfDown
+        | PixelSnapping::None => None,
+    }
+}
+
+/// Move the lines of a box together, so that the text they are starts where the box says.
+fn settle_text(node: &mut BoxNode, device: f64) {
+    let least = |at: fn(&TextLineFragment) -> f64| node.text_lines.iter().map(at).reduce(f64::min);
+    let (Some(x), Some(y)) = (least(|line| line.x), least(|line| line.y)) else {
+        return;
+    };
+    let (x, y) = (node.x + x, node.y + y);
+    let Some((to_x, to_y)) = start_of_text(node.pixel_snapping, device, (x, y)) else {
+        return;
+    };
+    for line in &mut node.text_lines {
+        line.x += to_x - x;
+        line.y += to_y - y;
+        line.baseline += to_y - y;
+    }
+}
+
 /// Snap the marked boxes of a projected tree, `device` pixels to a point. `zoomed` when the
 /// card is not drawn at its natural size.
 pub(super) fn apply(node: &mut BoxNode, device: f64, zoomed: bool) {
@@ -142,6 +184,7 @@ pub(super) fn apply(node: &mut BoxNode, device: f64, zoomed: bool) {
             line.baseline = baseline;
         }
     }
+    settle_text(node, device);
     for child in &mut node.children {
         apply(child, device, zoomed);
     }
@@ -181,6 +224,34 @@ mod tests {
         assert_eq!((left.x, left.y, left.height), (10.3, 10.0, 11.0));
         assert!((left.x + left.width - 21.0).abs() < 1e-9);
         assert_eq!(left.pixel_snapping, PixelSnapping::None);
+    }
+
+    #[test]
+    fn a_text_starts_at_a_whole_point_or_pixel() {
+        let mut centered = node(PixelSnapping::TextPoint);
+        let style = serde_json::json!({"font": {"family": "sans-serif", "size": 10.0, "weight": 400.0, "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal", "overflowWrap": "normal"});
+        centered.text_lines = serde_json::from_value(serde_json::json!([
+            {"line": 0, "text": "one", "x": 5.2, "y": 0.8, "width": 9.0, "height": 4.0, "baseline": 3.9, "style": style},
+            {"line": 1, "text": "longer", "x": 1.0, "y": 4.8, "width": 17.4, "height": 4.0, "baseline": 7.9, "style": style},
+        ]))
+        .expect("lines");
+        apply(&mut centered, 1.0, false);
+        assert_eq!((centered.x, centered.y), (10.3, 20.7));
+        let near = |found: f64, wanted: f64| assert!((found - wanted).abs() < 1e-9, "{found}");
+        let lines = &centered.text_lines;
+        // The longer line starts at 11.3 and goes to 11; the shorter one keeps its distance.
+        near(centered.x + lines[1].x, 11.0);
+        near(centered.x + lines[0].x, 15.2);
+        near(centered.y + lines[0].y, 21.0);
+        near(centered.y + lines[0].baseline, 24.1);
+        near(centered.y + lines[1].y, 25.0);
+        let mut pixels = node(PixelSnapping::TextPixel);
+        pixels.text_lines = centered.text_lines.clone();
+        (pixels.x, pixels.y) = (10.9, 21.4);
+        apply(&mut pixels, 2.0, false);
+        // 11.6 across goes to 12 and 21.7 down to 21.5, with two pixels for a point.
+        near(pixels.x + pixels.text_lines[1].x, 12.0);
+        near(pixels.y + pixels.text_lines[0].y, 21.5);
     }
 
     #[test]

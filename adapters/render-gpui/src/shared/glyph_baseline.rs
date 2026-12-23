@@ -23,9 +23,11 @@ pub(crate) fn on_device_row(y: f32, device: f32) -> f32 {
 pub(super) fn snapped(y: f32, device: f32, snapping: PixelSnapping) -> f32 {
     match snapping {
         PixelSnapping::HalfDown => y - HAIR as f32,
-        PixelSnapping::Auto | PixelSnapping::Round | PixelSnapping::None => {
-            on_device_row(y, device)
-        }
+        PixelSnapping::Auto
+        | PixelSnapping::Round
+        | PixelSnapping::TextPoint
+        | PixelSnapping::TextPixel
+        | PixelSnapping::None => on_device_row(y, device),
     }
 }
 
