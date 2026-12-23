@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-24: 영어판에 배경 그림 층의 `resolution`·`filter`와 크기 `scaleDown`, 격자 그라데이션 `meshGradient`, `boxShape`의 상자 경로, 늘어나는 글리프 `stretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 룩의 수 `start-rest`와 `whole-이름`, 호의 네모난 끝 `square`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 2026-12-23: 영어판에 줄 양 끝의 자간을 빼는 `letterSpacingEdges`와, `pathTrimOffset`이 윤곽의 끝을 지나 처음으로 이어지는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

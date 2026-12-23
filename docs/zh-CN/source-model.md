@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版新增了背景图片层的 `resolution`、`filter` 和尺寸 `scaleDown`，网格渐变 `meshGradient`、`boxShape` 的盒子路径，以及可拉伸的字形 `stretch`。本译文尚未同步。
 > 2026-12-24：英文版新增了外观的数值 `start-rest` 和 `whole-名称`，以及弧线的方形端点 `square`。本译文尚未同步。
 
 > 2026-12-23：英文版新增了去掉行首行尾字距的 `letterSpacingEdges`，以及 `pathTrimOffset` 越过轮廓终点后从起点继续的规则。本译文尚未同步。
