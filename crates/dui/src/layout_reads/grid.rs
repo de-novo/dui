@@ -1,6 +1,13 @@
 //! A descendant of another grid item cannot change a track whose size
 //! and placement are already determined without its intrinsic contribution.
-use super::{Context, Proof, horizontal_axis, keyword_is_auto, sm, style_value};
+use super::{
+    context::Context,
+    elements::horizontal_axis,
+    proof::Proof,
+    style_values::{keyword_is_auto, style_value},
+};
+use dui_core::source_model as sm;
+use dui_layout::BoxNode;
 use sm::{GridTrack, LengthUnit, StyleProperty as P, StyleValue as V};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -37,6 +44,45 @@ fn positive_px(value: Option<&V>) -> bool {
     matches!(value, Some(V::Length {unit: LengthUnit::Px, value}) if value.is_finite() && *value > 0.0)
 }
 
+fn percentage(value: Option<&V>) -> bool {
+    matches!(
+        value,
+        Some(V::Length {
+            unit: LengthUnit::Percent,
+            ..
+        })
+    )
+}
+
+/// The column span of an item that names no line. The cascade preserves the two original
+/// longhands alongside the composed span, so a definite line still pins placement.
+fn auto_placed_span(item: &sm::Element, columns: usize) -> Option<usize> {
+    let span = match style_value(item, P::GridColumnSpan) {
+        None => 1,
+        Some(V::Number { value })
+            if value.fract() == 0.0 && *value >= 1.0 && *value <= columns as f64 =>
+        {
+            *value as usize
+        }
+        _ => return None,
+    };
+    [P::GridColumnStart, P::GridColumnEnd]
+        .into_iter()
+        .all(|p| {
+            let line = style_value(item, p);
+            keyword_is_auto(line)
+                || line.and_then(dui_css::value::numeric_grid_span) == Some(span as f64)
+        })
+        .then_some(span)
+}
+
+/// How a container fills its rows: a grid, full lines of a wrapping row, or a flex column.
+struct RowFlow {
+    grid: bool,
+    wrapping_row: bool,
+    columns: usize,
+}
+
 impl Context<'_> {
     // Fixed-minimum tracks do not consult intrinsic contributions. Follow only
     // stretched block and column children that fill their parent's content box.
@@ -44,7 +90,7 @@ impl Context<'_> {
     pub(super) fn grid_client_width(&self, id: &str) -> Option<serde_json::Value> {
         let mut key = id;
         let target = self.boxes.get(id)?;
-        if !super::zero_border_edges(self.elements.get(id)?.element, target)
+        if !super::own_geometry::zero_border_edges(self.elements.get(id)?.element, target)
             || [target.padding.left, target.padding.right]
                 .iter()
                 .any(|v| *v != 0.)
@@ -54,34 +100,8 @@ impl Context<'_> {
         }
         loop {
             let entry = self.elements.get(key)?;
-            let el = entry.element;
             let node = *self.boxes.get(key)?;
-            let field = |p| style_value(el, p);
-            if !self.flow_box_with_auto_ratio(key)
-                || self.may_scroll(key)
-                || self.effective_zoom(key)? != 1.
-                || !self.fact(key)?.scrollbar_inline_unknowns.is_empty()
-                || node.scrollbar.left != 0.
-                || node.scrollbar.right != 0.
-                || !super::finite(node)
-                || node.width <= 0.
-                || !matches!(self.display(key), Some("block" | "flex"))
-                || !matches!(field(P::BoxSizing),Some(V::Keyword{value}) if value=="border-box")
-                || ![P::MarginStart, P::MarginEnd]
-                    .into_iter()
-                    .all(|p| zero(field(p)))
-                || !super::keyword_is_auto(field(P::MinWidth))
-                || field(P::MaxWidth).is_some()
-                || !keyword_is_auto(field(P::AlignSelf))
-                || !(keyword_is_auto(field(P::Width))
-                    || matches!(
-                        field(P::Width),
-                        Some(V::Length {
-                            unit: LengthUnit::Percent,
-                            value: 100.
-                        })
-                    ))
-            {
+            if !self.stretched_border_box(key, entry.element, node)? {
                 return None;
             }
             let parent = entry.parent.as_deref()?;
@@ -89,92 +109,21 @@ impl Context<'_> {
                 return None;
             }
             let owner = self.elements.get(parent)?.element;
-            let style = |p| style_value(owner, p);
             match self.display(parent)? {
                 "grid" => {
-                    if !self.independent_flow_width(parent)
-                        || !stretch(style(P::JustifyItems))
-                        || !keyword_is_auto(field(P::JustifySelf))
-                        || !keyword_is_auto(field(P::Width))
-                        || self.may_scroll(parent)
-                        || owner.children.len() < 2
-                        || [
-                            P::GridAutoFlow,
-                            P::GridAutoColumns,
-                            P::GridTemplateAreas,
-                            P::GridColumnMinimum,
-                        ]
-                        .into_iter()
-                        .any(|p| style(p).is_some())
+                    if !keyword_is_auto(style_value(entry.element, P::JustifySelf))
+                        || !keyword_is_auto(style_value(entry.element, P::Width))
+                        || !self.independent_track_items(parent, owner)
+                        || self.foreign_unknown_sizes(parent, id)
                     {
                         return None;
                     }
-                    let V::Tracks { tracks } = style(P::GridTemplateColumns)? else {
-                        return None;
-                    };
-                    if tracks.is_empty() || !tracks.iter().all(independent_track) {
-                        return None;
-                    }
-                    for child in &owner.children {
-                        let sm::Node::Element(item) = child else {
-                            return None;
-                        };
-                        if !self.grid_flow_box(&item.id)
-                            || self.box_parents.get(&item.id)? != parent
-                        {
-                            return None;
-                        }
-                        let span = match style_value(item, P::GridColumnSpan) {
-                            None => 1.,
-                            Some(V::Number { value })
-                                if value.fract() == 0.
-                                    && *value >= 1.
-                                    && *value <= tracks.len() as f64 =>
-                            {
-                                *value
-                            }
-                            _ => return None,
-                        };
-                        if [P::GridColumnStart, P::GridColumnEnd].into_iter().any(|p| {
-                            !keyword_is_auto(style_value(item, p))
-                                && style_value(item, p).and_then(dui_css::value::numeric_grid_span)
-                                    != Some(span)
-                        }) {
-                            return None;
-                        }
-                    }
-                    if self.unknowns.iter().any(|(other, (_, taint))| {
-                        *taint != super::Taint::InlineContainment
-                            && !self.ancestor_or_self(parent, other)
-                            && self.unknown_affects_read_axis(
-                                other,
-                                id,
-                                *taint,
-                                super::DependencyAxis::InlineSize,
-                            )
-                    }) {
-                        return None;
-                    }
-                    let mut answer = serde_json::json!({"sizeOnly":true,"clientWidth":self.unscaled_rounded_size(id,target.width)?});
-                    let fact = self.fact(id)?;
-                    if fact.capped_column_minimum
-                        && fact.scrollbar_block_unknowns.is_empty()
-                        && target.height > 0.
-                        && target.padding.top == 0.
-                        && target.padding.bottom == 0.
-                        && target.scrollbar.top == 0.
-                        && target.scrollbar.bottom == 0.
-                    {
-                        answer["clientHeight"] =
-                            self.unscaled_rounded_size(id, target.height)?.into();
-                        answer["resize"] = super::resize_dimensions(target, 1.);
-                    }
-                    return Some(answer);
+                    return self.grid_item_client_size(id, target);
                 }
                 "flex"
                     if self.style_keyword(parent, P::Direction) == Some("column")
                         && matches!(self.style_keyword(parent, P::Wrap), None | Some("nowrap"))
-                        && stretch(style(P::AlignItems)) => {}
+                        && stretch(style_value(owner, P::AlignItems)) => {}
                 "block" => (),
                 _ => return None,
             }
@@ -182,12 +131,115 @@ impl Context<'_> {
             if (node.width
                 - (b.width - b.border.left - b.border.right - b.padding.left - b.padding.right))
                 .abs()
-                > super::EPSILON
+                > super::rects::EPSILON
             {
                 return None;
             }
             key = parent;
         }
+    }
+
+    /// A block or flex box without scroll indicators whose auto or full width takes the whole
+    /// inline size its parent offers.
+    fn stretched_border_box(&self, key: &str, el: &sm::Element, node: &BoxNode) -> Option<bool> {
+        let field = |p| style_value(el, p);
+        Some(
+            self.flow_box_with_auto_ratio(key)
+                && !self.may_scroll(key)
+                && self.effective_zoom(key)? == 1.
+                && self.fact(key)?.scrollbar_inline_unknowns.is_empty()
+                && node.scrollbar.left == 0.
+                && node.scrollbar.right == 0.
+                && super::rects::finite(node)
+                && node.width > 0.
+                && matches!(self.display(key), Some("block" | "flex"))
+                && matches!(field(P::BoxSizing), Some(V::Keyword { value }) if value == "border-box")
+                && [P::MarginStart, P::MarginEnd]
+                    .into_iter()
+                    .all(|p| zero(field(p)))
+                && keyword_is_auto(field(P::MinWidth))
+                && field(P::MaxWidth).is_none()
+                && keyword_is_auto(field(P::AlignSelf))
+                && (keyword_is_auto(field(P::Width))
+                    || matches!(
+                        field(P::Width),
+                        Some(V::Length {
+                            unit: LengthUnit::Percent,
+                            value: 100.
+                        })
+                    )),
+        )
+    }
+
+    /// The columns of the grid are fixed without its items, and every item only spans columns
+    /// it names itself.
+    fn independent_track_items(&self, id: &str, owner: &sm::Element) -> bool {
+        let style = |p| style_value(owner, p);
+        if !self.independent_flow_width(id)
+            || !stretch(style(P::JustifyItems))
+            || self.may_scroll(id)
+            || owner.children.len() < 2
+            || [
+                P::GridAutoFlow,
+                P::GridAutoColumns,
+                P::GridTemplateAreas,
+                P::GridColumnMinimum,
+            ]
+            .into_iter()
+            .any(|p| style(p).is_some())
+        {
+            return false;
+        }
+        let Some(V::Tracks { tracks }) = style(P::GridTemplateColumns) else {
+            return false;
+        };
+        !tracks.is_empty()
+            && tracks.iter().all(independent_track)
+            && owner.children.iter().all(|child| {
+                let sm::Node::Element(item) = child else {
+                    return false;
+                };
+                self.grid_flow_box(&item.id)
+                    && self
+                        .box_parents
+                        .get(&item.id)
+                        .is_some_and(|parent| parent == id)
+                    && auto_placed_span(item, tracks.len()).is_some()
+            })
+    }
+
+    /// An unknown outside the grid can reach the inline size that the read asks for.
+    fn foreign_unknown_sizes(&self, grid: &str, id: &str) -> bool {
+        self.unknowns.iter().any(|(other, (_, taint))| {
+            *taint != super::proof::Taint::InlineContainment
+                && !self.ancestor_or_self(grid, other)
+                && self.unknown_affects_read_axis(
+                    other,
+                    id,
+                    *taint,
+                    super::proof::DependencyAxis::InlineSize,
+                )
+        })
+    }
+
+    fn grid_item_client_size(&self, id: &str, target: &BoxNode) -> Option<serde_json::Value> {
+        let mut answer = serde_json::json!({
+            "sizeOnly": true,
+            "clientWidth": self.unscaled_rounded_size(id, target.width)?,
+        });
+        let fact = self.fact(id)?;
+        if fact.capped_column_minimum
+            && fact.scrollbar_block_unknowns.is_empty()
+            && target.height > 0.
+            && target.padding.top == 0.
+            && target.padding.bottom == 0.
+            && target.scrollbar.top == 0.
+            && target.scrollbar.bottom == 0.
+        {
+            answer["clientHeight"] = self.unscaled_rounded_size(id, target.height)?.into();
+            answer["resize"] = super::rects::resize_dimensions(target, 1.);
+        }
+        Some(answer)
     }
 
     fn grid_flow_box(&self, id: &str) -> bool {
@@ -485,89 +537,11 @@ impl Context<'_> {
     // row-major, non-spanning items contribute only to their own row.
     // A regular flex column and full-width wrapping items have one item per row.
     fn flow_rows_for(&self, id: &str) -> Option<Vec<(String, usize)>> {
-        let entry = &self.elements[id];
-        let style = |p| style_value(entry.element, p);
-        let grid = self.display(id) == Some("grid");
-        let wrapping_row = self.wrapping_row(id);
-        if !(grid
-            || wrapping_row
-            || self.display(id) == Some("flex")
-                && self.style_keyword(id, P::Direction) == Some("column"))
-            || entry.has_text
-            || entry.element.children.len() < 2
-            || !self.content_height_path(id, wrapping_row)
-            || [P::Gap, P::RowGap].into_iter().any(|p| {
-                matches!(
-                    style(p),
-                    Some(V::Length {
-                        unit: LengthUnit::Percent,
-                        ..
-                    })
-                )
-            })
-        {
-            return None;
-        }
-        let columns = if grid {
-            let parent = entry.parent.as_deref()?;
-            // The grid stretches across a size-independent flex column.
-            if self.display(parent) != Some("flex")
-                || self.style_keyword(parent, P::Direction) != Some("column")
-                || !self.independent_flow_width(parent)
-                || !stretch(style_value(self.elements[parent].element, P::AlignItems))
-                || !keyword_is_auto(style(P::AlignSelf))
-                || !keyword_is_auto(style(P::Width))
-                || !keyword_is_auto(style(P::MinHeight))
-                || !keyword_is_auto(style(P::FlexBasis))
-                || !matches!(style(P::Grow), None | Some(V::Number { value: 0.0 }))
-                || [P::MarginStart, P::MarginEnd]
-                    .into_iter()
-                    .any(|p| style(p).is_some() && keyword_is_auto(style(p)))
-                || [
-                    P::GridAutoFlow,
-                    P::GridAutoColumns,
-                    P::GridAutoRows,
-                    P::GridTemplateRows,
-                    P::GridTemplateAreas,
-                    P::GridColumnMinimum,
-                ]
-                .into_iter()
-                .any(|p| style(p).is_some())
-                || !stretch(style(P::JustifyContent))
-                || !stretch(style(P::AlignContent))
-                || !stretch(style(P::AlignItems))
-            {
-                return None;
-            }
-            match style(P::GridTemplateColumns) {
-                None => 1,
-                Some(V::Tracks { tracks })
-                    if !tracks.is_empty() && tracks.iter().all(independent_track) =>
-                {
-                    tracks.len()
-                }
-                _ => return None,
-            }
-        } else {
-            if !self.independent_flow_width(id) {
-                return None;
-            }
-            1
-        };
+        let flow = self.row_flow(id)?;
         let mut rows = Vec::new();
         let (mut row, mut col) = (0, 0);
-        for child in &entry.element.children {
-            // A whitespace-only text sequence between flex items does
-            // not form an anonymous item. Never discard non-breaking spaces.
-            if wrapping_row
-                && let sm::Node::Text(text) = child
-                && matches!(
-                    self.style_keyword(id, P::WhiteSpace),
-                    None | Some("normal" | "nowrap")
-                )
-                && super::literal_text(&text.parts)
-                    .is_some_and(|s| s.bytes().all(|b| matches!(b, b' ' | b'\n' | b'\r' | b'\t')))
-            {
+        for child in &self.elements[id].element.children {
+            if flow.wrapping_row && self.no_anonymous_item(id, child) {
                 continue;
             }
             let sm::Node::Element(item) = child else {
@@ -580,56 +554,14 @@ impl Context<'_> {
             {
                 continue;
             }
-            let field = |p| style_value(item, p);
-            if !self.grid_flow_box(&item.id)
-                || wrapping_row && !self.full_line_item(item)
-                || self.box_parents.get(&item.id).map(String::as_str) != Some(id)
-                || [P::Order, P::GridRowStart, P::GridRowEnd, P::GridRowSpan]
-                    .into_iter()
-                    .any(|p| field(p).is_some())
-                || !keyword_is_auto(field(P::AlignSelf))
-                || !matches!(self.display(&item.id), Some("block" | "flex" | "grid"))
-                || !grid
-                    && (!matches!(field(P::Grow), None | Some(V::Number { value: 0.0 }))
-                        || !keyword_is_auto(field(P::FlexBasis))
-                        || [P::Height, P::MinHeight, P::MaxHeight]
-                            .into_iter()
-                            .any(|p| {
-                                matches!(
-                                    field(p),
-                                    Some(V::Length {
-                                        unit: LengthUnit::Percent,
-                                        ..
-                                    })
-                                )
-                            })
-                        || [P::MarginTop, P::MarginBottom]
-                            .into_iter()
-                            .any(|p| field(p).is_some() && keyword_is_auto(field(p))))
-            {
+            if !self.contributes_to_own_row(id, item, &flow) {
                 return None;
             }
-            let span = match field(P::GridColumnSpan) {
-                None => 1,
-                Some(V::Number { value })
-                    if grid
-                        && value.fract() == 0.0
-                        && *value >= 1.0
-                        && *value <= columns as f64 =>
-                {
-                    *value as usize
-                }
-                _ => return None,
-            };
-            // The cascade preserves the two original longhands alongside
-            // the composed span. A definite line still pins placement.
-            if [P::GridColumnStart, P::GridColumnEnd].into_iter().any(|p| {
-                !keyword_is_auto(field(p))
-                    && field(p).and_then(dui_css::value::numeric_grid_span) != Some(span as f64)
-            }) {
+            let span = auto_placed_span(item, flow.columns)?;
+            if !flow.grid && style_value(item, P::GridColumnSpan).is_some() {
                 return None;
             }
-            if col + span > columns {
+            if col + span > flow.columns {
                 row += 1;
                 col = 0;
             }
@@ -637,6 +569,115 @@ impl Context<'_> {
             col += span;
         }
         Some(rows)
+    }
+
+    /// How the box fills its rows, when its columns and its height do not depend on them.
+    fn row_flow(&self, id: &str) -> Option<RowFlow> {
+        let entry = &self.elements[id];
+        let grid = self.display(id) == Some("grid");
+        let wrapping_row = self.wrapping_row(id);
+        if !(grid
+            || wrapping_row
+            || self.display(id) == Some("flex")
+                && self.style_keyword(id, P::Direction) == Some("column"))
+            || entry.has_text
+            || entry.element.children.len() < 2
+            || !self.content_height_path(id, wrapping_row)
+            || [P::Gap, P::RowGap]
+                .into_iter()
+                .any(|p| percentage(style_value(entry.element, p)))
+        {
+            return None;
+        }
+        let columns = if grid {
+            self.independent_columns(entry.element, entry.parent.as_deref()?)?
+        } else if self.independent_flow_width(id) {
+            1
+        } else {
+            return None;
+        };
+        Some(RowFlow {
+            grid,
+            wrapping_row,
+            columns,
+        })
+    }
+
+    /// The column count of a grid that stretches across a size-independent flex column.
+    fn independent_columns(&self, grid: &sm::Element, parent: &str) -> Option<usize> {
+        let style = |p| style_value(grid, p);
+        if self.display(parent) != Some("flex")
+            || self.style_keyword(parent, P::Direction) != Some("column")
+            || !self.independent_flow_width(parent)
+            || !stretch(style_value(self.elements[parent].element, P::AlignItems))
+            || !keyword_is_auto(style(P::AlignSelf))
+            || !keyword_is_auto(style(P::Width))
+            || !keyword_is_auto(style(P::MinHeight))
+            || !keyword_is_auto(style(P::FlexBasis))
+            || !matches!(style(P::Grow), None | Some(V::Number { value: 0.0 }))
+            || [P::MarginStart, P::MarginEnd]
+                .into_iter()
+                .any(|p| style(p).is_some() && keyword_is_auto(style(p)))
+            || [
+                P::GridAutoFlow,
+                P::GridAutoColumns,
+                P::GridAutoRows,
+                P::GridTemplateRows,
+                P::GridTemplateAreas,
+                P::GridColumnMinimum,
+            ]
+            .into_iter()
+            .any(|p| style(p).is_some())
+            || !stretch(style(P::JustifyContent))
+            || !stretch(style(P::AlignContent))
+            || !stretch(style(P::AlignItems))
+        {
+            return None;
+        }
+        match style(P::GridTemplateColumns) {
+            None => Some(1),
+            Some(V::Tracks { tracks })
+                if !tracks.is_empty() && tracks.iter().all(independent_track) =>
+            {
+                Some(tracks.len())
+            }
+            _ => None,
+        }
+    }
+
+    /// A whitespace-only text sequence between flex items does not form an anonymous item.
+    /// Never discard non-breaking spaces.
+    fn no_anonymous_item(&self, id: &str, child: &sm::Node) -> bool {
+        let sm::Node::Text(text) = child else {
+            return false;
+        };
+        matches!(
+            self.style_keyword(id, P::WhiteSpace),
+            None | Some("normal" | "nowrap")
+        ) && super::elements::literal_text(&text.parts)
+            .is_some_and(|s| s.bytes().all(|b| matches!(b, b' ' | b'\n' | b'\r' | b'\t')))
+    }
+
+    /// The item lies in the flow of its container and sizes no row but its own.
+    fn contributes_to_own_row(&self, id: &str, item: &sm::Element, flow: &RowFlow) -> bool {
+        let field = |p| style_value(item, p);
+        self.grid_flow_box(&item.id)
+            && (!flow.wrapping_row || self.full_line_item(item))
+            && self.box_parents.get(&item.id).map(String::as_str) == Some(id)
+            && [P::Order, P::GridRowStart, P::GridRowEnd, P::GridRowSpan]
+                .into_iter()
+                .all(|p| field(p).is_none())
+            && keyword_is_auto(field(P::AlignSelf))
+            && matches!(self.display(&item.id), Some("block" | "flex" | "grid"))
+            && (flow.grid
+                || matches!(field(P::Grow), None | Some(V::Number { value: 0.0 }))
+                    && keyword_is_auto(field(P::FlexBasis))
+                    && ![P::Height, P::MinHeight, P::MaxHeight]
+                        .into_iter()
+                        .any(|p| percentage(field(p)))
+                    && ![P::MarginTop, P::MarginBottom]
+                        .into_iter()
+                        .any(|p| field(p).is_some() && keyword_is_auto(field(p))))
     }
 
     pub(super) fn ordered_flow_rows(&self) -> BTreeMap<String, usize> {

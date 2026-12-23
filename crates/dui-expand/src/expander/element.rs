@@ -1,5 +1,6 @@
 //! One source element expanded with its props, class, style and children.
 
+use super::inline_style::ElementStyle;
 use super::state::{ElementInput, Expander};
 use crate::dom_facts::DomFacts;
 use crate::runtime::js_value::runtime_string;
@@ -116,14 +117,13 @@ impl<'a> Expander<'a> {
                 _ => None,
             });
         if let Some(object) = dynamic_style.as_deref() {
-            self.apply_runtime_style_object(
-                &mut resolved_style,
-                &mut unresolved_style,
-                &mut unmodeled_style,
-                object,
-                inline_css.as_deref(),
+            let target = ElementStyle {
+                style: &mut resolved_style,
+                unresolved: &mut unresolved_style,
+                unmodeled: &mut unmodeled_style,
                 location,
-            );
+            };
+            self.apply_runtime_style_object(target, object, inline_css.as_deref());
         }
         let expanded_shadow_root = shadow_root.map(|root| {
             Box::new(sm::ShadowRoot {

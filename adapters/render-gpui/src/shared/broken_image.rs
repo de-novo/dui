@@ -5,7 +5,11 @@
 //! size a silver line around the box with the picture two pixels inside it. The drawing is
 //! our own.
 
-use super::{Rect, SharedPainter, Values, fill_polygons, frame, keyword, with_opacity};
+use super::{
+    borders::fill_polygons,
+    painter::SharedPainter,
+    style_values::{Rect, Values, frame, keyword, with_opacity},
+};
 use crate::hsla;
 use dui_layout::BoxNode;
 use gpui::{Bounds, Edges, Pixels, Point, Window, point, px, size};
@@ -56,7 +60,7 @@ pub(super) fn shows(painter: &SharedPainter, node: &BoxNode) -> bool {
     node.tag.as_deref() == Some("img")
         && match painter.context.nodes.get(&node.id) {
             Some(entry) => {
-                super::literal_prop(entry, "imageBroken").is_some() && node.children.is_empty()
+                crate::literal_prop(entry, "imageBroken").is_some() && node.children.is_empty()
             }
             None => node.id.ends_with(&dui_layout::broken_image_id("")),
         }
@@ -66,7 +70,7 @@ pub(super) fn shows(painter: &SharedPainter, node: &BoxNode) -> bool {
 /// the layout.
 pub(super) fn cut_words(node: &Value, values: &mut Values) {
     let broken = node.get("tag").and_then(Value::as_str) == Some("img")
-        && super::literal_prop(node, "imageBroken").is_some();
+        && crate::literal_prop(node, "imageBroken").is_some();
     if broken && keyword(values, "display").is_some_and(|display| display != "inline") {
         for axis in ["overflowX", "overflowY"] {
             values.insert(axis.to_owned(), crate::RValue::Keyword("hidden".to_owned()));
@@ -91,7 +95,8 @@ impl SharedPainter<'_> {
         let ink = |color: u32| with_opacity(hsla(color), opacity);
         let side = px(SIDE * unit);
         if area.size.width > side || area.size.height > side {
-            let mut line = super::quad(area, Default::default(), gpui::Hsla::transparent_black());
+            let mut line =
+                super::background::quad(area, Default::default(), gpui::Hsla::transparent_black());
             line.border_widths = Edges::all(px(unit));
             line.border_color = ink(LINE);
             crate::transform::paint_quad(window, line, None);
@@ -101,7 +106,7 @@ impl SharedPainter<'_> {
                 size: size(area.size.width - edge * 2.0, area.size.height - edge * 2.0),
             };
         }
-        super::with_clip(window, area, Default::default(), |window| {
+        super::clips::with_clip(window, area, Default::default(), |window| {
             for (shape, color) in [
                 (OUTLINE.as_slice(), SHEET),
                 (INSIDE.as_slice(), SKY),

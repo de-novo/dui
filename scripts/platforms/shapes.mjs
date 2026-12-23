@@ -115,3 +115,33 @@ export function plus(mark, source) {
   const down = `M${round(cx)} ${round(stroke / 2)}L${round(cx)} ${round(mark.height - stroke / 2)}`;
   return glyph(mark, across + down, stroke, source);
 }
+
+/// A question mark: a half ellipse over the top from the left end to the right, a straight
+/// line in to the stem, the stem down, and a dot. The ellipse meets the measured top middle
+/// (`topX`) and left middle (`leftY`); the stem and the dot stand at the bottom middle
+/// (`bottomX`) and span the runs of ink measured down the middle (`runs`: the hook's top,
+/// the stem, the dot, from the frame's top). The dot is a second stroke as long as its run,
+/// so its round caps are counted twice, as `plus` counts them.
+export function question(mark, runs, source) {
+  const [, stemRun, dotRun] = runs.map((run) => ({ start: run.start - mark.y, end: run.end - mark.y }));
+  const [cx, cy, stemX] = [mark.topX - mark.x, mark.leftY - mark.y, mark.bottomX - mark.x];
+  const shape = (stroke) => {
+    const rx = cx - stroke / 2;
+    const ry = Math.max(0, cy - stroke / 2);
+    const right = [cx + rx, cy];
+    const stemTop = [stemX, stemRun.start + stroke / 2];
+    const stemEnd = [stemX, stemRun.end - stroke / 2];
+    const dot = [dotRun.start + stroke / 2, Math.max(dotRun.start + stroke / 2 + 0.01, dotRun.end - stroke / 2)];
+    const arc = Math.PI * Math.sqrt((rx * rx + ry * ry) / 2);
+    const length =
+      arc + distance(right, stemTop) + distance(stemTop, stemEnd) + (dot[1] - dot[0]) + (Math.PI * stroke) / 4;
+    return { rx, ry, right, stemTop, stemEnd, dot, length };
+  };
+  const stroke = strokeFor(mark.area, shape);
+  const { rx, ry, right, stemTop, stemEnd, dot } = shape(stroke);
+  const point = ([x, y]) => `${round(x)} ${round(y)}`;
+  const d =
+    `M${point([cx - rx, cy])}A${round(rx)} ${round(ry)} 0 0 1 ${point(right)}` +
+    `L${point(stemTop)}L${point(stemEnd)}M${point([stemX, dot[0]])}L${point([stemX, dot[1]])}`;
+  return glyph(mark, d, stroke, source);
+}

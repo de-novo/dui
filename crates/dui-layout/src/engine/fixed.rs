@@ -6,7 +6,12 @@
 //! ancestor holds absolutely positioned boxes alone, so otherwise the box stays unresolved.
 //! A box in the top layer is always laid out against the viewport (CSS Position 4 §4).
 
-use super::*;
+use super::{
+    output::LayoutError,
+    tree_build::{builder::Builder, record::Record},
+};
+use std::collections::BTreeMap;
+use taffy::prelude::Position;
 
 /// Why a fixed box keeps its viewport placement although an ancestor contains it.
 pub(super) const FIXED_BEHIND_ABSOLUTE: &str = "position: fixed box whose containing block lies \

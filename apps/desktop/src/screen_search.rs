@@ -130,29 +130,31 @@ mod tests {
     #[ignore = "run with a captured archive via npm run check:desktop-search"]
     fn search_captured_screens(cx: &mut TestAppContext) {
         let dui_home = PathBuf::from(env::var_os("DUI_DESKTOP_SEARCH_HOME").expect("test archive"));
-        let (handle, view) = cx
-            .update(|cx| {
-                gpui_kit::init(cx);
-                cx.set_reduce_motion(true);
-                let opts = LaunchOptions {
-                    dui_home,
-                    project: None,
-                    run_id: None,
-                    screen_path: None,
-                    view: ViewMode::Overview,
-                    canvas_diff: false,
-                    capture_evidence: false,
-                    full_1x: false,
-                    card_width: None,
-                    dark: true,
-                    lang: UiLang::En,
-                    viewport_width: 1440,
-                    viewport_height: 920,
-                };
-                gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-                    cx.new(|cx| DuiDesktopView::new(opts, window, cx))
-                })
+        let opening = cx.update(|cx| {
+            gpui_kit::init(cx);
+            cx.set_reduce_motion(true);
+            let opts = LaunchOptions {
+                dui_home,
+                project: None,
+                run_id: None,
+                screen_path: None,
+                view: ViewMode::Overview,
+                canvas_diff: false,
+                capture_evidence: false,
+                full_1x: false,
+                card_width: None,
+                dark: true,
+                lang: UiLang::En,
+                viewport_width: 1440,
+                viewport_height: 920,
+            };
+            gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+                cx.new(|cx| DuiDesktopView::new(opts, window, cx))
             })
+        });
+        let (handle, view) = cx
+            .foreground_executor()
+            .block_test(opening)
             .expect("open desktop map");
         let paths = cx.read_entity(&view, |v, _| {
             v.active_run()

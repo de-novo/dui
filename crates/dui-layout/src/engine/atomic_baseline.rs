@@ -2,10 +2,15 @@
 //! §baseline-source, CSS Box Alignment 3 §9.1).
 
 use super::{
-    BoxNode, ComputedStyle, InlineItem, LayoutFacts, NodeLayoutFacts, TextLineFragment,
-    TextMeasurer, TextStyle, keyword,
+    inline::items::InlineItem,
+    output::{BoxNode, LayoutFacts, NodeLayoutFacts, TextLineFragment},
+    style_values::keyword,
 };
-use crate::controls::InputKind;
+use crate::{
+    controls::InputKind,
+    measure::{TextMeasurer, TextStyle},
+    style::ComputedStyle,
+};
 use dui_core::source_model as sm;
 
 /// Which baseline of the box is aligned.
@@ -34,7 +39,7 @@ impl Rule {
         display: &str,
         layout_contained: bool,
     ) -> Option<Self> {
-        if !super::atomic_inline_display(display) {
+        if !super::inline::display::atomic_inline_display(display) {
             return None;
         }
         if layout_contained {

@@ -1,5 +1,6 @@
 //! Grid track lists and the preview of an incomplete grid.
 
+use crate::css_text::split_top_level_commas;
 use crate::value::length;
 use dui_core::source_model as m;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
@@ -7,29 +8,6 @@ use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 pub(crate) fn numeric_or_calc_length(raw: &str) -> Option<m::Length> {
     crate::value::numeric_length(raw)
         .or_else(|| crate::evaluation::calc_length(raw, &std::collections::BTreeMap::new()))
-}
-
-pub(super) fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
-    let mut out = Vec::new();
-    let mut start = 0usize;
-    let mut depth = 0usize;
-    for (index, character) in text.char_indices() {
-        match character {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.checked_sub(1)?,
-            ',' if depth == 0 => {
-                out.push(text[start..index].trim());
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    if depth == 0 {
-        out.push(text[start..].trim());
-        Some(out)
-    } else {
-        None
-    }
 }
 
 pub(super) fn split_track_list(text: &str) -> Vec<&str> {

@@ -13,7 +13,6 @@ use super::clip::{
     legacy_clip_applicability,
 };
 use super::current_color::{resolve_current_color, resolve_outline_color_auto};
-use super::decide_simple::decide_simple;
 use super::declaration_projection::{base_candidate_rule_ids, project_shared_css_declaration};
 use super::element_context::element_context_id;
 use super::element_ctx::ElementCascadeCtx;
@@ -94,7 +93,7 @@ const UNPROVEN_AXIS: &str = "document writing mode or direction is unproven";
 /// axis, so checking only the horizontal-tb candidate set would be unsound.
 fn physical_overflow_independent(ctx: ElementCascadeCtx<'_>, settled_execution: bool) -> bool {
     let record = ctx.tree.element(ctx.element);
-    if record.attrs_open || record.inline_style_possible || !ctx.table.unknown_sheets.is_empty() {
+    if record.attrs_open || record.inline_possible.style || !ctx.table.unknown_sheets.is_empty() {
         return false;
     }
     for property in ["overflow-inline", "overflow-block", "all"] {
@@ -329,7 +328,7 @@ fn cascaded_value(
     let candidates = Candidates::interned(rule_ids, &properties);
     let decision = match uniform_shorthand_parts(css_property) {
         Some(parts) => uniform_shorthand_value(ctx, property, css_property, rule_ids, &parts)?,
-        None => decide_simple(ctx, candidates),
+        None => ctx.decide_simple(candidates),
     };
     Ok(Longhand {
         ctx,

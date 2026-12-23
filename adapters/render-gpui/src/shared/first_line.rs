@@ -7,7 +7,7 @@
 //! leaves a leading float uncoloured. A floated first letter of the host takes the colour
 //! too, as in Chrome.
 
-use super::SharedPaintContext;
+use super::context::SharedPaintContext;
 use dui_layout::BoxNode;
 
 /// A first-line colour and the host element whose `::first-line` rule gives it.
@@ -43,8 +43,8 @@ fn find<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
     node.children.iter().find_map(|child| find(child, id))
 }
 
-fn floats(values: &super::Values) -> bool {
-    super::keyword(values, "float").is_some_and(|float| float != "none")
+fn floats(values: &super::style_values::Values) -> bool {
+    super::style_values::keyword(values, "float").is_some_and(|float| float != "none")
 }
 
 /// The box with the first formatted line inside `node`.
@@ -58,7 +58,7 @@ fn first_line_box<'a>(context: &SharedPaintContext, node: &'a BoxNode) -> Option
             context.styles.get(&child.id).is_none_or(|values| {
                 !floats(values)
                     && !matches!(
-                        super::keyword(values, "position"),
+                        super::style_values::keyword(values, "position"),
                         Some("absolute" | "fixed")
                     )
             })

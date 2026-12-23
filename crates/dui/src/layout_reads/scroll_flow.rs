@@ -3,9 +3,14 @@
 //! The normal overflow walker still checks both axes and the worker separately
 //! verifies scroll requests, movement and the lifetime of the offset.
 use super::{
-    BoxNode, Context, LocalProof, Proof, Taint, horizontal_axis, keyword_is_auto,
-    simple_css_keyword, sm, style_value,
+    context::Context,
+    elements::horizontal_axis,
+    proof::{LocalProof, Proof, Taint},
+    style_values::{keyword_is_auto, style_value},
+    unmodeled_values::simple_css_keyword,
 };
+use dui_core::source_model as sm;
+use dui_layout::BoxNode;
 use sm::{LengthUnit, StyleProperty as P, StyleValue as V};
 use std::collections::BTreeSet;
 

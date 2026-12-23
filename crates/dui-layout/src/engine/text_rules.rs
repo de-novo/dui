@@ -2,11 +2,23 @@
 //! soft hyphens, line-break strictness and leading distribution.
 
 use super::{
-    ComputedStyle, INLINE_EDGE_OPEN, InlineChar, InlineItem, InlineLine, InlineLineEntry,
-    InlineSegment, InlineToken, LayoutEnvironment, glyph_space, keyword, ruby,
-    specified_font_size_of, value_length_px, words, wrapping_space,
+    glyph_space,
+    inline::{
+        items::{
+            INLINE_EDGE_OPEN, InlineChar, InlineItem, InlineLineEntry, InlineSegment, InlineToken,
+        },
+        line_box::InlineLine,
+        white_space::wrapping_space,
+    },
+    ruby,
+    style_values::keyword,
+    text_style::specified_font_size_of,
+    words,
 };
-use crate::measure::{TextMeasurer, TextStyle};
+use crate::{
+    measure::{TextMeasurer, TextStyle},
+    style::{ComputedStyle, LayoutEnvironment, value_length_px},
+};
 use dui_core::source_model as sm;
 use std::{collections::BTreeSet, sync::Arc};
 use unicode_linebreak::{BreakClass, break_property};
@@ -688,23 +700,28 @@ fn atomic_root(items: &[InlineItem], item: Option<usize>) -> Option<usize> {
     root
 }
 
-impl Breaks {
-    pub fn of(chars: &[InlineChar], items: &[InlineItem], block_wraps: bool) -> Self {
-        struct Unit {
-            index: usize,
-            offset: usize,
-            atomic: Option<usize>,
-            /// A `<wbr>` is between this and the character before.
-            forced: bool,
-        }
-        let mut breaks = Self {
-            before: vec![false; chars.len()],
-            block_wraps,
-        };
-        // The text the UAX #14 table sees: an atomic inline is one object in it, and box
-        // edges are not there. `text` has the same offsets with the characters themselves.
-        let mut units: Vec<Unit> = Vec::new();
-        let (mut table, mut text) = (String::new(), String::new());
+/// A character or an atomic box in the text that decides the breaks.
+struct Unit {
+    index: usize,
+    offset: usize,
+    atomic: Option<usize>,
+    /// A `<wbr>` is between this and the character before.
+    forced: bool,
+}
+
+/// The text the UAX #14 table sees: an atomic inline is one object in it, and box
+/// edges are not there.
+#[derive(Default)]
+struct BreakText {
+    units: Vec<Unit>,
+    table: String,
+    /// The characters themselves, with the same offsets as in `table`.
+    text: String,
+}
+
+impl BreakText {
+    fn of(chars: &[InlineChar], items: &[InlineItem]) -> Self {
+        let mut out = Self::default();
         let mut forced = false;
         for (index, part) in chars.iter().enumerate() {
             let atomic = atomic_root(items, part.item);
@@ -712,49 +729,119 @@ impl Breaks {
             if part.glyph.annotation {
                 continue;
             }
-            if atomic.is_some() && units.last().is_some_and(|last| last.atomic == atomic) {
+            if atomic.is_some() && out.units.last().is_some_and(|last| last.atomic == atomic) {
                 continue;
             }
             if atomic.is_none() && part.edge.is_some() {
                 forced |= part.ch == BREAK_HERE;
                 continue;
             }
-            units.push(Unit {
+            out.units.push(Unit {
                 index,
-                offset: table.len(),
+                offset: out.table.len(),
                 atomic,
                 forced: std::mem::take(&mut forced),
             });
             if atomic.is_some() {
-                table.push('\u{fffc}');
-                text.push('\u{fffc}');
+                out.table.push('\u{fffc}');
+                out.text.push('\u{fffc}');
             } else {
-                table.push(table_char(part.ch, part.rules));
-                text.push(part.ch);
+                out.table.push(table_char(part.ch, part.rules));
+                out.text.push(part.ch);
             }
         }
-        if units.len() < 2 {
-            return breaks;
-        }
-        let offsets = |all: &mut dyn Iterator<Item = usize>| -> BTreeSet<usize> { all.collect() };
-        let table_breaks = if text.is_ascii() {
+        out
+    }
+}
+
+/// `line-break: anywhere`.
+fn breaks_anywhere(part: &InlineChar) -> bool {
+    part.rules.strictness == Strictness::Anywhere
+}
+
+/// The breaks between the characters of a text, before the styles of its boxes.
+struct TextBreaks<'a> {
+    chars: &'a [InlineChar],
+    text: BreakText,
+    /// The offsets where the UAX #14 table and the word lists break.
+    table: BTreeSet<usize>,
+    /// The offsets of typographic character units, for `line-break: anywhere`.
+    graphemes: BTreeSet<usize>,
+}
+
+impl<'a> TextBreaks<'a> {
+    fn of(chars: &'a [InlineChar], text: BreakText) -> Self {
+        let table = if text.text.is_ascii() {
             BTreeSet::new()
         } else {
             // Words of scripts without spaces come from word lists.
-            offsets(
-                &mut unicode_linebreak::linebreaks(&table)
-                    .map(|(offset, _)| offset)
-                    .chain(words::starts(&table, complex)),
-            )
+            unicode_linebreak::linebreaks(&text.table)
+                .map(|(offset, _)| offset)
+                .chain(words::starts(&text.table, complex))
+                .collect()
         };
-        // Typographic character units, for `line-break: anywhere`.
-        let anywhere = |part: &InlineChar| part.rules.strictness == Strictness::Anywhere;
-        let graphemes = if chars.iter().any(anywhere) {
-            offsets(&mut text.grapheme_indices(true).map(|(offset, _)| offset))
+        let graphemes = if chars.iter().any(breaks_anywhere) {
+            let units = text.text.grapheme_indices(true);
+            units.map(|(offset, _)| offset).collect()
         } else {
             BTreeSet::new()
         };
-        for (at, pair) in units.windows(2).enumerate() {
+        Self {
+            chars,
+            text,
+            table,
+            graphemes,
+        }
+    }
+
+    /// Whether a line may end between the characters of the units `at` and `at + 1`.
+    fn between(&self, at: usize) -> bool {
+        let units = &self.text.units;
+        let right = &units[at + 1];
+        let (before, after) = (&self.chars[units[at].index], &self.chars[right.index]);
+        let two_before = at
+            .checked_sub(1)
+            .map(|at| &units[at])
+            .filter(|unit| unit.atomic.is_none())
+            .map(|unit| self.chars[unit.index].ch);
+        let usual = if before.ch.is_ascii() && after.ch.is_ascii() {
+            ascii_break(two_before, before.ch, after.ch)
+        } else {
+            self.table.contains(&right.offset)
+        };
+        if breaks_anywhere(after) {
+            return usual || self.graphemes.contains(&right.offset);
+        }
+        let word_break = before.break_all
+            && after.break_all
+            && before.ch.is_ascii_alphanumeric()
+            && after.ch.is_ascii_alphanumeric();
+        // `word-break: keep-all` keeps letters together.
+        let base = cluster_base(
+            units[..=at]
+                .iter()
+                .rev()
+                .take_while(|unit| unit.atomic.is_none())
+                .map(|unit| self.chars[unit.index].ch),
+        );
+        word_break
+            || (usual || tailored_break(before.ch, after.ch, after.rules))
+                && !base.is_some_and(|base| kept_together(base, after.ch, after.rules))
+    }
+}
+
+impl Breaks {
+    pub fn of(chars: &[InlineChar], items: &[InlineItem], block_wraps: bool) -> Self {
+        let mut breaks = Self {
+            before: vec![false; chars.len()],
+            block_wraps,
+        };
+        let text = BreakText::of(chars, items);
+        if text.units.len() < 2 {
+            return breaks;
+        }
+        let text = TextBreaks::of(chars, text);
+        for (at, pair) in text.text.units.windows(2).enumerate() {
             let [left, right] = pair else { continue };
             let (before, after) = (&chars[left.index], &chars[right.index]);
             let separator =
@@ -768,39 +855,9 @@ impl Breaks {
                 || !breaks.wraps_between(items, before.item, after.item)
             {
                 false
-            } else if left.atomic.is_some() || right.atomic.is_some() {
-                // Chrome breaks around every atomic inline, whatever is beside it.
-                true
             } else {
-                let word_break = before.break_all
-                    && after.break_all
-                    && before.ch.is_ascii_alphanumeric()
-                    && after.ch.is_ascii_alphanumeric();
-                let two_before = at
-                    .checked_sub(1)
-                    .map(|at| &units[at])
-                    .filter(|unit| unit.atomic.is_none())
-                    .map(|unit| chars[unit.index].ch);
-                let usual = if before.ch.is_ascii() && after.ch.is_ascii() {
-                    ascii_break(two_before, before.ch, after.ch)
-                } else {
-                    table_breaks.contains(&right.offset)
-                };
-                if anywhere(after) {
-                    usual || graphemes.contains(&right.offset)
-                } else {
-                    // `word-break: keep-all` keeps letters together.
-                    let base = cluster_base(
-                        units[..=at]
-                            .iter()
-                            .rev()
-                            .take_while(|unit| unit.atomic.is_none())
-                            .map(|unit| chars[unit.index].ch),
-                    );
-                    word_break
-                        || (usual || tailored_break(before.ch, after.ch, after.rules))
-                            && !base.is_some_and(|base| kept_together(base, after.ch, after.rules))
-                }
+                // Chrome breaks around every atomic inline, whatever is beside it.
+                left.atomic.is_some() || right.atomic.is_some() || text.between(at)
             };
             // A soft hyphen before the next character is a break too. Text that does not
             // wrap has none.

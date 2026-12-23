@@ -1,51 +1,127 @@
 // Controls that show a value: sliders and progress indicators.
-import { sized } from "./facts.mjs";
+import { round, sized } from "./facts.mjs";
 import { plain } from "./shared.mjs";
 
+/// The geometry of a slider in each size, read from the cases `prefix-<size>`: the frame's
+/// height, AppKit's bar and knob rects, and where the knob and the filled part reach at the
+/// value, which leaves the knob's width at the end.
+function sliderGeometry(facts, prefix) {
+  const parts = (size) => facts.case(`${prefix}-${size}`).parts;
+  const along = (width, plus) => ({ times: "value", percent: 100, dp: -width, plus });
+  return {
+    root: sized((size) => ({ height: facts.frame(`${prefix}-${size}`).height })),
+    bar: sized((size) => {
+      const { barRect } = parts(size);
+      return { top: barRect.y, height: barRect.height, borderRadius: barRect.height / 2 };
+    }),
+    filled: sized((size) => ({ width: along(parts(size).knobRect.width, parts(size).knobRect.width / 2) })),
+    knob: sized((size) => {
+      const { knobRect } = parts(size);
+      return {
+        left: along(knobRect.width, 0),
+        top: knobRect.y,
+        width: knobRect.width,
+        height: knobRect.height,
+        borderRadius: Math.min(knobRect.width, knobRect.height) / 2,
+      };
+    }),
+  };
+}
+
+/// The entries of a variant's geometry after the plain one: its regular size, then each size
+/// that differs from it.
+const variantEntries = (variant, { regular, entries }) => [
+  { if: [variant], style: regular },
+  ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
+];
+
+/// The tick marks under the bar, as many as the control states, spaced evenly from the
+/// first to the last mark the host measured.
+function tickMarks(facts, prefix) {
+  const id = (size) => `${prefix}-${size}`;
+  const row = sized((size) => {
+    const first = facts.probe(id(size), "firstTick");
+    const last = facts.probe(id(size), "lastTick");
+    return {
+      left: first.x,
+      right: round(facts.frame(id(size)).width - last.x - last.width),
+      top: first.y,
+      height: first.height,
+    };
+  });
+  const mark = facts.probe(id("regular"), "firstTick");
+  return {
+    name: "ticks",
+    source: "measured",
+    only: ["variant:ticks", "has:tickMarks"],
+    style: { position: "absolute", justifyContent: "spaceBetween", ...row.regular },
+    when: row.entries,
+    parts: [
+      {
+        name: "tick",
+        repeat: "tickMarks",
+        style: {
+          width: mark.width,
+          height: mark.height,
+          borderRadius: round(Math.sqrt(Math.max(0, (mark.width * mark.height - mark.area) / (4 - Math.PI)))),
+          background: facts.color("sliderTick", id("regular"), "firstTick", "color"),
+        },
+      },
+    ],
+  };
+}
+
 /// The bar under the knob, the filled part up to the knob's center, and the knob at the
-/// value. `knobRect` and `barRect` are AppKit's.
+/// value. `knobRect` and `barRect` are AppKit's. A slider with tick marks has its own
+/// geometry, and the marks under its bar.
 export function slider(facts) {
   const id = (size, ...states) => ["slider", size, ...states].join("-");
-  const parts = (size) => facts.case(id(size)).parts;
-  const bar = sized((size) => {
-    const { barRect } = parts(size);
-    return { top: barRect.y, height: barRect.height, borderRadius: barRect.height / 2 };
-  });
-  const knob = sized((size) => {
-    const { knobRect } = parts(size);
-    return { top: knobRect.y, width: knobRect.width, height: knobRect.height, borderRadius: knobRect.height / 2 };
-  });
-  const root = sized((size) => ({ height: facts.frame(id(size)).height }));
-  const width = parts("regular").knobRect.width;
-  const along = (plus) => ({ times: "value", percent: 100, dp: -width, plus });
+  const plainSizes = sliderGeometry(facts, "slider");
+  const ticks = sliderGeometry(facts, "slider.ticks");
+  const { root, bar, filled, knob } = plainSizes;
   const color = (token, name) => facts.color(token, id("regular"), name);
+  const whens = (name) => [...plainSizes[name].entries, ...variantEntries("variant:ticks", ticks[name])];
   return {
     source: "slider",
     defaults: { minimum: 0, maximum: 1, value: 0 },
-    plain: plain([...bar.entries, ...knob.entries, ...root.entries]),
-    open: [{ what: "The shadow of the knob" }],
+    plain: plain([...bar.entries, ...knob.entries, ...root.entries, ...filled.entries]),
+    open: [
+      { what: "The shadow of the knob" },
+      { if: ["variant:ticks", "!has:tickMarks"], what: "The tick marks, whose number the control does not state" },
+    ],
     root: {
       name: "track",
       style: { position: "relative", width: "fill", ...root.regular },
-      when: root.entries,
+      when: whens("root"),
       parts: [
         {
           name: "bar",
           source: "measured",
           style: { position: "absolute", left: 0, right: 0, background: color("sliderRest", "rest"), ...bar.regular },
-          when: bar.entries,
+          when: whens("bar"),
         },
         {
           name: "filled",
           source: "measured",
-          style: { position: "absolute", left: 0, width: along(width / 2), background: color("sliderFilled", "filled"), ...bar.regular },
-          when: bar.entries,
+          style: {
+            position: "absolute",
+            left: 0,
+            background: color("sliderFilled", "filled"),
+            ...bar.regular,
+            ...filled.regular,
+          },
+          when: [...whens("bar"), ...whens("filled")],
         },
+        tickMarks(facts, "slider.ticks"),
         {
           name: "knob",
           source: "measured",
-          style: { position: "absolute", left: along(0), background: facts.color("sliderKnob", id("regular"), "knob", "color"), ...knob.regular },
-          when: knob.entries,
+          style: {
+            position: "absolute",
+            background: facts.color("sliderKnob", id("regular"), "knob", "color"),
+            ...knob.regular,
+          },
+          when: whens("knob"),
         },
       ],
     },

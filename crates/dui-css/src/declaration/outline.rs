@@ -1,7 +1,7 @@
 //! Outline widths, styles, colours and offsets.
 
-use super::keyword::css_wide_keyword;
 use super::text_indent::length_or_calc;
+use crate::css_text::css_wide_keyword;
 use crate::value::color;
 use dui_core::source_model as m;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
@@ -48,7 +48,9 @@ fn length_nonnegative(value: &V) -> bool {
 /// border widths do. Lengths are non-negative and never percentages.
 pub(super) fn outline_width_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let lower = raw.trim().to_ascii_lowercase();
     if matches!(lower.as_str(), "thin" | "medium" | "thick") {
@@ -68,7 +70,9 @@ pub(super) fn outline_width_value(raw: &str) -> V {
 /// legal outline style at all.
 pub(crate) fn outline_style_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let lower = raw.trim().to_ascii_lowercase();
     if matches!(
@@ -95,7 +99,9 @@ pub(crate) fn outline_style_value(raw: &str) -> V {
 /// from the specification and current engines reject it.
 pub(crate) fn outline_color_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     let lower = trimmed.to_ascii_lowercase();
@@ -140,7 +146,9 @@ pub(crate) fn outline_color_value(raw: &str) -> V {
 /// length the signed-length model can prove.
 pub(super) fn outline_offset_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let lower = raw.trim().to_ascii_lowercase();
     if lower == "inset" {

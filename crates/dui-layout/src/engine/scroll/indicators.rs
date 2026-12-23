@@ -74,85 +74,8 @@ pub(super) fn of(
     offset: ScrollPosition,
     extent: Area,
 ) -> Option<ScrollIndicators> {
-    let gutter = node.scrollbar;
-    let port = Area::scrollport(node);
-    let (border, [width, height]) = (node.border, [node.width, node.height]);
-    let [top, right, bottom, left] = style.insets;
-    let vertical_thickness = gutter.left.max(gutter.right);
-    let horizontal_thickness = gutter.top.max(gutter.bottom);
-    let vertical = (style.bars[0] && vertical_thickness > 0.0).then(|| {
-        let before = gutter.left > 0.0;
-        let x = if before {
-            border.left + left
-        } else {
-            width - border.right - vertical_thickness - right
-        };
-        let (start, end) = (
-            border.top + gutter.top + top,
-            height - border.bottom - gutter.bottom - bottom,
-        );
-        let track = IndicatorRect {
-            x,
-            y: start,
-            width: vertical_thickness,
-            height: end - start,
-        };
-        let visible = port.bottom - port.top;
-        let total = extent.bottom - extent.top;
-        let thumb = thumb(track.height, visible, total, offset.y).map(|(at, length)| {
-            let (across, wide) = cross(style.thin);
-            IndicatorRect {
-                x: x + across,
-                y: start + at,
-                width: wide,
-                height: length,
-            }
-        });
-        ScrollIndicator {
-            track,
-            thumb,
-            content_before: !before,
-        }
-    });
-    let horizontal = (style.bars[1] && horizontal_thickness > 0.0).then(|| {
-        let before = gutter.top > 0.0;
-        let y = if before {
-            border.top + top
-        } else {
-            height - border.bottom - horizontal_thickness - bottom
-        };
-        let (start, end) = (
-            border.left + gutter.left + left,
-            width - border.right - gutter.right - right,
-        );
-        let track = IndicatorRect {
-            x: start,
-            y,
-            width: end - start,
-            height: horizontal_thickness,
-        };
-        let visible = port.right - port.left;
-        let total = extent.right - extent.left;
-        let thumb = thumb(track.width, visible, total, offset.x).map(|(at, length)| {
-            let (across, tall) = cross(style.thin);
-            let at = if style.rtl {
-                track.width - at - length
-            } else {
-                at
-            };
-            IndicatorRect {
-                x: start + at,
-                y: y + across,
-                width: length,
-                height: tall,
-            }
-        });
-        ScrollIndicator {
-            track,
-            thumb,
-            content_before: !before,
-        }
-    });
+    let vertical = vertical(node, style, offset, extent);
+    let horizontal = horizontal(node, style, offset, extent);
     let corner = match (vertical, horizontal) {
         (Some(v), Some(h)) => Some(IndicatorRect {
             x: v.track.x,
@@ -166,6 +89,95 @@ pub(super) fn of(
         vertical,
         horizontal,
         corner,
+    })
+}
+
+fn vertical(
+    node: &BoxNode,
+    style: IndicatorStyle,
+    offset: ScrollPosition,
+    extent: Area,
+) -> Option<ScrollIndicator> {
+    let (gutter, border) = (node.scrollbar, node.border);
+    let [top, right, bottom, left] = style.insets;
+    let thickness = gutter.left.max(gutter.right);
+    if !style.bars[0] || thickness <= 0.0 {
+        return None;
+    }
+    let before = gutter.left > 0.0;
+    let start = border.top + gutter.top + top;
+    let track = IndicatorRect {
+        x: if before {
+            border.left + left
+        } else {
+            node.width - border.right - thickness - right
+        },
+        y: start,
+        width: thickness,
+        height: node.height - border.bottom - gutter.bottom - bottom - start,
+    };
+    let port = Area::scrollport(node);
+    let (visible, total) = (port.bottom - port.top, extent.bottom - extent.top);
+    let thumb = thumb(track.height, visible, total, offset.y).map(|(at, length)| {
+        let (across, wide) = cross(style.thin);
+        IndicatorRect {
+            x: track.x + across,
+            y: start + at,
+            width: wide,
+            height: length,
+        }
+    });
+    Some(ScrollIndicator {
+        track,
+        thumb,
+        content_before: !before,
+    })
+}
+
+fn horizontal(
+    node: &BoxNode,
+    style: IndicatorStyle,
+    offset: ScrollPosition,
+    extent: Area,
+) -> Option<ScrollIndicator> {
+    let (gutter, border) = (node.scrollbar, node.border);
+    let [top, right, bottom, left] = style.insets;
+    let thickness = gutter.top.max(gutter.bottom);
+    if !style.bars[1] || thickness <= 0.0 {
+        return None;
+    }
+    let before = gutter.top > 0.0;
+    let start = border.left + gutter.left + left;
+    let track = IndicatorRect {
+        x: start,
+        y: if before {
+            border.top + top
+        } else {
+            node.height - border.bottom - thickness - bottom
+        },
+        width: node.width - border.right - gutter.right - right - start,
+        height: thickness,
+    };
+    let port = Area::scrollport(node);
+    let (visible, total) = (port.right - port.left, extent.right - extent.left);
+    let thumb = thumb(track.width, visible, total, offset.x).map(|(at, length)| {
+        let (across, tall) = cross(style.thin);
+        let at = if style.rtl {
+            track.width - at - length
+        } else {
+            at
+        };
+        IndicatorRect {
+            x: start + at,
+            y: track.y + across,
+            width: length,
+            height: tall,
+        }
+    });
+    Some(ScrollIndicator {
+        track,
+        thumb,
+        content_before: !before,
     })
 }
 

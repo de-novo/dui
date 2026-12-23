@@ -9,16 +9,17 @@
 //! pixels transparent black. A command that this writer cannot draw is left out and named
 //! by [`issues`]; nothing is drawn in its place.
 
-use super::{SharedPainter, draw_composite, draw_filter, draw_shadow, image_content};
+use super::{draw_composite, draw_filter, draw_shadow, image_content, painter::SharedPainter};
 use crate::vector_image::Vector;
 use dui_core::source_model as sm;
 use dui_layout::drawing_text::TextBoxLayout;
 use gpui::{Pixels, Window};
 use serde_json::Value;
-use std::collections::BTreeMap;
-use std::f64::consts::{PI, TAU};
-use std::fmt::Write as _;
-use std::rc::Rc;
+use std::{
+    collections::BTreeMap,
+    f64::consts::{PI, TAU},
+    fmt::Write as _,
+};
 
 /// The drawing of a model node, when it has one.
 fn read(node: &Value) -> Option<sm::Drawing> {
@@ -51,13 +52,13 @@ pub(crate) fn issues(node: &Value) -> Vec<(String, String)> {
 pub(super) fn image(
     painter: &SharedPainter<'_>,
     node: &Value,
-    values: &super::Values,
+    values: &super::style_values::Values,
     (area, opacity): (gpui::Bounds<Pixels>, f32),
     window: &Window,
-) -> Option<(super::Image, gpui::Bounds<Pixels>)> {
+) -> Option<(super::images::Image, gpui::Bounds<Pixels>)> {
     let drawing = read(node)?;
     let natural = (drawing.width as f32, drawing.height as f32);
-    let draw = super::fitted_rect(area, natural, values, painter.env, painter.scale)?;
+    let draw = super::image_paint::fitted_rect(area, natural, values, painter.env, painter.scale)?;
     let size = match drawing.source {
         // The HTML Standard: a canvas is a bitmap of `width` by `height` pixels that is
         // scaled to its box.
@@ -75,34 +76,28 @@ pub(super) fn image(
         }
     };
     let id = node.get("id").and_then(Value::as_str)?;
-    let key = format!("drawing\u{0}{id}");
-    let vector = {
-        let mut images = painter.context.images.borrow_mut();
-        images
-            .vectors
-            .entry(key.clone())
-            .or_insert_with(|| {
-                let boxes = painter.context.drawing_text.get(id).unwrap_or(&NO_BOXES);
-                let (markup, _) = Markup::write(&drawing, &font_facts, Some(boxes));
-                Vector::read(markup.as_bytes()).map(Rc::new)
-            })
-            .clone()?
+    let write = || {
+        let boxes = painter.context.drawing_text.get(id).unwrap_or(&NO_BOXES);
+        let (markup, _) = Markup::write(&drawing, &font_facts, Some(boxes));
+        Vector::read(markup.as_bytes())
     };
-    let image = painter.context.vector_pixels(
-        (key, vector),
-        size,
-        opacity,
-        image_content::adjust(values),
-    )?;
+    let adjust = image_content::adjust(values);
+    let image = painter
+        .context
+        .drawing_pixels(id, write, size, opacity, adjust)?;
     Some((image, draw))
 }
 
 /// The families of the font as the page's text uses them, and its em box from the first
 /// installed one.
 fn font_facts(font: &sm::DrawFont) -> (String, Option<f64>) {
-    let names = super::shared_family_names(&font.families.join(", "), true);
+    let names = super::font_families::shared_family_names(&font.families.join(", "), true);
     let below = names.iter().find_map(|name| {
-        super::text_font::em_box(&super::exact_gpui_font(name, font.weight, font.italic))
+        super::text_font::em_box(&super::font_families::exact_gpui_font(
+            name,
+            font.weight,
+            font.italic,
+        ))
     });
     (names.join(", "), below.map(f64::from))
 }

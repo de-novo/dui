@@ -8,7 +8,7 @@
 //! and corners. Each part is that whole box, shifted so that its own piece lands on the
 //! fragment, and clipped to the fragment.
 
-use super::{Rect, frame};
+use super::style_values::{Rect, frame};
 use dui_layout::{BoxNode, InlineBoxFragment};
 use gpui::{Bounds, point};
 
@@ -133,11 +133,14 @@ pub(super) fn block_part(node: &BoxNode, index: usize, clone: bool) -> (BoxNode,
 
 /// Where the background of a block box is drawn: per column fragment, the fragment and the
 /// area of the part drawn in it; the box's frame when it is not split.
-pub(super) fn background_areas(node: &BoxNode, values: &super::Values) -> Vec<(Rect, Rect)> {
+pub(super) fn background_areas(
+    node: &BoxNode,
+    values: &super::style_values::Values,
+) -> Vec<(Rect, Rect)> {
     if node.block_fragments.is_empty() {
         return vec![(frame(node), frame(node))];
     }
-    let clone = super::keyword(values, "boxDecorationBreak") == Some("clone");
+    let clone = super::style_values::keyword(values, "boxDecorationBreak") == Some("clone");
     (0..node.block_fragments.len())
         .map(|index| {
             let (part, visible) = block_part(node, index, clone);
@@ -230,7 +233,7 @@ mod tests {
                 {"x": 110.0, "y": 0.0, "width": 100.0, "height": 40.0}
             ]
         }));
-        let areas = background_areas(&node, &super::super::Values::new());
+        let areas = background_areas(&node, &crate::shared::style_values::Values::new());
         let spans: Vec<_> = areas
             .iter()
             .map(|(fragment, area)| (fragment.left(), area.top(), area.size.height))
@@ -247,7 +250,7 @@ mod tests {
             "id": "q", "kind": "element", "x": 5.0, "y": 6.0, "width": 7.0, "height": 8.0,
             "children": []
         }));
-        let areas = background_areas(&whole, &super::super::Values::new());
+        let areas = background_areas(&whole, &crate::shared::style_values::Values::new());
         assert_eq!(areas.len(), 1);
         assert_eq!(areas[0].0, areas[0].1);
     }

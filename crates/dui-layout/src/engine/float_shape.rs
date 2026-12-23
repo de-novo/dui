@@ -17,13 +17,12 @@
 //! distance, so a path with a margin stays unresolved; a path without one uses its exact
 //! outline, which can differ from Chrome's raster by less than a pixel.
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use dui_core::source_model as sm;
 
-use super::{BoxNode, EdgeSizes, LayoutEnvironment};
-use crate::corner_radii::CornerRadii;
+use super::output::{BoxNode, EdgeSizes};
+use crate::{corner_radii::CornerRadii, style::LayoutEnvironment};
 
 /// The wrap-shape styles of one floating element, resolved when its box is known.
 #[derive(Clone, Debug, PartialEq)]
@@ -160,196 +159,252 @@ impl WrapInput {
         reference: Rect,
         boxes: &dyn Fn(Option<sm::ClipShapeReferenceBox>) -> Result<Rect, String>,
     ) -> Result<Area, String> {
-        let (w, h) = (reference.width, reference.height);
-        let center = |given: Option<&sm::ClipShapeCenter>| -> Result<(f64, f64), String> {
-            let Some(center) = given else {
-                return Ok((reference.x + w / 2.0, reference.y + h / 2.0));
-            };
-            let axis = |axis: &sm::ClipShapeCenterAxis, size: f64| -> Result<f64, String> {
-                let offset = match &axis.offset {
-                    None => 0.0,
-                    Some(length) => self.length(length, size)?,
-                };
-                Ok(axis.alignment * size + offset)
-            };
-            Ok((
-                reference.x + axis(&center.x, w)?,
-                reference.y + axis(&center.y, h)?,
-            ))
+        let area = ShapeArea {
+            input: self,
+            reference,
         };
-        // CSS Shapes 1 §3.1: closest-side and farthest-side of one axis.
-        let extent = |radius: Option<&sm::ClipShapeRadius>,
-                      at: f64,
-                      low: f64,
-                      high: f64,
-                      basis: f64|
-         -> Result<f64, String> {
-            match radius {
-                None
-                | Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::ClosestSide)) => {
-                    Ok((at - low).abs().min((high - at).abs()))
-                }
-                Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::FarthestSide)) => {
-                    Ok((at - low).abs().max((high - at).abs()))
-                }
-                Some(sm::ClipShapeRadius::Length(length)) => self.length(length, basis),
-            }
-        };
-        let corners = |round: Option<&sm::ClipShapeCorners>| -> Result<[(f64, f64); 4], String> {
-            let Some(round) = round else {
-                return Ok([(0.0, 0.0); 4]);
-            };
-            let mut out = [(0.0, 0.0); 4];
-            for (slot, corner) in out.iter_mut().zip([
-                &round.top_left,
-                &round.top_right,
-                &round.bottom_right,
-                &round.bottom_left,
-            ]) {
-                *slot = (
-                    self.length(&corner.x, w)?.max(0.0),
-                    self.length(&corner.y, h)?.max(0.0),
-                );
-            }
-            Ok(out)
-        };
-        Ok(match shape {
-            sm::ClipShape::Circle(circle) => {
-                let (cx, cy) = center(circle.circle.center.as_ref())?;
-                let radius = match circle.circle.radius.as_ref() {
-                    Some(sm::ClipShapeRadius::Length(length)) => {
-                        self.length(length, (w * w + h * h).sqrt() / 2f64.sqrt())?
-                    }
-                    other => {
-                        let x = extent(other, cx, reference.x, reference.right(), w)?;
-                        let y = extent(other, cy, reference.y, reference.bottom(), h)?;
-                        if matches!(
-                            other,
-                            Some(sm::ClipShapeRadius::Extent(
-                                sm::ClipShapeRadialExtent::FarthestSide
-                            ))
-                        ) {
-                            x.max(y)
-                        } else {
-                            x.min(y)
-                        }
-                    }
-                };
-                Area::Ellipse {
-                    cx,
-                    cy,
-                    rx: radius,
-                    ry: radius,
-                }
-            }
-            sm::ClipShape::Ellipse(ellipse) => {
-                let e = &ellipse.ellipse;
-                let (cx, cy) = center(e.center.as_ref())?;
-                Area::Ellipse {
-                    cx,
-                    cy,
-                    rx: extent(e.radius_x.as_ref(), cx, reference.x, reference.right(), w)?,
-                    ry: extent(e.radius_y.as_ref(), cy, reference.y, reference.bottom(), h)?,
-                }
-            }
-            sm::ClipShape::Inset(inset) => {
-                let i = &inset.inset;
-                let (top, right) = (self.length(&i.top, h)?, self.length(&i.right, w)?);
-                let (bottom, left) = (self.length(&i.bottom, h)?, self.length(&i.left, w)?);
-                Area::rounded(
-                    Rect {
-                        x: reference.x + left,
-                        y: reference.y + top,
-                        width: w - left - right,
-                        height: h - top - bottom,
-                    },
-                    corners(i.round.as_ref())?,
-                )
-            }
-            sm::ClipShape::Xywh(xywh) => {
-                let r = &xywh.xywh;
-                Area::rounded(
-                    Rect {
-                        x: reference.x + self.length(&r.x, w)?,
-                        y: reference.y + self.length(&r.y, h)?,
-                        width: self.length(&r.width, w)?,
-                        height: self.length(&r.height, h)?,
-                    },
-                    corners(r.round.as_ref())?,
-                )
-            }
-            sm::ClipShape::Rect(rect) => {
-                let r = &rect.rect;
-                let edge = |edge: &sm::ClipShapeRectEdge, basis: f64, auto: f64| match edge {
-                    sm::ClipShapeRectEdge::Auto(_) => Ok(auto),
-                    sm::ClipShapeRectEdge::Length(length) => self.length(length, basis),
-                };
-                let top = edge(&r.top, h, 0.0)?;
-                let right = edge(&r.right, w, w)?;
-                let bottom = edge(&r.bottom, h, h)?;
-                let left = edge(&r.left, w, 0.0)?;
-                // CSS Shapes 1 §3.1: an edge past its opposite is clamped to it.
-                Area::rounded(
-                    Rect {
-                        x: reference.x + left,
-                        y: reference.y + top,
-                        width: right.max(left) - left,
-                        height: bottom.max(top) - top,
-                    },
-                    corners(r.round.as_ref())?,
-                )
-            }
-            sm::ClipShape::Polygon(polygon) => {
-                if polygon
-                    .polygon
-                    .round
-                    .as_ref()
-                    .is_some_and(|round| !round.is_zero())
-                {
-                    return Err("wrapShape: a rounded polygon is not modeled".to_owned());
-                }
-                let mut points = Vec::new();
-                for point in &polygon.polygon.points {
-                    points.push((
-                        reference.x + self.length(&point.x, w)?,
-                        reference.y + self.length(&point.y, h)?,
-                    ));
-                }
-                // CSS Shapes 1 §3.1: fewer than three vertices enclose no area.
-                if points.len() < 3 {
-                    Area::Empty
-                } else {
-                    Area::Edges(
-                        points
-                            .iter()
-                            .zip(points.iter().cycle().skip(1))
-                            .map(|(a, b)| (*a, *b))
-                            .collect(),
-                    )
-                }
-            }
-            sm::ClipShape::Path(path) => Area::Edges(crate::motion::path_outline(
+        match shape {
+            sm::ClipShape::Circle(circle) => area.circle(&circle.circle),
+            sm::ClipShape::Ellipse(ellipse) => area.ellipse(&ellipse.ellipse),
+            sm::ClipShape::Inset(inset) => area.inset(&inset.inset),
+            sm::ClipShape::Xywh(xywh) => area.xywh(&xywh.xywh),
+            sm::ClipShape::Rect(rect) => area.rect(&rect.rect),
+            sm::ClipShape::Polygon(polygon) => area.polygon(&polygon.polygon),
+            sm::ClipShape::Path(path) => Ok(Area::Edges(crate::motion::path_outline(
                 &path.path.segments,
                 (reference.x, reference.y),
-            )),
+            ))),
             sm::ClipShape::Box(shaped) => {
                 if !self.square_corners {
                     return Err(
                         "wrapShape: a box outline with shaped corners is not modeled".into(),
                     );
                 }
-                let rect = boxes(Some(shaped.shaped_box))?;
-                let length = |value: &sm::StyleValue, side| {
-                    crate::style::value_length_px(value, self.env, self.font_size, side)
-                };
-                let radii = (self.radii.resolve((rect.width, rect.height), length))
-                    .ok_or("wrapShape: a border radius is unresolved")?;
-                Area::rounded(rect, radii)
+                self.rounded_box(boxes(Some(shaped.shaped_box))?)
             }
-            sm::ClipShape::Ray(_) => {
-                return Err("wrapShape: a ray is a path, not an area".to_owned());
+            sm::ClipShape::BoxPath(_) => {
+                Err("wrapShape: shape() is not modeled as a float area".into())
             }
+            sm::ClipShape::Ray(_) => Err("wrapShape: a ray is a path, not an area".to_owned()),
+        }
+    }
+
+    /// A box with the element's own border radii.
+    fn rounded_box(&self, rect: Rect) -> Result<Area, String> {
+        let length = |value: &sm::StyleValue, side| {
+            crate::style::value_length_px(value, self.env, self.font_size, side)
+        };
+        let radii = (self.radii.resolve((rect.width, rect.height), length))
+            .ok_or("wrapShape: a border radius is unresolved")?;
+        Ok(Area::rounded(rect, radii))
+    }
+}
+
+/// Reads the area of a basic shape in its reference box.
+struct ShapeArea<'a> {
+    input: &'a WrapInput,
+    reference: Rect,
+}
+
+/// The range of a reference box along one axis.
+#[derive(Clone, Copy)]
+struct Span {
+    low: f64,
+    high: f64,
+    size: f64,
+}
+
+impl ShapeArea<'_> {
+    /// A length along the width of the reference box.
+    fn across(&self, length: &sm::LengthSum) -> Result<f64, String> {
+        self.input.length(length, self.reference.width)
+    }
+
+    /// A length along the height of the reference box.
+    fn down(&self, length: &sm::LengthSum) -> Result<f64, String> {
+        self.input.length(length, self.reference.height)
+    }
+
+    fn horizontal(&self) -> Span {
+        Span {
+            low: self.reference.x,
+            high: self.reference.right(),
+            size: self.reference.width,
+        }
+    }
+
+    fn vertical(&self) -> Span {
+        Span {
+            low: self.reference.y,
+            high: self.reference.bottom(),
+            size: self.reference.height,
+        }
+    }
+
+    fn center(&self, given: Option<&sm::ClipShapeCenter>) -> Result<(f64, f64), String> {
+        let Rect {
+            x,
+            y,
+            width,
+            height,
+        } = self.reference;
+        let Some(center) = given else {
+            return Ok((x + width / 2.0, y + height / 2.0));
+        };
+        let axis = |axis: &sm::ClipShapeCenterAxis, size: f64| -> Result<f64, String> {
+            let offset = match &axis.offset {
+                None => 0.0,
+                Some(length) => self.input.length(length, size)?,
+            };
+            Ok(axis.alignment * size + offset)
+        };
+        Ok((x + axis(&center.x, width)?, y + axis(&center.y, height)?))
+    }
+
+    /// CSS Shapes 1 §3.1: closest-side and farthest-side of one axis.
+    fn extent(
+        &self,
+        radius: Option<&sm::ClipShapeRadius>,
+        at: f64,
+        span: Span,
+    ) -> Result<f64, String> {
+        let (low, high) = ((at - span.low).abs(), (span.high - at).abs());
+        match radius {
+            None | Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::ClosestSide)) => {
+                Ok(low.min(high))
+            }
+            Some(sm::ClipShapeRadius::Extent(sm::ClipShapeRadialExtent::FarthestSide)) => {
+                Ok(low.max(high))
+            }
+            Some(sm::ClipShapeRadius::Length(length)) => self.input.length(length, span.size),
+        }
+    }
+
+    fn corners(&self, round: Option<&sm::ClipShapeCorners>) -> Result<[(f64, f64); 4], String> {
+        let mut out = [(0.0, 0.0); 4];
+        let Some(round) = round else {
+            return Ok(out);
+        };
+        for (slot, corner) in out.iter_mut().zip([
+            &round.top_left,
+            &round.top_right,
+            &round.bottom_right,
+            &round.bottom_left,
+        ]) {
+            *slot = (
+                self.across(&corner.x)?.max(0.0),
+                self.down(&corner.y)?.max(0.0),
+            );
+        }
+        Ok(out)
+    }
+
+    fn circle(&self, circle: &sm::ClipShapeCircleShape) -> Result<Area, String> {
+        let (cx, cy) = self.center(circle.center.as_ref())?;
+        let radius = if let Some(sm::ClipShapeRadius::Length(length)) = &circle.radius {
+            let (w, h) = (self.reference.width, self.reference.height);
+            self.input
+                .length(length, (w * w + h * h).sqrt() / 2f64.sqrt())?
+        } else {
+            let radius = circle.radius.as_ref();
+            let x = self.extent(radius, cx, self.horizontal())?;
+            let y = self.extent(radius, cy, self.vertical())?;
+            if matches!(
+                radius,
+                Some(sm::ClipShapeRadius::Extent(
+                    sm::ClipShapeRadialExtent::FarthestSide
+                ))
+            ) {
+                x.max(y)
+            } else {
+                x.min(y)
+            }
+        };
+        Ok(Area::Ellipse {
+            cx,
+            cy,
+            rx: radius,
+            ry: radius,
         })
+    }
+
+    fn ellipse(&self, ellipse: &sm::ClipShapeEllipseShape) -> Result<Area, String> {
+        let (cx, cy) = self.center(ellipse.center.as_ref())?;
+        Ok(Area::Ellipse {
+            cx,
+            cy,
+            rx: self.extent(ellipse.radius_x.as_ref(), cx, self.horizontal())?,
+            ry: self.extent(ellipse.radius_y.as_ref(), cy, self.vertical())?,
+        })
+    }
+
+    fn inset(&self, inset: &sm::ClipShapeInsets) -> Result<Area, String> {
+        let (top, right) = (self.down(&inset.top)?, self.across(&inset.right)?);
+        let (bottom, left) = (self.down(&inset.bottom)?, self.across(&inset.left)?);
+        Ok(Area::rounded(
+            Rect {
+                x: self.reference.x + left,
+                y: self.reference.y + top,
+                width: self.reference.width - left - right,
+                height: self.reference.height - top - bottom,
+            },
+            self.corners(inset.round.as_ref())?,
+        ))
+    }
+
+    fn xywh(&self, shape: &sm::ClipShapeXywhRect) -> Result<Area, String> {
+        Ok(Area::rounded(
+            Rect {
+                x: self.reference.x + self.across(&shape.x)?,
+                y: self.reference.y + self.down(&shape.y)?,
+                width: self.across(&shape.width)?,
+                height: self.down(&shape.height)?,
+            },
+            self.corners(shape.round.as_ref())?,
+        ))
+    }
+
+    fn rect(&self, rect: &sm::ClipShapeRectEdges) -> Result<Area, String> {
+        let (w, h) = (self.reference.width, self.reference.height);
+        let edge = |edge: &sm::ClipShapeRectEdge, basis: f64, auto: f64| match edge {
+            sm::ClipShapeRectEdge::Auto(_) => Ok(auto),
+            sm::ClipShapeRectEdge::Length(length) => self.input.length(length, basis),
+        };
+        let top = edge(&rect.top, h, 0.0)?;
+        let right = edge(&rect.right, w, w)?;
+        let bottom = edge(&rect.bottom, h, h)?;
+        let left = edge(&rect.left, w, 0.0)?;
+        // CSS Shapes 1 §3.1: an edge past its opposite is clamped to it.
+        Ok(Area::rounded(
+            Rect {
+                x: self.reference.x + left,
+                y: self.reference.y + top,
+                width: right.max(left) - left,
+                height: bottom.max(top) - top,
+            },
+            self.corners(rect.round.as_ref())?,
+        ))
+    }
+
+    fn polygon(&self, polygon: &sm::ClipShapePolygonShape) -> Result<Area, String> {
+        if polygon.round.as_ref().is_some_and(|round| !round.is_zero()) {
+            return Err("wrapShape: a rounded polygon is not modeled".to_owned());
+        }
+        let mut points = Vec::new();
+        for point in &polygon.points {
+            points.push((
+                self.reference.x + self.across(&point.x)?,
+                self.reference.y + self.down(&point.y)?,
+            ));
+        }
+        // CSS Shapes 1 §3.1: fewer than three vertices enclose no area.
+        if points.len() < 3 {
+            return Ok(Area::Empty);
+        }
+        let next = points.iter().cycle().skip(1);
+        Ok(Area::Edges(
+            points.iter().zip(next).map(|(a, b)| (*a, *b)).collect(),
+        ))
     }
 }
 

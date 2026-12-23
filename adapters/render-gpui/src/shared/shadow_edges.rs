@@ -11,7 +11,7 @@
 //! With a small blur Chrome also draws the inside of a shadow of a fractional size
 //! unevenly. That is not drawn here, but named.
 
-use super::Rect;
+use super::style_values::Rect;
 use crate::{RenderIssue, issue};
 use gpui::{Bounds, point, px};
 

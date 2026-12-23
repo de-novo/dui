@@ -9,6 +9,8 @@
 //! - `no-overflow`: no placement option fits its inset-modified containing block.
 
 use super::*;
+use crate::engine::scroll;
+use dui_core::source_model as sm;
 
 /// Whether the box of `frame`, placed as `placement`, is hidden.
 pub(super) fn hidden(frame: &Frame<'_>, holder: Option<usize>, placement: &Placement) -> bool {

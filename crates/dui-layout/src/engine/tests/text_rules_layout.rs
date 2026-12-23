@@ -3,6 +3,7 @@
 //! any other glyph 1em.
 
 use super::*;
+use crate::{engine::text_rules::mask_text, measure::FontMetrics};
 use sm::StyleProperty as P;
 
 fn lines_of(value: &str, width: f64, styles: &[(P, sm::StyleValue)]) -> Vec<String> {

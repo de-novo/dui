@@ -2,8 +2,12 @@
 //! the root of a component in the page around it.
 
 use super::{
-    BoxNode, Builder, InlineMeasureOptions, LayoutError, LeafContext, Origins, Record,
-    measure_inline_tokens_with_indent, translate_tree,
+    box_tree::Origins,
+    inline::lines::{InlineMeasureOptions, measure_inline_tokens_with_indent},
+    leaf_context::LeafContext,
+    output::{BoxNode, LayoutError},
+    tree_build::{builder::Builder, record::Record},
+    tree_shift::translate_tree,
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;

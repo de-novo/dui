@@ -4,10 +4,10 @@
 //! breaks lines as Chrome does, so a value other than the initial one is reported by name
 //! instead of being drawn as if it applied.
 
-use super::{Values, keyword};
+use super::style_values::{Values, keyword};
 
 /// Whether the painter draws `property` with its value, and why not.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     let (initial, reason) = match property {
         "hangingPunctuation" => ("none", "punctuation does not hang, as in Chrome"),
         "lineGridSnap" => ("none", "lines do not snap to a line grid, as in Chrome"),

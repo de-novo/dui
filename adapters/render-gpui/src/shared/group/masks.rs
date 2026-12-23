@@ -1,11 +1,12 @@
 //! Masks of an effect group: mask layers and a mask border (CSS Masking 1 §§6-7), and a
 //! reflection with its own mask, which the box's mask then covers too.
 
-use super::super::{Rect, Values};
 use super::{Drawer, over_into, work};
-use crate::RValue;
-use crate::effects;
-use crate::raster::Raster;
+use crate::{
+    RValue, effects,
+    raster::Raster,
+    shared::style_values::{Rect, Values},
+};
 use gpui::{Bounds, point, px};
 use serde_json::Value;
 

@@ -15,12 +15,21 @@
 //! The group draws the steps [`crate::paint_order`] gives (CSS 2.2 Appendix E), each under
 //! its own clips, the same steps the GPU path paints; it has no order of its own.
 use super::{
-    BoxNode, Rect, SharedPainter, Values, clip_coverage, frame, glyph_ink, number, overflow_clip,
-    projected_layer, styled_runs, text_font, tracked_layout,
+    clip_coverage,
+    clips::overflow_clip,
+    glyph_ink,
+    painter::SharedPainter,
+    projected_layer,
+    style_values::{Rect, Values, frame, number},
+    text_font,
+    text_runs::{styled_runs, tracked_layout},
 };
-use crate::RValue;
-use crate::paint_order::{Chain, Painted, Step};
-use crate::raster::{self, Raster};
+use crate::{
+    RValue,
+    paint_order::{Chain, Painted, Step},
+    raster::{self, Raster},
+};
+use dui_layout::BoxNode;
 use gpui::{App, Pixels, Point, SharedString, Window, point, px};
 use std::hash::{Hash, Hasher};
 
@@ -291,7 +300,7 @@ impl Drawer<'_, '_> {
         let (k, x, y) = crate::transform::similar(of.node, transform, self.painter.scale)?;
         let mut moved = of.node.clone();
         moved.transform = None;
-        super::project(&mut moved, point(px(x as f32), px(y as f32)), k);
+        super::projection::project(&mut moved, point(px(x as f32), px(y as f32)), k);
         let painter = SharedPainter::new(
             self.painter.context,
             self.painter.env,
@@ -303,7 +312,7 @@ impl Drawer<'_, '_> {
             opacity: of.opacity,
         };
         let steps = crate::paint_order::order_inside(&painter, of);
-        super::collect_raised(&steps, &mut painter.raised.borrow_mut());
+        super::paint_tree::collect_raised(&steps, &mut painter.raised.borrow_mut());
         let drawer = Drawer {
             painter: &painter,
             shift: self.shift,

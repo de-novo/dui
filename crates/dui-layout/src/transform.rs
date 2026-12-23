@@ -1025,11 +1025,7 @@ fn local_matrix(
     problems: &mut Vec<String>,
 ) -> Option<Matrix4> {
     let perspective = match parent.style.map(|style| {
-        style.child_perspective(&BoxNode {
-            width: parent.width,
-            height: parent.height,
-            ..empty_box()
-        })
+        style.child_perspective(&BoxNode::at((0.0, 0.0), (parent.width, parent.height)))
     }) {
         Some(Ok(matrix)) => matrix,
         Some(Err(problem)) => {
@@ -1116,44 +1112,6 @@ fn enter_scene(
         (scene, planes.len() - 1)
     });
     (scene, plane_slot)
-}
-
-fn empty_box() -> BoxNode {
-    BoxNode {
-        gaps: Vec::new(),
-        collapsed_borders: None,
-        decoration_area: None,
-        image_view_box: None,
-        block_fragments: Vec::new(),
-        edge_fade: None,
-        edge_cutout: None,
-        contains_positioned: Default::default(),
-        scroll_offset: None,
-        scroll_shift: None,
-        placement_hidden: false,
-        popover_arrow: None,
-        pixel_snapped: false,
-        scroll_indicators: None,
-        placed_transform: None,
-        copy_tint: None,
-        id: String::new(),
-        kind: String::new(),
-        tag: None,
-        x: 0.0,
-        y: 0.0,
-        width: 0.0,
-        height: 0.0,
-        border: Default::default(),
-        padding: Default::default(),
-        scrollbar: Default::default(),
-        unresolved: Vec::new(),
-        text_lines: Vec::new(),
-        block_ellipsis: None,
-        inline_ellipses: Vec::new(),
-        inline_fragments: Vec::new(),
-        children: Vec::new(),
-        transform: None,
-    }
 }
 
 /// The painted bounding rectangle `(x, y, width, height)` of a box's border box through

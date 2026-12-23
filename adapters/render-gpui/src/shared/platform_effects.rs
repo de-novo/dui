@@ -11,7 +11,7 @@
 //!   published.
 //! - `shaderEffect`: the shader is a program of the app, which the model does not carry.
 
-use super::Values;
+use super::style_values::Values;
 use crate::RValue;
 
 pub(super) const MATERIAL: &str =
@@ -27,7 +27,7 @@ pub(super) const SHADER: &str =
     "a custom shader is a program of the app, which the model does not carry";
 
 /// Whether one of these properties is drawn, and why not. `None` for other properties.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     let (initial, reason) = match property {
         "surfaceMaterial" | "surfaceMaterialTint" => (Initial::Keyword("none"), MATERIAL),
         "contentVibrancy" => (Initial::Keyword("none"), VIBRANCY),

@@ -16,8 +16,11 @@
 //! height puts its baseline on the cap height below the first cap top. The block it is in
 //! gets the shift as extra top padding.
 
-use super::{ComputedStyle, LayoutEnvironment, TextMeasurer, keyword, node_text, text_style};
-use crate::measure::TextStyle;
+use super::{model_text::node_text, style_values::keyword, text_style::text_style};
+use crate::{
+    measure::{TextMeasurer, TextStyle},
+    style::{ComputedStyle, LayoutEnvironment},
+};
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
 

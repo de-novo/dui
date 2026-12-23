@@ -64,7 +64,9 @@ fn accepts_structured(value_type: ValueType, value: &StyleValue) -> bool {
             matches!(value, StyleValue::ClipShape { clips } if clips.iter().all(|clip| !matches!(clip.shape, ClipShape::Ray(_))))
         }
         ValueType::OffsetPath => {
-            matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1) || keyword(NONE)
+            // A box path is drawn in shares of a box, which an offset path does not have here.
+            matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && !matches!(clips[0].shape, ClipShape::BoxPath(_)))
+                || keyword(NONE)
         }
         ValueType::WrapShape => {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_float_area))
@@ -233,7 +235,7 @@ fn is_basic_shape(clip: &ClipShapeClip) -> bool {
         | ClipShape::Ellipse(_)
         | ClipShape::Polygon(_)
         | ClipShape::Path(_) => true,
-        ClipShape::Box(_) | ClipShape::Ray(_) => false,
+        ClipShape::Box(_) | ClipShape::BoxPath(_) | ClipShape::Ray(_) => false,
     }
 }
 
@@ -250,7 +252,7 @@ fn is_float_area(clip: &ClipShapeClip) -> bool {
             | ClipShape::Ellipse(_)
             | ClipShape::Polygon(_)
             | ClipShape::Path(_) => true,
-            ClipShape::Ray(_) => false,
+            ClipShape::BoxPath(_) | ClipShape::Ray(_) => false,
         }
 }
 

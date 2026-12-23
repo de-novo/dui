@@ -6,7 +6,7 @@
 //! laid out. A list with another alignment is reported as pending by the source model and
 //! leaves every tab on the `tabSize` interval.
 
-use super::ComputedStyle;
+use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
 
 /// The positions of the start-aligned stops the style sets, in increasing order. Empty when

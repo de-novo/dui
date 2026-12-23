@@ -4,13 +4,22 @@
 //! the content box, or the wrapped lines of a `<textarea>` from its top (HTML §15.5).
 
 use super::{
-    SharedPainter, TextInk, Value, Values, caret, control_value, frame, keyword, line_glyphs,
-    literal_prop, native_controls, selected_option_text, styled_runs, text_font, tracked_width,
-    with_clip,
+    caret,
+    clips::with_clip,
+    control_value, native_controls,
+    painter::SharedPainter,
+    style_values::{Values, frame, keyword},
+    text_font,
+    text_paint::TextInk,
+    text_runs::{line_glyphs, styled_runs, tracked_width},
 };
-use dui_layout::controls::{InputKind, default_button_label};
-use dui_layout::{BoxNode, TextLineFragment, TextStyle};
+use crate::{literal_prop, selected_option_text};
+use dui_layout::{
+    BoxNode, TextLineFragment, TextStyle,
+    controls::{InputKind, default_button_label},
+};
 use gpui::{App, Bounds, SharedString, Window, point, px, size};
+use serde_json::Value;
 
 /// Text a control shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -270,7 +279,7 @@ impl Setting {
 const NUMBER_ARROWS: f32 = 11.0;
 
 /// The content box of a control on the card.
-pub(super) fn content_box(node: &BoxNode) -> super::Rect {
+pub(super) fn content_box(node: &BoxNode) -> super::style_values::Rect {
     let (border, padding) = (node.border, node.padding);
     Bounds {
         origin: frame(node).origin
@@ -351,7 +360,7 @@ impl SharedPainter<'_> {
         (node, opacity): (&BoxNode, f32),
         entry: &Value,
         values: &Values,
-        content: super::Rect,
+        content: super::style_values::Rect,
         window: &mut Window,
         cx: &mut App,
     ) {

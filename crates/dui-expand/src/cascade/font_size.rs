@@ -2,6 +2,7 @@
 //! family is the generic `monospace`, and font lengths that only layout can compute.
 
 use crate::cascade::inherit::font_state::{FontInheritanceEnv, FontSizeState, InheritedContext};
+use crate::cascade::inherit::length::container_unit;
 use dui_core::font_size as rules;
 use dui_core::source_model as sm;
 
@@ -127,18 +128,6 @@ pub(super) fn computed_by_layout(property: sm::StyleProperty, value: &sm::StyleV
         return keyword(value, 0).is_some_and(|value| value.eq_ignore_ascii_case("from-font"));
     }
     has_container_unit(value, 0)
-}
-
-fn container_unit(unit: sm::LengthUnit) -> bool {
-    matches!(
-        unit,
-        sm::LengthUnit::Cqw
-            | sm::LengthUnit::Cqh
-            | sm::LengthUnit::Cqi
-            | sm::LengthUnit::Cqb
-            | sm::LengthUnit::Cqmin
-            | sm::LengthUnit::Cqmax
-    )
 }
 
 fn has_container_unit(value: &sm::StyleValue, depth: usize) -> bool {

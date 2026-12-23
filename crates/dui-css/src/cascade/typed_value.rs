@@ -1,8 +1,8 @@
 //! The model value of one longhand.
 
 use super::container::names::container_name_idents;
-use super::ident::css_wide_keyword;
 use super::unresolved::raw_unresolved;
+use crate::css_text::css_wide_keyword;
 use crate::declaration::declaration;
 use dui_core::source_model as m;
 
@@ -35,6 +35,13 @@ fn math_number_kind(css_property: &str) -> Option<MathNumberKind> {
 fn round_math_integer(value: f64) -> f64 {
     let rounded = (value + 0.5).floor();
     if rounded == 0.0 { 0.0 } else { rounded }
+}
+
+pub(super) fn longhand(css_property: &str, raw: &str) -> m::BuiltCssLonghand {
+    m::BuiltCssLonghand {
+        css_property: css_property.into(),
+        value: typed_value(css_property, raw),
+    }
 }
 
 pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {

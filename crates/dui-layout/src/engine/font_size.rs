@@ -1,16 +1,21 @@
 //! Font-size keywords, the monospace default size and container-query units in the font
 //! properties, resolved while the cascade freezes an element's font.
 
-use super::{
-    ComputedStyle, LayoutEnvironment, container_property_name, resolve_container_value,
-    value_has_container_query, value_length_px,
+use super::container_units::{
+    length_evidence::{container_property_name, value_has_container_query},
+    resolution::resolve_container_value,
 };
-use crate::measure::FontMetrics;
-use crate::style::{ContainerUnitBases, QueryContainerAxis, QueryContainers, container_query_unit};
-use dui_core::font_size::{
-    self as rules, MEDIUM, RELATIVE_FACTOR, keyword_row, keyword_size, rescale,
+use crate::{
+    measure::FontMetrics,
+    style::{
+        ComputedStyle, ContainerUnitBases, LayoutEnvironment, QueryContainerAxis, QueryContainers,
+        container_query_unit, value_length_px,
+    },
 };
-use dui_core::source_model as sm;
+use dui_core::{
+    font_size::{self as rules, MEDIUM, RELATIVE_FACTOR, keyword_row, keyword_size, rescale},
+    source_model as sm,
+};
 
 /// The parent font an element's font size is computed from.
 #[derive(Clone, Copy, Debug)]
@@ -311,7 +316,7 @@ pub(super) fn resolve_font_size(
 /// why their base is not known. Percentages of `letter-spacing` and `word-spacing` stay: each
 /// element that inherits them counts them from its own font size (CSS Text 4 §7.2, §7.3).
 pub(super) fn freeze_font_lengths(style: &mut ComputedStyle, env: LayoutEnvironment) {
-    let (specified, _) = super::font_size_state_of(style, env, env.root_font_size);
+    let (specified, _) = super::text_style::font_size_state_of(style, env, env.root_font_size);
     for property in [
         sm::StyleProperty::LetterSpacing,
         sm::StyleProperty::WordSpacing,
@@ -450,7 +455,7 @@ fn frozen_expression(
 /// A length whose unit is unknown stays as it is and is reported later.
 pub(super) fn freeze_inherited_lengths(style: &mut ComputedStyle, env: LayoutEnvironment) {
     let env = env.without_zoom();
-    let font_size = super::specified_font_size_of(style, env, env.root_font_size);
+    let font_size = super::text_style::specified_font_size_of(style, env, env.root_font_size);
     let frozen_length = |length: &sm::Length| {
         if !element_relative_unit(length.unit) {
             return Some(length.clone());

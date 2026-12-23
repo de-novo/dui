@@ -6,7 +6,7 @@
 //! system picked on its own for a missing glyph is not named by the style; its advance stays
 //! unknown.
 
-use super::{font_supports_char, styled_runs, text_font};
+use super::{font_families::font_supports_char, text_font, text_runs::styled_runs};
 use dui_layout::TextStyle;
 use gpui::{Font, WindowTextSystem};
 use std::{cell::RefCell, collections::BTreeMap};
@@ -71,10 +71,11 @@ fn read(data: &[u8], index: u32, ch: char) -> Option<Advance> {
     })
 }
 
-#[cfg(test)]
+// The faces are those of macOS.
+#[cfg(all(test, target_os = "macos"))]
 mod tests {
-    use super::super::exact_gpui_font;
     use super::*;
+    use crate::shared::font_families::exact_gpui_font;
 
     /// What Chrome gives for `font-size-adjust: ic-height from-font` at 40px.
     #[test]

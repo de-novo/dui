@@ -8,9 +8,15 @@
 //! the element up to its backdrop root (Filter Effects 2 §3.1): the root element, or an
 //! ancestor with a filter, opacity below one, a mask, a clip path, a backdrop filter or a
 //! blend mode.
-use super::super::{BoxNode, SharedPainter, Values, keyword, number};
 use super::own;
-use crate::{RValue, effects};
+use crate::{
+    RValue, effects,
+    shared::{
+        painter::SharedPainter,
+        style_values::{Values, keyword, number},
+    },
+};
+use dui_layout::BoxNode;
 
 /// The element's blend mode, when it is not `normal`.
 pub(super) fn blend_mode(values: &Values) -> Option<&str> {

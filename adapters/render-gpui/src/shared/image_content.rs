@@ -14,7 +14,7 @@
 //!   marker images from their nearest pixels (see `nearest`). Border and mask images
 //!   are sampled smoothly on the CPU, so a box with one of those is reported.
 
-use super::{Values, color_value, keyword};
+use super::style_values::{Values, color_value, keyword};
 use crate::RValue;
 
 pub(super) const NEAREST: &str = "border and mask images are sampled smoothly; pixelated and crisp-edges need nearest-neighbour sampling";
@@ -24,7 +24,7 @@ const SMOOTH_IMAGES: [&str; 3] = ["borderImage", "maskLayers", "maskBorder"];
 pub(super) const TINT_VALUE: &str = "content tint is not a color, none or currentcolor";
 
 /// Whether an image content property is drawn, and why not. `None` for other properties.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     let ok = |drawn: bool, reason| if drawn { Ok(()) } else { Err(reason) };
     Some(match property {
         "imageSampling" => ok(

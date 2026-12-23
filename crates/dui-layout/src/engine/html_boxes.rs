@@ -2,7 +2,18 @@
 //! `<legend>` on the border (HTML §15.3.13), a closed `<details>` (§15.5.4) and an image
 //! without a picture (§15.4.2).
 
-use super::*;
+use super::{
+    element_style::compute_element_style,
+    model_text::literal_expr,
+    output::BoxNode,
+    style_values::{keyword, non_percent_style_length_px},
+    table::BoxArea,
+    text_style::{specified_font_size_of, use_border_widths},
+    zoom::{apply_element_zoom, unzoomed_used_length},
+};
+use crate::style::{ComputedStyle, LayoutEnvironment};
+use dui_core::source_model as sm;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The id of the box that holds everything in a fieldset but its legend.
 pub fn fieldset_content_id(fieldset: &str) -> String {
@@ -357,6 +368,39 @@ const CONTENT_PROPERTIES: [sm::StyleProperty; 20] = [
     sm::StyleProperty::TextAlign,
 ];
 
+/// The margins of a legend that take the free room beside it: the obsolete `align` attribute
+/// places the legend itself.
+fn legend_auto_margins(legend: &sm::Element, right_to_left: bool) -> &'static [sm::StyleProperty] {
+    let align = crate::controls::attribute(legend, "align").unwrap_or_default();
+    match (align.to_ascii_lowercase().as_str(), right_to_left) {
+        ("center", _) => &[sm::StyleProperty::MarginStart, sm::StyleProperty::MarginEnd],
+        ("right", false) | ("left", true) => &[sm::StyleProperty::MarginStart],
+        _ => &[],
+    }
+}
+
+/// The box under the legend of a fieldset, which holds its other children.
+fn fieldset_content(
+    fieldset: &sm::Element,
+    legend: &sm::Element,
+    style: Vec<sm::StyleDeclaration>,
+    children: Vec<sm::Node>,
+) -> sm::Element {
+    let mut content = legend.clone();
+    content.id = fieldset_content_id(&fieldset.id);
+    content.tag = "div".to_owned();
+    content.role = None;
+    content.props.clear();
+    content.unresolved_style.clear();
+    content.unmodeled_style.clear();
+    content.marker = None;
+    content.generated_text = None;
+    content.generated_boxes = None;
+    content.style = style;
+    content.children = children;
+    content
+}
+
 /// HTML §15.3.13: the legend takes the place of the top border and the rest is a box under
 /// it, inside the padding of the fieldset.
 fn fieldset(
@@ -413,15 +457,8 @@ fn fieldset(
     legend
         .style
         .push(with(sm::StyleProperty::MarginBottom, pixels(padding)));
-    // The obsolete `align` attribute places the legend itself.
-    let align = crate::controls::attribute(&legend, "align").unwrap_or_default();
     let right_to_left = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
-    let free: &[sm::StyleProperty] = match (align.to_ascii_lowercase().as_str(), right_to_left) {
-        ("center", _) => &[sm::StyleProperty::MarginStart, sm::StyleProperty::MarginEnd],
-        ("right", false) | ("left", true) => &[sm::StyleProperty::MarginStart],
-        _ => &[],
-    };
-    for property in free {
+    for property in legend_auto_margins(&legend, right_to_left) {
         legend.style.push(with(*property, word("auto")));
     }
 
@@ -448,18 +485,7 @@ fn fieldset(
         _ => "flow-root",
     };
     content_style.push(with(sm::StyleProperty::Display, word(inside)));
-    let mut content = legend.clone();
-    content.id = fieldset_content_id(&element.id);
-    content.tag = "div".to_owned();
-    content.role = None;
-    content.props.clear();
-    content.unresolved_style.clear();
-    content.unmodeled_style.clear();
-    content.marker = None;
-    content.generated_text = None;
-    content.generated_boxes = None;
-    content.style = content_style;
-    content.children = children;
+    let content = fieldset_content(element, &legend, content_style, children);
     frame.children = vec![sm::Node::Element(legend), sm::Node::Element(content)];
     Some(frame)
 }

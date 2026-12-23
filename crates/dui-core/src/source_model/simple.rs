@@ -105,6 +105,7 @@ impl ShapeKind {
                     | ClipShape::Polygon(_)
                     | ClipShape::Box(_)
                     | ClipShape::Path(_)
+                    | ClipShape::BoxPath(_)
                     | ClipShape::Ray(_),
                 ) => false,
             }
@@ -1090,6 +1091,8 @@ simple_styles! {
         SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
     RepeatedCopyOpacityStep, "repeatedCopyOpacityStep", false, false, SimpleInitial::Number(0.0),
         SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    RepeatedCopyColor, "repeatedCopyColor", false, false, SimpleInitial::Color("#ffffff"),
+        SimpleValue::Color(&[]);
     BorderTopLeftRadiusY, "borderTopLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
     BorderTopRightRadiusY, "borderTopRightRadiusY", false, false, SimpleInitial::Keyword("auto"),
@@ -1098,9 +1101,19 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
     BorderBottomLeftRadiusY, "borderBottomLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
-    RepeatedCopyColor, "repeatedCopyColor", false, false, SimpleInitial::Color("#ffffff"),
-        SimpleValue::Color(&[]);
 }
+
+// The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.
+const _: () = {
+    let mut row = 1;
+    while row < SIMPLE_STYLES.len() {
+        assert!(
+            (SIMPLE_STYLES[row - 1].property as usize) < (SIMPLE_STYLES[row].property as usize),
+            "a row of the simple style table is out of the order of StyleProperty"
+        );
+        row += 1;
+    }
+};
 
 /// The `will-change` entries that change a frame, in model order: those that make a
 /// containing block for positioned descendants or a stacking context (CSS Will Change 1
@@ -1245,7 +1258,6 @@ mod tests {
             );
             assert_eq!(row.property.simple().unwrap().name, row.name);
         }
-        assert!(SIMPLE_STYLES.is_sorted_by_key(|row| row.property));
         assert!(StyleProperty::Display.simple().is_none());
     }
 

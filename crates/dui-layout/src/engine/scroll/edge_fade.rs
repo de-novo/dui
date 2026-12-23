@@ -14,9 +14,10 @@
 //! so they do not fade.
 
 use super::{
-    Area, BoxArea, ComputedStyle, Deserialize, Flat, LayoutEnvironment, ScrollPosition, Serialize,
-    keyword, sm, value_length_px,
+    Area, ComputedStyle, Deserialize, Flat, LayoutEnvironment, ScrollPosition, Serialize, keyword,
+    sm, value_length_px,
 };
+use crate::BoxArea;
 
 /// Android `ViewConfiguration.FADING_EDGE_LENGTH`, in dp, which dui takes as CSS pixels.
 const DEFAULT_LENGTH: f64 = 12.0;

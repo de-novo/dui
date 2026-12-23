@@ -15,8 +15,19 @@
 //!
 //! A bar without a fixed height is as tall as its tallest item.
 
-use super::placed_children::{self, Frame};
-use super::*;
+use super::{
+    output::LayoutError,
+    placed_children::{self, Frame},
+    reasons::push_unresolved_once,
+    style_values::keyword,
+    tree_build::builder::Builder,
+};
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
+use taffy::{
+    AvailableSpace, Direction, NodeId,
+    prelude::{BoxSizing, Display, LengthPercentageAuto, Size},
+};
 
 pub(in crate::engine) const IN_OVERFLOW_MENU: &str =
     "slotPlacement: the item is in the overflow menu, which is closed";

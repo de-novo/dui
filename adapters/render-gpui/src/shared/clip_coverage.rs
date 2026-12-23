@@ -6,8 +6,10 @@
 //! Measured in Chrome: `clip-path: padding-box` on a box with a 2px border and a 10px
 //! radius antialiases the 8px inner corner, where the row clip keeps or drops whole pixels.
 
-use super::clip_path::Area;
-use super::{EllipticalRadii, corner_inset};
+use super::{
+    clip_path::Area,
+    radii::{EllipticalRadii, corner_inset},
+};
 use crate::raster::Raster;
 use gpui::{Pixels, Point};
 
@@ -54,7 +56,7 @@ fn moved(area: &Area, (dx, dy): (f64, f64)) -> Area {
 
 /// The share of the pixel square at `(x, y)` with side `side` inside a rounded rectangle.
 pub(super) fn rounded_share(
-    (rect, radii): (super::Rect, EllipticalRadii),
+    (rect, radii): (super::style_values::Rect, EllipticalRadii),
     (x, y): (f64, f64),
     side: f64,
 ) -> f64 {
@@ -92,7 +94,7 @@ fn contains(area: &Area, x: f64, y: f64) -> bool {
 }
 
 /// Whether a point is inside a rectangle rounded by `radii`, corner shapes included.
-fn in_rounded(rect: super::Rect, radii: EllipticalRadii, x: f64, y: f64) -> bool {
+fn in_rounded(rect: super::style_values::Rect, radii: EllipticalRadii, x: f64, y: f64) -> bool {
     let [left, top, right, bottom] =
         [rect.left(), rect.top(), rect.right(), rect.bottom()].map(|v| f64::from(f32::from(v)));
     if x < left || x > right || y < top || y > bottom {
@@ -129,7 +131,7 @@ fn in_shape(contours: &[Vec<(f64, f64)>], even_odd: bool, x: f64, y: f64) -> boo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shared::EllipticalRadius;
+    use crate::shared::radii::EllipticalRadius;
     use gpui::{Bounds, point, px};
 
     fn round(radius: f32) -> EllipticalRadii {

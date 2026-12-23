@@ -429,10 +429,10 @@ fn box_content(
 ) -> BoxContent {
     let rule_ids =
         super::rule_lookup::exact_rule_ids(ctx.table, ctx.tree.table_identity, "content");
-    let decision = super::decide_simple::decide_simple(
-        ctx,
-        Candidates::interned(&rule_ids, &super::rule_lookup::singleton_cached("content")),
-    );
+    let decision = ctx.decide_simple(Candidates::interned(
+        &rule_ids,
+        &super::rule_lookup::singleton_cached("content"),
+    ));
     let (value, from) = match decision {
         super::evidence::Decision::Absent => return default_content(ctx, counters, host_rendered),
         super::evidence::Decision::Unresolved {

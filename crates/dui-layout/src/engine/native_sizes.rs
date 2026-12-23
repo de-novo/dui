@@ -6,8 +6,13 @@
 //!
 //! `subtreeFit` is fitted after layout ([`crate::subtree_fit`]).
 
-use super::{Layout, LayoutError, LayoutInput, RootSizing, html_boxes, layout_impl};
-use crate::TextMeasurer;
+use super::{
+    html_boxes,
+    layout_pass::{Layout, layout_impl},
+    output::{LayoutError, LayoutInput},
+    root_sizing::RootSizing,
+};
+use crate::measure::TextMeasurer;
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
 use std::collections::BTreeSet;

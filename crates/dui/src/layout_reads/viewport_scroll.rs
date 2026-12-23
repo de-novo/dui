@@ -1,9 +1,16 @@
 //! CSSOM View viewport scrolling area. A root's own client box, the
 //! observer sweep estimate and a nested element's scrollport all differ.
 use super::{
-    BoxTree, Context, EPSILON, Proof, Taint, Value, horizontal_axis, json, literal_prop,
-    may_transform_overflow, round_half_up, sm, style_value,
+    context::Context,
+    elements::{horizontal_axis, literal_prop},
+    own_geometry::may_transform_overflow,
+    proof::{Proof, Taint},
+    rects::{EPSILON, round_half_up},
+    style_values::style_value,
 };
+use dui_core::source_model as sm;
+use dui_layout::BoxTree;
+use serde_json::{Value, json};
 
 impl Context<'_> {
     /// Exclude inner scroll contents from the page sweep estimate only.
