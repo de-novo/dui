@@ -48,6 +48,8 @@ export const SOURCES = {
   datePicker: `${DOCS}uikit/uidatepicker`,
   empty: `${DOCS}uikit/uicontentunavailableview`,
   listCell: `${DOCS}uikit/uilistcontentconfiguration`,
+  tableView: `${DOCS}uikit/uitableview`,
+  tableHeader: `${DOCS}uikit/uitableviewheaderfooterview`,
   navigation: `${DOCS}uikit/uinavigationbar`,
   tabs: `${DOCS}uikit/uitabbar`,
   table: `${DOCS}swiftui/table`,

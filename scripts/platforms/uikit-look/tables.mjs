@@ -1,0 +1,151 @@
+// UITableView: its ground in each style, the titles of its sections, and what it gives each of
+// its rows. A row knows only itself, so the table (adapters/native-map/table-parts.mjs) says as
+// numbers of the row whether a line follows it (`line`), whether it begins or ends a section
+// (`first`, `last`), stands under no title (`untitled`) or in a table without lines (`bare`), and what stands before it while the
+// table is edited (`editing` with `delete` or `insert`).
+import { round } from "../look-facts.mjs";
+import { disc, minus, plus } from "../shapes.mjs";
+import { cornerAt, label, text, type, unmeasured } from "./shared.mjs";
+
+const GROUPED = "variant:grouped|inset-grouped";
+const STYLES = "variant:plain|grouped|inset-grouped";
+const TABLE = { plain: "list.plain", grouped: "list.grouped", inset: "list.inset-grouped" };
+const titleTop = (facts, id, words = "Title") => label(facts, id, words).frame.y;
+/// The height of a row of a table, from one title to the next.
+const rowHeight = (facts) => round(titleTop(facts, TABLE.plain, "Second") - titleTop(facts, TABLE.plain));
+const cover = { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 };
+
+/// Where the first row and a title of a section begin. The first row of a plain table begins at
+/// its top.
+const rowTop = (facts, id) => round(titleTop(facts, id) - titleTop(facts, TABLE.plain));
+const headerTop = (facts, id, section) => round(titleTop(facts, id, `Header ${section}`) - padding(facts));
+/// Above and below the words of a section's title.
+const padding = (facts) => {
+  const { frame } = label(facts, `${TABLE.grouped}.sections`, "Header 0");
+  return round((rowTop(facts, `${TABLE.grouped}.sections`) - frame.height) / 2);
+};
+
+/// How far the sections of the inset style stand from the sides of the table.
+const insetSide = (facts) => round(label(facts, TABLE.inset, "Title").frame.x - label(facts, TABLE.grouped, "Title").frame.x);
+
+const lineColor = (facts, id) => facts.color(id === TABLE.plain ? "tableLine" : "groupedTableLine", id, "line", "color");
+
+/// The ground of a row, the space above the first section, and the round corners of a section.
+export function rowGrounds(facts) {
+  const { x: left, at } = facts.probe(TABLE.inset, "corner");
+  const borderRadius = cornerAt(round(left - insetSide(facts)), round(at.y - rowTop(facts, TABLE.grouped)));
+  const [topLeft, topRight, bottomRight, bottomLeft] = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"];
+  return [
+    { if: [STYLES], style: { minHeight: rowHeight(facts) } },
+    { if: ["variant:plain"], style: { background: facts.color("tableRow", TABLE.plain, "row") } },
+    { if: [GROUPED], style: { background: facts.color("groupedTableRow", TABLE.grouped, "row") } },
+    { if: [GROUPED, "has:untitled"], style: { marginTop: rowTop(facts, TABLE.grouped) } },
+    { if: ["variant:inset-grouped", "has:first"], style: { [topLeft]: borderRadius, [topRight]: borderRadius } },
+    { if: ["variant:inset-grouped", "has:last"], style: { [bottomLeft]: borderRadius, [bottomRight]: borderRadius } },
+  ];
+}
+
+/// The lines over the whole width at both ends of a section.
+export function rowEdges(facts) {
+  const { height } = facts.probe(TABLE.grouped, "top", "dark");
+  const edge = (name, at) => ({ name: `${name}-line`, only: ["variant:grouped", `has:${name}`, "!has:bare"], style: { ...cover, ...at, height, background: lineColor(facts, TABLE.grouped) } });
+  return [edge("first", { bottom: "auto" }), edge("last", { top: "auto" })];
+}
+
+/// The line under a row, from where its words begin. `side` and `below` are the room the row
+/// leaves after and under them.
+export function rowLine(facts, side, below) {
+  const { height } = facts.probe(TABLE.plain, "line");
+  const right = (id, inset = 0) => {
+    const { x, width } = facts.probe(id, "line");
+    return round(facts.frame(id).width - inset - x - width - side);
+  };
+  return {
+    name: "line",
+    only: ["has:line"],
+    style: { position: "absolute", left: 0, right: right(TABLE.plain), bottom: -below, height, background: lineColor(facts, TABLE.plain) },
+    when: [
+      { if: [GROUPED], style: { background: lineColor(facts, TABLE.grouped) } },
+      { if: ["variant:inset-grouped"], style: { right: right(TABLE.inset, insetSide(facts)) } },
+    ],
+  };
+}
+
+/// The disc before a row that deletes it, or that inserts another one. The row moves aside for
+/// it, and as far without one. `start` is where a row begins.
+export function editSign(facts, start) {
+  const [gone, added] = [`${TABLE.plain}.delete`, `${TABLE.plain}.insert`];
+  const mark = facts.probe(gone, "disc", "dark");
+  const signs = { delete: [gone, minus, "tableDelete"], insert: [added, plus, "tableInsert"] };
+  facts.glyph("editDisc", disc(mark, "drawn"));
+  const parts = Object.entries(signs).map(([name, [id, shape, token]]) => {
+    const sign = facts.probe(id, "sign");
+    const glyph = `edit${name[0].toUpperCase()}${name.slice(1)}`;
+    facts.glyph(glyph, shape(sign, "drawn"));
+    return {
+      name,
+      only: [`has:${name}`],
+      style: { position: "absolute", left: round(mark.x - start), top: round(mark.y - titleTop(facts, gone)), width: mark.width, height: mark.height },
+      parts: [
+        { name: "disc", glyph: "editDisc", style: { ...cover, color: facts.color(token, id, "disc", "color") } },
+        { name: "sign", glyph, style: { position: "absolute", left: round(sign.x - mark.x), top: round(sign.y - mark.y), width: sign.width, height: sign.height, color: facts.color("editSign", id, "sign", "color") } },
+      ],
+    };
+  });
+  return {
+    name: "edit",
+    only: ["has:editing"],
+    style: { position: "relative", alignSelf: "stretch", shrink: 0, width: round(label(facts, gone, "Title").frame.x - start) },
+    parts,
+  };
+}
+
+/// The title over a section.
+export function sectionHeader(facts) {
+  const sections = (id) => `${id}.sections`;
+  const title = label(facts, sections(TABLE.plain), "Header 0");
+  const above = { grouped: round(headerTop(facts, sections(TABLE.grouped), 1) - rowTop(facts, sections(TABLE.grouped)) - 2 * rowHeight(facts)), plain: headerTop(facts, sections(TABLE.plain), 0) };
+  return {
+    source: "tableHeader",
+    open: [unmeasured("The smaller text under a section: UIKit has one class for both, and which one it is depends on the place in the table")],
+    root: {
+      name: "header",
+      type: "header",
+      source: "measured",
+      style: { position: "relative", width: "fill", ...type(facts, "tableHeader", title) },
+      when: [
+        { if: ["slot:title"], style: { paddingX: title.frame.x, paddingY: padding(facts) } },
+        { if: ["variant:plain"], style: { marginTop: above.plain } },
+        { if: [GROUPED, "has:below"], style: { marginTop: above.grouped } },
+      ],
+      parts: [
+        { name: "background", style: cover, when: [{ if: ["variant:inset-grouped"], style: { left: -insetSide(facts), right: -insetSide(facts) } }], slot: "background" },
+        { name: "content", style: { position: "relative" }, slot: "content" },
+        text("title", "title", { position: "relative", lineHeight: title.frame.height }),
+      ],
+    },
+  };
+}
+
+/// The table. A view the application puts behind the rows covers the ground.
+export function list(facts) {
+  const { height } = facts.frame(TABLE.grouped);
+  const under = round(height - rowTop(facts, TABLE.grouped) - 2 * rowHeight(facts));
+  return {
+    source: "tableView",
+    open: [unmeasured("A List of SwiftUI", `!${STYLES}`)],
+    root: {
+      name: "list",
+      source: "measured",
+      style: { position: "relative", direction: "column", width: "fill", background: "$systemGroupedBackground" },
+      when: [
+        { if: ["variant:plain"], style: { background: facts.color("tableGround", TABLE.plain, "ground") } },
+        { if: [GROUPED], style: { background: facts.color("groupedTableGround", TABLE.grouped, "ground"), paddingBottom: under } },
+      ],
+      parts: [
+        { name: "background", style: cover, slot: "background" },
+        { name: "items", style: { position: "relative", direction: "column", width: "fill" }, when: [{ if: ["variant:inset-grouped"], style: { paddingX: insetSide(facts) } }], slot: "content" },
+      ],
+    },
+  };
+}

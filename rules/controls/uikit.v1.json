@@ -37,6 +37,8 @@
     "datePicker": "https://developer.apple.com/documentation/uikit/uidatepicker",
     "empty": "https://developer.apple.com/documentation/uikit/uicontentunavailableview",
     "listCell": "https://developer.apple.com/documentation/uikit/uilistcontentconfiguration",
+    "tableView": "https://developer.apple.com/documentation/uikit/uitableview",
+    "tableHeader": "https://developer.apple.com/documentation/uikit/uitableviewheaderfooterview",
     "navigation": "https://developer.apple.com/documentation/uikit/uinavigationbar",
     "tabs": "https://developer.apple.com/documentation/uikit/uitabbar",
     "table": "https://developer.apple.com/documentation/swiftui/table",
@@ -295,6 +297,11 @@
       "dark": "#ffffff19",
       "source": "measured"
     },
+    "editSign": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "fieldBorder": {
       "light": "#cccccc",
       "dark": "#333333",
@@ -455,6 +462,21 @@
     "grayPressedTitle": {
       "light": "#575758",
       "dark": "#e5e5e6",
+      "source": "measured"
+    },
+    "groupedTableGround": {
+      "light": "#ececec",
+      "dark": "#1e1e1e",
+      "source": "measured"
+    },
+    "groupedTableLine": {
+      "light": "#e6e6e6",
+      "dark": "#464646",
+      "source": "measured"
+    },
+    "groupedTableRow": {
+      "light": "#ffffff",
+      "dark": "#323232",
       "source": "measured"
     },
     "groupFill": {
@@ -856,6 +878,16 @@
       "dark": "#f4f4f4",
       "source": "measured"
     },
+    "tableDelete": {
+      "light": "#ff383c",
+      "dark": "#ff4245",
+      "source": "measured"
+    },
+    "tableInsert": {
+      "light": "#34c759",
+      "dark": "#30d158",
+      "source": "measured"
+    },
     "tableText": {
       "light": "#939393",
       "dark": "#7d7d7d",
@@ -1081,6 +1113,23 @@
       "d": "M0.94 0.94L6.06 6.05L0.94 11.06",
       "source": "drawn",
       "stroke": 1.87
+    },
+    "editDisc": {
+      "viewBox": "0 0 21.5 21.5",
+      "d": "M0 10.75A10.75 10.75 0 1 1 21.5 10.75A10.75 10.75 0 1 1 0 10.75Z",
+      "source": "drawn"
+    },
+    "editDelete": {
+      "viewBox": "0 0 10.5 1.5",
+      "d": "M0.81 0.75L9.69 0.75",
+      "source": "drawn",
+      "stroke": 1.62
+    },
+    "editInsert": {
+      "viewBox": "0 0 10 10",
+      "d": "M0.8 5L9.2 5M5 0.8L5 9.2",
+      "source": "drawn",
+      "stroke": 1.59
     },
     "bar-menu-arrow": {
       "viewBox": "0 0 8.5 5",
@@ -4126,6 +4175,78 @@
         ]
       }
     },
+    "list": {
+      "source": "tableView",
+      "open": [
+        {
+          "if": [
+            "!variant:plain|grouped|inset-grouped"
+          ],
+          "what": "A List of SwiftUI, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "list",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "background": "$systemGroupedBackground"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:plain"
+            ],
+            "style": {
+              "background": "$systemBackground"
+            }
+          },
+          {
+            "if": [
+              "variant:grouped|inset-grouped"
+            ],
+            "style": {
+              "background": "$groupedTableGround",
+              "paddingBottom": 37.5
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "background",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "slot": "background"
+          },
+          {
+            "name": "items",
+            "style": {
+              "position": "relative",
+              "direction": "column",
+              "width": "fill"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:inset-grouped"
+                ],
+                "style": {
+                  "paddingX": 16
+                }
+              }
+            ],
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "list-row": {
       "source": "listCell",
       "open": [
@@ -4146,6 +4267,12 @@
             "disabled"
           ],
           "what": "A disabled row, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "has:choose"
+          ],
+          "what": "The circle before a row while several can be chosen, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -4164,6 +4291,59 @@
           "color": "$label"
         },
         "when": [
+          {
+            "if": [
+              "variant:plain|grouped|inset-grouped"
+            ],
+            "style": {
+              "minHeight": 51.5
+            }
+          },
+          {
+            "if": [
+              "variant:plain"
+            ],
+            "style": {
+              "background": "$systemBackground"
+            }
+          },
+          {
+            "if": [
+              "variant:grouped|inset-grouped"
+            ],
+            "style": {
+              "background": "$groupedTableRow"
+            }
+          },
+          {
+            "if": [
+              "variant:grouped|inset-grouped",
+              "has:untitled"
+            ],
+            "style": {
+              "marginTop": 35
+            }
+          },
+          {
+            "if": [
+              "variant:inset-grouped",
+              "has:first"
+            ],
+            "style": {
+              "borderTopLeftRadius": 26.03,
+              "borderTopRightRadius": 26.03
+            }
+          },
+          {
+            "if": [
+              "variant:inset-grouped",
+              "has:last"
+            ],
+            "style": {
+              "borderBottomLeftRadius": 26.03,
+              "borderBottomRightRadius": 26.03
+            }
+          },
           {
             "if": [
               "selected"
@@ -4189,6 +4369,132 @@
             "slot": "background"
           },
           {
+            "name": "first-line",
+            "only": [
+              "variant:grouped",
+              "has:first",
+              "!has:bare"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": "auto",
+              "height": 1,
+              "background": "$groupedTableLine"
+            }
+          },
+          {
+            "name": "last-line",
+            "only": [
+              "variant:grouped",
+              "has:last",
+              "!has:bare"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": "auto",
+              "right": 0,
+              "bottom": 0,
+              "height": 1,
+              "background": "$groupedTableLine"
+            }
+          },
+          {
+            "name": "edit",
+            "only": [
+              "has:editing"
+            ],
+            "style": {
+              "position": "relative",
+              "alignSelf": "stretch",
+              "shrink": 0,
+              "width": 40
+            },
+            "parts": [
+              {
+                "name": "delete",
+                "only": [
+                  "has:delete"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "top": 0,
+                  "width": 21.5,
+                  "height": 21.5
+                },
+                "parts": [
+                  {
+                    "name": "disc",
+                    "glyph": "editDisc",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "color": "$tableDelete"
+                    }
+                  },
+                  {
+                    "name": "sign",
+                    "glyph": "editDelete",
+                    "style": {
+                      "position": "absolute",
+                      "left": 5.5,
+                      "top": 10,
+                      "width": 10.5,
+                      "height": 1.5,
+                      "color": "$editSign"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "insert",
+                "only": [
+                  "has:insert"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 1,
+                  "top": 0,
+                  "width": 21.5,
+                  "height": 21.5
+                },
+                "parts": [
+                  {
+                    "name": "disc",
+                    "glyph": "editDisc",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "color": "$tableInsert"
+                    }
+                  },
+                  {
+                    "name": "sign",
+                    "glyph": "editInsert",
+                    "style": {
+                      "position": "absolute",
+                      "left": 6,
+                      "top": 5.5,
+                      "width": 10,
+                      "height": 10,
+                      "color": "$editSign"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "name": "leading",
             "style": {
               "marginEnd": 16,
@@ -4207,67 +4513,201 @@
             "slot": "leading"
           },
           {
-            "name": "texts",
+            "name": "rest",
             "style": {
-              "direction": "column",
+              "position": "relative",
+              "alignItems": "center",
+              "alignSelf": "stretch",
               "grow": 1,
               "shrink": 1,
               "minWidth": 0
             },
             "parts": [
               {
-                "name": "title",
+                "name": "texts",
                 "style": {
+                  "direction": "column",
+                  "grow": 1,
+                  "shrink": 1,
+                  "minWidth": 0
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "style": {
+                      "whiteSpace": "nowrap",
+                      "lineHeight": 20.5
+                    },
+                    "slot": "title"
+                  },
+                  {
+                    "name": "content",
+                    "slot": "content"
+                  },
+                  {
+                    "name": "supporting-text",
+                    "style": {
+                      "letterSpacing": 0.2783,
+                      "fontSize": 15,
+                      "fontWeight": 400,
+                      "color": "$secondaryLabel",
+                      "lineHeight": 19,
+                      "marginTop": 0
+                    },
+                    "slot": "supporting-text"
+                  }
+                ]
+              },
+              {
+                "name": "value",
+                "style": {
+                  "letterSpacing": 0.3071,
                   "whiteSpace": "nowrap",
-                  "lineHeight": 20.5
-                },
-                "slot": "title"
-              },
-              {
-                "name": "content",
-                "slot": "content"
-              },
-              {
-                "name": "supporting-text",
-                "style": {
-                  "letterSpacing": 0.2783,
-                  "fontSize": 15,
+                  "fontSize": 17,
                   "fontWeight": 400,
-                  "color": "$secondaryLabel",
-                  "lineHeight": 19,
-                  "marginTop": 0
+                  "color": "$secondaryLabel"
                 },
-                "slot": "supporting-text"
+                "slot": "value"
+              },
+              {
+                "name": "trailing",
+                "slot": "trailing"
+              },
+              {
+                "name": "chevron",
+                "only": [
+                  "has:chevron"
+                ],
+                "glyph": "listChevron",
+                "style": {
+                  "width": 7,
+                  "height": 12,
+                  "marginEnd": 2.5,
+                  "color": "$tertiaryLabel"
+                }
+              },
+              {
+                "name": "line",
+                "only": [
+                  "has:line"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "bottom": -15,
+                  "height": 1,
+                  "background": "$separator"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:grouped|inset-grouped"
+                    ],
+                    "style": {
+                      "background": "$groupedTableLine"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:inset-grouped"
+                    ],
+                    "style": {
+                      "right": 8
+                    }
+                  }
+                ]
               }
             ]
-          },
+          }
+        ]
+      }
+    },
+    "list-section-header": {
+      "source": "tableHeader",
+      "open": [
+        {
+          "what": "The smaller text under a section: UIKit has one class for both, and which one it is depends on the place in the table, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "header",
+        "type": "header",
+        "source": "measured",
+        "style": {
+          "letterSpacing": 0.3071,
+          "position": "relative",
+          "width": "fill",
+          "fontSize": 17,
+          "fontWeight": 600,
+          "color": "$secondaryLabel"
+        },
+        "when": [
           {
-            "name": "value",
-            "style": {
-              "letterSpacing": 0.3071,
-              "whiteSpace": "nowrap",
-              "fontSize": 17,
-              "fontWeight": 400,
-              "color": "$secondaryLabel"
-            },
-            "slot": "value"
-          },
-          {
-            "name": "trailing",
-            "slot": "trailing"
-          },
-          {
-            "name": "chevron",
-            "only": [
-              "has:chevron"
+            "if": [
+              "slot:title"
             ],
-            "glyph": "listChevron",
             "style": {
-              "width": 7,
-              "height": 12,
-              "marginEnd": 2.5,
-              "color": "$tertiaryLabel"
+              "paddingX": 16,
+              "paddingY": 10
             }
+          },
+          {
+            "if": [
+              "variant:plain"
+            ],
+            "style": {
+              "marginTop": 22
+            }
+          },
+          {
+            "if": [
+              "variant:grouped|inset-grouped",
+              "has:below"
+            ],
+            "style": {
+              "marginTop": 17.5
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "background",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:inset-grouped"
+                ],
+                "style": {
+                  "left": -16,
+                  "right": -16
+                }
+              }
+            ],
+            "slot": "background"
+          },
+          {
+            "name": "content",
+            "style": {
+              "position": "relative"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "title",
+            "style": {
+              "whiteSpace": "nowrap",
+              "position": "relative",
+              "lineHeight": 20.5
+            },
+            "slot": "title"
           }
         ]
       }

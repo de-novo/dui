@@ -15,6 +15,29 @@ func listRowProbes(_ view: UIView) -> [String: Probe] {
   return probes
 }
 
+/// The grounds of a table and of its rows, the line under the first row and the edge above it,
+/// and the disc before a row that is edited, with the sign on it.
+func listProbes(_ view: UIView) -> [String: Probe] {
+  guard let table = view as? UITableView, let title = labelFrame("Title", in: view) else { return [:] }
+  let row = table.rectForRow(at: IndexPath(row: 0, section: 0))
+  let last = table.rectForRow(at: IndexPath(row: 1, section: 0))
+  var probes: [String: Probe] = [
+    "ground": .color(CGPoint(x: 1, y: view.bounds.height - 1)),
+    "row": .color(CGPoint(x: 240, y: title.midY)),
+    "top": .extent(CGPoint(x: 240, y: row.minY + 0.25)),
+    // The corner is a smooth curve: a circle through its middle is closest to it.
+    "corner": .extent(CGPoint(x: 240, y: row.minY + 7.75)),
+    "line": .extent(CGPoint(x: 240, y: row.maxY - 0.75)),
+    "bottom": .extent(CGPoint(x: 240, y: last.maxY - 0.25)),
+  ]
+  if table.isEditing {
+    let disc = CGRect(x: 8, y: row.minY + 6, width: 36, height: 36)
+    probes["disc"] = .fill(disc, background: disc.origin)
+    probes["sign"] = .markOnFill(CGRect(x: 21, y: title.midY - 7, width: 14, height: 14))
+  }
+  return probes
+}
+
 /// The disc of a chosen day, and the chevrons of the header.
 func calendarProbes(_ view: UIView) -> [String: Probe] {
   let width = view.bounds.width

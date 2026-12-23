@@ -21,6 +21,7 @@ import { stepper } from "./steppers.mjs";
 import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
 import { tabBar, tabBarItem } from "./tabs.mjs";
 import { table, tableRow } from "./table.mjs";
+import { list, sectionHeader } from "./tables.mjs";
 import { progress, toggle } from "./values.mjs";
 import { pickerWheel } from "./wheels.mjs";
 
@@ -40,7 +41,9 @@ export const CONTROLS = {
   "group-box": groupBox,
   "icon-label": iconLabel,
   "labeled-value": labeledValue,
+  list,
   "list-row": listRow,
+  "list-section-header": sectionHeader,
   "navigation-bar": navigationBar,
   page,
   "page-indicator": pageIndicator,

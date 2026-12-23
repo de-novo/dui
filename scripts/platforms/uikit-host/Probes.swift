@@ -16,6 +16,7 @@ func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   case "progress-ring": return ringProbes
   case "text-field": return joined(fieldProbes, spec.example == nil ? nil : fieldIconProbes)
   case "search-field": return spec.variant == "bar" ? searchBarProbes : searchProbes
+  case "list": return listProbes
   case "list-row": return listRowProbes
   case "calendar": return calendarProbes
   case "date-picker", "picker-wheel": return datePickerProbes
