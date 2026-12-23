@@ -347,7 +347,7 @@ impl ValueType {
             P::TextDecorationSkipInk => keywords(&["auto", "none", "all"]),
             P::BorderCollapse => keywords(&["collapse", "separate"]),
             P::CaptionSide => keywords(&["top", "bottom"]),
-            P::TableLayout => keywords(&["auto", "fixed"]),
+            P::TableLayout => keywords(&["auto", "fixed", "grow"]),
             P::WordBreak => keywords(&["normal", "break-all", "keep-all", "break-word"]),
             P::OverflowWrap => keywords(&["normal", "break-word", "anywhere"]),
             P::VerticalAlign => length(VERTICAL_ALIGN),

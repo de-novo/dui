@@ -14,9 +14,10 @@
 // triangle is three fills of itself, each with the gradient from its vertex color at
 // alpha 0 to the color, added with `lighter` inside a layer: the premultiplied sum is
 // the weighted color. Neighbouring triangles add their antialiased coverage along a shared
-// edge to one. Vertex colors with alpha, texture coordinates (they map an image shader),
-// and triangles that overlap one another (they would add where the platform paints one
-// over the other) are reported.
+// edge to one. Texture coordinates say which point of the paint's shader each vertex shows,
+// so every triangle is filled in the shader's space under its own affine transform. Vertex
+// colors with alpha and triangles that overlap one another (they would add where the
+// platform paints one over the other) are reported.
 
 const MAX_TRIANGLES = 4096;
 
@@ -100,14 +101,61 @@ function triangleFills(points, colors, painted) {
   });
 }
 
+/** The affine matrix that takes the points `from` to the points `to`, or undefined. */
+function mapping(from, to) {
+  const area = cross(...from);
+  if (Math.abs(area) < 1e-12) return undefined;
+  const [p, q, r] = from;
+  const [px, py, qx, qy] = [q.x - p.x, q.y - p.y, r.x - p.x, r.y - p.y];
+  const column = (axis) => {
+    const [u, v] = [to[1][axis] - to[0][axis], to[2][axis] - to[0][axis]];
+    const across = (u * qy - v * py) / area;
+    const down = (v * px - u * qx) / area;
+    return [across, down, to[0][axis] - across * p.x - down * p.y];
+  };
+  const [x, y] = [column("x"), column("y")];
+  return [x[0], y[0], x[1], y[1], x[2], y[2]];
+}
+
+/**
+ * The paint over the triangles. Texture coordinates are the points of the paint's shader at
+ * the vertices, so each triangle is filled in the shader's space under the transform that
+ * takes them to the positions; the triangles add up along their shared edges.
+ */
+function texturedFills(mesh, paint, blend, painted) {
+  if (!mesh[0].textures) {
+    const union = { segments: mesh.flatMap(({ points }) => outline(points)) };
+    return painted(union, { ...paint, blend, style: "fill" });
+  }
+  const parts = mesh.flatMap(({ points, textures }) => {
+    const matrix = mapping(textures, points);
+    if (!matrix) return [];
+    return [
+      { op: "save" },
+      { op: "transform", matrix },
+      ...painted(
+        { segments: outline(textures) },
+        { ...paint, alpha: 1, blend: "lighter", style: "fill" },
+      ),
+      { op: "restore" },
+    ];
+  });
+  return [
+    { op: "beginLayer", opacity: paint.alpha ?? 1, blend },
+    ...parts,
+    { op: "endLayer" },
+  ];
+}
+
 /** The mesh's triangles as point and color triples, or the reason they are not drawn. */
 function meshOf(v) {
   const positions = pointsOf(v.positions);
   const colors = v.colors ?? [];
   if (positions.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y)))
     return "a vertex position was not recorded";
-  if (v.textureCoordinates?.length)
-    return "texture coordinates map the paint's image shader, which is not modeled";
+  const textures = pointsOf(v.textureCoordinates);
+  if (textures.length && textures.length !== positions.length)
+    return "a vertex has no texture coordinate";
   const order = v.indices?.length ? v.indices : positions.map((_, k) => k);
   if (order.some((k) => !(k >= 0 && k < positions.length)))
     return "an index points past the vertices";
@@ -120,6 +168,7 @@ function meshOf(v) {
     .map((t) => ({
       points: t.map((k) => positions[k]),
       colors: t.map((k) => colors[k]),
+      ...(textures.length ? { textures: t.map((k) => textures[k]) } : {}),
     }))
     .filter(({ points }) => Math.abs(cross(...points)) > 1e-9);
   for (let i = 0; i < mesh.length; i++)
@@ -138,9 +187,12 @@ export function vertexCommands(v, { painted, unsupported, blends }) {
   if (typeof mesh === "string") return [unsupported("drawVertices", mesh)];
   if (!mesh.length) return [];
   const paint = v.paint ?? {};
-  const union = { segments: mesh.flatMap(({ points }) => outline(points)) };
+  const blend = paint.blend ?? "source-over";
+  if (!blends.has(blend))
+    return [unsupported("blend", `the blend ${blend} is not modeled`)];
   const colorBlend = v.colorBlend ?? "dst";
-  if (colorBlend === "src") return painted(union, { ...paint, style: "fill" });
+  if (colorBlend === "src")
+    return texturedFills(mesh, paint, blend, painted);
   if (mesh.some(({ colors }) => colors.length !== 3 || !colors.every(opaque)))
     return [
       unsupported(
@@ -148,9 +200,6 @@ export function vertexCommands(v, { painted, unsupported, blends }) {
         "vertex colors with alpha are interpolated in a form the platforms do not document",
       ),
     ];
-  const blend = paint.blend ?? "source-over";
-  if (!blends.has(blend))
-    return [unsupported("blend", `the blend ${blend} is not modeled`)];
   const body = mesh.flatMap(({ points, colors }) =>
     triangleFills(points, colors, painted),
   );
@@ -158,7 +207,7 @@ export function vertexCommands(v, { painted, unsupported, blends }) {
   const over =
     colorBlend === "dst"
       ? []
-      : painted(union, { ...paint, blend: colorBlend, style: "fill" });
+      : texturedFills(mesh, paint, colorBlend, painted);
   return [
     { op: "beginLayer", opacity: 1, blend },
     ...body,

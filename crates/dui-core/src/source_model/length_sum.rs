@@ -145,6 +145,7 @@ fn collect(node: &Node, factor: f64, parts: &mut Vec<Length>) -> Option<()> {
         | Node::Min { .. }
         | Node::Max { .. }
         | Node::Clamp { .. }
+        | Node::Round { .. }
         | Node::Anchor { .. } => return None,
     }
     Some(())

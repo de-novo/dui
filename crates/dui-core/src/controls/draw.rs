@@ -6,7 +6,7 @@ use super::{
     hands::Item,
     repetition::Repetition,
     shapes,
-    table::{Amount, Arc, Look, Morph, Part, Repeat, Table, Use},
+    table::{Arc, Look, Morph, Part, Repeat, Table, Use},
     value::{Context, Style, amount, apply, color, property},
 };
 use crate::source_model::{
@@ -468,7 +468,7 @@ impl Scene<'_> {
         let given = inner
             .numbers
             .iter()
-            .map(|(name, amount)| Ok((name.clone(), self.amount(amount)?)));
+            .map(|(name, value)| Ok((name.clone(), amount(value, self)?)));
         let numbers: Result<BTreeMap<_, _>, String> = shared.chain(given).collect();
         let mut nodes: BTreeMap<String, Vec<Node>> = inner
             .slots
@@ -507,19 +507,6 @@ impl Scene<'_> {
         .root(id, &mut Slots::new(nodes))
     }
 
-    fn amount(&self, value: &Amount) -> Result<f64, String> {
-        Ok(match value {
-            Amount::Fixed(value) => *value,
-            Amount::Linear(linear) => amount(
-                linear
-                    .times
-                    .as_deref()
-                    .map_or(Ok(1.0), |name| self.number(name))?,
-                linear,
-            ),
-        })
-    }
-
     fn glyph(&self, name: &str, id: &str) -> Result<Node, String> {
         let glyph = self
             .chain
@@ -537,7 +524,7 @@ impl Scene<'_> {
 
     /// Nothing is left of an arc whose end a value moved past its start.
     fn arc(&self, arc: &Arc, id: &str) -> Result<Option<Node>, String> {
-        let (from, to) = (self.amount(&arc.from)?, self.amount(&arc.to)?);
+        let (from, to) = (amount(&arc.from, self)?, amount(&arc.to, self)?);
         if to < from {
             return Ok(None);
         }
@@ -561,7 +548,7 @@ impl Scene<'_> {
                 .ok_or_else(|| format!("unknown glyph {name}"))
         };
         let (from, to) = (find(&morph.from)?, find(&morph.to)?);
-        let d = shapes::between(&from.d, &to.d, self.amount(&morph.at)?)?;
+        let d = shapes::between(&from.d, &to.d, amount(&morph.at, self)?)?;
         Ok(self.drawing(id, &from.view_box, d, from.stroke, true, "100%"))
     }
 

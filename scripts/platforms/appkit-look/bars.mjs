@@ -132,7 +132,7 @@ export function navigationBar(facts) {
       style: { direction: "column", alignItems: "stretch", width: "fill" },
       parts: [
         row(facts),
-        { name: "below", style: { direction: "column", alignSelf: "stretch" }, slot: "below" },
+        { name: "below", style: { direction: "column", alignSelf: "stretch" }, slot: "below", stretch: true },
         scopes,
         { name: "content", style: { direction: "column", alignSelf: "stretch" }, slot: "content" },
       ],

@@ -7,6 +7,7 @@
     "fontFamily": "system-ui",
     "fontSize": 17,
     "fontWeight": 400,
+    "pixelSnapping": "none",
     "letterSpacing": 0.3071
   },
   "sources": {
@@ -3144,7 +3145,8 @@
           "fontSize": 17,
           "fontWeight": 400,
           "color": "#ffffff",
-          "background": "$searchToken"
+          "background": "$searchToken",
+          "pixelSnapping": "auto"
         },
         "parts": [
           {
@@ -5148,7 +5150,8 @@
           "position": "relative",
           "direction": "column",
           "width": "fill",
-          "background": "$systemGroupedBackground"
+          "background": "$systemGroupedBackground",
+          "pixelSnapping": "auto"
         },
         "when": [
           {
@@ -5275,7 +5278,8 @@
           "paddingY": 15,
           "fontSize": 17,
           "fontWeight": 400,
-          "color": "$label"
+          "color": "$label",
+          "pixelSnapping": "auto"
         },
         "when": [
           {
@@ -5741,7 +5745,8 @@
         "source": "measured",
         "style": {
           "width": "fill",
-          "direction": "column"
+          "direction": "column",
+          "pixelSnapping": "auto"
         },
         "parts": [
           {
@@ -7434,7 +7439,8 @@
           "borderStyle": "solid",
           "borderColor": "$searchEdge",
           "background": "$searchFill",
-          "color": "$label"
+          "color": "$label",
+          "pixelSnapping": "auto"
         },
         "when": [
           {
@@ -7880,7 +7886,8 @@
         "style": {
           "alignItems": "center",
           "width": "fill",
-          "height": 34
+          "height": 34,
+          "pixelSnapping": "auto"
         },
         "when": [
           {
@@ -9446,7 +9453,8 @@
           "background": "$barFill",
           "boxShadow": "inset 0px 0px 0px 1px $barEdge",
           "fontSize": 17,
-          "fontWeight": 500
+          "fontWeight": 500,
+          "pixelSnapping": "auto"
         },
         "when": [
           {

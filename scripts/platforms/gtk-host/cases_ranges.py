@@ -36,7 +36,7 @@ def with_value(side, digits=1, value=0.4):
                 variant=f"value-{name}", width=WIDTH)
 
 
-def with_marks(name, *positions, labels=(), states=((),)):
+def with_marks(name, *positions, labels=(), states=((),), value=0.4):
     """Marks at both ends and in the middle, on each of the sides. In the model the numbers
     `mark-before-1`, `mark-before-2` and so on lie above the trough, those of `mark-after` below
     it, and a slot of the same name holds the text of a mark."""
@@ -45,8 +45,8 @@ def with_marks(name, *positions, labels=(), states=((),)):
     marks = [(value, position, labels[at] if labels else None) for position in positions for at, value in enumerate(places)]
     numbers = {f"{side}-{at}": value for side in sides.values() for at, value in enumerate(places, 1)}
     content = [text(label, f"{side}-{at}") for side in sides.values() for at, label in enumerate(labels, 1)]
-    return Spec("slider", "Gtk.Scale.add_mark", lambda given: scale(given, marks=marks), name=name, states=list(states), width=WIDTH,
-                numbers={**HALF, **numbers}, content=content or None)
+    return Spec("slider", "Gtk.Scale.add_mark", lambda given: scale(given, marks=marks, value=value), name=name, states=list(states), width=WIDTH,
+                numbers={**HALF, "value": value, **numbers}, content=content or None)
 
 
 def vertical(states, value=0.4):
@@ -82,8 +82,10 @@ RANGES = [
       for name, value in ENDS.items()],
     *[with_value(Gtk.PositionType.TOP, value=value) for value in ENDS.values()],
     with_marks("marks", Gtk.PositionType.BOTTOM, states=[(), ("hovered",), ("focused",), ("disabled",)]),
+    # The pointed knob in the middle of the trough, which lies on a whole point.
+    with_marks("marks-middle", Gtk.PositionType.BOTTOM, states=[(), ("focused",), ("disabled",)], value=0.5),
     with_marks("marks-labels", Gtk.PositionType.BOTTOM, labels=WORDS),
-    with_marks("marks-before", Gtk.PositionType.TOP),
+    with_marks("marks-before", Gtk.PositionType.TOP, states=[(), ("focused",), ("disabled",)]),
     with_marks("marks-before-labels", Gtk.PositionType.TOP, labels=WORDS),
     with_marks("marks-both", Gtk.PositionType.TOP, Gtk.PositionType.BOTTOM),
     *[with_value(side) for side in SIDES],
@@ -98,6 +100,9 @@ RANGES = [
            numbers={**HALF, "value": value}, width=WIDTH) for value in (0.2, 0.6, 1)],
     Spec("gauge", "Gtk.LevelBar:mode", lambda states: level(states, 3, Gtk.LevelBarMode.DISCRETE, 5), variant="discrete",
          numbers={"value": 3, "minimum": 0, "maximum": 5}, width=WIDTH),
+    # Blocks whose whole points leave more of the width over.
+    *[Spec("gauge", "Gtk.LevelBar:mode", lambda states, most=most: level(states, 2, Gtk.LevelBarMode.DISCRETE, most), variant="discrete", name=f"of-{most}",
+           numbers={"value": 2, "minimum": 0, "maximum": most}, width=WIDTH) for most in (3, 7)],
     Spec("progress-ring", "Gtk.Spinner", lambda states: dress(Gtk.Spinner(spinning=True), states),
          limit="the spinner turns, and a picture shows one moment"),
     Spec("scrollbar", "Gtk.Scrollbar", scrollbar, states=[(), ("hovered",)], numbers={"extent": 0.4}, height=WIDTH),

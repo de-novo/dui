@@ -344,11 +344,11 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `switch` | 16 | 0 | 0 | the knob's shadow |
 | `slider` | 22 | 0 | 2 | the thumb's shadow; the fill of a SwiftUI slider, which keeps its color in an inactive window |
 | `search-field` | 24 | 0 | 0 | glass blur and shadow, SwiftUI's own list of suggestions |
-| `button` | 388 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
+| `button` | 388 | 4 | 8 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
 | `text-field` | 20 | 0 | 0 | focus ring and cursor |
 | `progress-bar` | 12 | 0 | 0 | a progress view without a value |
 | `segmented-control` | 10 | 6 | 0 | the selected capsule's shadow; the selected title's weight (semibold) is matched by ink against the system font drawn alone, because its label reports regular |
-| `stepper` | 4 | 8 | 0 | the 1 pt divider sits on a half point: UIKit spreads it over two pixels at 1x, and GPUI snaps it to one |
+| `stepper` | 12 | 0 | 0 | |
 | `progress-ring` | 16 | 0 | 0 | the words under a large ring |
 | `list-row` | 40 | 0 | 0 | a disabled row; the wider space around a symbol |
 | `calendar` | 52 | 0 | 0 | today's number, because the model does not say which day it is; a chosen week in rows of another height |
@@ -364,11 +364,11 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `navigation-bar` | 59 | 9 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font |
 | `page-indicator` | 8 | 0 | 0 | |
 | `toolbar` | 11 | 1 | 0 | glass blur and shadow |
-| `list` | 36 | 12 | 0 | a `List` of SwiftUI in its own style; an index longer than the table |
+| `list` | 40 | 8 | 0 | a `List` of SwiftUI in its own style; an index longer than the table |
 | `picker-wheel` | 4 | 0 | 0 | the rows fade without steps; each has the ink of its middle |
-| `find-bar` | 7 | 1 | 0 | glass blur and shadow; the number of found words; the field for replacing |
+| `find-bar` | 8 | 0 | 0 | glass blur and shadow; the number of found words; the field for replacing |
 
-UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window. A table view cell draws its states only inside its table, so the host puts it in a table of one row. A pressed row, in a table or a collection view, is the same picture as one that is not. The first dark inactive pictures of a process keep the active tint, so the host draws a switch in every scene before it records anything.
+UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window. A table view cell draws its states only inside its table, so the host puts it in a table of one row. UIKit covers a pixel by the share of it that lies inside a shape, so the look sets [`pixelSnapping`](source-model.md#6-style) to `none`; tables, bars, search fields and SwiftUI's sliders stand on whole pixels and keep `auto`. A pressed row, in a table or a collection view, is the same picture as one that is not. The first dark inactive pictures of a process keep the active tint, so the host draws a switch in every scene before it records anything.
 
 `scripts/platforms/flutter-host` does the same for Flutter's Material 3 and Cupertino widgets. Flutter draws without a device: `flutter test` renders widgets headlessly, and the host captures each one with `RenderRepaintBoundary.toImage` at 1x and 2x. `DUI_FLUTTER=<sdk>/bin/flutter node scripts/platforms/flutter-controls.mjs --write` copies the package into `target/flutter-host`, runs it there and records [`rules/controls/measured/flutter.v1.json`](../../rules/controls/measured/flutter.v1.json). The SDK is not part of the repository. The measurements were taken with Flutter 3.50.4 and Dart 3.14.4 on the test platform, which is Android. Each case is drawn in a light and a dark theme; Flutter has no inactive window. Besides the pictures the host records what Flutter answers: each widget's frame, the rect of each text it lays out, the window colors (Material's `colorScheme.surface` and Cupertino's `systemBackground`), the colors of Material's scheme, and a Material button's style as Flutter resolves it in the case's states (fill, foreground, overlay, elevation, padding, minimum size, corner, side and text). For a widget made of others, such as a dialog, it also records each text, icon and box in paint order (`described`). Text uses Roboto from the SDK's `material_fonts`. No San Francisco font ships with Flutter, so the host loads the one of the Mac it runs on, and `cupertino_icons` from the package; the comparison counts text pixels apart. Each case names its look, and the comparison draws it in that look on that look's window: `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter`.
 
@@ -514,9 +514,9 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 
 The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 26.10: GTK 4.24.1, libadwaita 1.10.0, Pango 1.58.0 and Cairo 1.18.4, with the font Adwaita Sans 11 and the blue accent color. GTK and libadwaita are under the LGPL, so the [clean-room rule](../../CONTRIBUTING.md#2-clean-room-rule) limits the host to three sources: the public documentation, what the public API answers at runtime, and the pixels a running GTK draws. No theme file, icon or source text of theirs is read or stored. An icon in a case is the host's own solid square, and the marks of the look are plain geometry.
 
-`GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The look describes libadwaita's style sheet in both schemes. GTK's own default theme, which an app without libadwaita uses, looks different and is not covered: the model has no look of that name. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
+`GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The `adwaita` look describes libadwaita's style sheet in both schemes. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 800 equal, 52 near, 0 different and 4 limited of 856. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 840 equal, 52 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -529,7 +529,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `divider` | 8 | 0 | 0 | 0 |  |
 | `drop-down-list` | 20 | 0 | 0 | 0 |  |
 | `expander` | 12 | 0 | 0 | 0 |  |
-| `gauge` | 12 | 4 | 0 | 0 | a level bar of steps: GTK hands out whole pixels and gives the rest to the last block; a length of the model cannot be rounded, and only the layout knows the width |
+| `gauge` | 24 | 0 | 0 | 0 |  |
 | `group-box` | 4 | 0 | 0 | 0 |  |
 | `icon` | 8 | 0 | 0 | 0 |  |
 | `icon-button` | 20 | 0 | 0 | 0 |  |
@@ -551,17 +551,68 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `scrollbar` | 8 | 0 | 0 | 0 |  |
 | `search-field` | 16 | 0 | 0 | 0 |  |
 | `segmented-control` | 16 | 0 | 0 | 0 |  |
-| `slider` | 100 | 8 | 0 | 0 | the knob that points at marks, when disabled or focused: GTK puts it on a whole point before it turns it, and its ring was not measured apart |
+| `slider` | 116 | 12 | 0 | 0 | the turned knob of a disabled slider with marks: the renderer has no smooth edges for turned content inside a faded group |
 | `status-bar` | 4 | 0 | 0 | 0 |  |
 | `switch` | 40 | 0 | 0 | 0 |  |
-| `table` | 0 | 4 | 0 | 0 | GTK gives each column the width its content asks for and an equal share of what is left. The rows of the look are laid out one by one, so the columns are equal until the layout can share widths between rows |
+| `table` | 12 | 4 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
 | `text-area` | 8 | 0 | 0 | 0 |  |
 | `text-field` | 52 | 0 | 0 | 0 |  |
 | `text-label` | 24 | 0 | 0 | 0 |  |
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, which GTK draws without a widget, so no text frame sets them apart from the picture |
+| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `volume-button` | 12 | 0 | 0 | 0 |  |
+| `window-controls` | 4 | 0 | 0 | 0 |  |
+
+An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
+
+Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 different and 4 limited of 896:
+
+| Kind | Equal | Near | Different | Limited | What differs |
+|---|---|---|---|---|---|
+| `alert-dialog` | 20 | 0 | 0 | 0 |  |
+| `button` | 80 | 0 | 0 | 0 |  |
+| `calendar` | 4 | 4 | 0 | 0 | GTK shares the width between seven columns in whole points, and a column here is a seventh |
+| `checkbox` | 48 | 0 | 0 | 0 |  |
+| `color-button` | 12 | 0 | 0 | 0 |  |
+| `color-picker` | 22 | 2 | 0 | 0 | the smooth corner of a light swatch under a dark edge |
+| `divider` | 8 | 0 | 0 | 0 |  |
+| `drop-down-list` | 20 | 0 | 0 | 0 |  |
+| `expander` | 12 | 0 | 0 | 0 |  |
+| `gauge` | 24 | 0 | 0 | 0 |  |
+| `group-box` | 4 | 0 | 0 | 0 |  |
+| `icon` | 8 | 0 | 0 | 0 |  |
+| `icon-button` | 20 | 0 | 0 | 0 |  |
+| `link` | 24 | 0 | 0 | 0 |  |
+| `list` | 4 | 0 | 0 | 0 |  |
+| `list-row` | 20 | 0 | 0 | 0 |  |
+| `menu` | 4 | 4 | 0 | 0 | the shadow shows through the translucent edge at a rounded corner; the renderer should clip it there |
+| `menu-bar` | 8 | 0 | 0 | 0 |  |
+| `menu-button` | 24 | 0 | 0 | 0 |  |
+| `message-bar` | 20 | 0 | 0 | 0 |  |
+| `navigation-sidebar` | 4 | 0 | 0 | 0 |  |
+| `number-field` | 12 | 0 | 0 | 0 |  |
+| `page` | 4 | 0 | 0 | 0 |  |
+| `password-field` | 12 | 0 | 0 | 0 |  |
+| `popover` | 2 | 2 | 0 | 0 | as for `menu` |
+| `progress-bar` | 12 | 0 | 0 | 0 |  |
+| `progress-ring` | 0 | 0 | 0 | 4 | the spinner turns, and a picture shows one moment |
+| `radio-button` | 40 | 0 | 0 | 0 |  |
+| `scrollbar` | 8 | 0 | 0 | 0 |  |
+| `search-field` | 16 | 0 | 0 | 0 |  |
+| `segmented-control` | 16 | 0 | 0 | 0 |  |
+| `slider` | 110 | 18 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
+| `status-bar` | 4 | 0 | 0 | 0 |  |
+| `switch` | 40 | 0 | 0 | 0 |  |
+| `table` | 10 | 6 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `text-area` | 8 | 0 | 0 | 0 |  |
+| `text-field` | 52 | 0 | 0 | 0 |  |
+| `text-label` | 24 | 0 | 0 | 0 |  |
+| `title-bar` | 4 | 0 | 0 | 0 |  |
+| `toggle-button` | 36 | 0 | 0 | 0 |  |
+| `toolbar` | 4 | 0 | 0 | 0 |  |
+| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 
@@ -621,7 +672,7 @@ GTK icon names keep their name and use the installed theme. Apple symbol names k
 
 [`rules/input/content.v1.json`](../../rules/input/content.v1.json) says for each argument of a native widget where its content goes: child elements, an image source, a symbol, a named slot, a state or a number. A platform control reads its own arguments first. An argument that no table explains goes to `unresolvedStyle`.
 
-Setter calls and view modifiers become arguments first, so that the rules have one form to read. `calls` names what `setItems(_:animated:)` or `insertSegment(withTitle:at:animated:)` changes. `modifiers` names what `.navigationTitle(_:)` gives to the bar around the page, or what `.sheet(isPresented:content:)` shows over it. Neither runs any code: the producer lists the calls with their values, in the order of the source. A modifier with `beside`, such as `.safeAreaInset(edge:)`, puts its content next to the view. One with `around`, such as `.inspector(isPresented:content:)`, puts the view into a widget of the named class, at the argument that `holds` names. `$gathers` lets a container take what the widgets inside it say: a `List` collects the `sectionIndexLabel` of its sections for its index.
+Setter calls and view modifiers become arguments first, so that the rules have one form to read. `calls` names what `setItems(_:animated:)` or `insertSegment(withTitle:at:animated:)` changes. `modifiers` names what `.navigationTitle(_:)` gives to the bar around the page, or what `.sheet(isPresented:content:)` shows over it. Neither runs any code: the producer lists the calls with their values, in the order of the source. A modifier with `beside`, such as `.safeAreaInset(edge:)`, puts its content next to the view. One with `around`, such as `.inspector(isPresented:content:)`, puts the view into a widget of the named class, at the argument that `as` names. `$gathers` lets a container take what the widgets inside it say: a `List` collects the `sectionIndexLabel` of its sections for its index.
 
 `composes` names the control that a class builds into itself. `SwitchListTile` is a row with a `Switch` at its end, so `value` and `thumbIcon` move to that switch, and `controlAffinity` puts it at the start. `CupertinoTextFormFieldRow` is a form row that keeps `prefix` and gives its text field everything else.
 

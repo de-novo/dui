@@ -93,7 +93,7 @@ pub(in crate::engine) fn capped_column_minimum(
     let item = tree.style(id).ok()?;
     if !height.is_finite()
         || height <= 0.
-        || item.display != Display::Block
+        || !matches!(item.display, Display::Block | Display::FlowRoot)
         || matches!(item.position, Position::Absolute | Position::Fixed)
         || item.size.height != Dimension::percent(1.)
         || !item.min_size.height.is_auto()
@@ -129,7 +129,7 @@ pub(in crate::engine) fn capped_column_minimum(
         {
             continue;
         }
-        if block.display != Display::Block
+        if !matches!(block.display, Display::Block | Display::FlowRoot)
             || block.margin.top != LengthPercentageAuto::length(0.)
             || block.margin.bottom != LengthPercentageAuto::length(0.)
         {

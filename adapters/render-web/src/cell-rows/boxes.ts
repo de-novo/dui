@@ -86,7 +86,14 @@ const LEVELS: [height: number, key: [number, number], ambient: [number, number, 
   [12, [4, 4], [8, 12, 6]],
 ];
 
+/**
+ * The shadows of the box's elevation level from the levels' light. CSS has no shadow of a
+ * light source (`elevationLight: window` or `overhead`), whose band fades by a falloff of its
+ * own rather than a blur, so a box under one gets no shadow of this row.
+ */
 function elevationCss(values: Record<string, Json>): string[] {
+  const light = values.elevationLight;
+  if (light && !(light.kind === "keyword" && light.value === "levels")) return [];
   const own = values.elevation;
   if (own?.kind !== "length" || !["px", "dp"].includes(own.unit)) return [];
   const level = LEVELS.find(([height]) => height === Number(own.value));
@@ -115,6 +122,15 @@ function raisedRows(): Record<string, CellRow> {
     elevationSpotColor: row({
       value: "#0000ff",
       contrast: "#ff0000",
+      scene: raised({ elevation: "12px" }),
+      css: (_input, _view, values) => elevationCss(values),
+      mapping,
+    }),
+    // The levels' light against a window's, which the reference cannot draw: the cells show
+    // that an inherited or token light of levels draws the level's shadows.
+    elevationLight: row({
+      value: "levels",
+      contrast: "window",
       scene: raised({ elevation: "12px" }),
       css: (_input, _view, values) => elevationCss(values),
       mapping,

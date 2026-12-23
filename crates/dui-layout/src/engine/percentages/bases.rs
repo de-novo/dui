@@ -8,7 +8,9 @@ use crate::engine::{
     tree_build::{builder::Builder, record::Record},
 };
 use dui_core::source_model as sm;
-use taffy::prelude::{BoxSizing, Display, FlexDirection, LengthPercentageAuto, Style};
+use taffy::prelude::{
+    AlignItems, BoxSizing, Display, FlexDirection, FlexWrap, LengthPercentageAuto, Style,
+};
 
 pub(in crate::engine) fn absolute_containing_block_index(
     records: &[Record],
@@ -110,6 +112,34 @@ pub(in crate::engine) fn record_is_flex_or_grid_item(records: &[Record], index: 
         .is_some_and(|parent| flex_or_grid_display(parent.display.as_deref()))
 }
 
+/// Whether the width of a flex item is settled without its contents: it is the cross size of
+/// a column that does not wrap, either a length of its own or the width of the column it
+/// stretches to (CSS Flexbox 1 §9.8). The width along a row is negotiated and is not.
+fn is_settled_across_column(
+    builder: &Builder<'_>,
+    record: &Record,
+    style: &Style,
+) -> Result<bool, LayoutError> {
+    let Some(parent) = record.parent else {
+        return Ok(false);
+    };
+    let parent = builder
+        .tree
+        .style(parent)
+        .map_err(|error| LayoutError(error.to_string()))?;
+    let column = parent.display == Display::Flex
+        && parent.flex_wrap == FlexWrap::NoWrap
+        && matches!(
+            parent.flex_direction,
+            FlexDirection::Column | FlexDirection::ColumnReverse
+        );
+    let align = style.align_self.unwrap_or(parent.align_items);
+    let stretches = matches!(align, AlignItems::NORMAL | AlignItems::STRETCH)
+        && !style.margin.left.is_auto()
+        && !style.margin.right.is_auto();
+    Ok(column && (style.size.width.into_option().is_some() || stretches))
+}
+
 /// Whether an in-flow containing block's used inline size is independent of the
 /// descendant being resolved. An explicitly sized box qualifies; an ordinary block
 /// chain rooted outside any shrink-to-fit or item-negotiated context also qualifies.
@@ -119,23 +149,26 @@ fn normal_width_basis_is_proven(builder: &Builder<'_>, index: usize) -> Result<b
     let mut current = Some(index);
     while let Some(record_index) = current {
         let record = &builder.records[record_index];
-        if record.float.is_some()
-            || record.positioned
-            || record_is_flex_or_grid_item(&builder.records, record_index)
-            || !dimension_resolution_is_proven(record, true)
-        {
-            return Ok(false);
-        }
         let style = builder
             .tree
             .style(record.taffy)
             .map_err(|error| LayoutError(error.to_string()))?;
+        // A box that is moved from its place in the flow keeps the width it has there.
+        let leaves_flow = matches!(record.position.as_deref(), Some("absolute" | "fixed"));
+        if record.float.is_some()
+            || leaves_flow
+            || !dimension_resolution_is_proven(record, true)
+            || (record_is_flex_or_grid_item(&builder.records, record_index)
+                && !is_settled_across_column(builder, record, style)?)
+        {
+            return Ok(false);
+        }
         if !style.size.width.is_auto() {
             return Ok(true);
         }
         if !matches!(
             record.display.as_deref(),
-            Some("block" | "flow-root" | "list-item")
+            Some("block" | "flow-root" | "list-item" | "flex")
         ) {
             return Ok(false);
         }

@@ -101,6 +101,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   for (const [, rule] of absent) {
     if (rule.variant) found.variant ??= rule.variant;
     if (rule.state) found.state.add(rule.state);
+    if (rule.number) numbers[rule.number] = 1;
   }
 
   const control = { kind: found.kind, look: binding.look };
@@ -191,7 +192,7 @@ export function controlTree(root, convert) {
         : readControl({ ...named, arguments: own.rest });
     const others = read ? Object.fromEntries(read.unresolved.map((name) => [name, own.rest[name]])) : own.rest;
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
-    const from = { syntax: "inline", text: node.type ?? "", location };
+    const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
     const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
     // The platform's own default comes first, so that a declaration of the widget wins.
     const style = [...declarations([...(node.declares ?? []), ...own.style, ...rest.style], from), ...declared];

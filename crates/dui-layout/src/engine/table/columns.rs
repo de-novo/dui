@@ -9,6 +9,8 @@ pub(in crate::engine) struct Column {
     pub percent: Option<f64>,
     /// A cell or column box gives the column a length.
     pub fixed: bool,
+    /// The part of the width left over that the column takes in a table whose columns grow.
+    pub grow: f64,
 }
 
 /// A width given to a cell or a column box.
@@ -26,6 +28,7 @@ pub(in crate::engine) struct Request {
     pub min: f64,
     pub max: f64,
     pub width: Option<Extent>,
+    pub grow: f64,
 }
 
 /// Combines what column boxes and cells ask for. `gap` is the space between two columns.
@@ -41,6 +44,7 @@ pub(super) fn measure(
     }
     for cell in cells.iter().filter(|cell| cell.span == 1) {
         ask(&mut columns[cell.column], cell.min, cell.max, cell.width);
+        columns[cell.column].grow = columns[cell.column].grow.max(cell.grow);
     }
     let mut left = 100.0;
     let cap = |columns: &mut [Column], left: &mut f64| {
@@ -185,6 +189,21 @@ pub(super) fn widths(columns: &[Column], available: f64) -> Vec<f64> {
     spread(columns, &guesses[3], available)
 }
 
+/// The columns of `tableLayout: grow`: each as wide as its content asks for, and what is left
+/// of the width shared by the `grow` of the columns. Columns that do not grow leave it empty.
+pub(super) fn growing(columns: &[Column], available: f64) -> Vec<f64> {
+    let wanted = columns.iter().map(|column| column.max).sum::<f64>();
+    let shares = columns.iter().map(|column| column.grow).sum::<f64>();
+    if available <= wanted || shares <= 0.0 {
+        return widths(columns, available.min(wanted));
+    }
+    let share = (available - wanted) / shares;
+    columns
+        .iter()
+        .map(|column| column.max + share * column.grow)
+        .collect()
+}
+
 /// Adds the width that is left to the columns that can take it.
 fn spread(columns: &[Column], used: &[f64], available: f64) -> Vec<f64> {
     let excess = available - used.iter().sum::<f64>();
@@ -270,6 +289,7 @@ pub(super) fn fixed(
                 Some(Extent::Px(_)) | None => None,
             },
             fixed: true,
+            grow: 0.0,
         })
         .collect();
     spread(&columns, &used, available)
@@ -286,6 +306,7 @@ mod tests {
             min,
             max,
             width: None,
+            grow: 0.0,
         }
     }
 
@@ -387,6 +408,25 @@ mod tests {
             0.0,
         );
         assert_eq!(widths(&columns, 150.0), [20.0, 130.0]);
+    }
+
+    #[test]
+    fn growing_columns_share_what_their_contents_leave() {
+        let grown = |shares: [f64; 3], available| {
+            let mut cells = [
+                cell(0, 1, 20.0, 47.0),
+                cell(1, 1, 20.0, 60.0),
+                cell(2, 1, 20.0, 93.0),
+            ];
+            for (cell, grow) in cells.iter_mut().zip(shares) {
+                cell.grow = grow;
+            }
+            rounded(growing(&measure(3, &[], &cells, 0.0), available))
+        };
+        assert_eq!(grown([1.0; 3], 260.0), [67.0, 80.0, 113.0]);
+        assert_eq!(grown([0.0, 1.0, 1.0], 260.0), [47.0, 90.0, 123.0]);
+        assert_eq!(grown([0.0; 3], 260.0), [47.0, 60.0, 93.0]);
+        assert_eq!(grown([1.0; 3], 60.0), [20.0; 3]);
     }
 
     #[test]

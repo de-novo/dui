@@ -24,12 +24,19 @@ impl Scene<'_> {
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
             "item" => self.item.map(Repetition::place),
+            // How many of the repetitions of a part come after this one, as a share of all.
+            "later" => self.item.map(Repetition::later),
             // Where the number a repetition of `each:` stands for lies in the range.
             "each" => self.each,
             // How often the part up to the value fits into the whole range.
             "whole" => fraction("value").map(|value| if value > 0.0 { 1.0 / value } else { 0.0 }),
             // The range in whole units, and how far into it the value lies.
             "units" => Some((high - low).max(0.0).round()),
+            // One whole unit as a share of the range.
+            "unit" => {
+                let units = (high - low).max(0.0).round();
+                Some(if units > 0.0 { 1.0 / units } else { 0.0 })
+            }
             "level" => self.raw("value").map(|value| value - low),
             // The app's own color in the coordinates of a color plane.
             "hue" | "saturation" | "brightness" => self.author_color()?.map(|color| match name {

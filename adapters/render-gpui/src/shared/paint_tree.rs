@@ -6,6 +6,7 @@ use super::{
     context::SharedPaintContext,
     control_text, control_value,
     controls::select_is_closed,
+    drawing::Part,
     edge_cutout, fragment_parts, group, media_controls, native_controls,
     painter::{SharedPainter, hidden, paints_own_style},
     repeated_copy,
@@ -79,6 +80,10 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
                 .is_some_and(|values| keyword(values, "contentVisibility") == Some("hidden"))
     }
 
+    fn draws_over(&self, node: &'a BoxNode) -> bool {
+        self.drawing_around(node).is_some()
+    }
+
     fn effect(&self, node: &'a BoxNode) -> Effect {
         let mut effect = self.base_effect(node);
         // A stacking context with blend modes inside, and a backdrop root with backdrop
@@ -134,7 +139,8 @@ impl<'a> SharedPainter<'a> {
                 Step::Decoration(of, clips) => {
                     if self.decorates(of) {
                         self.within(clips, window, &mut |window| {
-                            self.paint_decoration(of, window)
+                            self.paint_decoration(of, window);
+                            self.paint_drawing_side(of, Part::Under, window, cx);
                         });
                     }
                 }
@@ -163,8 +169,8 @@ impl<'a> SharedPainter<'a> {
                 Step::Raised(of, container, clips) => {
                     if of.opacity > 0.0 {
                         self.within(clips, window, &mut |window| {
-                            self.paint_inline_box(of.node, of.opacity, window);
-                            self.paint_inline_boxes(of.node, of.opacity, window);
+                            self.paint_inline_box(of.node, of.opacity, window, cx);
+                            self.paint_inline_boxes(of.node, of.opacity, window, cx);
                             self.paint_lines(container, Some(&of.node.id), of.opacity, window, cx);
                         });
                     }
@@ -195,7 +201,8 @@ impl<'a> SharedPainter<'a> {
                 Step::Foreground(of, clips) => {
                     if of.opacity > 0.0 {
                         self.within(clips, window, &mut |window| {
-                            self.paint_foreground(of, window)
+                            self.paint_foreground(of, window);
+                            self.paint_drawing_side(of, Part::Over, window, cx);
                         });
                     }
                 }
@@ -357,7 +364,7 @@ impl<'a> SharedPainter<'a> {
         let Painted { node, opacity } = *of;
         // An inline box is drawn with the block container that holds its text.
         if node.inline_fragments.is_empty() {
-            self.paint_inline_boxes(node, opacity, window);
+            self.paint_inline_boxes(node, opacity, window, cx);
         }
         self.paint_lines(node, None, opacity, window, cx);
         // Current layouts emit the measured ellipsis in textLines too.

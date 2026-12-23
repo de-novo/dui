@@ -218,7 +218,9 @@ fn keyword<'a>(input: &'a MotionInput<'_>, property: sm::StyleProperty) -> Optio
 }
 
 /// The offset starting position (CSS Motion Path 1 §2.3) in page coordinates, or `None`
-/// for `normal`. Its lengths count in the box the path is laid in.
+/// for `normal`. Its lengths count in the box the path is laid in. CSS has its keywords only
+/// for both axes at once; an axis alone at its initial `normal` is the middle, where `normal`
+/// starts every path but a `ray()`.
 fn starting_position(
     input: &MotionInput<'_>,
     reference: Rect,
@@ -235,10 +237,13 @@ fn starting_position(
     match (word(x), word(y)) {
         (Some("normal"), Some("normal")) => return Ok(None),
         (Some("auto"), Some("auto")) => return Ok(Some((input.node.x, input.node.y))),
-        (None, None) => {}
+        (None | Some("normal"), None | Some("normal")) => {}
         _ => return Err("offsetPosition: the axes disagree".into()),
     }
     let resolve = |value: Option<&sm::StyleValue>, basis: f64, name: &str| {
+        if word(value) == Some("normal") {
+            return Ok(basis / 2.0);
+        }
         value
             .and_then(|value| (input.lengths)(value, basis))
             .ok_or_else(|| format!("{name}: length is unresolved"))
@@ -274,24 +279,24 @@ fn rotation(input: &MotionInput<'_>, direction: f64) -> Result<f64, String> {
     }
 }
 
-/// The anchor point in border-box coordinates (CSS Motion Path 1 §2.4).
+/// The anchor point in border-box coordinates (CSS Motion Path 1 §2.4). An axis at its
+/// initial `auto` is the transform origin's.
 fn anchor(input: &MotionInput<'_>) -> Result<(f64, f64), String> {
     let x = input.values.get(&sm::StyleProperty::OffsetAnchorX);
     let y = input.values.get(&sm::StyleProperty::OffsetAnchorY);
-    let auto = |value: Option<&sm::StyleValue>| {
-        matches!(value, None | Some(sm::StyleValue::Keyword { value: _ }))
+    let resolve = |value: Option<&sm::StyleValue>, basis: f64, origin: f64, name: &str| {
+        let Some(value) = value else {
+            return Ok(origin);
+        };
+        if matches!(value, sm::StyleValue::Keyword { value } if value == "auto") {
+            return Ok(origin);
+        }
+        (input.lengths)(value, basis).ok_or_else(|| format!("{name}: length is unresolved"))
     };
-    if auto(x) && auto(y) {
-        return Ok(input.origin);
-    }
-    let resolve = |value: Option<&sm::StyleValue>, basis: f64, name: &str| {
-        value
-            .and_then(|value| (input.lengths)(value, basis))
-            .ok_or_else(|| format!("{name}: length is unresolved"))
-    };
+    let (width, height) = (input.node.width, input.node.height);
     Ok((
-        resolve(x, input.node.width, "offsetAnchorX")?,
-        resolve(y, input.node.height, "offsetAnchorY")?,
+        resolve(x, width, input.origin.0, "offsetAnchorX")?,
+        resolve(y, height, input.origin.1, "offsetAnchorY")?,
     ))
 }
 

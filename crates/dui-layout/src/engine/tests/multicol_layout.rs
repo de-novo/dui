@@ -965,25 +965,72 @@ fn an_absolutely_positioned_box_in_the_lines_of_a_column_is_reported() {
     );
 }
 
-#[test]
-fn an_avoid_box_taller_than_its_column_is_reported() {
-    // Chrome 160 splits a 110px `break-inside: avoid` box over 60px columns after all
-    // (60 + 50); kept whole it would overflow the container.
-    let mut tall = sized("tall", 110.0);
-    tall.style
+fn avoiding(mut element: sm::Element) -> sm::Element {
+    element
+        .style
         .push(declaration(P::BreakInside, keyword("avoid")));
-    let mut container = columns(2.0, vec![tall, lines_block("p", 2)]);
-    container.style.push(declaration(P::Height, px(60.0)));
-    let tree = layout_test_tree(container);
-    let node = box_by_id(&tree, "columns");
-    assert!(
-        node.unresolved
-            .iter()
-            .any(|reason| reason.contains("breakInside: avoid box taller")),
-        "{:?}",
-        node.unresolved
+    element
+}
+
+#[test]
+fn an_avoid_box_taller_than_its_column_starts_a_column_and_is_split() {
+    // All positions as Chrome 161 gives them.
+    let in_columns_of_60 = |children| {
+        let mut container = columns(2.0, children);
+        container.style.push(declaration(P::Height, px(60.0)));
+        layout_test_tree(container)
+    };
+    let first = |height| sized("a", height);
+    let tall = || avoiding(sized("tall", 110.0));
+    let tree = in_columns_of_60(vec![first(20.0), tall(), sized("b", 20.0)]);
+    resolved(&tree);
+    assert_fragments(
+        box_by_id(&tree, "tall"),
+        &[[165.0, 0.0, 155.0, 60.0], [330.0, 0.0, 155.0, 50.0]],
     );
-    // One that fits is still kept whole.
+    assert_fragments(
+        box_by_id(&tree, "b"),
+        &[[330.0, 50.0, 155.0, 10.0], [495.0, 0.0, 155.0, 10.0]],
+    );
+    // The columns are as tall as they may be, not balanced to 55.
+    let tree = in_columns_of_60(vec![tall()]);
+    assert_fragments(
+        box_by_id(&tree, "tall"),
+        &[[0.0, 0.0, 155.0, 60.0], [165.0, 0.0, 155.0, 50.0]],
+    );
+    // A kept box inside a kept box moves once more.
+    let mut outer = sized("outer", 100.0);
+    outer.children = vec![
+        sm::Node::Element(sized("x", 20.0)),
+        sm::Node::Element(avoiding(sized("y", 80.0))),
+    ];
+    let tree = in_columns_of_60(vec![first(10.0), avoiding(outer)]);
+    resolved(&tree);
+    assert_rect(box_by_id(&tree, "x"), [165.0, 0.0, 155.0, 20.0]);
+    assert_fragments(
+        box_by_id(&tree, "y"),
+        &[[330.0, 0.0, 155.0, 60.0], [495.0, 0.0, 155.0, 20.0]],
+    );
+    // In rows of columns a box that goes on in the last row is balanced there.
+    let mut container = columns(2.0, vec![first(20.0), tall(), sized("b", 20.0)]);
+    container.style.extend([
+        declaration(P::ColumnHeight, px(60.0)),
+        declaration(P::RowGap, px(4.0)),
+    ]);
+    let tree = layout_test_tree(container);
+    resolved(&tree);
+    assert_fragments(
+        box_by_id(&tree, "tall"),
+        &[
+            [165.0, 0.0, 155.0, 60.0],
+            [0.0, 64.0, 155.0, 35.0],
+            [165.0, 64.0, 155.0, 15.0],
+        ],
+    );
+}
+
+#[test]
+fn an_avoid_box_of_the_height_of_its_column_is_kept_whole() {
     let mut short = sized("short", 50.0);
     short
         .style
