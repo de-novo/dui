@@ -5,8 +5,8 @@
 //   cargo build --example expand_controls -p dui-core
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
-//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose- or gtk-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default] [--filter a,b]
+//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android] [--filter a,b]
 //     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -108,6 +108,21 @@ const HOSTS = {
     look: () => "gtk",
     compared: () => true,
     fonts: () => path.join(repoRoot, "target/gtk-default-host/fonts"),
+  },
+  // Android's own views, drawn by layoutlib in the device's own theme; see
+  // scripts/platforms/android-host.
+  android: {
+    measured: "rules/controls/measured/android.v1.json",
+    pictures: "target/android-host/pictures",
+    margin: 8,
+    windowColor: "window",
+    look: () => "android-views",
+    compared: () => true,
+    // The light of a shadow stands above the middle of the screen's top edge.
+    screen: () => measured.system.screen,
+    // Each view sizes itself in the room its frame gives.
+    framesRoom: () => true,
+    fonts: () => path.join(repoRoot, "target/android-host/fonts"),
   },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
