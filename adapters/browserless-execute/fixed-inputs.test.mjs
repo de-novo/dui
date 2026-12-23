@@ -79,6 +79,22 @@ test('timers and frames call back with their window as `this`', () => {
     ];`), [true, true, true]);
 });
 
+test('the focus leaves a disabled element at the next frame', () => {
+  assert.deepEqual(evaluateInDocument(`
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const focused = [];
+    for (const view of [window, document.body.appendChild(document.createElement('iframe')).contentWindow]) {
+      const input = view.document.body.appendChild(view.document.createElement('input'));
+      input.focus();
+      input.disabled = true;
+      await wait(1);
+      focused.push(view.document.activeElement.localName);
+      await wait(20);
+      focused.push(view.document.activeElement.localName);
+    }
+    return focused;`), ['input', 'body', 'input', 'body']);
+});
+
 test('Temporal.Now gives the fixed instant where the engine has it', () => {
   const values = evaluateInDocument(`
     if (typeof Temporal === 'undefined') return null;

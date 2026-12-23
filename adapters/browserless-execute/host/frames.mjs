@@ -1,11 +1,13 @@
 // The windows of frames. The DOM engine creates them as the document grows, with timers of its own.
 import windowFactory from 'jsdom/lib/jsdom/browser/Window.js';
+import { installFocusFixup } from '../time/focus-fixup.mjs';
 import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
 import { installPlatformNames } from './platform-names.mjs';
 import { window } from './sandbox.mjs';
 
 function prepareFrame(frame) {
   installTimers(frame);
+  installFocusFixup(frame);
   const { close } = frame;
   frame.close = () => {
     close();
