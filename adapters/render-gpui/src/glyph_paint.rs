@@ -223,7 +223,7 @@ pub(crate) enum Edges {
     Hard,
     /// A pixel is as dark as it is covered.
     Plain,
-    /// As GPUI draws the glyphs of text: coverage goes through the tone curve of the colour.
+    /// As Chrome draws the glyphs of text: coverage goes through the tone curve of the color.
     Toned,
 }
 
@@ -239,8 +239,6 @@ pub(crate) fn starts_outside(line: &gpui::LineLayout, origin: Point<Pixels>, dev
     })
 }
 
-/// Draws a line of one color from its plain coverage: without the smoothing the platform adds
-/// to its text, or with hard edges. Returns `false` when it cannot.
 /// Draws a line of one color from the coverage of its glyphs. Returns `false` when it cannot.
 pub(crate) fn paint_glyphs(
     line: &ShapedLine,
