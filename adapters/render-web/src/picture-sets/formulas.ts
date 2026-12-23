@@ -77,6 +77,19 @@ export function formulaPictures(): void {
         ]),
       ],
     ],
+    [
+      "formula raised",
+      [
+        div({ fontFamily: "DuiCellMath", fontSize: "30px" }, [
+          run("ab "),
+          formula({ verticalAlign: "super" }, mn("1"), mo("+"), mn("2")),
+          run(" cd "),
+          formula({ verticalAlign: "sub" }, fraction(mn("1"), mn("2"))),
+          run(" ef "),
+          formula({ verticalAlign: "middle" }, mn("3")),
+        ]),
+      ],
+    ],
     ["formula fraction", [formula({}, fraction(mn("1"), row(mn("2"), mo("+"), mn("3"))))]],
     [
       "formula block",

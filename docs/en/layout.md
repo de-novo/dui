@@ -224,7 +224,7 @@ The same inline-line layout that measures the leaf also emits the additive `text
 
 <a id="formulas"></a>
 
-**Formulas.** A formula of [MathML Core](https://www.w3.org/TR/mathml-core/) is measured by a layout of its own before the page is laid out, and enters it as boxes with a proven size. Every part has one ascent and one descent: the ink of its text plus its padding, border and margin. A formula in a line stands on the line's baseline. One on lines of its own is in the middle of its border box, counted from the start of the content box as Chrome 161 does.
+**Formulas.** A formula of [MathML Core](https://www.w3.org/TR/mathml-core/) is measured by a layout of its own before the page is laid out, and enters it as boxes with a proven size. Every part has one ascent and one descent: the ink of its text plus its padding, border and margin. A formula in a line stands on the line's baseline, or is raised and lowered by `verticalAlign` like other boxes in the line. One on lines of its own is in the middle of its border box, counted from the start of the content box as Chrome 161 does.
 
 - **Rows** put their parts on one baseline. The spaces around operators come from the operator dictionary of the specification (appendix B), or from `lspace` and `rspace`. Text directly in an element that is not a token is not drawn.
 - **Fractions, scripts and limits** follow §3.3.2 and §3.4 with the constants of the font's `MATH` table. For a font without one Chrome 161 takes these: superscripts are raised by the x-height and subscripts lowered by half of it, the space after scripts and the gap between two of them are a fifth of the font size in whole pixels, and lines are as thick as the font's underline.
