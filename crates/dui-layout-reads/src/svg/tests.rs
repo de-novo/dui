@@ -118,6 +118,7 @@ fn box_node(
         popover_arrow: None,
         pixel_snapping: dui_layout::PixelSnapping::Auto,
         scroll_indicators: None,
+        scroll_edge_lines: Vec::new(),
         placed_transform: None,
         copy_tint: None,
         gaps: Vec::new(),

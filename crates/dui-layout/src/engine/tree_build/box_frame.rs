@@ -168,7 +168,9 @@ impl Builder<'_> {
             .get(id)
             .copied()
             .unwrap_or(WritingModeOrientation::Horizontal);
-        let scrollbars = scrollbar_layout_plan(style, self.scrollbar_environment, orientation);
+        let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+        let asked = (style, self.env, font_size);
+        let scrollbars = scrollbar_layout_plan(asked, self.scrollbar_environment, orientation);
         apply_scrollbar_layout(&scrollbars, &mut solver);
         if scrollbars.inline_unknown || scrollbars.block_unknown {
             self.scrollbar_gutter_risks.insert(
