@@ -826,6 +826,8 @@
       {"verdict":"converted","where":"part of the `svg` drawing","note":"the vector renderer reads the element with its parts","inputs":["svg.*"]}
     ],
     "iOS": [
+      {"verdict":"not-visual","note":"Apple's reference: on iOS the modifier has no effect","inputs":["SwiftUI.View.dialogIcon(*","SwiftUI.View.dialogSuppressionToggle(*","SwiftUI.View.fileDialog*","SwiftUI.View.fileExporterFilenameLabel(*"]},
+      {"verdict":"not-visual","note":"the alert is the same picture with and without it in the iPad idiom","inputs":["UIKit.UIAlertController.severity"]},
       {"verdict":"needs-control","where":"control button","note":"the platform does not publish the text of a share link without a label","inputs":["SwiftUI.ShareLink.init(item*"]},
       {"verdict":"needs-control","where":"control tab-bar","note":"the uikit look of a tab-bar has no place for a section or an accessory","inputs":["*TabSection*","*UITabAccessory*","*tabViewBottomAccessory*","*tabViewSidebar*","*UITabSidebar*"]},
       {"verdict":"needs-control","where":"control search-field","note":"the uikit look of a search-field has no place for scopes and suggestions","inputs":["*searchScopes*","*searchSuggestions*","*UISearchSuggestion*"]},

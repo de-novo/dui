@@ -37,6 +37,16 @@
     "drawn": "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied"
   },
   "colors": {
+    "alertActionDisabled": {
+      "light": "#444444",
+      "dark": "#c0c0c0",
+      "source": "measured"
+    },
+    "alertActionDisabledInactive": {
+      "light": "#444444",
+      "dark": "#c1c1c1",
+      "source": "catalyst"
+    },
     "alertButton": {
       "light": "#d2d2d2",
       "dark": "#3b3b3b",
@@ -51,6 +61,16 @@
       "light": "#ff383c",
       "dark": "#ff4245",
       "source": "measured"
+    },
+    "alertDestructiveDisabled": {
+      "light": "#989898",
+      "dark": "#7c7c7c",
+      "source": "measured"
+    },
+    "alertDestructiveDisabledInactive": {
+      "light": "#989898",
+      "dark": "#7d7d7d",
+      "source": "catalyst"
     },
     "alertEdge": {
       "light": "#f2f2f2",
@@ -75,6 +95,11 @@
     "alertPreferred": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "alertPreferredDisabled": {
+      "light": "#cce7ff",
+      "dark": "#cce9ff",
       "source": "measured"
     },
     "alertPreferredFill": {
@@ -1908,14 +1933,6 @@
     },
     "dialog-action": {
       "source": "alert",
-      "open": [
-        {
-          "if": [
-            "disabled"
-          ],
-          "what": "A disabled action, which the UIKit host has not measured"
-        }
-      ],
       "root": {
         "name": "action",
         "source": "measured",
@@ -1975,7 +1992,44 @@
               "disabled"
             ],
             "style": {
-              "opacity": 0.5
+              "color": "$alertActionDisabled"
+            }
+          },
+          {
+            "if": [
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "color": "$alertActionDisabledInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:destructive",
+              "disabled"
+            ],
+            "style": {
+              "color": "$alertDestructiveDisabled"
+            }
+          },
+          {
+            "if": [
+              "variant:destructive",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "color": "$alertDestructiveDisabledInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:preferred",
+              "disabled"
+            ],
+            "style": {
+              "color": "$alertPreferredDisabled"
             }
           }
         ],

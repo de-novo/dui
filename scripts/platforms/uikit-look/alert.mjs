@@ -5,6 +5,7 @@ import { round } from "../look-facts.mjs";
 import { cornerAt, font, label, text, tinted, type } from "./shared.mjs";
 
 const [WHOLE, PREFERRED, TITLE] = ["alert-dialog", "alert-dialog.preferred", "alert-dialog.title"];
+const [DISABLED, OFF] = ["alert-dialog.disabled", "alert-dialog.preferred-disabled"];
 const end = ({ y, height }) => y + height;
 
 export function alertDialog(facts) {
@@ -67,7 +68,6 @@ export function alertAction(facts) {
   const { y } = facts.probe(PREFERRED, "button.OK");
   return {
     source: "alert",
-    open: [{ if: ["disabled"], what: "A disabled action, which the UIKit host has not measured" }],
     root: {
       name: "action",
       source: "measured",
@@ -83,7 +83,9 @@ export function alertAction(facts) {
             color: facts.color("alertPreferred", PREFERRED, "ink.OK", "color", undefined, { inactive: false }),
           },
         },
-        { if: ["disabled"], style: { opacity: 0.5 } },
+        { if: ["disabled"], style: { color: facts.color("alertActionDisabled", DISABLED, "ink.Other", "color") } },
+        { if: ["variant:destructive", "disabled"], style: { color: facts.color("alertDestructiveDisabled", DISABLED, "ink.Delete", "color") } },
+        { if: ["variant:preferred", "disabled"], style: { color: facts.color("alertPreferredDisabled", OFF, "ink.OK", "color", undefined, { inactive: false }) } },
       ],
       parts: [text("label", "label"), text("content", "content")],
     },
