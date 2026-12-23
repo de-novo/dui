@@ -5,12 +5,12 @@ use super::{
     execution_dependencies::hash_execution_dependencies,
     expansion_cache::ExecutedExpansionCacheEntry,
     observed_redirect::{
-        ObservedRedirectDecision, ObservedRedirectProof, attach_observed_redirect_report,
-        prove_observed_redirect, report_observed_gate_states,
+        ObservedRedirectDecision, ObservedRedirectProof, ObservedRoute,
+        attach_observed_redirect_report, prove_observed_redirect, report_observed_gate_states,
     },
     probe_context::{ProbeContext, ProbeFailure},
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion, reown_preparation},
-    routes::route_from_url,
+    routes::{normalize_route_path, route_from_url},
     runtime_fonts,
 };
 use dui_core::source_model::SourceModel;
@@ -217,17 +217,16 @@ fn observed_redirect_proof(
         return None;
     }
     let requested_route = route_from_url(&context.base_url)?;
-    match prove_observed_redirect(
+    let route = ObservedRoute {
         context,
         model,
-        request.component,
-        &requested_route,
-        request.inputs,
-        &plan.selected_state,
-        request.options.language.as_deref(),
-        failure.output.as_ref(),
-        Some(&failure.reason),
-    ) {
+        component: request.component,
+        inputs: request.inputs,
+        default_state: &plan.selected_state,
+        forced_language: request.options.language.as_deref(),
+        requested: normalize_route_path(&requested_route),
+    };
+    match prove_observed_redirect(&route, failure.output.as_ref(), Some(&failure.reason)) {
         ObservedRedirectDecision::Proven(proof) => Some(proof),
         ObservedRedirectDecision::Rejected(report) => {
             if let Some(output) = failure.output.as_mut() {

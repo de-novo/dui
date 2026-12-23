@@ -40,35 +40,33 @@ pub(crate) fn add_chain(edges: &mut BTreeSet<(usize, usize)>, chain: &[usize]) {
     }
 }
 
-/// Rank only selected artifacts. Unrelated inventory entries must not join otherwise
-/// ordered groups through a pair of incomparable edges.
-pub(crate) fn order_files(
-    relative: &[PathBuf],
-    retained: &BTreeSet<usize>,
-    edges: BTreeSet<(usize, usize)>,
-) -> Vec<OrderedBuiltCss> {
-    let count = relative.len();
-    let reaches = |from: usize, to: usize| {
-        let mut pending = vec![from];
-        let mut seen = BTreeSet::from([from]);
-        while let Some(current) = pending.pop() {
-            if current == to {
-                return true;
-            }
-            for (_, after) in edges.iter().filter(|(before, _)| *before == current) {
-                if seen.insert(*after) {
-                    pending.push(*after);
-                }
+/// Whether the edges lead from one file to another.
+fn reaches(edges: &BTreeSet<(usize, usize)>, from: usize, to: usize) -> bool {
+    let mut pending = vec![from];
+    let mut seen = BTreeSet::from([from]);
+    while let Some(current) = pending.pop() {
+        if current == to {
+            return true;
+        }
+        for (_, after) in edges.iter().filter(|(before, _)| *before == current) {
+            if seen.insert(*after) {
+                pending.push(*after);
             }
         }
-        false
-    };
+    }
+    false
+}
+
+/// The files by group: two files share one when the edges prove no order between them.
+fn unordered_groups(
+    count: usize,
+    retained: &BTreeSet<usize>,
+    edges: &BTreeSet<(usize, usize)>,
+) -> BTreeMap<usize, Vec<usize>> {
     let mut union = UnionFind::new(count);
     for &a in retained {
         for &b in retained.range((a + 1)..) {
-            let forward = reaches(a, b);
-            let backward = reaches(b, a);
-            if forward == backward {
+            if reaches(edges, a, b) == reaches(edges, b, a) {
                 union.union(a, b);
             }
         }
@@ -80,24 +78,16 @@ pub(crate) fn order_files(
             .or_insert_with(Vec::new)
             .push(index);
     }
-    let group_of: BTreeMap<usize, usize> = groups
-        .iter()
-        .flat_map(|(root, members)| members.iter().map(move |index| (*index, *root)))
-        .collect();
-    let mut group_edges = BTreeSet::new();
-    for (before, after) in edges {
-        let before = group_of[&before];
-        let after = group_of[&after];
-        if before != after {
-            group_edges.insert((before, after));
-        }
-    }
-    let group_keys: Vec<usize> = groups.keys().copied().collect();
-    let mut indegree: BTreeMap<usize, usize> = group_keys.iter().map(|key| (*key, 0)).collect();
-    for (_, after) in &group_edges {
+    groups
+}
+
+/// The rank of every group: one more than the last group that must come before it.
+fn group_ranks(keys: &[usize], edges: &BTreeSet<(usize, usize)>) -> BTreeMap<usize, u32> {
+    let mut indegree: BTreeMap<usize, usize> = keys.iter().map(|key| (*key, 0)).collect();
+    for (_, after) in edges {
         *indegree.entry(*after).or_default() += 1;
     }
-    let mut ready: Vec<usize> = group_keys
+    let mut ready: Vec<usize> = keys
         .iter()
         .copied()
         .filter(|key| indegree.get(key).copied().unwrap_or(0) == 0)
@@ -105,13 +95,11 @@ pub(crate) fn order_files(
     ready.sort();
     let mut ranks = BTreeMap::new();
     let mut rank = 0u32;
-    let mut seen = 0usize;
     while !ready.is_empty() {
         let mut next = Vec::new();
         for key in ready {
             ranks.insert(key, rank);
-            seen += 1;
-            for (_, after) in group_edges.iter().filter(|(before, _)| *before == key) {
+            for (_, after) in edges.iter().filter(|(before, _)| *before == key) {
                 let degree = indegree.entry(*after).or_default();
                 *degree = degree.saturating_sub(1);
                 if *degree == 0 {
@@ -124,14 +112,33 @@ pub(crate) fn order_files(
         ready = next;
         rank += 1;
     }
-    if seen != group_keys.len() {
+    if ranks.len() != keys.len() {
         // A residual cycle is contradictory evidence. Keep every group at one rank so the
         // cascade cannot use it to choose a winner.
-        for key in group_keys {
-            ranks.insert(key, 0);
-        }
+        return keys.iter().map(|key| (*key, 0)).collect();
     }
+    ranks
+}
 
+/// Rank only selected artifacts. Unrelated inventory entries must not join otherwise
+/// ordered groups through a pair of incomparable edges.
+pub(crate) fn order_files(
+    relative: &[PathBuf],
+    retained: &BTreeSet<usize>,
+    edges: BTreeSet<(usize, usize)>,
+) -> Vec<OrderedBuiltCss> {
+    let groups = unordered_groups(relative.len(), retained, &edges);
+    let group_of: BTreeMap<usize, usize> = groups
+        .iter()
+        .flat_map(|(root, members)| members.iter().map(move |index| (*index, *root)))
+        .collect();
+    let group_edges: BTreeSet<(usize, usize)> = edges
+        .iter()
+        .map(|(before, after)| (group_of[before], group_of[after]))
+        .filter(|(before, after)| before != after)
+        .collect();
+    let group_keys: Vec<usize> = groups.keys().copied().collect();
+    let ranks = group_ranks(&group_keys, &group_edges);
     let mut rank_counts = BTreeMap::<u32, usize>::new();
     for order_group in ranks.values() {
         *rank_counts.entry(*order_group).or_default() += 1;
@@ -139,13 +146,12 @@ pub(crate) fn order_files(
     let mut files: Vec<OrderedBuiltCss> = retained
         .iter()
         .map(|&index| {
-            let path = &relative[index];
             let key = group_of[&index];
             let order_group = ranks.get(&key).copied().unwrap_or(0);
             let tied = groups.get(&key).is_some_and(|members| members.len() > 1)
                 || rank_counts.get(&order_group).copied().unwrap_or(0) > 1;
             OrderedBuiltCss {
-                path: path.clone(),
+                path: relative[index].clone(),
                 order_group,
                 order_tied: tied,
             }
@@ -156,6 +162,5 @@ pub(crate) fn order_files(
             .cmp(&b.order_group)
             .then_with(|| a.path.cmp(&b.path))
     });
-
     files
 }

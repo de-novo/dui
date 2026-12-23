@@ -269,11 +269,7 @@ fn render_json_object(pairs: &[(String, String)]) -> String {
     format!("{{{}}}", encoded.join(","))
 }
 
-fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
-    let stacks_path = root.join("stacks.toml");
-    println!("cargo:rerun-if-changed={}", stacks_path.display());
-    let text = fs::read_to_string(&stacks_path).expect("read stacks.toml");
-
+fn parse_stacks(text: &str) -> Vec<ParsedStack> {
     let mut schema_version: Option<u64> = None;
     let mut stacks: Vec<ParsedStack> = Vec::new();
     let mut active_subtable: Option<String> = None;
@@ -349,22 +345,20 @@ fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
         Some(1),
         "stacks.toml must declare schema_version = 1"
     );
+    stacks
+}
 
-    let mut seen_ids = BTreeSet::new();
-    let mut rendered_stacks = Vec::with_capacity(stacks.len());
-    let mut rendered_build_configs = Vec::new();
-    let mut rendered_route_records = Vec::new();
-
-    for stack in &stacks {
-        let stack_id = match stack.fields.get("id") {
+impl ParsedStack {
+    fn id(&self) -> &str {
+        match self.fields.get("id") {
             Some(TomlValue::String(id)) if !id.trim().is_empty() => id.as_str(),
             _ => panic!("every [[stack]] in stacks.toml must declare a non-empty string id"),
-        };
-        assert!(
-            seen_ids.insert(stack_id.to_owned()),
-            "duplicate stack id {stack_id:?} in stacks.toml"
-        );
-        let packages: &[String] = match stack.fields.get("packages") {
+        }
+    }
+
+    fn packages(&self) -> &[String] {
+        let stack_id = self.id();
+        match self.fields.get("packages") {
             Some(TomlValue::StringArray(items)) => {
                 for item in items {
                     assert!(
@@ -376,25 +370,47 @@ fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
             }
             None => &[],
             Some(_) => panic!("stack {stack_id:?} packages must be a string array in stacks.toml"),
-        };
-
-        let mut stack_pairs: Vec<(String, String)> = stack
-            .fields
-            .iter()
-            .map(|(k, v)| (k.clone(), v.to_json()))
-            .collect();
-        for (sub_name, sub_fields) in &stack.subtables {
-            let sub_pairs: Vec<(String, String)> = sub_fields
-                .iter()
-                .map(|(k, v)| (k.clone(), v.to_json()))
-                .collect();
-            stack_pairs.push((sub_name.clone(), render_json_object(&sub_pairs)));
         }
-        rendered_stacks.push(render_json_object(&stack_pairs));
+    }
+
+    fn to_json(&self) -> String {
+        let mut pairs = json_pairs(&self.fields);
+        for (name, fields) in &self.subtables {
+            pairs.push((name.clone(), render_json_object(&json_pairs(fields))));
+        }
+        render_json_object(&pairs)
+    }
+}
+
+fn json_pairs(fields: &BTreeMap<String, TomlValue>) -> Vec<(String, String)> {
+    fields
+        .iter()
+        .map(|(key, value)| (key.clone(), value.to_json()))
+        .collect()
+}
+
+fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
+    let stacks_path = root.join("stacks.toml");
+    println!("cargo:rerun-if-changed={}", stacks_path.display());
+    let stacks = parse_stacks(&fs::read_to_string(&stacks_path).expect("read stacks.toml"));
+
+    let mut seen_ids = BTreeSet::new();
+    let mut rendered_stacks = Vec::with_capacity(stacks.len());
+    let mut rendered_build_configs = Vec::new();
+    let mut rendered_route_records = Vec::new();
+
+    for stack in &stacks {
+        let stack_id = stack.id();
+        assert!(
+            seen_ids.insert(stack_id.to_owned()),
+            "duplicate stack id {stack_id:?} in stacks.toml"
+        );
+        let packages = stack.packages();
+        rendered_stacks.push(stack.to_json());
 
         if let Some(build_config) = stack.subtables.get("build_config") {
             let mut pairs = vec![("stack_id".to_owned(), json_escape(stack_id))];
-            pairs.extend(build_config.iter().map(|(k, v)| (k.clone(), v.to_json())));
+            pairs.extend(json_pairs(build_config));
             rendered_build_configs.push(render_json_object(&pairs));
         }
 
@@ -406,26 +422,19 @@ fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
                     TomlValue::StringArray(packages.to_vec()).to_json(),
                 ),
             ];
-            pairs.extend(route_records.iter().map(|(k, v)| (k.clone(), v.to_json())));
+            pairs.extend(json_pairs(route_records));
             rendered_route_records.push(render_json_object(&pairs));
         }
     }
 
-    fs::write(
-        out_dir.join("stacks-metadata.json"),
-        format!("[{}]\n", rendered_stacks.join(",")),
-    )
-    .expect("write stacks-metadata.json");
-    fs::write(
-        out_dir.join("stacks-build-configs.json"),
-        format!("[{}]\n", rendered_build_configs.join(",")),
-    )
-    .expect("write stacks-build-configs.json");
-    fs::write(
-        out_dir.join("stacks-route-records.json"),
-        format!("[{}]\n", rendered_route_records.join(",")),
-    )
-    .expect("write stacks-route-records.json");
+    for (name, items) in [
+        ("stacks-metadata.json", rendered_stacks),
+        ("stacks-build-configs.json", rendered_build_configs),
+        ("stacks-route-records.json", rendered_route_records),
+    ] {
+        fs::write(out_dir.join(name), format!("[{}]\n", items.join(",")))
+            .unwrap_or_else(|error| panic!("write {name}: {error}"));
+    }
 }
 
 fn main() {
@@ -445,7 +454,13 @@ fn main() {
     ] {
         println!("cargo:rerun-if-changed={}", root.join(path).display());
     }
+    compile_adapters(&root, &out_dir);
+    bundle_graphql_proof(&root, &out_dir);
+    embed_viewer(&root, &out_dir);
+}
 
+/// Compiles the TypeScript adapters the binary embeds with the project's own compiler.
+fn compile_adapters(root: &Path, out_dir: &Path) {
     let compiler = root.join("node_modules/typescript/bin/tsc");
     let version = Command::new("node")
         .arg(&compiler)
@@ -459,9 +474,9 @@ fn main() {
     );
     let status = Command::new("node")
         .arg(compiler)
-        .current_dir(&root)
+        .current_dir(root)
         .args(["--project", "tsconfig.json", "--outDir"])
-        .arg(&out_dir)
+        .arg(out_dir)
         .status()
         .expect("could not run TypeScript");
     assert!(status.success(), "TypeScript adapter build failed");
@@ -475,7 +490,10 @@ fn main() {
         out_dir.join("typescript-compiler-discovery.mjs"),
     )
     .expect("copy shared TypeScript compiler discovery adapter");
+}
 
+/// Bundles the GraphQL shape proof with the library it needs, and that library's licence.
+fn bundle_graphql_proof(root: &Path, out_dir: &Path) {
     let graphql_proof = root.join("adapters/graphql-shape/proof.mts");
     let esbuild = root.join("node_modules/esbuild/bin/esbuild");
     println!("cargo:rerun-if-changed={}", graphql_proof.display());
@@ -499,7 +517,10 @@ fn main() {
     source.push_str(&license);
     source.push_str("\n*/\n");
     fs::write(&bundled, source).expect("write licensed GraphQL shape proof");
+}
 
+/// Embeds the prebuilt GPUI viewer in a release build; other builds embed none.
+fn embed_viewer(root: &Path, out_dir: &Path) {
     println!("cargo:rerun-if-env-changed=DUI_EMBED_GPUI_WASM");
     println!("cargo:rerun-if-env-changed=DUI_GPUI_WEB_DIR");
     let embed_gpui = env::var("DUI_EMBED_GPUI_WASM").as_deref() == Ok("1");

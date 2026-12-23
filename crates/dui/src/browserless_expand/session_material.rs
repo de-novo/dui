@@ -408,112 +408,22 @@ pub(super) fn session_execution_materials_for(
     let derived_storage = session_state::derive_storage_session(model);
     if !derived_resources.is_empty() {
         for candidate in &mut out {
-            let execution = &mut candidate.material;
-            let provenance = &mut candidate.provenance;
-            let mut inserted_resources = Vec::new();
-            {
-                let resources = execution
-                    .entry("resources")
-                    .or_insert_with(|| json!({}))
-                    .as_object_mut()
-                    .expect("session resources object");
-                for (path, resource) in &derived_resources {
-                    if !resources.contains_key(path) {
-                        resources.insert(path.clone(), resource.clone());
-                        inserted_resources.push(path.clone());
-                    }
-                }
-            }
-            for path in inserted_resources {
-                candidate
-                    .key_sources
-                    .insert(format!("resources.{path}"), "derived");
-            }
-            let resource_provenance = provenance
-                .as_object_mut()
-                .expect("session provenance object")
-                .entry("resources")
-                .or_insert_with(|| json!({}));
-            if let Some(target) = resource_provenance.as_object_mut() {
-                for (path, text) in &derived_resource_provenance {
-                    target.entry(path.clone()).or_insert_with(|| json!(text));
-                }
-            }
+            candidate.add_derived_resources(&derived_resources, &derived_resource_provenance);
         }
     }
     if derived_storage.is_some() || !derived_resources.is_empty() {
-        let crate::session_state::DerivedSession {
-            storage: derived_local_storage,
-            session_storage: derived_session_storage,
-            cookies: derived_cookies,
-            provenance: derived_provenance,
-        } = derived_storage.unwrap_or_default();
-        let provenance =
-            nested_derived_provenance(&derived_provenance, &derived_resource_provenance);
-        let mut execution = Map::new();
-        for (field, values) in [
-            ("storage", derived_local_storage),
-            ("sessionStorage", derived_session_storage),
-            ("cookies", derived_cookies),
-        ] {
-            if !values.is_empty() {
-                execution.insert(
-                    field.into(),
-                    Value::Object(values.into_iter().map(|(k, v)| (k, json!(v))).collect()),
-                );
-            }
-        }
-        if !derived_resources.is_empty() {
-            execution.insert(
-                "resources".into(),
-                Value::Object(derived_resources.into_iter().collect()),
-            );
-        }
-        if !execution.is_empty() {
-            let key_sources = execution_key_sources(&execution, "derived");
-            out.push(SessionExecutionCandidate {
-                source: "derived",
-                name: "mock:authenticated-session".into(),
-                material: execution,
-                provenance,
-                unresolved_requests: unresolved_requests.clone(),
-                runtime_observed_keys: Vec::new(),
-                key_sources,
-            });
-        }
+        out.extend(derived_candidate(
+            derived_storage.unwrap_or_default(),
+            derived_resources,
+            &derived_resource_provenance,
+            &unresolved_requests,
+        ));
     }
     if let Some(observed) = session_state::derive_observed_storage_session(
         model,
         &observed_absent_storage_reads(default_output),
     ) {
-        let observed_keys = derived_session_key_names(&observed);
-        if out.is_empty() {
-            let (material, provenance) = material_from_derived_session(&observed);
-            let key_sources = execution_key_sources(&material, "runtime-observed");
-            out.push(SessionExecutionCandidate {
-                source: "runtime-observed",
-                name: "mock:authenticated-session".into(),
-                material,
-                provenance,
-                unresolved_requests: unresolved_requests.clone(),
-                runtime_observed_keys: observed_keys,
-                key_sources,
-            });
-        } else {
-            for candidate in &mut out {
-                let added = merge_observed_session_material(
-                    &mut candidate.material,
-                    &mut candidate.provenance,
-                    &observed,
-                );
-                candidate
-                    .runtime_observed_keys
-                    .extend(added.iter().cloned());
-                for key in added {
-                    candidate.key_sources.insert(key, "runtime-observed");
-                }
-            }
-        }
+        add_observed_session(&mut out, &observed, &unresolved_requests);
     }
     if !unresolved_requests.is_empty() {
         for candidate in &mut out {
@@ -523,4 +433,116 @@ pub(super) fn session_execution_materials_for(
         }
     }
     (out, unresolved_requests)
+}
+
+impl SessionExecutionCandidate {
+    /// Adds the proven answers this session does not have an answer of its own for.
+    fn add_derived_resources(
+        &mut self,
+        resources: &BTreeMap<String, Value>,
+        texts: &BTreeMap<String, String>,
+    ) {
+        let own = self
+            .material
+            .entry("resources")
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+            .expect("session resources object");
+        for (path, resource) in resources {
+            if !own.contains_key(path) {
+                own.insert(path.clone(), resource.clone());
+                self.key_sources
+                    .insert(format!("resources.{path}"), "derived");
+            }
+        }
+        let provenance = self
+            .provenance
+            .as_object_mut()
+            .expect("session provenance object")
+            .entry("resources")
+            .or_insert_with(|| json!({}));
+        if let Some(target) = provenance.as_object_mut() {
+            for (path, text) in texts {
+                target.entry(path.clone()).or_insert_with(|| json!(text));
+            }
+        }
+    }
+}
+
+/// The signed-in session the source proves by itself, or none when it proves no value.
+fn derived_candidate(
+    session: session_state::DerivedSession,
+    resources: BTreeMap<String, Value>,
+    resource_provenance: &BTreeMap<String, String>,
+    unresolved_requests: &[String],
+) -> Option<SessionExecutionCandidate> {
+    let provenance = nested_derived_provenance(&session.provenance, resource_provenance);
+    let mut execution = Map::new();
+    for (field, values) in [
+        ("storage", session.storage),
+        ("sessionStorage", session.session_storage),
+        ("cookies", session.cookies),
+    ] {
+        if !values.is_empty() {
+            execution.insert(
+                field.into(),
+                Value::Object(values.into_iter().map(|(k, v)| (k, json!(v))).collect()),
+            );
+        }
+    }
+    if !resources.is_empty() {
+        execution.insert(
+            "resources".into(),
+            Value::Object(resources.into_iter().collect()),
+        );
+    }
+    if execution.is_empty() {
+        return None;
+    }
+    let key_sources = execution_key_sources(&execution, "derived");
+    Some(SessionExecutionCandidate {
+        source: "derived",
+        name: "mock:authenticated-session".into(),
+        material: execution,
+        provenance,
+        unresolved_requests: unresolved_requests.to_vec(),
+        runtime_observed_keys: Vec::new(),
+        key_sources,
+    })
+}
+
+/// Adds the stored values the first run looked for and did not find: to every session there
+/// is, or as a session of their own.
+fn add_observed_session(
+    candidates: &mut Vec<SessionExecutionCandidate>,
+    observed: &session_state::DerivedSession,
+    unresolved_requests: &[String],
+) {
+    if candidates.is_empty() {
+        let (material, provenance) = material_from_derived_session(observed);
+        let key_sources = execution_key_sources(&material, "runtime-observed");
+        candidates.push(SessionExecutionCandidate {
+            source: "runtime-observed",
+            name: "mock:authenticated-session".into(),
+            material,
+            provenance,
+            unresolved_requests: unresolved_requests.to_vec(),
+            runtime_observed_keys: derived_session_key_names(observed),
+            key_sources,
+        });
+        return;
+    }
+    for candidate in candidates {
+        let added = merge_observed_session_material(
+            &mut candidate.material,
+            &mut candidate.provenance,
+            observed,
+        );
+        candidate
+            .runtime_observed_keys
+            .extend(added.iter().cloned());
+        for key in added {
+            candidate.key_sources.insert(key, "runtime-observed");
+        }
+    }
 }

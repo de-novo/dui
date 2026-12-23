@@ -78,6 +78,82 @@ fn left_to_layout(
             .is_some_and(|value| computed_by_layout(property, &value))
 }
 
+fn is_word(value: &sm::StyleValue, word: &str) -> bool {
+    matches!(value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case(word))
+}
+
+fn unproven_inherit(property: sm::StyleProperty) -> sm::StyleValue {
+    let css_property = style_css_property(property).unwrap_or("unknown");
+    sm::StyleValue::Unresolved {
+        text: "inherit".into(),
+        reason: format!(
+            "Cannot prove the parent computed value of `{css_property}` for explicit inherit"
+        ),
+        refinement: None,
+    }
+}
+
+/// What the parent computed for a property, or none when nothing proves it.
+fn parent_computed_value(
+    parent: (&str, &[sm::StyleDeclaration]),
+    property: sm::StyleProperty,
+    box_default: &dyn Fn(&str, sm::StyleProperty) -> ComputedValueProjection,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<ComputedValueProjection> {
+    let (id, style) = parent;
+    // The parent's declared value is its computed value only when it does
+    // not depend on the parent's own font metrics; a declared `2em` would
+    // scale again on this element.
+    if let Some(value) = proven_parent_style_value(style, property, viewport, color_scheme) {
+        return Some(ComputedValueProjection::Value(value));
+    }
+    // A missing computed value is not proof of absence. A
+    // competing or unresolved parent declaration still wins
+    // over the initial value.
+    if style.iter().any(|d| d.property == property) {
+        return None;
+    }
+    Some(box_default(id, property))
+}
+
+fn resolve_explicit_inherit(
+    element: &mut sm::Element,
+    parent: Option<(&str, &[sm::StyleDeclaration])>,
+    box_default: &dyn Fn(&str, sm::StyleProperty) -> ComputedValueProjection,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) {
+    element.style.retain_mut(|declaration| {
+        let property = declaration.property;
+        if property == sm::StyleProperty::TextAlign && is_word(&declaration.value, "match-parent") {
+            declaration.value = unresolved_match_parent();
+        }
+        if !is_word(&declaration.value, "inherit") {
+            return true;
+        }
+        let Some(parent) = parent else {
+            declaration.value = unproven_inherit(property);
+            return true;
+        };
+        if left_to_layout(parent.1, property, viewport, color_scheme) {
+            return true;
+        }
+        match parent_computed_value(parent, property, box_default, viewport, color_scheme) {
+            Some(ComputedValueProjection::Value(value))
+                if !value_compounds_on_inheritance(property, &value, 0) =>
+            {
+                declaration.value = value;
+            }
+            Some(ComputedValueProjection::Absent) => return false,
+            Some(ComputedValueProjection::Value(_) | ComputedValueProjection::Unknown) | None => {
+                declaration.value = unproven_inherit(property)
+            }
+        }
+        true
+    });
+}
+
 pub(in crate::cascade) fn resolve_explicit_inherit_node(
     node: &mut sm::Node,
     parent: Option<(&str, &[sm::StyleDeclaration])>,
@@ -86,99 +162,7 @@ pub(in crate::cascade) fn resolve_explicit_inherit_node(
     color_scheme: Option<sm::ColorScheme>,
 ) {
     if let sm::Node::Element(element) = node {
-        for declaration in &mut element.style {
-            if declaration.property == sm::StyleProperty::TextAlign
-                && matches!(
-                    &declaration.value,
-                    sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("match-parent")
-                )
-            {
-                declaration.value = unresolved_match_parent();
-            }
-        }
-        if let Some((id, parent_style)) = parent {
-            let mut remove = vec![false; element.style.len()];
-            for (index, declaration) in element.style.iter_mut().enumerate() {
-                let is_explicit_inherit = matches!(
-                    &declaration.value,
-                    sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
-                );
-                if !is_explicit_inherit
-                    || left_to_layout(parent_style, declaration.property, viewport, color_scheme)
-                {
-                    continue;
-                }
-                // The parent's declared value is its computed value only when it does
-                // not depend on the parent's own font metrics; a declared `2em` would
-                // scale again on this element.
-                let inherited = proven_parent_style_value(
-                    parent_style,
-                    declaration.property,
-                    viewport,
-                    color_scheme,
-                )
-                .map(ComputedValueProjection::Value)
-                .or_else(|| {
-                    // A missing computed value is not proof of absence. A
-                    // competing or unresolved parent declaration still wins
-                    // over the initial value.
-                    if parent_style
-                        .iter()
-                        .any(|d| d.property == declaration.property)
-                    {
-                        return None;
-                    }
-                    Some(box_default(id, declaration.property))
-                });
-                match inherited {
-                    Some(ComputedValueProjection::Value(value))
-                        if !value_compounds_on_inheritance(declaration.property, &value, 0) =>
-                    {
-                        declaration.value = value;
-                    }
-                    Some(ComputedValueProjection::Absent) => {
-                        remove[index] = true;
-                    }
-                    _ => {
-                        let css_property =
-                            style_css_property(declaration.property).unwrap_or("unknown");
-                        declaration.value = sm::StyleValue::Unresolved {
-                            text: "inherit".into(),
-                            reason: format!(
-                                "Cannot prove the parent computed value of `{css_property}` for explicit inherit"
-                            ),
-                            refinement: None,
-                        };
-                    }
-                }
-            }
-            if remove.iter().any(|remove| *remove) {
-                let mut index = 0;
-                element.style.retain(|_| {
-                    let keep = !remove[index];
-                    index += 1;
-                    keep
-                });
-            }
-        } else {
-            for declaration in &mut element.style {
-                let is_explicit_inherit = matches!(
-                    &declaration.value,
-                    sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
-                );
-                if !is_explicit_inherit {
-                    continue;
-                }
-                let css_property = style_css_property(declaration.property).unwrap_or("unknown");
-                declaration.value = sm::StyleValue::Unresolved {
-                    text: "inherit".into(),
-                    reason: format!(
-                        "Cannot prove the parent computed value of `{css_property}` for explicit inherit"
-                    ),
-                    refinement: None,
-                };
-            }
-        }
+        resolve_explicit_inherit(element, parent, box_default, viewport, color_scheme);
         for child in &mut element.children {
             resolve_explicit_inherit_node(
                 child,

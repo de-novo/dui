@@ -497,6 +497,14 @@ function gitLsFiles(pattern: string): string[] {
     .sort();
 }
 
+/** The build script of the binary: `build.rs` and the modules beside it that it may be split into. */
+function buildScriptSource(): string {
+  return gitLsFiles("crates/dui/*.rs")
+    .filter((path) => !/^crates\/dui\/(?:src|tests|examples|benches)\//.test(path))
+    .map((path) => readFileSync(path, "utf8"))
+    .join("\n");
+}
+
 function collectAssetFiles(dir: string): { path: string; content?: string }[] {
   if (!existsSync(dir)) return [];
   const results: { path: string; content?: string }[] = [];
@@ -643,7 +651,7 @@ function main(): void {
   failures.push(
     ...checkBuildOnlyExclusion({
       packageReleaseSource: readFileSync("scripts/package-release.mts", "utf8"),
-      buildRsSource: readFileSync("crates/dui/build.rs", "utf8"),
+      buildRsSource: buildScriptSource(),
       manifests,
       builtAssetFiles,
     }),

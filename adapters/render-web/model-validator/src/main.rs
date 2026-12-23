@@ -1,6 +1,6 @@
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{SourceModel, StyleProperty, style_keywords};
 use serde_json::{Value, json};
-use std::{env, fs, io::Read, num::NonZero, process::ExitCode, thread};
+use std::{env, fs, num::NonZero, process::ExitCode, thread};
 
 const FILE: &str = "src/Fixture.tsx";
 const COMPONENT: &str = "src/Fixture.tsx#Fixture";
@@ -95,12 +95,13 @@ fn validate_files(paths: &[String]) -> Result<(), Value> {
     }
 }
 
+fn read_input() -> Result<Value, Value> {
+    serde_json::from_reader(std::io::stdin())
+        .map_err(|error| json!({ "ok": false, "error": error.to_string() }))
+}
+
 fn probe() -> Result<(), Value> {
-    let mut input = String::new();
-    std::io::stdin()
-        .read_to_string(&mut input)
-        .map_err(|error| json!({ "ok": false, "error": error.to_string() }))?;
-    let cases: Vec<Value> = serde_json::from_str(&input)
+    let cases: Vec<Value> = serde_json::from_value(read_input()?)
         .map_err(|error| json!({ "ok": false, "error": error.to_string() }))?;
     let out: Vec<Value> = accepted(&cases)
         .into_iter()
@@ -108,6 +109,15 @@ fn probe() -> Result<(), Value> {
         .map(|(index, valid)| json!({ "index": index, "valid": valid }))
         .collect();
     println!("{}", json!({ "ok": true, "results": out }));
+    Ok(())
+}
+
+/// The words that the keyword values of each property on stdin are made of, in its order.
+fn keywords() -> Result<(), Value> {
+    let properties: Vec<StyleProperty> = serde_json::from_value(read_input()?)
+        .map_err(|error| json!({ "ok": false, "error": error.to_string() }))?;
+    let words: Vec<_> = properties.into_iter().map(style_keywords).collect();
+    println!("{}", json!({ "ok": true, "keywords": words }));
     Ok(())
 }
 
@@ -136,12 +146,13 @@ fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let result = match args.as_slice() {
         [command] if command == "probe" => probe(),
+        [command] if command == "keywords" => keywords(),
         [command, paths @ ..] if command == "validate" && !paths.is_empty() => {
             validate_files(paths)
         }
         _ => Err(json!({
             "ok": false,
-            "error": "expected: validate FILE... | probe < cases-json-on-stdin"
+            "error": "expected: validate FILE... | keywords < property-names | probe < cases, as JSON on stdin"
         })),
     };
     match result {

@@ -98,17 +98,27 @@ export function cellFileName(cell: string): string {
   return `${cell.replaceAll("=", "--").replaceAll(":", "@")}.json`;
 }
 
-function probe(cases: Json[]): boolean[] {
-  const stdout = execFileSync(validatorBinary, ["probe"], {
-    input: JSON.stringify(cases),
+/** Asks the model validator, which links the model itself, and returns its answer. */
+function askModel(command: string, input: unknown): Json {
+  const stdout = execFileSync(validatorBinary, [command], {
+    input: JSON.stringify(input),
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
-  const parsed = JSON.parse(stdout) as {
-    ok: boolean;
-    results: { index: number; valid: boolean }[];
-  };
-  if (!parsed.ok) throw new Error("model validator probe failed");
+  const parsed = JSON.parse(stdout) as Json;
+  if (!parsed.ok) throw new Error(`model validator ${command} failed`);
+  return parsed;
+}
+
+/** Every word the keyword values of the properties are made of, each once. */
+function candidateKeywords(properties: string[]): string[] {
+  const words = askModel("keywords", properties).keywords as string[][];
+  // `-webkit-*` alignments are in the model and have no cell in the web column yet.
+  return [...new Set(words.flat())].filter((word) => !word.startsWith("-"));
+}
+
+function probe(cases: Json[]): boolean[] {
+  const parsed = askModel("probe", cases) as { results: { index: number; valid: boolean }[] };
   return cases.map((_, index) => parsed.results[index]?.valid === true);
 }
 
@@ -124,29 +134,8 @@ export function deriveAcceptance(): {
   const properties = schema.$defs.styleProperty.enum as string[];
   const lengthUnits = schema.$defs.length.properties.unit.enum as string[];
   const roles = schema.$defs.elementRole.enum as string[];
-  // Candidate keywords: every quoted word of the value acceptance code, and every word of the
-  // keyword lists and keyword initials of the simple properties' table, where the words of
-  // most newer properties stand alone. The validator decides below which of them each
-  // property takes.
-  const sourceModel = resolve(repoRoot, "crates/dui-core/src/source_model");
-  // The shared word lists of the table stand in files of their own beside it.
-  const simple = ["simple.rs", "simple/shapes.rs"]
-    .map((file) => readFileSync(resolve(sourceModel, file), "utf8"))
-    .join("\n");
-  const accepts = [
-    ...["accepts.rs", "value_type.rs"].map((file) =>
-      readFileSync(resolve(sourceModel, "validate", file), "utf8"),
-    ),
-    ...[...simple.matchAll(/&\[([^\]]*)\]/g)].map((match) => match[1]),
-    ...[...simple.matchAll(/Keyword\(("[^"]*")\)/g)].map((match) => match[1]),
-  ].join("\n");
-  const keywords = [
-    ...new Set(
-      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*)"/g)]
-        .map((match) => match[1])
-        .filter((word) => !["grid", "transform"].includes(word) || true),
-    ),
-  ];
+  // The validator decides below which of the candidates each property takes.
+  const keywords = candidateKeywords(properties);
 
   const cases: Json[] = [];
   const keys: {

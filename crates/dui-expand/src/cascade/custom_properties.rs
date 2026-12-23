@@ -677,6 +677,42 @@ pub(super) fn find_var_call(text: &str) -> Option<usize> {
         .position(|window| window.eq_ignore_ascii_case(b"var("))
 }
 
+/// The content of a call from `content_start` up to the bracket that closes it, over nested
+/// brackets, strings and escapes.
+fn call_content(text: &str, content_start: usize) -> Option<&str> {
+    let mut depth = 1usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for (offset, character) in text[content_start..].char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if character == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '"' | '\'' => quote = Some(character),
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(&text[content_start..content_start + offset]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 pub(super) fn substitute_vars(
     text: &str,
     ctx: ElementCascadeCtx<'_>,
@@ -687,141 +723,101 @@ pub(super) fn substitute_vars(
         return Substitution::Unknown;
     }
     let whole_trimmed = text.trim();
+    let is_call = whole_trimmed.starts_with("var(");
     let mut out = String::new();
     let mut rest = text;
     let mut exact_typed = None;
-    let mut first_replacement: Option<(String, String)> = None;
+    let mut first_replacement: Option<String> = None;
     let mut standalone = true;
     while let Some(start) = find_var_call(rest) {
         out.push_str(&rest[..start]);
-        let content_start = start + 4;
-        let mut depth_count = 1usize;
-        let mut quote = None;
-        let mut escaped = false;
-        let mut end = None;
-        for (offset, character) in rest[content_start..].char_indices() {
-            if escaped {
-                escaped = false;
-                continue;
-            }
-            if character == '\\' {
-                escaped = true;
-                continue;
-            }
-            if let Some(mark) = quote {
-                if character == mark {
-                    quote = None;
-                }
-                continue;
-            }
-            match character {
-                '"' | '\'' => quote = Some(character),
-                '(' => depth_count += 1,
-                ')' => {
-                    depth_count -= 1;
-                    if depth_count == 0 {
-                        end = Some(content_start + offset);
-                        break;
-                    }
-                }
-                _ => {}
-            }
-        }
-        let Some(end) = end else {
+        let Some(content) = call_content(rest, start + 4) else {
             return Substitution::Unknown;
         };
-        let content = &rest[content_start..end];
-        let Some((name, fallback)) = split_var_content(content) else {
-            return Substitution::Unknown;
-        };
-        // An opaque token sequence is not evidence that a variable is
-        // missing. In particular, comments can hide an animated name.
-        if !name.starts_with("--") || !dui_css::syntax::is_css_ident_with_escapes(name) {
-            return Substitution::Unknown;
-        }
-        let environment = if active.contains(name) {
-            CustomEnvironmentValue::Invalid
-        } else {
-            custom_property_value_for_substitution(ctx, name)
-        };
-        let replacement = match environment {
-            CustomEnvironmentValue::Value {
-                raw,
-                typed,
-                element: custom_element,
-            } => {
-                active.insert(name.to_owned());
-                let nested = if raw.contains("var(") {
-                    substitute_vars(
-                        &raw,
-                        ctx.at(custom_element.unwrap_or(ctx.element)),
-                        active,
-                        depth + 1,
-                    )
-                } else {
-                    Substitution::Value {
-                        text: raw,
-                        exact_typed: Some(typed),
-                        standalone: true,
-                    }
-                };
-                active.remove(name);
-                let nested = match length_registration(ctx.table, name) {
-                    Some(registration) => validate_registered_length(nested, registration),
-                    None => nested,
-                };
-                if matches!(nested, Substitution::Invalid) {
-                    if let Some(fallback) = fallback {
-                        substitute_vars(fallback, ctx, active, depth + 1)
-                    } else {
-                        Substitution::Invalid
-                    }
-                } else {
-                    nested
-                }
-            }
-            CustomEnvironmentValue::Missing | CustomEnvironmentValue::Invalid => {
-                if let Some(fallback) = fallback {
-                    substitute_vars(fallback, ctx, active, depth + 1)
-                } else {
-                    Substitution::Invalid
-                }
-            }
-            CustomEnvironmentValue::Unknown => Substitution::Unknown,
-        };
-        let (replacement_text, replacement_typed) = match replacement {
+        let after = &rest[start + 4 + content.len() + 1..];
+        let (replacement, typed) = match substitute_call(content, ctx, active, depth) {
             Substitution::Value {
                 text,
                 exact_typed,
                 standalone: nested,
             } => {
-                standalone &=
-                    nested && rest[..start].trim().is_empty() && rest[end + 1..].trim().is_empty();
+                standalone &= nested && rest[..start].trim().is_empty() && after.trim().is_empty();
                 (text, exact_typed)
             }
-            Substitution::Invalid => return Substitution::Invalid,
-            Substitution::Unknown => return Substitution::Unknown,
+            invalid @ Substitution::Invalid => return invalid,
+            unknown @ Substitution::Unknown => return unknown,
         };
         if first_replacement.is_none() {
-            first_replacement = Some((replacement_text.clone(), name.to_owned()));
-            if whole_trimmed.starts_with("var(") {
-                exact_typed = replacement_typed;
+            first_replacement = Some(replacement.clone());
+            if is_call {
+                exact_typed = typed;
             }
         }
-        out.push_str(&replacement_text);
-        rest = &rest[end + 1..];
+        out.push_str(&replacement);
+        rest = after;
     }
     out.push_str(rest);
-    if out.trim() == whole_trimmed && !whole_trimmed.starts_with("var(") {
-        exact_typed = None;
-    } else if let Some((replacement, _)) = first_replacement
-        && out.trim() != replacement
-    {
+    let unchanged = out.trim() == whole_trimmed && !is_call;
+    if unchanged || first_replacement.is_some_and(|replacement| out.trim() != replacement) {
         exact_typed = None;
     }
     Substitution::Value {
         text: out,
         exact_typed,
         standalone,
+    }
+}
+
+/// What one `var()` with this content stands for on the element.
+fn substitute_call(
+    content: &str,
+    ctx: ElementCascadeCtx<'_>,
+    active: &mut BTreeSet<String>,
+    depth: usize,
+) -> Substitution {
+    let Some((name, fallback)) = split_var_content(content) else {
+        return Substitution::Unknown;
+    };
+    // An opaque token sequence is not evidence that a variable is
+    // missing. In particular, comments can hide an animated name.
+    if !name.starts_with("--") || !dui_css::syntax::is_css_ident_with_escapes(name) {
+        return Substitution::Unknown;
+    }
+    let environment = if active.contains(name) {
+        CustomEnvironmentValue::Invalid
+    } else {
+        custom_property_value_for_substitution(ctx, name)
+    };
+    let own = match environment {
+        CustomEnvironmentValue::Value {
+            raw,
+            typed,
+            element,
+        } => {
+            active.insert(name.to_owned());
+            let nested = if raw.contains("var(") {
+                let ctx = ctx.at(element.unwrap_or(ctx.element));
+                substitute_vars(&raw, ctx, active, depth + 1)
+            } else {
+                Substitution::Value {
+                    text: raw,
+                    exact_typed: Some(typed),
+                    standalone: true,
+                }
+            };
+            active.remove(name);
+            match length_registration(ctx.table, name) {
+                Some(registration) => validate_registered_length(nested, registration),
+                None => nested,
+            }
+        }
+        CustomEnvironmentValue::Missing | CustomEnvironmentValue::Invalid => Substitution::Invalid,
+        CustomEnvironmentValue::Unknown => Substitution::Unknown,
+    };
+    match (own, fallback) {
+        (Substitution::Invalid, Some(fallback)) => {
+            substitute_vars(fallback, ctx, active, depth + 1)
+        }
+        (own, _) => own,
     }
 }
