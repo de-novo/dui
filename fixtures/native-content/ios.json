@@ -44,7 +44,7 @@
     {
       "widget": {"type":"SwiftUI.Picker","arguments":{"_":"Drink","pickerStyle":"segmented","selection":"b","content":[{"type":"SwiftUICore.Text","arguments":{"_":"Tea"},"modifiers":[{"name":"tag","arguments":{"_":"a"}}]},{"type":"SwiftUICore.Text","arguments":{"_":"Milk"},"modifiers":[{"name":"tag","arguments":{"_":"b"}}]}]}},
       "proves": {"arguments/selection":[]},
-      "gives": {"tag":"SwiftUI.Picker","control":{"kind":"segmented-control","look":"uikit"},"slots":{"label":["Drink"]},"content":[{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":[{"tag":"SwiftUICore.Text","content":["Tea"]}]},{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":[{"tag":"SwiftUICore.Text","content":["Milk"]}]}]}
+      "gives": {"tag":"SwiftUI.Picker","control":{"kind":"segmented-control","look":"uikit"},"slots":{"label":["Drink"]},"content":[{"tag":"segment","control":{"look":"uikit","kind":"segment"},"content":[{"tag":"SwiftUICore.Text","content":["Tea"]}]},{"tag":"segment","control":{"look":"uikit","kind":"segment","state":["selected"]},"content":[{"tag":"SwiftUICore.Text","content":["Milk"]}]}]}
     },
     {
       "widget": {"type":"SwiftUI.DatePicker","arguments":{"_":"Day","selection":"2023-08-17T19:05:00","displayedComponents":"date","datePickerStyle":"wheel"}},

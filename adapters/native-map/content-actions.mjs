@@ -52,6 +52,9 @@ function fontIcon({ fontFamily, fontPackage, fontFamilyFallback, matchTextDirect
 // gives it the look of the control around it. `part` is its kind, or its kind and variant.
 export const partOf = (item, part, state = []) => ({ control: { ...(isText(part) ? { kind: part } : part), ...(state.length ? { state } : {}) }, content: [item] });
 
+// The item that carries a value of the application: a part made for it, such as a segment, holds it.
+const carrierOf = (item) => (item.control && item.content?.length === 1 ? item.content[0] : item);
+
 /** What the application chose: a value, or with `among` the one value that all of its sources
  * have in the field of that name. */
 function wantedOf(rule, given) {
@@ -303,7 +306,13 @@ export const ACTIONS = {
     const values = [value].flat();
     // What the group says about its selected items, such as the icon they show.
     const more = Object.fromEntries((rule.with ?? []).filter((name) => own(given, name) != null).map((name) => [name, given[name]]));
-    found.select = { rule: { select: rule.is, more }, is: (item) => values.includes(item.arguments?.[rule.selectBy]) };
+    found.select = { rule: { select: rule.is, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
+  },
+  // How many parts a place of the control has: those the application left out are empty.
+  length(found, value, { rule }) {
+    if (!Number.isInteger(value) || value < 0) return false;
+    const parts = found.slots[rule.length] ?? [];
+    found.slots[rule.length] = Array.from({ length: value }, (_, index) => parts[index] ?? partOf("", rule.item));
   },
   // A map from values to the content of each segment.
   entries(found, value, { rule, given }) {
