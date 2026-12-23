@@ -255,9 +255,8 @@ pub(crate) fn forward(cx: &gpui::App) {
     }
 }
 
-/// The largest raster scale, at most `device`, at which `area` fits the limits. Paint over
-/// the limit is drawn at a lower resolution rather than not at all.
-pub(crate) fn fitting_scale(area: Bounds<Pixels>, device: f32) -> Option<f32> {
+/// The most pixels per CSS pixel that a raster over `area` can have.
+pub(crate) fn finest_scale(area: Bounds<Pixels>) -> Option<f32> {
     let (width, height) = (pixels_f32(area.size.width), pixels_f32(area.size.height));
     if !(width.is_finite() && height.is_finite()) || width <= 0.0 || height <= 0.0 {
         return None;
@@ -265,7 +264,13 @@ pub(crate) fn fitting_scale(area: Bounds<Pixels>, device: f32) -> Option<f32> {
     // One extra device pixel on each axis for the phase of the origin.
     let side = (MAX_SIDE as f32 - 2.0) / width.max(height);
     let count = ((MAX_PIXELS as f32).sqrt() - 2.0) / (width * height).sqrt();
-    let scale = device.min(side).min(count);
+    Some(side.min(count))
+}
+
+/// The largest raster scale, at most `device`, at which `area` fits the limits. Paint over
+/// the limit is drawn at a lower resolution rather than not at all.
+pub(crate) fn fitting_scale(area: Bounds<Pixels>, device: f32) -> Option<f32> {
+    let scale = device.min(finest_scale(area)?);
     (scale >= device / 8.0 && scale > 0.0).then_some(scale)
 }
 

@@ -4,7 +4,7 @@
 //! One pixel of the picture is one logical pixel.
 
 use dui_core::source_model::SourceModel;
-use dui_render_gpui::{Card, begin_frame, card_env, register_text_system};
+use dui_render_gpui::{Card, begin_frame, card_env, register_text_system, weight_faces};
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
 use serde_json::{Value, json};
@@ -71,7 +71,8 @@ fn draw(
 }
 
 /// Gives the text system the font files of `dir`, such as the faces a toolkit's own test
-/// draws with, so that the pictures compare the same faces.
+/// draws with, so that the pictures compare the same faces. A variable font comes in as one
+/// face for each weight.
 fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
     let mut files: Vec<_> = fs::read_dir(dir)
         .map(|entries| {
@@ -87,9 +88,15 @@ fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
             file.extension().and_then(|extension| extension.to_str()),
             Some("ttf" | "otf")
         );
-        if let (true, Ok(bytes)) = (face, fs::read(&file))
-            && let Err(error) = fonts.add_fonts(vec![std::borrow::Cow::Owned(bytes)])
-        {
+        let (true, Ok(bytes)) = (face, fs::read(&file)) else {
+            continue;
+        };
+        let taken = weight_faces(&bytes).and_then(|faces| {
+            let faces = faces.unwrap_or_else(|| vec![bytes]);
+            let faces = faces.into_iter().map(std::borrow::Cow::Owned).collect();
+            fonts.add_fonts(faces).map_err(|error| error.to_string())
+        });
+        if let Err(error) = taken {
             eprintln!("draw-models: {} was not taken: {error}", file.display());
         }
     }

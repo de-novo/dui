@@ -43,6 +43,7 @@ mod masks;
 mod plan;
 mod refusals;
 mod shaped_box;
+mod subtree;
 use blending::{blend_into, clip_into, over_into, sub_raster, work};
 pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
@@ -74,7 +75,7 @@ pub(super) trait Glyphs {
 
 /// Glyphs shaped by the window's text system, as `paint_fragment` shapes them.
 struct WindowGlyphs<'w> {
-    window: &'w mut Window,
+    window: &'w Window,
     cx: &'w App,
     /// The model comes from web sources, which picks the font families as text does.
     web: bool,
@@ -491,7 +492,11 @@ impl SharedPainter<'_> {
         let texels = device
             * match upright {
                 Some(upright) => upright.k as f32,
-                None => projected_layer::raster_scale(node),
+                // Near the viewer a plane is stretched without bound.
+                None => {
+                    let finest = raster::finest_scale(area).map_or(1.0, |most| most / device);
+                    projected_layer::raster_scale(node).min(finest.floor().max(1.0))
+                }
             };
         let Some(scale) = raster::fitting_scale(area, texels) else {
             raster::report(property, TOO_LARGE);

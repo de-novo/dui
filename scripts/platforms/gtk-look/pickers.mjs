@@ -108,9 +108,19 @@ function plane(facts, id, corner) {
   };
 }
 
+/// How libadwaita draws the boxes of the chooser: its swatches, the button that adds a color, the
+/// field with the text of the color and the knob on the hues.
+const plainBoxes = (facts) => ({
+  swatch: {},
+  chosen: "check",
+  add: { background: facts.share("color-picker-custom", "add") },
+  field: { background: facts.share("color-picker-editor-dark", "entry") },
+  knob: { background: "#ffffff/0.8", boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` },
+});
+
 /// The editor of the color chooser: the hue as a slider that runs down, the color, its text and
 /// the plane of its saturation and brightness.
-function editor(facts) {
+function editor(facts, boxes) {
   const id = "color-picker-editor-dark";
   const [frame, grid] = [facts.size(id), facts.node(id, "grid")];
   const [color, entry, scale, knob] = ["colorswatch", "entry", "trough", "slider"].map((name) => facts.node(id, name));
@@ -126,12 +136,12 @@ function editor(facts) {
         name: "grid",
         style: { width: grid.width, height: grid.height },
         parts: [
-          { name: "color", style: { ...at(color), borderRadius: round, background: { author: "accentColor", else: "#00000000" } } },
-          { name: "entry", type: "body", style: { ...at(entry), alignItems: "center", paddingX: text.x - entry.x, borderRadius: facts.radius(id, "entryRadius"), background: facts.share(id, "entry"), whiteSpace: "nowrap" }, text: "{accent}" },
+          { name: "color", style: { ...at(color), borderRadius: round, background: { author: "accentColor", else: "#00000000" }, ...boxes.swatch } },
+          { name: "entry", type: "body", style: { ...at(entry), alignItems: "center", paddingX: text.x - entry.x - (boxes.field.border ?? 0), borderRadius: facts.radius(id, "entryRadius"), ...boxes.field, whiteSpace: "nowrap" }, text: "{accent}" },
           {
             name: "hues",
             style: { ...at(scale), borderRadius: scale.width / 2, fillLayers: gradient(180, CIRCLE) },
-            parts: [{ name: "knob", only: ["accent:any"], style: { position: "absolute", left: 0, top: { times: "hue", by: scale.height - knob.height, floor: true }, square: knob.width, borderRadius: knob.width / 2, background: "#ffffff/0.8", boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` } }],
+            parts: [{ name: "knob", only: ["accent:any"], style: { position: "absolute", left: 0, top: { times: "hue", by: scale.height - knob.height, floor: true }, square: knob.width, borderRadius: knob.width / 2, ...boxes.knob } }],
           },
           plane(facts, id, grid.x),
         ],
@@ -140,7 +150,7 @@ function editor(facts) {
   };
 }
 
-export function palette(facts) {
+export function palette(facts, boxes = plainBoxes(facts)) {
   const id = "color-picker-custom";
   const [first, below, beside] = [facts.node(id, "overlay"), facts.node(id, "overlay", 1), facts.node(id, "overlay", 5)];
   const [word, own] = [facts.label(id).frame, facts.node(id, "box", 1)];
@@ -152,18 +162,18 @@ export function palette(facts) {
   });
   const swatch = { width: first.width, height: first.height };
   const inks = markInks(facts, id);
-  const chosen = (color) => ({ ...mark("chosen", "check", { square: 20, color }) });
-  const hue = (colors, column) => ({ name: "column", style: { direction: "column", gap: below.y - first.y - first.height }, source: "palette", parts: colors.map((background, at) => ({ name: "color", style: { ...swatch, ...centered, background, ...corners(at, colors.length - 1) }, parts: [{ ...chosen(inks[column * colors.length + at]), only: [`accent:${background}`] }] })) });
+  const chosen = (color) => ({ ...mark("chosen", boxes.chosen, { square: 20, color }) });
+  const hue = (colors, column) => ({ name: "column", style: { direction: "column", gap: below.y - first.y - first.height }, source: "palette", parts: colors.map((background, at) => ({ name: "color", style: { ...swatch, ...centered, background, ...corners(at, colors.length - 1), ...boxes.swatch }, parts: [{ ...chosen(inks[column * colors.length + at]), only: [`accent:${background}`] }] })) });
   const last = { borderRadius: [0, radius, radius, 0] };
-  const picked = { name: "picked", only: ["accent:any", OTHER], style: { ...centered, width: first.width, height: own.height, ...last, background: { author: "accentColor", else: "#00000000" } }, parts: [chosen("#ffffff")] };
+  const picked = { name: "picked", only: ["accent:any", OTHER], style: { ...centered, width: first.width, height: own.height, ...last, background: { author: "accentColor", else: "#00000000" }, ...boxes.swatch }, parts: [chosen("#ffffff")] };
   const gap = beside.x - first.x - first.width;
-  const add = { name: "add", style: { alignItems: "center", justifyContent: "center", width: first.width, height: own.height, borderRadius: radius, background: facts.share(id, "add"), color: "$text" }, when: [{ if: ["accent:any", OTHER], style: { borderTopRightRadius: 0, borderBottomRightRadius: 0 } }], parts: [{ name: "plus", style: { square: 14 }, glyph: "addColor" }] };
+  const add = { name: "add", style: { alignItems: "center", justifyContent: "center", width: first.width, height: own.height, borderRadius: radius, ...boxes.add, color: "$text" }, when: [{ if: ["accent:any", OTHER], style: { borderTopRightRadius: 0, borderBottomRightRadius: 0 } }], parts: [{ name: "plus", style: { square: 14 }, glyph: "addColor" }] };
   return look(
     {
       name: "chooser",
       style: { direction: "column", color: "$text" },
       parts: [
-        editor(facts),
+        editor(facts, boxes),
         { name: "palette", only: [`!${EDITOR}`], style: { gap }, parts: HUES.map(hue) },
         { name: "custom", only: [`!${EDITOR}`], type: "body", style: { marginTop: word.y - grid.height, marginBottom: own.y - word.y - word.height }, text: "Custom" },
         { name: "own", only: [`!${EDITOR}`], style: { gap }, parts: [add, picked, { name: "content", style: { gap }, slot: "content" }] },

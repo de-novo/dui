@@ -640,6 +640,15 @@ fn added_keywords_require_a_new_reader_only_on_their_own_property() {
     }
     doc["components"][0]["root"]["style"][0]["value"]["value"] = json!("baseline");
     assert!(!rust_errors(&doc).is_empty());
+    for (value, required) in [("fixed", false), ("grow", true)] {
+        let style = &mut doc["components"][0]["root"]["style"][0];
+        style["property"] = json!("tableLayout");
+        style["value"] = json!({"kind":"keyword", "value":value});
+        let features = SourceModel::from_json(&doc.to_string())
+            .expect("current reader")
+            .required_features();
+        assert_eq!(features.contains(&ReaderFeature::TableLayoutGrow), required);
+    }
     for (value, required) in [("wrap", false), ("wrap-reverse", true)] {
         let style = &mut doc["components"][0]["root"]["style"][0];
         style["property"] = json!("wrap");

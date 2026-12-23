@@ -89,7 +89,10 @@ function givenTexts(value) {
   return [text, label].filter((one) => typeof one === "string").concat([content, ...Object.values(slots ?? {})].filter(Boolean).flatMap(givenTexts));
 }
 
-const textsOf = (one) => [one.texts, one.content, one.slots, one.given?.slots].flatMap((source) => Object.values(source ?? {})).flatMap(givenTexts);
+/** `texts.color` is the color a picker shows, not a text it writes. */
+const wordsOf = ({ color: _color, ...words } = {}) => words;
+
+const textsOf = (one) => [wordsOf(one.texts), one.content, one.slots, one.given?.slots].flatMap((source) => Object.values(source ?? {})).flatMap(givenTexts);
 
 /** Every text of a model node. */
 const written = (node) => [

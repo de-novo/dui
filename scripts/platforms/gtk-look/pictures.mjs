@@ -155,8 +155,8 @@ export class Shot {
 }
 
 /// What the probes of the control's kind read in one scene. A control that an inactive window
-/// draws as an active one has nothing to add there.
-export function measure(base, one, scene) {
+/// draws as an active one has nothing to add there. `more` reads what one theme alone shows.
+export function measure(base, one, scene, more) {
   const probe = PROBES[one.kind];
   if (!probe || !existsSync(`${base}@2x.png`)) return undefined;
   const shot = new Shot(base);
@@ -164,7 +164,7 @@ export function measure(base, one, scene) {
     const active = new Picture(`${base.replace(/-inactive$/, "")}@2x.png`);
     if (Buffer.compare(shot.seen.pixels, active.pixels) === 0) return undefined;
   }
-  return probe(shot, one, scene);
+  return { ...probe(shot, one, scene), ...more?.(shot, one) };
 }
 
 /// The color of the window in both schemes, active and not, from a picture's corner.

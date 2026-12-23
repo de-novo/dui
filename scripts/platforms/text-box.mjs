@@ -5,16 +5,17 @@
 // one fact per call (docs/en/source-model.md, Drawings):
 //   { text, rect | point, anchor: { x, y } (unit point, default top left), font:
 //     { families, size, weight, italic }, paint, lineHeight, align, rightToLeft,
-//     maxLines }
+//     maxLines, range }
 // A `rect` gives the box the lines wrap in and are clipped to; a `point` draws the lines
-// unwrapped. dui-layout breaks the lines with the page's measurer.
+// unwrapped. `range` paints only the characters from its first to before its second UTF-16
+// offset, where the whole text puts them (Compose `fillPathForRange`). dui-layout breaks the lines with the page's measurer.
 
 const ALIGNS = new Set(["start", "end", "left", "right", "center"]);
 
 /** The `textBox` command of a recorded text draw, or the reason there is none. */
-export function textBoxCommands(v, { source, unsupported }) {
-  const from = source(v.paint ?? {});
-  if (typeof from === "string") return [unsupported("paint", from)];
+export function textBoxCommands(v, { paintOf, strokeOf, unsupported }) {
+  const paint = paintOf(v.paint ?? {});
+  if (typeof paint === "string") return [unsupported("paint", paint)];
   const font = v.font ?? {};
   if (!Array.isArray(font.families) || !Number.isFinite(font.size))
     return [unsupported("textBox", "the text's font was not recorded")];
@@ -44,11 +45,9 @@ export function textBoxCommands(v, { source, unsupported }) {
       ...(Number.isFinite(v.lineHeight) ? { lineHeight: v.lineHeight } : {}),
       align,
       rightToLeft: !!v.rightToLeft,
-      paint: {
-        source: from,
-        opacity: v.paint?.alpha ?? 1,
-        blend: v.paint?.blend ?? "source-over",
-      },
+      paint,
+      ...(v.paint?.style === "stroke" ? { stroke: strokeOf(v.paint) } : {}),
+      ...(v.range ? { range: v.range } : {}),
       ...(Number.isInteger(v.maxLines) && v.maxLines > 0
         ? { maxLines: v.maxLines }
         : {}),

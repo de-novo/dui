@@ -256,6 +256,7 @@ pub(super) fn font_environment(
             },
         );
     }
+    freeze_line_bounds(style, line_env);
     super::line_height_multiple::record(style, own_metrics.normal_line_height);
     let line_probe = text_style(style, line_env);
     let line_height = bounded_line_height(
@@ -291,6 +292,24 @@ pub(super) fn font_environment(
     font_size::freeze_inherited_lengths(style, out);
     use_border_widths(style, out);
     (out, line_height)
+}
+
+/// Turns the bounds of the line height into pixels. They are part of the line height, so
+/// their `lh` is the parent's, as it is in `line-height` (CSS Values 4 §6.1.1).
+fn freeze_line_bounds(style: &mut ComputedStyle, line_env: LayoutEnvironment) {
+    let (specified, computed) = font_size_state_of(style, line_env, line_env.root_font_size);
+    for bound in [
+        sm::StyleProperty::MinLineBoxHeight,
+        sm::StyleProperty::MaxLineBoxHeight,
+    ] {
+        if let Some(value) = style.values.get(&bound)
+            && let Some(px) = value_length_px(value, line_env, specified, computed)
+        {
+            let unit = sm::LengthUnit::Px;
+            let px = sm::StyleValue::Length { value: px, unit };
+            style.values.insert(bound, px);
+        }
+    }
 }
 
 /// A border width as it is used: a whole number of pixels, at least one when there is any

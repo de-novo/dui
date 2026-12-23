@@ -115,13 +115,18 @@ function breakingRows(): Record<string, CellRow> {
     () =>
       stage([
         target(
-          el("div", { width: "104px", background: "#eeeeee", ...style }, soft, { lang: "en" }),
+          el(
+            "div",
+            { width: "104px", background: "#eeeeee", contentLanguage: '"en"', ...style },
+            soft,
+          ),
         ),
       ]);
   return {
     // `none` first, so that `auto` is set against it: the soft hyphens break the words under
     // `auto` as well, also where Chrome has no hyphenation dictionary (Linux without the
-    // downloaded component), so the cell checks the same on every machine.
+    // downloaded component), so the cell checks the same on every machine. The text's
+    // language is the model's `contentLanguage`, which both Chrome and dui hyphenate by.
     hyphenation: simple("hyphens", { value: "none", contrast: "manual", scene: hyphenated() }),
     hyphenationCharacter: simple("hyphenate-character", {
       value: '"="',

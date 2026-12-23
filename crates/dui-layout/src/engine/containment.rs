@@ -340,7 +340,7 @@ impl Builder<'_> {
             .tree
             .parent(node)
             .and_then(|parent| self.tree.style(parent).ok())
-            .is_some_and(|parent| parent.display == Display::Block);
+            .is_some_and(|parent| matches!(parent.display, Display::Block | Display::FlowRoot));
         if !in_flow_block || !parent_is_block {
             return Ok(false);
         }

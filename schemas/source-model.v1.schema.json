@@ -3516,6 +3516,33 @@
         {
           "additionalProperties": false,
           "required": [
+            "strategy",
+            "value",
+            "step"
+          ],
+          "properties": {
+            "kind": {
+              "const": "round"
+            },
+            "strategy": {
+              "enum": [
+                "nearest",
+                "up",
+                "down",
+                "toZero"
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            },
+            "step": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
             "side"
           ],
           "properties": {
@@ -10875,6 +10902,9 @@
           "items": {
             "$ref": "#/$defs/drawCommand"
           }
+        },
+        "colorSpace": {
+          "$ref": "#/$defs/drawColorSpace"
         }
       }
     },
@@ -11113,6 +11143,10 @@
             },
             "maxWidth": {
               "type": "number"
+            },
+            "exactPositions": {
+              "description": "Glyphs stand at their exact positions instead of the text system's steps of a pixel.",
+              "type": "boolean"
             }
           }
         },
@@ -11124,8 +11158,6 @@
             "image",
             "x",
             "y",
-            "width",
-            "height",
             "opacity",
             "blend"
           ],
@@ -11143,18 +11175,47 @@
               "type": "number"
             },
             "width": {
-              "type": "number"
+              "type": "number",
+              "minimum": 0
             },
             "height": {
-              "type": "number"
+              "type": "number",
+              "minimum": 0
             },
             "opacity": {
               "type": "number"
             },
             "blend": {
               "$ref": "#/$defs/drawBlend"
+            },
+            "anchor": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "pixelsPerUnit": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "sourceRect": {
+              "description": "The part that is drawn, x y width height in the picture's own pixels or units.",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "interpolation": {
+              "$ref": "#/$defs/drawInterpolation"
             }
-          }
+          },
+          "description": "A picture in a rectangle whose unit point anchor lies at x, y; an absent side has the picture's own length."
         },
         {
           "type": "object",
@@ -11180,6 +11241,18 @@
               "items": {
                 "$ref": "#/$defs/drawFilter"
               }
+            },
+            "filterColorSpace": {
+              "$ref": "#/$defs/drawColorSpace"
+            },
+            "projection": {
+              "description": "A 3x3 matrix in rows that maps the filtered layer's points onto the drawing with a division by the third component.",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 9,
+              "maxItems": 9
             }
           }
         },
@@ -11286,6 +11359,32 @@
             "maxLines": {
               "type": "integer",
               "minimum": 0
+            },
+            "range": {
+              "description": "Only the characters from the first to before the second UTF-16 offset are painted, at their places in the whole paragraph.",
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stroke": {
+              "$ref": "#/$defs/drawStroke"
+            }
+          }
+        },
+        {
+          "description": "The element's own content, painted here among the commands. A drawing without it stands in place of the content.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "content"
             }
           }
         }
@@ -11537,6 +11636,9 @@
                 },
                 "spread": {
                   "$ref": "#/$defs/drawSpread"
+                },
+                "colorSpace": {
+                  "$ref": "#/$defs/drawColorSpace"
                 }
               }
             },
@@ -11583,6 +11685,9 @@
                 },
                 "spread": {
                   "$ref": "#/$defs/drawSpread"
+                },
+                "colorSpace": {
+                  "$ref": "#/$defs/drawColorSpace"
                 }
               }
             },
@@ -11614,6 +11719,111 @@
                   "items": {
                     "$ref": "#/$defs/drawStop"
                   }
+                },
+                "colorSpace": {
+                  "$ref": "#/$defs/drawColorSpace"
+                }
+              }
+            },
+            {
+              "description": "A picture as paint, repeated or continued past its rectangle.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "image",
+                "x",
+                "y",
+                "tileX",
+                "tileY"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "image"
+                },
+                "image": {
+                  "$ref": "#/$defs/drawImageSource"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "pixelsPerUnit": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "sourceRect": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                },
+                "matrix": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 6,
+                  "maxItems": 6
+                },
+                "tileX": {
+                  "$ref": "#/$defs/drawTile"
+                },
+                "tileY": {
+                  "$ref": "#/$defs/drawTile"
+                },
+                "interpolation": {
+                  "$ref": "#/$defs/drawInterpolation"
+                }
+              }
+            },
+            {
+              "description": "Two paints mixed by a blend mode before they are painted as one.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "destination",
+                "source",
+                "blend"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "composite"
+                },
+                "destination": {
+                  "$ref": "#/$defs/drawPaint/properties/source"
+                },
+                "source": {
+                  "$ref": "#/$defs/drawPaint/properties/source"
+                },
+                "blend": {
+                  "$ref": "#/$defs/drawBlend"
+                }
+              }
+            },
+            {
+              "description": "What the drawing holds so far under the shape.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "backdrop"
                 }
               }
             }
@@ -11627,6 +11837,13 @@
         },
         "shadow": {
           "$ref": "#/$defs/drawShadow"
+        },
+        "antialias": {
+          "description": "Whether edges are smoothed; true when absent.",
+          "type": "boolean"
+        },
+        "dither": {
+          "type": "boolean"
         }
       }
     },
@@ -11675,7 +11892,8 @@
         "hue",
         "saturation",
         "color",
-        "luminosity"
+        "luminosity",
+        "modulate"
       ]
     },
     "drawShadow": {
@@ -11804,6 +12022,23 @@
               "type": "string"
             }
           }
+        },
+        {
+          "description": "A direct child of the element, by id, painted as a picture of its layout box and only where a command draws it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "element"
+          ],
+          "properties": {
+            "kind": {
+              "const": "element"
+            },
+            "element": {
+              "type": "string"
+            }
+          }
         }
       ]
     },
@@ -11813,43 +12048,176 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "stdDeviationX", "stdDeviationY"],
+          "required": [
+            "kind",
+            "stdDeviationX",
+            "stdDeviationY"
+          ],
           "properties": {
-            "kind": { "const": "blur" },
-            "stdDeviationX": { "type": "number", "minimum": 0 },
-            "stdDeviationY": { "type": "number", "minimum": 0 }
+            "kind": {
+              "const": "blur"
+            },
+            "stdDeviationX": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stdDeviationY": {
+              "type": "number",
+              "minimum": 0
+            },
+            "past": {
+              "description": "How the layer goes on past the drawing's edges for the blur and in its result; not at all when absent.",
+              "$ref": "#/$defs/drawTile"
+            }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "dx", "dy"],
+          "required": [
+            "kind",
+            "dx",
+            "dy"
+          ],
           "properties": {
-            "kind": { "const": "offset" },
-            "dx": { "type": "number" },
-            "dy": { "type": "number" }
+            "kind": {
+              "const": "offset"
+            },
+            "dx": {
+              "type": "number"
+            },
+            "dy": {
+              "type": "number"
+            }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "values"],
+          "required": [
+            "kind",
+            "values"
+          ],
           "properties": {
-            "kind": { "const": "colorMatrix" },
+            "kind": {
+              "const": "colorMatrix"
+            },
             "values": {
               "description": "A 4x5 matrix in rows for unpremultiplied sRGB components in 0..1, offsets in the same unit.",
               "type": "array",
-              "items": { "type": "number" },
+              "items": {
+                "type": "number"
+              },
               "minItems": 20,
               "maxItems": 20
+            }
+          }
+        },
+        {
+          "description": "A copy of the layer in one color, blurred and moved, under the layer or above it; only leaves the layer out, inverted shades what the layer leaves empty, inside the layer and around it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "color",
+            "stdDeviation",
+            "dx",
+            "dy"
+          ],
+          "properties": {
+            "kind": {
+              "const": "shadow"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{8}$"
+            },
+            "stdDeviation": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dx": {
+              "type": "number"
+            },
+            "dy": {
+              "type": "number"
+            },
+            "above": {
+              "type": "boolean"
+            },
+            "only": {
+              "type": "boolean"
+            },
+            "inverted": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "description": "Pixels with an alpha from min to max become color, all others transparent.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "min",
+            "max",
+            "color"
+          ],
+          "properties": {
+            "kind": {
+              "const": "alphaThreshold"
+            },
+            "min": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{8}$"
             }
           }
         }
       ]
     },
     "drawSpread": {
-      "description": "How a gradient continues past its ends, as SVG spreadMethod names it; pad when absent.",
-      "enum": ["pad", "repeat", "reflect"]
+      "description": "How a gradient continues past its ends, as SVG spreadMethod names it; pad when absent. decal paints nothing past them.",
+      "enum": [
+        "pad",
+        "repeat",
+        "reflect",
+        "decal"
+      ]
+    },
+    "drawColorSpace": {
+      "description": "The space colors are mixed in: gamma-encoded sRGB (when absent) or sRGB primaries in linear light. Colors stay written in sRGB.",
+      "enum": [
+        "srgb",
+        "srgb-linear"
+      ]
+    },
+    "drawTile": {
+      "description": "How an image paint continues past its rectangle: with its edge pixels, again, again in turn mirrored, or not at all.",
+      "enum": [
+        "pad",
+        "repeat",
+        "reflect",
+        "decal"
+      ]
+    },
+    "drawInterpolation": {
+      "description": "How a picture is read between its pixels: the nearest one, mixed from four (low, when absent), from smaller copies too when it shrinks (medium), by a cubic when it grows (high).",
+      "enum": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
     }
   }
 }

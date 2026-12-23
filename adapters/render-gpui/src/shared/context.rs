@@ -87,8 +87,14 @@ pub(super) fn first_line_color(
 /// Whether the node shows an image instead of its children: an image element, or a node of
 /// another platform with the role of an image and a source.
 pub(super) fn is_image(node: &Value) -> bool {
-    if drawing::has_drawing(node) || node.get("symbol").is_some() {
+    if node.get("symbol").is_some() {
         return true;
+    }
+    // A drawing around its element's content leaves the content to the page.
+    match drawing::mode(node) {
+        Some(drawing::Mode::Alone | drawing::Mode::Holds) => return true,
+        Some(drawing::Mode::Around) => return false,
+        None => {}
     }
     match node.get("tag").and_then(Value::as_str) {
         Some("svg" | "img") => true,

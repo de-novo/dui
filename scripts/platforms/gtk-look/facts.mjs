@@ -123,10 +123,10 @@ export class Facts {
   }
 
   /// The text color of the `at`th node called `node`, as GTK's API answers it.
-  ink(id, node, color, at = 0) {
+  ink(id, node, color, at = 0, inactive = false) {
     const index = this.case(id).parts.nodes.map(({ name }, place) => [name, place]).filter(([name]) => name === node).at(at)[1];
     for (const scheme of SCHEMES) {
-      const { colors } = this.case(id).scenes[scheme];
+      const { colors } = this.case(id).scenes[inactive ? `${scheme}-inactive` : scheme];
       const seen = (colors ?? this.case(id).scenes.light.colors)[index];
       if (!this.shows(color, seen, scheme)) throw new Error(`${id} draws ${node} in ${seen} in ${scheme}, not ${color}`);
     }

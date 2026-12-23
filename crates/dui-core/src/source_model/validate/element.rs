@@ -111,6 +111,13 @@ impl<'a> Check<'a> {
         }
         if let Some(drawing) = &element.drawing {
             self.drawing(&format!("{pointer}/drawing"), drawing);
+            let child = |id: &str| element.children.iter().any(|child| child.id() == id);
+            if drawing.elements().into_iter().any(|id| !child(id)) {
+                self.error(
+                    format!("{pointer}/drawing"),
+                    "an element a drawing paints is a direct child",
+                );
+            }
         }
         if let Some(control) = &element.control {
             for (field, message) in super::control::problems(control, &element.children) {
