@@ -53,8 +53,6 @@ let controlSpecs: [Spec] = [
   Spec(kind: "progress-ring", variant: nil, example: "large",
        source: "UIActivityIndicatorView.Style.large", size: "large",
        make: { ring(.large) }),
-  Spec(kind: "page-indicator", variant: nil, source: "UIPageControl()",
-       make: { let pages = UIPageControl(); pages.numberOfPages = 3; return pages }),
   Spec(kind: "text-field", variant: nil, source: "UITextField.BorderStyle.roundedRect",
        states: [[], ["disabled"]], frame: CGSize(width: 160, height: 0),
        make: { let field = UITextField(); field.borderStyle = .roundedRect; field.text = "Text"; return field }),
@@ -122,6 +120,7 @@ let spacingSpecs: [Spec] = [
 ]
 
 let newSpecs = listSpecs + calendarSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs
+  + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs
 
 let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
   var spec = spec

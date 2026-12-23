@@ -218,8 +218,9 @@ impl Context for Scene<'_> {
             })
         };
         let found = match name {
-            "value" | "start" => fraction(name),
+            "value" | "start" | "neutral" => fraction(name),
             "rest" => fraction("value").map(|value| 1.0 - value),
+            "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
             "span" => fraction("value")
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
@@ -275,12 +276,11 @@ impl Scene<'_> {
             // The app states the number, so a default of the look does not count.
             Some(("has", name)) => self.control.numbers.contains_key(name),
             Some(("scheme", "dark")) => self.scheme == ColorScheme::Dark,
-            // The value lies above a fraction of the range.
-            Some(("above", fraction)) => {
-                let fraction: f64 = fraction
-                    .parse()
-                    .map_err(|_| format!("bad condition {condition}"))?;
-                self.number("value").is_ok_and(|value| value > fraction)
+            // The value lies above a fraction of the range, or above another number of it.
+            Some(("above", limit)) => {
+                let limit = limit.parse().or_else(|_| self.number(limit));
+                let value = self.number("value");
+                limit.is_ok_and(|limit| value.is_ok_and(|value| value > limit))
             }
             // `is:hour=7`: a number of the control has this value.
             Some(("is", test)) => {

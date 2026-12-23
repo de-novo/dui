@@ -45,7 +45,7 @@ const HOSTS = {
     // the parts go; a model holds no such content.
     compared: (one) => Boolean(one.slots) || !one.source.startsWith("SwiftUI."),
     // A control with more than its own box, such as the list under a search bar, sizes itself.
-    framesRoom: (one) => Boolean(one.given),
+    framesRoom: (one) => one.given?.inset !== undefined,
   },
   // One host draws two looks: each case names its own, and stands on that look's window.
   flutter: {
@@ -165,6 +165,8 @@ function model(id, one, scene, width, height) {
   if (!host.framesRoom?.(one)) element.style = sized;
   // A width the app gave the control, as a container gives one, stays the app's layout.
   else if (one.given?.width) element.style = [declare("width", px(one.given.width))];
+  // The color the application chose in the control, and the one it put behind it.
+  for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
   if (children.length) element.children = children;
   const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)

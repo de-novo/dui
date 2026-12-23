@@ -163,7 +163,8 @@ export const ACTIONS = {
     found.replaced.add(rule.in);
     found.slots[rule.in] = [{ control: { kind: rule.shows }, content: [] }];
   },
-  // One name or a list of names, each of which is a state or the variant of the control.
+  // One name or a list of names, each of which is a state or the variant of the control, or a
+  // number: a part that is there.
   marks(found, value, { rule }) {
     for (const name of [value].flat()) {
       const mark = own(rule.marks, isText(name) ? name.split(".").at(-1) : name);
@@ -171,6 +172,7 @@ export const ACTIONS = {
       const [field, fact] = mark?.split(" ") ?? [];
       if (field === "state") found.states.push(fact);
       if (field === "variant") found.variant = fact;
+      if (field === "number") found.numbers[fact] = 1;
     }
   },
   // A named entry of the platform, with the text or the icon it always has.

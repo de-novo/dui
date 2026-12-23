@@ -88,10 +88,10 @@ func segments(_ pixels: Pixels, y: CGFloat) -> [[Double]] {
 }
 
 /// How far the color at a point reaches in each direction.
-func extent(_ pixels: Pixels, at point: CGPoint) -> Facts {
+func extent(_ pixels: Pixels, at point: CGPoint, by tolerance: Int = 8) -> Facts {
   let (x, y) = (pixels.device(point.x), pixels.device(point.y))
   let color = pixels.at(x, y)
-  let same = { (x: Int, y: Int) in !differs(pixels.at(x, y), color, by: 8) }
+  let same = { (x: Int, y: Int) in !differs(pixels.at(x, y), color, by: tolerance) }
   var (left, right, top, bottom) = (x, x, y, y)
   while left > 0 && same(left - 1, y) { left -= 1 }
   while right < pixels.width - 1 && same(right + 1, y) { right += 1 }
@@ -107,6 +107,8 @@ func extent(_ pixels: Pixels, at point: CGPoint) -> Facts {
 enum Probe {
   case color(CGPoint)
   case extent(CGPoint)
+  /// The same for a color that differs from the ones around it by only a few steps.
+  case faint(CGPoint)
   /// The ink runs along the row at this height.
   case segments(CGFloat)
   /// A mark drawn in one ink inside a rect, on the color at a point.
@@ -128,6 +130,7 @@ func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
     case .color(let point):
       facts[name] = hex(pixels.at(pixels.device(point.x), pixels.device(point.y)))
     case .extent(let point): facts[name] = extent(pixels, at: point)
+    case .faint(let point): facts[name] = extent(pixels, at: point, by: 2)
     case .segments(let y): facts[name] = segments(pixels, y: y)
     case .mark(let rect, let background):
       facts[name] = mark(pixels, in: rect, on: (background.x, background.y))

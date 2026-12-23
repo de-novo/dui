@@ -1,6 +1,7 @@
 // Text fields. The words start where UIKit's `textRect(forBounds:)` puts them; the fill, the
 // border and the corner come from the host's pictures.
-import { cornerAt, text } from "./shared.mjs";
+import { round } from "../look-facts.mjs";
+import { cornerAt, text, tinted, unmeasured } from "./shared.mjs";
 
 /// The padding at each end that puts the words in UIKit's text rect, inside a border of
 /// `border` points.
@@ -22,9 +23,15 @@ const words = [
 export function field(facts) {
   const border = facts.probe("text-field", "border");
   const width = border.height;
+  const icons = facts.case("text-field.icons");
+  const [start] = icons.parts.pictures;
+  const color = tinted(facts, "fieldIcon", "text-field.icons", "icon");
   return {
     source: "field",
-    open: [{ if: ["focused"], what: "The focus ring and the text cursor" }],
+    open: [
+      { if: ["focused"], what: "The focus ring and the text cursor" },
+      unmeasured("The space between a picture and the words without a border", "variant:borderless", "slot:leading-icon"),
+    ],
     root: {
       name: "field",
       source: "measured",
@@ -32,14 +39,25 @@ export function field(facts) {
         alignItems: "center",
         width: "fill",
         height: facts.frame("text-field").height,
+        fontSize: facts.case("text-field").parts.font.pointSize,
         ...padding(facts, "text-field", 0),
         borderRadius: cornerAt(border.x, width / 2),
         boxShadow: `inset 0px 0px 0px ${width}px ${facts.color("fieldBorder", "text-field", "border", "color")}`,
         background: facts.color("fieldFill", "text-field", "fill"),
         color: "$label",
       },
-      when: [{ if: ["disabled"], style: { background: facts.color("fieldFillDisabled", "text-field-disabled", "fill") } }],
-      parts: words,
+      when: [
+        { if: ["disabled"], style: { background: facts.color("fieldFillDisabled", "text-field-disabled", "fill") } },
+        { if: ["variant:borderless"], style: { height: facts.frame("text-field.borderless").height, ...padding(facts, "text-field.borderless", 0), borderRadius: 0, boxShadow: "none", background: "#00000000" } },
+        // A picture stands at the very edge, and the words keep their space from it.
+        { if: ["slot:leading-icon"], style: { paddingStart: 0 } },
+        { if: ["slot:trailing-icon"], style: { paddingEnd: 0 } },
+      ],
+      parts: [
+        { name: "leading-icon", style: { marginEnd: round(icons.parts.textRect.x - start.x - start.width), color }, slot: "leading-icon" },
+        { name: "words", style: { alignItems: "center", grow: 1, shrink: 1, minWidth: 0 }, parts: words },
+        { name: "trailing-icon", style: { color }, slot: "trailing-icon" },
+      ],
     },
   };
 }

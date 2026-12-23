@@ -1390,7 +1390,7 @@
         },
         "SwiftUI.SecureField": {"kind": "password-field", "variant": "borderless"},
         "SwiftUI.ShareLink": {"kind": "button"},
-        "SwiftUI.Slider": {"kind": "slider"},
+        "SwiftUI.Slider": {"kind": "slider", "arguments": {"label": null}},
         "SwiftUI.Stepper": {"kind": "stepper"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
         "SwiftUI.TabView": {"kind": "page"},

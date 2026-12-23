@@ -7,14 +7,14 @@ let around = CGPoint(x: -margin / 2, y: -margin / 2)
 
 func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   switch spec.kind {
-  case "button": return buttonProbes
+  case "button": return joined(buttonProbes, spec.example == nil ? nil : buttonPartProbes)
   case "switch": return toggleProbes
-  case "slider": return sliderProbes
+  case "slider": return joined(sliderProbes, spec.example == nil ? nil : sliderPartProbes)
   case "segmented-control": return segmentedProbes
-  case "stepper": return stepperProbes
+  case "stepper": return spec.example == nil ? stepperProbes : { ["words.label": .text(CGRect(x: 0, y: 0, width: 60, height: $0.bounds.height), "Label")] }
   case "progress-bar": return barProbes
   case "progress-ring": return ringProbes
-  case "text-field": return fieldProbes
+  case "text-field": return joined(fieldProbes, spec.example == nil ? nil : fieldIconProbes)
   case "search-field": return spec.variant == "bar" ? searchBarProbes : searchProbes
   case "list-row": return listRowProbes
   case "calendar": return calendarProbes
@@ -23,8 +23,18 @@ func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   case "tab-bar": return spec.example == "accessory" ? accessoryProbes : tabProbes
   case "tab-sidebar": return tabSidebarProbes
   case "table": return tableProbes
+  case "gauge": return gaugeProbes
+  case "color-button": return wellProbes
+  case "page-indicator": return dotProbes
+  case "group-box": return boxProbes
   default: return rowProbes
   }
+}
+
+/// Both sets of probes, for a control whose parts have probes of their own.
+private func joined(_ first: @escaping (UIView) -> [String: Probe], _ second: ((UIView) -> [String: Probe])?) -> (UIView) -> [String: Probe] {
+  guard let second else { return first }
+  return { view in first(view).merging(second(view)) { $1 } }
 }
 
 /// The bezel as one filled shape on the window, its fill and edge as colors, and the title

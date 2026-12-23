@@ -53,7 +53,8 @@ func record(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String], 
       facts["texts"] = texts(view)
       facts["numbers"] = numbers(view).merging(spec.numbers) { _, given in given }
       if !spec.slots.isEmpty { facts["slots"] = spec.slots }
-      facts["given"] = spec.inset.map { ["inset": number($0)] }
+      let given: Facts = ["inset": spec.inset.map(number), "accentColor": spec.accent, "background": spec.background].compactMapValues { $0 }
+      if !given.isEmpty { facts["given"] = given }
     }
     var drawn: Facts = [:]
     for scale in scales {

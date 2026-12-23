@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版外观表的 `above:` 条件可以使用另一个数字的名称，长度的 `times` 增加了 `neutral`、`rest` 和 `neutral-rest`。本译文尚未同步。
 > 2026-12-23：英文版外观表的条件新增 `at:number`、`before:number`、`after:number` 和多个 `index-2`，长度可以省略 `times`。本译文尚未同步。
 > 2026-12-23：英文版新增了选中文本的输入状态 `textSelection`（文本节点与 UTF-8 字节偏移）以及只作用于选中文字的样式条件 `highlight: "selection"`（CSS `::selection`）的说明。本译文尚未同步。
 > 2026-12-23：英文版外观表的颜色值新增将一种颜色叠在另一种之上的 `over`。本译文尚未同步。

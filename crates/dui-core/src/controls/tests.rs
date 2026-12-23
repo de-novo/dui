@@ -357,6 +357,27 @@ fn the_own_declarations_of_the_app_win() {
     assert_eq!(paint(part(root(&switch), "track")), "#0000ff");
 }
 
+/// `UISlider.TrackConfiguration.neutralValue`: the track fills between this value and the thumb,
+/// on whichever side the thumb is (rules/controls/measured/uikit.v1.json).
+#[test]
+fn a_slider_fills_from_its_neutral_value() {
+    let fills = |value: f64| {
+        let mut slider = model(
+            json!({ "kind": "slider", "look": "uikit",
+                    "numbers": { "minimum": 0, "maximum": 10, "neutral": 6, "value": value } }),
+            &[],
+            json!([]),
+        );
+        expand(&mut slider, ColorScheme::Light).expect("the control is drawn");
+        let space = part(part(root(&slider), "rail"), "space");
+        let ids: Vec<&str> = space.children.iter().map(Node::id).collect();
+        ["fill", "fill-before", "fill-after"]
+            .map(|name| ids.iter().any(|id| id.ends_with(&format!("-{name}"))))
+    };
+    assert_eq!(fills(3.0), [false, true, false]);
+    assert_eq!(fills(8.0), [false, false, true]);
+}
+
 /// Compose draws `TextField(Modifier.width(160.dp))` 160 dp wide although its own minimum,
 /// `TextFieldDefaults.MinWidth`, is 280 dp (rules/controls/measured/compose.v1.json): a side the
 /// app fixes drops the look's minimum of it, and a size that fits the content keeps it.

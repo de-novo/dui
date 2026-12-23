@@ -7,15 +7,19 @@ import { calendar } from "./calendar.mjs";
 import { emptyState } from "./empty.mjs";
 import { field } from "./fields.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker, splitView } from "./layout.mjs";
+import { groupBox } from "./group.mjs";
 import { listRow } from "./list.mjs";
+import { colorButton, gauge, pageIndicator } from "./meters.mjs";
 import { page } from "./page.mjs";
 import { progressRing } from "./ring.mjs";
 import { search, token } from "./search.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
+import { slider } from "./sliders.mjs";
+import { stepper } from "./steppers.mjs";
 import { tabSidebar, tabSidebarItem } from "./sidebar.mjs";
 import { tabBar, tabBarItem } from "./tabs.mjs";
 import { table, tableRow } from "./table.mjs";
-import { progress, slider, stepper, toggle } from "./values.mjs";
+import { progress, toggle } from "./values.mjs";
 
 export const CONTROLS = {
   "alert-dialog": alertDialog,
@@ -23,13 +27,17 @@ export const CONTROLS = {
   "button-group": controlGroup,
   calendar,
   chip: token,
+  "color-button": colorButton,
   "dialog-action": alertAction,
   "drop-down-list": menuPicker,
   "empty-state": emptyState,
+  gauge,
+  "group-box": groupBox,
   "icon-label": iconLabel,
   "labeled-value": labeledValue,
   "list-row": listRow,
   page,
+  "page-indicator": pageIndicator,
   "progress-bar": progress,
   "progress-ring": progressRing,
   "search-field": search,

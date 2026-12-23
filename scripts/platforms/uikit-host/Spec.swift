@@ -24,6 +24,9 @@ struct Spec {
   var numbers: Facts = [:]
   /// The room the application leaves the control inside the frame: the space at both sides.
   var inset: CGFloat? = nil
+  /// The color the application chose in the control, and the one it put behind it.
+  var accent: String? = nil
+  var background: String? = nil
   let make: () -> UIView
 
   var name: String { [kind, variant, example].compactMap { $0 }.joined(separator: ".") }
