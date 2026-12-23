@@ -24,7 +24,7 @@ function ofCondition(condition, repeated = true) {
 }
 
 // The numbers of the control that a computed number of a look comes from.
-const NUMBERS = { rest: ["value"], span: ["start"], level: ["value"], units: ["minimum", "maximum"] };
+const NUMBERS = { rest: ["value"], span: ["start"], secondaryShare: ["secondary"], level: ["value"], units: ["minimum", "maximum"] };
 const numberPlaces = (name) => (NUMBERS[name] ?? [name]).map((one) => `number ${one}`);
 // A number of the control inside a length, wherever a style, an arc or a use has one.
 function* numbersIn(value) {

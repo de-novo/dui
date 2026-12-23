@@ -232,6 +232,8 @@ impl Context for Scene<'_> {
         };
         let found = match name {
             "value" | "start" | "neutral" => fraction(name),
+            // How much of the range a second number of it takes, such as what has loaded.
+            "secondaryShare" => fraction("secondary"),
             "rest" => fraction("value").map(|value| 1.0 - value),
             "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
             "span" => fraction("value")

@@ -8,7 +8,7 @@ import { isAnchored, overlay } from "./overlays.mjs";
 import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
-import { tabs } from "./tab-pages.mjs";
+import { buttons, tabs } from "./tab-pages.mjs";
 import { rows, table } from "./table-rows.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -77,6 +77,7 @@ function iconAt([lowest, highest = lowest, ...between], at) {
 export const ACTIONS = {
   tabs,
   stack,
+  buttons,
   table,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
@@ -145,15 +146,25 @@ export const ACTIONS = {
     if (keyword === null) return;
     found.style.push([rule.keyword, keyword]);
   },
+  // A named value that is several style properties, for a text of `oneLine`: while none of these
+  // arguments asks for more lines.
+  styles(found, value, { rule, given }) {
+    const styles = own(rule.styles, value);
+    if (!styles || (rule.oneLine ?? []).some((name) => given[name] > 1)) return false;
+    found.style.push(...Object.entries(styles));
+  },
   // A color of the widget itself, such as the one a color button holds.
   color(found, value, { rule }) {
     if (!isText(value) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) return false;
     found.style.push([rule.color, { kind: "color", value: value.toLowerCase() }]);
   },
-  // A number written as text, with as many decimals as another argument says.
+  // A number written as text, with as many decimals as another argument says, or `else`. It
+  // is the value itself or the argument `of`, and it can give the control a `variant`.
   written(found, value, { rule, given }) {
-    if (!Number.isFinite(value)) return false;
-    put(found, rule.written, [value.toFixed(given[rule.decimals] ?? 0)]);
+    const number = rule.of ? given[rule.of] : value;
+    if (!Number.isFinite(number)) return false;
+    put(found, rule.written, [number.toFixed(given[rule.decimals] ?? rule.else ?? 0)]);
+    if (rule.variant) found.variant ??= rule.variant;
   },
   // The keys of a shortcut, one after the other.
   keys(found, value, { rule }) {

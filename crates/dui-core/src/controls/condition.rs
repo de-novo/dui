@@ -2,8 +2,8 @@
 //! the control, the others where the repetition being drawn stands.
 use super::draw::{Scene, Slots};
 use super::repetition::Repetition;
-use super::value::{Context, rounded};
-use crate::source_model::{ColorScheme, ControlState};
+use super::value::{Context, color, rounded};
+use crate::source_model::{ColorScheme, ControlState, StyleProperty as P, StyleValue as V};
 use std::str::FromStr;
 
 /// The two sides of a test such as `hour=7`.
@@ -75,6 +75,15 @@ impl Scene<'_> {
             // The app states the number, so a default of the look does not count.
             "has" => self.control.numbers.contains_key(test),
             "scheme" if test == "dark" => self.scheme == ColorScheme::Dark,
+            // `accent:#3584e4|#1c71d8`: the accent color the app gives the control is one of
+            // these. `accent:any` holds for every color.
+            "accent" => match self.author(P::AccentColor) {
+                Some(V::Color { value, .. }) => {
+                    let value = color(&value, self)?;
+                    test.split('|').any(|one| one == "any" || one == value)
+                }
+                Some(_) | None => false,
+            },
             // The value lies above a fraction of the range, or above another number of it.
             "above" => {
                 let limit = test.parse().or_else(|_| self.number(test));

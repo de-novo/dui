@@ -7,6 +7,12 @@ export const px = (value) => ({ kind: "length", value, unit: "px" });
 const literal = (value) => ({ kind: "literal", value });
 const keyword = (value) => ({ kind: "keyword", value });
 
+/// A size as the model writes it: `extraLarge` is `extra-large`.
+export const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+/// The size the app gives a control, as a container gives one: the app's layout, not the look.
+export const givenStyle = (given) => ["width", "height"].filter((side) => given[side]).map((side) => declare(side, px(given[side])));
+
 /// The text of a control, as the application wrote it.
 export const textNode = (text, id) => ({ kind: "text", id, location, parts: [literal(text)] });
 
@@ -18,6 +24,13 @@ function blockOf(size, id) {
   const style = [declare("display", keyword("block")), declare("width", px(width)), declare("height", px(height)), declare("shrink", { kind: "number", value: 0 })];
   const props = { viewBox: literal(`0 0 ${width} ${height}`), width: literal(`${width}`), height: literal(`${height}`) };
   return { kind: "element", id, tag: "svg", location, style, props, children: [path] };
+}
+
+/// A block in a color of its own. A side without a length fills the place it is in, as an image
+/// does that the toolkit scales.
+function boxOf({ width, height, color }, id) {
+  const side = (length) => (length === undefined ? { kind: "length", value: 100, unit: "percent" } : px(length));
+  return { kind: "element", id, tag: "div", location, style: [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })] };
 }
 
 /// A box that covers the room it gets, in a color.
@@ -32,16 +45,16 @@ function fadedOf({ text, opacity }, id) {
 }
 
 /// Another control with content of its own, in the look, scheme and window of its parent.
-function controlOf({ kind, variant, size, states = [], state = states, numbers, ...owner }, id, parent, onSurface) {
+function controlOf({ kind, variant, size, states = [], state = states, numbers, given, label, ...owner }, id, parent, onSurface) {
   const control = { kind, look: parent.look, scheme: parent.scheme };
-  Object.assign(control, variant && { variant }, size && { size }, numbers && { numbers });
+  Object.assign(control, variant && { variant }, size && { size: sizeName(size) }, numbers && { numbers });
   const all = [...state, ...(parent.state ?? []).filter((one) => one === "inactive")];
   if (all.length) control.state = all;
-  const children = contentNodes(owner, id, control, onSurface);
-  return { kind: "element", id, tag: "Control", location, control, ...(children.length ? { children } : {}) };
+  const children = contentNodes(label === undefined ? owner : { slots: { label: [label] } }, id, control, onSurface);
+  return { kind: "element", id, tag: "Control", location, control, ...(given ? { style: givenStyle(given) } : {}), ...(children.length ? { children } : {}) };
 }
 
-/// One piece: a text, a block (`block` or `box`), the space that takes what is left, a box over
+/// One piece: a text, a block (`block` or `box`, in the content color or one of its own), the space that takes what is left, a box over
 /// the whole room, or a control. `onSurface` is the content color of the window by its scheme.
 function pieceOf(piece, id, parent, onSurface) {
   if (piece.opacity) return fadedOf(piece, id);
@@ -49,7 +62,8 @@ function pieceOf(piece, id, parent, onSurface) {
   if (piece.space) return { kind: "element", id, tag: "Spacer", location, style: [declare("grow", { kind: "number", value: 1 })] };
   if (piece.cover) return coverOf(piece.cover === true ? onSurface[parent.scheme] : piece.cover, id);
   const block = piece.block ?? piece.box;
-  return block ? blockOf(block, id) : controlOf(piece, id, parent, onSurface);
+  if (block?.color && block.color !== "ink") return boxOf(block, id);
+  return block ? blockOf(block.color ? [block.width, block.height] : block, id) : controlOf(piece, id, parent, onSurface);
 }
 
 const piecesOf = ({ content = [], slots = {} }) => [

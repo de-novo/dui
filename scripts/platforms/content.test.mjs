@@ -208,6 +208,47 @@ test("a data table has a header row and its cells", () => {
   assert.deepEqual(texts(node), ["Name", "Age", "Ada", "36"]);
 });
 
+test("a GTK scale writes its number where the app asks for it", () => {
+  const scale = (more) => tree("gtk", "GtkScale", { value: 0.4, ...more }).control;
+  const shown = (more) => texts(tree("gtk", "GtkScale", { value: 0.4, ...more }));
+  // GTK draws no number unless `draw-value` is set, and one decimal unless `digits` is.
+  assert.deepEqual([scale({ digits: 2 }).variant, shown({ digits: 2 })], [undefined, []]);
+  assert.deepEqual([scale({ "draw-value": true }).variant, shown({ "draw-value": true })], ["value-top", ["0.4"]]);
+  const left = { "draw-value": true, digits: 2, "value-pos": "GTK_POS_LEFT" };
+  assert.deepEqual([scale(left).variant, scale(left).numbers, shown(left)], ["value-left", { value: 0.4 }, ["0.40"]]);
+});
+
+test("a GTK header names the column its table is sorted by", () => {
+  const column = (title, more) => ({ type: "GtkTreeViewColumn", arguments: { title, ...more } });
+  const numbers = (...columns) => tree("gtk", "GtkTreeView", { columns }).children[0].control.numbers;
+  assert.equal(numbers(column("Name"), column("Size", { "sort-order": "descending" })), undefined);
+  assert.deepEqual(numbers(column("Name"), column("Size", { "sort-indicator": true })), { ascending: 1 });
+  assert.deepEqual(numbers(column("Name", { "sort-indicator": true, "sort-order": "descending" })), { descending: 0 });
+});
+
+test("a GTK stack switcher has a button for each page of its stack", () => {
+  const page = (name, more) => ({ type: "GtkStackPage", arguments: { name, title: name.toUpperCase(), child: { type: "GtkLabel", arguments: { label: "inside" } }, ...more } });
+  const pages = [page("one"), page("two", { "needs-attention": true })];
+  const stack = { type: "GtkStack", arguments: { pages, "visible-child-name": "two" } };
+  const node = tree("gtk", "GtkStackSwitcher", { stack });
+  assert.deepEqual(texts(node), ["ONE", "TWO"]);
+  assert.deepEqual(node.children.map(({ control }) => [control.kind, control.state, control.numbers]), [
+    ["segment", undefined, undefined],
+    ["segment", ["selected"], { attention: 1 }],
+  ]);
+});
+
+test("a GTK inscription of one line is cut where the app says", () => {
+  const cut = (more) => tree("gtk", "GtkInscription", { text: "Long", ...more });
+  assert.deepEqual(styles(cut({ "text-overflow": "ellipsize-start" })), {
+    overflowX: "hidden", overflowY: "hidden", whiteSpace: "nowrap", inlineTruncation: "ellipsis", truncationPosition: "start",
+  });
+  // Which of several lines is cut depends on the height, so that is reported.
+  const lines = cut({ "text-overflow": "ellipsize-end", "nat-lines": 3 });
+  assert.equal(lines.style, undefined);
+  assert.match(lines.unresolvedStyle[0].reason, /text-overflow/);
+});
+
 test("every published icon name has a drawing", () => {
   for (const [table, set, prefix] of [
     ["flutter-material-icons", "flutter", "Icons."],
