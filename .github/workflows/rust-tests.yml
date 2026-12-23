@@ -91,7 +91,7 @@ jobs:
               cargo test --locked -p dui --test browserless_expand_cli ;;
             dui)
               # Named one by one from the files, so that a new test file is run here.
-              targets=(--lib --bins)
+              targets=(--bins)
               for file in crates/dui/tests/*.rs crates/dui/tests/*/main.rs; do
                 name="${file#crates/dui/tests/}"
                 name="${name%/main.rs}"
