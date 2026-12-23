@@ -50,9 +50,9 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
 } {
   const isInvalidInherit = (cell: Cell): boolean =>
     cell.value?.kind === "inherit" && !acceptance.get(cell.property ?? "")?.inherit;
-  // The web adapter does not emit list-style-image yet, so its cells report
+  // The web adapter does not emit color-scheme yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
-  const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
+  const unimplementedProperties = new Set(["colorScheme"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&

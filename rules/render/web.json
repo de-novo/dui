@@ -17741,38 +17741,52 @@
     },
     {
       "cell": "style.listStyleImage=image:linearGradient",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:linearGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:linearGradient"
     },
     {
       "cell": "style.listStyleImage=image:radialGradient",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:radialGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:radialGradient"
     },
     {
       "cell": "style.listStyleImage=image:conicGradient",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:conicGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:conicGradient"
     },
     {
       "cell": "style.listStyleImage=image:url",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:url",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:url"
     },
     {
       "cell": "style.listStyleImage=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=none"
     },
     {
       "cell": "style.listStyleImage=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=inherit"
     },
     {
       "cell": "style.listStyleImage=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=token"
     },
     {
       "cell": "style.listStyleImage=unresolved",
