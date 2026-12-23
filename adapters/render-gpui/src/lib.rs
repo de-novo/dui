@@ -41,6 +41,7 @@ mod shared;
 mod skip_ink;
 mod squeezed;
 mod style_issues;
+mod svg_baselines;
 mod symbol;
 mod text_limits;
 mod text_shadow;
