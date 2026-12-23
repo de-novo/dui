@@ -46,11 +46,21 @@ function arranged(items, rule) {
   return [...shown.filter(({ isLast }) => !isLast), ...shown.filter(({ isLast }) => isLast)].map(({ item }) => item);
 }
 
+/** What an alert of iOS makes of a button: an action of UIKit, with its role as the style. */
+function actionOf(item, rule) {
+  if (isText(item)) return { type: rule.type, arguments: { title: item } };
+  const { _: title, label, disabled } = given(item);
+  const role = roleOf(item, rule);
+  const style = ["cancel", "destructive"].includes(role) ? { style: role } : {};
+  return { type: rule.type, arguments: { title: title ?? label, ...style, ...(disabled === true ? { isEnabled: false } : {}) } };
+}
+
 /** The slots of a dialog as the platform fills them. Among the actions of an application, only
  * the buttons are buttons; a text field stands above them. */
 export function dialogSlots({ actions = [], content = [], ...slots }, rule, isButton) {
   const fields = actions.filter((item) => !isText(item) && !isButton(item));
   const above = [...content, ...fields];
-  const buttons = arranged(actions.filter((item) => !fields.includes(item)), rule);
-  return { ...slots, actions: buttons, ...(above.length ? { content: above } : {}) };
+  const own = actions.filter((item) => !fields.includes(item));
+  const buttons = rule.size ? arranged(own, rule) : (own.length ? own : [rule.ok].filter(isText)).map((item) => actionOf(item, rule));
+  return { ...slots, ...(buttons.length ? { actions: buttons } : {}), ...(above.length ? { content: above } : {}) };
 }
