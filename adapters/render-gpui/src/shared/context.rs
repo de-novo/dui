@@ -21,6 +21,8 @@ pub struct SharedPaintContext {
     /// Inline SVG drawings by node id. They are this model's own, so they stay out of
     /// the image store that cards of one folder share.
     pub(super) inline_svg: Rc<RefCell<InlineSvgDrawings>>,
+    /// Drawings from recorded commands by node id, likewise this model's own.
+    pub(super) own_drawings: Rc<RefCell<Images>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
     pub(super) scroll_x: RefCell<BTreeMap<String, f64>>,
     pub(super) clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
