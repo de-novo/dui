@@ -41,7 +41,7 @@ const SOURCES = path("scripts/platforms/android-host/src/dui/host");
 const LIBRARY_SOURCES = ["dui/host", "android/os"].map((name) =>
   path(`scripts/platforms/android-host/material-src/${name}`),
 );
-const ROOT = process.env.DUI_ANDROID_HOST ?? path("target/android-host");
+export const ROOT = process.env.DUI_ANDROID_HOST ?? path("target/android-host");
 const LIBRARY = join(ROOT, "material");
 /// The folder of the pictures and of what the host says about its views.
 const DRAWN = MATERIAL ? join(LIBRARY, "drawn") : ROOT;
@@ -49,7 +49,7 @@ const DRAWN = MATERIAL ? join(LIBRARY, "drawn") : ROOT;
 const SHARES = 2;
 const run = promisify(execFile);
 
-const command = (name) => {
+export const command = (name) => {
   if (!process.env.JAVA_HOME) throw new Error("JAVA_HOME must name a JDK 21");
   return join(process.env.JAVA_HOME, "bin", name);
 };
@@ -69,7 +69,7 @@ const libraryClasses = () => [
 ];
 
 /// Compiles the host and returns the class path that starts it.
-function build() {
+export function build() {
   const jars = filesOf(
     join(ROOT, "jars"),
     (name) => name.endsWith(".jar") && !/-(resources|runtime)-/.test(name),

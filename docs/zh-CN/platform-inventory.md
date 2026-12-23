@@ -1,5 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 > 2026-12-23：英文版的动效一节新增了 UIKit 物理（`bodies`）、Core Animation 数值、SwiftUI 关键帧、内容过渡和滚动过渡以及过渡、屏幕和表格行、光标、页面指示、图片序列以及从元素放大的屏幕（缩放过渡）的转换，以及测量它的 `uikit-motion-host`。本译文尚未同步。
+> 2026-12-23：英文版新增了用 Android 测量宿主按时间点记录的框架自身动效，以及仅凭公开常量无法得知的结果（`animateLayoutChanges`、滚动条、`ChangeBounds`、不确定进度条）。本译文尚未同步。
+>
 > 2026-12-23：英文版的 Android 比较表新增了多个种类（工具栏、媒体按钮、键盘、滚动条、弹出窗口、Toast 等），并新增 Material Components for Android 的测量方法、`android-material` 外观，以及布局中识别该库视图的规则。本译文尚未同步。
 >
 > 2026-12-23：英文版新增了用 layoutlib 绘制 Android 自有视图的 Android 测量宿主、由其测量生成的 `android-views` 外观、2 倍比较、比较表以及更新后的 GTK 表数字。本译文尚未同步。

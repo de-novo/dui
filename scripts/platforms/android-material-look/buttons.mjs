@@ -50,13 +50,6 @@ export function floatingButton({ base, facts }) {
       (part(root, name).when ??= []).push(
         rule(["size:large"], { square: width }),
       );
-    // The highlight has the corners of the button.
-    for (const layer of ["hover", "press", "focus"])
-      part(root, layer).when = root.when
-        .filter((one) =>
-          one.if.some((condition) => condition.startsWith("size:")),
-        )
-        .map((one) => rule(one.if, { borderRadius: one.style.borderRadius }));
     root.when.find((one) => one.if.includes("slot:label")).style.minWidth =
       facts.size("floating-action-button.extended").width;
     root.when.push(rule(["slot:label", "!slot:icon"], { paddingStart: 20 }));
