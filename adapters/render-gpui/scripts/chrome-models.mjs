@@ -80,6 +80,9 @@ function stageCellFonts(model, dir) {
   }
 }
 
+/// The folder each prepared model comes from (`cells`, `cell-sets` or `pictures`), by name.
+export const modelOrigins = new Map();
+
 /// Copies the chosen models to `out/models` as complete documents. A root element without a
 /// font gets one that both sides have, because their default fonts differ. The root element
 /// of the model is the root of the page, so its font size is what `rem` reads (CSS Values 4
@@ -119,6 +122,7 @@ export function prepareModels(out) {
       const own = names.has(name) ? `${path.basename(name, ".json")}@${path.basename(dir)}.json` : name;
       fs.writeFileSync(path.join(prepared, own), JSON.stringify(model));
       names.add(own);
+      modelOrigins.set(own, path.basename(dir));
     }
   }
   return [...names];

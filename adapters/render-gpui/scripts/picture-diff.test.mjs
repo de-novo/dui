@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { windowEnd } from "./picture-diff.mjs";
+
+test("only the partly covered end of a window of broken size is past it", () => {
+  const picture = { width: 2, height: 2, channels: 4, pixels: Uint8Array.from([0, 255, 255, 255].flatMap((alpha) => [9, 9, 9, alpha])) };
+  picture.pixels[7] = 18;
+  picture.pixels[15] = 18;
+  const past = (size, scale = 1) => {
+    const end = windowEnd(picture, size, scale);
+    return [0, 1].flatMap((y) => [0, 1].map((x) => end(x, y)));
+  };
+  assert.deepEqual(past({ width: 1.07, height: 2 }), [false, true, false, true]);
+  assert.deepEqual(past({ width: 2, height: 1.5 }), [false, false, false, true]);
+  assert.deepEqual(past({ width: 2, height: 2 }), [false, false, false, false]);
+  assert.deepEqual(past({ width: 1.5, height: 1 }, 2), [false, false, false, false]);
+});

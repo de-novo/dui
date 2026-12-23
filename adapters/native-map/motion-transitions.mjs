@@ -87,7 +87,7 @@ function sidesOf({ sides, flipped }, named, { yAxis }) {
 function effectOf(rule, values, phase, context) {
   const { platform, rtl } = context;
   if (rule.veil) return veilEffect(rule, values, phase);
-  const cover = coverEffect(rule, phase, context);
+  const cover = coverEffect(rule, values, phase, context);
   if (cover) return cover;
   if (rule.rounds) return roundsEffect(rule, values, phase, context);
   if (rule.still === phase) return { tracks: [{ property: "opacity", keyframes: fading(phase, rule.fades) }] };

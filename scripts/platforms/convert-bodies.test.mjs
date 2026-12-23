@@ -14,7 +14,7 @@ const bounds = { width: 400, height: 800 };
 const factOf = (name) => bodies.find(({ facts }) => facts.name === name).facts;
 const motion = (fact) => convertMotion([{ from, platform: "iOS", motion: "bodies", bounds, trigger: { kind: "change" }, ...fact }], { target: "card" });
 
-const NOT_CONVERTED = { "thrown rough": "stoppedSlide", "circle between circles": "stackedContact", "oval dropped": "turnedContact", "pair overlap": "overlapAtStart", snap: "snap" };
+const NOT_CONVERTED = { "thrown rough": "stoppedSlide", "circle between circles": "stackedContact", "oval dropped": "turnedContact", "pair overlap": "overlapAtStart" };
 /** An item that comes slowly to a boundary, or lies on one that moves, stops up to this far from
  * where UIKit has it. */
 const NEAR = { "ref 1 0 12": 0.11, "circle on a circle": 0.04 };

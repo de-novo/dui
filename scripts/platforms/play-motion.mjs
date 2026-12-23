@@ -43,6 +43,7 @@ function eased(easing, share) {
   if (!easing || easing.kind === "linear") return easing?.points ? through(easing.points, share) : share;
   if (easing.kind === "cubicBezier") return cubic(easing.points, share);
   if (easing.kind === "bezierPath") return joined(easing.segments, share);
+  if (easing.kind === "points") return through(easing.points, share);
   if (easing.kind === "halfCosine") return (1 - Math.cos(Math.PI * share)) / 2;
   if (easing.kind === "power") return share ** easing.exponent;
   if (easing.kind === "flipped") return 1 - eased(easing.easing, 1 - share);
@@ -136,7 +137,9 @@ function placed(tracks, timing, time, corner, box) {
 /** How far the box of an animation is on its way. */
 export function progressAt({ timing }, time) {
   const way = { keyframes: [{ offset: 0 }, { offset: 1 }] };
-  return around(way, timing, Math.max(time - (timing.delayMs ?? 0), 0))[2];
+  const passed = Math.max((timing.paused ? 0 : time) - (timing.delayMs ?? 0), 0);
+  if (timing.durationMs === 0) return timing.direction === "reverse" ? 0 : 1;
+  return around(way, timing, timing.direction === "reverse" ? Math.max(timing.durationMs - passed, 0) : passed)[2];
 }
 
 /** The keyframes around a time and how far it is from one to the other. */

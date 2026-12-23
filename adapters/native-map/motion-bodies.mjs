@@ -1,5 +1,6 @@
 // Items that UIKit's physics move (`UIDynamicAnimator`): the places they take, as keyframes
-// (source model §9). The laws and constants were measured with scripts/platforms/uikit-motion-host.
+// (source model §9). The laws and constants were measured with scripts/platforms/uikit-motion-host,
+// and snapping with scripts/platforms/uikit-simulator-host.
 //
 // A fact with `motion: "bodies"` has the `items` with `center`, `size` and maybe `id`, the
 // `behaviors` as calls, each with the places of its `items` in that list, the `item` that the
@@ -26,7 +27,7 @@ const placed = (x, y, shape) => ({ x: x - shape.middle[0], y: y - shape.middle[1
 
 function bodyOf({ center, size, shape, path }) {
   if (![center?.x, center?.y, size?.width, size?.height].every(Number.isFinite)) gap("The place or size of the item is not known");
-  return placed(center.x, center.y, shapeOf({ size, shape, path }));
+  return Object.assign(placed(center.x, center.y, shapeOf({ size, shape, path })), { size: [size.width, size.height] });
 }
 
 /** The items of an animator. One with `members` moves the items at those places. */
@@ -141,6 +142,20 @@ function boundaries({ boundaries: given = [], translatesReferenceBoundsIntoBound
   return [...given, ...corners.map((from, index) => ({ from, to: corners[(index + 1) % 4] }))].map(lineOf);
 }
 
+/** The springs of an item that snaps: two at its top left and two at its bottom right corner, which
+ * at rest lead 50 points outwards. */
+const SNAP = { length: 50, frequency: 4 };
+function snapped(item, { snapPoint, snapTo = snapPoint, snapToPoint = snapTo, damping = 0.5 }) {
+  const [x, y] = pairOf(snapToPoint, "snapPoint");
+  const [half, tall] = item.size.map((side) => side / 2);
+  return [-1, 1].flatMap((end) =>
+    [[SNAP.length, 0], [0, SNAP.length]].map(([across, down]) => {
+      const anchor = { x: x + end * (half + across), y: y + end * (tall + down) };
+      return attachment({ item, anchor, offset: fromMass(item, { horizontal: end * half, vertical: end * tall }), ...SNAP, damping });
+    }),
+  );
+}
+
 /** What each behavior adds to the world: `before` the start, and `forces`, `joints` and
  * what is `touching` in every step. */
 const LAWS = {
@@ -163,6 +178,7 @@ const LAWS = {
     const { offsetFromCenter: offset, length, frequency, damping } = given;
     return { joints: [attachment({ item, other, anchor, offset: fromMass(item, offset), length, frequency, damping })] };
   },
+  snap: ({ given, items: [item] }) => ({ joints: snapped(item, given) }),
   field: ({ given, items, rule }) => {
     const force = fieldForce(rule, given);
     return { forces: [() => items.forEach(force)] };
