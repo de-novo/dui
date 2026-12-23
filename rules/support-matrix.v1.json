@@ -6955,7 +6955,7 @@
           "total": 21
         },
         "web": {
-          "supported": 35,
+          "supported": 36,
           "total": 37
         }
       },
@@ -7032,7 +7032,7 @@
           "total": 21
         },
         "web": {
-          "supported": 35,
+          "supported": 36,
           "total": 37
         }
       },
@@ -7109,7 +7109,7 @@
           "total": 21
         },
         "web": {
-          "supported": 35,
+          "supported": 36,
           "total": 37
         }
       },
@@ -7186,7 +7186,7 @@
           "total": 21
         },
         "web": {
-          "supported": 35,
+          "supported": 36,
           "total": 37
         }
       },
@@ -38684,7 +38684,7 @@
       "viewerCssProperty": null
     },
     {
-      "affectsGeometry": false,
+      "affectsGeometry": true,
       "canonicalCssProperty": null,
       "cssInputNames": [],
       "directChromeCssInputNames": [],
@@ -40490,7 +40490,7 @@
       "viewerCssProperty": null
     },
     {
-      "affectsGeometry": false,
+      "affectsGeometry": true,
       "canonicalCssProperty": null,
       "cssInputNames": [],
       "directChromeCssInputNames": [],
@@ -40498,7 +40498,7 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "inherited": false,
-      "property": "elevationUnderBox",
+      "property": "decorationArea",
       "renderers": {
         "android": {
           "supported": 0,
@@ -40526,7 +40526,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 6
+          "total": 8
         }
       },
       "viewerCssProperty": null
@@ -40539,8 +40539,8 @@
       "effectClasses": [],
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
-      "inherited": true,
-      "property": "glyphAdvanceRounding",
+      "inherited": false,
+      "property": "shrinkOrder",
       "renderers": {
         "android": {
           "supported": 0,
@@ -40569,48 +40569,6 @@
         "web": {
           "supported": 0,
           "total": 5
-        }
-      },
-      "viewerCssProperty": null
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": null,
-      "cssInputNames": [],
-      "directChromeCssInputNames": [],
-      "effectClasses": [],
-      "effectDetails": [],
-      "effectiveChromeCssInputNames": [],
-      "inherited": true,
-      "property": "textWidthRounding",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 0,
-          "total": 0
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 0,
-          "total": 6
         }
       },
       "viewerCssProperty": null
@@ -42399,8 +42357,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 533,
-    "modelPropertiesWithoutRendererSupport": 188,
+    "modelProperties": 532,
+    "modelPropertiesWithoutRendererSupport": 187,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42427,8 +42385,8 @@
         "total": 1552
       },
       "web": {
-        "supported": 5384,
-        "total": 8594
+        "supported": 5388,
+        "total": 8590
       }
     },
     "unmappedChromeProperties": 135

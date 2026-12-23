@@ -1331,4 +1331,14 @@ pub enum StyleProperty {
     /// What the width that a text takes is rounded up to (AppKit `intrinsicContentSize` of a
     /// label: device pixels; of a button: whole points).
     TextWidthRounding,
+    /// The rectangle that takes the place of the border box for what a box paints itself: its
+    /// background, borders, outline and shadows. `none`, or a clip shape list of one `inset()`,
+    /// `xywh()` or `rect()` with no reference box, resolved against the border box. The content
+    /// keeps its layout (an Android view on its way to another size, whose children are laid out
+    /// once).
+    DecorationArea,
+    /// Which items of a row or a column give way where they do not fit: all of them by their
+    /// `shrink` factors (`together`), or the last ones first (`last-first`), as in Compose, which
+    /// measures one child after the other in the room that is left.
+    ShrinkOrder,
 }

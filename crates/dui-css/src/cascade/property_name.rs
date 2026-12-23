@@ -183,6 +183,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         // Paint over a box's content is native input (Android `foreground`, Flutter
         // `foregroundDecoration`); CSS has no property for it.
         P::ForegroundLayers => return None,
+        // So is the rectangle that a box paints itself on.
+        P::DecorationArea => return None,
         dui_core::simple_style_properties!() => return crate::simple::css_property(property),
     })
 }

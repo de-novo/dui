@@ -22,10 +22,13 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -34,6 +37,11 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
 
 private const val HALF_WAY = 500_000_000L
+
+/** The clip of a nested element may be that of the frame before, by the order in which Compose
+ * visits the elements. So the elements read this count, and are painted again where they are. */
+private val paints = mutableIntStateOf(0)
+private fun Modifier.painted(color: Color) = drawBehind { drawRect(color, alpha = if (paints.intValue < 0) 0f else 1f) }
 private val linearly = BoundsTransform { _, _ -> tween(1000, easing = LinearEasing) }
 
 /** The scene half way from its first screen to its second one. `screen` draws one of them in
@@ -54,6 +62,11 @@ private fun halfWay(around: @Composable (@Composable (Modifier) -> Unit) -> Unit
         shown[0].targetState = false
         shown[1].targetState = true
         repeat(2) { scene.render(0) }
+        repeat(3) {
+            scene.render(HALF_WAY)
+            paints.intValue += 1
+            Snapshot.sendApplyNotifications()
+        }
         return Bitmap.makeFromImage(scene.render(HALF_WAY))
     } finally {
         scene.close()
@@ -92,9 +105,9 @@ private fun inElement(outer: Int?, inner: Int?): List<List<Int>?> {
         } else {
             Modifier.sharedBounds(keys[0], visibility, EnterTransition.None, ExitTransition.None, linearly, ResizeMode.RemeasureToBounds, clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(outer.dp)))
         }
-        Box(Modifier.offset(start, start).then(moving).requiredSize(80.dp).background(Color.Red)) {
+        Box(Modifier.offset(start, start).then(moving).requiredSize(80.dp).painted(Color.Red)) {
             val own = if (inner == null) Modifier.sharedElement(keys[1], visibility, linearly) else Modifier.sharedElement(keys[1], visibility, linearly, clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(inner.dp)))
-            Box(Modifier.offset(50.dp, 50.dp).then(own).requiredSize(40.dp).background(Color.Green))
+            Box(Modifier.offset(50.dp, 50.dp).then(own).requiredSize(40.dp).painted(Color.Green))
         }
     }
     // The outer one is at 40, 40 and the inner one at 90, 90.

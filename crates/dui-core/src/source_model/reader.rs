@@ -163,6 +163,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::ImageCrop),
             ReaderFeature::StyleProperty(StyleProperty::ImageSlice),
             ReaderFeature::StyleProperty(StyleProperty::ForegroundLayers),
+            ReaderFeature::StyleProperty(StyleProperty::DecorationArea),
             ReaderFeature::StyleProperty(StyleProperty::BoxShape),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,

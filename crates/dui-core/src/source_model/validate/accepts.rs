@@ -73,7 +73,7 @@ fn accepts_structured(value_type: ValueType, value: &StyleValue) -> bool {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_float_area))
                 || keyword(NONE)
         }
-        ValueType::ImageCrop => {
+        ValueType::Rectangle => {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_view_box))
                 || keyword(NONE)
         }

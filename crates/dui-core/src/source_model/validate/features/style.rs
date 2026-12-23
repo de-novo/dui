@@ -89,6 +89,7 @@ impl FeatureScan {
                     | P::ImageCrop
                     | P::ImageSlice
                     | P::ForegroundLayers
+                    | P::DecorationArea
                     | P::BoxShape
             )
         {

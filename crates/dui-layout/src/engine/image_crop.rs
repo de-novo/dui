@@ -7,7 +7,7 @@
 //! all the painter needs to place the whole image.
 
 use super::{
-    replaced::natural_size::oriented_natural_sides, table::BoxArea,
+    decoration_area::rectangle, replaced::natural_size::oriented_natural_sides, table::BoxArea,
     text_style::specified_font_size_of, tree_build::builder::Builder,
 };
 use crate::style::{ComputedStyle, LayoutEnvironment};
@@ -32,67 +32,7 @@ pub(super) fn view_box(
         _ => return Some(Err(UNRESOLVED)),
     };
     let font_size = specified_font_size_of(style, env, env.root_font_size);
-    let length = |length: &sm::LengthSum, basis: f64| {
-        crate::length_sum::px(length, env, font_size, basis).filter(|value| value.is_finite())
-    };
-    let area = match shape {
-        sm::ClipShape::Inset(inset) => {
-            let i = &inset.inset;
-            let top = length(&i.top, height);
-            let right = length(&i.right, width);
-            let bottom = length(&i.bottom, height);
-            let left = length(&i.left, width);
-            top.zip(right)
-                .zip(bottom)
-                .zip(left)
-                .map(|(((top, right), bottom), left)| BoxArea {
-                    x: left,
-                    y: top,
-                    width: width - left - right,
-                    height: height - top - bottom,
-                })
-        }
-        sm::ClipShape::Xywh(xywh) => {
-            let r = &xywh.xywh;
-            length(&r.x, width)
-                .zip(length(&r.y, height))
-                .zip(length(&r.width, width).zip(length(&r.height, height)))
-                .map(|((x, y), (width, height))| BoxArea {
-                    x,
-                    y,
-                    width,
-                    height,
-                })
-        }
-        sm::ClipShape::Rect(rect) => {
-            let r = &rect.rect;
-            let edge = |edge: &sm::ClipShapeRectEdge, basis: f64, auto: f64| match edge {
-                sm::ClipShapeRectEdge::Auto(_) => Some(auto),
-                sm::ClipShapeRectEdge::Length(value) => length(value, basis),
-            };
-            let top = edge(&r.top, height, 0.0);
-            let right = edge(&r.right, width, width);
-            let bottom = edge(&r.bottom, height, height);
-            let left = edge(&r.left, width, 0.0);
-            top.zip(right)
-                .zip(bottom)
-                .zip(left)
-                .map(|(((top, right), bottom), left)| BoxArea {
-                    x: left,
-                    y: top,
-                    width: right.max(left) - left,
-                    height: bottom.max(top) - top,
-                })
-        }
-        sm::ClipShape::Box(_)
-        | sm::ClipShape::Circle(_)
-        | sm::ClipShape::Ellipse(_)
-        | sm::ClipShape::Polygon(_)
-        | sm::ClipShape::Path(_)
-        | sm::ClipShape::BoxPath(_)
-        | sm::ClipShape::Ray(_) => None,
-    };
-    match area {
+    match rectangle(shape, (width, height), env, font_size) {
         // Chrome 159 ignores an empty view box: `inset(1em 0 0 0)` on a 10px tall image
         // shows the whole image.
         Some(area) if area.width <= 0.0 || area.height <= 0.0 => None,

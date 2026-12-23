@@ -18,6 +18,7 @@
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
+import { withFadeCuts } from "./layer-cuts.mjs";
 import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
@@ -317,7 +318,7 @@ export function nativeMotion(facts, options) {
   for (const fact of facts) {
     try {
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
-      for (const animation of kind(fact, settings)) {
+      for (const animation of withFadeCuts(fact.platform, kind(fact, settings))) {
         const { trigger, part, node, ...rest } = animation;
         const id = `${options.target}/motion-${animations.length + 1}`;
         const target = part ? `${options.target}/${part.id}` : (node ?? options.target);

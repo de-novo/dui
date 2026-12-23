@@ -203,4 +203,47 @@ mod tests {
         assert_eq!(at(frames.clone(), replace, 0.7), 10.0);
         assert_eq!(at(frames, replace, 0.75), 15.0);
     }
+    /// A layer that fades cuts at its box until its opacity is 1, and the clip of the element
+    /// itself stays (`fadeCuts` in `fixtures/native-motion/samples.json`).
+    #[test]
+    fn a_clip_can_cut_what_the_one_below_leaves() {
+        let clip = |edge: f64| {
+            let edge = serde_json::json!({ "value": edge, "unit": "px" });
+            let inset =
+                serde_json::json!({ "top": edge, "right": edge, "bottom": edge, "left": edge });
+            serde_json::json!({ "kind": "clipShape", "clips": [{ "shape": { "inset": inset } }] })
+        };
+        let track: AnimationTrack = serde_json::from_value(serde_json::json!({
+            "property": "clipShape",
+            "keyframes": [
+                { "offset": 0, "value": clip(0.0), "composition": "intersect" },
+                { "offset": 1, "value": clip(0.0), "composition": "intersect" },
+                { "offset": 1 }
+            ]
+        }))
+        .expect("a track");
+        let clips = |progress: f64, under: serde_json::Value| {
+            let progress = Progress {
+                value: progress,
+                iteration: 0,
+                before: false,
+                ended: false,
+                duration_ms: 1000.0,
+            };
+            let under = serde_json::from_value(under).expect("a value");
+            match value(
+                &track,
+                AnimationComposition::Replace,
+                &progress,
+                Some(&under),
+            ) {
+                Blend::Value(StyleValue::ClipShape { clips }) => clips.len(),
+                Blend::Value(StyleValue::Keyword { .. }) => 0,
+                Blend::Value(_) | Blend::Unsupported(_) | Blend::Discrete => panic!("a clip"),
+            }
+        };
+        let none = serde_json::json!({ "kind": "keyword", "value": "none" });
+        assert_eq!([0.0, 0.5, 1.0].map(|at| clips(at, clip(4.0))), [2, 2, 1]);
+        assert_eq!([0.0, 0.5, 1.0].map(|at| clips(at, none.clone())), [1, 1, 0]);
+    }
 }
