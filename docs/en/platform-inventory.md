@@ -324,31 +324,40 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `stepper` | 0 | 8 | 0 | the 1 pt divider sits on a half point: UIKit spreads it over two pixels at 1x, and GPUI snaps it to one |
 | `date-picker` | 0 | 0 | 4 | from `cupertino`, not yet measured for `uikit` |
 
-`scripts/platforms/flutter-host` does the same for Flutter's Material 3 and Cupertino widgets. Flutter draws without a device: `flutter test` renders widgets headlessly, and the host captures each one with `RenderRepaintBoundary.toImage` at 1x and 2x. `DUI_FLUTTER=<sdk>/bin/flutter node scripts/platforms/flutter-controls.mjs --write` copies the package into `target/flutter-host`, runs it there and records [`rules/controls/measured/flutter.v1.json`](../../rules/controls/measured/flutter.v1.json). The SDK is not part of the repository. The measurements were taken with Flutter 3.50.4 and Dart 3.14.4 on the test platform, which is Android. Each case is drawn in a light and a dark theme; Flutter has no inactive window. Besides the pictures the host records what Flutter answers: each widget's frame, the rect of each text it lays out, the window colors (Material's `colorScheme.surface` and Cupertino's `systemBackground`), and a Material button's style as Flutter resolves it in the case's states (fill, foreground, overlay, elevation, padding, minimum size, corner, side and text). Text uses Roboto from the SDK's `material_fonts`. No San Francisco font ships with Flutter, so Cupertino text falls back to the test font; the comparison counts text pixels apart. Each case names its look, and the comparison draws it in that look on that look's window: `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter`.
+`scripts/platforms/flutter-host` does the same for Flutter's Material 3 and Cupertino widgets. Flutter draws without a device: `flutter test` renders widgets headlessly, and the host captures each one with `RenderRepaintBoundary.toImage` at 1x and 2x. `DUI_FLUTTER=<sdk>/bin/flutter node scripts/platforms/flutter-controls.mjs --write` copies the package into `target/flutter-host`, runs it there and records [`rules/controls/measured/flutter.v1.json`](../../rules/controls/measured/flutter.v1.json). The SDK is not part of the repository. The measurements were taken with Flutter 3.50.4 and Dart 3.14.4 on the test platform, which is Android. Each case is drawn in a light and a dark theme; Flutter has no inactive window. Besides the pictures the host records what Flutter answers: each widget's frame, the rect of each text it lays out, the window colors (Material's `colorScheme.surface` and Cupertino's `systemBackground`), the colors of Material's scheme, and a Material button's style as Flutter resolves it in the case's states (fill, foreground, overlay, elevation, padding, minimum size, corner, side and text). For a widget made of others, such as a dialog, it also records each text, icon and box in paint order (`described`). Text uses Roboto from the SDK's `material_fonts`. No San Francisco font ships with Flutter, so Cupertino text falls back to the test font; the comparison counts text pixels apart. Each case names its look, and the comparison draws it in that look on that look's window: `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter`.
 
-Flutter's bindings give its Material widgets the `flutter` look, [`rules/controls/flutter.v1.json`](../../rules/controls/flutter.v1.json). It `extends` `material3` with what only Flutter draws: the 2023 slider, the underlined text field, the switch's padding and the progress ring's size. What Compose and Flutter both draw stays in `material3`. On a touch platform Flutter pads a button, chip, switch or segmented control to a 48 dp tap target. These looks give such a control a [`minInteractiveSize`](source-model.md#6-style) of 48, so layout grows its frame and centers the control in it. In the comparison a Material widget sizes itself inside a box of its measured frame, and text uses Roboto from the SDK's `material_fonts`.
+Flutter's bindings give its Material widgets the `flutter` look, [`rules/controls/flutter.v1.json`](../../rules/controls/flutter.v1.json). It `extends` `material3` with what only Flutter draws: the 2023 slider, the underlined text field with its prefix, suffix, counter and outside icon, the switch's padding, the progress ring's size, the text colors of tinted containers, the calendar and the list of years, the date and time dialogs with their entry modes, table rows with a sorted column, the 56 dp app bar and the toolbars over selected text. What Compose and Flutter both draw stays in `material3`. On a touch platform Flutter pads a button, chip, switch or segmented control to a 48 dp tap target. These looks give such a control a [`minInteractiveSize`](source-model.md#6-style) of 48, so layout grows its frame and centers the control in it. In the comparison a Material widget sizes itself inside a box of its measured frame, and text uses Roboto from the SDK's `material_fonts`.
 
 `node scripts/platforms/cupertino-look.mjs --write` keeps the measured part of the `cupertino` look in step with this host: the system colors from every `CupertinoColors` constant in both schemes, and the checkbox's fill and mark from the inks the host samples inside the box. It edits only those lines; the rest of the table is written from Flutter's documentation and checked by the comparison. Compared with Flutter, the looks give these counts (light and dark):
 
 | Kind | Look | Equal | Near | Different | What differs |
 |---|---|---|---|---|---|
-| `button` | `material3` | 43 | 5 | 2 | Flutter draws a focused outlined button with a primary outline, which Compose does not; elevated shadows |
-| `checkbox` | `material3` | 10 | 4 | 0 | the mixed dash; a checked, disabled box |
-| `radio-button` | `material3` | 8 | 0 | 0 | |
-| `switch` | `material3` | 8 | 0 | 0 | |
-| `slider` | `material3` | 3 | 1 | 0 | a disabled handle |
-| `progress-bar` | `material3` | 2 | 0 | 0 | |
-| `progress-ring` | `material3` | 2 | 0 | 0 | |
-| `text-field` | `material3` | 12 | 0 | 0 | |
-| `segmented-control` | `material3` | 0 | 0 | 4 | segments share the row in equal columns, but Flutter's are about 3.3 dp wider than check, label and padding explain; the fill of a selected, disabled segment |
+| `button` | `flutter` | 43 | 5 | 2 | Flutter draws a focused outlined button with a primary outline, which Compose does not; elevated shadows |
+| `calendar` | `flutter` | 2 | 6 | 0 | the discs of days, half a pixel wider; the lines around the years stand between two pixels |
+| `checkbox` | `flutter` | 10 | 4 | 0 | the mixed dash; a checked, disabled box |
+| `date-picker` | `flutter` | 6 | 2 | 0 | the discs of days and the pencil |
+| `navigation-bar` | `flutter` | 2 | 0 | 0 | |
+| `navigation-indicator` | `flutter` | 2 | 0 | 0 | |
+| `progress-bar` | `flutter` | 2 | 0 | 0 | |
+| `progress-ring` | `flutter` | 2 | 0 | 0 | |
+| `radio-button` | `flutter` | 8 | 0 | 0 | |
+| `segmented-control` | `flutter` | 0 | 0 | 4 | segments share the row in equal columns, but Flutter's are about 3.3 dp wider than check, label and padding explain; the fill of a selected, disabled segment |
+| `slider` | `flutter` | 5 | 3 | 0 | a disabled handle |
+| `switch` | `flutter` | 8 | 0 | 0 | |
+| `table` | `flutter` | 3 | 1 | 0 | the arrow of the sorted column |
+| `text-field` | `flutter` | 60 | 0 | 0 | |
+| `text-selection-toolbar` | `flutter` | 3 | 3 | 0 | the shadow in light mode; two of the three draw text in the test font |
+| `time-input` | `flutter` | 2 | 0 | 0 | |
+| `time-picker` | `flutter` | 1 | 1 | 0 | the keyboard glyph |
 | `button` | `cupertino` | 12 | 0 | 0 | |
 | `checkbox` | `cupertino` | 9 | 1 | 0 | a disabled box in dark mode |
+| `progress-ring` | `cupertino` | 2 | 0 | 0 | |
 | `radio-button` | `cupertino` | 5 | 0 | 3 | in light mode the 0.3 dp outline: layout widens a border to one device pixel, as CSS does, where Flutter strokes the fraction |
-| `switch` | `cupertino` | 6 | 2 | 0 | |
-| `slider` | `cupertino` | 4 | 0 | 0 | |
-| `text-field` | `cupertino` | 0 | 0 | 4 | the hairline border and its corner |
 | `search-field` | `cupertino` | 0 | 2 | 0 | the magnifier glyph |
 | `segmented-control` | `cupertino` | 0 | 1 | 1 | the continuous corner and the separators |
+| `slider` | `cupertino` | 4 | 0 | 0 | |
+| `switch` | `cupertino` | 6 | 2 | 0 | |
+| `text-field` | `cupertino` | 0 | 0 | 4 | the hairline border and its corner |
 
 `scripts/platforms/compose-host` does the same for Jetpack Compose's Material 3, using Compose Multiplatform for desktop on the JVM. It needs no Android SDK, no emulator and no licence acceptance. `ImageComposeScene` draws each composable offscreen with Skia at 1x and 2x, inside a `Surface` as an app screen is. The host drives 125 frames of 16 ms before it takes a picture, so state layers and ripples have settled. States come from the interactions the host sends to the composable's `MutableInteractionSource`: a press at its centre, a hover and a focus. A control that keeps its interactions to itself gets a real press of the pointer. A selected filter chip carries the check that Compose's documentation adds as its leading icon. A menu, a dialog, a tooltip or a scrim is opened over the screen and pictured there. The host runs in the locale `en-US`, and the dates and times come from the case.
 
@@ -468,7 +477,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `flutter` | `brand-logo` | A trademark drawing, as in `material3` |
-| `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `menu-group`, `menu-label`, `pane-divider`, `scrim`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing`, `time-input`, `time-scroll` | The logo is a trademark drawing. The others are measured only for `compose` |
+| `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `menu-group`, `menu-label`, `pane-divider`, `scrim`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing`, `time-input`, `time-scroll` | The logo is a trademark drawing. The others are measured for `compose`, and `time-input` also for `flutter` |
 | `compose` | `brand-logo`, `text-selection-toolbar` | The logo is a trademark drawing. Android draws the toolbar over selected text, so the desktop host cannot measure it |
 
 A kind that is drawn can still miss a detail, such as the exact outline of an icon or the shadow of a window. The table lists each one under `open`, and the drawn control repeats it.

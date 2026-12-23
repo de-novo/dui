@@ -205,6 +205,9 @@ pub(super) struct Use {
     pub inherit: Vec<String>,
     #[serde(default)]
     pub numbers: BTreeMap<String, Amount>,
+    /// Numbers of the outer control that the inner one shares, as far as they are known.
+    #[serde(default)]
+    pub shared: Vec<String>,
     /// Inner slot name to the outer slot whose nodes fill it.
     #[serde(default)]
     pub slots: BTreeMap<String, String>,

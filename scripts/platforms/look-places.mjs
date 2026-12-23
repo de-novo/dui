@@ -35,6 +35,7 @@ function* ofPart(part, outer = false) {
   if (typeof part.repeat === "string") yield part.repeat.startsWith("slot:") ? `slot ${part.repeat.slice(5)}` : `number ${part.repeat}`;
   for (const slot of Object.values(part.use?.slots ?? {})) yield `slot ${slot}`;
   for (const state of part.use?.inherit ?? []) yield `state ${state}`;
+  for (const number of part.use?.shared ?? []) yield `number ${number}`;
   yield* numbersIn([part.style, part.arc, part.morph, part.use?.numbers, (part.when ?? []).map((when) => when.style)]);
   for (const inner of part.parts ?? []) yield* ofPart(inner, repeated);
 }

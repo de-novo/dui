@@ -8,6 +8,7 @@ import { isAnchored, overlay } from "./overlays.mjs";
 import { stack, tabs } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { particles } from "./particle-facts.mjs";
+import { rows } from "./table-rows.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -212,14 +213,15 @@ export const ACTIONS = {
       found.numbers[name] = Number(number);
     }
   },
-  // A named entry of the platform, with the text, the icon or the numbers it always has. Several
-  // arguments can take their names from one list of the platform.
+  // A named entry of the platform, with the text, the icon, the numbers or the part of a date
+  // control it always has. Several arguments can take their names from one list of the platform.
   stands(found, value, { platform, rule }) {
     const entries = isText(rule.stands) ? namedEntries(platform, rule.stands) : rule.stands;
     const entry = own(entries, lastName(value));
     if (!entry) return false;
-    const { numbers, ...slots } = entry;
+    const { numbers, calendar, ...slots } = entry;
     Object.assign(found.numbers, numbers);
+    Object.assign(found.calendar, calendar);
     for (const [slot, item] of Object.entries(slots)) put(found, slot, [item]);
   },
   // The entries of a list, each in a place of its own.
@@ -231,7 +233,7 @@ export const ACTIONS = {
   // Content in a named place of the control.
   slot(found, value, { rule }) {
     const items = value === null ? [] : list(value);
-    if (!items) return false;
+    if (!items || (rule.needed && !items.length)) return false;
     if (rule.before) {
       found.first.push(...items);
       return;
@@ -242,7 +244,14 @@ export const ACTIONS = {
     }
     // Content of a class that has a place of its own in the control.
     const placeOf = (item) => own(rule.typed, isNode(item) ? lastName(item.type) : undefined) ?? rule.slot;
-    for (const item of items) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
+    // An entry that is an object, not a widget, shows one of its arguments.
+    const shown = rule.entry ? items.map((item) => (isNode(item) && Object.hasOwn(item.arguments ?? {}, rule.entry) ? item.arguments[rule.entry] : item)) : items;
+    for (const item of shown) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
+    // The one entry of another sort, such as the one that deletes, by its place.
+    for (const [number, [argument, sort]] of Object.entries(rule.numbered ?? {})) {
+      const at = items.findIndex((item) => lastName(item.arguments?.[argument]) === sort);
+      if (at >= 0) found.numbers[number] = at;
+    }
   },
   // A text that shows one character in place of each of its own.
   masked(found, value, { rule, given }) {
@@ -312,18 +321,7 @@ export const ACTIONS = {
     if (!shown) return false;
     put(found, rule.into, shown);
   },
-  // A row of a table, or a list of them. `cells` names the argument that holds the cells.
-  rows(found, value, { platform, rule }) {
-    if (!Array.isArray(value)) return false;
-    const inside = (item, names) => names.map((name) => item?.arguments?.[name]).find((part) => part !== undefined);
-    const rows = rule.cells ? value.map((row) => [inside(row, [rule.cells]) ?? [], row.arguments?.selected]) : [[value]];
-    for (const [cells, selected] of rows) {
-      const content = cells.map((cell) => (isText(cell) ? cell : inside(cell, rule.rows)));
-      if (content.some((cell) => !isText(cell) && !isNode(cell))) return false;
-      const control = { kind: "table-row", ...(rule.variant ? { variant: rule.variant } : {}), ...(selected ? { state: ["selected"] } : {}) };
-      put(found, "content", [{ control, content, platform }]);
-    }
-  },
+  rows,
   particles(found, value, { given }) {
     const read = particles(given);
     if (!read) return false;

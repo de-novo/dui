@@ -131,7 +131,8 @@ function withCalendar(control, platform, filled, ...found) {
   const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, given);
   if (!shown) return;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
-  return { ...withFacts(control, { states: [], numbers: shown.numbers }), ...(shown.variant ? { variant: shown.variant } : {}) };
+  const { kind = control.kind, variant = control.variant } = shown;
+  return { ...withFacts(control, { states: [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
 }
 
 /** The control of a widget with all its facts, and what goes into each of its slots. */

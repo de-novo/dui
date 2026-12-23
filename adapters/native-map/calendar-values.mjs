@@ -2,6 +2,7 @@
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { readFileSync } from "node:fs";
+import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
   readFileSync(new URL("../../rules/input/calendar-formats.v1.json", import.meta.url), "utf8"),
@@ -106,7 +107,19 @@ function skeletonFields(skeleton) {
 // The two ends of a range, each written by itself.
 const ENDS = ["start", "end"];
 
-function textOf({ of, format: usual, join }, values, locale) {
+/** Two dates as a platform joins them: the year stands with each when they have different ones,
+ * and with the second unless both are in the year of the date `current` names. */
+function joined({ format, dated, join, current }, { selected, end, ...values }, locale) {
+  if (!selected || !end) return;
+  const years = [selected, end, own(values, current)].map((date) => date?.getUTCFullYear());
+  const written = (date, short) => new Intl.DateTimeFormat(locale, { ...(short ? format : dated), timeZone: "UTC" }).format(date);
+  const same = years[0] === years[1];
+  return [written(selected, same), written(end, same && years[1] === years[2])].join(join);
+}
+
+function textOf(rule, values, locale) {
+  if (rule.dated) return joined(rule, values, locale);
+  const { of, format: usual, join } = rule;
   const date = own(values, of === "start" ? "selected" : of);
   const format = own(values, `${ENDS.includes(of) ? "selected" : of}Format`) ?? usual;
   if (!date) return;
@@ -147,14 +160,15 @@ function timerOf(names, seconds, columns = "hms") {
 
 /** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
- * `undefined` when the control has no such format or a needed value is missing. */
+ * A mode can be another kind of control. `undefined` when the control has no such format or a needed value is missing. */
 export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }, values) {
-  const control = own(own(controls, `${platform}/${look}`), kind);
+  const usual = own(own(controls, `${platform}/${look}`), kind);
+  const control = own(usual?.variants, variant) ?? usual;
   const rule = control?.modes ? own(control.modes, values.mode ?? control.mode) : control;
   if (!rule) return;
   const selected = values.selected;
   const shown = values.shown ?? selected ?? values.today ?? values.first;
-  const found = { slots: {}, numbers: {} };
+  const found = { slots: {}, numbers: {}, ...(rule.kind && { kind: rule.kind }) };
   if (rule.variant) found.variant = [variant, rule.variant].filter(Boolean).join("-");
   for (const [slot, text] of Object.entries(rule.texts ?? {})) {
     const written = textOf(text, { ...values, shown }, locale);
@@ -164,6 +178,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   if (rule.grid && values.weekStart !== undefined) found.slots.weekdays = weekdays(values.weekStart, locale);
   const time = values.hour === undefined && selected ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() } : values;
   const parts = [];
+  if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});
   if (rule.clock && time.hour !== undefined) parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
   if (rule.timer && values.seconds !== undefined) parts.push(timerOf(rule.timer, values.seconds, values.columns));
   for (const { slots, numbers, variant } of parts) {

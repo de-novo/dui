@@ -521,11 +521,15 @@ impl Scene<'_> {
                 );
             }
         }
-        let numbers: Result<BTreeMap<_, _>, String> = inner
+        let shared = inner.shared.iter().filter_map(|name| {
+            let number = self.number(name).ok()?;
+            Some(Ok((name.clone(), number)))
+        });
+        let given = inner
             .numbers
             .iter()
-            .map(|(name, amount)| Ok((name.clone(), self.amount(amount)?)))
-            .collect();
+            .map(|(name, amount)| Ok((name.clone(), self.amount(amount)?)));
+        let numbers: Result<BTreeMap<_, _>, String> = shared.chain(given).collect();
         let mut nodes: BTreeMap<String, Vec<Node>> = inner
             .slots
             .iter()

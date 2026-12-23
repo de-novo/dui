@@ -560,3 +560,27 @@ fn a_look_extends_one_look_and_names_what_it_takes_from_it() {
         Some("own: extends base, which extends another look".to_owned())
     );
 }
+
+#[test]
+fn a_dialog_shares_the_numbers_it_knows_with_the_calendar_in_it() {
+    let days = |numbers: Value| {
+        let model = drawn(
+            json!({ "kind": "date-picker", "look": "flutter", "numbers": numbers }),
+            &["month"],
+        );
+        let root = root(&model);
+        [part(root, "day.0"), part(root, "day.4")].map(|day| {
+            let number = part(day, "number");
+            number
+                .style
+                .iter()
+                .rev()
+                .find(|d| d.property == P::Color)
+                .map(|d| d.value.clone())
+        })
+    };
+    let [first, fifth] = days(json!({ "days": 31, "first-enabled": 4 }));
+    assert!(first.is_some());
+    assert_eq!(fifth, None);
+    assert_eq!(days(json!({ "days": 31 })), [None, None]);
+}

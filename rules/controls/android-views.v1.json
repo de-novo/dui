@@ -27,6 +27,8 @@
     "search": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/search_view.xml",
     "tab": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/tab_indicator_material.xml",
     "time": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/time_picker_header_material.xml",
+    "dayText": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/color/primary_text_inverse_when_activated_material.xml",
+    "dayPicker": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/DayPickerView.java",
     "datePicker": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/date_picker_header_material.xml",
     "back": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/ic_ab_back_material.xml",
     "more": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/ic_menu_moreoverflow_material.xml",
@@ -42,6 +44,8 @@
     "textPrimary": {"light": "#000000de", "dark": "#ffffff", "source": "colors"},
     "textSecondary": {"light": "#00000099", "dark": "#ffffffb3", "source": "colors"},
     "disabled": {"light": "#00000042", "dark": "#ffffff4d", "source": "colors"},
+    "dayDisabled": {"light": "#0000003a", "dark": "#ffffff4d", "source": "dayText"},
+    "dayDisabledChosen": {"light": "#ffffff42", "dark": "#00000043", "source": "dayText"},
     "accent": {"light": "#008577", "dark": "#80cbc4", "source": "colors", "author": "accentColor"},
     "control": {"light": "$textSecondary", "dark": "$textSecondary", "source": "themes"},
     "controlTrack": {"light": "#00000028", "dark": "#ffffff36", "source": "themes"},
@@ -316,6 +320,7 @@
             "parts": [
               {
                 "name": "previous",
+                "only": ["!has:first-enabled"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -330,6 +335,7 @@
               {"name": "month", "type": "body2", "slot": "month"},
               {
                 "name": "next",
+                "only": ["!has:last-enabled"],
                 "style": {
                   "alignItems": "center",
                   "justifyContent": "center",
@@ -393,7 +399,11 @@
                 },
                 "when": [
                   {"if": ["first"], "style": {"marginStart": {"times": "firstWeekday", "by": 40}}},
-                  {"if": ["current"], "style": {"background": "$accent", "color": "$inverse"}}
+                  {"if": ["current"], "style": {"background": "$accent", "color": "$inverse"}},
+                  {"if": ["before:first-enabled"], "style": {"color": "$dayDisabled"}},
+                  {"if": ["after:last-enabled"], "style": {"color": "$dayDisabled"}},
+                  {"if": ["before:first-enabled", "current"], "style": {"color": "$dayDisabledChosen"}},
+                  {"if": ["after:last-enabled", "current"], "style": {"color": "$dayDisabledChosen"}}
                 ],
                 "repeat": "days",
                 "text": "{n}"
@@ -493,8 +503,6 @@
     },
     "date-picker": {
       "source": "datePicker",
-      "defaults": {"firstWeekday": 0, "days": 30},
-      "open": [{"if": ["!slot:month"], "what": "The month to show is not known"}],
       "root": {
         "name": "picker",
         "style": {"direction": "column", "width": 320, "background": "$floating", "color": "$textPrimary"},
@@ -514,102 +522,12 @@
           },
           {
             "name": "month-view",
-            "style": {"direction": "column", "paddingX": 20, "paddingTop": 6, "minHeight": 300},
-            "parts": [
-              {
-                "name": "month-row",
-                "style": {"alignItems": "center", "justifyContent": "center", "height": 56, "width": 280},
-                "parts": [
-                  {
-                    "name": "previous",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "position": "absolute",
-                      "left": 0,
-                      "top": 4,
-                      "square": 48,
-                      "color": "$control"
-                    },
-                    "parts": [{"name": "i", "style": {"square": 24}, "glyph": "chevronLeft"}]
-                  },
-                  {"name": "month", "type": "body2", "slot": "month"},
-                  {
-                    "name": "next",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "position": "absolute",
-                      "right": 0,
-                      "top": 4,
-                      "square": 48,
-                      "color": "$control"
-                    },
-                    "parts": [{"name": "i", "style": {"square": 24}, "glyph": "chevronRight"}]
-                  }
-                ]
-              },
-              {
-                "name": "weekdays",
-                "style": {"width": 280},
-                "parts": [
-                  {
-                    "name": "weekday",
-                    "type": "caption",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "width": 40,
-                      "height": 36,
-                      "color": "$textSecondary"
-                    },
-                    "only": ["!slot:weekdays"],
-                    "repeat": 7,
-                    "texts": ["S", "M", "T", "W", "T", "F", "S"]
-                  },
-                  {
-                    "name": "weekday",
-                    "type": "caption",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "width": 40,
-                      "height": 36,
-                      "color": "$textSecondary"
-                    },
-                    "only": ["slot:weekdays"],
-                    "repeat": "slot:weekdays",
-                    "slot": "item"
-                  }
-                ]
-              },
-              {
-                "name": "days",
-                "style": {"width": 280, "wrap": "wrap"},
-                "parts": [
-                  {
-                    "name": "day",
-                    "type": "caption",
-                    "style": {
-                      "alignItems": "center",
-                      "justifyContent": "center",
-                      "square": 40,
-                      "borderRadius": 20,
-                      "color": "$textPrimary"
-                    },
-                    "when": [
-                      {
-                        "if": ["first"],
-                        "style": {"marginStart": {"times": "firstWeekday", "by": 40}}
-                      },
-                      {"if": ["current"], "style": {"background": "$accent", "color": "$inverse"}}
-                    ],
-                    "repeat": "days",
-                    "text": "{n}"
-                  }
-                ]
-              }
-            ]
+            "style": {"minHeight": 300},
+            "use": {
+              "kind": "calendar",
+              "shared": ["days", "firstWeekday", "index", "first-enabled", "last-enabled"],
+              "slots": {"month": "month", "weekdays": "weekdays"}
+            }
           }
         ]
       }

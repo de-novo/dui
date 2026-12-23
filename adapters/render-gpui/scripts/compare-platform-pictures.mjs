@@ -222,22 +222,30 @@ function blockOf(size, id) {
   return { kind: "element", id, tag: "svg", location, style, props, children: [path] };
 }
 
-/// A box that covers the room it gets, in the content color of the window.
-function coverOf(id, { scheme }) {
+/// A box that covers the room it gets, in a color of its own or the content color of the window.
+function coverOf(cover, id, { scheme }) {
   const fill = { kind: "keyword", value: "fill" };
-  const style = [declare("width", fill), declare("height", fill), declare("background", { kind: "color", value: measured.colors.onSurface[scheme] })];
+  const style = [declare("width", fill), declare("height", fill), declare("background", { kind: "color", value: cover === true ? measured.colors.onSurface[scheme] : cover })];
   return { kind: "element", id, tag: "div", location, style, children: [] };
+}
+
+/// A text the host fades, such as the placeholder in a cell of a table.
+function fadedOf({ text, opacity }, id) {
+  const style = [declare("opacity", { kind: "number", value: opacity })];
+  return { kind: "element", id, tag: "span", location, style, children: [pieceOf({ text }, `${id}.text`)] };
 }
 
 /// What the host put into a control: a text, a solid block in the content color, or another
 /// control with content of its own, in the scheme and look of its parent.
 function pieceOf(piece, id, parent) {
+  if (piece.opacity) return fadedOf(piece, id);
   if (piece.text) return { kind: "text", id, location, parts: [{ kind: "literal", value: piece.text }] };
   if (piece.block) return blockOf(piece.block, id);
-  if (piece.cover) return coverOf(id, parent);
+  if (piece.cover) return coverOf(piece.cover, id, parent);
   const control = { kind: piece.kind, look: parent.look, scheme: parent.scheme };
   if (piece.variant) control.variant = piece.variant;
   if (piece.states) control.state = piece.states;
+  if (piece.numbers) control.numbers = piece.numbers;
   const children = piece.content.map((inner, at) => pieceOf(inner, `${id}.${at}`, parent));
   const slots = {};
   piece.content.forEach(({ slot }, at) => slot && (slots[slot] ??= []).push(children[at].id));
