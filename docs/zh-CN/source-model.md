@@ -406,6 +406,10 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 无浏览器执行时，`matchMedia` 与视口展开使用相同的 `hover`、`pointer` 和 `prefers-reduced-motion` 设置。默认值依次为 `hover`、`fine` 和 `no-preference`。可通过 CLI 的 `--media-env` 覆盖设置。仅查询特性名时，值为 `none` 或 `no-preference` 则返回假。设置在单次执行期间保持不变。
 
+在无浏览器执行中，框架的尺寸就是其元素的尺寸：框架窗口的 `innerWidth`、`innerHeight` 和 `matchMedia` 读取该盒子，发往框架的消息按虚拟时钟送达。框架内部的布局不会计算。应用在其中读取尺寸、位置或渲染文本时得到未知结果，该屏幕为未验证。
+
+服务器入口可以在处理函数返回后继续写入响应；文档会读取到响应结束。如果入口在未结束响应的情况下进入空闲，则保留已写入的 HTML，并在执行报告中记录 `serverResponseUnfinished`。
+
 可选字段 `prefersContrast` 记录编译后的 `prefers-contrast` 条件。视口展开和无浏览器 `matchMedia` 共同使用 `--media-env prefers-contrast=no-preference|more|less|custom` 所选的值。默认值为 `no-preference`，仅在此值下不带值的查询为假。此设置不会启用强制颜色模式，也不会改变配色方案。编译后的条件中未知或互相冲突的值仍为不支持。
 
 可选字段 `forcedColors` 记录 `forced-colors`。可用 `--media-env forced-colors=none|active` 独立选择查询环境，默认值为 `none`。不带值的查询仅在 `active` 时为真。此设置控制编译后的 CSS 和脚本分支，不模拟系统调色板替换，也不验证最终颜色。

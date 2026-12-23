@@ -63,13 +63,12 @@ pub(crate) fn rss_safety_cap_bytes(heap_cap_bytes: u64) -> u64 {
     heap_cap_bytes.saturating_mul(2).max(512 * 1024 * 1024)
 }
 
-/// Wait for `child` inside its CPU work budget and RSS safety cap, draining its pipes while
+/// Wait for `child` inside its work budget and RSS safety cap, draining its pipes while
 /// it runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU
 /// time the process tree used.
 pub(crate) fn run_bounded_process(
     mut child: Child,
-    timeout: Duration,
-    rss_cap_bytes: u64,
+    budget: budget::ProcessBudget,
     cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
     measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
 ) -> Result<(Output, Duration), Box<dyn Error>> {
@@ -90,7 +89,6 @@ pub(crate) fn run_bounded_process(
             .take()
             .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
     );
-    let budget = budget::ProcessBudget::cpu(timeout).with_memory_cap(rss_cap_bytes);
     // The watchdog stays active even when the child is awaiting a response.
     // Layout runs on the caller's stack, just like ordinary feedback.
     let (waited, stdout) =

@@ -403,6 +403,10 @@ SVG에서 `getComputedStyle(element).fontSize`와 `getPropertyValue("font-size")
 
 브라우저 없는 실행에서 `matchMedia`는 뷰포트 확장과 같은 `hover`, `pointer`, `prefers-reduced-motion` 설정을 사용합니다. 기본값은 각각 `hover`, `fine`, `no-preference`입니다. CLI에서 `--media-env`로 값을 바꿀 수 있습니다. 값 없이 기능만 질의하면 `none` 또는 `no-preference`일 때 거짓입니다. 한 번 실행하는 동안 설정은 유지됩니다.
 
+브라우저 없는 실행에서 프레임의 크기는 그 요소의 크기입니다. 프레임 창의 `innerWidth`, `innerHeight`, `matchMedia`는 이 상자를 읽고, 프레임으로 보낸 메시지는 가상 시계에 따라 도착합니다. 프레임 안쪽의 레이아웃은 계산하지 않습니다. 애플리케이션이 그 안의 크기, 위치, 렌더링된 텍스트를 읽으면 알 수 없음으로 답하고 화면은 미검증이 됩니다.
+
+서버 진입점은 핸들러가 반환된 뒤에도 응답을 쓸 수 있으며, 문서는 응답이 끝날 때까지 읽습니다. 진입점이 응답을 끝내지 않은 채 할 일이 없어지면 그때까지 쓴 HTML을 유지하고 실행 보고서에 `serverResponseUnfinished`를 기록합니다.
+
 선택 필드 `prefersContrast`는 컴파일된 `prefers-contrast` 조건을 기록합니다. 뷰포트 확장과 브라우저리스 `matchMedia`는 `--media-env prefers-contrast=no-preference|more|less|custom`에서 선택한 값을 함께 사용합니다. 기본값은 `no-preference`이며, 값 없이 조건만 쓴 경우 이 값에서만 거짓입니다. 이 설정은 강제 색상 모드를 켜거나 색 구성표를 바꾸지 않습니다. 컴파일된 조건에서 알 수 없거나 서로 충돌하는 값은 미지원 상태로 유지합니다.
 
 선택 필드 `forcedColors`는 `forced-colors`를 기록합니다. `--media-env forced-colors=none|active`에서 독립적으로 선택하며 기본값은 `none`입니다. 값 없이 조건만 쓰면 `active`에서만 참입니다. 이 설정은 컴파일된 CSS와 스크립트 분기에만 적용하며, 시스템 팔레트 대체를 재현하거나 결과 색상을 검증하지 않습니다.

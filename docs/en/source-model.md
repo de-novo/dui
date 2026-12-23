@@ -464,6 +464,10 @@ The browserless worker tracks the lifecycle of `Element.animate()` effects. The 
 
 Browserless `matchMedia` reads the same `hover`, `pointer` and `prefers-reduced-motion` selections as viewport expansion. They default to `hover`, `fine` and `no-preference`. The CLI accepts `--media-env` overrides. A bare feature is false for `none` or `no-preference`. These selections stay fixed during a run.
 
+In browserless execution a frame has the size of its element: `innerWidth`, `innerHeight` and `matchMedia` of its window read that box, and messages to it arrive on the virtual clock. The layout inside a frame is not computed. An application that reads sizes, positions or rendered text there gets an unknown answer, and the screen is unverified.
+
+A server entry may write its response after its handler returns; the document is read up to the end of the response. When the entry goes idle without ending it, the HTML written so far is kept and the execution report has `serverResponseUnfinished`.
+
 The optional `prefersContrast` field records the compiled `prefers-contrast` condition. Viewport expansion and browserless `matchMedia` use the same selection from `--media-env prefers-contrast=no-preference|more|less|custom`. The default is `no-preference`, the only value for which the bare query is false. This preference does not enable forced colors or change the color scheme. Unknown or conflicting compiled values remain unsupported.
 
 The optional `forcedColors` field records `forced-colors`. Its independent query selection is `--media-env forced-colors=none|active`, defaulting to `none`. Only `active` matches the bare feature. The selection controls compiled CSS and script branches. It does not emulate system palette substitution or verify the resulting colors.

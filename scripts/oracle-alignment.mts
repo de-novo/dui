@@ -2,6 +2,12 @@
 // The aligner uses ordered tree traversals and element identity evidence (tag, id,
 // classes, attributes, text, depth, and static-document xpath) instead of assuming
 // that the model and Chrome enumerations start at the same element.
+import {
+  isUnverifiedExecution,
+  UNVERIFIED_EXECUTIONS,
+  type UnverifiedExecution,
+} from "../adapters/render-web/src/browser/unverified-executions.ts";
+
 export type Json = Record<string, any>;
 
 export type AlignmentElement = {
@@ -55,42 +61,75 @@ export function literalValue(value: unknown): unknown {
   return undefined;
 }
 
-/** Diagnostic code, and `unverified` reason, of an executed screen whose application code
- * received a non-finite layout answer before settle (#922). */
-export const LAYOUT_READ_UNKNOWN = "layout-read-unknown";
-/** Row reason for every oracle row of such a screen. */
-export const LAYOUT_READ_UNKNOWN_REASON = "layout read unknown";
-/** Diagnostic code, and `unverified` reason, of the combined output of an execution that never
- * reached the quiet-settle condition (#1001). */
-export const NEVER_SETTLED_TIME_DEPENDENT = "never-settled-time-dependent";
-/** Row reason for every oracle row of such a screen. */
-export const NEVER_SETTLED_TIME_DEPENDENT_REASON = "never-settled time-dependent";
+/** How the rows of an unverified screen are told and counted. */
+type UnverifiedRows = { rowReason: string; countKey: `unverified${string}` };
 
-export const SCRIPT_ANIMATION_UNVERIFIED = "script-animation-unverified";
-export const SCRIPT_ANIMATION_REASON = "script animation not interpolated";
+export const UNVERIFIED_ROWS = {
+  // Application code received a layout answer nothing proves before settle (#922).
+  "layout-read-unknown": {
+    rowReason: "layout read unknown",
+    countKey: "unverifiedLayoutReadUnknown",
+  },
+  // The document never became quiet (#1001).
+  "never-settled-time-dependent": {
+    rowReason: "never-settled time-dependent",
+    countKey: "unverifiedNeverSettledTimeDependent",
+  },
+  // Work due inside the time states never ran (#1479).
+  "timer-drain-incomplete": {
+    rowReason: "timer drain incomplete",
+    countKey: "unverifiedTimerDrainIncomplete",
+  },
+  "script-animation-unverified": {
+    rowReason: "script animation not interpolated",
+    countKey: "unverifiedScriptAnimation",
+  },
+  // The execution used random values no seed reaches.
+  "random-values-unseeded": {
+    rowReason: "random values without a seed",
+    countKey: "unverifiedRandomValues",
+  },
+  "shadow-root-unresolved": {
+    rowReason: "shadow root unresolved",
+    countKey: "unverifiedShadowRoot",
+  },
+  "runtime-only-document-elements": {
+    rowReason: "runtime-only document elements",
+    countKey: "unverifiedRuntimeOnlyElements",
+  },
+  "dialog-presentation-unverified": {
+    rowReason: "dialog presentation unverified",
+    countKey: "unverifiedDialogPresentation",
+  },
+} as const satisfies Record<UnverifiedExecution, UnverifiedRows>;
 
-/** Diagnostic code, and `unverified` reason, of an execution that used random values no seed
- * reaches. */
-export const RANDOM_VALUES_UNSEEDED = "random-values-unseeded";
-export const RANDOM_VALUES_UNSEEDED_REASON = "random values without a seed";
+export type UnverifiedCountKey = (typeof UNVERIFIED_ROWS)[UnverifiedExecution]["countKey"];
 
 export type UnverifiedExecutionScreen = {
-  reason:
-    | typeof LAYOUT_READ_UNKNOWN
-    | typeof NEVER_SETTLED_TIME_DEPENDENT
-    | typeof SCRIPT_ANIMATION_UNVERIFIED
-    | typeof RANDOM_VALUES_UNSEEDED;
-  rowReason:
-    | typeof LAYOUT_READ_UNKNOWN_REASON
-    | typeof NEVER_SETTLED_TIME_DEPENDENT_REASON
-    | typeof SCRIPT_ANIMATION_REASON
-    | typeof RANDOM_VALUES_UNSEEDED_REASON;
-  countKey:
-    | "unverifiedLayoutReadUnknown"
-    | "unverifiedNeverSettledTimeDependent"
-    | "unverifiedScriptAnimation"
-    | "unverifiedRandomValues";
+  reason: UnverifiedExecution;
+  rowReason: string;
+  countKey: UnverifiedCountKey;
 };
+
+/** `count` of each reason a screen can be unverified for, by its count key. */
+export function unverifiedCounts(
+  count: (rowReason: string) => number,
+): Record<UnverifiedCountKey, number> {
+  return Object.fromEntries(
+    UNVERIFIED_EXECUTIONS.map((code) => {
+      const { countKey, rowReason } = UNVERIFIED_ROWS[code];
+      return [countKey, count(rowReason)];
+    }),
+  ) as Record<UnverifiedCountKey, number>;
+}
+
+/** The counts as the summary line of a comparison prints them. */
+export function unverifiedCountsText(counts: Record<UnverifiedCountKey, number>): string {
+  return UNVERIFIED_EXECUTIONS.map((code) => {
+    const { countKey, rowReason } = UNVERIFIED_ROWS[code];
+    return `unverified (${rowReason}) ${counts[countKey]}`;
+  }).join("; ");
+}
 
 export type MeasurementColorScheme = "light" | "dark";
 
@@ -170,43 +209,14 @@ export function unverifiedExecutionScreen(
   model: Json,
   component?: Json,
 ): UnverifiedExecutionScreen | undefined {
+  const screen = (reason: UnverifiedExecution): UnverifiedExecutionScreen => ({
+    reason,
+    ...UNVERIFIED_ROWS[reason],
+  });
   for (const diagnostic of model?.diagnostics ?? []) {
-    if (diagnostic?.code === LAYOUT_READ_UNKNOWN) {
-      return {
-        reason: LAYOUT_READ_UNKNOWN,
-        rowReason: LAYOUT_READ_UNKNOWN_REASON,
-        countKey: "unverifiedLayoutReadUnknown",
-      };
-    }
-    if (diagnostic?.code === SCRIPT_ANIMATION_UNVERIFIED) {
-      return {
-        reason: SCRIPT_ANIMATION_UNVERIFIED,
-        rowReason: SCRIPT_ANIMATION_REASON,
-        countKey: "unverifiedScriptAnimation",
-      };
-    }
-    if (diagnostic?.code === RANDOM_VALUES_UNSEEDED) {
-      return {
-        reason: RANDOM_VALUES_UNSEEDED,
-        rowReason: RANDOM_VALUES_UNSEEDED_REASON,
-        countKey: "unverifiedRandomValues",
-      };
-    }
-    if (diagnostic?.code === NEVER_SETTLED_TIME_DEPENDENT) {
-      return {
-        reason: NEVER_SETTLED_TIME_DEPENDENT,
-        rowReason: NEVER_SETTLED_TIME_DEPENDENT_REASON,
-        countKey: "unverifiedNeverSettledTimeDependent",
-      };
-    }
+    if (isUnverifiedExecution(diagnostic?.code)) return screen(diagnostic.code);
   }
-  if (stampedLayoutReadUnknown(component?.root)) {
-    return {
-      reason: LAYOUT_READ_UNKNOWN,
-      rowReason: LAYOUT_READ_UNKNOWN_REASON,
-      countKey: "unverifiedLayoutReadUnknown",
-    };
-  }
+  if (stampedLayoutReadUnknown(component?.root)) return screen("layout-read-unknown");
   return undefined;
 }
 
