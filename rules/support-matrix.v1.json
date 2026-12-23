@@ -13752,7 +13752,7 @@
       "effectClasses": [],
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
-      "inherited": false,
+      "inherited": true,
       "property": "fontOpticalSize",
       "renderers": {
         "android": {

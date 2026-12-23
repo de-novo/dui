@@ -1,7 +1,7 @@
 # dui 源码模型
 > 2026-12-24：英文版新增了背景图片层的 `resolution`、`filter` 和尺寸 `scaleDown`，网格渐变 `meshGradient`、`boxShape` 的盒子路径，以及可拉伸的字形 `stretch`。本译文尚未同步。
 > 2026-12-24：英文版新增了外观的数值 `start-rest` 和 `whole-名称`，以及弧线的方形端点 `square`。本译文尚未同步。
-
+> 2026-12-24：英文版新增了日文和韩文按短语换行的 `wordBreak: auto-phrase`，以及带 `opacity` 的盒子的阴影位于整个组后面的规则（`elevationUnderBox`）。本译文尚未同步。
 > 2026-12-23：英文版新增了去掉行首行尾字距的 `letterSpacingEdges`，以及 `pathTrimOffset` 越过轮廓终点后从起点继续的规则。本译文尚未同步。
 > 2026-12-23：英文版的 `backdropBlur` 除长度外还可以是 `filters` 列表（`backdrop-filter: saturate(180%) blur(20px)`）。本译文尚未同步。
 > 2026-12-23：英文版新增了半透明盒子下方的阴影 `elevationUnderBox`、把字形宽度取整到设备像素的 `glyphAdvanceRounding`、把整段文本宽度向上取整的 `textWidthRounding`，以及文本背景、`glyphPlacement` 和 `rowStripeColor` 的详细规则。本译文尚未同步。

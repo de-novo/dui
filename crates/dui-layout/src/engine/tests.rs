@@ -41,6 +41,7 @@ mod inline_box_layout;
 mod interactive_area_layout;
 mod lane_grid_layout;
 mod length_layout;
+mod letter_edges_layout;
 mod line_height_layout;
 mod line_height_multiple_layout;
 mod line_strut_layout;
@@ -53,6 +54,7 @@ mod native_layout;
 mod optical_insets_layout;
 mod percentage_layout;
 mod percentage_tracks_layout;
+mod phrase_layout;
 mod pixel_snapping_layout;
 mod placement_layout;
 mod ratio_limits_layout;
@@ -105,6 +107,7 @@ fn test_text_style() -> TextStyle {
 pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
     InlineToken {
         joined: false,
+        joined_in_parts: false,
         tail: false,
         atomic: None,
         hyphen: None,

@@ -38,7 +38,9 @@ impl Drawer<'_, '_> {
         (values, raw): (&Values, &Values),
         alpha: f32,
     ) -> Option<()> {
-        if let Some(outline) = shapes.outline() {
+        if let Some(outline) = shapes.outline()
+            && !super::own_shadow::behind(self.painter, node)
+        {
             let scene = self.painter.scene(&node.id, 1.0);
             light_shadow::draw_into(out, values, (&outline, self.shift), (scene, alpha))?;
         }

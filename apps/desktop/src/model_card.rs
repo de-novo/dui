@@ -796,4 +796,43 @@ mod tests {
         let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), 1.0, text);
         assert!(matches!(wide, CardModel::Painted(card) if card.card.env.width == 1440.0));
     }
+
+    /// A glyph of the test font is 0.6 of the font size wide, 8.4px at 14px: 8px in whole
+    /// pixels of a 1x screen, and 8.5px in those of a 2x screen.
+    #[gpui_kit::test]
+    fn a_card_is_laid_out_for_the_pixels_of_its_window(cx: &mut gpui_kit::TestAppContext) {
+        let label = element(
+            "label",
+            "span",
+            vec![
+                decl("fontSize", px_len(14.0)),
+                decl("glyphAdvanceRounding", keyword("device-pixel")),
+            ],
+            vec![text("words", "Continue")],
+        );
+        let run = run(
+            ModelLoad::Missing,
+            ModelLoad::Loaded(model(&sample_model(vec![label]))),
+        );
+        let window = cx.add_empty_window();
+        let mut width = |scale: f32| {
+            window.simulate_scale_factor_change(scale);
+            let card = window.update(|window, _| {
+                let (scale, text) = (window.scale_factor(), window.text_system().clone());
+                card_for_screen(&run, "screen-home", "/", (390, 844), scale, text)
+            });
+            let CardModel::Painted(painted) = card else {
+                panic!("a valid source model must paint");
+            };
+            let mut open = vec![&painted.card.layout.tree.root];
+            let mut widths = Vec::new();
+            while let Some(node) = open.pop() {
+                widths.extend(node.text_lines.iter().map(|line| line.width));
+                open.extend(&node.children);
+            }
+            widths
+        };
+        assert_eq!(width(1.0), [64.0]);
+        assert_eq!(width(2.0), [68.0]);
+    }
 }

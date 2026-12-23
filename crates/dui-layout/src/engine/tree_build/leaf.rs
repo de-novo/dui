@@ -205,11 +205,8 @@ fn text_indent(
 }
 
 /// What the style of a leaf asks for that layout leaves out.
-fn style_reasons(style: &ComputedStyle, wraps: bool, natural: bool) -> Vec<String> {
+fn style_reasons(style: &ComputedStyle, natural: bool) -> Vec<String> {
     let mut reasons = Vec::new();
-    if wraps && keyword(&style.values, sm::StyleProperty::WordBreak) == Some("auto-phrase") {
-        reasons.push("wordBreak: the phrases of a text are not known".to_owned());
-    }
     if natural && text_rules::has_baseline_offset(style) {
         reasons.push(text_rules::BASELINE_OFFSET_NO_TEXT.to_owned());
     }
@@ -398,8 +395,7 @@ impl Builder<'_> {
         }
         unresolved.extend(indent_reason.map(str::to_owned));
         unresolved.extend(line_break_reasons(&inline_tokens, !no_wrap));
-        let wraps = !no_wrap && !inline_tokens.is_empty();
-        unresolved.extend(style_reasons(style, wraps, intrinsic.is_some()));
+        unresolved.extend(style_reasons(style, intrinsic.is_some()));
         if clamp_untokenized {
             unresolved.push(LINE_CLAMP_UNTOKENIZED.to_owned());
         }

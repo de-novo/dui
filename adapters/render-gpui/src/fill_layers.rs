@@ -129,8 +129,8 @@ pub(crate) fn sprite(
     }
     let scale = window.scale_factor() * crate::transform::raster_stretch(area);
     let image = crate::raster::tile_image(paint, (width, height), scale, env, window)?;
-    let side = |length| crate::raster::svg_side(length, scale);
-    let image = crate::nearest::sampled(values, image, (side(width), side(height)), window);
+    let covered = crate::raster::svg_size((width, height), scale);
+    let image = crate::nearest::sampled(values, image, covered, window);
     let image = crate::layer_picture::filtered(layer, image, window)?;
     translucent(crate::color_filter::image(image), opacity, window)
 }

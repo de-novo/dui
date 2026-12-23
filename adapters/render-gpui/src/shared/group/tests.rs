@@ -486,6 +486,32 @@ fn shadows_borders_and_clips_are_drawn_in_paint_order() {
     assert_eq!(at(&out, 58, 25)[3], 0.0);
 }
 
+/// Android draws the shadow of a see-through view behind the view: the shadow shows through
+/// the whole group, and the opacity of the group fades it too.
+#[test]
+fn the_shadow_under_a_faded_group_shows_through_it() {
+    let middle = |share: f64, fill: &str| {
+        let raised = json!({
+            "elevation":{"kind":"length","value":8,"unit":"px"},
+            "elevationLight":{"kind":"keyword","value":"overhead"},
+            "elevationUnderBox":{"kind":"keyword","value":"whole"},
+            "backgroundColor":{"kind":"color","value":fill},
+            "opacity":{"kind":"number","value":share}});
+        let page = [0.0, 0.0, 120.0, 120.0, 0.0];
+        let specs = [
+            ("page", None, page, json!({})),
+            ("g", Some("page"), [20.0, 20.0, 80.0, 80.0, 0.0], raised),
+            ("a", Some("g"), [20.0, 20.0, 10.0, 10.0, 0.0], red()),
+        ];
+        let out = draw_on(&specs, area(120.0, 120.0), 1.0, Some(0xffffffff));
+        at(&out, 60, 60)[0]
+    };
+    let shade = 1.0 - middle(1.0, "#ffffff00");
+    assert!(shade > 0.2, "{shade}");
+    let faded = middle(0.5, "#ffffff");
+    assert!((faded - (1.0 - shade * 0.5 * 0.5)).abs() < 0.01, "{faded}");
+}
+
 #[test]
 fn reflections_mirror_the_group_below_the_box() {
     let specs = [

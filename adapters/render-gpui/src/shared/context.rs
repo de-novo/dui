@@ -1,9 +1,6 @@
 //! What the painter knows about a component besides its boxes.
 
-use super::{
-    drawing, first_line,
-    images::{Images, InlineSvgDrawings},
-};
+use super::{drawing, first_line, images::Images, inline_drawing::InlineSvgDrawings};
 use crate::decoration::DecoratingBox;
 use dui_core::source_model::{self as sm};
 use dui_layout::{BoxNode, LengthUnitsById, drawing_text::DrawingTextLayouts};

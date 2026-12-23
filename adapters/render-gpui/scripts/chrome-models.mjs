@@ -50,6 +50,16 @@ function writeImages(value, dir) {
   for (const item of Object.values(value)) writeImages(item, dir);
 }
 
+/// Copies the font files a model names next to it, so that both sides read the same file.
+function writeFonts(model, dir) {
+  for (const { sources } of model.documentStyle?.fontFaces ?? []) {
+    for (const { path: file, asset } of sources ?? []) {
+      const from = file && path.join(repoRoot, "adapters/render-web", file);
+      if (asset && from && fs.existsSync(from)) fs.copyFileSync(from, path.join(dir, path.basename(asset)));
+    }
+  }
+}
+
 /// Copies the chosen models to `out/models` as complete documents. A root element without a
 /// font gets one that both sides have, because their default fonts differ. The root element
 /// of the model is the root of the page, so its font size is what `rem` reads (CSS Values 4
@@ -85,6 +95,7 @@ export function prepareModels(out) {
       document.rootFontSize ??= { value: size?.kind === "length" && size.unit === "px" ? size.value : 16, unit: "px" };
       document.colorScheme ??= "light";
       writeImages(model, prepared);
+      writeFonts(model, prepared);
       const own = names.has(name) ? `${path.basename(name, ".json")}@${path.basename(dir)}.json` : name;
       fs.writeFileSync(path.join(prepared, own), JSON.stringify(model));
       names.add(own);
