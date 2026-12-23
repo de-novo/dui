@@ -1,6 +1,6 @@
 // The floating toolbars of the `compose` look: a round bar of tools, in a row or a column, and
 // the floating action button beside it, which covers the bar while the toolbar is collapsed.
-import { answer, extend, frame, shadow, size } from "./entries.mjs";
+import { answer, extend, frame, size } from "./entries.mjs";
 
 const AXES = {
   floating: { along: "width", across: "height", from: "x", direction: "row" },
@@ -8,7 +8,7 @@ const AXES = {
 };
 const FLOATING = `variant:${Object.keys(AXES).join("|")}`;
 
-function bar(facts, tokens, base, variant) {
+function bar(facts, tokens, variant) {
   const { across, from, direction } = AXES[variant];
   const id = `toolbar.${variant}-compose-expanded`;
   const color = (name) => tokens.of(answer(facts, id, (one) => one.colors[name]));
@@ -20,7 +20,7 @@ function bar(facts, tokens, base, variant) {
     style: { ...layout, [across]: facts.cases[id].geometry.frame[across], [direction === "row" ? "paddingX" : "paddingY"]: inset, borderRadius: 9999, background: color("container"), color: color("content") },
     when: [
       // With an action button only that button shows while the toolbar is collapsed.
-      { if: ["slot:action"], style: { boxShadow: shadow(base, size(facts, `toolbar.${variant}-compose-fab-expanded`, (one) => one.elevation)) } },
+      { if: ["slot:action"], style: { elevation: size(facts, `toolbar.${variant}-compose-fab-expanded`, (one) => one.elevation) } },
       { if: ["slot:action", "!expanded"], style: { visibility: "hidden" } },
     ],
     parts: ["leading", "content", "trailing"].map((slot) => ({
@@ -44,7 +44,7 @@ export function toolbar(entry, facts, tokens, base) {
   return extend(entry, (one) => {
     const docked = one.root.parts;
     docked.forEach((part) => (part.only = [`!${FLOATING}`, ...(part.only ?? [])]));
-    one.root.parts = [...docked, ...Object.keys(AXES).map((variant) => bar(facts, tokens, base, variant)), beside(facts)];
+    one.root.parts = [...docked, ...Object.keys(AXES).map((variant) => bar(facts, tokens, variant)), beside(facts)];
     const reset = { minHeight: 0, width: "fit", padding: 0, background: "#00000000" };
     for (const [variant, { along, across, from, direction }] of Object.entries(AXES)) {
       const id = `toolbar.${variant}-compose-fab-expanded`;

@@ -17,12 +17,12 @@ export function tooltip(entry, facts, tokens, base) {
   // The button keeps its minimum interactive size, half of which lies outside its own frame.
   const extra = facts.cases[id("-action")].geometry.frame.height - height("-action");
   const rich = "variant:rich";
-  const { boxShadow } = base.controls.menu.root.style;
+  const { elevation } = base.controls.menu.root.style;
   return extend(entry, ({ root }) => {
     root.parts = root.parts.map((one) => ({ ...one, only: [`!${rich}`] }));
     (root.when ??= []).push({
       if: [rich],
-      style: { direction: "column", alignItems: "start", maxWidth: size(facts, RICH, (one) => one.maxWidth), padding: 0, paddingY: 0, paddingX: alone.x, borderRadius: size(facts, RICH, (one) => one.corner), background: color("container"), color: color("content"), boxShadow },
+      style: { direction: "column", alignItems: "start", maxWidth: size(facts, RICH, (one) => one.maxWidth), padding: 0, paddingY: 0, paddingX: alone.x, borderRadius: size(facts, RICH, (one) => one.corner), background: color("container"), color: color("content"), elevation },
     });
     const text = (slot) => ({
       name: `rich-${slot}`, only: [rich], type, slot,
@@ -80,7 +80,7 @@ export function dialog(entry, facts, tokens, base) {
       parts: [{ name: "toggle", slot: "toggle" }, { name: "space", style: { grow: 1 } }, { name: "dismiss", slot: "dismiss" }, { name: "confirm", slot: "confirm" }],
     },
   ];
-  const made = withVariants(entry, "time-picker|time-picker-vibrant|date-picker", { minWidth: 0, boxShadow: "none", overflow: "hidden", background: color(time), color: "$onSurface" }, picker);
+  const made = withVariants(entry, "time-picker|time-picker-vibrant|date-picker", { minWidth: 0, elevation: 0, overflow: "hidden", background: color(time), color: "$onSurface" }, picker);
   made.root.when.push(
     { if: [TIME], style: { padding: inside.x } },
     { if: [VIBRANT], style: { padding: close.x, background: color(vibrant) } },

@@ -324,7 +324,9 @@
               "variant:toggle-elevated",
               "!disabled"
             ],
-            "style": {}
+            "style": {
+              "elevation": 1
+            }
           },
           {
             "if": [
@@ -2823,7 +2825,7 @@
             ],
             "style": {
               "minWidth": 0,
-              "boxShadow": "none",
+              "elevation": 0,
               "overflow": "hidden",
               "background": "$surfaceContainerHigh",
               "color": "$onSurface"
@@ -4013,7 +4015,7 @@
             ],
             "style": {
               "background": "#00000000",
-              "boxShadow": "none",
+              "elevation": 0,
               "paddingY": 0,
               "borderRadius": 0
             }
@@ -4032,6 +4034,7 @@
           "width": "fill",
           "paddingY": 2,
           "overflow": "hidden",
+          "elevation": 3,
           "background": "$surfaceContainerLow",
           "color": "$onSurface",
           "borderTopLeftRadius": 16,
@@ -6472,8 +6475,7 @@
           "gap": 12,
           "borderRadius": 9999,
           "background": "$surfaceContainerHigh",
-          "color": "$onSurface",
-          "elevation": 6
+          "color": "$onSurface"
         },
         "parts": [
           {
@@ -8891,7 +8893,9 @@
               "variant:elevated",
               "!disabled"
             ],
-            "style": {}
+            "style": {
+              "elevation": 1
+            }
           },
           {
             "if": [
@@ -9186,7 +9190,9 @@
               "variant:elevated",
               "!disabled"
             ],
-            "style": {}
+            "style": {
+              "elevation": 1
+            }
           },
           {
             "if": [
@@ -14255,7 +14261,9 @@
                 "if": [
                   "slot:action"
                 ],
-                "style": {}
+                "style": {
+                  "elevation": 1
+                }
               },
               {
                 "if": [
@@ -14333,7 +14341,9 @@
                 "if": [
                   "slot:action"
                 ],
-                "style": {}
+                "style": {
+                  "elevation": 1
+                }
               },
               {
                 "if": [
@@ -14608,7 +14618,8 @@
               "paddingX": 16,
               "borderRadius": 12,
               "background": "$surfaceContainer",
-              "color": "$onSurfaceVariant"
+              "color": "$onSurfaceVariant",
+              "elevation": 3
             }
           }
         ]

@@ -8,19 +8,19 @@ const PLACES = { "-only": ["first", "last"], "-first": ["first", "!last"], "-mid
 
 export function menu(entry) {
   return extend(entry, ({ root }) => {
-    (root.when ??= []).push({ if: ["variant:grouped"], style: { background: "#00000000", boxShadow: "none", paddingY: 0, borderRadius: 0 } });
+    (root.when ??= []).push({ if: ["variant:grouped"], style: { background: "#00000000", elevation: 0, paddingY: 0, borderRadius: 0 } });
   });
 }
 
 export function menuGroup(_, facts, tokens, base) {
-  const { minWidth, maxWidth, boxShadow } = base.controls.menu.root.style;
+  const { minWidth, maxWidth, elevation } = base.controls.menu.root.style;
   const shape = (form) => corners(size(facts, `${GROUP}${form}`, (one) => one.corners.rest));
   return {
     source: "measured",
     root: {
       name: "container",
       style: {
-        direction: "column", minWidth, maxWidth, width: "fill", paddingY: frame(facts, `${GROUP}-only`, "label").y, overflow: "hidden", boxShadow,
+        direction: "column", minWidth, maxWidth, width: "fill", paddingY: frame(facts, `${GROUP}-only`, "label").y, overflow: "hidden", elevation,
         background: tokens.of(answer(facts, `${GROUP}-only`, (one) => one.colors.container)), color: "$onSurface",
         // A group that does not say its place stands alone.
         ...shape("-only"),

@@ -18,7 +18,7 @@ export function searchField(entry, facts) {
     const { height } = facts.cases["search-field-compose"].geometry.frame;
     root.when = [...(root.when ?? []), { if: ["slot:placeholder", "!slot:text"], style: { height } }];
     // `SearchBarDefaults.ShadowElevation` is zero.
-    delete root.style.boxShadow;
+    delete root.style.elevation;
     root.parts = root.parts.filter((one) => one.name !== "lens");
   });
 }
