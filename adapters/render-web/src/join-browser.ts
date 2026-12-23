@@ -7,6 +7,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 export const BROWSER_PARTS = [
+  // What makes an executed screen unverified.
+  "unverified-executions",
   // Shared types, the renderer's own CSS, inherited properties and the CSS of values.
   "values",
   // Model expressions and the conditions of styles.
