@@ -1,4 +1,5 @@
 // When one live layout may answer more than one read.
+import { spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { window } from '../host/sandbox.mjs';
 import { controlStateRevision, scrollStyleRevision } from '../style/cssom-writes.mjs';
 import { finiteMeasurement } from './reads.mjs';
@@ -75,8 +76,7 @@ function isNonEmptyText(text) {
   return typeof text === 'string' && text.trim().length > 0;
 }
 function classTokens(value) {
-  if (!value) return new Set();
-  return new Set(String(value).split(/[\t\n\f\r ]+/).filter(Boolean));
+  return new Set(value ? spaceSeparatedTokens(String(value)) : []);
 }
 function processEquivalentRecords(state, records) {
   if (state.revision !== scrollStyleRevision ||

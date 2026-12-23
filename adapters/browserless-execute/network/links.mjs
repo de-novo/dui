@@ -1,6 +1,7 @@
 // Link relations: the supported tokens, and preload and prefetch links answered from the build.
 import { statSync } from 'node:fs';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
+import { asciiLowercase, spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { window } from '../host/sandbox.mjs';
 import { network } from './ledger.mjs';
 import { crossOriginUrl, resolveLocal } from './served-resources.mjs';
@@ -26,7 +27,7 @@ export function installReferenceRelTokens() {
     const tokens = this._attributeLocalName === 'rel' && owner?._namespaceURI === 'http://www.w3.org/1999/xhtml'
       ? REFERENCE_REL_TOKENS.get(owner._localName) : undefined;
     if (!tokens) return validationSteps.call(this, token);
-    return tokens.has(token.replace(/[A-Z]/g, (letter) => letter.toLowerCase()));
+    return tokens.has(asciiLowercase(token));
   };
 }
 
@@ -41,8 +42,7 @@ export function installLinkResources() {
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (node?.nodeType !== 1 || node.localName !== "link") continue;
-        const rel = (node.getAttribute("rel") ?? "").replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-          .split(/[\t\n\f\r ]+/).filter(Boolean);
+        const rel = spaceSeparatedTokens(asciiLowercase(node.getAttribute("rel") ?? ""));
         if (rel.includes("stylesheet")) continue;
         const kind = ["modulepreload", "preload", "prefetch"].find((token) => rel.includes(token));
         if (!kind) continue;

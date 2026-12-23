@@ -1,5 +1,6 @@
 // Runtime-created nodes whose owner in the shipped document is proven.
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
+import { asciiLowercase, spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { documentScriptsMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { elementProvenance, shippedPaths } from '../provenance/elements.mjs';
@@ -191,8 +192,7 @@ function resourceHintLink(element) {
   const names = Array.from(element.attributes, (attribute) => attribute.name);
   if (!names.includes('rel') || !names.includes('href') ||
       names.some((name) => !RESOURCE_HINT_ATTRIBUTES.has(name))) return false;
-  const tokens = element.getAttribute('rel').replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-    .split(/[\t\n\f\r ]+/).filter(Boolean);
+  const tokens = spaceSeparatedTokens(asciiLowercase(element.getAttribute('rel')));
   return tokens.length > 0 && tokens.every((token) => RESOURCE_HINT_RELS.has(token));
 }
 function createdLeaf(element) {
@@ -222,13 +222,9 @@ export function runtimeOnlyLeaf(element) {
 export function runtimeAccessibilityNode(element) {
   if (!element.isConnected || !directlyCreatedElement(element)) return false;
   if (element instanceof window.HTMLAnchorElement) {
-    const fragment = element.getAttribute('href');
-    if (!fragment?.startsWith('#') || fragment.length === 1 ||
-        !element.parentElement || !directlyCreatedElement(element.parentElement) ||
-        shippedPaths.get(element.parentElement.parentElement) !== '/html[1]/body[1]') return false;
-    try {
-      return new URL(fragment, element.baseURI).href.split('#')[0] === window.location.href.split('#')[0];
-    } catch { return false; }
+    return Boolean(element.parentElement) && directlyCreatedElement(element.parentElement) &&
+      shippedPaths.get(element.parentElement.parentElement) === '/html[1]/body[1]' &&
+      sameDocumentFragmentAnchor(element);
   }
   if (shippedPaths.get(element.parentElement) !== '/html[1]/body[1]') return false;
   if (element instanceof window.HTMLDivElement && element.getAttribute('role') === 'status') {
