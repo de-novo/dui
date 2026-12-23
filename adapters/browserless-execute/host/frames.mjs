@@ -2,6 +2,7 @@
 import windowFactory from 'jsdom/lib/jsdom/browser/Window.js';
 import { installFocusFixup } from '../time/focus-fixup.mjs';
 import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
+import { fixFrameEventTimes } from './event-times.mjs';
 import { installPlatformNames } from './platform-names.mjs';
 import { window } from './sandbox.mjs';
 
@@ -13,6 +14,7 @@ function prepareFrame(frame) {
     close();
     dropTimers(frame);
   };
+  fixFrameEventTimes(frame);
   installPlatformNames(frame);
 }
 function prepareFramesOf(parent) {

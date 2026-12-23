@@ -28,7 +28,7 @@ test('every way to read the clock gives the fixed instant', () => {
     prototype: defaultNow,
     clone: defaultNow,
     frame: [defaultNow, defaultNow, defaultNow, 0],
-    event: [defaultNow, defaultNow],
+    event: [0, 0],
     file: defaultNow,
     lastModified: '01/01/2025 00:00:00',
     performance: defaultNow,
@@ -93,6 +93,19 @@ test('the focus leaves a disabled element at the next frame', () => {
       focused.push(view.document.activeElement.localName);
     }
     return focused;`), ['input', 'body', 'input', 'body']);
+});
+
+test('an event is stamped with the time since the time origin of its window', () => {
+  assert.deepEqual(evaluateInDocument(`
+    const early = document.body.appendChild(document.createElement('iframe')).contentWindow;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const late = document.body.appendChild(document.createElement('iframe')).contentWindow;
+    const fired = await new Promise((resolve) => {
+      document.addEventListener('click', resolve, { once: true });
+      setTimeout(() => document.body.click(), 50);
+    });
+    return [fired.timeStamp, performance.now(), new early.Event('x').timeStamp,
+      new late.Event('x').timeStamp, late.performance.now(), fired.timeStamp];`), [300, 300, 300, 50, 50, 300]);
 });
 
 test('Temporal.Now gives the fixed instant where the engine has it', () => {

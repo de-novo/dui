@@ -9,11 +9,13 @@ import {
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mjs';
+import { fixEventTimes } from './event-times.mjs';
 import { fixHardware } from './hardware.mjs';
 import { fixRealms } from './realms.mjs';
 
 installSvgFontSizes();
 fixRealms();
+fixEventTimes();
 fixHardware();
 
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
