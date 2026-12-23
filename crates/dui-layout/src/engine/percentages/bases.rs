@@ -1,7 +1,7 @@
 //! The proven sizes that percentages of a box refer to.
 
 use crate::engine::{
-    content_box::layout_content_width,
+    content_box::{layout_content_height, layout_content_width},
     fixed,
     output::{LayoutError, Size2},
     root_sizing::RootPercentageBases,
@@ -218,6 +218,54 @@ fn flex_main_axis_item(builder: &Builder<'_>, index: usize, vertical: bool) -> b
         }
 }
 
+/// The laid-out content height of a box whose height does not depend on what is inside it: a
+/// box outside the flow with a height, or with both edges set (CSS 2.2 §10.6.4), and a box
+/// with a percentage of such a height.
+fn settled_content_height(builder: &Builder<'_>, index: usize) -> Result<Option<f64>, LayoutError> {
+    let error = |error: taffy::TaffyError| LayoutError(error.to_string());
+    let mut current = index;
+    loop {
+        let record = &builder.records[current];
+        let style = builder.tree.style(record.taffy).map_err(error)?;
+        let auto = style.size.height.is_auto();
+        if style.display == Display::Grid || !dimension_resolution_is_proven(record, false) {
+            return Ok(None);
+        }
+        if matches!(record.position.as_deref(), Some("absolute" | "fixed")) {
+            let between_edges = !style.inset.top.is_auto()
+                && !style.inset.bottom.is_auto()
+                && style.aspect_ratio.is_none()
+                && matches!(
+                    style.align_self,
+                    None | Some(AlignItems::NORMAL | AlignItems::STRETCH)
+                );
+            if auto && !between_edges {
+                return Ok(None);
+            }
+            break;
+        }
+        if auto || flex_main_axis_item(builder, current, true) {
+            return Ok(None);
+        }
+        if !record.percentage_height_basis {
+            if independent_content_height(record, style).is_none() {
+                return Ok(None);
+            }
+            break;
+        }
+        let parent = record.parent.and_then(|parent| {
+            let mut records = builder.records.iter();
+            records.position(|candidate| candidate.taffy == parent)
+        });
+        let Some(parent) = parent else {
+            return Ok(None);
+        };
+        current = parent;
+    }
+    let layout = builder.tree.layout(builder.records[index].taffy);
+    Ok(Some(layout_content_height(layout.map_err(error)?)))
+}
+
 fn normal_height_basis(
     builder: &Builder<'_>,
     parent_index: usize,
@@ -227,10 +275,17 @@ fn normal_height_basis(
         .tree
         .style(parent.taffy)
         .map_err(|error| LayoutError(error.to_string()))?;
-    if parent_style.display == Display::Grid || flex_main_axis_item(builder, parent_index, true) {
-        return Ok(None);
+    let own = if parent_style.display == Display::Grid
+        || flex_main_axis_item(builder, parent_index, true)
+    {
+        None
+    } else {
+        independent_content_height(parent, parent_style)
+    };
+    match own {
+        Some(height) => Ok(Some(height)),
+        None => settled_content_height(builder, parent_index),
     }
-    Ok(independent_content_height(parent, parent_style))
 }
 
 #[derive(Clone, Copy, Default)]
