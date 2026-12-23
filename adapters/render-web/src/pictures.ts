@@ -3032,8 +3032,17 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   // the selected advances and a space a wrap collapsed, the default highlight without a
   // `::selection` style.
   const paragraph = (style: Style = {}) =>
-    div({ width: "120px", lineHeight: "40px", marginTop: "10px", marginStart: "10px", ...style }, "Hello world here and");
-  picture("textSelection", "default", [paragraph()], {}, selecting("root.0/text", 3, "root.0/text", 14));
+    div(
+      { width: "120px", lineHeight: "40px", marginTop: "10px", marginStart: "10px", ...style },
+      "Hello world here and",
+    );
+  picture(
+    "textSelection",
+    "default",
+    [paragraph()],
+    {},
+    selecting("root.0/text", 3, "root.0/text", 14),
+  );
   picture(
     "textSelection",
     "colors",
@@ -3076,7 +3085,10 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     layers: [{ x: px(x), y: px(x), blur: px(0), color }],
   });
   const word = (style: Style = {}) =>
-    div({ marginTop: "10px", marginStart: "10px", lineHeight: "40px", ...style }, "Hello world here");
+    div(
+      { marginTop: "10px", marginStart: "10px", lineHeight: "40px", ...style },
+      "Hello world here",
+    );
   const middle = selecting("root.0/text", 6, "root.0/text", 11);
   for (const [name, own, highlight] of [
     ["decoration", {}, { textDecorationLine: "underline", textDecorationColor: "#ff0000" }],

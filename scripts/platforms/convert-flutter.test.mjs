@@ -69,7 +69,7 @@ test("an input that repeats another one gives the same style", () => {
               ? {
                   on: target,
                   state,
-                  style: actual.style.map(({ when: { highlight, ...when } = {}, ...item }) =>
+                  style: actual.style.map(({ when: { highlight: _highlight, ...when } = {}, ...item }) =>
                     Object.keys(when).length ? { ...item, when } : item,
                   ),
                 }
