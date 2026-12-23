@@ -122,8 +122,8 @@ PANES = [
            texts={"heading": "Title", "detail": "Text"}, content=[
                piece("dialog-action", text(name, "label"), slot="actions") for name in ("Cancel", "OK")])
       for name, kind in TYPES.items()],
-    *[Spec("color-picker", "Gtk.ColorChooser:rgba", lambda _, color=color: color_chooser(color), name=name, texts={"color": color})
+    *[Spec("color-picker", "Gtk.ColorChooser:rgba", lambda _, color=color: color_chooser(color), name=name, texts={"color": color}, alone=True)
       for name, color in COLORS.items()],
-    *[Spec("color-picker", "Gtk.ColorChooserWidget:show-editor", lambda _, color=color: color_chooser(color, True), variant="editor", name=name, texts={"color": color})
+    *[Spec("color-picker", "Gtk.ColorChooserWidget:show-editor", lambda _, color=color: color_chooser(color, True), variant="editor", name=name, texts={"color": color}, alone=True)
       for name, color in EDITED.items()],
 ]

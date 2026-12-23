@@ -6,18 +6,20 @@ from spec import Spec, text
 
 WIDTH = 200
 MOVABLE = [(), ("hovered",), ("pressed",), ("focused",), ("disabled",)]
+ENDS = {"empty": 0, "full": 1}
+WORDS = ("Low", "Middle", "High")
 HALF = {"value": 0.4, "minimum": 0, "maximum": 1}
 
 
-def scale(states, fill=None, marks=(), digits=None, side=None):
+def scale(states, fill=None, marks=(), digits=None, side=None, value=0.4):
     widget = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 1, 0.1)
-    widget.set_value(0.4)
+    widget.set_value(value)
     if fill is not None:
         widget.set_show_fill_level(True)
         widget.set_restrict_to_fill_level(False)
         widget.set_fill_level(fill)
-    for value, position, label in marks:
-        widget.add_mark(value, position, label)
+    for place, position, label in marks:
+        widget.add_mark(place, position, label)
     if side is not None:
         widget.set_draw_value(True)
         widget.set_value_pos(side)
@@ -26,28 +28,30 @@ def scale(states, fill=None, marks=(), digits=None, side=None):
     return dress(widget, states)
 
 
-def with_value(side, digits=1):
-    shown = f"{0.4:.{digits}f}"
+def with_value(side, digits=1, value=0.4):
+    shown = f"{value:.{digits}f}"
     name = side.value_nick
-    return Spec("slider", "Gtk.Scale:value-pos, digits", lambda states: scale(states, digits=digits, side=side),
-                name=f"value-{name}-{digits}", numbers=HALF, texts={"value": shown}, variant=f"value-{name}", width=WIDTH)
+    return Spec("slider", "Gtk.Scale:value-pos, digits", lambda states: scale(states, digits=digits, side=side, value=value),
+                name=f"value-{name}-{digits}{'' if value == 0.4 else f'-at-{value}'}", numbers={**HALF, "value": value}, texts={"value": shown},
+                variant=f"value-{name}", width=WIDTH)
 
 
-def with_marks(name, position, labels=()):
-    """Marks at both ends and in the middle. In the model the numbers `mark-before-1`,
-    `mark-before-2` and so on lie above the trough, those of `mark-after` below it, and a slot
-    of the same name holds the text of a mark."""
-    side = "mark-before" if position == Gtk.PositionType.TOP else "mark-after"
+def with_marks(name, *positions, labels=(), states=((),)):
+    """Marks at both ends and in the middle, on each of the sides. In the model the numbers
+    `mark-before-1`, `mark-before-2` and so on lie above the trough, those of `mark-after` below
+    it, and a slot of the same name holds the text of a mark."""
     places = (0, 0.5, 1)
-    marks = [(value, position, labels[at] if labels else None) for at, value in enumerate(places)]
-    return Spec("slider", "Gtk.Scale.add_mark", lambda states: scale(states, marks=marks), name=name, width=WIDTH,
-                numbers={**HALF, **{f"{side}-{at}": value for at, value in enumerate(places, 1)}},
-                content=[text(label, f"{side}-{at}") for at, label in enumerate(labels, 1)] or None)
+    sides = {position: "mark-before" if position == Gtk.PositionType.TOP else "mark-after" for position in positions}
+    marks = [(value, position, labels[at] if labels else None) for position in positions for at, value in enumerate(places)]
+    numbers = {f"{side}-{at}": value for side in sides.values() for at, value in enumerate(places, 1)}
+    content = [text(label, f"{side}-{at}") for side in sides.values() for at, label in enumerate(labels, 1)]
+    return Spec("slider", "Gtk.Scale.add_mark", lambda given: scale(given, marks=marks), name=name, states=list(states), width=WIDTH,
+                numbers={**HALF, **numbers}, content=content or None)
 
 
-def vertical(states):
+def vertical(states, value=0.4):
     widget = Gtk.Scale.new_with_range(Gtk.Orientation.VERTICAL, 0, 1, 0.1)
-    widget.set_value(0.4)
+    widget.set_value(value)
     return dress(widget, states)
 
 
@@ -73,13 +77,20 @@ RANGES = [
     Spec("slider", "Gtk.Scale", scale, states=MOVABLE, numbers=HALF, width=WIDTH),
     Spec("slider", "Gtk.Range:fill-level", lambda states: scale(states, fill=0.7), name="fill", states=[(), ("disabled",)],
          numbers={**HALF, "secondary": 0.7}, width=WIDTH),
-    with_marks("marks", Gtk.PositionType.BOTTOM),
-    with_marks("marks-labels", Gtk.PositionType.BOTTOM, ("Low", "Middle", "High")),
+    # The knob at both ends of the trough.
+    *[Spec("slider", "Gtk.Range:adjustment", lambda states, value=value: scale(states, value=value), name=name, numbers={**HALF, "value": value}, width=WIDTH)
+      for name, value in ENDS.items()],
+    *[with_value(Gtk.PositionType.TOP, value=value) for value in ENDS.values()],
+    with_marks("marks", Gtk.PositionType.BOTTOM, states=[(), ("hovered",), ("focused",), ("disabled",)]),
+    with_marks("marks-labels", Gtk.PositionType.BOTTOM, labels=WORDS),
     with_marks("marks-before", Gtk.PositionType.TOP),
-    with_marks("marks-before-labels", Gtk.PositionType.TOP, ("Low", "Middle", "High")),
+    with_marks("marks-before-labels", Gtk.PositionType.TOP, labels=WORDS),
+    with_marks("marks-both", Gtk.PositionType.TOP, Gtk.PositionType.BOTTOM),
     *[with_value(side) for side in SIDES],
     with_value(Gtk.PositionType.TOP, 3),
     Spec("slider", "Gtk.Scale:orientation", vertical, variant="vertical", numbers=HALF, height=WIDTH),
+    *[Spec("slider", "Gtk.Scale:orientation", lambda states, value=value: vertical(states, value), variant="vertical", name=name, numbers={**HALF, "value": value}, height=WIDTH)
+      for name, value in ENDS.items()],
     Spec("progress-bar", "Gtk.ProgressBar", bar, states=[(), ("disabled",)], numbers=HALF, width=WIDTH),
     Spec("progress-bar", "Gtk.ProgressBar:text", lambda states: bar(states, "40 %"), name="text", numbers=HALF,
          texts={"string": "40 %"}, width=WIDTH),

@@ -1,6 +1,7 @@
 """The GTK 4 reference host: draws standard controls offscreen and writes pictures and facts.
 
     host.py OUT --scale 1|2 [--theme libadwaita|gtk] [--only kind,kind] [--share I/N]
+    host.py OUT --scale 1|2 [--theme libadwaita|gtk] --case ID --scene SCENE
 
 It uses the public GTK 4 and libadwaita API through GObject introspection and needs an X or
 Wayland display, such as Xvfb. Light and dark come from the public colour scheme API, and the
@@ -10,6 +11,8 @@ import argparse
 import json
 import os
 import platform
+import subprocess
+import sys
 
 import gi
 
@@ -24,6 +27,7 @@ import facts  # noqa: E402
 import icons  # noqa: E402
 from spec import apply_input  # noqa: E402
 
+SCENES = ("light", "dark", "light-inactive", "dark-inactive")
 BACKDROP = Gtk.StateFlags.BACKDROP
 # A control over black and over white gives the opacity of what it paints.
 PLAIN = {"black": "#000000", "white": "#ffffff"}
@@ -211,32 +215,71 @@ def system(stage, theme, scale):
     return found
 
 
-def main():
+def draw_alone(options, name, scene, case):
+    """Draws one scene in a process of its own, which prints what it found."""
+    command = [sys.executable, __file__, options.out, "--scale", str(options.scale), "--theme", options.theme, "--case", name, "--scene", scene]
+    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    if done.returncode:
+        raise RuntimeError(done.stderr[-400:])
+    drawn = json.loads(done.stdout)
+    case["scenes"].update(drawn.pop("scenes"))
+    case.update(geometry=drawn["geometry"], parts=drawn["parts"])
+
+
+def draw_all(camera, stage, options, chosen):
+    """The cases by name, and the scenes that failed with the reason."""
+    found = {one.case_id(states): describe(one, states) for one in chosen for states in one.states}
+    failed = {}
+    for scene in SCENES:
+        stage.scheme(scene.startswith("dark"))
+        for spec in chosen:
+            for states in spec.states:
+                name = spec.case_id(states)
+                try:
+                    if spec.alone:
+                        draw_alone(options, name, scene, found[name])
+                    else:
+                        draw_scene(camera, stage, spec, states, scene, options.out, found[name])
+                except Exception as error:  # noqa: BLE001 - reported, and the run fails at the end
+                    failed[f"{name} {scene}"] = repr(error)
+    return found, failed
+
+
+def draw_one(camera, stage, options):
+    """Draws the scene of `--case` and `--scene`, and prints the case."""
+    spec, states = next((one, states) for one in cases.SPECS for states in one.states if one.case_id(states) == options.case)
+    case = describe(spec, states)
+    stage.scheme(options.scene.startswith("dark"))
+    draw_scene(camera, stage, spec, states, options.scene, options.out, case)
+    camera.renderer.unrealize()
+    print(json.dumps(case))
+
+
+def read_options():
     parser = argparse.ArgumentParser()
     parser.add_argument("out")
     parser.add_argument("--scale", type=int, default=1)
     parser.add_argument("--theme", default="libadwaita", choices=["libadwaita", "gtk"])
     parser.add_argument("--only", default="")
     parser.add_argument("--share", default="0/1", help="draw every nth case, counted from the first number")
-    options = parser.parse_args()
+    parser.add_argument("--case", help="draw one case only")
+    parser.add_argument("--scene", choices=SCENES)
+    return parser.parse_args()
+
+
+def main():
+    options = read_options()
     os.makedirs(f"{options.out}/pictures", exist_ok=True)
     Gtk.init()
     icons.install()
     stage, camera = Stage(options.theme), Camera(options.scale)
+    if options.case:
+        draw_one(camera, stage, options)
+        return
     only = set(filter(None, options.only.split(",")))
     share, shares = map(int, options.share.split("/"))
     chosen = [one for one in cases.SPECS if not only or one.kind in only][share::shares]
-    found = {one.case_id(states): describe(one, states) for one in chosen for states in one.states}
-    failed = {}
-    for scene in ("light", "dark", "light-inactive", "dark-inactive"):
-        stage.scheme(scene.startswith("dark"))
-        for spec in chosen:
-            for states in spec.states:
-                case = found[spec.case_id(states)]
-                try:
-                    draw_scene(camera, stage, spec, states, scene, options.out, case)
-                except Exception as error:  # noqa: BLE001 - reported, and the run fails at the end
-                    failed[f"{case['id']} {scene}"] = repr(error)
+    found, failed = draw_all(camera, stage, options, chosen)
     camera.renderer.unrealize()
     document = {"system": system(stage, options.theme, options.scale), "cases": found}
     with open(f"{options.out}/facts-{options.scale}-{share}.json", "w") as file:

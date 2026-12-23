@@ -38,7 +38,9 @@ class Spec:
     target: Callable[[Gtk.Widget], Gtk.Widget] = lambda widget: widget
     # The widget inside the made one that the control's look describes.
     subject: Callable[[Gtk.Widget], Gtk.Widget] = lambda widget: widget
-
+    # Whether each picture needs a process of its own, because the widget keeps what another
+    # one of its class was given.
+    alone: bool = False
     # Why one picture cannot stand for the control, when it cannot.
     limit: Optional[str] = None
 

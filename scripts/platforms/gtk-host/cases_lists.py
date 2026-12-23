@@ -152,9 +152,9 @@ LISTS = [
         HEADER, piece("table-row", text("One"), text("0"), states=["selected"]), piece("table-row", text("Two"), text("1"))], width=WIDTH),
     Spec("calendar", "Gtk.Calendar", calendar, numbers={"firstWeekday": 3, "days": 30, "index": 14}, texts={"month": "April", "year": "2026"},
          content=[*(text(str(day), "before") for day in (29, 30, 31)), *(text(str(day), "after") for day in range(1, 10))]),
-    # A month that begins on the first day of a week.
+    # Before a month that begins on the first day of a week GTK shows a whole week.
     Spec("calendar", "Gtk.Calendar", lambda states: calendar(states, 3), name="sunday", numbers={"firstWeekday": 0, "days": 31, "index": 14},
-         texts={"month": "March", "year": "2026"}, content=[text(str(day), "after") for day in range(1, 12)]),
+         texts={"month": "March", "year": "2026"}, content=[*(text(str(day), "before") for day in range(22, 29)), *(text(str(day), "after") for day in range(1, 5))]),
     Spec("menu", "Gtk.PopoverMenu", popover_menu, content=menu_pieces(), stage="popover", subject=find("contents")),
     Spec("menu", "Gtk.PopoverMenu, the first item pointed at", popover_menu, name="pointed", states=[("hovered",)], content=menu_pieces("hovered"), stage="popover",
          subject=find("contents"), target=find("modelbutton")),
