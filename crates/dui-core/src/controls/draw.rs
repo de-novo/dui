@@ -290,12 +290,22 @@ impl Scene<'_> {
                     .ok_or_else(|| format!("bad condition {condition}"))?;
                 self.number(name).is_ok_and(|value| value == wanted)
             }
+            // The repetition a number of the control names, and those before and after it.
+            Some(("at", name)) => self.beside(name, |index, number| index == number),
+            Some(("before", name)) => self.beside(name, |index, number| index < number),
+            Some(("after", name)) => self.beside(name, |index, number| index > number),
             None if condition == "first" => item(&|index, _| index == 0),
             None if condition == "last" => item(&|index, count| index + 1 == count),
-            // The repetition the control's `index` names, and those below its `value`.
+            // The repetitions the control's `index` names, with `index-2` and so on when it
+            // names several, and those below its `value`.
             None if condition == "current" => {
-                let current = self.number("index").ok();
-                item(&|index, _| current == Some(index as f64))
+                let mut names = (1_usize..)
+                    .map(|place| match place {
+                        1 => "index".to_owned(),
+                        _ => format!("index-{place}"),
+                    })
+                    .take_while(|name| self.number(name).is_ok());
+                names.any(|name| self.beside(&name, |index, number| index == number))
             }
             None if condition == "filled" => {
                 let value = self.control.numbers.get("value").copied().unwrap_or(0.0);
@@ -307,6 +317,13 @@ impl Scene<'_> {
             },
             Some(_) => return Err(format!("unknown condition {condition}")),
         })
+    }
+
+    /// Whether the repetition being drawn stands to a number of the control as `test` says.
+    fn beside(&self, name: &str, test: impl Fn(f64, f64) -> bool) -> bool {
+        self.item
+            .zip(self.number(name).ok())
+            .is_some_and(|((index, _), number)| test(index as f64, number))
     }
 
     /// The control's own box and what is inside it.
@@ -530,7 +547,13 @@ impl Scene<'_> {
     fn amount(&self, value: &Amount) -> Result<f64, String> {
         Ok(match value {
             Amount::Fixed(value) => *value,
-            Amount::Linear(linear) => amount(self.number(&linear.times)?, linear),
+            Amount::Linear(linear) => amount(
+                linear
+                    .times
+                    .as_deref()
+                    .map_or(Ok(1.0), |name| self.number(name))?,
+                linear,
+            ),
         })
     }
 

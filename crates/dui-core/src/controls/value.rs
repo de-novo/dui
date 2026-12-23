@@ -187,7 +187,7 @@ fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, Strin
                 .ok_or("rotate needs degrees")?;
             let degrees = match turn {
                 Amount::Fixed(degrees) => degrees,
-                Amount::Linear(linear) => amount(context.number(&linear.times)?, &linear),
+                Amount::Linear(linear) => amount(times(&linear, context)?, &linear),
             };
             Ok(V::Transforms {
                 operations: vec![TransformOperation::Rotate(RotateOperation {
@@ -197,7 +197,11 @@ fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, Strin
                 })],
             })
         }
-        Value::Object(object) if object.contains_key("times") => {
+        Value::Object(object)
+            if ["times", "percent"]
+                .iter()
+                .any(|key| object.contains_key(*key)) =>
+        {
             let linear: Linear =
                 serde_json::from_value(value.clone()).map_err(|error| error.to_string())?;
             linear_value(property, &linear, context)
@@ -254,7 +258,7 @@ fn text_value(property: P, text: &str, context: &dyn Context) -> Result<V, Strin
 }
 
 fn linear_value(property: P, linear: &Linear, context: &dyn Context) -> Result<V, String> {
-    let times = context.number(&linear.times)?;
+    let times = times(linear, context)?;
     let fixed = times * linear.dp.or(linear.by).unwrap_or(0.0) + linear.plus;
     if let Some(percent) = linear.percent {
         let term = |value, unit| Node::Dimension {
@@ -280,6 +284,14 @@ fn linear_value(property: P, linear: &Linear, context: &dyn Context) -> Result<V
     } else {
         length(value, LengthUnit::Dp)
     })
+}
+
+/// The number a length grows with: one when it names none.
+fn times(linear: &Linear, context: &dyn Context) -> Result<f64, String> {
+    linear
+        .times
+        .as_deref()
+        .map_or(Ok(1.0), |name| context.number(name))
 }
 
 /// `times × by + plus`, where `by` is one unless written.
