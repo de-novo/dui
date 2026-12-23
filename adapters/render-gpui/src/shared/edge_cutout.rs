@@ -3,8 +3,8 @@
 //! The box's outline is its rounded border box with the notch in place of part of one
 //! straight edge. Its background and its border follow that outline the way a one-shape
 //! `boxShape` does: the border is a stroke of its width just inside the outline, and the
-//! background fills up to the middle of the border. What does not follow it yet is reported
-//! by name.
+//! background fills up to the middle of the border, and its outer shadows follow it
+//! ([`super::outline_shadow`]). What does not follow it yet is reported by name.
 
 use super::{
     clip_path::Area,
@@ -18,7 +18,7 @@ type Point = (f64, f64);
 /// Points per quarter turn of the notch's arcs.
 const STEPS: usize = 24;
 
-const SHADOW: &str = "edgeCutout: the box's shadow does not follow the cutout";
+const SHADOW: &str = "edgeCutout: only outer shadows of a normal blur style follow the cutout";
 const CLIP: &str =
     "edgeCutout: content is clipped to the cutout only where the box clips both axes";
 const SHAPED: &str = "edgeCutout: a box with a boxShape keeps its shape, without the cutout";
@@ -50,7 +50,7 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
     let one_axis = clipping[0] != clipping[1] && !scrolls(values);
     Some(if set("boxShape") {
         Err(SHAPED)
-    } else if set("boxShadow") {
+    } else if set("boxShadow") && !outer_only(values) {
         Err(SHADOW)
     } else if one_axis {
         Err(CLIP)
@@ -61,6 +61,16 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
     } else {
         Ok(())
     })
+}
+
+/// Whether every shadow of the box is an outer one with a normal blur, which
+/// [`super::outline_shadow`] draws along the cutout.
+fn outer_only(values: &Values) -> bool {
+    super::box_shadow::paints(values)
+        && super::box_shadow::layers(values, 1.0, 1.0)
+            .iter()
+            .all(|shadow| !shadow.inset)
+        && super::blur_style::BlurStyle::of(values) == super::blur_style::BlurStyle::Normal
 }
 
 fn mode<'a>(values: &'a Values, axis: &str) -> Option<&'a str> {

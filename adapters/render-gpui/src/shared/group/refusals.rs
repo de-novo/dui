@@ -209,6 +209,7 @@ fn step_refusal(
                         .is_none()
                 })
                 .find_map(|fragment| fragment_refusal(painter, node, fragment))
+                .or_else(|| painter.context.cpu_selection_refusal(node))
         }
         Step::Raised(of, container, _) => inline_refusal(painter, of.node)
             .or_else(|| inline_boxes_refusal(painter, of.node))
@@ -222,6 +223,7 @@ fn step_refusal(
                             .is_some_and(|id| id == of.node.id)
                     })
                     .find_map(|fragment| fragment_refusal(painter, container, fragment))
+                    .or_else(|| painter.context.cpu_selection_refusal(container))
             }),
         Step::Outline(of, _) => {
             let values = own(painter, of.node)?;

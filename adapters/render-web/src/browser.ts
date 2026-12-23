@@ -819,12 +819,55 @@ function interactionActive(kind: string, element: HTMLElement): boolean {
   return false;
 }
 
+/** The declarations of `node` that style its selected text, as an element of their own. */
+function highlightStyle(node: Json, scope: RenderScope): Json | undefined {
+  const style = (node.style ?? []).flatMap((declaration: Json) => {
+    const when = declaration.when as Json | undefined;
+    if (when?.highlight !== "selection") return [];
+    const { highlight: _, ...rest } = when;
+    const condition = Object.keys(rest).length > 0 ? rest : undefined;
+    if (!conditionActive(condition, document.body, scope)) return [];
+    return [{ ...declaration, when: condition }];
+  });
+  return style.length > 0 ? { kind: "element", tag: "span", style } : undefined;
+}
+
+/** The UTF-16 index of UTF-8 byte `offset` in `text`, on a character boundary. */
+function utf16Index(text: string, offset: number): number {
+  let bytes = 0;
+  let index = 0;
+  for (const ch of text) {
+    if (bytes >= offset) break;
+    const point = ch.codePointAt(0) ?? 0;
+    bytes += point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4;
+    index += ch.length;
+  }
+  return index;
+}
+
+/** Selects the text the model's selected-text state names, with a DOM `Range`. */
+function selectModelText(selection: Json | undefined, textNodes: Map<string, Text>): void {
+  if (!selection) return;
+  const start = textNodes.get(selection.start?.node);
+  const end = textNodes.get(selection.end?.node);
+  if (!start || !end) return;
+  const range = document.createRange();
+  range.setStart(start, utf16Index(start.data, Number(selection.start.offset)));
+  range.setEnd(end, utf16Index(end.data, Number(selection.end.offset)));
+  const selected = window.getSelection();
+  selected?.removeAllRanges();
+  selected?.addRange(range);
+}
+
 function conditionActive(
   condition: Json | undefined,
   element: HTMLElement,
   scope: RenderScope,
 ): boolean {
   if (!condition) return true;
+  // A highlight style applies to the selected text, through a `::selection` rule, never to
+  // the element itself.
+  if (condition.highlight) return false;
   const width = window.innerWidth;
   if (condition.minWidth && width < lengthInPx(condition.minWidth, scope.input, width))
     return false;
@@ -1774,9 +1817,10 @@ function foregroundOverlay(
         ? "0px"
         : style.getPropertyValue(`border-${side.toLowerCase()}-width`) || "medium";
     overlay.style.setProperty(side.toLowerCase(), `calc(-1 * ${width})`);
+    // Not `inherit`: a computed border width keeps its length under `border-style: none`.
+    overlay.style.setProperty(`border-${side.toLowerCase()}-width`, width);
   }
   // `inherit` takes the box's computed edges, whichever properties set them.
-  overlay.style.borderWidth = "inherit";
   overlay.style.padding = "inherit";
   overlay.style.position = "absolute";
   overlay.style.borderStyle = "solid";
@@ -3246,6 +3290,11 @@ function applyLineSpacing(element: HTMLElement, base: string, spacing: string): 
   style.setProperty("--dui-half-line-spacing", `${-half}px`);
 }
 
+/** A model elevation of zero, or a keyword: nothing to draw. */
+function isSurfaceElevation(value: Json): boolean {
+  return value.kind === "keyword" || (value.kind === "length" && Number(value.value) === 0);
+}
+
 function applyResolvedStyle(
   element: HTMLElement,
   values: StyleValues,
@@ -3618,6 +3667,12 @@ function applyResolvedStyle(
   );
   const own = style.boxShadow && style.boxShadow !== "none" ? `${style.boxShadow}, ` : "";
   if (raised) style.boxShadow = `${own}${raised}`;
+  else if (values.elevation && !isSurfaceElevation(values.elevation))
+    unresolved.push({
+      property: "elevation",
+      text: `elevation: ${scalarCss(values.elevation, input) ?? values.elevation.kind}`,
+      reason: "only the published Material levels in px or dp are drawn",
+    });
 
   setKeyword("direction", "writingDirection");
   setKeyword("writing-mode", "writingMode");
@@ -4693,6 +4748,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   ensureRendererCss();
   ensureBuiltCustomPropertyCss(model);
   let focused: HTMLElement | undefined;
+  // The first DOM text of each model text node, where a selection can start or end.
+  const textNodes = new Map<string, Text>();
   const input = normalizeInput(rawInput);
   const unprovenFonts = unprovenScreenFontFamilies(model);
   const fontsSettled = installDocumentFontFaces(model, input);
@@ -4944,7 +5001,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       let text = "";
       const flushText = () => {
         if (!text) return;
-        fragment.append(document.createTextNode(text));
+        const shown = document.createTextNode(text);
+        fragment.append(shown);
+        if (typeof node.id === "string" && !textNodes.has(node.id)) textNodes.set(node.id, shown);
         text = "";
       };
       for (const part of node.parts ?? []) {
@@ -5135,6 +5194,26 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       pseudoRule(element, pseudo, scratch.style);
       computed.unresolved.push(...own.unresolved);
     }
+    const highlight = highlightStyle(node, scope);
+    if (highlight) {
+      // Only the declared properties go into the rule: what it leaves out the browser takes
+      // from the parent's highlight or the text (CSS Pseudo 4 §3.5).
+      const scratch = document.createElement("span");
+      element.append(scratch);
+      const own = computeStyleValues(
+        highlight,
+        scratch,
+        {},
+        scope,
+        tokens,
+        customProperties,
+        layoutReadUnknown,
+      );
+      applyResolvedStyle(scratch, own.values, input, undefined, own.unresolved, undefined);
+      scratch.remove();
+      pseudoRule(element, "selection", scratch.style);
+      computed.unresolved.push(...own.unresolved);
+    }
     applyReplacedContentFit(element, node, computed.values, input, scope, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
     const foreground = foregroundOverlay(
@@ -5199,6 +5278,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
   }
   const renderedRoot = renderNode(component.root, documentValues);
+  const selectText = () => selectModelText(model.textSelection, textNodes);
   const documentRootScope = renderedRoot instanceof Element ? renderedRoot : mount;
   documentRootScope.setAttribute(MODEL_ROOT_ATTRIBUTE, "");
   mount.append(renderedRoot, labelLayer);
@@ -5210,6 +5290,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   }
   // The element that has the focus shows its text cursor, and its ring when it has one.
   focused?.focus({ preventScroll: true });
+  selectText();
   const unverifiedMarker = unverifiedScreenMarker(model);
   if (unverifiedMarker) mount.append(unverifiedMarker);
   rootElement = mount.firstElementChild;

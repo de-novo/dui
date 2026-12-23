@@ -34,6 +34,7 @@ impl<'a> Expander<'a> {
                         && when.max_width.is_none()
                         && when.interaction.is_none()
                         && when.color_scheme.is_none()
+                        && when.highlight.is_none()
                     {
                         declaration.when = None;
                     }

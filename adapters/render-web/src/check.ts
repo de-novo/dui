@@ -335,7 +335,16 @@ async function main(): Promise<void> {
   const supported = new Set(
     rows.filter((row) => row.status === "supported").map((row) => row.cell as string),
   );
+  const matchIndex = args.indexOf("--match");
+  const match = matchIndex >= 0 ? new RegExp(args[matchIndex + 1]) : undefined;
+  // `--shard 2/3`: the second of three interleaved parts, so that parts of one run check
+  // every cell once between them and cost about the same.
+  const shardIndex = args.indexOf("--shard");
+  const [shard, shards] = shardIndex >= 0 ? args[shardIndex + 1].split("/").map(Number) : [1, 1];
+  if (!(shards >= 1 && shard >= 1 && shard <= shards)) throw new Error("--shard is i/n");
   let cells = selected.length ? selected : derived;
+  if (match) cells = cells.filter((cell) => match.test(cell));
+  cells = cells.filter((_, index) => index % shards === shard - 1);
   cells = cells.slice(offset, limit === undefined ? undefined : offset + limit);
   if (!cells.length) throw new Error("no cells selected");
   for (const cell of cells) {

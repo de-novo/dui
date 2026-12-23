@@ -276,6 +276,7 @@ fn undecided_reference(
         condition.interaction.is_none()
             && condition.expr.is_none()
             && condition.equals.is_none()
+            && condition.highlight.is_none()
             && (condition.min_width.is_some() || condition.max_width.is_some())
     });
     if !value_incomplete

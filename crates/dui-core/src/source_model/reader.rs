@@ -47,6 +47,8 @@ pub enum ReaderFeature {
     Symbol,
     /// `Element.particles`.
     Particles,
+    /// The `textSelection` input state and the `highlight` declaration condition.
+    TextSelection,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -189,6 +191,7 @@ impl ReaderCapabilities {
             ReaderFeature::PlatformControl,
             ReaderFeature::Symbol,
             ReaderFeature::Particles,
+            ReaderFeature::TextSelection,
         ] {
             capabilities.features.insert(feature);
         }

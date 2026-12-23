@@ -75,6 +75,9 @@ impl FeatureScan {
         if model.environment.is_some() {
             self.mark(ReaderFeature::ExpansionEnvironment, "/environment");
         }
+        if model.text_selection.is_some() {
+            self.mark(ReaderFeature::TextSelection, "/textSelection");
+        }
         if !model.redirect_edges.is_empty() {
             self.mark(ReaderFeature::RedirectEdge, "/redirectEdges");
         }

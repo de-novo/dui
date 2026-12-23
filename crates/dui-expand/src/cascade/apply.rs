@@ -121,7 +121,8 @@ fn lost_scheme_alternatives(
                 && when.max_width.is_none()
                 && when.interaction.is_none()
                 && when.expr.is_none()
-                && when.equals.is_none();
+                && when.equals.is_none()
+                && when.highlight.is_none();
             (index != *winner && declaration.property == *property && scheme_only).then_some(index)
         }));
     }

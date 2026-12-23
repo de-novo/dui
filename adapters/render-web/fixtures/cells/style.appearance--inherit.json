@@ -292,7 +292,7 @@
                 "property": "appearance",
                 "value": {
                   "kind": "keyword",
-                  "value": "auto"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

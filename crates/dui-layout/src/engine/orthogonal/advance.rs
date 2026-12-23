@@ -125,6 +125,10 @@ impl TextMeasurer for UprightAdvances<'_> {
         Some(&mut *self.inner)
     }
 
+    fn central_baseline(&mut self) -> bool {
+        self.glyphs != Glyphs::Sideways
+    }
+
     fn measure(&mut self, text: &str, style: &TextStyle, available: Option<f64>) -> TextMeasure {
         if !text.chars().any(|ch| self.glyphs.stands(ch)) {
             return self.inner.measure(text, style, available);

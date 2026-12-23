@@ -201,7 +201,7 @@
                 "property": "textDecorationStyle",
                 "value": {
                   "kind": "keyword",
-                  "value": "double"
+                  "value": "dotted"
                 },
                 "from": {
                   "syntax": "inline",

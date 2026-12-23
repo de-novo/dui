@@ -370,7 +370,7 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        for fragment in &container.text_lines {
+        for (index, fragment) in container.text_lines.iter().enumerate() {
             if control_text::is_stand_in(fragment) {
                 continue;
             }
@@ -387,7 +387,7 @@ impl<'a> SharedPainter<'a> {
                 .as_deref()
                 == raised
             {
-                self.paint_fragment(container, fragment, opacity, window, cx);
+                self.paint_selectable_fragment(container, (index, fragment), opacity, window, cx);
             }
         }
     }

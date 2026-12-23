@@ -124,6 +124,7 @@ impl<'a> CombinedScreens<'a> {
             viewport_values: model.viewport_values.clone(),
             environment: self.environment,
             executed_document: model.executed_document.clone(),
+            text_selection: None,
         })
     }
 

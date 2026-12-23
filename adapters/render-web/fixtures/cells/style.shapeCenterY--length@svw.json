@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-render-web-fixture",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/Fixture.tsx",
+      "language": "typescript",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "components": [
+    {
+      "id": "src/Fixture.tsx#Fixture",
+      "name": "Fixture",
+      "location": {
+        "file": "src/Fixture.tsx",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      },
+      "root": {
+        "kind": "element",
+        "id": "root",
+        "tag": "div",
+        "location": {
+          "file": "src/Fixture.tsx",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        },
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 160,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 100,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "height: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "background: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "fontSize",
+            "value": {
+              "kind": "length",
+              "value": 20,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "fontSize: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "color",
+            "value": {
+              "kind": "color",
+              "value": "#111111"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "color: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "position",
+            "value": {
+              "kind": "keyword",
+              "value": "relative"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "position: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "root.0",
+            "tag": "svg",
+            "location": {
+              "file": "src/Fixture.tsx",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            },
+            "props": {
+              "viewBox": {
+                "kind": "literal",
+                "value": "0 0 150 95"
+              }
+            },
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "block"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "display: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 150,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "width: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 95,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "root.0.0",
+                "tag": "circle",
+                "location": {
+                  "file": "src/Fixture.tsx",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                },
+                "props": {
+                  "cx": {
+                    "kind": "literal",
+                    "value": "60"
+                  },
+                  "cy": {
+                    "kind": "literal",
+                    "value": "45"
+                  },
+                  "r": {
+                    "kind": "literal",
+                    "value": "12"
+                  }
+                },
+                "style": [
+                  {
+                    "property": "fillPaint",
+                    "value": {
+                      "kind": "color",
+                      "value": "#4040ff"
+                    },
+                    "from": {
+                      "syntax": "inline",
+                      "text": "fillPaint: fixture",
+                      "location": {
+                        "file": "src/Fixture.tsx",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  },
+                  {
+                    "property": "shapeCenterY",
+                    "value": {
+                      "kind": "length",
+                      "value": 19,
+                      "unit": "svw"
+                    },
+                    "from": {
+                      "syntax": "inline",
+                      "text": "shapeCenterY: fixture",
+                      "location": {
+                        "file": "src/Fixture.tsx",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  },
+                  {
+                    "property": "shapeCenterY",
+                    "value": {
+                      "kind": "length",
+                      "value": 6,
+                      "unit": "svw"
+                    },
+                    "from": {
+                      "syntax": "inline",
+                      "text": "shapeCenterY: fixture",
+                      "location": {
+                        "file": "src/Fixture.tsx",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

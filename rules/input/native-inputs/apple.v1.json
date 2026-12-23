@@ -6756,7 +6756,7 @@
     },
     {
      "of": "AppKit.NSAttributedString.Key",
-     "on": "selection",
+     "on": "selectedText",
      "inputs": [
       "AppKit.NSTextView.selectedTextAttributes"
      ]

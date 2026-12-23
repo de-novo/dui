@@ -1,0 +1,130 @@
+{
+  "cell": "style.boxDecorationBreak=inherit",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 120px; line-height: 36px; box-decoration-break: clone; color: #111111; font-size: 20px\"><span style=\"background-color: #ffdd88; border-width: 4px; border-style: solid; border-color: #aa0000; border-radius: 8px; padding-inline-start: 8px; padding-inline-end: 8px; box-decoration-break: slice; box-decoration-break: clone; color: #111111; font-size: 20px; line-height: 36px\">one two three</span></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 120px; line-height: 36px; box-decoration-break: clone; color: #111111; font-size: 20px\"><span style=\"background-color: #ffdd88; border-width: 4px; border-style: solid; border-color: #aa0000; border-radius: 8px; padding-inline-start: 8px; padding-inline-end: 8px; box-decoration-break: slice; color: #111111; font-size: 20px; line-height: 36px\">one two three</span></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 120px; line-height: 36px; box-decoration-break: clone; color: #111111; font-size: 20px\"><span style=\"background-color: #ffdd88; border-width: 4px; border-style: solid; border-color: #aa0000; border-radius: 8px; padding-inline-start: 8px; padding-inline-end: 8px; box-decoration-break: slice; box-decoration-break: clone; color: #111111; font-size: 20px; line-height: 36px\">one two three</span></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 120px; line-height: 36px; box-decoration-break: clone; color: #111111; font-size: 20px\"><span style=\"background-color: #ffdd88; border-width: 4px; border-style: solid; border-color: #aa0000; border-radius: 8px; padding-inline-start: 8px; padding-inline-end: 8px; box-decoration-break: slice; color: #111111; font-size: 20px; line-height: 36px\">one two three</span></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    }
+  ]
+}

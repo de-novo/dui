@@ -197,8 +197,13 @@ export function nativeBox(
 
   // contentMirroring
   if (keyword("contentMirroring") === "rtl" && keyword("writingDirection") === "rtl") {
-    if (element.tagName !== "IMG") report("contentMirroring", "only image content is mirrored");
-    else if (framed) report("contentMirroring", "a framed image is not mirrored inside its frame");
+    // Android mirrors drawables only. A box draws none of its own unless it has fill layers
+    // or a border image; its plain colors and its children look the same mirrored.
+    if (element.tagName !== "IMG") {
+      if (values.fillLayers || values.borderImage)
+        report("contentMirroring", "only image content is mirrored");
+    } else if (framed)
+      report("contentMirroring", "a framed image is not mirrored inside its frame");
     else style.setProperty("scale", "-1 1");
   }
 }

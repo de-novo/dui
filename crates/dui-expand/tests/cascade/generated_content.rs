@@ -597,3 +597,51 @@ fn first_letters_and_first_lines_exist_only_on_block_containers() {
         unknown.unresolved_style
     );
 }
+
+/// The properties `element` declares for its selected text.
+fn highlighted(element: &sm::Element) -> Vec<sm::StyleProperty> {
+    element
+        .style
+        .iter()
+        .filter(|declaration| {
+            declaration.when.as_ref().and_then(|when| when.highlight)
+                == Some(sm::Highlight::Selection)
+        })
+        .map(|declaration| declaration.property)
+        .collect()
+}
+
+#[test]
+fn selection_rules_become_highlight_declarations_of_the_originating_element() {
+    // CSS Pseudo-Elements 4 §3: `::selection` styles the selected text of the element, and
+    // only the colour, background, decoration and shadow apply to it (§3.2).
+    let css = ".panel::selection { color: #ffffff; background: #ff0000; width: 10px } \
+        ::selection { text-shadow: 1px 1px #0000ff }";
+    let panel = generated_panel(css);
+    let mut own = highlighted(&panel);
+    own.sort();
+    let mut expected = vec![
+        sm::StyleProperty::Color,
+        sm::StyleProperty::Background,
+        sm::StyleProperty::TextShadow,
+    ];
+    expected.sort();
+    assert_eq!(own, expected);
+    // The element's own style is untouched, and no box is left behind.
+    assert!(
+        panel
+            .style
+            .iter()
+            .all(|declaration| declaration.when.is_some()
+                || !matches!(
+                    declaration.property,
+                    sm::StyleProperty::Color | sm::StyleProperty::Width
+                ))
+    );
+    assert!(panel.generated_boxes.is_none());
+    // A bare `::selection` matches the child too; `.panel::selection` does not.
+    let Some(sm::Node::Element(glyph)) = panel.children.first() else {
+        panic!("glyph");
+    };
+    assert_eq!(highlighted(glyph), vec![sm::StyleProperty::TextShadow]);
+}

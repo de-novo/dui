@@ -201,7 +201,7 @@
                 "property": "textDecorationStyle",
                 "value": {
                   "kind": "keyword",
-                  "value": "solid"
+                  "value": "dashed"
                 },
                 "from": {
                   "syntax": "inline",

@@ -91,6 +91,7 @@ mod table;
 mod tests;
 mod text_fit;
 mod text_rules;
+mod text_selection;
 mod text_style;
 mod tightening;
 mod transforms;
@@ -121,6 +122,7 @@ pub use scroll::{
 use std::collections::BTreeSet;
 pub use table::{BorderSide, BoxArea, CollapsedBorder};
 pub use text_rules::mask_text;
+pub use text_selection::{SelectionBox, TextSelectionBoxes, text_selection_boxes};
 pub(crate) use text_style::first_font_layout_metrics;
 pub use text_style::resolved_text_style;
 pub use units::{LengthUnits, LengthUnitsById};

@@ -63,6 +63,7 @@ fn document_condition_matches(
         || condition.color_scheme.is_some()
         || condition.expr.is_some()
         || condition.equals.is_some()
+        || condition.highlight.is_some()
     {
         return false;
     }
