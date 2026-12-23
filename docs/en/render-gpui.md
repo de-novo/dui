@@ -284,6 +284,7 @@ Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes g
 
 ## Known implementation gaps
 
+- Five comparison pictures differ from Chrome 161 only in how the edge pixels of a shape are smoothed, by 10 to 25 pixels each. `borderTopLeftRadiusY--uneven-border`: along a flat elliptical corner Chrome's coverage falls in even steps, ours follows the ellipse. `textStrokeWidth--1px` and `drawing--text-box-outlined`: the outline of a letter is a few shades lighter or darker. `verticalGlyphOrientation--mixed-forms-hiragino`: one column of a turned bar glyph is heavier. `borderImage--image-space`: Chrome lets the end of the next tile show through in the pixel after a spaced tile. No rule of a style is missing there, so they are left.
 - GPUI has a Taffy-backed subset of flexbox and grid layout, but it is not a browser CSS engine. Many CSS-like values in the source model have no direct GPUI API and require exact adapter-level implementation before they can be considered.
 - Percentage border widths are unsupported because CSS Backgrounds 3 gives `<line-width>` no percentage base and the source model does not define one separately.
 - `fontSize` and `color` glyph cells remain unproven because deterministic glyph-pixel samples require a shared font contract. Line-height geometry proofs do not fill that gap.
