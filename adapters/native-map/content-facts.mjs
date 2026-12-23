@@ -6,7 +6,6 @@ import { contentRules } from "./content-rules.mjs";
 import { isNaming } from "./named-arguments.mjs";
 import { holds } from "./rule-conditions.mjs";
 
-const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 

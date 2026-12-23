@@ -68,8 +68,7 @@ const childrenOf = ({ arguments: given = {} }, { group }) => own(given, group);
 // What the application gave the row of this page in place of its title and icon.
 function ownRow(page, { items = [] }) {
   const isFor = ({ arguments: given = {} }) => isDeepStrictEqual(given.content ?? given.request?.arguments?.content, page);
-  const { request, content, ...given } = items.find(isFor)?.arguments ?? {};
-  return given;
+  return without(items.find(isFor)?.arguments ?? {}, ["request", "content"]);
 }
 
 /** The rows of the sidebar: one for each page, and a heading over the pages of a group. */

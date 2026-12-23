@@ -316,13 +316,23 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 |---|---|---|---|---|
 | `switch` | 16 | 0 | 0 | the knob's shadow |
 | `slider` | 8 | 0 | 0 | the thumb's shadow |
-| `search-field` | 4 | 0 | 0 | glass blur and shadow, the clear button |
+| `search-field` | 24 | 0 | 0 | glass blur and shadow, SwiftUI's own list of suggestions |
 | `button` | 372 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
 | `text-field` | 8 | 0 | 0 | focus ring and cursor |
 | `progress-bar` | 4 | 0 | 0 | a progress view without a value |
 | `segmented-control` | 4 | 4 | 0 | the selected capsule's shadow; the selected title's weight (semibold) is matched by ink against the system font drawn alone, because its label reports regular |
 | `stepper` | 0 | 8 | 0 | the 1 pt divider sits on a half point: UIKit spreads it over two pixels at 1x, and GPUI snaps it to one |
+| `progress-ring` | 8 | 0 | 0 | |
+| `list-row` | 28 | 0 | 0 | a disabled row; the wider space around a symbol |
+| `calendar` | 20 | 0 | 0 | a chosen week, which UIKit does not draw offscreen; decorations under a day |
+| `table` | 22 | 2 | 0 | |
+| `empty-state` | 12 | 0 | 0 | |
+| `tab-bar` | 16 | 0 | 0 | glass blur and shadow |
+| `tab-sidebar` | 4 | 4 | 0 | glass blur and shadow; the edges of the header text in the SwiftUI sidebar |
+| `alert-dialog` | 10 | 10 | 0 | glass blur and shadow |
 | `date-picker` | 0 | 0 | 4 | from `cupertino`, not yet measured for `uikit` |
+
+UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window.
 
 `scripts/platforms/flutter-host` does the same for Flutter's Material 3 and Cupertino widgets. Flutter draws without a device: `flutter test` renders widgets headlessly, and the host captures each one with `RenderRepaintBoundary.toImage` at 1x and 2x. `DUI_FLUTTER=<sdk>/bin/flutter node scripts/platforms/flutter-controls.mjs --write` copies the package into `target/flutter-host`, runs it there and records [`rules/controls/measured/flutter.v1.json`](../../rules/controls/measured/flutter.v1.json). The SDK is not part of the repository. The measurements were taken with Flutter 3.50.4 and Dart 3.14.4 on the test platform, which is Android. Each case is drawn in a light and a dark theme; Flutter has no inactive window. Besides the pictures the host records what Flutter answers: each widget's frame, the rect of each text it lays out, the window colors (Material's `colorScheme.surface` and Cupertino's `systemBackground`), and a Material button's style as Flutter resolves it in the case's states (fill, foreground, overlay, elevation, padding, minimum size, corner, side and text). Text uses Roboto from the SDK's `material_fonts`. No San Francisco font ships with Flutter, so Cupertino text falls back to the test font; the comparison counts text pixels apart. Each case names its look, and the comparison draws it in that look on that look's window: `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter`.
 
@@ -405,7 +415,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 
 Text pixels count apart, because the two sides rasterize glyphs differently, so a text drawn in the wrong color could pass as equal. The comparison therefore also reports, per kind, texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out, and the verdicts do not change. It found the Compose placeholder of a disabled field, which `material3` does not dim and Compose draws in `onSurface/0.38`; the `compose` look now takes that color. It also finds differences no look has addressed yet:
 - AppKit: 179 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields and 20 password fields;
-- UIKit: 16 buttons.
+- UIKit: 16 buttons, 13 table texts, 5 tab bar texts and an alert text.
 
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 
@@ -415,7 +425,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 
 | Look | Kinds | Why |
 | --- | --- | --- |
-| `uikit` | `calendar`, `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `empty-state`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `table`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
+| `uikit` | `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
 | `appkit` | `alert-dialog`, `button-group`, `carousel`, `circular-slider`, `color-picker`, `column-browser`, `custom-box`, `date-picker`, `file-picker`, `font-picker`, `gauge`, `list`, `menu`, `menu-item`, `menu-separator`, `old-style-box`, `page`, `palette`, `path-control`, `path-item`, `popover`, `radio-group`, `rule-editor`, `ruler`, `segment`, `segmented-control`, `split-button`, `split-view`, `status-item`, `tab-bar-item`, `table`, `text-area`, `token-field`, `toolbar`, `toolbar-button`, `touch-bar` | The AppKit host has not measured them, and no other look describes them. `tab-bar` is open too: the model uses it for the tabs of an `NSTabView` |
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
