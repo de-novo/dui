@@ -8,7 +8,7 @@
 //   node scripts/platforms/compose-look.mjs --write    write the table
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CONTROLS } from "./compose-look/controls.mjs";
+import { CONTROLS, GLYPHS } from "./compose-look/controls.mjs";
 import { Tokens } from "./compose-look/tokens.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
@@ -16,18 +16,33 @@ const MEASURED = path("rules/controls/measured/compose.v1.json");
 const BASE = path("rules/controls/material3.v1.json");
 const OUTPUT = path("rules/controls/compose.v1.json");
 
+/// Compose pads a clickable composable to `LocalMinimumInteractiveComponentSize`: a kind whose
+/// cases the host measured larger than their own frame gets that minimum interactive size.
+function interactiveSize(controls, measured, base) {
+  const size = measured.system.minimumInteractiveComponentSize;
+  for (const one of Object.values(measured.cases)) {
+    const known = controls[one.kind] ?? base.controls[one.kind];
+    if (!one.geometry.ownFrame || known.root.style.minInteractiveSize === size) continue;
+    const entry = (controls[one.kind] ??= { ...structuredClone(base.controls[one.kind]), source: "measured" });
+    entry.root.style.minInteractiveSize = size;
+  }
+}
+
 export function table(measured, base) {
   const tokens = new Tokens(base.colors);
   const controls = Object.fromEntries(
     Object.entries(CONTROLS).map(([kind, build]) => [kind, build(base.controls[kind], measured, tokens)]),
   );
+  interactiveSize(controls, measured, base);
   return {
     schemaVersion: 1,
     look: "compose",
     system: measured.source.match(/Compose Multiplatform [\d.]+/)[0],
     extends: "material3",
     sources: { measured: "rules/controls/measured/compose.v1.json (scripts/platforms/compose-host)" },
-    controls,
+    colors: tokens.table,
+    glyphs: GLYPHS,
+    controls: Object.fromEntries(Object.entries(controls).sort(([a], [b]) => a.localeCompare(b))),
   };
 }
 
