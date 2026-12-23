@@ -94,6 +94,7 @@ pub(super) fn line_mark(
         marker_symbol: None,
         turn: None,
         squeeze: None,
+        glyphs: Vec::new(),
         x: 0.0,
         y,
         width: 0.0,

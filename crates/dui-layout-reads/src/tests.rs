@@ -241,6 +241,7 @@ pub(super) fn test_box(
         particle_view: None,
         copy_tint: None,
         gaps: Vec::new(),
+        formula_lines: Vec::new(),
         text_lines: Vec::new(),
         formula_lines: Vec::new(),
         children,
@@ -351,6 +352,7 @@ pub(super) fn measured_line_box() -> BoxNode {
             marker_symbol: None,
             turn: None,
             squeeze: None,
+            glyphs: Vec::new(),
             style: dui_layout::TextStyle {
                 font: dui_layout::TextFont {
                     family: "test".to_owned(),

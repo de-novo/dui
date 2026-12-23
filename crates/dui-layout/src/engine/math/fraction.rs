@@ -73,6 +73,7 @@ pub(super) fn arrange(
     let axis = grid(font.axis_height);
     let bar = (thickness > 0.0).then_some(Bar {
         thickness,
+        span: None,
         up: axis,
     });
     if bar.is_some() {
