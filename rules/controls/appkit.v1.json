@@ -15419,10 +15419,7 @@
               "position": "absolute",
               "direction": "column",
               "top": 3,
-              "height": {
-                "percent": 100,
-                "plus": -6
-              },
+              "bottom": 3,
               "background": "$scrollSlot",
               "left": 3,
               "width": 11,
@@ -15518,10 +15515,7 @@
             "style": {
               "position": "absolute",
               "top": 3,
-              "height": {
-                "percent": 100,
-                "plus": -6
-              },
+              "bottom": 3,
               "background": "$scrollSlot",
               "left": 3,
               "width": 11,
