@@ -234,14 +234,14 @@ fn static_html_modern_css_resolves_and_keeps_unprovable_values_unresolved() {
 #[test]
 fn static_site_expands_all_pages_and_lays_out_desktop_and_mobile_without_browser() {
     let site = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../site")
+        .join("../../site/public")
         .canonicalize()
         .expect("site directory");
-    let extraction = extract_with_assets(&site, Path::new("index.html")).expect("extract site");
+    let extraction = extract_with_assets(&site, Path::new("showcase.html")).expect("extract site");
     sm::validate(&extraction.model).expect("valid site model");
 
     for component_id in [
-        "index.html#document",
+        "showcase.html#document",
         "examples.html#document",
         "architecture.html#document",
         "cli.html#document",
@@ -290,7 +290,7 @@ fn static_site_expands_all_pages_and_lays_out_desktop_and_mobile_without_browser
     let desktop_expanded = expand_model(
         &extraction.model,
         &ExpandOptions {
-            component: "index.html#document".into(),
+            component: "showcase.html#document".into(),
             values: InputValues::default(),
             viewport: Some(viewport(1440.0, 920.0)),
             root_font_size: Some(16.0),
@@ -302,7 +302,7 @@ fn static_site_expands_all_pages_and_lays_out_desktop_and_mobile_without_browser
     let desktop_tree = layout_model(
         &desktop_expanded.model,
         &LayoutInput {
-            component: "index.html#document".into(),
+            component: "showcase.html#document".into(),
             width: 1440.0,
             height: 920.0,
             root_font_size: Some(16.0),
@@ -340,7 +340,7 @@ fn static_site_expands_all_pages_and_lays_out_desktop_and_mobile_without_browser
     let mobile_expanded = expand_model(
         &extraction.model,
         &ExpandOptions {
-            component: "index.html#document".into(),
+            component: "showcase.html#document".into(),
             values: InputValues::default(),
             viewport: Some(viewport(390.0, 844.0)),
             root_font_size: Some(16.0),
@@ -352,7 +352,7 @@ fn static_site_expands_all_pages_and_lays_out_desktop_and_mobile_without_browser
     let mobile_tree = layout_model(
         &mobile_expanded.model,
         &LayoutInput {
-            component: "index.html#document".into(),
+            component: "showcase.html#document".into(),
             width: 390.0,
             height: 844.0,
             root_font_size: Some(16.0),
