@@ -1,4 +1,6 @@
 # dui 源码模型
+> 2026-12-24：英文版新增了外观的数值 `start-rest` 和 `whole-名称`，以及弧线的方形端点 `square`。本译文尚未同步。
+
 > 2026-12-23：英文版新增了去掉行首行尾字距的 `letterSpacingEdges`，以及 `pathTrimOffset` 越过轮廓终点后从起点继续的规则。本译文尚未同步。
 > 2026-12-23：英文版的 `backdropBlur` 除长度外还可以是 `filters` 列表（`backdrop-filter: saturate(180%) blur(20px)`）。本译文尚未同步。
 > 2026-12-23：英文版新增了半透明盒子下方的阴影 `elevationUnderBox`、把字形宽度取整到设备像素的 `glyphAdvanceRounding`、把整段文本宽度向上取整的 `textWidthRounding`，以及文本背景、`glyphPlacement` 和 `rowStripeColor` 的详细规则。本译文尚未同步。
