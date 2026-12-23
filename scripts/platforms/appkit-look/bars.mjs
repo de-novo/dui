@@ -2,7 +2,7 @@
 // AppKit answers where the texts and buttons stand; the pictures give every fill and ink.
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
-import { castShadow } from "./paint.mjs";
+import { castShadow, lightDisc, windowLights } from "./paint.mjs";
 import { chevron, cross, magnifier } from "../shapes.mjs";
 
 const PLAIN = "navigation-bar";
@@ -37,24 +37,12 @@ const rim = (color, corner, only, when = []) => ({
 function lights(facts) {
   const at = (name) => facts.case(name).parts.buttons.filter((button) => button.frame.width === 14).map((button) => button.frame).sort((a, b) => a.x - b.x);
   const [low, tall] = [at(PLAIN), at(id("icon"))];
-  const [side, face] = [low[0].width, low[0].width / 2 - 0.5];
-  const [top, bottom] = [0.5, side - 0.5].map((y) => `${side / 2} ${y}`);
-  facts.glyph("window-button", { viewBox: `0 0 ${side} ${side}`, d: `M${top}A${face} ${face} 0 1 1 ${bottom}A${face} ${face} 0 1 1 ${top}Z`, source: "drawn" });
+  facts.glyph("window-button", lightDisc(low[0].width));
   return {
     name: "window-buttons",
     style: { position: "absolute", left: low[0].x, top: low[0].y, gap: low[1].x - low[0].x - low[0].width },
     when: [{ if: TOOLS, style: { left: tall[0].x, top: tall[0].y } }],
-    parts: ["close", "minimize", "zoom"].map((name) => ({
-      name,
-      source: "measured",
-      style: {
-        square: side,
-        borderRadius: side / 2,
-        background: facts.color(`${name}ButtonRim`, PLAIN, `${name}Rim`),
-        color: facts.color(`${name}Button`, PLAIN, name),
-      },
-      glyph: "window-button",
-    })),
+    parts: windowLights(facts, { glyph: "window-button", side: low[0].width, token: "Button", from: PLAIN }),
   };
 }
 

@@ -162,6 +162,39 @@ fn a_stronger_priority_wins_and_a_required_conflict_is_reported() {
     assert_eq!(reasons(&tree, "hard"), [solve::UNSATISFIABLE.to_owned()]);
 }
 
+/// Two labels fill a row whose edges are fixed. The one that hugs its content less takes the
+/// extra room, and the one that resists less gives way when there is too little (Auto Layout,
+/// "Content Hugging and Compression Resistance Priorities").
+#[test]
+fn the_priorities_of_content_decide_which_box_changes() {
+    let row = |width: f64, first: &[(P, f64)]| {
+        let label = |id: &str, rules: &str, keeps: &[(P, f64)]| {
+            let mut inner = element(&format!("{id}-in"), "div", Vec::new());
+            inner.style = vec![
+                declaration(P::Width, px(width)),
+                declaration(P::Height, px(10.0)),
+            ];
+            let mut node = element(id, "div", vec![sm::Node::Element(inner)]);
+            node.style = vec![declaration(P::EdgeConstraint, quoted(rules))];
+            for &(property, value) in keeps {
+                node.style
+                    .push(declaration(property, sm::StyleValue::Number { value }));
+            }
+            sm::Node::Element(node)
+        };
+        let children = vec![
+            label("a", "left = parent.left, top = 0", first),
+            label("b", "left = #a.right, right = parent.right, top = 0", &[]),
+        ];
+        let tree = layout(children, None, false);
+        (frame(&tree, "a").2, frame(&tree, "b").2)
+    };
+    assert_eq!(row(50.0, &[(P::ContentHuggingX, 251.0)]), (50.0, 240.0));
+    assert_eq!(row(50.0, &[(P::ContentHuggingX, 249.0)]), (240.0, 50.0));
+    assert_eq!(row(200.0, &[(P::ContentResistanceX, 751.0)]), (200.0, 90.0));
+    assert_eq!(row(200.0, &[(P::ContentResistanceX, 749.0)]), (90.0, 200.0));
+}
+
 #[test]
 fn chains_spread_their_room() {
     let place = |style: &str| {

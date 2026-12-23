@@ -21,13 +21,13 @@ export function corner(facts, from, probe, count, scheme = "dark-inactive") {
 }
 
 /// The glass a sidebar stands on, inset from the edges of its window.
-export function sidebarGlass(facts) {
+export function sidebarGlass(facts, shadow = glassShadow(facts)) {
   const glass = facts.probe(id("sidebar"), "glass");
   const inset = glass.x - 1;
   const [fill, outer, inner] = [["Fill", "glass", "color"], ["Rim", "rim"], ["RimInner", "rimInner"]].map(([name, probe, field]) => facts.color(`sidebarGlass${name}`, id("sidebar"), probe, field));
   return {
     inset,
-    style: { background: fill, borderRadius: corner(facts, id("sidebar"), "box", 2), boxShadow: `${rings(outer, inner)}, ${glassShadow(facts)}` },
+    style: { background: fill, borderRadius: corner(facts, id("sidebar"), "box", 2), boxShadow: `${rings(outer, inner)}, ${shadow}` },
     when: [{ if: ["inactive"], style: { boxShadow: "none" } }],
   };
 }

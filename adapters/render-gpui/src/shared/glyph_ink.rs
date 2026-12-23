@@ -17,7 +17,7 @@ use gpui::{App, Font, FontId, Pixels, Point, ShapedLine, TextRun, Window};
 
 /// The largest text, in device pixels, that Chrome draws from cached glyphs with the tone of
 /// text. It fills the outlines of larger glyphs like any other shape.
-pub(super) const LARGEST_GLYPH: f32 = 256.0;
+pub(crate) const LARGEST_GLYPH: f32 = 256.0;
 
 pub(super) struct GlyphInk<'a> {
     pub line: &'a ShapedLine,

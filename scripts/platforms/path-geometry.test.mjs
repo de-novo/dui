@@ -8,7 +8,7 @@ import {
   reverseSegments,
   subpaths,
   trimSegments,
-} from "./path-geometry.mjs";
+} from "../../adapters/native-map/path-geometry.mjs";
 
 const near = (actual, expected, tolerance = 1e-6) =>
   assert.ok(

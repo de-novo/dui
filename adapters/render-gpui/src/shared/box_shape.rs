@@ -291,7 +291,7 @@ pub(super) fn mitred(points: &[Point], distance: f64) -> Vec<Point> {
 }
 
 /// The closed contours of an area.
-fn contours(area: &Area) -> Vec<Vec<Point>> {
+pub(super) fn contours(area: &Area) -> Vec<Vec<Point>> {
     match area {
         Area::Rounded(rect, radii) => {
             vec![crate::transform::points(&contour_points(*rect, *radii))]
@@ -351,7 +351,8 @@ impl SharedPainter<'_> {
         let style = super::blur_style::BlurStyle::of(values);
         match (&shapes.outer, contours(&shapes.outer).as_slice()) {
             (Area::Rounded(rect, radii), _) if style != super::blur_style::BlurStyle::Normal => {
-                box_shadow::paint_outer(window, (*rect, *radii), &shadows, style);
+                let caster = box_shadow::Caster::of(values, (*rect, *radii));
+                box_shadow::paint_outer(window, &caster, &shadows);
             }
             // Chrome cuts the shadow by the antialiased outline, not under its edge pixels
             // as below a border box.

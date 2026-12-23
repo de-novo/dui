@@ -38,24 +38,41 @@ func stage(_ views: [NSView], in frame: NSView, size: NSSize, scene: Scene, scal
   return root
 }
 
-/// The views on the window background, `scale` pixels per point, in sRGB.
-func layerPicture(_ views: [NSView], in frame: NSView, size: NSSize, scene: Scene, scale: CGFloat) throws -> NSBitmapImageRep {
+/// The color space of the display, in which its own colors keep their numbers.
+let display = NSScreen.main?.colorSpace ?? .sRGB
+
+/// The views of a control on the window background, `scale` pixels per point.
+func layerPicture(_ staged: Staged, scene: Scene, scale: CGFloat) throws -> NSBitmapImageRep {
+  let picture = try layerPicture(staged, scene: scene, scale: scale, space: NSColorSpace.sRGB.cgColorSpace!)
+  guard !staged.ofDisplay.isEmpty, let space = display.cgColorSpace else { return picture }
+  let other = try layerPicture(staged, scene: scene, scale: scale, space: space)
+  guard let from = other.bitmapData, let to = picture.bitmapData else { return picture }
+  for view in staged.ofDisplay {
+    let area = place(view, in: staged.frame).offsetBy(dx: margin, dy: margin).applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+    for row in Int(area.minY)..<Int(area.maxY) {
+      let start = row * picture.bytesPerRow + Int(area.minX) * 4
+      memcpy(to + start, from + start, Int(area.width) * 4)
+    }
+  }
+  return picture
+}
+
+private func layerPicture(_ staged: Staged, scene: Scene, scale: CGFloat, space: CGColorSpace) throws -> NSBitmapImageRep {
   guard let metal, let metalQueue else { throw HostError("no Metal device") }
+  let size = staged.frame.bounds.size
   let width = Int((size.width + 2 * margin) * scale)
   let height = Int((size.height + 2 * margin) * scale)
   let description = MTLTextureDescriptor.texture2DDescriptor(
     pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false)
   description.usage = [.renderTarget, .shaderRead]
   description.storageMode = .shared
-  guard let texture = metal.makeTexture(descriptor: description),
-    let space = CGColorSpace(name: CGColorSpace.sRGB)
-  else { throw HostError("no texture of \(width) by \(height)") }
+  guard let texture = metal.makeTexture(descriptor: description) else { throw HostError("no texture of \(width) by \(height)") }
   let renderer = CARenderer(
     mtlTexture: texture,
     options: [kCARendererColorSpace: space, kCARendererMetalCommandQueue: metalQueue])
   CATransaction.begin()
   CATransaction.setDisableActions(true)
-  let root = stage(views, in: frame, size: size, scene: scene, scale: scale)
+  let root = stage(staged.layers, in: staged.frame, size: size, scene: scene, scale: scale)
   renderer.layer = root
   renderer.bounds = root.bounds
   CATransaction.commit()
@@ -79,6 +96,6 @@ private func bitmap(of texture: MTLTexture, width: Int, height: Int) throws -> N
   else { throw HostError("no bitmap of \(width) by \(height)") }
   texture.getBytes(
     bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-  // The texture already holds sRGB bytes.
+  // The texture already holds the bytes to compare as sRGB.
   return rep.retagging(with: .sRGB) ?? rep
 }

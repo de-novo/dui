@@ -412,25 +412,20 @@ pub(crate) fn paint(
             .and_then(Value::as_str)
             .unwrap_or("borderBox");
         let (_, radii) = shared::background_area(values, bounds, kind);
+        let tile = |x, y| Bounds {
+            origin: point(px(x), px(y)),
+            size: size(px(width), px(height)),
+        };
+        if let (Some(image), [x], [y]) = (&sprite, xs.as_slice(), ys.as_slice()) {
+            shared::rounded_image(window, (clip_area, radii), tile(*x, *y), image);
+            continue;
+        }
         shared::with_clip(window, clip_area, radii, |window| {
             for &y in &ys {
                 for &x in &xs {
-                    let tile = Bounds {
-                        origin: point(px(x), px(y)),
-                        size: size(px(width), px(height)),
-                    };
-                    if let Some(image) = &sprite
-                        && xs.len() * ys.len() > 1
-                    {
+                    let tile = tile(x, y);
+                    if let Some(image) = &sprite {
                         crate::transform::tile(window, tile, image.clone());
-                    } else if let Some(image) = &sprite {
-                        crate::transform::image(
-                            window,
-                            tile,
-                            tile,
-                            gpui::Corners::default(),
-                            image.clone(),
-                        );
                     } else if let Some(color) = color {
                         crate::transform::fill_rect(window, tile, gpui::Corners::default(), color);
                     }

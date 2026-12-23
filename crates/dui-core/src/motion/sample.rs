@@ -1,10 +1,12 @@
 //! From a model and a moment to the model of that moment.
 
+use crate::motion::cut::Cutting;
 use crate::motion::defaults;
 use crate::motion::effect;
-use crate::motion::geometry::{self, Shift};
 use crate::motion::interpolate::Blend;
-use crate::motion::moment::Moment;
+use crate::motion::moment::{Moment, Places};
+use crate::motion::placement::Placement;
+use crate::motion::room::{self, Taken};
 use crate::motion::running::{Running, running, token_values, without_token};
 use crate::source_model::animation::{Animation, AnimationTrack, TransformPart};
 use crate::source_model::{
@@ -41,8 +43,31 @@ pub enum MotionNoteKind {
 }
 
 /// The screen of `model` at `moment`. The result goes through layout and painters like any
-/// other model.
-pub fn sample(model: &SourceModel, moment: &Moment) -> Sample {
+/// other model. Where boxes move or resize, `layout` lays out a screen first and tells where
+/// its nodes lie. A node it leaves out counts as being at its final place.
+pub fn sample(
+    model: &SourceModel,
+    moment: &Moment,
+    mut layout: impl FnMut(&SourceModel) -> Places,
+) -> Sample {
+    let places = if moment.boxes.is_empty() {
+        Places::new()
+    } else {
+        room::places(model, moment, &mut layout)
+    };
+    screen(model, moment, Stage::Drawn(&places))
+}
+
+/// What a screen is made for.
+#[derive(Clone, Copy)]
+pub(super) enum Stage<'a> {
+    /// To be laid out: every box has the size that the boxes around it see.
+    Draft(&'a BTreeMap<String, Taken>),
+    /// To be drawn, with the boxes from the layout of the draft.
+    Drawn(&'a Places),
+}
+
+pub(super) fn screen(model: &SourceModel, moment: &Moment, stage: Stage<'_>) -> Sample {
     let mut notes = Vec::new();
     let tokens = token_values(model);
     let running = running(model, moment, &tokens, &mut notes);
@@ -53,13 +78,15 @@ pub fn sample(model: &SourceModel, moment: &Moment) -> Sample {
     }
     let mut frame = Frame {
         moment,
+        stage,
         tokens,
         targets,
+        cuts: BTreeMap::new(),
         writes: BTreeMap::new(),
         notes,
     };
     for component in &model.components {
-        frame.visit(&component.root, &mut Vec::new(), (0.0, 0.0));
+        frame.visit(&component.root, &mut Vec::new(), Around::default());
     }
     frame.note_missing_targets();
     let (writes, mut notes) = (frame.writes, frame.notes);
@@ -83,10 +110,21 @@ struct Write {
 
 struct Frame<'a> {
     moment: &'a Moment,
+    stage: Stage<'a>,
     tokens: BTreeMap<String, StyleValue>,
     targets: BTreeMap<&'a str, Vec<&'a Running>>,
+    /// The boxes that cut their content, by node, or why their cut is not known.
+    cuts: BTreeMap<String, Result<Cutting, &'static str>>,
     writes: BTreeMap<String, Vec<Write>>,
     notes: Vec<MotionNote>,
+}
+
+/// Where the boxes around a node are drawn.
+#[derive(Clone, Copy, Default)]
+struct Around {
+    parent: Placement,
+    /// The box over which a node with `topLayer: painted` is painted.
+    scope: Placement,
 }
 
 /// One value on its way through the animations of a node.
@@ -98,21 +136,23 @@ struct Current<'a> {
 type Values<'a> = BTreeMap<(StyleProperty, Option<TransformPart>), Current<'a>>;
 
 impl<'a> Frame<'a> {
-    /// `styles` are the declarations of the ancestors, outermost first, and `shift` how far
-    /// they are drawn from their place.
+    /// `styles` are the declarations of the ancestors, outermost first.
     fn visit<'n>(
         &mut self,
         node: &'n Node,
         styles: &mut Vec<&'n [StyleDeclaration]>,
-        shift: Shift,
+        mut around: Around,
     ) {
-        styles.push(own_style(node));
-        let mut shift = shift;
+        let own = own_style(node);
+        styles.push(own);
         if let Some(running) = self.targets.remove(node.id()) {
-            shift = self.animate(node.id(), &running, styles, shift);
+            around.parent = self.animate(node.id(), &running, styles, around);
+        }
+        if holds_painted(own) {
+            around.scope = around.parent;
         }
         for child in drawn_children(node) {
-            self.visit(child, styles, shift);
+            self.visit(child, styles, around);
         }
         styles.pop();
     }
@@ -122,8 +162,8 @@ impl<'a> Frame<'a> {
         node: &str,
         running: &[&'a Running],
         styles: &[&[StyleDeclaration]],
-        parent: Shift,
-    ) -> Shift {
+        around: Around,
+    ) -> Placement {
         let mut values = Values::new();
         for running in running.iter().copied() {
             for track in &running.animation.tracks {
@@ -132,9 +172,9 @@ impl<'a> Frame<'a> {
         }
         let under = self.transform_under_parts(running, styles);
         let mut writes = self.joined(node, values, under, styles);
-        let shift = self.reshape(node, running, styles, parent, &mut writes);
+        let place = self.reshape(node, running, styles, around, &mut writes);
         self.writes.insert(node.to_owned(), writes);
-        shift
+        place
     }
 
     /// Takes one value through one track.
@@ -236,72 +276,16 @@ impl<'a> Frame<'a> {
         writes
     }
 
-    /// Applies the changes of the laid-out box and returns how far the node is from its place.
-    fn reshape(
+    fn note(
         &mut self,
-        node: &str,
-        running: &[&'a Running],
-        styles: &[&[StyleDeclaration]],
-        parent: Shift,
-        writes: &mut Vec<Write>,
-    ) -> Shift {
-        let mut shift = parent;
-        for running in running {
-            let animation = &running.animation;
-            let Some(transition) = &animation.geometry else {
-                continue;
-            };
-            let Some(change) = self.moment.boxes.get(node) else {
-                self.notes.push(MotionNote {
-                    animation: animation.id.clone(),
-                    target: animation.target.clone(),
-                    property: None,
-                    kind: MotionNoteKind::Open("the boxes of its two states are not given"),
-                });
-                continue;
-            };
-            let progress = running.progress.value;
-            shift = geometry::shift(transition, change, progress);
-            let own = (shift.0 - parent.0, shift.1 - parent.1);
-            let value = |property| defaults::value(property, styles);
-            let mut changed = match geometry::size(transition, change, progress, value) {
-                Ok(changed) => changed,
-                Err(reason) => {
-                    self.notes.push(MotionNote {
-                        animation: animation.id.clone(),
-                        target: animation.target.clone(),
-                        property: None,
-                        kind: MotionNoteKind::Open(reason),
-                    });
-                    Vec::new()
-                }
-            };
-            if own != (0.0, 0.0) {
-                let property = StyleProperty::Transform;
-                let under = (writes.iter().find(|write| write.property == property))
-                    .and_then(|write| write.value.clone())
-                    .or_else(|| defaults::value(property, styles));
-                changed.extend(under.map(|under| (property, geometry::moved(own, under))));
-            }
-            for (property, value) in changed {
-                writes.retain(|write| write.property != property);
-                let own = styles.last().copied().unwrap_or_default();
-                let from = source(own, property, animation, node);
-                writes.push(Write {
-                    property,
-                    value: Some(value),
-                    from,
-                });
-            }
-        }
-        shift
-    }
-
-    fn note(&mut self, animation: &Animation, property: StyleProperty, reason: &'static str) {
+        animation: &Animation,
+        property: impl Into<Option<StyleProperty>>,
+        reason: &'static str,
+    ) {
         self.notes.push(MotionNote {
             animation: animation.id.clone(),
             target: animation.target.clone(),
-            property: Some(property),
+            property: property.into(),
             kind: MotionNoteKind::Open(reason),
         });
     }
@@ -359,7 +343,7 @@ fn source(
         )
 }
 
-fn own_style(node: &Node) -> &[StyleDeclaration] {
+pub(super) fn own_style(node: &Node) -> &[StyleDeclaration] {
     if let Node::Element(element) = node {
         return &element.style;
     }
@@ -367,6 +351,15 @@ fn own_style(node: &Node) -> &[StyleDeclaration] {
         return &layer.style;
     }
     &[]
+}
+
+/// Whether nodes with `topLayer: painted` inside a node with this style are painted over it.
+fn holds_painted(own: &[StyleDeclaration]) -> bool {
+    let scope =
+        (own.iter().rev()).find(|declaration| declaration.property == StyleProperty::TopLayerScope);
+    scope.is_some_and(
+        |scope| matches!(&scope.value, StyleValue::Keyword { value } if value == "painted"),
+    )
 }
 
 /// The children and the boxes a renderer draws beside them.
@@ -423,5 +416,6 @@ fn write(style: &mut Vec<StyleDeclaration>, writes: &[Write]) {
     }
 }
 
+mod reshape;
 #[cfg(test)]
 mod tests;

@@ -242,6 +242,7 @@ A motion fact becomes items of the model's [`animations`](source-model.md#animat
 | `widget` | A widget of the platform animates its content by itself |
 | `shared` | The element comes from the box of `matched` on another screen |
 | `effect` | A view animation resource of Android, such as `<alpha>` in a `<set>` |
+| `bodies` | UIKit's physics move the element among the other `items` of its animator |
 
 [`rules/input/motion.v1.json`](../../rules/input/motion.v1.json) holds the curves, springs, durations, transitions and widgets of each platform, each with the page it comes from: the official documentation, or the published source of Android, Jetpack Compose and Flutter. Only the constants and formulas of such a source are used, none of its code. A duration, curve or spring that neither gives is an `open` entry with the reason, and nothing takes its place. Three results come from measurements on macOS 26 and iOS 18, as no document states them: how a duration and a damping ratio give a UIKit or SwiftUI spring, that a persistent SwiftUI spring moves in steps of 1/300 second, and the deceleration rates of a scroll view. Any style input of the registry can be animated.
 
@@ -251,21 +252,64 @@ A movement that friction slows down takes its distance, and an Android fling its
 
 A box that moves along an arc takes the [`path`](source-model.md#animations) of its spec or of the fact: Compose's `ArcMode`, the arc tweens of a Flutter hero, and Android's `arcMotion` and `patternPathMotion`. A hero without a tween of its own takes the arc that a `MaterialApp` gives it; the fact names `RectTween` for a `CupertinoApp`. The simulations of Flutter that change their forces on the way (`BouncingScrollSimulation`) or stop at a bound (`ClampedSimulation`) become keyframes at the places the simulation has, to within 0.05 pixels. `node scripts/platforms/motion-samples.mjs compose flutter` samples these ways and simulations from the frameworks themselves into [`samples.json`](../../fixtures/native-motion/samples.json), which the tests of both sides read. Android's two come from the published source, as no host runs them.
 
+The physics of UIKit (`UIDynamicAnimator`) take the `items` with their middle and size, the `behaviors` as calls, each with the places of its own items in that list, and the `item` that the element is. The converter runs them in UIKit's steps of 1/120 second and gives keyframes within 0.05 points. Gravity, pushes, attachments, item properties, eight kinds of field, straight boundaries and items that meet squarely convert. An item that never comes to rest needs the `seconds` to show. Apple's reference gives units but no equations, so `scripts/platforms/uikit-motion-host` lets the real behaviors run under Mac Catalyst and `node scripts/platforms/uikit-motion.mjs` records the places in [`uikit-bodies.json`](../../fixtures/native-motion/uikit-bodies.json). The converter agrees with all of them within 0.005 points, except that an item which reaches a boundary slowly stops up to 0.1 points away from UIKit's place. These stay `open`: snapping, which Mac Catalyst does not carry out; the noise fields; items that turn while they touch, lie in a stack, start on top of each other, or are not boxes.
+
+Core Animation's own values convert from the same host. Its clock can stand still, so a layer is compared at exact times (`uikit-layers.json`). Cubic keyframes take their tangents from `tensionValues`, `continuityValues` and `biasValues`, and paced ones their times from the distances. A `path` gives a movement, with a turn for `rotationMode`. An additive value uses `composition`, a cumulative one goes on from the repetition before, and each animation of a `CAAnimationGroup` becomes one of its own on the clock of the group.
+
+A `KeyframeTrack` of SwiftUI with cubic or spring keyframes needs its `initialValue`. `KeyframeTimeline` gives the value at any time, so [`swiftui-tracks.json`](../../fixtures/native-motion/swiftui-tracks.json) compares whole tracks. A cubic keyframe takes its speeds from its neighbours, and a spring without a duration ends with 0.0001 of its way left. The converter follows SwiftUI also where the answer is odd, such as the speed after a spring that creeps.
+
+A `scroll` fact is an element that changes with its place in a scroll view: `scrollTransition` with the `size` of the element along the `axis`, the `viewport`, and one of the `values` for each phase. It becomes keyframes on the `view` timeline of the element ([`swiftui-scrolls.json`](../../fixtures/native-motion/swiftui-scrolls.json)). The `animated` form is a `change` instead, at the moment when half of the element is seen.
+
+Transitions between two contents or screens are compared as pictures and layers (`uikit-transitions.json`, `uikit-screens.json`). `CATransition` fades both contents while they move, and `startProgress` and `endProgress` cut it. A flip of `UIView.transition` turns around the middle of the element with the eye at 1.5 times its width and height together, under a shade of up to 75% black, so it needs the `size` of the element. Screens cover, dissolve and flip with UIKit's own spring or curve; `.presenting` after the name of the flip gives the screen below. Table rows take 0.3 s. Contents of SwiftUI are drawn with an animation that stays at one share of its way ([`swiftui-contents.json`](../../fixtures/native-motion/swiftui-contents.json)): `blurReplace` starts from 90% of the size and a blur of 7 points, and `upUp` goes away to 110%. The page curls stay `open`: they bend the page over a mesh.
+
+A screen that zooms out of an element (`UIViewController.Transition.zoom`, SwiftUI's `navigationTransition(.zoom)`) needs its `size`, its `background` and `cornerRadius`, and the `source`: the `node` of the element, where it is on the screen, and its own background and corners. A box goes from the element to the screen. The screen and a copy of the element lie in it, and the new one is there after 65% of the way. The converter returns what UIKit adds as `parts`: the shade over the screen below, the ground of the box, and the copy, whose `copyOf` names the node to copy. Several parts `before` an element keep their order. `.source` after the name of the transition hides the element while its copy moves, and `.presenting` keeps the screen below. UIKit moves these layers frame by frame on a spring of 0.34 seconds, so [`uikit-zooms.json`](../../fixtures/native-motion/uikit-zooms.json) holds frames with their times; the converter is within 0.25 points of them. On its way back SwiftUI also makes the box up to 34.67 points narrower, a frame behind the way at 60 frames a second. `dimmingVisualEffect` stays open, because the model has no saturation behind an element.
+
 The mark under a chosen Material tab of Flutter grows on its way to the next one and shrinks again: the box takes the `stretch` way, unless the mark is as wide as the tab.
 
 A veil is one color that a transition lays over or under a screen. It is no node of the application, so the converter returns it as one of the `parts` beside the `animations`: an absolute node that covers its box, last inside the element, or before or after it in the parent, with a fading `background`. Compose's `unveilIn` and `veilOut` lay it over the content, or over the parent with `matchParentSize`; Flutter's zooming page lays it under the page that comes. Both were read from pictures of the hosts, every 40 and 25 ms, with the size and the opacity of Flutter's two pages.
 
 The circle of ink under a pressed Flutter control is such a part as well, under the content of the control. A free circle is a round node that scales; one that the control cuts off covers the control and is clipped to the circle, which may reach its corners. `InkRipple`, `InkSplash` and the circle behind a checkbox, a radio button and a switch convert. The fact gives where the finger is, in pixels from the middle, and whether it stays: only playback knows both. They were compared with every circle the host draws, as place, radius and opacity. `InkSparkle`, the default on Android, is a shader with moving noise and stays open.
 
-A marquee runs content that is too long for its box past it, with a copy of itself behind: Compose's `basicMarquee` rests before each run, and an Android `TextView` after it. The target is the node around the content, inside the box that cuts it; it moves, and [`repeatedCopies`](source-model.md) draws the elements in it once more; text must be in an element of its own. The fact gives the widths of the content and its container as `sizes`, because the distance and the time follow from them. Compose was compared by which column of the content a place shows, from the left, from the right and with a negative velocity; Android follows the constants of its public source, as no host draws it.
+A marquee runs content that is too long for its box past it, with a copy of itself behind: Compose's `basicMarquee` rests before each run, and an Android `TextView` after it. The target is the node around the content, inside the box that cuts it; it moves, and [`repeatedCopies`](source-model.md) draws its content once more. The fact gives the widths of the content and its container as `sizes`, because the distance and the time follow from them. Compose was compared by which column of the content a place shows, from the left, from the right and with a negative velocity; Android follows the constants of its public source, and its [host](#android-motion-host) runs it that way.
 
-Other distances depend on the container as well, and a translation of the model knows only its own node, so the fact gives `sizes` in pixels for them: Compose's `slideIntoContainer` and `slideOutOfContainer`, Android's `Slide` and the `%p` of its animation resources. A slide of Compose that needs only the size of its own content becomes a percentage. All directions were compared with the Compose host, with and without a container that changes its size; an enter counts from the size that the container had before. A value that is a place in the parent (`x`, `y`, a layer's `position`) becomes a distance from `place`, where layout puts the node. Two Android properties that follow `pathData` get keyframes along the path at one speed, at most half a pixel off, as in Android itself.
+Other distances depend on the container as well, and they become a [`translateInContainer`](source-model.md#6-style): a percentage of the container's content box, so the same fact holds at every viewport. This covers Compose's `slideIntoContainer` and `slideOutOfContainer`, Android's `Slide` and the `%p` of its animation resources. The marquee keeps pixels, because the platforms give its speed in dp per second. A slide of Compose that needs only the size of its own content becomes a percentage. All directions were compared with the Compose host, with and without a container that changes its size; an enter counts from the size that the container had before, which the fact gives with the new one as `sizes.containerBefore` and `sizes.container` when they differ. A value that is a place in the parent (`x`, `y`, a layer's `position`) becomes a distance from `place`, where layout puts the node. Two Android properties that follow `pathData` get keyframes along the path at one speed, at most half a pixel off, as in Android itself.
+
+A Flutter builder (`AnimatedSwitcher.transitionBuilder`, `CupertinoDialogRoute.transitionBuilder`, the two of `DualTransitionBuilder`) is the application's own code, so what moves depends on it. Where it returns a transition of the framework around its child (`FadeTransition`, `ScaleTransition`, `SlideTransition`, `RotationTransition`, `SizeTransition`, also one inside another), the fact gives that call and it is converted, with a `Tween` or `CurvedAnimation` between. Any other widget in the builder leaves the motion unresolved.
+
+A scroller that a fling runs into its end glows there on Android before version 12 (API level 31) and under Flutter's `GlowingOverscrollIndicator`. The fact names the widget (`OverscrollConfiguration` of Compose, `EdgeEffect` of an Android view, or that of Flutter) with its color, and gives as `impact` the `side` and the `velocity` in the platform's own unit per second; for Android the `apiLevel` decides whether it glows at all. The glow is a part of the scroller: a node at the edge, cut to the slice of a circle that the platform paints, which grows from the edge and fades. Its lengths and sizes come from the public sources of [Android `EdgeEffect`](https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/widget/EdgeEffect.java) and [Flutter](https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/widgets/overscroll_indicator.dart); six cases were compared with what the Flutter host paints. Not given: the glow under a finger that still pulls, whose size depends on the whole way of the finger, and its place off the middle.
+
+Since version 12 Android stretches the content instead (`overscroll` of Compose, `EdgeEffect` of a view), and so does Flutter's `StretchingOverscrollIndicator`. This becomes keyframes of the filter [`edgeStretch`](source-model.md#6-style) on the scroller. Android's spring moves the distance, so its `impact` also gives the `length` of the scroller in the pixels of the velocity; Flutter's spring moves the strength itself. For content that a finger lets go of, `impact` says how far it was `pulled`, as a share of that length, with the velocity of the finger away from the content. An effect without a visual part (`withoutVisualEffect`, or none at all) draws nothing, and one that the application writes stays unresolved. Six Flutter cases were compared with the host, and the shape of the stretch with the pixels of Flutter's own shader (`flutter-host/test/stretch_test.dart`, which needs `--enable-impeller`). The Android numbers come from the source of `EdgeEffect` and were not yet compared with a picture.
+
+A Flutter bar with `stretch` keeps its place while the list below it is pulled down, so it grows by the pull. The fact names the part by its `role`: the `bar` and the `background` of a `FlexibleSpaceBar` change their height from the `extent` at rest, `blurBackground` adds a node that blurs it, `fadeTitle` fades the title, and the large title of `CupertinoSliverNavigationBar` gets up to a tenth larger. `spec` is the simulation that brings the list back; a list that was let go at rest takes `BouncingScrollPhysics.rubberBandSpring`. Flutter ends that movement at once when less than a device pixel is left, and the model lets it run out.
 
 An item of a Flutter menu has its turn by its `index` among `count`. The panel, its items and the lens over text were compared with the values of the host's own widgets.
 
-Two marks that a control paints itself come and go. The indicator of a scroller fades out some time after the gesture that scrolls: keyframes of `scrollbarColor`, for the scroll bars of Flutter, Compose Material 3 and Android. The cursor of a Flutter field blinks: keyframes of `caretColor` that repeat every second, either on and off or in the five steps of a cursor that fades, whose times were measured to the millisecond. A fact gives the colors; where a theme or the platform decides one, or whether the cursor fades, and the fact does not say it, the input stays unresolved.
+An effect of an Apple symbol becomes tracks of the symbol's node, or of a node for each of its layers when the fact names them as `layers`: every layer then has its own turn, at most three frames after the one before. The `effect` may be a name with its ways (`bounce.down.wholeSymbol`) or a call with arguments, and `options` takes `speed`, `repeat` and `delay`. Bounce, wiggle, scale, appear, disappear, rotate, breathe, pulse, variable color and the replacement of one symbol by another convert. UIKit was held at single frames by the time of its display link, and size, place, angle and opacity were read from the pixels; the replacement and the effects that SwiftUI shares run by the same curves there. Not known from outside the symbol, and so unresolved: the way of a `wiggle` that names none, which layers turn together in `rotate`, the lines of `drawOn` and `drawOff`, and the magic replacement.
+
+Two marks that a control paints itself come and go. The indicator of a scroller fades out some time after the gesture that scrolls: keyframes of `scrollbarColor`, for the scroll bars of Flutter, Compose Material 3 and Android. The cursor of a Flutter field blinks: keyframes of `caretColor` that repeat every second, either on and off or in the five steps of a cursor that fades, whose times were measured to the millisecond. A fact gives the colors; where a theme or the platform decides one, or whether the cursor fades, and the fact does not say it, the input stays unresolved. UIKit's cursor is a view of its own, `UITextCursorView`, and its `background` fades in steps.
+
+Two more views of UIKit move by themselves ([`uikit-widgets.json`](../../fixtures/native-motion/uikit-widgets.json)). The filled part of a page indicator grows from 8 to 26 points over the time the page stays; with a `UIPageControlProgress` it stands where the application puts it. A `pictures` fact holds the pictures of an `animationImages` sequence, and becomes keyframes of the `background` of a part that covers the element. Each picture has the same time, 1/30 second unless `animationDuration` says otherwise, and the sequence repeats without end unless `animationRepeatCount` is above 0. UIKit shows it in place of the element's own picture, so an element that has one stays unresolved.
+
+An `<animation-list>` of Android is a `pictures` fact as well, whose `spec` gives the `durations` of its items and `oneshot`: each picture shows for its own time, and the list starts again or stays at its last picture. With `asBackground` the pictures take the place of the element's own background. `<extend>` in an animation resource lets the edge of a window go on past it while the window slides, and becomes keyframes of the filter [`edgeExtend`](source-model.md#6-style); a fraction needs the `size` of the window.
+
+The shared elements of Compose are painted in the overlay of their `SharedTransitionLayout`. That layout gets [`topLayerScope: painted`](source-model.md#6-style), so the overlay is over its content, in its clip and opacity, and under what follows it. An element inside another shared one is cut by that one's `OverlayClip` unless it has one itself; the fact names the outer element with `cutBy`. The Compose host draws both ([`samples.json`](../../fixtures/native-motion/samples.json), `sharedNesting`).
 
 `scripts/platforms/motion-verdicts.mjs LIST OUT` gives every input of a list one verdict from [`rules/input/motion-inputs.v1.json`](../../rules/input/motion-inputs.v1.json): `converted`, `same-as`, `needs-context`, `not-visual` or `open`, the last three with the reason. [`fixtures/native-motion`](../../fixtures/native-motion) holds values at chosen times, computed from the documented formulas or measured, and the `native_motion` test in `dui-core` compares the sampler with them.
+
+<a id="android-motion-host"></a>
+#### The framework's own motion on the Android host
+
+`node scripts/platforms/android-motion.mjs` runs the framework's classes with the library that also draws its [views](#measured-looks), sets its clock forward a frame at a time and compares what the views did with [`fixtures/native-motion/android.json`](../../fixtures/native-motion/android.json); `--write` records it again. It needs the host's folder and a JDK, no device. The tests read only the record. Positions are whole pixels of a screen at 2x, so half a dp is the finest step.
+
+These do what the conversion takes from the public constants: `Slide` at all six edges, `Fade`, the `%p` of animation resources, `propertyXName` and `propertyYName` along `pathData`, `ArcMotion` and `PatternPathMotion`, `marqueeRepeatLimit`, and the glow and the stretch of `EdgeEffect`. The library runs the stretch's shader, so its picture could be compared too: it shows each line within 0.3 dp of where the formula has it. The speeds and lengths of `EdgeEffect` are pixels of the device, not dp.
+
+The host also answers what the constants alone do not:
+
+- **`animateLayoutChanges`.** `LayoutTransition` lists waits, but it clears them before it starts. A view that appears fades in from the first frame while the others make room, and one that goes fades out while they close up. Each part takes 300 ms.
+- **Scroll bars.** A bar that a scroll has to show first stays 750 ms, a constant of `View`. One that is still visible stays for `scrollbarDefaultDelayBeforeFade`, which is 400 ms in the Material themes and 300 ms in the older ones. Then it fades evenly for 250 ms.
+- **`ChangeBounds`.** The layout is the final one at once, and each target of the transition runs from its old bounds to its new ones. Without named targets that is every view, so the neighbours seem to follow; a neighbour that is not a target jumps to its last place on the first frame. The content is laid out once, at the final size, and never scaled. With `resizeClip` the view keeps its old size, a clip shrinks, and the final size comes at the end. Every box change of Android therefore has `keepsPlace` and `keepsContent` in its [`geometry`](source-model.md#9-motion).
+- **`indeterminateBehavior` and `indeterminateDuration`.** They move the level of a drawable that does not animate itself, evenly from 0 to 10000 in the duration: `repeat` starts again and `cycle` runs back. The indeterminate drawables of the Material themes animate themselves and ignore both.
+- **`animationResolution`.** `ProgressBar` has no field that keeps it, so it changes nothing.
 
 ### Recorded samples
 
@@ -273,7 +317,7 @@ Two marks that a control paints itself come and go. The indicator of a scroller 
 
 ## Controls
 
-A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 33, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
 
 ```sh
 echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node scripts/platforms/convert.mjs
@@ -520,7 +564,7 @@ The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 
 
 `GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The `adwaita` look describes libadwaita's style sheet in both schemes. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 840 equal, 52 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 844 equal, 48 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -558,20 +602,20 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `slider` | 116 | 12 | 0 | 0 | the turned knob of a disabled slider with marks: the renderer has no smooth edges for turned content inside a faded group |
 | `status-bar` | 4 | 0 | 0 | 0 |  |
 | `switch` | 40 | 0 | 0 | 0 |  |
-| `table` | 12 | 4 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `table` | 16 | 0 | 0 | 0 |  |
 | `text-area` | 8 | 0 | 0 | 0 |  |
 | `text-field` | 52 | 0 | 0 | 0 |  |
 | `text-label` | 24 | 0 | 0 | 0 |  |
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 
 An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
 
-Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 different and 4 limited of 896:
+Compared with `--host gtk-default`, the counts are 826 equal, 66 near, 0 different and 4 limited of 896:
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -591,7 +635,7 @@ Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 differe
 | `link` | 24 | 0 | 0 | 0 |  |
 | `list` | 4 | 0 | 0 | 0 |  |
 | `list-row` | 20 | 0 | 0 | 0 |  |
-| `menu` | 4 | 4 | 0 | 0 | the shadow shows through the translucent edge at a rounded corner; the renderer should clip it there |
+| `menu` | 4 | 4 | 0 | 0 | at a rounded corner the shadow shows through the translucent edge: under an opaque background the renderer keeps a shadow whole, as Chrome does |
 | `menu-bar` | 8 | 0 | 0 | 0 |  |
 | `menu-button` | 24 | 0 | 0 | 0 |  |
 | `message-bar` | 20 | 0 | 0 | 0 |  |
@@ -609,16 +653,101 @@ Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 differe
 | `slider` | 110 | 18 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
 | `status-bar` | 4 | 0 | 0 | 0 |  |
 | `switch` | 40 | 0 | 0 | 0 |  |
-| `table` | 10 | 6 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `table` | 16 | 0 | 0 | 0 |  |
 | `text-area` | 8 | 0 | 0 | 0 |  |
 | `text-field` | 52 | 0 | 0 | 0 |  |
 | `text-label` | 24 | 0 | 0 | 0 |  |
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, whose places GTK does not answer, so their pixels count |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
+
+`scripts/platforms/android-host` does the same for Android's own views, those of the View system. It is a Java program that draws them with [layoutlib](https://android.googlesource.com/platform/frameworks/layoutlib/), the library behind the layout preview of Android Studio, which runs the framework's real view classes on a plain JVM. It starts no emulator, needs no Android SDK and accepts no licence on anyone's behalf. dui neither ships nor links it. `setup.sh target/android-host` downloads about 190 MB from Google's Maven repository and Maven Central, and with `JAVA_HOME` naming a JDK 21, `node scripts/platforms/android-controls.mjs --write` draws every case and records [`rules/controls/measured/android.v1.json`](../../rules/controls/measured/android.v1.json). `node scripts/platforms/android-look.mjs --write` turns it into the `android-views` look, [`rules/controls/android-views.v1.json`](../../rules/controls/android-views.v1.json). The pictures stay out of the repository.
+
+The recorded run used layoutlib 17.1.1, which is Android 17 (API level 37), under the Apache-2.0 licence like its resources. The theme is `Theme.DeviceDefault` in both schemes with the system's default palette; a device takes its accent from the wallpaper. Frames, texts, fonts, elevations and theme colors come from the public API. Fills, corners and marks come from the 2x pictures, with each view also drawn over black and over white. As for GTK, a builder in `scripts/platforms/android-look` names the place in a picture that shows a color, and the generator stops when a picture differs. Kinds the host does not draw keep the values that the Android Open Source Project publishes, each with its file in `source`.
+
+The time of a page stands still. A view without an endless movement is drawn when every movement has ended. An endless one is drawn in the middle of its first round, 667 ms after its start. `AnalogClock` reads a fixed time.
+
+What the host cannot show as a device does:
+
+- **Shadows.** layoutlib draws a shadow of its own under a raised view, not the ambient and spot shadows of a device. The look states the elevation.
+- **Ripples.** The ripple of a pressed view is drawn when it has reached the edge. Its light pattern is not drawn.
+- **Windows.** There is no window manager. A menu and an alert dialog are the framework's layouts in a view that has the background and the elevation the theme gives their window. A popup is drawn in the same way. A toast is the framework's own layout, which an application still gets for a toast with a view; since Android 11 the system draws a plain text toast itself.
+- **Text magnifier.** `Magnifier` copies pixels of the window's surface, and there is no surface.
+- **Lists.** A list draws the highlight of a pressed or selected row, so a row alone has no such picture.
+
+Android rounds the sizes of views to whole pixels, and no device of today has one pixel for a point. The recorded sizes and the comparison are therefore at 2x, where the limit of 8 pixels is stricter; a size that is different at 1x is recorded as `frame1x`. Text keeps the room its font asks for (`fontExtentPadding: font-extents`), as `includeFontPadding` does, except where a view draws text itself.
+
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 305 equal, 22 near and 1 different of 328. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
+
+| Kind | Equal | Near | Different | What differs |
+|---|---|---|---|---|
+| `alert-dialog` | 2 | 0 | 0 |  |
+| `autocomplete-field` | 6 | 0 | 0 |  |
+| `avatar` | 6 | 0 | 0 |  |
+| `back-button` | 6 | 0 | 0 |  |
+| `button` | 43 | 1 | 0 | the shadow of a pressed colored button in the dark: layoutlib's own shadow is lighter than the page there |
+| `calendar` | 2 | 0 | 0 |  |
+| `carousel` | 2 | 0 | 0 |  |
+| `checkbox` | 20 | 0 | 0 |  |
+| `clock` | 2 | 0 | 0 |  |
+| `date-picker` | 2 | 0 | 0 |  |
+| `divider` | 2 | 0 | 0 |  |
+| `drop-down-list` | 0 | 8 | 0 | a spinner draws the text of its item [a little narrower](#narrowed-items), and the arrow follows by a part of a point |
+| `icon-button` | 20 | 0 | 0 |  |
+| `keyboard` | 0 | 2 | 0 | the keys are stretched bitmaps with a soft edge; the look gives them a flat face |
+| `link` | 2 | 0 | 0 |  |
+| `list` | 2 | 0 | 0 |  |
+| `list-row` | 8 | 0 | 0 |  |
+| `media-controls` | 4 | 0 | 0 |  |
+| `menu` | 2 | 0 | 0 |  |
+| `menu-button` | 6 | 0 | 0 |  |
+| `menu-item` | 6 | 0 | 0 |  |
+| `menu-separator` | 2 | 0 | 0 |  |
+| `navigation-bar` | 4 | 0 | 0 |  |
+| `picker-wheel` | 0 | 4 | 0 | the view draws its two lines past its right edge, where a parent cuts them; the host has no room to cut |
+| `popover` | 4 | 0 | 0 |  |
+| `progress-bar` | 10 | 0 | 0 |  |
+| `progress-ring` | 4 | 2 | 0 | the straight ends of the arc, which the look bends with it |
+| `radio-button` | 20 | 0 | 0 |  |
+| `rating-bar` | 10 | 0 | 0 |  |
+| `scrollbar` | 4 | 0 | 0 |  |
+| `search-field` | 6 | 0 | 0 |  |
+| `slider` | 12 | 0 | 0 |  |
+| `switch` | 20 | 0 | 0 |  |
+| `tab-strip` | 2 | 0 | 0 |  |
+| `text-field` | 12 | 0 | 0 |  |
+| `text-label` | 6 | 0 | 0 |  |
+| `time-picker` | 2 | 2 | 0 | the numbers on the dial: the view draws them itself and answers no places for them, so the pixels of their glyphs count |
+| `toast` | 4 | 0 | 0 |  |
+| `toggle-button` | 18 | 0 | 0 |  |
+| `toolbar` | 0 | 2 | 0 | a text button of an action bar is as wide as its text rounded up to a whole pixel, which moves its text by a part of a pixel |
+| `toolbar-button` | 14 | 0 | 0 |  |
+| `tooltip` | 2 | 0 | 0 |  |
+| `zoom-button` | 6 | 0 | 0 |  |
+| `zoom-controls` | 0 | 1 | 1 | the framework has bitmaps with embossed edges; the look describes them with gradients |
+
+<a id="narrowed-items"></a>
+**Narrowed items (open).** A `Spinner` shows its item narrower than its text is. A `TextView` with `ellipsize="marquee"`, one line and no `textScaleX` of its own narrows a line that is slightly too wide ([`TextView.compressText`](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/TextView.java), Apache-2.0). In pixels of the screen, with `over = (text + 1 - box) / box`, the scale is `1 - over - 0.005` where `over` is above 0 and at most 0.07; otherwise nothing changes. A hardware accelerated window turns this off, and every window of a device is one, so ordinary views never do it. A spinner measures its item before it takes it into the window, so there it happens, with the text's own width rounded up as the box. Five texts in the host agree to 0.001 (`narrowed-spinner` in [`android.json`](../../fixtures/native-motion/android.json)), from an `I` that is over the limit to 0.99 for a long item. The scale depends on the text and on the density of the screen, so no look can give it; it needs a rule in the layout of the control's text.
+
+#### Material Components for Android
+
+Most Android applications draw their controls with Material Components (`com.google.android.material`, Apache-2.0), not with the framework's own. Its views have a second look, `android-material`. `node scripts/platforms/android-host/material.mjs target/android-host` downloads version 1.14.0 and the AndroidX libraries it needs into the folder of the host, about 11 MB with a sum for each file. `node scripts/platforms/android-controls.mjs --material --write` draws the library's views in `Theme.Material3.Light` and `Theme.Material3.Dark` and records [`rules/controls/measured/android-material.v1.json`](../../rules/controls/measured/android-material.v1.json), and `node scripts/platforms/android-material-look.mjs --write` writes [`rules/controls/android-material.v1.json`](../../rules/controls/android-material.v1.json). The library is a tool of the measurement; dui neither ships nor links it.
+
+The look extends `material3`, the look that Compose extends too, and gives only what differs. The first 146 cases drawn in plain `material3` had 101 equal, 39 near and 152 different of 292; in `compose` they had 93, 36 and 163. Cards, dividers and menus need nothing of their own. The library's sliders, progress indicators and text fields are the current ones of Material, as in `compose`, so the generator starts from that look's entries. What differs for almost every kind is the line of a text: a text view is as high as its font asks for, while Compose uses Material's line heights.
+
+Compared with `--host android-material`, 441 of the 442 pictures of the 221 cases are equal. The kinds are `alert-dialog`, `badge`, `bottom-sheet`, `button`, `card`, `checkbox`, `chip`, `divider`, `floating-action-button`, `icon-button`, `list-row`, `menu`, `menu-item`, `navigation-bar`, `navigation-drawer`, `navigation-rail`, `progress-bar`, `progress-ring`, `radio-button`, `range-slider`, `search-field`, `segmented-control`, `slider`, `snack-bar`, `split-button`, `switch`, `tab-bar`, `tab-strip`, `text-field`, `toolbar` and `tooltip`.
+
+- One picture is different: a list row under the pointer, in light mode. The row casts a shadow of 1dp and its card is see-through. The host leaves the shadow out from 1.5dp inside the edge on, so a dark ring shows there. dui leaves it out under the whole card. A row with a ground of its own covers that ring, and its pictures are equal.
+- The colors are those of the library's baseline theme. A device with dynamic color takes them from the wallpaper.
+- A pressed button shows its ripple 448 ms after the press, when it covers the button. The library ends the ripple of a `MaterialButton` by itself soon after; the host does not say why.
+- The loading indicator shows its first shape. The host does not run the spring that turns it into the next ones, so that motion stays `open`.
+- The other kinds come from `material3` without a picture of the library: `carousel`, `date-picker`, `time-picker`, the wavy progress indicators and the text buttons of a toolbar. The first three have no binding, so a layout never shows them as measured.
+- A style of the older design, `Widget.MaterialComponents.*`, is not converted.
+
+A layout names a view of the library by its class or by its style. Under a theme `Theme.Material3.*`, given as `androidLayout(file, xml, {theme})`, or with a style `@style/Widget.Material3.*` of its own, a plain `Button`, `CheckBox` or `RadioButton` is the library's view too, as the library's own inflater decides. The text typed into a `TextInputEditText` belongs to the `TextInputLayout` around it, and a button inside a `MaterialButtonToggleGroup` is a segment. A toolbar gives the picture buttons in it a style of their own, with larger pictures, and a floating toolbar is upright when the row in it is. A `NavigationView` has round corners inside a `DrawerLayout` and none beside the page.
 
 Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
 
@@ -642,7 +771,7 @@ The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A Swift
 
 ### Android's clock, zoom buttons and keyboard
 
-No host draws the `android-views` look. These three come from the resources of the Android Open Source Project (Apache-2.0), each part with the file it was read from:
+The Android host measures the sizes of the clock and the zoom buttons, but these three come from the resources of the Android Open Source Project (Apache-2.0), each part with the file it was read from:
 
 - **`clock`.** The dial and the hands are the vector drawings `clock_dial`, `clock_hand_hour` and `clock_hand_minute`, turned as `AnalogClock` turns them. The colors are the system's own; a device takes them from the wallpaper. The hands need the time of the screen; without it only the dial shows, and `open` says so.
 - **`zoom-controls`.** The two buttons are bitmaps. Their faces, edges and signs are described with sizes, colors and gradients measured in the 2x files. A `ZoomButton` alone has no picture of its own, only the image the application gives it.

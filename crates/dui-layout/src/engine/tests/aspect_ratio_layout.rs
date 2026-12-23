@@ -108,6 +108,50 @@ fn ratio_flex_item_supplies_the_percentage_child_height() {
 }
 
 #[test]
+fn a_largest_height_leaves_the_width_of_a_placed_box() {
+    use sm::StyleProperty as P;
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let ratio = || declaration(P::AspectRatio, sm::StyleValue::Number { value: 4.976 });
+    // Chrome 161 in a container of 300 by 200. Only a width that follows from two edges
+    // shrinks with the height.
+    let placed = || {
+        [P::Position, P::Left, P::Bottom]
+            .into_iter()
+            .zip([keyword("absolute"), px(0.), px(0.)])
+            .map(|(property, value)| declaration(property, value))
+            .collect::<Vec<_>>()
+    };
+    let wide = || declaration(P::Width, percent(100.));
+    for (style, width) in [
+        ([placed(), vec![wide()]].concat(), 300.),
+        (
+            [placed(), vec![declaration(P::Right, px(0.))]].concat(),
+            199.97,
+        ),
+    ] {
+        let mut item = displayed(element("item", "div", vec![]), "block");
+        item.style.extend(style);
+        item.style
+            .extend([ratio(), declaration(P::MaxHeight, percent(20.1))]);
+        let mut holder = displayed(
+            element("holder", "div", vec![sm::Node::Element(item)]),
+            "block",
+        );
+        holder.style.extend([
+            declaration(P::Position, keyword("relative")),
+            declaration(P::Width, px(300.)),
+            declaration(P::Height, px(200.)),
+        ]);
+        let tree = layout_test_tree(holder);
+        let laid_out = box_by_id(&tree, "item");
+        assert!(
+            (laid_out.width - width).abs() < 0.1 && (laid_out.height - 40.2).abs() < 0.1,
+            "{laid_out:?}"
+        );
+    }
+}
+
+#[test]
 fn block_minimum_height_does_not_widen_a_specified_ratio_box() {
     use sm::StyleProperty as P;
     let full = || length(100.0, sm::LengthUnit::Percent);

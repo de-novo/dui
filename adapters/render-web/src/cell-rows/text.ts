@@ -164,6 +164,8 @@ function breakingRows(): Record<string, CellRow> {
     writingMode: simple("writing-mode", {
       value: "vertical-rl",
       contrast: "horizontal-tb",
+      // Latin text lies sideways in vertical-rl too, so sideways-rl draws it the same.
+      keywordContrast: { "sideways-rl": "horizontal-tb" },
       scene: () =>
         stage([
           target(
@@ -194,6 +196,8 @@ function breakingRows(): Record<string, CellRow> {
     bidiMode: simple("unicode-bidi", {
       value: "bidi-override",
       contrast: "normal",
+      // The span is the whole run, so isolating it as well changes nothing here.
+      keywordContrast: { "isolate-override": "normal" },
       scene: () =>
         stage([
           div({}, [
@@ -221,6 +225,8 @@ function emphasisRows(): Record<string, CellRow> {
     textEmphasisPosition: simple("text-emphasis-position", {
       value: "under right",
       contrast: "over right",
+      // Left and right place the marks only in vertical text.
+      keywordContrast: { "under left": "over right" },
       scene: marked({ textEmphasisMark: "filled circle" }),
     }),
     textBoxTrim: simple("text-box-trim", {

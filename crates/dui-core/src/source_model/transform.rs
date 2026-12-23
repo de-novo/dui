@@ -26,6 +26,10 @@ pub enum TransformOperation {
     /// written order (CSS Transforms 2 §6). It is no transform by itself; layout computes
     /// the offset transform from the offset properties.
     Offset(OffsetOperation),
+    /// A move by percentages of the content box of the element that establishes the containing
+    /// block. Native transitions slide by such distances (Compose `slideIntoContainer`,
+    /// Android `Slide` and `%p`); layout knows that box.
+    TranslateInContainer(TranslateInContainerOperation),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -159,6 +163,22 @@ pub struct PerspectiveDepth {
 pub struct Matrix3dOperation {
     /// The 16 values of CSS `matrix3d()` in written (column-major) order.
     pub matrix3d: Vec<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TranslateInContainerOperation {
+    pub translate_in_container: ContainerPercentages,
+}
+
+/// Percentages of the width and the height of a containing block.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ContainerPercentages {
+    #[serde(serialize_with = "number")]
+    pub x: f64,
+    #[serde(serialize_with = "number")]
+    pub y: f64,
 }
 
 /// The place of the offset transform in a transform list.

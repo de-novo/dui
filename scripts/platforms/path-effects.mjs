@@ -23,7 +23,7 @@ import {
   subpaths,
   tAtLength,
   trimSegments,
-} from "./path-geometry.mjs";
+} from "../../adapters/native-map/path-geometry.mjs";
 
 const MOST_STAMPS = 4096;
 /** The parts a line of a morphed stamp is bent in. */

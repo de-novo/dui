@@ -1,6 +1,6 @@
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
-use std::{env, fs, io::Read, process::ExitCode};
+use std::{env, fs, io::Read, num::NonZero, process::ExitCode, thread};
 
 const FILE: &str = "src/Fixture.tsx";
 const COMPONENT: &str = "src/Fixture.tsx#Fixture";
@@ -64,14 +64,12 @@ fn probe_model(property: &str, value: &Value) -> String {
 }
 
 fn validate_text(text: &str) -> Result<(), Vec<String>> {
-    SourceModel::from_json(text)
-        .map(|_| ())
-        .map_err(|errors| {
-            errors
-                .iter()
-                .map(|error| format!("{}: {}", error.pointer, error.message))
-                .collect()
-        })
+    SourceModel::from_json(text).map(|_| ()).map_err(|errors| {
+        errors
+            .iter()
+            .map(|error| format!("{}: {}", error.pointer, error.message))
+            .collect()
+    })
 }
 
 fn validate_files(paths: &[String]) -> Result<(), Value> {
@@ -104,16 +102,34 @@ fn probe() -> Result<(), Value> {
         .map_err(|error| json!({ "ok": false, "error": error.to_string() }))?;
     let cases: Vec<Value> = serde_json::from_str(&input)
         .map_err(|error| json!({ "ok": false, "error": error.to_string() }))?;
-    let mut out = Vec::new();
-    for (index, case) in cases.iter().enumerate() {
-        let property = case["property"].as_str().unwrap_or_default();
-        let value = &case["value"];
-        let model = probe_model(property, value);
-        let valid = validate_text(&model).is_ok();
-        out.push(json!({ "index": index, "valid": valid }));
-    }
+    let out: Vec<Value> = accepted(&cases)
+        .into_iter()
+        .enumerate()
+        .map(|(index, valid)| json!({ "index": index, "valid": valid }))
+        .collect();
     println!("{}", json!({ "ok": true, "results": out }));
     Ok(())
+}
+
+fn is_accepted(case: &Value) -> bool {
+    let property = case["property"].as_str().unwrap_or_default();
+    validate_text(&probe_model(property, &case["value"])).is_ok()
+}
+
+/// Which of the cases the model accepts, in their order. The cases do not depend on each
+/// other, so every core takes a run of them.
+fn accepted(cases: &[Value]) -> Vec<bool> {
+    let cores = thread::available_parallelism().map_or(1, NonZero::get);
+    let share = cases.len().div_ceil(cores).max(1);
+    thread::scope(|scope| {
+        let runs: Vec<_> = cases
+            .chunks(share)
+            .map(|run| scope.spawn(move || run.iter().map(is_accepted).collect::<Vec<_>>()))
+            .collect();
+        runs.into_iter()
+            .flat_map(|run| run.join().expect("a probe does not panic"))
+            .collect()
+    })
 }
 
 fn main() -> ExitCode {

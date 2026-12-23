@@ -2,6 +2,7 @@
 //! chooser lets one pick it (Smith, "Color gamut transform pairs", SIGGRAPH 1978).
 
 use super::value::channels;
+use std::f64::consts::TAU;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Hsv {
@@ -46,6 +47,30 @@ impl Hsv {
             channel(1.0)
         )
     }
+
+    /// How far from the left and from the top the color lies on a wheel with red at the right and
+    /// green after it against the clock, as shares of the wheel. What is not whole is cut to a
+    /// millionth, so that every machine gives the same.
+    pub fn on_wheel(self) -> (f64, f64) {
+        let (up, across) = (self.hue * TAU).sin_cos();
+        let share = |way: f64| ((0.5 + way * self.saturation / 2.0) * 1e6).round() / 1e6;
+        (share(across), share(-up))
+    }
+
+    /// One of the coordinates of the color, by its name in a look.
+    pub fn coordinate(self, name: &str) -> Option<f64> {
+        let (left, top) = self.on_wheel();
+        Some(match name {
+            "hue" => self.hue,
+            "saturation" => self.saturation,
+            "brightness" => self.brightness,
+            "wheel-left" => left,
+            "wheel-right" => 1.0 - left,
+            "wheel-top" => top,
+            "wheel-bottom" => 1.0 - top,
+            _ => return None,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -71,5 +96,13 @@ mod tests {
         assert_eq!((gray.hue, gray.saturation), (0.0, 0.0));
         assert_eq!(gray.pure(), "#ff0000");
         assert_eq!(Hsv::of("#000000").saturation, 0.0);
+    }
+
+    #[test]
+    fn a_color_has_its_place_on_the_wheel() {
+        assert_eq!(Hsv::of("#ffffff").on_wheel(), (0.5, 0.5));
+        assert_eq!(Hsv::of("#ff0000").on_wheel(), (1.0, 0.5));
+        assert_eq!(Hsv::of("#80ff00").on_wheel(), (0.501_027, 0.000_001));
+        assert_eq!(Hsv::of("#cc3366").on_wheel(), (0.852_385, 0.628_258));
     }
 }

@@ -1353,6 +1353,33 @@ fn a_plane_inside_a_hidden_back_face_has_a_pass_of_its_own() {
 }
 
 #[test]
+fn a_move_by_the_container_follows_its_content_box() {
+    let by = |x, y| {
+        transform(sm::TransformOperation::TranslateInContainer(
+            sm::TranslateInContainerOperation {
+                translate_in_container: sm::ContainerPercentages { x, y },
+            },
+        ))
+    };
+    let page = |width: f64, style: Style| {
+        let card = div("card", sized(20.0, 10.0, style), vec![]);
+        // Without the padding the content box is as wide as `width`.
+        let padded = vec![(P::PaddingStart, px(30.0)), (P::PaddingTop, px(5.0))];
+        laid_out(div("box", sized(width, 50.0, padded), vec![card]))
+    };
+    let place = |tree: &BoxTree| {
+        let card = box_by_id(tree, "card");
+        assert!(card.unresolved.is_empty(), "{:?}", card.unresolved);
+        let page = card.transform.as_ref().expect("transform").page;
+        crate::transform::map_point(&page, card.x, card.y).expect("point")
+    };
+    // The same model moves further in a wider container.
+    assert_eq!(place(&page(100.0, vec![by(100.0, 0.0)])), (130.0, 5.0));
+    assert_eq!(place(&page(300.0, vec![by(100.0, 0.0)])), (330.0, 5.0));
+    assert_eq!(place(&page(300.0, vec![by(-50.0, 20.0)])), (-120.0, 15.0));
+}
+
+#[test]
 fn the_offset_transform_composes_between_transform_and_rotate() {
     use sm::StyleProperty as P;
     let path = motion_line(&[(100.0, 100.0), (200.0, 100.0)]);

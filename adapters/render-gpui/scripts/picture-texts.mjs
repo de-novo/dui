@@ -67,15 +67,18 @@ function lacks(ours, theirs, frame, faintest) {
   return drawn >= needed ? "another color" : "not drawn";
 }
 
+/** A frame of a control in the pixels of a picture that has `scale` of them for a point. */
+const inPixels = (frame, margin, scale) => ({ ...frame, x: (frame.x + margin) * scale, y: (frame.y + margin) * scale, width: frame.width * scale, height: frame.height * scale });
+
 /** The frames in which a host's picture shows a text, in its own coordinates. A host that
  * names every label, or describes all it draws, answers for the whole control. */
-export function textFrames(one, margin) {
+export function textFrames(one, margin, scale = 1) {
   const parts = one.parts ?? {};
   const title = parts.labels ? undefined : one.cell?.titleRect ?? parts.titleFrame ?? parts.textRect ?? parts.contentFrame;
   // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
   const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
   const inset = one.geometry?.alignmentRectInsets ?? {};
-  const placed = (frame) => ({ ...frame, x: margin + frame.x - (inset.left ?? 0), y: margin + frame.y - (inset.top ?? 0) });
+  const placed = (frame) => inPixels({ ...frame, x: frame.x - (inset.left ?? 0), y: frame.y - (inset.top ?? 0) }, margin, scale);
   return [title, ...(parts.labels ?? []).map((label) => label.frame), ...words.map(([, { x, y, width, height }]) => ({ x, y, width, height, tight: true }))].filter(Boolean).map(placed);
 }
 
@@ -103,12 +106,12 @@ const written = (node) => [
 /** Compares the texts of one case: `missing` are those the model has no place for and those
  * that show in one picture only, `recolored` those in another color, and `unchecked` counts
  * the texts whose place the host did not record, but for those it says are not shown. */
-export function compareTexts(one, node, [ours, theirs], { margin, faintest = 12 }) {
+export function compareTexts(one, node, [ours, theirs], { margin, scale = 1, faintest = 12 }) {
   const model = written(node);
-  const [frames, described, given] = [textFrames(one, margin), describedTexts(one), textsOf(one)];
+  const [frames, described, given] = [textFrames(one, margin, scale), describedTexts(one), textsOf(one)];
   const missing = given.filter((text) => text && !model.includes(text)).map((text) => ({ text, why: "no place in the model" }));
   const recolored = [];
-  const places = [...frames.map((frame) => ({ frame })), ...described.map(({ text, frame }) => ({ text, frame: { ...frame, x: frame.x + margin, y: frame.y + margin } }))];
+  const places = [...frames.map((frame) => ({ frame })), ...described.map(({ text, frame }) => ({ text, frame: inPixels(frame, margin, scale) }))];
   for (const { text, frame } of places) {
     const why = lacks(ours, theirs, frame, faintest);
     if (why) (why === "another color" ? recolored : missing).push({ ...(text ? { text } : {}), frame, why });

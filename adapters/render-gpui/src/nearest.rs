@@ -5,7 +5,10 @@
 //! enlarged here to the device pixels it covers, each taking its nearest source pixel, and
 //! GPUI then draws it one to one.
 
-use crate::RValue;
+use crate::{
+    RValue,
+    minify::{self, Filter},
+};
 use gpui::{RenderImage, Window};
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
@@ -14,8 +17,11 @@ type Values = BTreeMap<String, RValue>;
 /// Enlarged images kept, by source image and size.
 const CACHED: usize = 32;
 
+/// The source image, the size, and the filter of a reduced one.
+type Key = (usize, u32, u32, (u8, u32));
+
 thread_local! {
-    static RESAMPLED: RefCell<BTreeMap<(usize, u32, u32), Arc<RenderImage>>> =
+    static RESAMPLED: RefCell<BTreeMap<Key, Arc<RenderImage>>> =
         const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -25,8 +31,8 @@ pub(crate) fn wanted(values: &Values) -> bool {
         Some(RValue::Keyword(mode)) if matches!(mode.as_str(), "pixelated" | "crisp-edges"))
 }
 
-/// `image` enlarged to `columns` × `rows` device pixels from its nearest pixels, when the
-/// box asks for it and the image is enlarged; otherwise `image` itself.
+/// `image` resampled to the `columns` × `rows` device pixels it covers, when the box asks for
+/// a way to enlarge or to reduce it that GPUI does not have; otherwise `image` itself.
 pub(crate) fn sampled(
     values: &Values,
     image: Arc<RenderImage>,
@@ -35,14 +41,21 @@ pub(crate) fn sampled(
 ) -> Arc<RenderImage> {
     let size = image.size(0);
     let enlarged = columns > size.width.0 as u32 || rows > size.height.0 as u32;
-    if !wanted(values) || !enlarged || columns == 0 || rows == 0 {
+    let reduced = !enlarged && (columns, rows) != (size.width.0 as u32, size.height.0 as u32);
+    let filter = Filter::of(values).filter(|_| reduced);
+    if !(enlarged && wanted(values) || filter.is_some()) || columns == 0 || rows == 0 {
         return image;
     }
-    let key = (image.id.0, columns, rows);
+    let key = (
+        image.id.0,
+        columns,
+        rows,
+        filter.map_or((0, 0), Filter::key),
+    );
     if let Some(made) = RESAMPLED.with(|cache| cache.borrow().get(&key).cloned()) {
         return made;
     }
-    let Some(made) = resample(&image, columns, rows) else {
+    let Some(made) = resample(&image, (columns, rows), filter) else {
         return image;
     };
     let dropped = RESAMPLED.with(|cache| {
@@ -62,14 +75,21 @@ pub(crate) fn sampled(
     made
 }
 
-fn resample(image: &RenderImage, columns: u32, rows: u32) -> Option<Arc<RenderImage>> {
+fn resample(
+    image: &RenderImage,
+    (columns, rows): (u32, u32),
+    filter: Option<Filter>,
+) -> Option<Arc<RenderImage>> {
     let size = image.size(0);
     let (width, height) = (
         u32::try_from(size.width.0).ok()?,
         u32::try_from(size.height.0).ok()?,
     );
     let bytes = image.as_bytes(0)?;
-    let out = enlarge(bytes, (width, height), (columns, rows))?;
+    let out = match filter {
+        Some(filter) => minify::reduce(bytes, (width, height), (columns, rows), filter)?,
+        None => enlarge(bytes, (width, height), (columns, rows))?,
+    };
     // The frame keeps the source's byte order, as `as_bytes` gives it.
     let frame = image::RgbaImage::from_raw(columns, rows, out)?;
     Some(Arc::new(RenderImage::new(smallvec::SmallVec::from_elem(
@@ -80,7 +100,7 @@ fn resample(image: &RenderImage, columns: u32, rows: u32) -> Option<Arc<RenderIm
 
 /// Four-byte pixels of a `width` × `height` image enlarged to `columns` × `rows`: each
 /// target pixel takes the source pixel under its centre.
-fn enlarge(
+pub(crate) fn enlarge(
     bytes: &[u8],
     (width, height): (u32, u32),
     (columns, rows): (u32, u32),

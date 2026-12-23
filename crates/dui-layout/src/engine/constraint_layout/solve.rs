@@ -28,6 +28,23 @@ pub(in crate::engine) const UNKNOWN_TARGET: &str =
 pub(in crate::engine) const NO_BASELINE: &str =
     "an edge constraint reads the baseline of a box without text; it is left out";
 
+/// How strongly a box keeps to its measured width, then height: against growing past it
+/// (content hugging) and against shrinking below it (compression resistance).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Keeps {
+    pub(super) hugging: [f64; 2],
+    pub(super) resistance: [f64; 2],
+}
+
+impl Default for Keeps {
+    fn default() -> Self {
+        Self {
+            hugging: [250.0; 2],
+            resistance: [750.0; 2],
+        }
+    }
+}
+
 /// A child as measured with its content.
 #[derive(Clone, Debug)]
 pub(super) struct Child {
@@ -36,6 +53,7 @@ pub(super) struct Child {
     pub(super) size: [f64; 2],
     /// Whether the style fixes the width, then the height.
     pub(super) fixed: [bool; 2],
+    pub(super) keeps: Keeps,
     /// The first baseline below the top of the box.
     pub(super) baseline: Option<f64>,
     pub(super) rules: Vec<Rule>,
@@ -144,8 +162,18 @@ impl System<'_> {
             if child.fixed[axis] {
                 self.add(at, minus(size), Operator::Equal, 1000.0);
             } else {
-                self.add(at, minus(size), Operator::LessOrEqual, 250.0);
-                self.add(at, minus(size), Operator::GreaterOrEqual, 750.0);
+                self.add(
+                    at,
+                    minus(size),
+                    Operator::LessOrEqual,
+                    child.keeps.hugging[axis],
+                );
+                self.add(
+                    at,
+                    minus(size),
+                    Operator::GreaterOrEqual,
+                    child.keeps.resistance[axis],
+                );
             }
         }
     }

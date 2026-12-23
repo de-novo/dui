@@ -201,6 +201,16 @@ pub fn svg_style(
             }
         }
         P::FontSize => length("font-size"),
+        P::FontFamily => keyword("font-family", &[]),
+        P::FontStyle => keyword("font-style", &[]),
+        P::FontWeight => match value {
+            V::Keyword { value } => Attribute("font-weight", value.clone()),
+            _ => number("font-weight"),
+        },
+        P::LetterSpacing if is_default("normal") => Attribute("letter-spacing", "0".into()),
+        P::LetterSpacing => length("letter-spacing"),
+        P::WordSpacing if is_default("normal") => Attribute("word-spacing", "0".into()),
+        P::WordSpacing => length("word-spacing"),
         P::FillRule => keyword("fill-rule", &[]),
         P::ClipFillRule => keyword("clip-rule", &[]),
         P::GradientStopColor => on(&["stop"], color("stop-color")),
@@ -503,6 +513,14 @@ pub fn svg_transform(
     use crate::transform::{affine, operations_matrix, plane};
     if operations
         .iter()
+        .any(|operation| matches!(operation, sm::TransformOperation::TranslateInContainer(_)))
+    {
+        return Some(Unsupported(
+            "a move by the size of a container is not drawn on a vector element, which has none",
+        ));
+    }
+    if operations
+        .iter()
         .any(|operation| matches!(operation, sm::TransformOperation::Offset(_)))
     {
         return Some(Unsupported(
@@ -535,7 +553,8 @@ pub fn svg_transform(
             | sm::TransformOperation::Rotate3d(_)
             | sm::TransformOperation::Perspective(_)
             | sm::TransformOperation::Matrix3d(_)
-            | sm::TransformOperation::Offset(_) => false,
+            | sm::TransformOperation::Offset(_)
+            | sm::TransformOperation::TranslateInContainer(_) => false,
         });
         return Some(Unsupported(if percentage && reference.is_none() {
             "a percentage translation needs the element's reference box"
@@ -794,6 +813,20 @@ mod tests {
                 keyword("round"),
                 "stroke-linecap",
                 "round",
+            ),
+            (
+                "tspan",
+                P::FontWeight,
+                V::Number { value: 700.0 },
+                "font-weight",
+                "700",
+            ),
+            (
+                "text",
+                P::LetterSpacing,
+                keyword("normal"),
+                "letter-spacing",
+                "0",
             ),
             (
                 "text",

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { DROPPED_REFERENCE_CSS, WATCH_DROPPED_CSS } from "./dropped-css.js";
+import { stageCellFontAssets } from "./cell-fonts.js";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -138,7 +140,8 @@ html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
       .join("") +
     `<script type="application/json" id="dui-model">${jsonScript(model)}</script>` +
     `<script type="application/json" id="dui-input">${jsonScript(input)}</script>` +
-    `<script>${elementScrollScript}</script><script>${browserJs}</script>` +
+    `<script>${elementScrollScript}</script><script>${WATCH_DROPPED_CSS}</script>` +
+    `<script>${browserJs}</script>` +
     "</body></html>"
   );
 }
@@ -313,6 +316,7 @@ async function checkCell(
   cdp: ChromeCdp,
   browserJs: string,
   outRoot: string,
+  strict: boolean,
 ): Promise<{ cell: string; captures: string[]; staleFrames: string[] }> {
   const file = cellFileName(cell);
   const { model, spec } = stored;
@@ -320,11 +324,16 @@ async function checkCell(
   const captures: string[] = [];
   const staleFrames: string[] = [];
   const errors: string[] = [];
+  // The test fonts a model's faces name are served from a folder of archive assets.
+  const assets = join(outRoot, "assets");
+  const fontBase = stageCellFontAssets(model, assets)
+    ? pathToFileURL(`${assets}/`).href
+    : undefined;
   for (const view of spec.views as Json[]) {
-    const input = { ...spec.input, ...view.input };
+    const input = { ...spec.input, ...view.input, ...(fontBase ? { assetBaseUrl: fontBase } : {}) };
     const page = await cdp.page(view.width, view.height, resolvedRenderColorScheme(model, input));
     try {
-      const html = pageHtml(model, spec, view, browserJs);
+      const html = pageHtml(model, { ...spec, input }, { ...view, input }, browserJs);
       const htmlPath = join(outRoot, "html", `${file}.${view.width}x${view.height}.html`);
       mkdirSync(join(outRoot, "html"), { recursive: true });
       writeFileSync(htmlPath, html);
@@ -332,9 +341,24 @@ async function checkCell(
       const ready = await cdp.evaluate(page, "window.__duiRenderReady === true");
       if (!ready) throw new Error("renderer did not report ready");
       await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
+      // The reference's own font faces load as the browser lays it out.
+      await cdp.evaluate(page, "document.fonts.ready.then(() => true)", true);
       for (const action of (view.actions ?? []) as Action[]) await performAction(cdp, page, action);
       await performAction(cdp, page, { type: "waitFrame" });
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
+      // A supported cell proves nothing with a declaration the browser dropped.
+      if (strict) {
+        const target = (await cdp.evaluate(page, "window.__duiDroppedCss ?? []")) as string[];
+        const reference = (await cdp.evaluate(page, DROPPED_REFERENCE_CSS)) as string[];
+        for (const text of target)
+          errors.push(
+            `${view.width}x${view.height} the renderer wrote ${text}, which the browser drops`,
+          );
+        for (const text of reference)
+          errors.push(
+            `${view.width}x${view.height} the ${text} is a declaration the browser drops`,
+          );
+      }
       const proven = await provenScreenshot(cdp, page, captureMarks(view));
       const { png } = proven;
       let { image } = proven;
@@ -375,6 +399,24 @@ async function checkCell(
   }
   if (errors.length) throw new Error(`${cell}:\n${errors.map((error) => `  ${error}`).join("\n")}`);
   return { cell, captures, staleFrames };
+}
+
+/**
+ * Deletes a cell's page and captures once its outcome is the expected one, so a run keeps
+ * only the pictures of the cells that fail it.
+ */
+function dropCellOutput(outRoot: string, cell: string, spec: Json): void {
+  const file = cellFileName(cell);
+  for (const view of (spec.views ?? []) as Json[]) {
+    const name = `${file}.${view.width}x${view.height}`;
+    rmSync(join(outRoot, "html", `${name}.html`), { force: true });
+    rmSync(join(outRoot, "captures", `${name}.png`), { force: true });
+  }
+  if (spec.capture?.stagesInTurn !== true) return;
+  // The stages captured in turn sit beside the capture as `<name>.<stage>.png`.
+  const captures = join(outRoot, "captures");
+  for (const entry of readdirSync(captures))
+    if (entry.startsWith(`${file}.`)) rmSync(join(captures, entry), { force: true });
 }
 
 function validateColumn(cells: string[]): void {
@@ -427,6 +469,9 @@ function checkStoredForms(rows: Json[], sets: ReturnType<typeof cellSetEntries>)
     throw new Error(`stored fixtures disagree with the column:\n${errors.join("\n")}`);
 }
 
+/** Fixture paths the validator takes in one command. */
+const VALIDATE_BATCH = 500;
+
 /**
  * Reads the fixtures of the cells to check, in either stored form, after the stored forms are
  * found to agree with the column, and validates their models.
@@ -450,9 +495,11 @@ function loadValidFixtures(
     writeFileSync(path, JSON.stringify(entry.model));
     return path;
   });
-  if (fixturePaths.length) {
+  // In batches: thousands of paths at once pass the system's limit on a command's arguments.
+  for (let start = 0; start < fixturePaths.length; start += VALIDATE_BATCH) {
+    const batch = fixturePaths.slice(start, start + VALIDATE_BATCH);
     const validation = JSON.parse(
-      execFileSync(validatorBinary, ["validate", ...fixturePaths], {
+      execFileSync(validatorBinary, ["validate", ...batch], {
         encoding: "utf8",
         maxBuffer: 32 * 1024 * 1024,
       }),
@@ -501,7 +548,9 @@ async function main(): Promise<void> {
   const outRoot = resolve(adapterRoot, "out");
   const stored = loadValidFixtures(executableCells, rows, outRoot);
   const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
+  // Each run keeps only its own pictures, of the cells that fail it.
   rmSync(join(outRoot, "html"), { recursive: true, force: true });
+  rmSync(join(outRoot, "captures"), { recursive: true, force: true });
   mkdirSync(outRoot, { recursive: true });
   // A cell's fixture spec can require a capture browser whose scrollbars differ from the
   // hidden default: scroll-indicator effects are invisible when scrollbars are hidden.
@@ -559,17 +608,19 @@ async function main(): Promise<void> {
         try {
           let result;
           try {
-            result = await checkCell(cell, fixture, cdp, browserJs, outRoot);
+            result = await checkCell(cell, fixture, cdp, browserJs, outRoot, expectedSupported);
           } catch (error) {
             if (!(error instanceof Error) || !error.message.includes("CDP timeout")) throw error;
             console.error(`${cell}: retrying once after a CDP timeout`);
-            result = await checkCell(cell, fixture, cdp, browserJs, outRoot);
+            result = await checkCell(cell, fixture, cdp, browserJs, outRoot, expectedSupported);
           }
           staleFrames.push(...result.staleFrames);
           if (expectedSupported) {
             supportedPassed.push(result.cell);
+            if (!result.staleFrames.length) dropCellOutput(outRoot, cell, fixture.spec);
           } else if (row.reason === "placeholder-only") {
             placeholderOnlyPassed.push(result.cell);
+            if (!result.staleFrames.length) dropCellOutput(outRoot, cell, fixture.spec);
           } else {
             failures.push(`${cell}: marked unsupported but its assertions passed`);
             console.error(failures.at(-1));
@@ -583,6 +634,7 @@ async function main(): Promise<void> {
             !isTransportFailure(message)
           ) {
             unsupportedConfirmed.push(cell);
+            dropCellOutput(outRoot, cell, fixture.spec);
           } else {
             failures.push(message);
             console.error(failures.at(-1));

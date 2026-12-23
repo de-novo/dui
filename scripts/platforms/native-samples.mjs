@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { convertElement } from "./convert.mjs";
 import { androidFacts, androidRole, androidSample } from "./android-samples.mjs";
+import { moreFacts } from "./more-samples.mjs";
 import { appleCompanions, appleSample, structureFor } from "./apple-samples.mjs";
 
 export const SAMPLES = new URL("../../fixtures/native-styles/samples.json", import.meta.url);
@@ -245,7 +246,7 @@ const factOf = (input, { value, unit }) => ({
 
 export function factsFor(entry) {
   const [platform, path] = [entry.input.split("/")[0], entry.input.slice(entry.input.indexOf("/") + 1)];
-  const own = androidFacts(entry.input);
+  const own = androidFacts(entry.input) ?? moreFacts(entry);
   if (own) return own.map((fact) => ({ platform, path, from, ...fact }));
   if (!entry.writes) {
     if (entry.part) return [];

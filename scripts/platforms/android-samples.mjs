@@ -1,6 +1,8 @@
 // Sample values for the value kinds of Android view attributes and Jetpack Compose inputs.
 // Inputs whose meaning depends on the owning view, its container or another attribute have
 // a complete fact in `FACTS`, with the other facts of the element under `with`.
+import { OPEN_ANDROID_SAMPLES } from "./open-android-samples.mjs";
+
 const ink = [0, 1, 254, 255];
 const dp = (value) => ({ value, unit: "dp" });
 const px = (value) => ({ value, unit: "px" });
@@ -27,6 +29,7 @@ const image = plain({ drawable: "image", path: "res/drawable/hero.png" });
 const line = plain({ drawable: "shape", solid: ink, size: { width: dp(1), height: dp(1) } });
 
 const KINDS = {
+  ...OPEN_ANDROID_SAMPLES,
   // A foreground covers the whole box, so its sample is a translucent color.
   androidDrawable: ({ aspect }) => (aspect === "foreground" ? plain([0, 0, 0, 128]) : card),
   composeAlign: ({ axis }) =>
@@ -40,6 +43,8 @@ const KINDS = {
   composeCorner: () => rounded(8),
   composeCornerSize: () => dp(8),
   composeCornerStyle: () => rounded(8),
+  composeCornerBasis: () => rounded(8),
+  composeShareBasis: () => ({ value: 25, unit: "percent" }),
   composeDrawStyle: () => plain({ width: px(2) }),
   composeFill: () => gradient,
   composeFilter: () =>
@@ -108,6 +113,7 @@ const WITH_ROLES = new Set([
   "composeBoxShadow",
   "composeCorner",
   "composeCornerStyle",
+  "composeCornerBasis",
   "composeIndent",
   "composeInset",
   "composeLayer",

@@ -95,7 +95,9 @@ func answers(_ spec: Spec, _ view: NSView) -> Facts {
     facts["parts"] = around.merging(["labels": words(view).map { ["frame": rect($0)] }]) { $1 }
   }
   if spec.unshown > 0 { facts["unshown"] = spec.unshown }
-  if spec.stage != nil || !spec.given.isEmpty { facts["given"] = ["slots": spec.given] }
+  var given: Facts = spec.stage != nil || !spec.given.isEmpty ? ["slots": spec.given] : [:]
+  given["accentColor"] = spec.accent
+  if !given.isEmpty { facts["given"] = given }
   return facts
 }
 
@@ -107,7 +109,7 @@ func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> F
   let probes = spec.probes(view)
   drawn["shadows"] = shadows(view)
   for scale in scales {
-    let rep = try layerPicture(stage.layers, in: view, size: view.bounds.size, scene: scene, scale: scale)
+    let rep = try layerPicture(stage, scene: scene, scale: scale)
     let file = "\(name)-\(scene.name)@\(Int(scale))x.png"
     try write(rep, to: pictures.appendingPathComponent(file))
     drawn["picture@\(Int(scale))x"] = file
@@ -136,7 +138,7 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
   facts["size"] = size.map(controlSizeName)
   facts["captureLimit"] = spec.limit(states)
   var scenes: Facts = [:]
-  for scene in Scene.all {
+  for scene in spec.scenes {
     guard let stage = staged(spec, size: size, states: states, scene: scene) else { return nil }
     if scenes.isEmpty { facts.merge(answers(spec, stage.frame)) { $1 } }
     var drawn = try draw(stage, spec, name: name, scene: scene)

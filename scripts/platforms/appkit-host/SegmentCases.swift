@@ -9,6 +9,7 @@ private struct SegmentCase {
   var pictures: Set<Int> = []
   var chosen: Set<Int> = [0]
   var disabled: Set<Int> = []
+  var isEqual = false
   var width: CGFloat? = nil
   var sizes: [NSControl.ControlSize] = [.regular]
   var states: [[String]] = [[]]
@@ -17,6 +18,7 @@ private struct SegmentCase {
 private func segmented(_ one: SegmentCase) -> NSSegmentedControl {
   let control = NSSegmentedControl(
     labels: one.labels, trackingMode: one.chosen.count > 1 ? .selectAny : .selectOne, target: nil, action: nil)
+  if one.isEqual { control.segmentDistribution = .fillEqually }
   for at in one.pictures { control.setImage(blockImage(one.picture), forSegment: at) }
   for at in one.chosen { control.setSelected(true, forSegment: at) }
   for at in one.disabled { control.setEnabled(false, forSegment: at) }
@@ -55,7 +57,7 @@ private let segmentCases: [SegmentCase] = [
   SegmentCase(sizes: allSizes, states: [[], ["disabled"]]),
   SegmentCase(name: "second", chosen: [1]), SegmentCase(name: "last", chosen: [2]),
   SegmentCase(name: "none", chosen: [], sizes: allSizes), SegmentCase(name: "both", chosen: [0, 1]),
-  SegmentCase(name: "wide", chosen: [1], width: 240), SegmentCase(name: "part-disabled", disabled: [1]),
+  SegmentCase(name: "wide", chosen: [1], width: 240), SegmentCase(name: "equal", labels: ["A", "Longer words"], chosen: [1], isEqual: true), SegmentCase(name: "part-disabled", disabled: [1]),
   SegmentCase(name: "pictures", labels: ["", "", ""], pictures: [0, 1, 2], sizes: allSizes),
   SegmentCase(name: "picture", pictures: [0], sizes: allSizes),
   SegmentCase(name: "empty", labels: ["", "", ""], chosen: [1]),
@@ -64,9 +66,10 @@ private let segmentCases: [SegmentCase] = [
 let segmentSpecs: [Spec] = segmentCases.map { one in
   Spec(
     kind: "segmented-control", variant: nil, source: "NSSegmentedControl(labels:trackingMode:target:action:)",
-    sizes: one.sizes, states: one.states, part: one.name, width: one.width, given: given(one),
+    sizes: one.sizes, states: one.states, part: one.name, width: one.width, given: given(one), counts: one.isEqual ? ["equal": 1] : [:],
     words: { view in
       if one.labels.allSatisfy(\.isEmpty) { return [] }
+      if one.isEqual { return equalWords(one.labels, size: .regular, in: view.bounds) }
       // A picture stands two points before its text.
       let pictures = Dictionary(uniqueKeysWithValues: one.pictures.map { ($0, one.picture + 2) })
       return segmentWords(one.labels, size: (view as? NSSegmentedControl)?.controlSize ?? .regular, in: view.bounds, pictures: pictures)

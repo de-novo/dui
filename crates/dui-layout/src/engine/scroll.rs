@@ -36,6 +36,7 @@ use std::collections::BTreeMap;
 use taffy::prelude::{Display, FlexDirection, LengthPercentageAuto, Rect};
 
 mod edge_fade;
+mod edge_lines;
 mod indicators;
 mod sticky;
 
@@ -116,7 +117,13 @@ fn indicator_style(
     };
     indicators::IndicatorStyle {
         bars: [bar(P::OverflowY), bar(P::OverflowX)],
-        thin: keyword(values, P::ScrollbarWidth) == Some("thin"),
+        across: if super::scrollbar_layout::own_thickness(values, env, font_size).is_some() {
+            indicators::Across::Whole
+        } else if keyword(values, P::ScrollbarWidth) == Some("thin") {
+            indicators::Across::Thin
+        } else {
+            indicators::Across::Auto
+        },
         rtl,
         insets: [
             inset(P::ScrollbarInsetTop),
@@ -168,6 +175,7 @@ pub(super) struct ScrollStyle {
     /// Whether `scrollSnapType` names an axis, also on a box that is no container.
     snap_type: bool,
     indicators: indicators::IndicatorStyle,
+    edge_lines: edge_lines::EdgeLines,
     /// The fade toward the edges the content can scroll past (`scrollEdgeEffect`).
     fade: Option<edge_fade::Fade>,
 }
@@ -252,6 +260,7 @@ impl ScrollStyle {
             clips,
             snap_type,
             indicators: indicator_style(values, env, font_size),
+            edge_lines: edge_lines::style(values),
             fade,
         }))
     }
@@ -543,9 +552,10 @@ struct Snapport {
 }
 
 /// CSS Overflow 3 §2.2: the scrollport grown by the boxes it scrolls; in-flow children add
-/// their margins and the end padding.
+/// their margins and the end padding. The overflow of right-to-left content is on its left.
 fn scrollable_extent(flat: &[Flat<'_>], at: usize, contents: &[usize], port: Area) -> Area {
     let node = flat[at].node;
+    let rtl = flat[at].scroll.is_some_and(|scroll| scroll.rtl);
     let mut extent = port;
     for &index in contents {
         let item = &flat[index];
@@ -554,9 +564,14 @@ fn scrollable_extent(flat: &[Flat<'_>], at: usize, contents: &[usize], port: Are
             item.parent == Some(at) && !matches!(item.position, Some("absolute" | "fixed"));
         if in_flow {
             area.right += item.margin.right + node.padding.right;
+            area.left -= item.margin.left + node.padding.left;
             area.bottom += item.margin.bottom + node.padding.bottom;
         }
-        extent.right = extent.right.max(area.right);
+        if rtl {
+            extent.left = extent.left.min(area.left);
+        } else {
+            extent.right = extent.right.max(area.right);
+        }
         extent.bottom = extent.bottom.max(area.bottom);
     }
     extent
@@ -731,6 +746,17 @@ pub(super) fn apply(
             indicators::of(item.node, style, start.offset, start.extent)
         })
         .collect();
+    let mut edge_lines: Vec<Vec<IndicatorRect>> = flat
+        .iter()
+        .zip(&starts)
+        .map(|(item, start)| {
+            item.scroll
+                .filter(|_| is_container(item))
+                .map_or_else(Vec::new, |scroll| {
+                    edge_lines::of(item.node, scroll.edge_lines, start.offset, start.extent)
+                })
+        })
+        .collect();
     let fades = fades(&flat, &starts, &mut reasons);
     // Tree order visits a containing block before the boxes it contains.
     let mut shifts = vec![ScrollPosition::default(); flat.len()];
@@ -749,12 +775,13 @@ pub(super) fn apply(
     write(
         root,
         &mut next,
-        &Moves {
+        &mut Moves {
             offsets: &offsets,
             shifts: &shifts,
             recorded: &recorded,
             indicators: &shown,
             fades: &fades,
+            edge_lines: &mut edge_lines,
         },
         &mut reasons,
     );
@@ -808,6 +835,7 @@ struct Moves<'a> {
     recorded: &'a [bool],
     indicators: &'a [Option<ScrollIndicators>],
     fades: &'a [Option<EdgeFade>],
+    edge_lines: &'a mut [Vec<IndicatorRect>],
 }
 
 /// The edge fade of every scroll container that asks for one.
@@ -840,7 +868,7 @@ fn fades(
 fn write(
     node: &mut BoxNode,
     next: &mut usize,
-    moves: &Moves<'_>,
+    moves: &mut Moves<'_>,
     reasons: &mut BTreeMap<usize, Vec<String>>,
 ) {
     let index = *next;
@@ -851,6 +879,7 @@ fn write(
         node.scroll_shift = shift.nonzero();
         node.scroll_indicators = moves.indicators[index];
         node.edge_fade = moves.fades[index];
+        node.scroll_edge_lines = std::mem::take(&mut moves.edge_lines[index]);
     } else {
         let own = node.scroll_shift.unwrap_or_default();
         node.scroll_shift = ScrollPosition {

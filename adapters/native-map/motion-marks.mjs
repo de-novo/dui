@@ -18,6 +18,13 @@ const MARKS = {
   },
 };
 
+/** The values with the wait of an indicator that the scroll had to show first, which stays
+ * longer than one that was still there. */
+function waiting({ firstShown }, values, isShown) {
+  if (!firstShown || isShown) return values;
+  return { ...values, [firstShown.wait]: Math.max(values[firstShown.wait], firstShown.atLeast) };
+}
+
 /** The way a mark comes and goes: one fade by a spec, or steps that repeat. */
 function courseOf(platform, rule, values, filled) {
   if (rule.fade) {
@@ -30,9 +37,9 @@ function courseOf(platform, rule, values, filled) {
 }
 
 /** The animation of a mark by its rule. `trigger` starts it: for an indicator, the end of
- * the gesture that scrolls. */
-export function markMotion(platform, rule, given, { filled, trigger }) {
-  const values = argumentsOf(rule, given);
+ * the gesture that scrolls. `isShown` says that it was still there when the scroll began. */
+export function markMotion(platform, rule, given, { filled, trigger, isShown = false }) {
+  const values = waiting(rule, argumentsOf(rule, given), isShown);
   const { property, value } = MARKS[rule.mark];
   const { timing, shares } = courseOf(platform, rule, values, filled);
   const keyframes = shares.map(({ offset, share, easing }) => ({ offset, value: value(rule, values, share), ...(easing ? { easing } : {}) }));
