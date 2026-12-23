@@ -32,6 +32,8 @@
     "box": "https://developer.apple.com/documentation/appkit/nsbox",
     "row": "https://developer.apple.com/documentation/appkit/nstablerowview",
     "table": "https://developer.apple.com/documentation/appkit/nstableview/style-swift.enum",
+    "list": "https://developer.apple.com/documentation/swiftui/list",
+    "section": "https://developer.apple.com/documentation/swiftui/section",
     "window": "https://developer.apple.com/documentation/appkit/nswindow",
     "bar": "https://developer.apple.com/documentation/appkit/nswindow/toolbarstyle-swift.property",
     "toolbar": "https://developer.apple.com/documentation/appkit/nstoolbaritem",
@@ -478,6 +480,41 @@
       "dark": "#272727",
       "source": "measured"
     },
+    "flatListJoint": {
+      "light": "#c6c6c6",
+      "dark": "#585858",
+      "source": "measured"
+    },
+    "flatListJointFocused": {
+      "light": "#3383e7",
+      "dark": "#337ada",
+      "source": "measured"
+    },
+    "flatListJointFocusedInactive": {
+      "light": "#c6c6c6",
+      "dark": "#585858",
+      "source": "measured"
+    },
+    "floatingEdge": {
+      "light": "#d9d9d9",
+      "dark": "#434343",
+      "source": "measured"
+    },
+    "floatingEdgeBelow": {
+      "light": "#c7c7c7",
+      "dark": "#565656",
+      "source": "measured"
+    },
+    "floatingLine": {
+      "light": "#c4c4c4",
+      "dark": "#555555",
+      "source": "measured"
+    },
+    "floatingLineBelow": {
+      "light": "#b3b3b3",
+      "dark": "#676767",
+      "source": "measured"
+    },
     "gaugeCritical": {
       "light": "#ff383c",
       "dark": "#ff4245",
@@ -562,6 +599,36 @@
       "light": "#000000d8",
       "dark": "#ffffffd8",
       "source": "colors"
+    },
+    "listBorder": {
+      "light": "#c0c0c0",
+      "dark": "#565656",
+      "source": "measured"
+    },
+    "listHeader": {
+      "light": "#808080",
+      "dark": "#9a9a9a",
+      "source": "measured"
+    },
+    "listJoint": {
+      "light": "#c5c5c5",
+      "dark": "#585858",
+      "source": "measured"
+    },
+    "listJointFocused": {
+      "light": "#5c9cec",
+      "dark": "#5c95e1",
+      "source": "measured"
+    },
+    "listJointFocusedInactive": {
+      "light": "#c5c5c5",
+      "dark": "#585858",
+      "source": "measured"
+    },
+    "listLine": {
+      "light": "#e6e6e6",
+      "dark": "#343434",
+      "source": "measured"
     },
     "lowTitle": {
       "light": "#595959",
@@ -991,6 +1058,36 @@
     "sidebarJointInactive": {
       "light": "#e9e9e9",
       "dark": "#292929",
+      "source": "measured"
+    },
+    "sidebarListChosenInk": {
+      "light": "#424242",
+      "dark": "#ececec",
+      "source": "measured"
+    },
+    "sidebarListChosenInkInactive": {
+      "light": "#9c9c9c",
+      "dark": "#878787",
+      "source": "measured"
+    },
+    "sidebarListHeader": {
+      "light": "#a9a9a9",
+      "dark": "#676767",
+      "source": "measured"
+    },
+    "sidebarListHeaderInactive": {
+      "light": "#b0b0b0",
+      "dark": "#696969",
+      "source": "measured"
+    },
+    "sidebarListInk": {
+      "light": "#464646",
+      "dark": "#e9e9e9",
+      "source": "measured"
+    },
+    "sidebarListInkInactive": {
+      "light": "#b0b0b0",
+      "dark": "#696969",
       "source": "measured"
     },
     "sliderFilled": {
@@ -6403,6 +6500,370 @@
         ]
       }
     },
+    "list": {
+      "source": "list",
+      "hands": [
+        "variant:inset",
+        "focused",
+        "inactive",
+        "first",
+        "last"
+      ],
+      "plain": [
+        "inset"
+      ],
+      "root": {
+        "name": "list",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "background": "$textBackground",
+          "color": "$label",
+          "overflow": "hidden"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:sidebar"
+            ],
+            "style": {
+              "background": "$sidebar"
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar",
+              "inactive"
+            ],
+            "style": {
+              "background": "$sidebarInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:bordered"
+            ],
+            "style": {
+              "padding": 1
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "border",
+            "source": "measured",
+            "only": [
+              "variant:bordered"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0,
+              "border": 1,
+              "borderColor": "$listBorder"
+            }
+          },
+          {
+            "name": "place",
+            "source": "measured",
+            "repeat": "slot:content",
+            "style": {
+              "position": "relative",
+              "direction": "column",
+              "width": "fill"
+            },
+            "when": [
+              {
+                "if": [
+                  "first",
+                  "!item:list-section"
+                ],
+                "style": {
+                  "marginTop": 10
+                }
+              },
+              {
+                "if": [
+                  "first",
+                  "!item:list-section",
+                  "variant:plain"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "first",
+                  "!item:list-section",
+                  "variant:bordered"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "!first",
+                  "item:list-section"
+                ],
+                "style": {
+                  "marginTop": 20
+                }
+              },
+              {
+                "if": [
+                  "!first",
+                  "item:list-section",
+                  "variant:plain"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "!first",
+                  "item:list-section",
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "marginTop": 13
+                }
+              },
+              {
+                "if": [
+                  "previous:list-section",
+                  "!item:list-section"
+                ],
+                "style": {
+                  "marginTop": 20
+                }
+              },
+              {
+                "if": [
+                  "previous:list-section",
+                  "!item:list-section",
+                  "variant:plain"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "previous:list-section",
+                  "!item:list-section",
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "marginTop": 13
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "chosen",
+                "source": "measured",
+                "only": [
+                  "item:selected"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                  "bottom": 0,
+                  "background": "$unemphasizedSelectedContent"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$selectedContent"
+                    }
+                  },
+                  {
+                    "if": [
+                      "focused",
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$unemphasizedSelectedContent"
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:plain|bordered"
+                    ],
+                    "style": {
+                      "left": 10,
+                      "right": 10,
+                      "borderTopLeftRadius": 8.32,
+                      "borderTopRightRadius": 8.32,
+                      "borderBottomLeftRadius": 8.32,
+                      "borderBottomRightRadius": 8.32
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:plain|bordered",
+                      "previous:selected"
+                    ],
+                    "style": {
+                      "borderTopLeftRadius": 0,
+                      "borderTopRightRadius": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "!variant:plain|bordered",
+                      "next:selected"
+                    ],
+                    "style": {
+                      "borderBottomLeftRadius": 0,
+                      "borderBottomRightRadius": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "joint",
+                "source": "measured",
+                "only": [
+                  "item:selected",
+                  "next:selected",
+                  "!variant:sidebar"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "height": 1,
+                  "left": 16,
+                  "right": 16,
+                  "background": "$listJoint"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 8,
+                      "right": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:bordered"
+                    ],
+                    "style": {
+                      "left": 6,
+                      "right": 6
+                    }
+                  },
+                  {
+                    "if": [
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$listJointFocused"
+                    }
+                  },
+                  {
+                    "if": [
+                      "focused",
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$listJointFocusedInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:plain|bordered"
+                    ],
+                    "style": {
+                      "background": "$flatListJoint"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:plain|bordered",
+                      "focused"
+                    ],
+                    "style": {
+                      "background": "$flatListJointFocused"
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:plain|bordered",
+                      "focused",
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$flatListJointFocusedInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line",
+                "source": "measured",
+                "only": [
+                  "!variant:sidebar",
+                  "!item:list-section",
+                  "!last",
+                  "!item:selected",
+                  "!next:selected"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "height": 1,
+                  "left": 16,
+                  "right": 16,
+                  "background": "$listLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 8,
+                      "right": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:bordered"
+                    ],
+                    "style": {
+                      "left": 6,
+                      "right": 6
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "item",
+                "style": {
+                  "position": "relative",
+                  "direction": "column"
+                },
+                "slot": "item"
+              }
+            ]
+          }
+        ]
+      }
+    },
     "list-row": {
       "source": "row",
       "root": {
@@ -6417,7 +6878,69 @@
         "when": [
           {
             "if": [
-              "selected"
+              "variant:inset"
+            ],
+            "style": {
+              "minHeight": 24,
+              "paddingStart": 16,
+              "paddingEnd": 16,
+              "paddingY": 4
+            }
+          },
+          {
+            "if": [
+              "variant:plain"
+            ],
+            "style": {
+              "minHeight": 24,
+              "paddingStart": 8,
+              "paddingEnd": 9,
+              "paddingY": 4
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar"
+            ],
+            "style": {
+              "minHeight": 32,
+              "paddingStart": 16,
+              "paddingEnd": 16,
+              "paddingY": 4
+            }
+          },
+          {
+            "if": [
+              "variant:bordered"
+            ],
+            "style": {
+              "minHeight": 24,
+              "paddingStart": 6,
+              "paddingEnd": 6,
+              "paddingY": 4
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar"
+            ],
+            "style": {
+              "color": "$sidebarListInk"
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar",
+              "inactive"
+            ],
+            "style": {
+              "color": "$sidebarListInkInactive"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "!variant:inset|plain|sidebar|bordered"
             ],
             "style": {
               "color": "$onAccent"
@@ -6426,10 +6949,62 @@
           {
             "if": [
               "selected",
+              "inactive",
+              "!variant:inset|plain|sidebar|bordered"
+            ],
+            "style": {
+              "color": "$label"
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar",
+              "selected"
+            ],
+            "style": {
+              "color": "$sidebarListChosenInk"
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar",
+              "selected",
+              "inactive"
+            ],
+            "style": {
+              "color": "$sidebarListChosenInkInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:inset|plain|sidebar|bordered",
+              "selected",
+              "focused"
+            ],
+            "style": {
+              "color": "$onAccent"
+            }
+          },
+          {
+            "if": [
+              "variant:inset|plain|bordered",
+              "selected",
+              "focused",
               "inactive"
             ],
             "style": {
               "color": "$label"
+            }
+          },
+          {
+            "if": [
+              "variant:sidebar",
+              "selected",
+              "focused",
+              "inactive"
+            ],
+            "style": {
+              "color": "$sidebarListChosenInkInactive"
             }
           }
         ],
@@ -6438,7 +7013,8 @@
             "name": "selection",
             "source": "measured",
             "only": [
-              "selected"
+              "selected",
+              "!variant:inset|plain|sidebar|bordered"
             ],
             "style": {
               "position": "absolute",
@@ -6467,6 +7043,728 @@
               "position": "relative"
             },
             "slot": "content"
+          }
+        ]
+      }
+    },
+    "list-section": {
+      "source": "section",
+      "hands": [
+        "variant:inset",
+        "focused",
+        "inactive"
+      ],
+      "plain": [
+        "inset"
+      ],
+      "root": {
+        "name": "section",
+        "style": {
+          "direction": "column",
+          "width": "fill"
+        },
+        "parts": [
+          {
+            "name": "above",
+            "source": "measured",
+            "only": [
+              "has:first",
+              "variant:sidebar"
+            ],
+            "style": {
+              "height": 10
+            }
+          },
+          {
+            "name": "header",
+            "source": "measured",
+            "only": [
+              "slot:title"
+            ],
+            "style": {
+              "position": "relative",
+              "alignItems": "center",
+              "whiteSpace": "nowrap",
+              "fontSize": 11,
+              "fontWeight": 600,
+              "color": "$listHeader",
+              "height": 28,
+              "paddingStart": 16,
+              "paddingEnd": 16
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:plain"
+                ],
+                "style": {
+                  "height": 28,
+                  "paddingStart": 8,
+                  "paddingEnd": 9
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "height": 19,
+                  "paddingStart": 14,
+                  "paddingEnd": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:bordered"
+                ],
+                "style": {
+                  "height": 28,
+                  "paddingStart": 6,
+                  "paddingEnd": 6
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarListHeader"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarListHeaderInactive"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "slot": "title"
+              },
+              {
+                "name": "line",
+                "source": "measured",
+                "only": [
+                  "!variant:sidebar",
+                  "!has:first"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "height": 1,
+                  "left": 16,
+                  "right": 16,
+                  "background": "$listLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 0,
+                      "right": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:bordered"
+                    ],
+                    "style": {
+                      "left": 6,
+                      "right": 6
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "edge",
+                "source": "measured",
+                "only": [
+                  "has:first",
+                  "!variant:sidebar"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0.5,
+                  "height": 0.5,
+                  "left": 0,
+                  "right": 0,
+                  "background": "$floatingEdge"
+                },
+                "when": []
+              },
+              {
+                "name": "edge-below",
+                "source": "measured",
+                "only": [
+                  "has:first",
+                  "!variant:sidebar"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "height": 0.5,
+                  "left": 0,
+                  "right": 0,
+                  "background": "$floatingEdgeBelow"
+                },
+                "when": []
+              },
+              {
+                "name": "over",
+                "source": "measured",
+                "only": [
+                  "has:first",
+                  "!variant:sidebar"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0.5,
+                  "height": 0.5,
+                  "left": 16,
+                  "right": 16,
+                  "background": "$floatingLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 0,
+                      "right": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:bordered"
+                    ],
+                    "style": {
+                      "left": 6,
+                      "right": 6
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "over-below",
+                "source": "measured",
+                "only": [
+                  "has:first",
+                  "!variant:sidebar"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "height": 0.5,
+                  "left": 16,
+                  "right": 16,
+                  "background": "$floatingLineBelow"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 0,
+                      "right": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:bordered"
+                    ],
+                    "style": {
+                      "left": 6,
+                      "right": 6
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "rows",
+            "source": "measured",
+            "style": {
+              "direction": "column"
+            },
+            "when": [
+              {
+                "if": [
+                  "has:first",
+                  "slot:title"
+                ],
+                "style": {
+                  "marginTop": 10
+                }
+              },
+              {
+                "if": [
+                  "has:first",
+                  "slot:title",
+                  "variant:plain"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "has:first",
+                  "slot:title",
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "has:first",
+                  "slot:title",
+                  "variant:bordered"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "has:first",
+                  "!slot:title",
+                  "!variant:sidebar"
+                ],
+                "style": {
+                  "marginTop": 10
+                }
+              },
+              {
+                "if": [
+                  "has:first",
+                  "!slot:title",
+                  "!variant:sidebar",
+                  "variant:plain"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              },
+              {
+                "if": [
+                  "has:first",
+                  "!slot:title",
+                  "!variant:sidebar",
+                  "variant:bordered"
+                ],
+                "style": {
+                  "marginTop": 0
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "place",
+                "repeat": "slot:content",
+                "style": {
+                  "position": "relative",
+                  "direction": "column",
+                  "width": "fill"
+                },
+                "parts": [
+                  {
+                    "name": "chosen",
+                    "source": "measured",
+                    "only": [
+                      "item:selected"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": 0,
+                      "bottom": 0,
+                      "background": "$unemphasizedSelectedContent"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "background": "$selectedContent"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused",
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$unemphasizedSelectedContent"
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:plain|bordered"
+                        ],
+                        "style": {
+                          "left": 10,
+                          "right": 10,
+                          "borderTopLeftRadius": 8.32,
+                          "borderTopRightRadius": 8.32,
+                          "borderBottomLeftRadius": 8.32,
+                          "borderBottomRightRadius": 8.32
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:plain|bordered",
+                          "previous:selected"
+                        ],
+                        "style": {
+                          "borderTopLeftRadius": 0,
+                          "borderTopRightRadius": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "!variant:plain|bordered",
+                          "next:selected"
+                        ],
+                        "style": {
+                          "borderBottomLeftRadius": 0,
+                          "borderBottomRightRadius": 0
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "joint",
+                    "source": "measured",
+                    "only": [
+                      "item:selected",
+                      "next:selected",
+                      "!variant:sidebar"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": 0,
+                      "height": 1,
+                      "left": 16,
+                      "right": 16,
+                      "background": "$listJoint"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "left": 8,
+                          "right": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:bordered"
+                        ],
+                        "style": {
+                          "left": 6,
+                          "right": 6
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused"
+                        ],
+                        "style": {
+                          "background": "$listJointFocused"
+                        }
+                      },
+                      {
+                        "if": [
+                          "focused",
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$listJointFocusedInactive"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:plain|bordered"
+                        ],
+                        "style": {
+                          "background": "$flatListJoint"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:plain|bordered",
+                          "focused"
+                        ],
+                        "style": {
+                          "background": "$flatListJointFocused"
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:plain|bordered",
+                          "focused",
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$flatListJointFocusedInactive"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "line",
+                    "source": "measured",
+                    "only": [
+                      "!variant:sidebar",
+                      "!last",
+                      "!item:selected",
+                      "!next:selected"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": 0,
+                      "height": 1,
+                      "left": 16,
+                      "right": 16,
+                      "background": "$listLine"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "left": 8,
+                          "right": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:bordered"
+                        ],
+                        "style": {
+                          "left": 6,
+                          "right": 6
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "line-end",
+                    "source": "measured",
+                    "only": [
+                      "!variant:sidebar",
+                      "last",
+                      "!has:last",
+                      "!item:selected",
+                      "!next:selected"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": 0,
+                      "height": 1,
+                      "left": 16,
+                      "right": 16,
+                      "background": "$listLine"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "left": 8,
+                          "right": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:bordered"
+                        ],
+                        "style": {
+                          "left": 6,
+                          "right": 6
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "line-end",
+                    "source": "measured",
+                    "only": [
+                      "!variant:sidebar",
+                      "last",
+                      "has:last",
+                      "slot:footer",
+                      "!item:selected",
+                      "!next:selected"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "bottom": 0,
+                      "height": 1,
+                      "left": 16,
+                      "right": 16,
+                      "background": "$listLine"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "left": 8,
+                          "right": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "variant:bordered"
+                        ],
+                        "style": {
+                          "left": 6,
+                          "right": 6
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "item",
+                    "style": {
+                      "position": "relative",
+                      "direction": "column"
+                    },
+                    "slot": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "footer",
+            "source": "measured",
+            "only": [
+              "slot:footer"
+            ],
+            "style": {
+              "position": "relative",
+              "alignItems": "center",
+              "whiteSpace": "nowrap",
+              "fontSize": 11,
+              "fontWeight": 600,
+              "color": "$listHeader",
+              "height": 28,
+              "paddingStart": 16,
+              "paddingEnd": 16
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:plain"
+                ],
+                "style": {
+                  "height": 28,
+                  "paddingStart": 8,
+                  "paddingEnd": 9
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "height": 19,
+                  "paddingStart": 14,
+                  "paddingEnd": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:bordered"
+                ],
+                "style": {
+                  "height": 28,
+                  "paddingStart": 6,
+                  "paddingEnd": 6
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar"
+                ],
+                "style": {
+                  "color": "$sidebarListHeader",
+                  "display": "none"
+                }
+              },
+              {
+                "if": [
+                  "variant:sidebar",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$sidebarListHeaderInactive"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "text",
+                "slot": "footer"
+              },
+              {
+                "name": "line",
+                "source": "measured",
+                "only": [
+                  "!variant:sidebar",
+                  "!has:last"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "height": 1,
+                  "left": 16,
+                  "right": 16,
+                  "background": "$listLine"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:plain"
+                    ],
+                    "style": {
+                      "left": 0,
+                      "right": 0
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:bordered"
+                    ],
+                    "style": {
+                      "left": 6,
+                      "right": 6
+                    }
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

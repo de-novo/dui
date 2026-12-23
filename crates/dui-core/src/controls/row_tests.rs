@@ -41,7 +41,7 @@ fn a_row_knows_the_chosen_ones_beside_it_and_whether_it_is_odd() {
     let root = json!({ "parts": [
         { "name": "row", "repeat": "slot:content", "when": [
             { "if": ["next:selected"], "style": { "opacity": 0.5 } },
-            { "if": ["odd"], "style": { "width": 10 } }
+            { "if": ["odd", "item:row", "!item:other"], "style": { "width": 10 } }
         ], "parts": [{ "name": "item", "slot": "item" }] },
         { "name": "rest", "only": ["odd:content"], "style": { "height": 1 } }
     ] });
@@ -68,4 +68,26 @@ fn a_table_hands_its_numbers_to_the_rows() {
     let numbers = &row.control.as_ref().expect("a row").numbers;
     assert_eq!(numbers.get("lines"), Some(&1.0));
     assert_eq!(numbers.len(), 1);
+}
+
+#[test]
+fn a_list_hands_its_places_and_the_variant_it_assumes_to_the_rows() {
+    let rows = [row("one", json!([])), row("two", json!([]))];
+    let hands = json!(["variant:inset", "first", "last"]);
+    let (mut element, looks) = table(&rows, json!({}), hands);
+    super::hands::hand_down(&mut element, &looks).expect("places to hand down");
+    let found: Vec<_> = element
+        .children
+        .iter()
+        .map(|row| {
+            let Node::Element(row) = row else {
+                panic!("the row is an element");
+            };
+            let control = row.control.as_ref().expect("a row");
+            let has = |name| control.numbers.contains_key(name);
+            (control.variant.as_deref(), has("first"), has("last"))
+        })
+        .collect();
+    let inset = Some("inset");
+    assert_eq!(found, [(inset, true, false), (inset, false, true)]);
 }

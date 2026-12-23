@@ -92,19 +92,17 @@ impl Scene<'_> {
                 let from = self.number(from)? as usize;
                 item(&|index, _| (index + from) % columns == wanted)
             }
-            // The node of a repeated slot, or the one before it, is a selected control.
-            Some(("item", "selected")) => {
-                item(&|index, _| self.selected.get(index).is_some_and(|one| *one))
-            }
-            Some(("previous", "selected")) => item(&|index, _| {
-                let previous = index.checked_sub(1);
-                previous
-                    .and_then(|at| self.selected.get(at))
-                    .is_some_and(|one| *one)
+            // `item:selected`, `next:row`: the node of a repeated slot, or the one before or after
+            // it, is a selected control or a control of this kind.
+            Some((place @ ("item" | "previous" | "next"), name)) => item(&|index, _| {
+                let at = match place {
+                    "previous" => index.checked_sub(1),
+                    "next" => Some(index + 1),
+                    _ => Some(index),
+                };
+                at.and_then(|at| self.items.get(at))
+                    .is_some_and(|one| one.is(name))
             }),
-            Some(("next", "selected")) => {
-                item(&|index, _| self.selected.get(index + 1).is_some_and(|one| *one))
-            }
             // Every second repetition, and a slot that holds an odd number of nodes.
             None if condition == "odd" => item(&|index, _| index % 2 == 1),
             Some(("odd", slot)) => {

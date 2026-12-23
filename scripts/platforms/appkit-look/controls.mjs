@@ -3,11 +3,12 @@
 import { buttonGroup, navigationBar, toolbar, toolbarButton, window, withToolbarSearch } from "./bars.mjs";
 import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
-import { divider, groupBox, row } from "./containers.mjs";
+import { divider, groupBox } from "./containers.mjs";
 import { calendar, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, label, search, textField } from "./fields.mjs";
 import { gauge, rating } from "./levels.mjs";
+import { list, listRow, listSection } from "./lists.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { stepper } from "./steppers.mjs";
@@ -26,7 +27,9 @@ export const CONTROLS = {
   "drop-down-list": (facts) => popup(facts),
   gauge,
   "group-box": groupBox,
-  "list-row": row,
+  list,
+  "list-row": listRow,
+  "list-section": listSection,
   "menu-button": pullDown,
   "navigation-bar": navigationBar,
   "password-field": (facts) => textField(facts, "password-field"),

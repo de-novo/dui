@@ -50,7 +50,7 @@ function columnRoom(facts) {
 const across = (style) => ({ position: "absolute", left: 0, right: 0, ...style });
 
 /// The corner of a band or of the chosen rows, from the area that a band covers.
-function bandCorner(facts) {
+export function bandCorner(facts) {
   const { width, height, area } = facts.probe("table-striped", "band");
   return round(Math.sqrt((width * height - area) / (4 - Math.PI)));
 }
