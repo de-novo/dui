@@ -87,8 +87,56 @@ function projected({ picture, div }: PainterKit): void {
     ]);
 }
 
+/** A list of filters over what is behind a box, in their order. */
+function filteredBehind({ picture, div }: PainterKit): void {
+  const px = (value: number): Json => ({ value, unit: "px" });
+  const lists: Record<string, Json[]> = {
+    "saturate-blur": [
+      { kind: "saturate", amount: 1.8 },
+      { kind: "blur", radius: px(6) },
+    ],
+    "blur-brightness": [
+      { kind: "blur", radius: px(4) },
+      { kind: "brightness", amount: 1.4 },
+    ],
+    "invert-then-darker": [
+      { kind: "invert", amount: 1 },
+      { kind: "brightness", amount: 0.5 },
+    ],
+    grayscale: [{ kind: "grayscale", amount: 1 }],
+    "hue-and-contrast": [
+      { kind: "hueRotate", degrees: 90 },
+      { kind: "contrast", amount: 0.6 },
+    ],
+    "half-opacity": [
+      { kind: "blur", radius: px(4) },
+      { kind: "opacity", amount: 0.5 },
+    ],
+  };
+  const at = (left: number, top: number, width: number, height: number): Style => ({
+    position: "absolute",
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  });
+  for (const [name, operations] of Object.entries(lists))
+    picture("backdropBlur", name, [
+      ...["#ff8000", "#4080c0", "#208040", "#c02060"].map((background, index) =>
+        div({ ...at(20 + 40 * index, 10, 24, 120), background }),
+      ),
+      div({
+        ...at(30, 30, 130, 80),
+        borderRadius: "16px",
+        background: "#ffffff40",
+        backdropBlur: { kind: "filters", operations },
+      }),
+    ]);
+}
+
 export function painterPictures(kit: PainterKit, shaped: Style, notched: Style): void {
   letterCase(kit);
   shapesInGroups(kit, shaped, notched);
   projected(kit);
+  filteredBehind(kit);
 }

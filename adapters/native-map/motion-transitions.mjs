@@ -1,6 +1,7 @@
 // Transitions of content that appears or goes away: where each one starts or ends.
 // The result is a list of effects `{ phase, tracks?, geometry?, timing }`; one of a node that the
 // platform adds has that node as `part`.
+import { coverEffect } from "./motion-covers.mjs";
 import { flipEffects } from "./motion-flips.mjs";
 import { throughContainer, toContainerEdge } from "./motion-container.mjs";
 import { pointOf } from "./motion-places.mjs";
@@ -73,16 +74,25 @@ function endOf(rule, values, phase) {
   return value;
 }
 
+/** The sides a rule exchanges. `flipped` is a rule whose top is where y ends: in a view of AppKit
+ * that depends on its axis. */
+function sidesOf({ sides, flipped }, named, { yAxis }) {
+  if (!flipped || !/top|bottom/.test(named)) return sides;
+  return own({ up: {}, down: sides }, yAxis) ?? gap("flippedSide");
+}
+
 /** What one phase of a transition does to the node. */
 function effectOf(rule, values, phase, context) {
   const { platform, rtl } = context;
   if (rule.veil) return veilEffect(rule, values, phase);
+  const cover = coverEffect(rule, phase, context);
+  if (cover) return cover;
   if (rule.rounds) return roundsEffect(rule, values, phase, context);
   if (rule.still === phase) return { tracks: [{ property: "opacity", keyframes: fading(phase, rule.fades) }] };
   const moves = rule.through ? throughContainer(rule.through, values, phase, context) : rule.toEdge && toContainerEdge(rule.toEdge, values, context);
   if (moves) return { tracks: [partTrack(platform, rule, both(phase, moves))] };
   const end = endOf(rule, values, phase);
-  if (rule.holds !== undefined) return { tracks: [constant("opacity", rule.holds)] };
+  if (rule.holds !== undefined) return { tracks: [constant("opacity", rule.holds)], ...(rule.fill ? { fill: rule.fill } : {}) };
   if (rule.size) return sizeEffect(rule, values, phase, end, context);
   if (rule.property) return { tracks: [{ property: rule.property, keyframes: both(phase, { kind: "number", value: numberOf(platform, end, "end") }) }] };
   if (rule.blur) return { tracks: [{ property: "filter", keyframes: blurring(phase, rule.blur, motionTable(platform).unit) }] };
@@ -91,8 +101,7 @@ function effectOf(rule, values, phase, context) {
   const isSide = isRecord(end) ? "edge" in end : typeof end === "string";
   if (!isSide) return { tracks: [partTrack(platform, rule, both(phase, end), context.unit)] };
   const named = sideOf(end);
-  if (rule.flipped === true && /top|bottom/.test(named)) gap("flippedSide");
-  const side = own(rule.sides, named) ?? named;
+  const side = own(sidesOf(rule, named, context), named) ?? named;
   const turned = (rule.oppositeExit && phase === "exit") || rule.opposite;
   const tracks = [partTrack(platform, rule, both(phase, outside(turned ? OPPOSITE[side] : side, rtl)))];
   if (rule.fades) tracks.push({ property: "opacity", keyframes: fading(phase, rule.fades) });
@@ -136,13 +145,14 @@ function namedTransitions(rule, values) {
   return [entry].flat();
 }
 
-/** The transition that one of the options of a call names, with the length and curve of the call.
- * Without such an option the new content is there at once. */
+/** The transitions that the options of a call name, with the length and curve of the call or those
+ * of the platform. Only a rule with `several` takes more than the first. Without such an option the
+ * new content is there at once. */
 function optional(platform, rule, values, inner) {
   const options = [values[rule.optional]].flat().map((option) => String(option).replace(/^.*\./, ""));
-  const chosen = options.map((option) => rule.prefix + option).find((name) => ruleOf(platform, "transitions", name));
-  if (!chosen) return [];
-  return inner(chosen, { timing: { type: rule.spec, arguments: { withDuration: values[rule.duration], options: options.map((option) => rule.prefix + option) } } });
+  const named = options.map((option) => rule.prefix + option).filter((name) => ruleOf(platform, "transitions", name));
+  const timing = rule.timing ?? { type: rule.spec, arguments: { withDuration: values[rule.duration], options: options.map((option) => rule.prefix + option) } };
+  return named.slice(0, rule.several ? undefined : 1).flatMap((name) => inner(name, { timing }));
 }
 
 const PHASES = { enter: ["enter"], exit: ["exit"], both: ["enter", "exit"] };

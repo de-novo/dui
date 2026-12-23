@@ -12,6 +12,24 @@ const TEXTS = {
   onTooltip: "tooltip",
 };
 
+/// A row of a menu has the highlight of the framework's lists, not the one of Material. Under a
+/// finger it is measured in the middle of the ripple, which is fainter at the ends.
+export const rowHighlights = (cases) =>
+  Object.fromEntries(
+    ["hovered", "pressed", "focused"].map((state) => [
+      `row${state[0].toUpperCase()}${state.slice(1)}`,
+      {
+        ...Object.fromEntries(
+          SCHEMES.map((scheme) => [
+            scheme,
+            cases[`menu-item-${state}`].scenes[scheme].measured.fill,
+          ]),
+        ),
+        source: "measured",
+      },
+    ]),
+  );
+
 export function colorsOf({ cases }) {
   const both = (read) => ({
     ...Object.fromEntries(SCHEMES.map((scheme) => [scheme, read(scheme)])),
@@ -31,6 +49,7 @@ export function colorsOf({ cases }) {
     switchCheckedPressed: highlight("checked-pressed"),
     switchCheckedFocused: highlight("checked-focused"),
     tooltip: both((scheme) => cases.tooltip.scenes[scheme].measured.fill),
+    ...rowHighlights(cases),
     // The handle of a slider that is disabled covers its track, so it lets nothing through.
     sliderDisabledHandle: both(
       (scheme) =>
@@ -62,8 +81,7 @@ export function textsOf({ cases }, base) {
     const { size, weight, letterSpacing = 0 } = cases[id].parts.labels[at].font;
     const spacing = round(size * letterSpacing);
     const { style } = base.text[name];
-    if (style.fontSize !== size)
-      throw new Error(`${name} is ${size}sp in ${id}`);
+    if (style.fontSize !== size) throw new Error(`${name} is ${size}sp in ${id}`);
     return [
       name,
       {
@@ -71,9 +89,7 @@ export function textsOf({ cases }, base) {
           fontSize: size,
           fontWeight: weight,
           letterSpacing:
-            Math.abs(spacing - style.letterSpacing) < 0.01
-              ? style.letterSpacing
-              : spacing,
+            Math.abs(spacing - style.letterSpacing) < 0.01 ? style.letterSpacing : spacing,
           fontExtentPadding: "font-extents",
         },
         source: "measured",

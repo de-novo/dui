@@ -203,6 +203,7 @@ test("shared elements and moved items change their box", () => {
   assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other", keepsPlace: true });
   assert.deepEqual([hero.timing.durationMs, hero.timing.easing.points], [300, [0.4, 0, 0.2, 1]]);
   assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1, properties: ".position" }, { spec: "smooth" }).geometry, { changes: "position", matched: "other" });
+  assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1 }, { spec: "smooth" }).geometry, { changes: "both", matched: "other", keepsPlace: true });
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
   assert.equal(shared("Compose", "sharedElement", {}).timing.easing.stiffness, 400);
   const bounds = (given) => shared("Compose", "sharedBounds", given).geometry;

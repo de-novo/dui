@@ -65,8 +65,29 @@ function textShift(values: Record<string, Json>): number | undefined {
   return (share - 0.5) * Number(leading.value) * Number(size.value);
 }
 
-/** The block's CSS: the strut's font and line height, or nothing where CSS has none. */
+/**
+ * Whether the strut's font size counts from the element's own font or line height, which
+ * CSS `font-size` takes from the parent instead.
+ */
+function ownFontRelative(values: Record<string, Json>): boolean {
+  const size = values.lineStrutFontSize;
+  const relative = (length: Json | undefined) =>
+    ["em", "ex", "ch", "cap", "ic", "lh", "percent"].includes(String(length?.unit));
+  if (size?.kind === "clamp") return [size.min, size.preferred, size.max].some(relative);
+  return size?.kind === "length" && relative(size);
+}
+
+/**
+ * The block's CSS: the strut's font and line height, or nothing where CSS has none. A strut
+ * font size that counts from the element's own font goes on an inner block instead
+ * (`strutText`), whose parent the element is.
+ */
 function strutBlock(values: Record<string, Json>, view: View): string[] | undefined {
+  const own = strutCss(values, view);
+  return own && ownFontRelative(values) ? [] : own;
+}
+
+function strutCss(values: Record<string, Json>, view: View): string[] | undefined {
   if (!active(values)) return [];
   const height = strutLineHeight(values);
   if (height === false || textShift(values) === undefined) return undefined;
@@ -87,7 +108,7 @@ function strutBlock(values: Record<string, Json>, view: View): string[] | undefi
 /** The text in a span of its own font, under the strut the block's CSS starts lines with. */
 function strutText(text: string, values: Record<string, Json>, view: View): string {
   const shift = textShift(values);
-  if (!active(values) || strutBlock(values, view) === undefined || shift === undefined) return text;
+  if (!active(values) || strutCss(values, view) === undefined || shift === undefined) return text;
   const own = (property: string, fallback: string) =>
     (values[property] ? cssValue(values[property], view) : undefined) ?? fallback;
   const css = [
@@ -98,7 +119,9 @@ function strutText(text: string, values: Record<string, Json>, view: View): stri
     `line-height: ${exact(values) ? "0" : own("lineHeight", "normal")}`,
     ...(shift ? ["position: relative", `top: ${shift}px`] : []),
   ];
-  return `<span style="${css.join("; ")}">${text}</span>`;
+  const span = `<span style="${css.join("; ")}">${text}</span>`;
+  if (!ownFontRelative(values)) return span;
+  return `<div style="${(strutCss(values, view) ?? []).join("; ")}">${span}</div>`;
 }
 
 /**

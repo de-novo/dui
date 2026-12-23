@@ -71,6 +71,7 @@ mod slot_placement_layout;
 mod svg_layout;
 mod tab_stops_layout;
 mod table_layout;
+mod text_area_layout;
 mod text_control_layout;
 mod text_indent_layout;
 mod text_line_layout;
@@ -134,6 +135,8 @@ pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken
         pretty: false,
         balance: false,
         fit: None,
+        exclusion: None,
+        overhang: Default::default(),
         unsupported_word_break: false,
         unhyphenated: false,
         keeps: 0.0,

@@ -1,4 +1,7 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에 줄 양 끝의 자간을 빼는 `letterSpacingEdges`와, `pathTrimOffset`이 윤곽의 끝을 지나 처음으로 이어지는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 `backdropBlur`가 길이 하나뿐 아니라 `filters` 목록도 받을 수 있게 되었다(`backdrop-filter: saturate(180%) blur(20px)`). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 비치는 상자 아래의 그림자 `elevationUnderBox`, 글자 폭을 기기 픽셀로 맞추는 `glyphAdvanceRounding`, 글 전체의 폭을 올림하는 `textWidthRounding`과, 글 배경·`glyphPlacement`·`rowStripeColor`의 자세한 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 `geometry`에 내용을 온전한 크기로 배치하고 상자 크기로 줄여 그리는 `scaled`와, 주변 상자가 최종 크기를 보게 하는 `keepsPlace`, 자르는 상자의 모서리 `clipRadii`, 주변이 변하는 동안 최종 자리나 크기를 지키는 `holds`, 상자를 바로 데려가는 노드 `movesWith`, 자기를 함께 자르는 노드 `clipWithin`, 내용을 처음부터 최종 크기로 배치해 두는 `keepsContent`가, `topLayer`에 자리는 그대로 두고 화면 위에 그리는 `painted`가, 그런 상자를 자기 끝에 그리는 상자의 `topLayerScope`가, `filter`에 상자의 가장자리 픽셀을 밖으로 되풀이하는 `edgeExtend`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영문판에 `listMarkerFormat`, `symbolScale`, `symbolColorRenderingMode`, `shadowOutline`, `imageMinification`, `imageMinificationBias`, `edgeAntialiasing`, `rowStripeColor`, `borderDashLength`, `fontLeading`이 어떻게 그려지는지에 대한 설명이 추가되었습니다. 이 번역에는 아직 반영되지 않았습니다.
 > 2026-12-23: 영어판에서 컨트롤의 `hands`가 고정된 숫자도 안쪽 컨트롤에 넘길 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.

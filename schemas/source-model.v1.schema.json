@@ -3312,8 +3312,12 @@
         "contentResistanceX",
         "contentResistanceY",
         "topLayerScope",
+        "elevationUnderBox",
+        "glyphAdvanceRounding",
+        "textWidthRounding",
         "decorationArea",
-        "shrinkOrder"
+        "shrinkOrder",
+        "letterSpacingEdges"
       ]
     },
     "length": {

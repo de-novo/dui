@@ -36,22 +36,9 @@ function placed(texts, facts, top) {
     facts.label("text-field-text").frame,
   ];
   const small = facts.label("text-field-label-text").frame;
-  agrees(
-    small.y + small.height,
-    text.y,
-    "the text begins under its small label",
-  );
-  agrees(
-    height - text.y - text.height,
-    small.y,
-    "a small label and its text are in the middle",
-  );
-  const resting = [
-    "slot:label",
-    "!slot:text",
-    "!focused",
-    "!is:label-minimized=1",
-  ];
+  agrees(small.y + small.height, text.y, "the text begins under its small label");
+  agrees(height - text.y - text.height, small.y, "a small label and its text are in the middle");
+  const resting = ["slot:label", "!slot:text", "!focused", "!is:label-minimized=1"];
   const [filled, outlined] = [
     facts.label("text-field-label").frame,
     facts.label("text-field.outlined-label").frame,
@@ -61,10 +48,7 @@ function placed(texts, facts, top) {
       paddingTop: text.y - (height - text.y - text.height),
     }),
     rule(["!variant:outlined", ...resting], under(height, filled, filled.y)),
-    rule(
-      ["variant:outlined", ...resting],
-      under(height, outlined, outlined.y - top),
-    ),
+    rule(["variant:outlined", ...resting], under(height, outlined, outlined.y - top)),
   ];
   texts.parts.find((one) => one.name === "label").style = {
     ...texts.parts.find((one) => one.name === "label").style,
@@ -82,10 +66,7 @@ export function textField({ compose, facts }) {
   walk(root, (one) => {
     // A disabled outline is as faint as the text.
     for (const change of one.when ?? [])
-      if (
-        change.if.includes("disabled") &&
-        change.style.borderColor === "$onSurface/0.12"
-      )
+      if (change.if.includes("disabled") && change.style.borderColor === "$onSurface/0.12")
         change.style.borderColor = "$onSurface/0.38";
     if (one.name === "caret-place") return false;
     if (one.name === "line") one.style = { ...one.style, height: line };
@@ -95,24 +76,20 @@ export function textField({ compose, facts }) {
         ...lineOf(floating),
         marginTop: floating.y - top,
       };
-    if (one.name === "small-label")
-      one.style = { ...one.style, ...lineOf(floating) };
+    if (one.name === "small-label") one.style = { ...one.style, ...lineOf(floating) };
     return true;
   });
-  if (!FLOATING.every((name) => part(root, name)))
-    throw new Error("a field without a small label");
+  if (!FLOATING.every((name) => part(root, name))) throw new Error("a field without a small label");
   root.when = [rule(["variant:outlined", "slot:label"], { paddingTop: top })];
   const container = part(root, "container");
   container.style = {
     ...container.style,
     minHeight: height,
-    borderBottomColor:
-      facts.run("text-field-label", "column", "$outline").length && "$outline",
+    borderBottomColor: facts.run("text-field-label", "column", "$outline").length && "$outline",
   };
-  const [mark, raised] = [
-    "text-field-label-error",
-    "text-field.outlined-label-error",
-  ].map((id) => facts.drawable(id, "CheckableImageButton", "image"));
+  const [mark, raised] = ["text-field-label-error", "text-field.outlined-label-error"].map((id) =>
+    facts.drawable(id, "CheckableImageButton", "image"),
+  );
   // The outline is a border, which takes its width off the room at the end.
   container.when.push(
     ...[
@@ -140,6 +117,45 @@ export function textField({ compose, facts }) {
   ];
   return entry;
 }
+
+/// Where the arrow of a field stands that opens a menu, and its colors.
+const arrow = (quiet, disabled) => ({
+  name: "arrow",
+  style: { square: 24, color: quiet },
+  when: [
+    rule(["focused"], { color: "$primary" }),
+    rule(["error"], { color: "$error" }),
+    rule(["disabled"], { color: disabled }),
+  ],
+  glyph: "dropDown",
+});
+
+/// A field whose text is chosen from a menu: `field` with an arrow at its end.
+export function withArrow(field, facts, quiet, disabled) {
+  const entry = clone(field);
+  const without = "!slot:trailing-icon";
+  walk(entry.root, (one) => {
+    if (one.name === "trailing-icon" || one.only?.includes(without)) return false;
+    for (const change of one.when ?? [])
+      change.if = change.if.filter((condition) => condition !== "slot:trailing-icon");
+    return true;
+  });
+  const { width } = facts.size("drop-down-list-label");
+  const { x, width: length } = facts.drawable(
+    "drop-down-list-label",
+    "CheckableImageButton",
+    "image",
+  );
+  agrees(12, width - x - length, "the room after the arrow");
+  part(entry.root, "container").parts.push(arrow(quiet, disabled));
+  entry.open = [
+    { if: ["error"], what: "The mark of an error beside the arrow was not drawn by the host" },
+  ];
+  return entry;
+}
+
+export const dropDownList = (from) =>
+  withArrow(textField(from), from.facts, "$onSurfaceVariant", "$onSurface/0.38");
 
 export function searchField({ base, facts }) {
   return extend(base["search-field"], ({ root }) => {

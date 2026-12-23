@@ -2,7 +2,7 @@
 
 use crate::{Reply, failure};
 use dui_core::version::{SemVerTag, latest_tag, parse_ls_remote_tags};
-use serde_json::json;
+use serde_json::{Value, json};
 use std::{
     env, fs,
     os::unix::fs::PermissionsExt,
@@ -62,6 +62,81 @@ pub(crate) fn check(repo: &str) -> Reply {
     }))
 }
 
+/// Runs one step of an update; its error output tells why it failed.
+fn run_step(command: &mut Command, invoked: &str, step: &str) -> Result<(), (u8, Value)> {
+    let output = command
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| failure(3, &format!("failed to invoke {invoked}: {e}")))?;
+    if !output.status.success() {
+        let err = String::from_utf8_lossy(&output.stderr);
+        return Err(failure(3, &format!("{step} failed: {}", err.trim())));
+    }
+    Ok(())
+}
+
+fn build_release(
+    repo: &str,
+    tag: &str,
+    src_dir: &Path,
+    build_dir: &Path,
+) -> Result<(), (u8, Value)> {
+    run_step(
+        Command::new("git")
+            .args(["clone", "--depth", "1", "--branch", tag, repo])
+            .arg(src_dir),
+        "git clone",
+        &format!("git clone {tag}"),
+    )?;
+    run_step(
+        Command::new("npm")
+            .args(["ci", "--include=dev"])
+            .current_dir(src_dir),
+        "npm",
+        "npm ci --include=dev",
+    )?;
+    run_step(
+        Command::new("cargo")
+            .args([
+                "build",
+                "--locked",
+                "--release",
+                "--bin",
+                "dui",
+                "--target-dir",
+            ])
+            .arg(build_dir)
+            .current_dir(src_dir)
+            .env("DUI_VERSION", tag),
+        "cargo build",
+        "cargo build",
+    )
+}
+
+/// Puts the built program at its place in one step.
+fn install(built: &Path, install_dir: Option<&Path>) -> Result<PathBuf, (u8, Value)> {
+    let dest_path: PathBuf = match install_dir {
+        Some(dir) => {
+            fs::create_dir_all(dir).map_err(|e| failure(3, &e.to_string()))?;
+            dir.join("dui")
+        }
+        None => env::current_exe().map_err(|e| failure(3, &e.to_string()))?,
+    };
+    let dest_parent = dest_path
+        .parent()
+        .ok_or_else(|| failure(3, "invalid install target"))?;
+    let staged =
+        tempfile::NamedTempFile::new_in(dest_parent).map_err(|e| failure(3, &e.to_string()))?;
+    fs::copy(built, staged.path()).map_err(|e| failure(3, &e.to_string()))?;
+    fs::set_permissions(staged.path(), fs::Permissions::from_mode(0o755))
+        .map_err(|e| failure(3, &e.to_string()))?;
+    staged
+        .persist(&dest_path)
+        .map_err(|e| failure(3, &e.to_string()))?;
+    Ok(dest_path)
+}
+
 pub(crate) fn apply(repo: &str, requested_tag: Option<&str>, install_dir: Option<&Path>) -> Reply {
     let current = format!("v{VERSION}");
     let tags = fetch_remote_tags(repo)?;
@@ -87,80 +162,14 @@ pub(crate) fn apply(repo: &str, requested_tag: Option<&str>, install_dir: Option
     let src_dir = work.path().join("src");
     let build_dir = work.path().join("build");
 
-    let clone = Command::new("git")
-        .args(["clone", "--depth", "1", "--branch", &tag_str, repo])
-        .arg(&src_dir)
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .output()
-        .map_err(|e| failure(3, &format!("failed to invoke git clone: {e}")))?;
-    if !clone.status.success() {
-        let err = String::from_utf8_lossy(&clone.stderr);
-        return Err(failure(
-            3,
-            &format!("git clone {tag_str} failed: {}", err.trim()),
-        ));
-    }
-
-    let npm = Command::new("npm")
-        .args(["ci", "--include=dev"])
-        .current_dir(&src_dir)
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .output()
-        .map_err(|e| failure(3, &format!("failed to invoke npm: {e}")))?;
-    if !npm.status.success() {
-        let err = String::from_utf8_lossy(&npm.stderr);
-        return Err(failure(
-            3,
-            &format!("npm ci --include=dev failed: {}", err.trim()),
-        ));
-    }
-
-    let cargo = Command::new("cargo")
-        .args([
-            "build",
-            "--locked",
-            "--release",
-            "--bin",
-            "dui",
-            "--target-dir",
-        ])
-        .arg(&build_dir)
-        .current_dir(&src_dir)
-        .env("DUI_VERSION", &tag_str)
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .output()
-        .map_err(|e| failure(3, &format!("failed to invoke cargo build: {e}")))?;
-    if !cargo.status.success() {
-        let err = String::from_utf8_lossy(&cargo.stderr);
-        return Err(failure(3, &format!("cargo build failed: {}", err.trim())));
-    }
+    build_release(repo, &tag_str, &src_dir, &build_dir)?;
 
     let built = build_dir.join("release").join("dui");
     if !built.is_file() {
         return Err(failure(3, "built dui binary missing"));
     }
 
-    let dest_path: PathBuf = match install_dir {
-        Some(dir) => {
-            fs::create_dir_all(dir).map_err(|e| failure(3, &e.to_string()))?;
-            dir.join("dui")
-        }
-        None => env::current_exe().map_err(|e| failure(3, &e.to_string()))?,
-    };
-    let dest_parent = dest_path
-        .parent()
-        .ok_or_else(|| failure(3, "invalid install target"))?;
-    let staged =
-        tempfile::NamedTempFile::new_in(dest_parent).map_err(|e| failure(3, &e.to_string()))?;
-    fs::copy(&built, staged.path()).map_err(|e| failure(3, &e.to_string()))?;
-    fs::set_permissions(staged.path(), fs::Permissions::from_mode(0o755))
-        .map_err(|e| failure(3, &e.to_string()))?;
-    staged
-        .persist(&dest_path)
-        .map_err(|e| failure(3, &e.to_string()))?;
+    let dest_path = install(&built, install_dir)?;
 
     Ok(json!({
         "updated": true,

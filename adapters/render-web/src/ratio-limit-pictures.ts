@@ -10,12 +10,7 @@ const holders: Record<string, Style> = {
 const limited: Record<string, Style> = {
   width: { width: "200px", aspectRatio: 4, maxHeight: "30px" },
   height: { height: "40px", aspectRatio: 4, maxWidth: "90px" },
-  least: {
-    width: "160px",
-    aspectRatio: 4,
-    maxHeight: "20px",
-    minHeight: "30px",
-  },
+  least: { width: "160px", aspectRatio: 4, maxHeight: "20px", minHeight: "30px" },
 };
 
 /** Items that do not fit beside each other. */
@@ -40,14 +35,12 @@ const lines: [string, Style][] = [
 /** Boxes with an aspect ratio and a limit on one axis, or with too little room for them:
  * `[name, holder, items, what is in each]`. */
 export const ratioLimitPictures: [string, Style, Style[], Style[]][] = [
-  ...Object.entries(holders).map(
-    ([name, holder]): [string, Style, Style[], Style[]] => [
-      `limits-${name}`,
-      holder,
-      Object.values(limited),
-      [],
-    ],
-  ),
+  ...Object.entries(holders).map(([name, holder]): [string, Style, Style[], Style[]] => [
+    `limits-${name}`,
+    holder,
+    Object.values(limited),
+    [],
+  ]),
   ...lines.map(([line, holder]): [string, Style, Style[], Style[]] => [
     `crowded-${line}-${holder.alignItems}`,
     holder,

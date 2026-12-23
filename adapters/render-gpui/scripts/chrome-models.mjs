@@ -21,17 +21,24 @@ const MODEL_DIRS = ["cells", "cell-sets", "pictures"].map((name) =>
   path.join(repoRoot, "adapters/render-web/fixtures", name));
 
 /// The models of one folder as `[file name, model]`. A cell set file (`fixtures/cell-sets`)
-/// holds many cells; each is named as the file of its own would be.
+/// holds many cells, and a picture set file (`fixtures/pictures`) many pictures; each is
+/// named as the file of its own would be.
 function modelsIn(dir) {
   const models = [];
+  const entries = [];
   for (const name of fs.readdirSync(dir).sort()) {
     if (!name.endsWith(".json") || name.endsWith(".assert.json") || name === "manifest.json") continue;
     const json = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
-    if (path.basename(dir) !== "cell-sets") { models.push([name, json]); continue; }
-    for (const [cell, { model }] of Object.entries(json.cells))
-      models.push([`${cell.replaceAll("=", "--").replaceAll(":", "@")}.json`, model]);
+    if (path.basename(dir) === "cell-sets") {
+      for (const [cell, { model }] of Object.entries(json.cells))
+        models.push([`${cell.replaceAll("=", "--").replaceAll(":", "@")}.json`, model]);
+    } else if (path.basename(dir) === "pictures") {
+      for (const [picture, model] of Object.entries(json.models)) entries.push([`${picture}.json`, model]);
+    } else models.push([name, json]);
   }
-  return models;
+  // Pictures come in the order of their names, as their files of their own did.
+  entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return [...models, ...entries];
 }
 
 /// Writes the images a model carries as `data:` URLs next to it, as extraction does, so that

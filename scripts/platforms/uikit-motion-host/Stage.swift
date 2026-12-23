@@ -43,7 +43,7 @@ func layOut(_ window: Window) {
   window.layoutIfNeeded()
 }
 
-func plainView(_ frame: CGRect) -> UIView { UIView(frame: frame) }
+func plainView(_ frame: CGRect, yAxis: String?) -> UIView { UIView(frame: frame) }
 
 func layer(of view: UIView) -> CALayer { view.layer }
 
@@ -74,6 +74,9 @@ func scroll(_ window: Window, to y: Double) throws {
   guard let scroll = scrollView(window) else { throw HostError("the scroll view is not there") }
   scroll.contentOffset.y = y
 }
+
+/// UIKit draws an effect for the time of the display link.
+let symbolsGoByMachine = false
 
 /// A symbol of the system for letters of `points`.
 func symbolImage(_ name: String, _ points: Double) throws -> UIImage {

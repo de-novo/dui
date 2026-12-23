@@ -3,6 +3,8 @@
 
 use super::{
     super::box_shadow,
+    Ramp,
+    behind::Behind,
     isolation,
     masks::{mask_border, reflection},
     plan::{clipped, head, inline_decorated, layered, own, px_value, step_area},
@@ -55,7 +57,7 @@ fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static 
     if isolation::blend_mode(values).is_some_and(|mode| !crate::blend::known(mode)) {
         return Some("an unknown blend mode inside an effect group is not drawn");
     }
-    if isolation::backdrop_blur(values).is_err() {
+    if Behind::of(values, painter.env).is_err() {
         return Some("a backdrop filter inside an effect group cannot be read");
     }
     if effects::layers(values, "maskLayers")
@@ -63,6 +65,9 @@ fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static 
         .any(|layer| effects::unreadable(layer, painter.env).is_some())
     {
         return Some("a mask image cannot be read, so the mask is not drawn");
+    }
+    if Ramp::of(values).is_err() {
+        return Some("the ramp of a blur inside an effect group cannot be read");
     }
     if values.contains_key("filter") && effects::steps(values, painter.env).is_none() {
         return Some("a filter function inside an effect group cannot be read");
@@ -72,7 +77,7 @@ fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static 
         && (!effects::layers(values, "maskLayers").is_empty()
             || mask_border(values).is_some()
             || reflection(values).is_some()
-            || isolation::backdrop_blur(values) != Ok(None))
+            || Behind::of(values, painter.env) != Ok(None))
     {
         return Some(
             "masks, reflections and backdrop filters of wrapped inline boxes are not drawn",
@@ -178,9 +183,8 @@ fn step_refusal(
             .as_ref()
             .is_some_and(|lines| !lines.is_empty())
             .then_some("shared table borders inside an effect group are not drawn on the CPU"),
-        Step::Foreground(..) => {
-            Some("foreground layers inside an effect group are not drawn on the CPU")
-        }
+        Step::Foreground(of, _) => (!painter.only_lit(of.node))
+            .then_some("foreground layers inside an effect group are not drawn on the CPU"),
         Step::Content(of, _, _) => {
             let node = of.node;
             if painter

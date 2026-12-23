@@ -8,6 +8,7 @@ use super::{
     group, media_controls, native_controls,
     paint_tree::control_native_chrome,
     style_values::{Values, color_value, keyword},
+    surface_light,
     text_runs::GlyphCoverage,
 };
 use crate::{RenderEnv, paint_order::Styles};
@@ -31,6 +32,8 @@ pub(super) struct SharedPainter<'a> {
     scaled: RefCell<BTreeMap<String, Rc<Values>>>,
     /// The inline boxes that are painted after the text around them.
     pub(super) raised: RefCell<BTreeSet<String>>,
+    /// Where the elements are that lights are placed at.
+    pub(super) lamps: surface_light::Anchors,
     /// What the CPU groups found out about the tree so far.
     pub(super) groups: group::Memo,
 }
@@ -57,6 +60,7 @@ impl<'a> SharedPainter<'a> {
             coverage,
             scaled: RefCell::default(),
             raised: RefCell::default(),
+            lamps: RefCell::default(),
             canvas: None,
             groups: group::Memo::default(),
         }

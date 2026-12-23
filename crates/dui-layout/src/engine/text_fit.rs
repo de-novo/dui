@@ -9,6 +9,7 @@
 //! two limits at which the text fits its box. There lines break at the size that is tried.
 
 use super::{
+    glyph_space,
     inline::{
         items::{InlineItem, InlineLineEntry, InlineSegment, InlineToken},
         line_box::{InlineLine, InlineStrut},
@@ -38,20 +39,39 @@ enum Lines {
 struct Bounds {
     least: f64,
     most: f64,
-    /// One step of the scale: a quarter of a pixel of the font size.
+    /// One step of the scale: a quarter of a pixel of the font size without `textFitStep`.
     step: f64,
+    /// The last step may be shorter, so that the largest size is tried too. With a step of
+    /// its own Android tries only sizes that are whole steps over the smallest one.
+    reaches_most: bool,
     height: Option<f64>,
     lines: Option<usize>,
 }
 
 /// What the scale of the text may do.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct Rule {
     grow: bool,
     lines: Lines,
     /// The largest scale of growing text, or the smallest one of shrinking text.
     limit: f64,
     bounds: Option<Bounds>,
+    /// The only scales that `textFitSizes` allows, from the smallest.
+    choices: Arc<[f64]>,
+}
+
+/// The sizes of a `textFitSizes` list as parts of `size`, from the smallest.
+fn choices(style: &ComputedStyle, size: f64) -> Arc<[f64]> {
+    let value = keyword(&style.values, sm::StyleProperty::TextFitSizes).unwrap_or_default();
+    let mut scales: Vec<f64> = value
+        .trim_matches(['"', '\''])
+        .split_whitespace()
+        .filter_map(|px| px.parse::<f64>().ok())
+        .filter(|px| px.is_finite() && *px > 0.0)
+        .map(|px| px / size)
+        .collect();
+    scales.sort_by(f64::total_cmp);
+    scales.into()
 }
 
 /// Why the height of a box does not limit its text.
@@ -124,6 +144,7 @@ impl Rule {
                 let of = |property| limit(style, property, env, size);
                 let least = of(sm::StyleProperty::TextFitMinimumSize).unwrap_or(0.0);
                 let most = of(sm::StyleProperty::TextFitMaximumSize).unwrap_or(f64::INFINITY);
+                let step = of(sm::StyleProperty::TextFitStep).filter(|step| *step > 0.0);
                 return Some(Self {
                     grow: true,
                     lines: Lines::Consistent,
@@ -131,19 +152,22 @@ impl Rule {
                     bounds: Some(Bounds {
                         least,
                         most: most.max(least),
-                        step: 0.25 / size,
+                        step: step.unwrap_or(0.25 / size),
+                        reaches_most: step.is_none(),
                         height: fixed_height(style, env, size).unwrap_or(None),
                         lines: line_clamp_lines(
                             style,
                             keyword(&style.values, sm::StyleProperty::Display),
                         ),
                     }),
+                    choices: choices(style, size),
                 });
             }
             _ => return None,
         };
         Some(Self {
             bounds: None,
+            choices: Arc::default(),
             grow,
             lines: match lines {
                 "per-line" => Lines::Each,
@@ -208,7 +232,7 @@ pub(super) fn plan(rule: Option<Rule>, items: &[InlineItem], tokens: &mut [Inlin
 
 impl Plan {
     pub fn rule(&self) -> Rule {
-        self.rule
+        self.rule.clone()
     }
 
     fn at(&self, scale: f64) -> Fitted {
@@ -251,7 +275,8 @@ fn text_width(line: &InlineLine, tokens: &[InlineToken]) -> f64 {
             continue;
         };
         for segment in token.segments.iter().filter(|part| scales(token, part)) {
-            width += token.segment_width(segment, entry) - spacing(segment);
+            width += token.segment_width(segment, entry) - spacing(segment)
+                + glyph_space::left_out(token, segment, entry);
         }
     }
     width
@@ -259,7 +284,7 @@ fn text_width(line: &InlineLine, tokens: &[InlineToken]) -> f64 {
 
 /// The scale that makes a line as wide as `width`. A line that is not too short for growing
 /// text, or not too long for shrinking text, has none.
-fn scale_of(line: &InlineLine, tokens: &[InlineToken], width: f64, rule: Rule) -> Option<f64> {
+fn scale_of(line: &InlineLine, tokens: &[InlineToken], width: f64, rule: &Rule) -> Option<f64> {
     let on_line = || line.entries.iter().filter_map(|entry| entry.token);
     let has_ruby = on_line()
         .flat_map(|token| &tokens[token].segments)
@@ -321,6 +346,11 @@ pub(super) fn in_box(
             && bounds.height.is_none_or(|most| height <= most + 0.01)
             && lines.iter().all(|line| line.width <= width + 0.01)
     };
+    let choices = &plan.rule.choices;
+    if let Some(least) = choices.first() {
+        let count = choices.partition_point(|scale| fits(&at(*scale)));
+        return Some(at(choices[..count].last().copied().unwrap_or(*least)));
+    }
     // No text is larger than its box, so a scale that makes one line overflow ends the search.
     let mut most = bounds.most;
     if !most.is_finite() {
@@ -328,6 +358,9 @@ pub(super) fn in_box(
         while most < 1e4 && fits(&at(most)) {
             most *= 2.0;
         }
+    }
+    if !bounds.reaches_most {
+        most = bounds.least + ((most - bounds.least) / bounds.step + 1e-9).floor() * bounds.step;
     }
     let lines = at(most);
     if fits(&lines) {
@@ -361,12 +394,12 @@ pub(super) fn fit(
     }
     let width = width.filter(|width| width.is_finite() && *width > 0.0)?;
     // Chrome does not fit lines beside a float.
-    if !floats.is_empty() {
+    if !floats.is_empty() || tokens[0].exclusion.is_some() {
         return None;
     }
     let scales: Vec<Option<f64>> = lines
         .iter()
-        .map(|line| scale_of(line, tokens, width, plan.rule))
+        .map(|line| scale_of(line, tokens, width, &plan.rule))
         .collect();
     let same = (plan.rule.lines == Lines::Consistent)
         .then(|| scales.iter().flatten().copied().reduce(f64::min));
@@ -397,8 +430,13 @@ pub(super) fn fit(
             continue;
         };
         for entry in &mut line.entries {
+            let before = entry.clone();
+            // The letter spacing keeps its size, and so does the part that the end leaves out.
+            let kept = entry
+                .token
+                .map_or(0.0, |token| glyph_space::end_spacing(&tokens[token], entry));
             entry.start_change *= scale;
-            entry.end_change *= scale;
+            entry.end_change = (entry.end_change + kept) * scale - kept;
             entry.hyphen *= scale;
             let Some(token) = entry.token else {
                 continue;
@@ -407,10 +445,6 @@ pub(super) fn fit(
                 let widths = token.segments.iter();
                 widths.map(|part| token.segment_width(part, entry)).sum()
             };
-            let mut before = entry.clone();
-            before.start_change /= scale;
-            before.end_change /= scale;
-            before.hyphen /= scale;
             let change = sum(&fitted[token], entry) - sum(&tokens[token], &before);
             entry.width += change;
             line.width += change;

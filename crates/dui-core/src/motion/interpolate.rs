@@ -173,6 +173,15 @@ fn between(property: P, from: &V, to: &V, p: f64, rules: Rules) -> Blend<V> {
         (V::Filters { operations: a }, V::Filters { operations: b }) => {
             filter::blend(a, b, p, how).map(|operations| V::Filters { operations })
         }
+        // A blur behind a box may be written as its radius alone.
+        (V::Length { value, unit }, V::Filters { operations: b }) => {
+            filter::blend(&[filter::blur(*value, *unit)], b, p, how)
+                .map(|operations| V::Filters { operations })
+        }
+        (V::Filters { operations: a }, V::Length { value, unit }) => {
+            filter::blend(a, &[filter::blur(*value, *unit)], p, how)
+                .map(|operations| V::Filters { operations })
+        }
         (V::FillLayers { layers: a }, V::FillLayers { layers: b }) => {
             paint::blend(a, b, p, rules).map(|layers| V::FillLayers { layers })
         }
@@ -467,6 +476,26 @@ mod tests {
             &right,
             Rules::default()
         ));
+    }
+
+    #[test]
+    fn a_blur_behind_a_box_blends_with_a_list_of_filters() {
+        use crate::source_model::{FilterOperation as F, LengthSum};
+        let list = |radius, amount| V::Filters {
+            operations: vec![
+                F::Blur {
+                    radius: LengthSum::px(radius),
+                },
+                F::Saturate { amount },
+            ],
+        };
+        let radius = V::Length {
+            value: 10.0,
+            unit: LengthUnit::Px,
+        };
+        let half = |from: &V, to: &V| value_at(P::BackdropBlur, from, to, 0.5);
+        assert_eq!(half(&radius, &list(30.0, 1.8)), list(20.0, 1.4));
+        assert_eq!(half(&list(30.0, 1.8), &radius), list(20.0, 1.4));
     }
 
     #[test]

@@ -147,32 +147,37 @@ fn parse_f64(value: Option<&std::ffi::OsString>, option: &str) -> Result<Option<
         .transpose()
 }
 
-pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
-    let mut model_path: Option<PathBuf> = None;
-    let mut component: Option<String> = None;
-    let mut width: Option<f64> = None;
-    let mut height: Option<f64> = None;
-    let mut root_font_size: Option<f64> = None;
-    let mut font_scale: Option<f64> = None;
-    let mut color_scheme: Option<String> = None;
-    let mut out_path: Option<PathBuf> = None;
-    let mut tree_out_path: Option<PathBuf> = None;
-    let mut measurer_path: Option<PathBuf> = None;
+#[derive(Default)]
+struct Options {
+    model_path: Option<PathBuf>,
+    component: Option<String>,
+    width: Option<f64>,
+    height: Option<f64>,
+    root_font_size: Option<f64>,
+    font_scale: Option<f64>,
+    color_scheme: Option<String>,
+    out_path: Option<PathBuf>,
+    tree_out_path: Option<PathBuf>,
+    measurer_path: Option<PathBuf>,
+}
+
+fn options(tail: &[std::ffi::OsString]) -> Result<Options, (u8, Value)> {
+    let mut options = Options::default();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
         if arg == "--component" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --component"));
             };
-            component = Some(value.to_owned());
+            options.component = Some(value.to_owned());
         } else if arg == "--width" {
-            width = parse_f64(iter.next(), "--width")?;
+            options.width = parse_f64(iter.next(), "--width")?;
         } else if arg == "--height" {
-            height = parse_f64(iter.next(), "--height")?;
+            options.height = parse_f64(iter.next(), "--height")?;
         } else if arg == "--font-size" {
-            root_font_size = parse_f64(iter.next(), "--font-size")?;
+            options.root_font_size = parse_f64(iter.next(), "--font-size")?;
         } else if arg == "--font-scale" {
-            font_scale = parse_f64(iter.next(), "--font-scale")?;
+            options.font_scale = parse_f64(iter.next(), "--font-scale")?;
         } else if arg == "--color-scheme" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --color-scheme"));
@@ -180,24 +185,24 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
             if value != "light" && value != "dark" {
                 return Err(failure(2, "--color-scheme must be light or dark"));
             }
-            color_scheme = Some(value.to_owned());
+            options.color_scheme = Some(value.to_owned());
         } else if arg == "--out" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --out"));
             };
-            out_path = Some(PathBuf::from(value));
+            options.out_path = Some(PathBuf::from(value));
         } else if arg == "--tree-out" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --tree-out"));
             };
-            tree_out_path = Some(PathBuf::from(value));
+            options.tree_out_path = Some(PathBuf::from(value));
         } else if arg == "--measurer" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --measurer"));
             };
-            measurer_path = Some(PathBuf::from(value));
-        } else if model_path.is_none() {
-            model_path = Some(PathBuf::from(arg));
+            options.measurer_path = Some(PathBuf::from(value));
+        } else if options.model_path.is_none() {
+            options.model_path = Some(PathBuf::from(arg));
         } else {
             return Err(failure(
                 2,
@@ -205,6 +210,22 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
             ));
         }
     }
+    Ok(options)
+}
+
+pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
+    let Options {
+        model_path,
+        component,
+        width,
+        height,
+        root_font_size,
+        font_scale,
+        color_scheme,
+        out_path,
+        tree_out_path,
+        measurer_path,
+    } = options(tail)?;
     let Some(model_path) = model_path else {
         return Err(failure(2, "layout-boxes requires an expanded model path"));
     };

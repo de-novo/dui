@@ -29,6 +29,12 @@ pub fn parse(raw: &str) -> Option<Vec<m::FilterOperation>> {
     (!operations.is_empty()).then_some(operations)
 }
 
+/// The filters of a `backdrop-filter` that is more than one blur. A blur alone is its radius
+/// in the model.
+pub fn backdrop(raw: &str) -> Option<Vec<m::FilterOperation>> {
+    parse(raw).filter(|list| !matches!(list[..], [] | [m::FilterOperation::Blur { .. }]))
+}
+
 fn matching_parenthesis(text: &str, open: usize) -> Option<usize> {
     let mut depth = 0usize;
     for (index, character) in text.char_indices().skip_while(|(index, _)| *index < open) {

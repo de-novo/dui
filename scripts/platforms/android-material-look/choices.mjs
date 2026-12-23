@@ -10,11 +10,7 @@ function highlights(root, facts, id) {
   part(root, "press").when = ["checked", "mixed"].map((state) =>
     rule([state], { background: text }),
   );
-  part(root, "focus").style.background = facts.paint(
-    `${id}-focused`,
-    "halo",
-    text,
-  );
+  part(root, "focus").style.background = facts.paint(`${id}-focused`, "halo", text);
   part(root, "focus").when = ["checked", "mixed"].map((state) =>
     rule([state], {
       background: facts.paint(`${id}-checked-focused`, "halo", accent),
@@ -41,10 +37,7 @@ export function checkbox({ base, facts }) {
   return extend(base.checkbox, ({ root }) => {
     highlights(root, facts, "checkbox");
     labelled(root, facts, "checkbox", ["slot:label"]);
-    root.when = [
-      ...(root.when ?? []),
-      rule(["!slot:label"], { justifyContent: "center" }),
-    ];
+    root.when = [...(root.when ?? []), rule(["!slot:label"], { justifyContent: "center" })];
     part(root, "mark").glyph = "materialCheck";
     part(root, "dash").glyph = "materialDash";
   });
@@ -78,12 +71,7 @@ export function toggleSwitch({ base }) {
       ["focus", "focused", "Focused"],
     ].flatMap(([name, state, token]) => [
       halo(name, [state, "!disabled", "!checked"], `$switch${token}`, at(16)),
-      halo(
-        name,
-        [state, "!disabled", "checked"],
-        `$switchChecked${token}`,
-        at(36),
-      ),
+      halo(name, [state, "!disabled", "checked"], `$switchChecked${token}`, at(36)),
     ]);
     const face = { ...track, name: "track", style: { ...track.style } };
     Object.assign(track, {
@@ -104,8 +92,7 @@ export function chip({ base, facts }) {
     const end = facts.size("chip.input").width - closed.x - closed.width;
     const icon = part(root, "check").style.square;
     part(root, "check").glyph = "materialChipCheck";
-    const isFilled = (one) =>
-      one.if.includes("disabled") && one.if.includes("selected");
+    const isFilled = (one) => one.if.includes("disabled") && one.if.includes("selected");
     root.when = root.when.filter((one) => !isFilled(one));
     // The line of the chip counts to its padding.
     root.when.find(
@@ -117,11 +104,7 @@ export function chip({ base, facts }) {
       }),
       rule(["variant:input"], {
         paddingStart: closed.x - 1,
-        paddingEnd: agrees(
-          7,
-          end - icon - 8 - 1,
-          "the room after the close mark",
-        ),
+        paddingEnd: agrees(7, end - icon - 8 - 1, "the room after the close mark"),
       }),
       rule(["focused", "!disabled"], { borderColor: "$onSurfaceVariant" }),
       rule(["disabled", "selected"], {

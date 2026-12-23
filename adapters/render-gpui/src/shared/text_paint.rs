@@ -10,7 +10,7 @@ use super::{
     style_values::{Values, color_value, frame, keyword, with_opacity},
     text_font,
     text_runs::{line_glyphs, styled_runs, tracked_layout},
-    vertical_forms,
+    vertical_forms, whole_pixels,
 };
 use crate::{decoration::DecoratingBox, hsla};
 use dui_layout::{BoxNode, TextStyle};
@@ -241,7 +241,7 @@ impl SharedPainter<'_> {
         for run in &mut runs {
             run.color = paint(fill);
         }
-        let (line, plain) = self.shaped_line(fragment, &text, &runs, window);
+        let (mut line, plain) = self.shaped_line(fragment, &text, &runs, window);
         // The fragment baseline is exact shared-layout output. Painting with a line height of
         // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
@@ -257,6 +257,15 @@ impl SharedPainter<'_> {
             px((node.x + fragment.x) as f32),
             px(baseline - f32::from(ascent)),
         );
+        if fragment
+            .style
+            .font
+            .glyphs
+            .is_some_and(|glyphs| glyphs.whole_places)
+            && !crate::transform::active()
+        {
+            *line = Arc::new(whole_pixels::placed(&line, origin.x, window.scale_factor()));
+        }
         if native_paint::redacted(owner) {
             let fonts = window.text_system();
             let size = px(text_font::glyph_size(&fragment.style));
@@ -362,6 +371,16 @@ impl SharedPainter<'_> {
         let plain = (*line).clone();
         let font = &fragment.style.font;
         let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
+        let whole = shape.is_some_and(|shape| shape.whole_advances);
+        if whole {
+            let step = self.scale / self.env.device_scale;
+            *line = Arc::new(whole_pixels::advances(
+                &line,
+                text,
+                window.text_system(),
+                step,
+            ));
+        }
         if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {
             *line = Arc::new(tracked_layout(&line, text, spacing, word_spacing, shape));
         }

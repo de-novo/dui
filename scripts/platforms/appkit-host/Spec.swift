@@ -93,6 +93,8 @@ func apply(_ state: String, to view: NSView) -> Bool {
     control.isEnabled = false
   case ("disabled", let host as NSHostingView<AnyView>):
     host.rootView = AnyView(host.rootView.disabled(true))
+  case ("expanded", let host as NSHostingView<AnyView>):
+    host.rootView = AnyView(host.rootView.environment(\.isDisclosed, true))
   case ("pressed", let control as NSControl):
     control.cell?.isHighlighted = true
   case ("checked", let button as NSButton), ("expanded", let button as NSButton):
@@ -117,6 +119,9 @@ func resize(_ view: NSView, to size: NSControl.ControlSize) {
   if let progress = view as? NSProgressIndicator { progress.controlSize = size }
   guard let control = view as? NSControl else { return }
   control.controlSize = size
+  if let scroller = view as? NSScroller {
+    scroller.setFrameSize(NSSize(width: NSScroller.scrollerWidth(for: size, scrollerStyle: scroller.scrollerStyle), height: scroller.frame.height))
+  }
   if control.font != nil {
     control.font = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: size))
   }

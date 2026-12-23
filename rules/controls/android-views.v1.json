@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "look": "android-views",
   "textUnit": "sp",
-  "base": {"fontFamily": "\"Roboto\"", "elevationLight": "window"},
+  "base": {"fontFamily": "\"Roboto\"", "elevationLight": "window", "glyphAdvanceRounding": "device-pixel", "textWidthRounding": "device-pixel"},
   "sources": {
     "colors": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/colors_material.xml",
     "dimens": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens_material.xml",

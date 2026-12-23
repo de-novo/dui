@@ -656,6 +656,51 @@ fn a_backdrop_blur_reads_only_the_backdrop_inside_the_box() {
     assert!(middle[0] > 0.2, "{middle:?}");
 }
 
+/// Filter Effects 2 §3: `backdrop-filter: invert(1) brightness(0.5)` and the other order.
+#[test]
+fn a_backdrop_goes_through_its_filters_in_their_order() {
+    let behind = |operations: serde_json::Value| {
+        let specs = [
+            ("g", None, [0.0, 0.0, 20.0, 10.0, 0.0], json!({})),
+            ("s", Some("g"), [0.0, 0.0, 20.0, 10.0, 0.0], red()),
+            (
+                "f",
+                Some("g"),
+                [10.0, 0.0, 10.0, 10.0, 0.0],
+                json!({"backdropBlur":{"kind":"filters","operations":operations}}),
+            ),
+        ];
+        let out = draw_on(&specs, area(20.0, 10.0), 1.0, Some(0xffffffff));
+        assert_eq!(at(&out, 5, 5), [1.0, 0.0, 0.0, 1.0]);
+        at(&out, 15, 5).map(|part| (part * 10.0).round() / 10.0)
+    };
+    let invert = json!({"kind":"invert","amount":1});
+    let darker = json!({"kind":"brightness","amount":0.5});
+    assert_eq!(behind(json!([invert, darker])), [0.0, 0.5, 0.5, 1.0]);
+    assert_eq!(behind(json!([darker, invert])), [0.5, 1.0, 1.0, 1.0]);
+}
+
+/// Flutter `RawMagnifier(magnificationScale: 2, focalPointOffset: Offset(-20, 0))`.
+#[test]
+fn a_lens_shows_what_is_beside_it_twice_as_large() {
+    let px = |value: f64| json!({"kind":"length","value":value,"unit":"px"});
+    let specs = [
+        ("g", None, [0.0, 0.0, 40.0, 10.0, 0.0], json!({})),
+        ("t", Some("g"), [8.0, 0.0, 4.0, 10.0, 0.0], blue()),
+        (
+            "f",
+            Some("g"),
+            [20.0, 0.0, 20.0, 10.0, 0.0],
+            json!({"lensMagnification":{"kind":"number","value":2}, "lensFocusOffsetX": px(-20.0)}),
+        ),
+    ];
+    let out = draw_on(&specs, area(40.0, 10.0), 1.0, Some(0xffffffff));
+    let blue_at = |x: i32| at(&out, x, 5)[0] < 0.5;
+    // The stripe of 4 pixels stays where it is and is 8 wide around the middle of the lens.
+    let shown: Vec<i32> = (0..40).filter(|x| blue_at(*x)).collect();
+    assert_eq!(shown, (8..12).chain(26..34).collect::<Vec<_>>());
+}
+
 #[test]
 fn groups_start_where_the_backdrop_is_bounded() {
     let model = |root: Value| json!({"components":[{"root": root}]});

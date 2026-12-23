@@ -20,17 +20,6 @@ const PENDING: { group: string; properties: string[] }[] = [
     group: "Line strut font family",
     properties: ["lineStrutFontFamily"],
   },
-  {
-    group: "Edge cutouts",
-    properties: [
-      "edgeCutoutEdge",
-      "edgeCutoutCenter",
-      "edgeCutoutRadius",
-      "edgeCutoutMargin",
-      "edgeCutoutFilletRadius",
-      "edgeCutoutOffset",
-    ],
-  },
 ];
 
 const pending = new Set(PENDING.flatMap((entry) => entry.properties));

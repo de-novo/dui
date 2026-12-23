@@ -256,6 +256,69 @@ pub struct RunningHost {
     _work: tempfile::TempDir,
     pub(crate) port: u16,
 }
+
+/// The host and its modules, as one program directory with the facts of the project.
+fn write_host_program(work: &Path, facts: &Value) -> Result<(), (u8, Value)> {
+    macro_rules! built {
+        ($name:literal) => {
+            ($name, include_str!(concat!(env!("OUT_DIR"), "/", $name)))
+        };
+    }
+    let facts = facts.to_string();
+    for (name, text) in [
+        built!("typescript-compiler-discovery.mjs"),
+        built!("vite/module-resolution.mjs"),
+        ("facts.json", facts.as_str()),
+        built!("vite/host.mjs"),
+        built!("vite/instrument.mjs"),
+        built!("vite/parser.mjs"),
+        (
+            "vite/probe-helpers.ts",
+            include_str!("../../../adapters/vite/probe-helpers.ts"),
+        ),
+        built!("vite/probe-helpers.js"),
+        built!("vite/nitro.mjs"),
+    ] {
+        fs::write(work.join(name), text).map_err(|e| failure(3, &e.to_string()))?;
+    }
+    Ok(())
+}
+
+/// The port the host serves on, once its build is done.
+fn wait_for_port(server: &mut Server, work: &Path) -> Result<u16, (u8, Value)> {
+    let start = Instant::now();
+    loop {
+        if let Ok(port) = fs::read_to_string(work.join("port"))
+            && let Ok(port) = port.parse::<u16>()
+        {
+            return Ok(port);
+        }
+        if let Ok(stdout) = fs::read_to_string(work.join("host.stdout"))
+            && let Some(port) = stdout.lines().find_map(|line| {
+                line.strip_prefix("➜ Listening on: http://127.0.0.1:")
+                    .and_then(|p| p.trim_end_matches('/').parse::<u16>().ok())
+            })
+        {
+            return Ok(port);
+        }
+        if server
+            .child
+            .try_wait()
+            .map_err(|e| failure(3, &e.to_string()))?
+            .is_some()
+        {
+            return Err(failure(
+                3,
+                &fs::read_to_string(work.join("host.log")).unwrap_or_default(),
+            ));
+        }
+        if start.elapsed() > Duration::from_secs(180) {
+            return Err(failure(3, "Vite build timed out"));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 impl Host for ViteHost {
     type Session = RunningHost;
     fn start(
@@ -267,55 +330,7 @@ impl Host for ViteHost {
         let work = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
         let file = |name: &str| work.path().join(name);
         fs::create_dir_all(file("vite")).map_err(|e| failure(3, &e.to_string()))?;
-        fs::write(
-            file("typescript-compiler-discovery.mjs"),
-            include_str!(concat!(
-                env!("OUT_DIR"),
-                "/typescript-compiler-discovery.mjs"
-            )),
-        )
-        .and_then(|_| {
-            fs::write(
-                file("vite/module-resolution.mjs"),
-                include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
-            )
-        })
-        .and_then(|_| fs::write(file("facts.json"), facts.to_string()))
-        .and_then(|_| {
-            fs::write(
-                file("vite/host.mjs"),
-                include_str!(concat!(env!("OUT_DIR"), "/vite/host.mjs")),
-            )
-        })
-        .and_then(|_| {
-            fs::write(
-                file("vite/instrument.mjs"),
-                include_str!(concat!(env!("OUT_DIR"), "/vite/instrument.mjs")),
-            )
-        })
-        .and_then(|_| {
-            fs::write(
-                file("vite/parser.mjs"),
-                include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),
-            )
-        })
-        .map_err(|e| failure(3, &e.to_string()))?;
-        fs::write(
-            file("vite/probe-helpers.ts"),
-            include_str!("../../../adapters/vite/probe-helpers.ts"),
-        )
-        .and_then(|_| {
-            fs::write(
-                file("vite/probe-helpers.js"),
-                include_str!(concat!(env!("OUT_DIR"), "/vite/probe-helpers.js")),
-            )
-        })
-        .map_err(|e| failure(3, &e.to_string()))?;
-        fs::write(
-            file("vite/nitro.mjs"),
-            include_str!(concat!(env!("OUT_DIR"), "/vite/nitro.mjs")),
-        )
-        .map_err(|e| failure(3, &e.to_string()))?;
+        write_host_program(work.path(), facts)?;
         let log = fs::File::create(file("host.log")).map_err(|e| failure(3, &e.to_string()))?;
         let child = Command::new("node")
             .current_dir(work.path())
@@ -340,37 +355,7 @@ impl Host for ViteHost {
             child,
             _interrupt: guard,
         };
-        let start = Instant::now();
-        let port = loop {
-            if let Ok(port) = fs::read_to_string(file("port"))
-                && let Ok(port) = port.parse::<u16>()
-            {
-                break port;
-            }
-            if let Ok(stdout) = fs::read_to_string(file("host.stdout"))
-                && let Some(port) = stdout.lines().find_map(|line| {
-                    line.strip_prefix("➜ Listening on: http://127.0.0.1:")
-                        .and_then(|p| p.trim_end_matches('/').parse::<u16>().ok())
-                })
-            {
-                break port;
-            }
-            if server
-                .child
-                .try_wait()
-                .map_err(|e| failure(3, &e.to_string()))?
-                .is_some()
-            {
-                return Err(failure(
-                    3,
-                    &fs::read_to_string(file("host.log")).unwrap_or_default(),
-                ));
-            }
-            if start.elapsed() > Duration::from_secs(180) {
-                return Err(failure(3, "Vite build timed out"));
-            }
-            std::thread::sleep(Duration::from_millis(100));
-        };
+        let port = wait_for_port(&mut server, work.path())?;
         HOST_BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Ok(RunningHost {
             _server: server,

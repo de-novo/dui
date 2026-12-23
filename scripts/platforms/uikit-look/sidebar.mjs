@@ -2,9 +2,10 @@
 // floats at the start of the screen, with a row for each tab, a heading over each group, and
 // the application's header, footer and bar. The places are the labels' answers; the glass, the
 // chosen row and the arrow come from the host's pictures.
+import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
-import { cornerAt, font, label, text, tinted, unmeasured, WEIGHTS } from "./shared.mjs";
+import { cornerAt, font, label, pair, text, tinted, unmeasured, WEIGHTS } from "./shared.mjs";
 
 const [SIDEBAR, VIEWS] = ["tab-sidebar", "tab-sidebar.centered"];
 const centre = ({ y, height }) => y + height / 2;
@@ -33,12 +34,13 @@ function around(facts, { sheet, row, above }) {
 export function tabSidebar(facts) {
   const { sheet, inset, above } = sizes(facts);
   const corner = facts.probe(SIDEBAR, "corner", "dark");
+  const glass = { light: facts.probe(SIDEBAR, "glass").color, dark: facts.probe(SIDEBAR, "glass", "dark").color };
   const words = facts.probe(VIEWS, "words.bottom");
   const rows = { direction: "column", marginStart: inset, marginEnd: inset };
   return {
     source: "tabs",
     open: [
-      { what: "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn" },
+      { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
       { what: "The sizes an iPad gives the sheet and its rows; Mac Catalyst draws the rows as high as a Mac's" },
     ],
     root: {
@@ -48,7 +50,7 @@ export function tabSidebar(facts) {
       parts: [
         {
           name: "sheet",
-          style: { position: "relative", direction: "column", grow: 1, minWidth: 0, paddingTop: above, borderRadius: cornerAt(round(corner.x - sheet.x), round(corner.at.y - sheet.top)), boxShadow: `inset 0px 0px 0px 1px ${facts.color("tabSidebarEdge", SIDEBAR, "edge")}`, background: facts.color("tabSidebarFill", SIDEBAR, "glass", "color") },
+          style: { position: "relative", direction: "column", grow: 1, minWidth: 0, paddingTop: above, borderRadius: cornerAt(round(corner.x - sheet.x), round(corner.at.y - sheet.top)), ...edgeLight(facts, "tabSidebarLight", pair(facts, SIDEBAR, "edge"), glass), background: facts.color("tabSidebarFill", SIDEBAR, "glass", "color") },
           parts: [
             { name: "header", style: rows, slot: "header" },
             { name: "rows", style: rows, slot: "content" },

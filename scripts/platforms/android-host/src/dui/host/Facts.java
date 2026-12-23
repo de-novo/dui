@@ -62,7 +62,8 @@ final class Facts {
     int y = at[1] - origin[1];
     Map<String, Object> node = new LinkedHashMap<>();
     node.put("name", view.getClass().getSimpleName());
-    if (view.getId() > 0) node.put("id", idOf(view));
+    // An identifier that the view made itself has no package and no name.
+    if (view.getId() > 0xffffff) node.put("id", idOf(view));
     node.put("frame", rect(x, y, view.getWidth(), view.getHeight()));
     // The height with what a pressed view rises.
     if (view.getZ() != 0) node.put("elevation", dp(view.getZ()));

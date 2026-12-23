@@ -25,8 +25,9 @@ private let holdLinks: Void = {
 private let frame = 1.0 / 60
 private let side = 100.0
 private let scale = 3.0
-/// Some links ask for the time only 20 times a second, and one that has ended does not ask.
-private let patience = 30
+/// Some links ask for the time only 20 times a second, and on a busy machine much later. One that
+/// has ended does not ask, so the wait is shorter after a frame at which none did.
+private let patience = (running: 250, ended: 60)
 
 /// The sums over the pixels of one part of the picture, each as opaque as it is.
 private struct Part {
@@ -99,25 +100,104 @@ private func shown(_ part: Part, _ rest: Part) -> Any {
   ]
 }
 
-func symbols(_ given: Facts) throws -> Facts {
-  _ = holdLinks
-  let fact = (given["facts"] as! [Facts])[0]
-  let symbol = try symbolImage(given["symbol"] as! String, fact["pointSize"] as? Double ?? 40)
+/// A symbol in a window with the calls that make it move.
+private struct Subject {
+  let window: Window
+  var before: (() -> Void)?
+  let start: () throws -> Void
+}
+
+/// The symbol in the image view of the platform.
+private func imageSubject(_ given: Facts, _ effect: SymbolCase, _ points: Double) throws -> Subject {
+  let symbol = try symbolImage(given["symbol"] as! String, points)
   let speck = try symbolImage("circle.fill", 1)
   let window = stage(CGSize(width: side, height: side))
   let view = symbolView(symbol, in: window)
   window.addSubview(view)
+  let before = effect.before.map { before in { before(view) } }
+  return Subject(window: window, before: effect.isEntering ? { view.image = speck } : before) {
+    try effect.start(view, new: effect.isEntering ? symbol : speck)
+  }
+}
+
+/// The symbol in SwiftUI, where a switch (`isActive`) or a new value (`value`) starts the effect.
+@MainActor
+private func viewSubject(_ given: Facts, _ effect: SymbolCase, _ points: Double, _ api: String) throws -> Subject {
+  let state = SymbolState()
+  let view = try effect.view(given["symbol"] as! String, points, state, counts: api == "value")
+  let window = window(view, CGSize(width: side, height: side))
+  let ends = effect.before != nil
+  return Subject(window: window, before: ends ? { state.isActive = true } : nil) {
+    if api == "value" { state.count += 1 } else { state.isActive = !ends }
+  }
+}
+
+/// Whether the pictures differ. The display link of a window that nobody sees sometimes sleeps
+/// through a whole effect.
+private func moves(_ rows: [[Any]]) -> Bool {
+  rows.contains { !($0[1] as! NSArray).isEqual(rows[0][1] as! NSArray) }
+}
+
+func symbols(_ given: Facts) throws -> Facts {
+  _ = holdLinks
+  var rows = try recorded(given)
+  for _ in 0..<4 where !moves(rows) { rows = try recorded(given) }
+  return ["name": given["name"]!, "at": rows]
+}
+
+private func recorded(_ given: Facts) throws -> [[Any]] {
+  let fact = (given["facts"] as! [Facts])[0]
+  let effect = SymbolCase(fact)
+  let points = fact["pointSize"] as? Double ?? 40
+  let subject = try (given["api"] as? String).map { api in try MainActor.assumeIsolated { try viewSubject(given, effect, points, api) } } ?? imageSubject(given, effect, points)
+  let window = subject.window
   wait(0.05)
   let whole = columns(window)
   let edges = given["whole"] == nil ? gaps(whole) : []
   let rest = parts(whole, edges)
-  var time = CACurrentMediaTime() + 10
+  let seen = { zip(parts(columns(window), edges), rest).map(shown) }
+  let frames = given["frames"] as! [Int]
+  let rows = given["api"] == nil && !symbolsGoByMachine ? try held(subject, frames, seen) : try running(subject, frames, seen)
+  window.isHidden = true
+  return rows
+}
+
+/// Views of SwiftUI and AppKit go by the time of the machine, so each row says at which frame it was taken.
+private func running(_ subject: Subject, _ frames: [Int], _ seen: () -> [Any]) throws -> [[Any]] {
+  func turn() {
+    wait(0.002)
+    layOut(subject.window)
+  }
+  func pass(_ seconds: Double) {
+    let end = CACurrentMediaTime() + seconds
+    while CACurrentMediaTime() < end { turn() }
+  }
+  if let before = subject.before {
+    before()
+    pass(0.6)
+  }
+  try subject.start()
+  turn()
+  let start = CACurrentMediaTime()
+  return frames.map { wanted in
+    while CACurrentMediaTime() < start + Double(wanted) * frame { turn() }
+    layOut(subject.window)
+    let now = CACurrentMediaTime()
+    return [rounded((now - start) / frame, 100), seen()]
+  }
+}
+
+/// UIKit goes by the display link, which tells the time of each frame here.
+private func held(_ subject: Subject, _ frames: [Int], _ seen: () -> [Any]) throws -> [[Any]] {
+  var time = CACurrentMediaTime()
   var links: Set<ObjectIdentifier> = []
+  var isRunning = true
   /// Waits until every link that runs has seen the time.
   func tick() {
     asked = []
-    for _ in 0..<patience where asked.isEmpty || !links.isSubset(of: asked) { wait(0.004) }
+    for _ in 0..<(isRunning ? patience.running : patience.ended) where asked.isEmpty || !links.isSubset(of: asked) { wait(0.004) }
     links = asked
+    isRunning = !asked.isEmpty
   }
   /// Runs `count` frames, as the effect allows no longer ones.
   func run(_ count: Int) {
@@ -128,26 +208,25 @@ func symbols(_ given: Facts) throws -> Facts {
     }
   }
   heldTime = time
-  let effect = SymbolCase(fact)
-  if effect.isEntering { view.image = speck }
-  if let before = effect.before {
-    before(view)
+  if let before = subject.before {
+    before()
     wait(0.05)
     run(20)
     wait(0.05)
   }
-  try effect.start(view, new: effect.isEntering ? symbol : speck)
-  wait(0.05)
+  time = max(time, CACurrentMediaTime())
+  heldTime = time
+  isRunning = true
+  try subject.start()
+  wait(0.01)
   var now = 0
-  let rows: [[Any]] = (given["frames"] as! [Int]).map { wanted in
+  defer { heldTime = 0 }
+  return frames.map { wanted in
     run(wanted - now)
     now = wanted
     // The picture is of a later turn of the loop than the values.
     tick()
     wait(0.02)
-    return [wanted, zip(parts(columns(window), edges), rest).map(shown)]
+    return [wanted, seen()]
   }
-  heldTime = 0
-  window.isHidden = true
-  return ["name": given["name"]!, "at": rows]
 }

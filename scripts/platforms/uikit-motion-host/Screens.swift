@@ -46,10 +46,12 @@ private func present(_ style: UIModalTransitionStyle, looksAtPresenting: Bool, e
   above.modalPresentationStyle = .fullScreen
   above.modalTransitionStyle = style
   let presents = enters != looksAtPresenting
-  below.present(above, animated: presents)
+  // The one below has come before the other one does.
+  wait(0.05)
+  var isThere = false
+  below.present(above, animated: presents) { isThere = true }
   if !presents {
-    for _ in 0..<100 where above.isBeingPresented || above.view.window == nil { wait(0.02) }
-    wait(0.3)
+    for _ in 0..<250 where !isThere { wait(0.02) }
     above.dismiss(animated: true)
   }
   return (window, looked.view)
@@ -62,6 +64,8 @@ private func change(_ animation: UITableView.RowAnimation, enters: Bool) -> (UIW
   let path = IndexPath(row: 1, section: 0)
   table.dataSource = rows
   table.rowHeight = 40
+  // The window may have a bar at its top.
+  table.contentInsetAdjustmentBehavior = .never
   window.addSubview(table)
   table.layoutIfNeeded()
   wait(0.05)

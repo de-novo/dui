@@ -104,6 +104,12 @@ pub(crate) enum Step {
         /// `None` takes the element's `color`.
         color: Option<u32>,
     },
+    /// The color where alpha lies between two shares, and nothing elsewhere.
+    AlphaThreshold {
+        least: f32,
+        most: f32,
+        color: u32,
+    },
     /// How much the picture of the box is pulled away from an edge along each axis.
     EdgeStretch([f64; 2]),
     /// How far the last pixels of the box go on: left, top, right, bottom, in CSS pixels.
@@ -145,6 +151,17 @@ pub(crate) fn steps(value: &Value, length: impl Fn(&Value) -> Option<f32>) -> Op
                     Step::Color(rotation(degrees))
                 }
                 "colorMatrix" => Step::Color(color_only(operation.get("values")?)?),
+                "alphaThreshold" => {
+                    let share = |name: &str| {
+                        let share = operation.get(name)?.as_f64()? as f32;
+                        (0.0..=1.0).contains(&share).then_some(share)
+                    };
+                    Step::AlphaThreshold {
+                        least: share("min")?,
+                        most: share("max")?,
+                        color: crate::parse_color(operation.get("color")?.as_str()?)?,
+                    }
+                }
                 "opacity" => Step::Opacity(amount(operation, Some(1.0))?),
                 "blur" => Step::Blur(length(operation.get("radius")?).filter(|r| *r >= 0.0)?),
                 "dropShadow" => Step::DropShadow {
@@ -232,6 +249,7 @@ pub(crate) fn exact(steps: &[Step]) -> Option<Matrix> {
         | Step::Opacity(_)
         | Step::Blur(_)
         | Step::DropShadow { .. }
+        | Step::AlphaThreshold { .. }
         | Step::EdgeStretch(_)
         | Step::EdgeExtend(_) => None,
     })

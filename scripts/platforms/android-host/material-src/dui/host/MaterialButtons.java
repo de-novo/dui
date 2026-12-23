@@ -22,11 +22,11 @@ final class MaterialButtons {
   private static final int SPLIT_ICON = 20;
 
   /** A picture that the view gives its size. */
-  private static final Map<String, Object> PICTURE = Map.of("box", Map.of("color", "#3366cc"));
+  static final Map<String, Object> PICTURE = Map.of("box", Map.of("color", "#3366cc"));
 
   private MaterialButtons() {}
 
-  private static Spec button(String variant, String name) {
+  static Spec button(String variant, String name) {
     return Markup.spec("button", PLACE + "button.MaterialButton", style(name) + text("Button")).variant(variant).text("title", "Button").states(STATES);
   }
 
@@ -84,7 +84,7 @@ final class MaterialButtons {
   }
 
   /** A group whose second button is chosen, as an application writes it. */
-  private static Spec group() {
+  static Spec group() {
     String[] words = {"Day", "Week", "Month"};
     Object[] segments = new Object[words.length];
     for (int at = 0; at < words.length; at++) {

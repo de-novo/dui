@@ -34,19 +34,8 @@ fn invalid(message: impl std::fmt::Display) -> Error {
     failure(2, &message.to_string())
 }
 
-pub(crate) fn attach(source: &Path, manifest: &Path) -> Reply {
-    let manifest = manifest.canonicalize().map_err(invalid)?;
-    let image_root = manifest
-        .parent()
-        .ok_or_else(|| invalid("missing recording directory"))?;
-    let recordings: Recordings =
-        serde_json::from_reader(BufReader::new(fs::File::open(&manifest).map_err(invalid)?))
-            .map_err(invalid)?;
-    if recordings.captures.is_empty() {
-        return Err(invalid("expected at least one recording"));
-    }
-
-    let source = source.canonicalize().map_err(invalid)?;
+/// The snapshot of the archived run the recordings were made for.
+fn source_snapshot(source: &Path, recordings: &Recordings) -> Result<serde_json::Value, Error> {
     let snapshot = read(&source.join("snapshot.json"))?;
     let project_root = snapshot["projectRoot"]
         .as_str()
@@ -70,9 +59,14 @@ pub(crate) fn attach(source: &Path, manifest: &Path) -> Reply {
             "sourceSnapshot must identify the original local archive run",
         ));
     }
+    Ok(snapshot)
+}
 
-    let mut graph = read(&source.join("graph.json"))?;
-    let mut report = read(&source.join("report.json"))?;
+/// The declared screens of a map that has no captures yet, with their paths.
+fn source_declarations(
+    graph: &serde_json::Value,
+    report: &serde_json::Value,
+) -> Result<BTreeMap<ScreenId, String>, Error> {
     if report["screenDiscovery"]["kind"] != "native-source"
         || ["attempted", "renderable", "unrenderable", "verified"]
             .iter()
@@ -92,7 +86,6 @@ pub(crate) fn attach(source: &Path, manifest: &Path) -> Reply {
         return Err(invalid("source declaration count does not match graph"));
     }
     let mut declarations = BTreeMap::new();
-    let mut label_counts = BTreeMap::new();
     for node in nodes {
         let declaration = serde_json::from_value(node["nativeSource"].clone()).map_err(invalid)?;
         let path = node["label"]
@@ -107,7 +100,30 @@ pub(crate) fn attach(source: &Path, manifest: &Path) -> Reply {
         {
             return Err(invalid("invalid native declaration ID in source map"));
         }
-        *label_counts.entry(path.to_owned()).or_insert(0_usize) += 1;
+    }
+    Ok(declarations)
+}
+
+pub(crate) fn attach(source: &Path, manifest: &Path) -> Reply {
+    let manifest = manifest.canonicalize().map_err(invalid)?;
+    let image_root = manifest
+        .parent()
+        .ok_or_else(|| invalid("missing recording directory"))?;
+    let recordings: Recordings =
+        serde_json::from_reader(BufReader::new(fs::File::open(&manifest).map_err(invalid)?))
+            .map_err(invalid)?;
+    if recordings.captures.is_empty() {
+        return Err(invalid("expected at least one recording"));
+    }
+
+    let source = source.canonicalize().map_err(invalid)?;
+    let snapshot = source_snapshot(&source, &recordings)?;
+    let mut graph = read(&source.join("graph.json"))?;
+    let mut report = read(&source.join("report.json"))?;
+    let declarations = source_declarations(&graph, &report)?;
+    let mut label_counts = BTreeMap::new();
+    for path in declarations.values() {
+        *label_counts.entry(path).or_insert(0_usize) += 1;
     }
     validate_source_edges(&graph, &declarations)?;
     archive::publish(snapshot, |out| {

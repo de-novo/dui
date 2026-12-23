@@ -16,6 +16,8 @@ pub(super) enum ValueType {
     ForegroundLayers,
     MaskLayers,
     Filters,
+    /// The blur behind a box as its radius, or a list of filters.
+    BackdropFilters,
     ListImage,
     BorderShape,
     ClipShape,
@@ -53,6 +55,10 @@ impl Scalar {
         number: false,
         color: false,
         keywords: None,
+    };
+    pub(super) const LENGTH: Self = Self {
+        length: true,
+        ..Self::of(&[])
     };
 
     const fn of(keywords: &'static [&'static str]) -> Self {
@@ -250,6 +256,7 @@ impl ValueType {
             P::ForegroundLayers => Self::ForegroundLayers,
             P::MaskLayers => Self::MaskLayers,
             P::Filter => Self::Filters,
+            P::BackdropBlur => Self::BackdropFilters,
             P::ListStyleImage => Self::ListImage,
             P::BoxShape => Self::BorderShape,
             P::ClipShape => Self::ClipShape,
@@ -374,11 +381,9 @@ impl ValueType {
             | P::BorderRightStyle
             | P::BorderBottomStyle
             | P::BorderLeftStyle => keywords(BORDER_STYLE),
-            P::BorderTopWidth
-            | P::BorderRightWidth
-            | P::BorderBottomWidth
-            | P::BorderLeftWidth
-            | P::BackdropBlur => length(&[]),
+            P::BorderTopWidth | P::BorderRightWidth | P::BorderBottomWidth | P::BorderLeftWidth => {
+                length(&[])
+            }
             P::BorderTopColor | P::BorderRightColor | P::BorderBottomColor | P::BorderLeftColor => {
                 color(&[])
             }

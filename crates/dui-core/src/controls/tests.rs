@@ -8,10 +8,11 @@ use std::collections::BTreeSet;
 
 mod app_values;
 
-const LOOKS: [&str; 12] = [
+const LOOKS: [&str; 13] = [
     "material3",
     "android-views",
     "android-material",
+    "android-material2",
     "winui",
     "adwaita",
     "gtk",
@@ -625,6 +626,15 @@ fn a_broken_table_is_refused() {
         Some("a: none names no page".to_owned())
     );
     assert!(table(&|table| table["controls"]["button"]["colour"] = json!(1)).is_some());
+}
+
+#[test]
+fn a_quoted_text_holds_the_colors_of_its_tokens() {
+    let glass = json!({ "kind": "button", "look": "uikit", "variant": "glass" });
+    let mut model = model(glass, &["content"], json!([]));
+    expand(&mut model, ColorScheme::Dark).expect("the control is drawn");
+    let reflected = value(root(&model), P::SurfaceReflection);
+    assert_eq!(*reflected, keyword("\"diffuse #464646\""));
 }
 
 #[test]
