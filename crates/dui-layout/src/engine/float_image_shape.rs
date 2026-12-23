@@ -104,6 +104,30 @@ pub(super) fn raster_area(
     })
 }
 
+/// Why a picture has no alpha in the model, in the words of its format. The producer writes
+/// the alpha of PNG and JPEG pictures only.
+fn missing_alpha(reference: &sm::FillImageReference) -> String {
+    let sm::FillImageReference::Asset { asset, .. } = reference else {
+        return "wrapShape: the picture is not archived, so its alpha is not in the model"
+            .to_owned();
+    };
+    let format = asset
+        .rsplit_once('.')
+        .map(|(_, extension)| extension.to_ascii_lowercase())
+        .unwrap_or_default();
+    match format.as_str() {
+        "svg" => "wrapShape: an SVG picture is not drawn into pixels when the model is made, \
+             so it has no alpha to read an area from"
+            .to_owned(),
+        "webp" | "gif" => format!(
+            "wrapShape: the alpha of a {} picture is not read when the model is made: \
+             only PNG and JPEG pictures are decoded",
+            format.to_ascii_uppercase()
+        ),
+        _ => "wrapShape: the alpha of the picture is not in the model".to_owned(),
+    }
+}
+
 /// The alpha of the image at the size it is drawn.
 fn picture(image: &sm::StyleValue, boxes: ImageBoxes, lengths: Lengths) -> Result<Picture, String> {
     let sm::StyleValue::Image {
@@ -126,7 +150,7 @@ fn picture(image: &sm::StyleValue, boxes: ImageBoxes, lengths: Lengths) -> Resul
             alpha: Some(alpha), ..
         } = reference
         else {
-            return Err("wrapShape: the alpha of the image is not given in the model".to_owned());
+            return Err(missing_alpha(reference));
         };
         let (width, height) = (alpha.width as usize, alpha.height as usize);
         // The alpha is given at the natural size; another size would need resampling.
@@ -363,5 +387,22 @@ mod tests {
             Some(vec![1, 2, 3, 4, 5])
         );
         assert_eq!(decode_base64("A*=="), None);
+    }
+
+    #[test]
+    fn a_picture_without_alpha_is_reported_in_the_words_of_its_format() {
+        let asset = |name: &str| sm::FillImageReference::Asset {
+            asset: name.into(),
+            sha256: "a".into(),
+            bytes: 1,
+            alpha: None,
+        };
+        assert!(missing_alpha(&asset("asset-a.svg")).contains("SVG picture is not drawn"));
+        assert!(missing_alpha(&asset("asset-a.webp")).contains("of a WEBP picture"));
+        assert!(missing_alpha(&asset("asset-a.GIF")).contains("of a GIF picture"));
+        let remote = sm::FillImageReference::External {
+            url: "https://example.invalid/a.png".into(),
+        };
+        assert!(missing_alpha(&remote).contains("not archived"));
     }
 }
