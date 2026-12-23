@@ -315,13 +315,13 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | Kind | Equal | Near | Different | Open |
 |---|---|---|---|---|
 | `switch` | 16 | 0 | 0 | the knob's shadow |
-| `slider` | 8 | 0 | 0 | the thumb's shadow |
+| `slider` | 21 | 1 | 2 | the thumb's shadow; the fill of a SwiftUI slider, which keeps its color in an inactive window |
 | `search-field` | 24 | 0 | 0 | glass blur and shadow, SwiftUI's own list of suggestions |
-| `button` | 372 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
-| `text-field` | 8 | 0 | 0 | focus ring and cursor |
+| `button` | 384 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
+| `text-field` | 20 | 0 | 0 | focus ring and cursor |
 | `progress-bar` | 4 | 0 | 0 | a progress view without a value |
 | `segmented-control` | 4 | 4 | 0 | the selected capsule's shadow; the selected title's weight (semibold) is matched by ink against the system font drawn alone, because its label reports regular |
-| `stepper` | 0 | 8 | 0 | the 1 pt divider sits on a half point: UIKit spreads it over two pixels at 1x, and GPUI snaps it to one |
+| `stepper` | 4 | 8 | 0 | the 1 pt divider sits on a half point: UIKit spreads it over two pixels at 1x, and GPUI snaps it to one |
 | `progress-ring` | 8 | 0 | 0 | |
 | `list-row` | 28 | 0 | 0 | a disabled row; the wider space around a symbol |
 | `calendar` | 20 | 0 | 0 | a chosen week, which UIKit does not draw offscreen; decorations under a day |
@@ -331,6 +331,12 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `tab-sidebar` | 4 | 4 | 0 | glass blur and shadow; the edges of the header text in the SwiftUI sidebar |
 | `alert-dialog` | 10 | 10 | 0 | glass blur and shadow |
 | `date-picker` | 0 | 0 | 4 | from `cupertino`, not yet measured for `uikit` |
+| `color-button` | 16 | 0 | 0 | |
+| `gauge` | 8 | 0 | 0 | the labels of marked values, which the default style does not draw |
+| `group-box` | 12 | 0 | 0 | |
+| `navigation-bar` | 50 | 10 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font |
+| `page-indicator` | 8 | 0 | 0 | |
+| `toolbar` | 8 | 0 | 0 | glass blur and shadow |
 
 UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window.
 
@@ -425,7 +431,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 
 | Look | Kinds | Why |
 | --- | --- | --- |
-| `uikit` | `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
+| `uikit` | `color-picker`, `dictionary-panel`, `document-launch-screen`, `file-picker`, `find-bar`, `font-picker`, `image-placeholder`, `photo-picker`, `print-dialog`, `share-sheet`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
 | `appkit` | `alert-dialog`, `button-group`, `carousel`, `circular-slider`, `color-picker`, `column-browser`, `custom-box`, `date-picker`, `file-picker`, `font-picker`, `gauge`, `list`, `menu`, `menu-item`, `menu-separator`, `old-style-box`, `page`, `palette`, `path-control`, `path-item`, `popover`, `radio-group`, `rule-editor`, `ruler`, `segment`, `segmented-control`, `split-button`, `split-view`, `status-item`, `tab-bar-item`, `table`, `text-area`, `token-field`, `toolbar`, `toolbar-button`, `touch-bar` | The AppKit host has not measured them, and no other look describes them. `tab-bar` is open too: the model uses it for the tabs of an `NSTabView` |
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |

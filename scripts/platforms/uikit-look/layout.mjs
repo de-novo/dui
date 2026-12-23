@@ -1,6 +1,7 @@
 // SwiftUI containers of a few parts: the labeled value, the icon label, the menu picker, the
 // control group and the split view. Their gaps and sizes come from where the host's pictures
 // show ink: `segments` are the runs of ink along one row.
+import { sharedGlass } from "./bars.mjs";
 import { text, unmeasured } from "./shared.mjs";
 
 const ink = (facts, id) => facts.case(id).scenes.light.ink;
@@ -83,14 +84,17 @@ export function menuPicker(facts) {
   };
 }
 
-export function controlGroup() {
+/// Buttons side by side. In a bar they share one capsule of glass.
+export function controlGroup(facts) {
+  const { surface, space } = sharedGlass(facts);
   return {
     source: "group",
-    open: [unmeasured("The space between the buttons"), unmeasured("The surface behind the buttons")],
+    open: [unmeasured("The space between the buttons", "!variant:bar"), unmeasured("The surface behind the buttons", "!variant:bar")],
     root: {
       name: "row",
       style: { alignItems: "center" },
-      parts: [{ name: "content", style: { alignItems: "center" }, slot: "content" }],
+      when: [{ if: ["variant:bar"], style: surface }],
+      parts: [{ name: "content", style: { alignItems: "center" }, when: [{ if: ["variant:bar"], style: { gap: space } }], slot: "content" }],
     },
   };
 }

@@ -206,10 +206,12 @@ function model(id, one, scene, width, height) {
 }
 
 /// What the application gives a control, as the host records it in `slots`: a text, a plain
-/// block in the text color that stands for a picture (`{box: [width, height]}`), or a control
+/// block in the text color that stands for a picture (`{box: [width, height]}`), the space that
+/// takes what is left (`{space: true}`), or a control
 /// (`{kind, variant, size, state, numbers, slots}`) in the look, scheme and window of its parent.
 function contentNode(entry, id, parent) {
   if (typeof entry === "string") return { kind: "text", id, location, parts: [{ kind: "literal", value: entry }] };
+  if (entry.space) return { kind: "element", id, tag: "Spacer", location, style: [declare("grow", { kind: "number", value: 1 })] };
   if (entry.box) {
     const [width, height] = entry.box;
     const literal = (value) => ({ kind: "literal", value });

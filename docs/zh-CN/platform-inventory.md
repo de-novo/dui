@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 
 # 平台清单
+> 2026-12-23：英文版的 UIKit 对比表新增仪表、颜色按钮、页面指示器、分组框、导航栏和工具栏，并更新了滑块、步进器、文本框和按钮的数量。本译文尚未同步。
 > 2026-12-23：英文版的 UIKit 对比表新增进度环、列表行、日历、表格、空状态、标签栏、标签侧边栏和警告对话框，并更新了只在窗口中布局的控件的测量方法以及尚无外观的 `uikit` 控件列表。本译文尚未同步。
 > 2026-12-23：英文版新增了不需要 Android SDK、在 JVM 上用 Compose Multiplatform 桌面版绘制 Material 3 的 Compose 测量宿主，由其测量生成的 `compose` 外观（扩展 `material3`），桌面版 Compose 无法代表的内容，以及 Compose 图片对比表。本译文尚未同步。
 > 2026-12-23：英文版新增设置方法调用与视图修饰符转为参数的规则、日期与时间显示格式、证明转换的用例（`fixtures/native-content`），以及 AppKit 和 Material 3 尚无外观的控件列表。本译文尚未同步。

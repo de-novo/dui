@@ -2,6 +2,7 @@
 // returns the control's entry of rules/controls/uikit.v1.json. Every other kind comes from the
 // `cupertino` look, which the table extends.
 import { alertAction, alertDialog } from "./alert.mjs";
+import { navigationBar, toolbar, toolbarButton } from "./bars.mjs";
 import { button } from "./buttons.mjs";
 import { calendar } from "./calendar.mjs";
 import { emptyState } from "./empty.mjs";
@@ -36,6 +37,7 @@ export const CONTROLS = {
   "icon-label": iconLabel,
   "labeled-value": labeledValue,
   "list-row": listRow,
+  "navigation-bar": navigationBar,
   page,
   "page-indicator": pageIndicator,
   "progress-bar": progress,
@@ -54,4 +56,6 @@ export const CONTROLS = {
   table,
   "table-row": tableRow,
   "text-field": field,
+  toolbar,
+  "toolbar-button": toolbarButton,
 };

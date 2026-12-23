@@ -24,6 +24,7 @@ func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   case "tab-sidebar": return tabSidebarProbes
   case "table": return tableProbes
   case "gauge": return gaugeProbes
+  case "navigation-bar", "toolbar": return glassBarProbes
   case "color-button": return wellProbes
   case "page-indicator": return dotProbes
   case "group-box": return boxProbes

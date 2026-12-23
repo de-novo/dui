@@ -47,6 +47,7 @@ export const SOURCES = {
   calendar: `${DOCS}uikit/uicalendarview`,
   empty: `${DOCS}uikit/uicontentunavailableview`,
   listCell: `${DOCS}uikit/uilistcontentconfiguration`,
+  navigation: `${DOCS}uikit/uinavigationbar`,
   tabs: `${DOCS}uikit/uitabbar`,
   table: `${DOCS}swiftui/table`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",

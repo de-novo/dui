@@ -63,6 +63,8 @@ func parts(_ view: UIView) -> Facts {
     return facts
   case let bar as UITabBar:
     return ["platter": platterFrame(bar).map(rect) ?? [:]]
+  case is UINavigationBar, is UIToolbar:
+    return ["glass": glassFrames(in: view).map(rect)]
   case let ring as UIActivityIndicatorView:
     return ["color": schemes(ring.color)]
   case let control as UISegmentedControl:
