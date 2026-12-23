@@ -7,7 +7,7 @@
 //! the same: its edges are snapped before [`Place`] moves and scales them.
 
 use super::{Pixel, Raster};
-use crate::shared::{self, EllipticalRadii};
+use crate::shared::{self, EllipticalRadii, RoundedRows};
 use gpui::{Bounds, Pixels, point, px, size};
 
 /// Edges closer than this to a whole pixel are on it: no color can show the difference.
@@ -37,8 +37,7 @@ impl Default for Place {
 pub(crate) struct Shape {
     edges: [f64; 4],
     /// The area in painted coordinates with its edges snapped, for the corners.
-    area: Bounds<Pixels>,
-    radii: EllipticalRadii,
+    rounded: RoundedRows,
     /// How far the corners reach from the left, top, right and bottom edges.
     corners: [f64; 4],
 }
@@ -77,7 +76,7 @@ impl Shape {
         }
         let side = 1.0 / f64::from(raster.scale);
         let at = ((x - raster.place.x) * side, (y - raster.place.y) * side);
-        shared::rounded_share((self.area, self.radii), at, side)
+        self.rounded.share(at, side)
     }
 }
 
@@ -161,11 +160,13 @@ impl Raster {
         let scale = f64::from(self.scale);
         Shape {
             edges,
-            area: Bounds::from_corners(
-                point(px(from.0), px(from.1)),
-                point(px(to.0.max(from.0)), px(to.1.max(from.1))),
+            rounded: RoundedRows::new(
+                Bounds::from_corners(
+                    point(px(from.0), px(from.1)),
+                    point(px(to.0.max(from.0)), px(to.1.max(from.1))),
+                ),
+                radii,
             ),
-            radii,
             corners: shared::corner_reach(radii).map(|reach| f64::from(reach) * scale),
         }
     }

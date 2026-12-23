@@ -7683,8 +7683,8 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "underscored, not public API: a filter that takes descendants apart: those marked by `_ForegroundLayerViewModifier` take the `foreground` matrix and all other paint takes `background`",
+     "reason": "context",
+     "needs": "which paint `_ForegroundLayerViewModifier` marks: marked paint takes `foreground` and all other paint takes `background`, each in place, as `filter` with a `colorMatrix` like `SwiftUICore._ColorMatrixEffect.matrix` (measured on macOS 26.5)",
      "inputs": [
       "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
       "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"
