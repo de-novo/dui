@@ -2661,6 +2661,16 @@
           "ignore": ["notificationPredicate", "child"],
           "defaults": {"showLeading": true, "showTrailing": true}
         },
+        "CupertinoNavigationBar.transitionBetweenRoutes": {
+          "flies": "transitionBetweenRoutes",
+          "duration": "duration",
+          "curves": {
+            "flight": "Curves.fastOutSlowIn", "screen": "Curves.fastEaseInToSlowEaseOut", "in": "Curves.easeIn", "out": "Curves.easeOut",
+            "headerBelow": [0.05, 0.9, 0.9, 0.95], "headerAbove": [0, 0.45, 0.45, 0.98]
+          },
+          "defaults": {"transitionBetweenRoutes": true, "duration": 500}
+        },
+        "CupertinoSliverNavigationBar.transitionBetweenRoutes": {"same": "CupertinoNavigationBar.transitionBetweenRoutes"},
         "SliverAppBar": {"pulled": {"bar": {"grow": true}}, "modes": "stretch", "defaults": {"stretch": false}},
         "CupertinoSliverNavigationBar": {"pulled": {"bar": {"grow": true}, "title": {"magnify": true}}, "modes": "stretch", "defaults": {"stretch": false}},
         "FlexibleSpaceBar": {

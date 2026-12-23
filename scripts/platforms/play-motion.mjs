@@ -21,6 +21,15 @@ function through(points, share) {
   return from.output + ((share - from.input) / (to.input - from.input)) * (to.output - from.output);
 }
 
+/** Joined Bézier curves, each `[x1, y1, x2, y2, x, y]`. */
+function joined(segments, share) {
+  const at = segments.findIndex((segment) => share <= segment[4]);
+  const [x0, y0] = at > 0 ? segments[at - 1].slice(4) : [0, 0];
+  const [x1, y1, x2, y2, x, y] = segments[at];
+  const inside = (value, low, high) => (value - low) / (high - low);
+  return y0 + (y - y0) * cubic([inside(x1, x0, x), inside(y1, y0, y), inside(x2, x0, x), inside(y2, y0, y)], inside(share, x0, x));
+}
+
 /** A spring that is damped to its critical amount or less, after `seconds`. */
 function sprung({ mass, stiffness, damping, velocity = 0 }, seconds) {
   const frequency = Math.sqrt(stiffness / mass);
@@ -33,6 +42,7 @@ function sprung({ mass, stiffness, damping, velocity = 0 }, seconds) {
 function eased(easing, share) {
   if (!easing || easing.kind === "linear") return easing?.points ? through(easing.points, share) : share;
   if (easing.kind === "cubicBezier") return cubic(easing.points, share);
+  if (easing.kind === "bezierPath") return joined(easing.segments, share);
   if (easing.kind === "halfCosine") return (1 - Math.cos(Math.PI * share)) / 2;
   if (easing.kind === "power") return share ** easing.exponent;
   if (easing.kind === "flipped") return 1 - eased(easing.easing, 1 - share);
