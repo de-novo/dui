@@ -33,7 +33,7 @@ import {
 import { parseUrangeList } from './font-urange.mjs';
 import { installPopoverSupport } from './popover.mjs';
 import {
-  corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes, remoteStylesheetDecision,
+  corsDecision, imageResponseDecision, remoteBodyBytes, remoteStylesheetDecision,
 } from './remote-rules.mjs';
 import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
 import {
@@ -43,11 +43,25 @@ import {
 } from './host/options.mjs';
 import {
   artifactConflict, artifactReads, assetPrefix, html, insideRoot, moduleFileError, moduleLoadError,
-  moduleLoadErrors, mountedAsset, readArtifact, remoteResources, rootReal, servedContentType, state,
+  moduleLoadErrors, mountedAsset, readArtifact, rootReal, servedContentType, state,
 } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint, memoryEvidence } from './host/memory.mjs';
 import { lookupOriginal } from './provenance/source-maps.mjs';
+import {
+  absoluteRequestUrl, bindWindowForResources, crossOriginUrl, documentBaseUrl, documentParsingMode,
+  executedOrigin, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetFetchOwner,
+  stylesheetResponseDecision,
+} from './network/served-resources.mjs';
+import { network } from './network/ledger.mjs';
+import {
+  credentialedRequest, elementRequestFacts, fetchRequestFacts, graphqlEvidenceFor,
+  incompatibleRequestReason, ineligibleRemoteRequestReason, pendingRemoteRequest, requestBodyText,
+} from './network/request-facts.mjs';
+import {
+  answerDeclaredResource, declaredResponse, opaqueResponse, remoteScriptResponse, responseFor,
+  withResponseUrl,
+} from './network/responses.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -94,13 +108,6 @@ function installSvgFontSizes() {
 }
 installSvgFontSizes();
 
-// jsdom can ask for a subresource while the JSDOM constructor is still returning, before
-// this module's `window` binding is initialized. Resource resolution therefore uses this
-// earlier var binding, assigned right after construction, and falls back to the input base URL.
-var windowForResources;
-function bindWindowForResources(created) {
-  windowForResources = created;
-}
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
@@ -249,7 +256,7 @@ let moduleError = null;
 function setModuleError(error) {
   moduleError = error;
 }
-const network = { answered: [], pending: [], failed: [] };
+
 const clipboard = { writes: [], reads: [] };
 const runtimeStorageReads = [];
 const runtimeStorageReadIndexes = new Map();
@@ -7495,246 +7502,6 @@ function provenanceFor(element) {
   return { label: 'unmapped-runtime', confidence: 'none' };
 }
 
-// The HTML parser's document mode for a document, or null when jsdom does not expose it.
-function documentParsingMode(document) {
-  try {
-    const mode = idlUtils.implForWrapper(document)?._mode;
-    return mode === 'quirks' || mode === 'limited-quirks' || mode === 'no-quirks' ? mode : null;
-  } catch {
-    return null;
-  }
-}
-// jsdom only fetches on behalf of a `link` (an external stylesheet) or a `style` (its
-// imports) when it fetches a stylesheet.
-function stylesheetFetchOwner(element) {
-  return element?.localName === 'link' || element?.localName === 'style';
-}
-// HTML "process the linked resource" for a stylesheet: a response whose Content-Type is
-// not text/css is refused, unless the document is in quirks mode and the response is
-// same-origin (every file this loader serves is). A refused sheet contributes no rules and
-// its link fires `error`.
-function stylesheetResponseDecision(file, href, document) {
-  const type = servedContentType(file);
-  if (type === null) {
-    return {
-      outcome: 'unknown',
-      reason: `stylesheet ${href} is served from ${path.basename(file)} without a known content type, so whether a browser applies it is unproven`,
-    };
-  }
-  if (mimeEssence(type) === 'text/css') return { outcome: 'accepted', contentType: type };
-  const mode = documentParsingMode(document);
-  if (mode === 'quirks') return { outcome: 'accepted', contentType: type };
-  if (mode === null) {
-    return {
-      outcome: 'unknown',
-      contentType: type,
-      reason: `stylesheet ${href} is served as ${type} and the document's compat mode is unknown, so whether a browser applies it is unproven`,
-    };
-  }
-  return {
-    outcome: 'refused',
-    contentType: type,
-    reason: `stylesheet ${href} is served as ${type}, not text/css; a ${mode} document refuses it, so it contributes no rules and its link fires error`,
-  };
-}
-// The remote stylesheet input for a URL (fragment removed), or undefined.
-function remoteResourceEntry(urlText) {
-  let href;
-  try {
-    const url = new URL(urlText, baseUrl);
-    url.hash = '';
-    href = url.href;
-  } catch {
-    return undefined;
-  }
-  return Object.prototype.hasOwnProperty.call(remoteResources, href) ? remoteResources[href] : undefined;
-}
-
-function documentBaseUrl() {
-  return windowForResources?.document?.baseURI || baseUrl;
-}
-function absoluteRequestUrl(urlText) {
-  try {
-    const url = new URL(String(urlText), documentBaseUrl());
-    url.hash = '';
-    return url.href;
-  } catch {
-    return null;
-  }
-}
-function executedOrigin() {
-  try { return new URL(windowForResources.location?.href ?? baseUrl).origin; } catch { return new URL(baseUrl).origin; }
-}
-function crossOriginUrl(urlText) {
-  try { return new URL(urlText).origin !== executedOrigin(); } catch { return false; }
-}
-// Only the presence of author headers matters for fixed-request replay.
-// Normalize HeadersInit once, including tuple lists and cross-realm iterables.
-// An unreadable list cannot prove an ordinary, header-free GET.
-function hasAuthorHeaders(input, init) {
-  try {
-    const override = init?.headers;
-    const headers = override === undefined ? input?.headers : override;
-    return headers != null && !new globalThis.Headers(headers).keys().next().done;
-  } catch {
-    return true;
-  }
-}
-const REQUEST_BODY_TEXT_LIMIT = 1_048_576;
-function requestBodyText(body) {
-  if (body === undefined || body === null) return { status: 'absent' };
-  let bytes = null;
-  let text = null;
-  if (typeof body === 'string') {
-    bytes = Buffer.byteLength(body);
-    text = body;
-  } else if (body instanceof ArrayBuffer) {
-    bytes = body.byteLength;
-    if (bytes <= REQUEST_BODY_TEXT_LIMIT) text = new TextDecoder().decode(body);
-  } else if (ArrayBuffer.isView(body)) {
-    bytes = body.byteLength;
-    if (bytes <= REQUEST_BODY_TEXT_LIMIT) {
-      text = new TextDecoder().decode(new Uint8Array(body.buffer, body.byteOffset, body.byteLength));
-    }
-  } else {
-    return { status: 'unsupported-body' };
-  }
-  if (bytes > REQUEST_BODY_TEXT_LIMIT) return { status: 'body-over-limit' };
-  return { status: 'text', text };
-}
-function graphqlRequestEvidence(bodyEvidence) {
-  if (bodyEvidence.status === 'absent') return {};
-  if (bodyEvidence.status !== 'text') return { graphqlBody: bodyEvidence.status };
-  let parsed;
-  try {
-    parsed = JSON.parse(bodyEvidence.text);
-  } catch {
-    return { graphqlBody: 'invalid-json' };
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { graphqlBody: 'not-an-object' };
-  if (!Object.prototype.hasOwnProperty.call(parsed, 'query')) return { graphqlBody: 'query-missing' };
-  if (typeof parsed.query !== 'string') return { graphqlBody: 'query-not-a-string' };
-  let operationName = null;
-  if (Object.prototype.hasOwnProperty.call(parsed, 'operationName') && parsed.operationName !== null) {
-    if (typeof parsed.operationName !== 'string') return { graphqlBody: 'operationName-not-a-string' };
-    operationName = parsed.operationName;
-  }
-  for (const optional of ['variables', 'extensions']) {
-    if (!Object.prototype.hasOwnProperty.call(parsed, optional) || parsed[optional] === null) continue;
-    const value = parsed[optional];
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return { graphqlBody: `${optional}-not-an-object` };
-  }
-  return { graphql: { query: parsed.query, operationName } };
-}
-// GraphQL over HTTP carries the document in the URL query string of a GET
-// request, never in a body. `variables` and `extensions` are JSON-encoded there.
-function graphqlUrlEvidence(urlText) {
-  let url;
-  try {
-    url = new URL(urlText);
-  } catch {
-    return {};
-  }
-  if (!url.searchParams.has('query')) return {};
-  for (const name of ['query', 'operationName', 'variables', 'extensions']) {
-    if (url.searchParams.getAll(name).length > 1) return { graphqlBody: `duplicate-${name}-parameter` };
-  }
-  for (const optional of ['variables', 'extensions']) {
-    const encoded = url.searchParams.get(optional);
-    if (encoded === null || encoded === '') continue;
-    let value;
-    try {
-      value = JSON.parse(encoded);
-    } catch {
-      return { graphqlBody: `${optional}-not-json` };
-    }
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return { graphqlBody: `${optional}-not-an-object` };
-  }
-  const operationName = url.searchParams.get('operationName');
-  return {
-    graphql: {
-      query: url.searchParams.get('query') ?? '',
-      operationName: operationName || null,
-    },
-  };
-}
-function graphqlEvidenceFor(method, urlText, bodyEvidence) {
-  if (method === 'GET') return graphqlUrlEvidence(urlText);
-  return graphqlRequestEvidence(bodyEvidence);
-}
-async function fetchRequestFacts(input, init, urlText) {
-  const hasOwnBody = init && Object.prototype.hasOwnProperty.call(init, 'body');
-  let body = hasOwnBody ? init.body : input?.body;
-  let bodyEvidence = requestBodyText(body);
-  if (bodyEvidence.status === 'unsupported-body' && !hasOwnBody && typeof input?.clone === 'function') {
-    try {
-      body = await input.clone().text();
-      bodyEvidence = requestBodyText(body);
-    } catch {
-      bodyEvidence = { status: 'unsupported-body' };
-    }
-  }
-  const method = String(init?.method ?? input?.method ?? 'GET').toUpperCase();
-  const mode = String(init?.mode ?? input?.mode ?? 'cors');
-  const credentials = String(init?.credentials ?? input?.credentials ?? 'same-origin');
-  return {
-    method,
-    mode,
-    credentials,
-    hasAuthorHeaders: hasAuthorHeaders(input, init),
-    hasBody: body !== undefined && body !== null,
-    explicitCredentials: credentials === 'include',
-    ...graphqlEvidenceFor(method, urlText, bodyEvidence),
-  };
-}
-function elementRequestFacts(element, initiator) {
-  const crossorigin = element.getAttribute?.('crossorigin');
-  if (crossorigin !== null && crossorigin !== undefined) {
-    const useCredentials = crossorigin.toLowerCase() === 'use-credentials';
-    return {
-      initiator,
-      method: 'GET',
-      mode: 'cors',
-      credentials: useCredentials ? 'include' : 'same-origin',
-      headers: [],
-      hasBody: false,
-      explicitCredentials: useCredentials,
-    };
-  }
-  return {
-    initiator,
-    method: 'GET',
-    mode: 'no-cors',
-    credentials: 'include',
-    headers: [],
-    hasBody: false,
-    explicitCredentials: false,
-  };
-}
-// Never resolve embedded credentials to a public file or copy them to the
-// request ledger. A failed request has no candidate for the host to replay.
-function credentialedRequest(type, absolute) {
-  const url = new URL(absolute);
-  if (!url.username && !url.password) return false;
-  network.failed.push({ type, url: url.origin, reason: 'URL credentials are unsupported' });
-  return true;
-}
-function incompatibleRequestReason(fact) {
-  if (fact.method !== 'GET') return 'the request method is not GET';
-  if (fact.hasBody) return 'the request carries a body';
-  if (fact.hasAuthorHeaders) return 'the request sets author headers or its headers could not be read';
-  return null;
-}
-function ineligibleRemoteRequestReason(fact, urlText) {
-  let url;
-  try { url = new URL(urlText); } catch { return 'the request URL is invalid'; }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return 'the request URL is not http(s)';
-  const incompatible = incompatibleRequestReason(fact);
-  if (incompatible) return incompatible;
-  if (url.origin === executedOrigin()) return 'the request is same-origin to the executed document';
-  if (fact.credentials === 'include' && fact.explicitCredentials !== false) return 'the request would carry credentials';
-  return null;
-}
 // A static build serves same-origin files. withCredentials does not change
 // that request. Never use a directory, or count a failed read as an answer.
 function localRequestFile(absolute, fact) {
@@ -7746,170 +7513,7 @@ function localRequestFile(absolute, fact) {
     return null;
   }
 }
-function pendingRemoteRequest(type, url, fact, reason) {
-  network.pending.push({
-    url,
-    type,
-    method: fact.method,
-    mode: fact.mode,
-    credentials: fact.credentials,
-    hasAuthorHeaders: fact.hasAuthorHeaders,
-    hasBody: fact.hasBody,
-    explicitCredentials: fact.explicitCredentials,
-    init: { method: fact.method },
-    ...(fact.graphql ? { graphql: fact.graphql } : {}),
-    ...(fact.graphqlBody ? { graphqlBody: fact.graphqlBody } : {}),
-    ...(reason ? { reason } : {}),
-  });
-}
-function defineResponseFacts(response, facts) {
-  for (const [name, value] of Object.entries(facts)) {
-    Object.defineProperty(response, name, { value, configurable: true, enumerable: true });
-  }
-  return response;
-}
-function opaqueResponse() {
-  const response = new globalThis.Response(null, { status: 200 });
-  return defineResponseFacts(response, {
-    type: 'opaque',
-    url: '',
-    status: 0,
-    statusText: '',
-    ok: false,
-    redirected: false,
-    headers: new globalThis.Headers(),
-  });
-}
-function remoteScriptResponse(entry, url) {
-  const bytes = remoteBodyBytes(entry) ?? Buffer.alloc(0);
-  const headers = {};
-  if (typeof entry.contentType === 'string') headers['content-type'] = entry.contentType;
-  const finalUrl = typeof entry.finalUrl === 'string' ? entry.finalUrl : url;
-  const response = withResponseUrl(
-    new globalThis.Response(bytes, { status: 200, headers }),
-    finalUrl,
-  );
-  return defineResponseFacts(response, {
-    type: 'cors',
-    redirected: finalUrl !== url,
-  });
-}
-function resolveLocal(urlText, exactRoot = false) {
-  let url;
-  const documentBase = windowForResources?.document?.baseURI || baseUrl;
-  try { url = new URL(urlText, documentBase); } catch { return null; }
-  if (assetPrefix) return mountedAsset(url);
-  if (url.protocol === "file:") {
-    try {
-      const direct = fileURLToPath(url);
-      if (insideRoot(direct) && existsSync(direct)) return realpathSync(direct);
-    } catch { return null; }
-    return null;
-  }
-  if (url.origin !== new URL(baseUrl).origin) return null;
-  let pathname;
-  try { pathname = decodeURIComponent(url.pathname); } catch { return null; }
-  if (pathname.includes('\0')) return null;
-  const relative = pathname.replace(/^\/+/, '');
-  const candidates = [path.join(root, relative)];
-  if (!exactRoot) candidates.push(path.join(root, 'dist', relative));
-  for (const candidate of candidates) {
-    const normalized = path.normalize(candidate);
-    if (!insideRoot(normalized)) continue;
-    if (existsSync(normalized) && !normalized.endsWith(path.sep)) return realpathSync(normalized);
-  }
-  return null;
-}
-function withResponseUrl(response, url, type) {
-  if (type) defineResponseFacts(response, { type });
-  Object.defineProperty(response, 'url', { value: url, configurable: true, enumerable: true });
-  const originalClone = response.clone.bind(response);
-  Object.defineProperty(response, 'clone', {
-    value: () => withResponseUrl(originalClone(), url, type),
-    configurable: true,
-    writable: true,
-  });
-  return response;
-}
-function responseFor(file) {
-  const bytes = readArtifact(file);
-  return withResponseUrl(
-    new globalThis.Response(bytes, {
-      status: 200,
-      headers: servedContentType(file) ? { 'content-type': servedContentType(file) } : {},
-    }),
-    pathToFileURL(file).href,
-  );
-}
-function resourceRequestMatches(entry, fact) {
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return true;
-  const request = entry.request;
-  if (request === undefined || request === null) return true;
-  if (!fact || typeof request !== 'object') return false;
-  if (typeof request.method === 'string' && request.method.toUpperCase() !== String(fact.method ?? 'GET').toUpperCase()) {
-    return false;
-  }
-  if (Object.prototype.hasOwnProperty.call(request, 'graphql')) {
-    const expected = request.graphql;
-    const actual = fact.graphql;
-    if (!expected || typeof expected !== 'object' || typeof expected.query !== 'string') return false;
-    if (!actual || actual.query !== expected.query) return false;
-    if ((actual.operationName ?? null) !== (expected.operationName ?? null)) return false;
-  }
-  return true;
-}
-function selectResourceEntry(candidate, fact) {
-  if (!Array.isArray(candidate)) return resourceRequestMatches(candidate, fact) ? candidate : undefined;
-  const matches = candidate.filter((entry) => resourceRequestMatches(entry, fact));
-  return matches.length === 1 ? matches[0] : undefined;
-}
-function resourceEntry(urlText, fact = null) {
-  const resources = state.environment?.resources ?? state.resources ?? {};
-  let absolute;
-  let pathname = null;
-  let pathWithQuery = null;
-  let sameOrigin = false;
-  try {
-    absolute = new URL(urlText, baseUrl).href;
-    const parsed = new URL(absolute);
-    pathname = parsed.pathname;
-    pathWithQuery = `${parsed.pathname}${parsed.search}`;
-    sameOrigin = parsed.origin === executedOrigin();
-  } catch {
-    absolute = String(urlText);
-  }
-  const keys = [absolute];
-  if (sameOrigin) keys.push(pathWithQuery, pathname);
-  keys.push(String(urlText));
-  for (const key of keys) {
-    if (!key || !Object.prototype.hasOwnProperty.call(resources, key)) continue;
-    const selected = selectResourceEntry(resources[key], fact);
-    if (selected !== undefined) return selected;
-  }
-  return undefined;
-}
-function declaredResponse(exact, urlText) {
-  const body = typeof exact.body === 'string' ? exact.body : JSON.stringify(exact.body);
-  return withResponseUrl(
-    new globalThis.Response(body, {
-      status: 200,
-      headers: { 'content-type': exact.contentType ?? 'application/json' },
-    }),
-    urlText,
-  );
-}
-function answerDeclaredResource(urlText, fact = null) {
-  const exact = resourceEntry(urlText, fact);
-  if (exact === 'failed') return { failed: true };
-  if (exact === 'unknown') return { unknown: true };
-  if (exact && typeof exact === 'object' && 'body' in exact) {
-    return {
-      response: declaredResponse(exact, urlText),
-      provenance: typeof exact.provenance === 'string' ? exact.provenance : 'mock',
-    };
-  }
-  return {};
-}
+
 // These bytes travel in the request itself. Keep them inside the worker,
 // including on failure, and never enqueue a payload as a remote candidate.
 let inlineFetchBytes = 0;
