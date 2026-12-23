@@ -794,6 +794,8 @@ function rowContrast(row: CellRow, test: Json): Json | undefined {
   const same = (left: Json, right: Json) => JSON.stringify(left) === JSON.stringify(right);
   if (test.kind === "token" || (test.kind === "keyword" && test.value === "inherit"))
     return row.contrast;
+  const own = test.kind === "keyword" ? row.keywordContrast?.[String(test.value)] : undefined;
+  if (own) return own;
   return same(test, row.value) ? row.contrast : row.value;
 }
 

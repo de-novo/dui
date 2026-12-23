@@ -40,6 +40,8 @@ export type CellRow = {
   ) => string[];
   /** Markup the reference appends as the element's last child for a winning value. */
   appendHtml?: (value: Json, view: View) => string;
+  /** The contrast of a keyword cell, where neither `value` nor `contrast` differs from it. */
+  keywordContrast?: Record<string, Json>;
   /** Render input of every cell of the property. */
   input?: Json;
   /** The cells capture in a browser with classic scrollbars. */

@@ -262,6 +262,10 @@ function transformCss(value: Json | undefined, view: View): string | undefined {
       }
       if (operation.scale) return `scale(${operation.scale.x}, ${operation.scale.y})`;
       if (operation.rotate) return `rotate(${operation.rotate.degrees}deg)`;
+      if (operation.rotate3d) {
+        const { x, y, z, degrees } = operation.rotate3d;
+        return `rotate3d(${x}, ${y}, ${z}, ${degrees}deg)`;
+      }
       return "";
     })
     .filter(Boolean)
