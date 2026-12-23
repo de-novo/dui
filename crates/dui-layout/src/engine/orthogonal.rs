@@ -205,7 +205,7 @@ fn build_vertical(
         }
     }
     for (id, mut fact) in facts {
-        if let Some(upright) = fact.upright.take() {
+        if let Some(upright) = fact.turning.upright.take() {
             builder.inline_facts.extend(upright.facts);
         }
         if id != element.id {

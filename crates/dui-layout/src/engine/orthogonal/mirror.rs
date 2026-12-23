@@ -95,7 +95,7 @@ impl Boxes<'_> {
         } else {
             self.facts
                 .get(&node.id)
-                .map_or((0.0, 0.0), |fact| fact.line_margins)
+                .map_or((0.0, 0.0), |fact| fact.turning.line_margins)
         };
         let area = (node.y - above, node.y + node.height + below);
         let middle = f64::midpoint(area.0, area.1);
