@@ -189,16 +189,10 @@ fn module_variable(files: &Files, file: &File, name: &str, depth: usize) -> Opti
     if declaration.kind() != "variable_declarator" || direct_top_level_write(owner, export) {
         return None;
     }
-    eval_expr(
-        files,
-        owner,
-        field(declaration, "value")?,
-        &BTreeMap::new(),
-        depth + 1,
-    )
+    Evaluator::new(files, owner).field(declaration, "value", depth + 1)
 }
 
-fn object_member(_file: &File, object: &Value, key: &str) -> Option<Value> {
+fn object_member(object: &Value, key: &str) -> Option<Value> {
     match object {
         Value::Object(fields) => Some(fields.get(key).cloned().unwrap_or(Value::Undefined)),
         Value::EmptySet | Value::EmptyMap if key == "size" => Some(Value::Number(0.0)),
@@ -207,12 +201,12 @@ fn object_member(_file: &File, object: &Value, key: &str) -> Option<Value> {
 }
 
 fn eval_function_body(files: &Files, file: &File, body: Ast<'_>, depth: usize) -> Option<Value> {
+    let mut scope = Evaluator::new(files, file);
     let body = unwrap_expr(body);
     if body.kind() != "statement_block" {
-        return eval_expr(files, file, body, &BTreeMap::new(), depth + 1);
+        return scope.eval(body, depth + 1);
     }
     let statements = children(body);
-    let mut locals = BTreeMap::new();
     for (index, statement) in statements.iter().enumerate() {
         match statement.kind() {
             "lexical_declaration" | "variable_declaration" => {
@@ -221,13 +215,12 @@ fn eval_function_body(files: &Files, file: &File, body: Ast<'_>, depth: usize) -
                     if pattern.kind() != "identifier" {
                         return None;
                     }
-                    let value =
-                        eval_expr(files, file, field(declarator, "value")?, &locals, depth + 1)?;
-                    locals.insert(file.text(pattern).to_owned(), value);
+                    let value = scope.field(declarator, "value", depth + 1)?;
+                    scope.locals.insert(file.text(pattern).to_owned(), value);
                 }
             }
             "return_statement" if index + 1 == statements.len() => {
-                return eval_expr(files, file, first(*statement)?, &locals, depth + 1);
+                return scope.eval(first(*statement)?, depth + 1);
             }
             _ => return None,
         }
@@ -261,159 +254,152 @@ fn eval_project_function(files: &Files, file: &File, name: &str, depth: usize) -
     None
 }
 
-fn eval_expr(
-    files: &Files,
-    file: &File,
-    node: Ast<'_>,
-    locals: &BTreeMap<String, Value>,
-    depth: usize,
-) -> Option<Value> {
-    if depth > 12 {
-        return None;
+/// Evaluates expressions of one function scope as they are at the first render.
+struct Evaluator<'a> {
+    files: &'a Files,
+    file: &'a File,
+    locals: BTreeMap<String, Value>,
+}
+
+impl<'a> Evaluator<'a> {
+    fn new(files: &'a Files, file: &'a File) -> Self {
+        Self {
+            files,
+            file,
+            locals: BTreeMap::new(),
+        }
     }
-    let node = unwrap_expr(node);
-    if let Some(value) = render::static_literal(file, node).and_then(json_value) {
-        return Some(value);
+
+    fn field(&self, node: Ast<'_>, name: &str, depth: usize) -> Option<Value> {
+        self.eval(field(node, name)?, depth)
     }
-    if node.kind() == "undefined" || (node.kind() == "identifier" && file.text(node) == "undefined")
-    {
-        return Some(Value::Undefined);
-    }
-    match node.kind() {
-        "identifier" | "shorthand_property_identifier" => {
-            let name = file.text(node);
-            if let Some(value) = locals.get(name) {
-                return Some(value.clone());
-            }
-            module_variable(files, file, name, depth + 1)
+
+    fn eval(&self, node: Ast<'_>, depth: usize) -> Option<Value> {
+        if depth > 12 {
+            return None;
         }
-        "array" => {
-            let mut out = Vec::new();
-            for child in children(node) {
-                if child.kind() == "spread_element" {
-                    return None;
+        let node = unwrap_expr(node);
+        if let Some(value) = render::static_literal(self.file, node).and_then(json_value) {
+            return Some(value);
+        }
+        let next = depth + 1;
+        match node.kind() {
+            "undefined" => Some(Value::Undefined),
+            "identifier" if self.file.text(node) == "undefined" => Some(Value::Undefined),
+            "identifier" | "shorthand_property_identifier" => {
+                let name = self.file.text(node);
+                if let Some(value) = self.locals.get(name) {
+                    return Some(value.clone());
                 }
-                out.push(eval_expr(files, file, child, locals, depth + 1)?);
+                module_variable(self.files, self.file, name, next)
             }
-            Some(Value::Array(out))
-        }
-        "object" => {
-            let mut out = BTreeMap::new();
-            for child in children(node) {
-                match child.kind() {
-                    "pair" => {
-                        let key =
-                            field(child, "key").and_then(|key| render::object_key(file, key))?;
-                        let value =
-                            eval_expr(files, file, field(child, "value")?, locals, depth + 1)?;
-                        out.insert(key, value);
-                    }
-                    "shorthand_property_identifier" => {
-                        let key = file.text(child).to_owned();
-                        let value = eval_expr(files, file, child, locals, depth + 1)?;
-                        out.insert(key, value);
-                    }
-                    _ => return None,
-                }
-            }
-            Some(Value::Object(out))
-        }
-        "new_expression" => empty_collection(file, node),
-        "member_expression" if field(node, "optional_chain").is_none() => {
-            let object = eval_expr(files, file, field(node, "object")?, locals, depth + 1)?;
-            object_member(file, &object, file.name(node, "property")?)
-        }
-        "call_expression" => {
-            let arguments = children(field(node, "arguments")?);
-            let function = unwrap_expr(field(node, "function")?);
-            if function.kind() == "member_expression" && field(function, "optional_chain").is_none()
-            {
-                let receiver =
-                    eval_expr(files, file, field(function, "object")?, locals, depth + 1)?;
-                let property = file.name(function, "property")?;
-                match (receiver, property, arguments.as_slice()) {
-                    (Value::EmptySet | Value::EmptyMap, "has", [key]) => {
-                        eval_expr(files, file, *key, locals, depth + 1)?;
-                        return Some(Value::Bool(false));
-                    }
-                    (Value::EmptyMap, "get", [key]) => {
-                        eval_expr(files, file, *key, locals, depth + 1)?;
-                        return Some(Value::Undefined);
-                    }
-                    _ => return None,
-                }
-            }
-            if function.kind() != "identifier" || !arguments.is_empty() {
-                return None;
-            }
-            eval_project_function(files, file, file.text(function), depth + 1)
-        }
-        "unary_expression" if file.name(node, "operator") == Some("!") => {
-            let value = eval_expr(files, file, field(node, "argument")?, locals, depth + 1)?;
-            Some(Value::Bool(!truthy(&value)))
-        }
-        "binary_expression" => {
-            let operator = file.name(node, "operator")?;
-            let left = eval_expr(files, file, field(node, "left")?, locals, depth + 1)?;
-            if operator == "&&" {
-                return if truthy(&left) {
-                    eval_expr(files, file, field(node, "right")?, locals, depth + 1)
-                } else {
-                    Some(left)
-                };
-            }
-            if operator == "||" {
-                return if truthy(&left) {
-                    Some(left)
-                } else {
-                    eval_expr(files, file, field(node, "right")?, locals, depth + 1)
-                };
-            }
-            if operator == "??" {
-                return if nullish(&left) {
-                    eval_expr(files, file, field(node, "right")?, locals, depth + 1)
-                } else {
-                    Some(left)
-                };
-            }
-            let right = eval_expr(files, file, field(node, "right")?, locals, depth + 1)?;
-            match operator {
-                "===" => strict_equal(&left, &right).map(Value::Bool),
-                "!==" => strict_equal(&left, &right).map(|value| Value::Bool(!value)),
-                "==" => loose_equal(&left, &right).map(Value::Bool),
-                "!=" => loose_equal(&left, &right).map(|value| Value::Bool(!value)),
-                ">" | ">=" | "<" | "<=" => {
-                    let (Value::Number(left), Value::Number(right)) = (&left, &right) else {
+            "array" => children(node)
+                .into_iter()
+                .map(|child| {
+                    if child.kind() == "spread_element" {
                         return None;
-                    };
-                    Some(Value::Bool(match operator {
-                        ">" => left > right,
-                        ">=" => left >= right,
-                        "<" => left < right,
-                        _ => left <= right,
-                    }))
-                }
-                _ => None,
+                    }
+                    self.eval(child, next)
+                })
+                .collect::<Option<Vec<_>>>()
+                .map(Value::Array),
+            "object" => self.object(node, next),
+            "new_expression" => empty_collection(self.file, node),
+            "member_expression" if field(node, "optional_chain").is_none() => {
+                let object = self.field(node, "object", next)?;
+                object_member(&object, self.file.name(node, "property")?)
             }
+            "call_expression" => self.call(node, next),
+            "unary_expression" if self.file.name(node, "operator") == Some("!") => {
+                let value = self.field(node, "argument", next)?;
+                Some(Value::Bool(!truthy(&value)))
+            }
+            "binary_expression" => self.binary(node, next),
+            "ternary_expression" => {
+                let chosen = if truthy(&self.field(node, "condition", next)?) {
+                    "consequence"
+                } else {
+                    "alternative"
+                };
+                self.field(node, chosen, next)
+            }
+            _ => None,
         }
-        "ternary_expression" => {
-            let condition = eval_expr(files, file, field(node, "condition")?, locals, depth + 1)?;
-            eval_expr(
-                files,
-                file,
-                field(
-                    node,
-                    if truthy(&condition) {
-                        "consequence"
-                    } else {
-                        "alternative"
-                    },
-                )?,
-                locals,
-                depth + 1,
-            )
+    }
+
+    fn object(&self, object: Ast<'_>, depth: usize) -> Option<Value> {
+        let mut out = BTreeMap::new();
+        for child in children(object) {
+            let (key, value) = match child.kind() {
+                "pair" => (
+                    render::object_key(self.file, field(child, "key")?)?,
+                    self.field(child, "value", depth)?,
+                ),
+                "shorthand_property_identifier" => {
+                    (self.file.text(child).to_owned(), self.eval(child, depth)?)
+                }
+                _ => return None,
+            };
+            out.insert(key, value);
         }
-        _ => None,
+        Some(Value::Object(out))
+    }
+
+    fn call(&self, call: Ast<'_>, depth: usize) -> Option<Value> {
+        let arguments = children(field(call, "arguments")?);
+        let function = unwrap_expr(field(call, "function")?);
+        if function.kind() == "member_expression" && field(function, "optional_chain").is_none() {
+            let receiver = self.field(function, "object", depth)?;
+            let property = self.file.name(function, "property")?;
+            let [key] = arguments.as_slice() else {
+                return None;
+            };
+            let found = match (receiver, property) {
+                (Value::EmptySet | Value::EmptyMap, "has") => Value::Bool(false),
+                (Value::EmptyMap, "get") => Value::Undefined,
+                _ => return None,
+            };
+            self.eval(*key, depth)?;
+            return Some(found);
+        }
+        if function.kind() != "identifier" || !arguments.is_empty() {
+            return None;
+        }
+        eval_project_function(self.files, self.file, self.file.text(function), depth)
+    }
+
+    fn binary(&self, node: Ast<'_>, depth: usize) -> Option<Value> {
+        let operator = self.file.name(node, "operator")?;
+        let left = self.field(node, "left", depth)?;
+        let keeps_left = match operator {
+            "&&" => !truthy(&left),
+            "||" => truthy(&left),
+            "??" => !nullish(&left),
+            _ => false,
+        };
+        if keeps_left {
+            return Some(left);
+        }
+        let right = self.field(node, "right", depth)?;
+        match operator {
+            "&&" | "||" | "??" => Some(right),
+            "===" => strict_equal(&left, &right).map(Value::Bool),
+            "!==" => strict_equal(&left, &right).map(|value| Value::Bool(!value)),
+            "==" => loose_equal(&left, &right).map(Value::Bool),
+            "!=" => loose_equal(&left, &right).map(|value| Value::Bool(!value)),
+            ">" | ">=" | "<" | "<=" => {
+                let (Value::Number(left), Value::Number(right)) = (&left, &right) else {
+                    return None;
+                };
+                Some(Value::Bool(match operator {
+                    ">" => left > right,
+                    ">=" => left >= right,
+                    "<" => left < right,
+                    _ => left <= right,
+                }))
+            }
+            _ => None,
+        }
     }
 }
 
