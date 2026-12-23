@@ -1516,7 +1516,7 @@ function mappingFor(property: string): string {
   return (
     custom[property] ??
     cellRow(property)?.mapping ??
-    `CSS property mapping implemented by adapters/render-web/src/browser.ts for ${property}`
+    `CSS property mapping implemented by adapters/render-web/src/browser/ for ${property}`
   );
 }
 
