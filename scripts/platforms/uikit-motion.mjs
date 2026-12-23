@@ -34,6 +34,7 @@ function animationsOf({ name, platform, facts }) {
 const FIXTURES = {
   bodies: { file: "fixtures/native-motion/uikit-bodies.json", cases: ({ facts }) => facts, row: ({ facts }, found) => ({ facts, rows: rowsOf(found) }) },
   layers: { file: "fixtures/native-motion/uikit-layers.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at, animations: animationsOf(row) }) },
+  tracks: { file: "fixtures/native-motion/swiftui-tracks.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at, animations: animationsOf(row) }) },
   transitions: { file: "fixtures/native-motion/uikit-transitions.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   screens: { file: "fixtures/native-motion/uikit-screens.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };

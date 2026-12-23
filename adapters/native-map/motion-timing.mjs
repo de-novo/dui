@@ -3,6 +3,7 @@
 // between the two ends.
 import { curveOf, turned } from "./motion-curves.mjs";
 import { decayOf, flingOf } from "./motion-decay.mjs";
+import { trackFrames } from "./motion-keys.mjs";
 import { layerFrames } from "./motion-layers.mjs";
 import { settlingSpring, springOf } from "./motion-springs.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
@@ -196,7 +197,9 @@ function framesOf(platform, list, unit, durationMs) {
 
 /** Keyframes that each say how long they take. */
 function segmentsOf({ platform, rule, values }) {
-  const steps = listOf(values, rule.segments).map(({ type, arguments: given = {} }) => {
+  const list = listOf(values, rule.segments);
+  if (rule.steps && list.some(({ type }) => own(rule.types, type) === undefined)) return trackFrames(platform, rule, list, values[rule.initial], { milliseconds, timingOf });
+  const steps = list.map(({ type, arguments: given = {} }) => {
     const curve = own(rule.types, type) ?? gap("The keyframe kind is not known", type);
     if (isRecord(curve) && curve.open) gap(curve.open, type);
     const jump = curve === "jump";

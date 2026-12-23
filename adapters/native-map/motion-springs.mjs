@@ -72,3 +72,37 @@ export function springOf(platform, rule, values, seconds) {
   if (!(spring.stiffness > 0) || !Number.isFinite(spring.stiffness)) gap("The spring has no stiffness or no duration");
   return { kind: "spring", ...spring, ...(velocity ? { velocity } : {}), ...rule.fixed };
 }
+
+/** Where a spring is after `seconds`, from its goal, and how fast it moves there. It starts
+ * `place` away from the goal with `speed`. */
+export function springAt({ mass, stiffness, damping }, place, speed, seconds) {
+  const slowed = damping / (2 * mass);
+  const square = slowed ** 2 - stiffness / mass;
+  const fades = Math.exp(-slowed * seconds);
+  const pull = speed + slowed * place;
+  const turn = Math.sqrt(Math.abs(square));
+  const isCritical = turn < 1e-6 * slowed;
+  const [cos, sin] = square < 0 ? [Math.cos(turn * seconds), Math.sin(turn * seconds) / turn] : [Math.cosh(turn * seconds), Math.sinh(turn * seconds) / turn];
+  const [even, odd] = isCritical ? [1, seconds] : [cos, sin];
+  const slope = isCritical ? 0 : square * odd;
+  return { place: fades * (place * even + pull * odd), speed: fades * (place * slope + pull * even) - slowed * fades * (place * even + pull * odd) };
+}
+
+/** Whether a spring creeps to its goal, slower than it could. */
+export const creeps = ({ mass, stiffness, damping }) => damping > 2 * Math.sqrt(stiffness * mass) * (1 + 1e-9);
+
+/** What is left of the way when SwiftUI ends a spring keyframe, and the steps in which it
+ * looks for that moment where the spring does not swing (measured). */
+const LEFT = 1e-4;
+const LOOKS = 0.1;
+
+/** How long a spring keyframe without a length of its own takes, in seconds. */
+export function restingAfter(spring, way, speed) {
+  const { mass, stiffness, damping } = spring;
+  const slowed = damping / (2 * mass);
+  if (!(slowed > 0)) gap("A spring without damping never comes to rest");
+  if (slowed < Math.sqrt(stiffness / mass) * (1 - 1e-9)) return Math.log((Math.abs(way) + Math.abs(speed - slowed * way)) / LEFT) / slowed;
+  let seconds = 0;
+  while (Math.abs(springAt(spring, -way, speed, seconds).place) >= LEFT) seconds += LOOKS;
+  return seconds;
+}

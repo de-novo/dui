@@ -16,7 +16,8 @@
     "reversedDelay": "The reference does not say where the delay lies in a repetition that runs backwards",
     "nestedRepeat": "A repeated animation inside another repetition has no single timing in the model",
     "noDuration": "No duration is given and the platform's automatic one is not documented",
-    "carriedSpeed": "The reference does not say how the speed before the keyframe is measured",
+    "keyframeSpeed": "SwiftUI gives no usable speed for the end of the curve that meets this keyframe",
+    "trackValues": "A cubic or spring keyframe needs numbers in its whole track, with the value at its start",
     "pastSpeed": "UIKit's spring for a positive start speed did not follow one rule in the measurements",
     "parentShare": "The distance is a share of the parent, which the model's translation cannot name",
     "pixelPivot": "The pivot is given in pixels, and the model scales around a share of the node's size",
@@ -946,7 +947,7 @@
           "dampedDuration": "settlingDuration",
           "rest": "epsilon",
           "critical": true,
-          "ignore": ["allowOverDamping"],
+          "capped": "allowOverDamping",
           "defaults": {"duration": 0.5, "bounce": 0},
           "forms": [{"when": ["stiffness"], "defaults": {"mass": 1}}]
         },
@@ -1114,7 +1115,17 @@
           "value": "to",
           "duration": "duration",
           "easing": "timingCurve",
-          "types": {"LinearKeyframe": "UnitCurve.linear", "MoveKeyframe": "jump", "CubicKeyframe": {"open": "spline"}, "SpringKeyframe": {"open": "carriedSpeed"}}
+          "initial": "initialValue",
+          "spring": "spring",
+          "startSpeed": "startVelocity",
+          "endSpeed": "endVelocity",
+          "types": {"LinearKeyframe": "UnitCurve.linear", "MoveKeyframe": "jump"},
+          "steps": {
+            "LinearKeyframe": {"kind": "linear", "curve": "UnitCurve.linear"},
+            "MoveKeyframe": {"kind": "move"},
+            "CubicKeyframe": {"kind": "cubic"},
+            "SpringKeyframe": {"kind": "spring", "spring": "Spring"}
+          }
         },
         "UIScrollView.DecelerationRate": {
           "kind": "decay",

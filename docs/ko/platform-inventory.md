@@ -1,5 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
-> 2026-12-23: 영어판의 움직임 절에 UIKit 물리(`bodies`), Core Animation 값, 전환·화면·표 행의 변환과 이를 재는 `uikit-motion-host`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 움직임 절에 UIKit 물리(`bodies`), Core Animation 값, SwiftUI 키프레임, 전환·화면·표 행의 변환과 이를 재는 `uikit-motion-host`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 UIKit 비교표가 새로 측정한 종류(날짜 선택기, 휠, 목록, 찾기 막대)와 글자 검사 결과로 바뀌었고, `around`와 `$gathers` 규칙, Mac Catalyst로 잴 수 없는 종류의 사유가 추가되었다. 픽셀 사이에 걸친 모서리를 UIKit처럼 나누어 그리는 규칙도 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 2026-12-23: 영어판에 GTK `GtkRevealer`·`GtkStack` 전환의 측정된 곡선, 색 선택기 편집기, 슬라이더 표시, 달력의 앞뒤 달 날짜와 새 비교 수치가 추가되었다. 이 번역은 아직 반영하지 않았다.

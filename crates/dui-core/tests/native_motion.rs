@@ -303,13 +303,23 @@ struct Recorded {
     rows: Vec<Animated>,
 }
 
+fn compare_recorded(fixture: &str) {
+    let recorded: Recorded = serde_json::from_str(fixture).expect("fixture");
+    compare(&recorded.rows);
+}
+
 #[test]
 fn converted_layer_animations_draw_what_core_animation_draws() {
-    let recorded: Recorded = serde_json::from_str(include_str!(
+    compare_recorded(include_str!(
         "../../../fixtures/native-motion/uikit-layers.json"
-    ))
-    .expect("fixture");
-    compare(&recorded.rows);
+    ));
+}
+
+#[test]
+fn converted_keyframe_tracks_have_the_values_of_swiftui() {
+    compare_recorded(include_str!(
+        "../../../fixtures/native-motion/swiftui-tracks.json"
+    ));
 }
 
 fn compare(rows: &[Animated]) {
