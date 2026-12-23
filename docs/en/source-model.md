@@ -1450,7 +1450,10 @@ These are the values of SwiftUI on macOS 26.5, and for `chrome` those of UIKit i
 | Bend: a point shows the point `amount × (1 − √(1 − (1 − d / height)²))` farther in | `amount` 0.8 `s`, at most 60px; `height` 0.25 `s`, at most 20px | `amount` `s`, at most 60px; `height` 0.36 `s`, at most 20px |
 | Light: what black and white become, then the fill and its opacity | up to 64px: 0.85, 1.03, white 0.25; above: 0.5, 1.03, white 0.4 | 0.075, 1.15, none; saturation 1.06 |
 | Dark: the same | up to 64px: 0.1, 0.45, black 0.25; above: 0.2, 0.6, black 0.4 | as in a light window |
-| Shadow: black, 8px down, 16px soft | light 0.08, above 64px 0.11; dark 0.04, above 64px up to 0.13 | none |
+| Bleed, above a side of 64px: a wide blur of what is around the box, its levels, and its most opacity | deviation 0.7 `s`, at most 160px; light: 0.9, 1, saturation 1.2, 0.5; dark: 0, 0.5, 0.8 | none |
+| Shadow: black, 8px down, 16px soft | light 0.069, above 64px 0.103; dark 0.034, from 64px to 160px up to 0.155 | none |
+
+The colors are worked out in Display P3, the space of a Mac's screen. The first two numbers of a row change only the luminance `L` of a color, to `black + (white − black) × L`; what a color has beside its luminance stays whole, so that red behind dark glass stays red. The fill lies over that. The bleed then takes a share of `opacity × (1 − L)⁴` in a dark window and `opacity × L⁴` in a light one, `L` being the luminance of the filled color. Its opacity grows evenly from 0 at a side of 64px to its most at 160px, and near the edge it shows what is up to 0.35 `s` outside. This is why tall panels of dark glass are darker than low ones. 166 colors and six backgrounds with a line in them were read from windows ([`colors.json`](../../fixtures/native-glass/colors.json)).
 
 The color is multiplied by 0.97 at the end; the factor goes to 1 between 1px and half a pixel inside the edge. A light runs along the edge, one pixel wide: its share is `√(1 − d)` times the cosine of the angle between the edge's normal and the diagonal from the top left to the bottom right corner. With `materialActivity: inactive` only the blur and a slightly different color are left.
 
@@ -1458,7 +1461,7 @@ The color is multiplied by 0.97 at the end; the factor goes to 1 between 1px and
 
 Surfaces with the same `materialUnion` are drawn as the box around them. Under a box with `materialUnionDistance` `k`, surfaces nearer than `k` flow together: the outline is where `min(a, b) − max(k − |a − b|, 0)² / 4k` is zero, `a` and `b` being the distances to the two. `k` counts by `(1 − cos) / 2` of the angle between the directions out of the two: whole where the outlines face each other, half at a right angle and 0 where they look the same way. Fourteen outlines measured with SwiftUI and UIKit follow this to 0.1 points, and to 0.5 beside a sharp corner ([`joins.json`](../../fixtures/native-glass/joins.json)). Three surfaces or more near one point were not measured; they join one after the other in tree order. The distance to a continuous corner is taken along the ray from the centre of the box the corner takes. The surfaces touch at a gap of half of `k`. The first surface in tree order draws the joined shape.
 
-These are the values of SwiftUI on macOS 26.5, checked against the pixels of a window. They were not checked on an iPhone. A renderer leaves out the faint wide blur that macOS adds near the edge of glass above 64px.
+These are the values of SwiftUI on macOS 26.5, checked against the pixels of a window. They were not checked on an iPhone. One thing is left out: in a light window macOS can turn glass of up to 64px over a dark background into dark glass, and the labels on it into light ones. The same background gave both looks in repeated runs, so it depends on what was behind the glass before, which a model does not say.
 
 ### Elevation shadows
 

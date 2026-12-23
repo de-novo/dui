@@ -38,6 +38,7 @@ mod box_paint;
 mod description;
 mod filter_passes;
 mod glass;
+mod glass_color;
 mod glass_shapes;
 mod isolation;
 mod masks;

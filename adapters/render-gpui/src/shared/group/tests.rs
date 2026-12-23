@@ -8,6 +8,7 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod glass;
 mod raised_shadow;
 mod turned;
 
