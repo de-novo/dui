@@ -531,6 +531,23 @@ function shapeCommands(op, v, rule, layers, size) {
     }
     case "rect":
       return painted({ segments: rectSegments(v.rect) }, v.paint);
+    case "rectFrame": {
+      // UIKit `UIRectFrame`: a frame one point wide inside the rectangle's edge, filled
+      // with the current fill color and blend mode.
+      const { left, top, right, bottom } = v.rect;
+      const inner = {
+        left: left + 1,
+        top: top + 1,
+        right: right - 1,
+        bottom: bottom - 1,
+      };
+      const hollow = inner.right > inner.left && inner.bottom > inner.top;
+      const segments = [
+        ...rectSegments(v.rect),
+        ...(hollow ? rectSegments(inner) : []),
+      ];
+      return painted({ segments }, { ...v.paint, style: "fill" }, "evenodd");
+    }
     case "roundRect": {
       // Corners of one size; a rectangle with different corners is reported.
       const radii = v.radii ?? [{ x: v.rx, y: v.ry ?? v.rx }];

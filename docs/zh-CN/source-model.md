@@ -1,5 +1,5 @@
 # dui 源码模型
-> 2026-12-23：英文版的绘图（Drawings）一节新增了 GPUI 用 SVG 滤镜绘制 `lighter`、`xor`、`source-atop`、`destination-atop` 合成的规则，以及带顶点颜色的三角网格（`drawVertices`，`vertices` 事实）的转换规则。本译文尚未同步。
+> 2026-12-23：英文版的绘图（Drawings）一节新增了 GPUI 用 SVG 滤镜绘制 `lighter`、`xor`、`source-atop`、`destination-atop` 合成的规则，以及带顶点颜色的三角网格（`drawVertices`，`vertices` 事实）以及 UIKit `UIRectFrame` 的转换规则。本译文尚未同步。
 > 2026-12-23：英文版的 `clipShape` 新增了按盒子比例的路径 `boxPath`（CSS `shape()`）。本译文尚未同步。
 > 2026-12-23：英文版新增了 SwiftUI `lineHeight(_:)` 的行高映射（“Platform mapping for line heights”）。本译文尚未同步。
 > 2026-12-23：英文版外观表新增 `uikit` 外观、只允许一层的 `extends` 及将借用条目写入 `open` 的规则，以及 `system` 字段。本译文尚未同步。

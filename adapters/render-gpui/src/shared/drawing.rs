@@ -1228,14 +1228,17 @@ mod tests {
     #[test]
     fn what_cannot_be_drawn_is_named() {
         let paint = serde_json::json!({"source": {"kind": "color", "color": "#000000ff"},
-            "opacity": 1.0, "blend": "xor"});
+            "opacity": 1.0, "blend": "destination-atop"});
+        let clip = serde_json::json!({"segments": [{"kind": "move", "x": 0.0, "y": 0.0},
+            {"kind": "line", "x": 20.0, "y": 10.0}]});
         let (svg, issues) = markup(serde_json::json!([
+            {"op": "clip", "path": clip, "fillRule": "nonzero"},
             {"op": "fill", "path": {"segments": []}, "paint": paint, "fillRule": "nonzero"},
             {"op": "unsupported", "name": "filter", "reason": "a filter is not modeled"}
         ]));
-        assert!(!svg.contains("<path"));
+        assert!(!svg.contains("fill-opacity"));
         let names: Vec<&str> = issues.iter().map(|(name, _)| name.as_str()).collect();
-        assert_eq!(names, ["xor", "filter"]);
+        assert_eq!(names, ["destination-atop", "filter"]);
     }
 
     #[test]

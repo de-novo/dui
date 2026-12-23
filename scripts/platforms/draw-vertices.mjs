@@ -44,7 +44,8 @@ export function triangles(mode, count) {
   return out;
 }
 
-const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+const cross = (o, a, b) =>
+  (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 
 /** Whether the insides of two triangles overlap: no side of either separates them. */
 function overlap(a, b) {
