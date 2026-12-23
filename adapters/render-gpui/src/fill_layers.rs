@@ -3,7 +3,7 @@
 use crate::vector_image::Natural;
 use crate::{
     RValue, RenderEnv, RenderIssue, fill_area, fill_axis_position, fill_length_px, gradient, hsla,
-    image_with_opacity, parse_color, pixels_f32, shared, unsupported,
+    image_with_opacity, parse_color, pixels_f32, ripple, shared, unsupported,
 };
 use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
 use serde_json::Value;
@@ -119,7 +119,7 @@ pub(crate) fn sprite(
     (values, env): (&BTreeMap<String, RValue>, &RenderEnv),
     window: &mut Window,
 ) -> Option<Arc<RenderImage>> {
-    if is_gradient(paint) {
+    if is_computed(paint) {
         return gradient::image(paint, width, height, opacity, env, window)
             .map(crate::color_filter::image);
     }
@@ -138,6 +138,11 @@ pub(crate) fn is_gradient(paint: &Value) -> bool {
         paint.get("kind").and_then(Value::as_str),
         Some("linearGradient" | "radialGradient" | "conicGradient")
     )
+}
+
+/// A paint with a color to compute at each point.
+pub(crate) fn is_computed(paint: &Value) -> bool {
+    is_gradient(paint) || ripple::is_ripple(paint)
 }
 
 fn area_size(area: Bounds<Pixels>) -> (f32, f32) {
@@ -385,7 +390,7 @@ pub(crate) fn paint(
         };
         // GPUI draws sprites on whole device pixels, which moves and resizes tiles that do
         // not fit them.
-        if is_gradient(paint)
+        if is_computed(paint)
             && xs.len() * ys.len() > 1
             && !crate::transform::active()
             && crate::raster::fractional((width, height), window.scale_factor())
@@ -561,6 +566,7 @@ pub(crate) fn paint_reason(paint: &Value, env: &RenderEnv) -> Option<&'static st
         Some("linearGradient" | "radialGradient" | "conicGradient") => {
             gradient::unsupported_reason(paint, env)
         }
+        Some("ripple") => ripple::unsupported_reason(paint, env),
         Some("image") => None,
         _ => Some("unknown fill paint kind"),
     }

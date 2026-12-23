@@ -120,12 +120,21 @@ export function layerListCss(value: Json, input: Required<RenderInput>): LayerLi
   return list;
 }
 
+/** A ripple computes the color of each pixel, which no CSS image does. */
+function reportRipples(property: string, value: Json, unresolved: UnresolvedIssue[]): void {
+  if ((value.layers ?? []).some((layer: Json) => layer.paint?.kind === "ripple"))
+    unresolved.push({ property, text: "ripple", reason: "CSS has no image like a ripple" });
+}
+
 export function applyFillLayers(
   style: CSSStyleDeclaration,
+  property: "fillLayers" | "foregroundLayers",
   value: Json,
   input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
 ) {
   if (value?.kind !== "fillLayers") return;
+  reportRipples(property, value, unresolved);
   const list = layerListCss(value, input);
   style.backgroundImage = list.images.length ? list.images.join(", ") : "none";
   style.backgroundSize = list.sizes.join(", ") || "auto";
@@ -196,7 +205,7 @@ export function foregroundOverlay(
   overlay.style.borderColor = "transparent";
   overlay.style.borderRadius = "inherit";
   overlay.style.pointerEvents = "none";
-  applyFillLayers(overlay.style, layers, input);
+  applyFillLayers(overlay.style, "foregroundLayers", layers, input, unresolved);
   return overlay;
 }
 

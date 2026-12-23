@@ -6,6 +6,7 @@ mod length;
 mod matrix;
 mod nine_slice;
 mod paint;
+mod ripple;
 mod shadow;
 mod shape;
 mod transform;
