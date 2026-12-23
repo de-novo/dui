@@ -51,6 +51,21 @@ fn scalar(value: &RuntimeValue, use_: Use) -> Option<String> {
     }
 }
 
+/// What the left side of `&&` adds when it is falsey. In a class-item context every falsey
+/// result collapses to the empty class contribution. In concatenation falsey JavaScript values
+/// still have a finite set of string conversions.
+fn falsey_class_text(class_item: bool) -> ClassText {
+    if class_item {
+        return ClassText::empty();
+    }
+    let mut out = ClassText::unknown();
+    for falsey in ["", "0", "NaN", "false", "null", "undefined"] {
+        out = out.union(&ClassText::literal(falsey));
+    }
+    out.open = false;
+    out
+}
+
 impl<'a> Expander<'a> {
     pub(super) fn class_from_eval(&mut self, value: Eval, use_: Use) -> ClassText {
         if !value.known {
@@ -129,27 +144,15 @@ impl<'a> Expander<'a> {
                 left,
                 right,
             } if operator == "&&" => {
-                let left_value = self.eval_expr(left, scope, None, budget);
-                if left_value.known {
-                    if truthy(&left_value.value) {
-                        return self.eval_class_text(right, scope, use_, budget);
-                    }
-                    return self.class_from_eval(left_value, item_use);
+                let left = self.eval_expr(left, scope, None, budget);
+                if left.known && !truthy(&left.value) {
+                    return self.class_from_eval(left, item_use);
                 }
-                if use_ {
-                    // In a class-item context every falsey result collapses to the empty
-                    // class contribution; the truthy case is exactly the right operand.
-                    return ClassText::empty()
-                        .union(&self.eval_class_text(right, scope, use_, budget));
+                let right = self.eval_class_text(right, scope, use_, budget);
+                if left.known {
+                    return right;
                 }
-                // In concatenation falsey JavaScript values still have a finite set of
-                // string conversions. Keep those arms explicit rather than guessing.
-                let mut out = ClassText::unknown();
-                for falsey in ["", "0", "NaN", "false", "null", "undefined"] {
-                    out = out.union(&ClassText::literal(falsey));
-                }
-                out.open = false;
-                out.union(&self.eval_class_text(right, scope, use_, budget))
+                falsey_class_text(use_).union(&right)
             }
             sm::Expr::Binary { operator, .. }
                 if matches!(
@@ -615,143 +618,80 @@ fn utility_group(token: &str, theme: Option<&BTreeMap<String, Vec<String>>>) -> 
     ("unknown", UtilityCertainty::Uncertain)
 }
 
+/// The first prefix of a layout utility decides its conflict group.
+const LAYOUT_PREFIXES: &[(&str, &str)] = &[
+    ("z-", "z"),
+    ("order-", "order"),
+    ("col-", "grid-column"),
+    ("row-", "grid-row"),
+    ("grow", "grow"),
+    ("shrink", "shrink"),
+    ("basis-", "basis"),
+    ("justify-items-", "justify-items"),
+    ("justify-self-", "justify-self"),
+    ("items-", "align-items"),
+    ("content-", "align-content"),
+    ("self-", "align-self"),
+    ("justify-", "justify-content"),
+    ("place-content-", "place-content"),
+    ("place-items-", "place-items"),
+    ("place-self-", "place-self"),
+    ("gap-x-", "column-gap"),
+    ("gap-y-", "row-gap"),
+    ("gap-", "gap"),
+    ("size-", "size"),
+    ("min-w-", "min-width"),
+    ("max-w-", "max-width"),
+    ("min-h-", "min-height"),
+    ("max-h-", "max-height"),
+    ("w-", "width"),
+    ("h-", "height"),
+    ("m-", "margin"),
+    ("mx-", "margin-x"),
+    ("my-", "margin-y"),
+    ("ms-", "margin-inline-start"),
+    ("me-", "margin-inline-end"),
+    ("mt-", "margin-top"),
+    ("mr-", "margin-right"),
+    ("mb-", "margin-bottom"),
+    ("ml-", "margin-left"),
+    ("p-", "padding"),
+    ("px-", "padding-x"),
+    ("py-", "padding-y"),
+    ("ps-", "padding-inline-start"),
+    ("pe-", "padding-inline-end"),
+    ("pt-", "padding-top"),
+    ("pr-", "padding-right"),
+    ("pb-", "padding-bottom"),
+    ("pl-", "padding-left"),
+    ("inset-x-", "inset-x"),
+    ("inset-y-", "inset-y"),
+    ("inset-", "inset"),
+    ("top-", "top"),
+    ("right-", "right"),
+    ("bottom-", "bottom"),
+    ("left-", "left"),
+    ("start-", "inset-inline-start"),
+    ("end-", "inset-inline-end"),
+];
+
 fn layout_conflict(base: &str) -> Option<UtilityConflict> {
-    if matches!(
-        base,
-        "block"
-            | "inline-block"
-            | "inline"
-            | "flex"
-            | "inline-flex"
-            | "grid"
-            | "inline-grid"
-            | "hidden"
-            | "table"
-            | "contents"
-            | "flow-root"
-            | "list-item"
-    ) {
-        return Some(exact("display"));
-    }
-    if matches!(
-        base,
-        "static" | "fixed" | "absolute" | "relative" | "sticky"
-    ) {
-        return Some(exact("position"));
-    }
-    if matches!(base, "visible" | "invisible" | "collapse") {
-        return Some(exact("visibility"));
-    }
-    if base.starts_with("z-") {
-        return Some(exact("z"));
-    }
-    if base.starts_with("order-") {
-        return Some(exact("order"));
-    }
-    if base.starts_with("col-") {
-        return Some(exact("grid-column"));
-    }
-    if base.starts_with("row-") {
-        return Some(exact("grid-row"));
-    }
-    if matches!(
-        base,
-        "flex-row" | "flex-row-reverse" | "flex-col" | "flex-col-reverse"
-    ) {
-        return Some(exact("flex-direction"));
-    }
-    if matches!(base, "flex-wrap" | "flex-wrap-reverse" | "flex-nowrap") {
-        return Some(exact("flex-wrap"));
-    }
-    if base.starts_with("grow") {
-        return Some(exact("grow"));
-    }
-    if base.starts_with("shrink") {
-        return Some(exact("shrink"));
-    }
-    if base.starts_with("basis-") {
-        return Some(exact("basis"));
-    }
-    if matches!(base, "flex-1" | "flex-auto" | "flex-initial" | "flex-none") {
-        return Some(exact("flex"));
-    }
-    for (prefix, group) in [
-        ("justify-items-", "justify-items"),
-        ("justify-self-", "justify-self"),
-        ("items-", "align-items"),
-        ("content-", "align-content"),
-        ("self-", "align-self"),
-        ("justify-", "justify-content"),
-        ("place-content-", "place-content"),
-        ("place-items-", "place-items"),
-        ("place-self-", "place-self"),
-    ] {
-        if base.starts_with(prefix) {
-            return Some(exact(group));
+    let group = match base {
+        "block" | "inline-block" | "inline" | "flex" | "inline-flex" | "grid" | "inline-grid"
+        | "hidden" | "table" | "contents" | "flow-root" | "list-item" => "display",
+        "static" | "fixed" | "absolute" | "relative" | "sticky" => "position",
+        "visible" | "invisible" | "collapse" => "visibility",
+        "flex-row" | "flex-row-reverse" | "flex-col" | "flex-col-reverse" => "flex-direction",
+        "flex-wrap" | "flex-wrap-reverse" | "flex-nowrap" => "flex-wrap",
+        "flex-1" | "flex-auto" | "flex-initial" | "flex-none" => "flex",
+        _ => {
+            LAYOUT_PREFIXES
+                .iter()
+                .find(|(prefix, _)| base.starts_with(prefix))?
+                .1
         }
-    }
-    if base.starts_with("gap-x-") {
-        return Some(exact("column-gap"));
-    }
-    if base.starts_with("gap-y-") {
-        return Some(exact("row-gap"));
-    }
-    if base.starts_with("gap-") {
-        return Some(exact("gap"));
-    }
-    for (prefix, group) in [
-        ("size-", "size"),
-        ("min-w-", "min-width"),
-        ("max-w-", "max-width"),
-        ("min-h-", "min-height"),
-        ("max-h-", "max-height"),
-        ("w-", "width"),
-        ("h-", "height"),
-    ] {
-        if base.starts_with(prefix) {
-            return Some(exact(group));
-        }
-    }
-    for (prefix, group) in [
-        ("m-", "margin"),
-        ("mx-", "margin-x"),
-        ("my-", "margin-y"),
-        ("ms-", "margin-inline-start"),
-        ("me-", "margin-inline-end"),
-        ("mt-", "margin-top"),
-        ("mr-", "margin-right"),
-        ("mb-", "margin-bottom"),
-        ("ml-", "margin-left"),
-        ("p-", "padding"),
-        ("px-", "padding-x"),
-        ("py-", "padding-y"),
-        ("ps-", "padding-inline-start"),
-        ("pe-", "padding-inline-end"),
-        ("pt-", "padding-top"),
-        ("pr-", "padding-right"),
-        ("pb-", "padding-bottom"),
-        ("pl-", "padding-left"),
-    ] {
-        if base.starts_with(prefix) {
-            return Some(exact(group));
-        }
-    }
-    for (prefix, group) in [
-        ("inset-x-", "inset-x"),
-        ("inset-y-", "inset-y"),
-        ("inset-", "inset"),
-        ("top-", "top"),
-        ("right-", "right"),
-        ("bottom-", "bottom"),
-        ("left-", "left"),
-        ("start-", "inset-inline-start"),
-        ("end-", "inset-inline-end"),
-    ] {
-        if base.starts_with(prefix) {
-            return Some(exact(group));
-        }
-    }
-    None
+    };
+    Some(exact(group))
 }
 
 fn border_conflict(base: &str) -> UtilityConflict {

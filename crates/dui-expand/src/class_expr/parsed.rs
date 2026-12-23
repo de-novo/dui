@@ -163,66 +163,17 @@ impl<'a> Expander<'a> {
                 }
             }
             PExpr::Binary(operator, left, right) => {
-                let left_value = self.eval_parsed_runtime(left, reads, scope, budget);
-                if operator == "&&" {
-                    if left_value.known && !truthy(&left_value.value) {
-                        return left_value;
-                    }
-                    let right_value = self.eval_parsed_runtime(right, reads, scope, budget);
-                    return if left_value.known {
-                        right_value
-                    } else {
-                        Eval::unknown()
-                    };
+                let left = self.eval_parsed_runtime(left, reads, scope, budget);
+                let decided = match operator.as_str() {
+                    "&&" => left.known && !truthy(&left.value),
+                    "||" => left.known && truthy(&left.value),
+                    _ => !left.known,
+                };
+                if decided {
+                    return if left.known { left } else { Eval::unknown() };
                 }
-                if operator == "||" {
-                    if left_value.known && truthy(&left_value.value) {
-                        return left_value;
-                    }
-                    let right_value = self.eval_parsed_runtime(right, reads, scope, budget);
-                    return if left_value.known {
-                        right_value
-                    } else {
-                        Eval::unknown()
-                    };
-                }
-                if !left_value.known {
-                    return Eval::unknown();
-                }
-                let right_value = self.eval_parsed_runtime(right, reads, scope, budget);
-                if !right_value.known {
-                    return Eval::unknown();
-                }
-                match operator.as_str() {
-                    "??" => {
-                        if matches!(
-                            left_value.value,
-                            RuntimeValue::Null | RuntimeValue::Undefined
-                        ) {
-                            right_value
-                        } else {
-                            left_value
-                        }
-                    }
-                    "===" => Eval::known(RuntimeValue::Bool(same_json(
-                        &left_value.value,
-                        &right_value.value,
-                    ))),
-                    "!==" => Eval::known(RuntimeValue::Bool(!same_json(
-                        &left_value.value,
-                        &right_value.value,
-                    ))),
-                    "+" => match (&left_value.value, &right_value.value) {
-                        (RuntimeValue::String(a), RuntimeValue::String(b)) => {
-                            Eval::known(RuntimeValue::String(format!("{a}{b}")))
-                        }
-                        (RuntimeValue::Number(a), RuntimeValue::Number(b)) => {
-                            Eval::known(RuntimeValue::Number(a + b))
-                        }
-                        _ => Eval::unknown(),
-                    },
-                    _ => Eval::unknown(),
-                }
+                let right = self.eval_parsed_runtime(right, reads, scope, budget);
+                parsed_binary(operator, left, right)
             }
             PExpr::Conditional(condition, yes, no) => {
                 let condition = self.eval_parsed_runtime(condition, reads, scope, budget);
@@ -238,5 +189,34 @@ impl<'a> Expander<'a> {
             }
             _ => Eval::unknown(),
         }
+    }
+}
+
+/// The value of a binary expression whose operands are both evaluated.
+fn parsed_binary(operator: &str, left: Eval, right: Eval) -> Eval {
+    if !left.known {
+        return Eval::unknown();
+    }
+    if matches!(operator, "&&" | "||") {
+        return right;
+    }
+    if !right.known {
+        return Eval::unknown();
+    }
+    match operator {
+        "??" if matches!(left.value, RuntimeValue::Null | RuntimeValue::Undefined) => right,
+        "??" => left,
+        "===" => Eval::known(RuntimeValue::Bool(same_json(&left.value, &right.value))),
+        "!==" => Eval::known(RuntimeValue::Bool(!same_json(&left.value, &right.value))),
+        "+" => match (&left.value, &right.value) {
+            (RuntimeValue::String(a), RuntimeValue::String(b)) => {
+                Eval::known(RuntimeValue::String(format!("{a}{b}")))
+            }
+            (RuntimeValue::Number(a), RuntimeValue::Number(b)) => {
+                Eval::known(RuntimeValue::Number(a + b))
+            }
+            _ => Eval::unknown(),
+        },
+        _ => Eval::unknown(),
     }
 }
