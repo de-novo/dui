@@ -38,6 +38,8 @@ test("the rules name each API once, with a known operation", () => {
     "vectorImage",
     "textBox",
     "points",
+    "vertices",
+    "rectFrame",
     "drawLayer",
   ]);
   for (const entry of rules.entries) assert(ops.has(entry.op), entry.input);
@@ -146,7 +148,7 @@ test("a layer ends at the restore of its save, and open saves are closed", () =>
 test("what the model cannot express is named", () => {
   const commands = convertDrawing(
     [
-      fact(`${canvas}.drawVertices`, {}),
+      fact(`${canvas}.enableZ`, {}),
       fact(`${canvas}.clipRect`, { rect, op: "union" }),
       fact(`${scope}.drawPath`, {
         path: { segments: [{ op: "conicTo" }] },
@@ -166,7 +168,7 @@ test("what the model cannot express is named", () => {
   assert.deepEqual(
     commands.map((command) => [command.op, command.name]),
     [
-      ["unsupported", `${canvas}.drawVertices`],
+      ["unsupported", `${canvas}.enableZ`],
       ["unsupported", "clipRect"],
       ["unsupported", "path"],
       ["unsupported", "roundRect"],
@@ -585,4 +587,29 @@ test("a gradient's tile mode or options say how it continues past its ends", () 
   assert.equal(first({ options: ["mirror"] }).paint.source.spread, "reflect");
   assert.match(first({ tileMode: "decal" }).reason, /decal/);
   assert.match(first({ options: ["linearColor"] }).reason, /linear light/);
+});
+
+test("a UIKit frame fills a point-wide band inside the rectangle", () => {
+  const [frame] = convertDrawing(
+    [
+      {
+        platform: "iOS",
+        path: "UIKit.UIRectFrame(_:)",
+        value: {
+          rect: { left: 10, top: 10, right: 30, bottom: 20 },
+          paint: red,
+        },
+      },
+    ],
+    { width: 40, height: 30 },
+  ).commands;
+  assert.equal(frame.op, "fill");
+  assert.equal(frame.fillRule, "evenodd");
+  assert.deepEqual(
+    frame.path.segments.filter((s) => s.kind === "move"),
+    [
+      { kind: "move", x: 10, y: 10 },
+      { kind: "move", x: 11, y: 11 },
+    ],
+  );
 });

@@ -1,0 +1,277 @@
+// What each kind of rule in rules/input/content.v1.json does with the value of an argument.
+import { isDeepStrictEqual } from "node:util";
+import { acceleratorKeys } from "./accelerators.mjs";
+import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
+import { iconSymbol } from "./icon-names.mjs";
+import { isAnchored, overlay } from "./overlays.mjs";
+import { stack, tabs } from "./page-bars.mjs";
+import { particles } from "./particle-facts.mjs";
+
+const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
+const isText = (value) => typeof value === "string";
+const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
+const put = (found, slot, items) => (found.slots[slot] ??= []).push(...items);
+
+// The value of a rule for this class: arguments that change how a name reads.
+const optionsOf = (rule, given) =>
+  Object.fromEntries(Object.entries(rule.options ?? {}).map(([option, argument]) => [option, given[argument]]));
+
+const text = (value) => (typeof value === "number" ? String(value) : value);
+
+function list(value) {
+  const items = (Array.isArray(value) ? value : [value]).map(text).filter((item) => item !== null);
+  return items.every((item) => isText(item) || isNode(item)) ? items : undefined;
+}
+
+const hex = (character) => character.codePointAt(0).toString(16);
+
+/** An icon of a font the application names itself, by code point or character. */
+function fontIcon({ fontFamily, fontPackage, fontFamilyFallback, matchTextDirection }, point) {
+  const character = Number.isInteger(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : point;
+  if (!isText(character) || [...character].length !== 1) return;
+  // XAML lists several families with commas; a Flutter package prefixes its own.
+  const named = [fontFamily].flat().filter(isText).flatMap((name) => name.split(","));
+  const families = [...named, ...(fontFamilyFallback ?? [])].map((name) => name.trim().replace(/^.*#/, "")).filter(Boolean);
+  if (!families.length) return;
+  const symbol = {
+    set: "custom",
+    name: `U+${hex(character).toUpperCase().padStart(4, "0")}`,
+    glyph: { character, families: families.map((name) => (fontPackage ? `packages/${fontPackage}/${name}` : name)) },
+  };
+  return { symbol, mirrored: matchTextDirection === true };
+}
+
+// A part of a control that the platform makes itself, such as one segment. `controlTree`
+// gives it the look of the control around it.
+export const partOf = (item, kind, state = []) => ({ control: { kind, ...(state.length ? { state } : {}) }, content: [item] });
+
+/** What the application chose: a value, or with `among` the one value that all of its sources
+ * have in the field of that name. */
+function wantedOf(rule, given) {
+  const sources = own(given, rule.among);
+  if (!Array.isArray(sources)) return given[rule.chosen];
+  const values = new Set(sources.map((source) => source?.[given[rule.chosen]]));
+  return values.size === 1 ? [...values][0] : undefined;
+}
+
+/** What each rule does with a value. An action adds to `found` and answers `false` for a value
+ * it does not understand. `read` reads the content of a widget inside the value. */
+export const ACTIONS = {
+  tabs,
+  stack,
+  // Child widgets, or a text written as one.
+  children(found, value, { rule }) {
+    const items = list(value);
+    if (!items) return false;
+    found.children.push(...(rule.item ? items.map((item) => partOf(item, rule.item)) : items));
+  },
+  // Content over the screen or next to the widget, in a control of its own when `draws` says so.
+  overlay(found, value, { rule }) {
+    const items = value === null ? [] : list(value);
+    if (!items) return false;
+    if (!items.length) return;
+    const held = rule.draws ? [{ control: { kind: rule.draws }, content: items }] : items;
+    found.children.push(overlay(rule.overlay, held));
+    if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
+  },
+  // Several children in one object, such as a list delegate.
+  inline(found, value, { platform, read }) {
+    if (!isNode(value)) return ACTIONS.children(found, value);
+    const inner = read({ platform, ...value });
+    if (inner.unresolved.length || inner.symbol || inner.image) return false;
+    found.children.push(...inner.children);
+  },
+  image(found, value, { platform, read }) {
+    if (isNode(value)) {
+      const inner = read({ platform, ...value });
+      if (!inner.image && !inner.symbol) return false;
+      Object.assign(found, { image: inner.image, symbol: inner.symbol });
+      found.style.push(...inner.style);
+      found.unresolved.push(...inner.unresolved);
+    } else {
+      if (!isText(value) || !value) return false;
+      found.image = value;
+    }
+  },
+  symbol(found, value, { platform, rule, given, apple, read }) {
+    if (isNode(value)) return ACTIONS.image(found, value, { platform, read });
+    // `Icons.adaptive` has two icons for a name: `apple` says the app runs on iOS or macOS.
+    const icon = iconSymbol(rule.symbol, value, { ...optionsOf(rule, given), apple });
+    if (!icon) return false;
+    found.symbol = icon.symbol;
+    if (icon.mirrored) found.style.push(["contentMirroring", "rtl"]);
+  },
+  glyph(found, value, { rule, given }) {
+    const options = optionsOf(rule, given);
+    const icon = fontIcon({ ...options, fontFamily: options.fontFamily ?? rule.family }, value);
+    if (!icon) return false;
+    found.symbol = icon.symbol;
+    if (icon.mirrored) found.style.push(["contentMirroring", "rtl"]);
+  },
+  // The one child that shows, by its place.
+  pick(found, value) {
+    if (value !== null && !Number.isInteger(value)) return false;
+    found.pick = value;
+  },
+  number(found, value, { rule }) {
+    if (!Number.isFinite(value)) return false;
+    found.style.push([rule.number, value]);
+  },
+  // A named value of a style property.
+  keyword(found, value, { rule }) {
+    const keyword = own(rule.values, value);
+    if (keyword === undefined) return false;
+    if (keyword === null) return;
+    found.style.push([rule.keyword, keyword]);
+  },
+  // A color of the widget itself, such as the one a color button holds.
+  color(found, value, { rule }) {
+    if (!isText(value) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) return false;
+    found.style.push([rule.color, { kind: "color", value: value.toLowerCase() }]);
+  },
+  // A number written as text, with as many decimals as another argument says.
+  written(found, value, { rule, given }) {
+    if (!Number.isFinite(value)) return false;
+    put(found, rule.written, [value.toFixed(given[rule.decimals] ?? 0)]);
+  },
+  // The keys of a shortcut, one after the other.
+  keys(found, value, { rule }) {
+    const keys = acceleratorKeys(value);
+    if (!keys) return false;
+    put(found, rule.keys, keys);
+  },
+  // The pages of a container that shows one of them: their titles, and what the current holds.
+  pages(found, value, { rule, given }) {
+    if (!Array.isArray(value) || !value.every(isNode)) return false;
+    const index = given[rule.current] ?? 0;
+    const current = value[index]?.arguments ?? {};
+    put(found, "pages", value.map(({ arguments: page }) => page?.[rule.title] ?? ""));
+    for (const [slot, name] of [["title", rule.title], ["content", rule.pages]]) if (current[name] !== undefined) put(found, slot, [current[name]]);
+    found.numbers.index = index;
+  },
+  // An argument the model has no place for, which changes nothing at these values.
+  only(found, value, { rule }) {
+    if (!rule.only.includes(value)) return false;
+  },
+  // Something the control draws itself while the value is true, such as a busy ring.
+  shows(found, value, { rule }) {
+    if (typeof value !== "boolean") return false;
+    if (!value) return;
+    found.replaced.add(rule.in);
+    found.slots[rule.in] = [{ control: { kind: rule.shows }, content: [] }];
+  },
+  // One name or a list of names, each of which is a state or the variant of the control.
+  marks(found, value, { rule }) {
+    for (const name of [value].flat()) {
+      const mark = own(rule.marks, isText(name) ? name.split(".").at(-1) : name);
+      if (mark === undefined) return false;
+      const [field, fact] = mark?.split(" ") ?? [];
+      if (field === "state") found.states.push(fact);
+      if (field === "variant") found.variant = fact;
+    }
+  },
+  // A named entry of the platform, with the text or the icon it always has.
+  stands(found, value, { rule }) {
+    const entry = own(rule.stands, isText(value) ? value.split(".").at(-1) : value);
+    if (!entry) return false;
+    for (const [slot, item] of Object.entries(entry)) put(found, slot, [item]);
+  },
+  // The entries of a list, each in a place of its own.
+  places(found, value, { rule }) {
+    const items = list(value);
+    if (!items) return false;
+    items.forEach((item, index) => put(found, rule.places[Math.min(index, rule.places.length - 1)], [item]));
+  },
+  // Content in a named place of the control.
+  slot(found, value, { rule }) {
+    const items = value === null ? [] : list(value);
+    if (!items) return false;
+    if (rule.before) {
+      found.first.push(...items);
+      return;
+    }
+    if (rule.over) {
+      found.replaced.add(rule.slot);
+      found.slots[rule.slot] = [];
+    }
+    put(found, rule.slot, rule.item ? items.map((item) => partOf(item, rule.item)) : items);
+  },
+  state(found, value, { rule }) {
+    if (typeof value !== "boolean") return false;
+    if (value === (rule.on ?? true)) found.states.push(rule.state);
+  },
+  // A radio button is on when its own value is that of the group.
+  equals(found, value, { rule, given }) {
+    if (value === given[rule.equals]) found.states.push(rule.is);
+  },
+  range(found, value, { rule }) {
+    if (!Array.isArray(value) || value.length !== 2 || !value.every(Number.isFinite)) return false;
+    rule.range.forEach((name, index) => (found.numbers[name] = value[index]));
+  },
+  // A number of the control, such as the buffered part of a slider. A part that is there or
+  // not, such as a close button, counts as one or none.
+  amount(found, value, { rule }) {
+    const number = typeof value === "boolean" ? Number(value) : value;
+    if (!Number.isFinite(number)) return false;
+    found.numbers[rule.amount] = number;
+  },
+  // A date or a time. What it shows depends on the other ones (calendar-values.mjs).
+  calendar(found, value, { rule }) {
+    if (!isCalendarValue(rule.calendar, value)) return false;
+    Object.assign(found.calendar, calendarParts(rule.calendar, value));
+  },
+  // The item of the control that is selected: by its place, by its value or by a list that
+  // says it for each one.
+  select(found, value, { rule }) {
+    if (Array.isArray(value) && value.every((one) => typeof one === "boolean")) {
+      found.select = { rule, is: (_, index) => value[index] };
+      return;
+    }
+    if (value !== null && !Number.isInteger(value) && !isNode(value)) return false;
+    found.select = { rule, is: (item, index) => (isNode(value) ? isDeepStrictEqual(item, value) : index === value) };
+  },
+  selectBy(found, value, { rule }) {
+    const values = [value].flat();
+    found.select = { rule: { select: rule.is }, is: (item) => values.includes(item.arguments?.[rule.selectBy]) };
+  },
+  // A map from values to the content of each segment.
+  entries(found, value, { rule, given }) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const disabled = new Set([given[rule.disabled] ?? []].flat().map(String));
+    const stateOf = (key) => [...(disabled.has(key) ? ["disabled"] : []), ...(key === String(given[rule.entries]) ? ["selected"] : [])];
+    const items = Object.entries(value).map(([key, item]) => partOf(item, rule.item, stateOf(key)));
+    put(found, "content", items);
+  },
+  // A closed list shows the item that is chosen, by its value or its place.
+  chosen(found, value, { rule, given }) {
+    // A list that always has a choice starts with its first item.
+    const wanted = wantedOf(rule, given) ?? (rule.first ? 0 : undefined);
+    if (wanted === undefined) return !Object.hasOwn(given, rule.among);
+    const items = Array.isArray(value) ? value : (value?.arguments?.strings ?? [value]);
+    const item = rule.at ? items[wanted] : items.find((candidate) => candidate?.arguments?.[rule.by ?? "value"] === wanted);
+    if (item === undefined) return false;
+    // Without `label` the item is what shows.
+    const label = isText(item) || !rule.label ? item : rule.label.map((name) => item.arguments?.[name]).find((part) => part !== undefined);
+    const shown = label === undefined ? undefined : list(label);
+    if (!shown) return false;
+    put(found, rule.into, shown);
+  },
+  // A row of a table, or a list of them. `cells` names the argument that holds the cells.
+  rows(found, value, { platform, rule }) {
+    if (!Array.isArray(value)) return false;
+    const inside = (item, names) => names.map((name) => item?.arguments?.[name]).find((part) => part !== undefined);
+    const rows = rule.cells ? value.map((row) => [inside(row, [rule.cells]) ?? [], row.arguments?.selected]) : [[value]];
+    for (const [cells, selected] of rows) {
+      const content = cells.map((cell) => (isText(cell) ? cell : inside(cell, rule.rows)));
+      if (content.some((cell) => !isText(cell) && !isNode(cell))) return false;
+      const control = { kind: "table-row", ...(rule.variant ? { variant: rule.variant } : {}), ...(selected ? { state: ["selected"] } : {}) };
+      put(found, "content", [{ control, content, platform }]);
+    }
+  },
+  particles(found, value, { given }) {
+    const read = particles(given);
+    if (!read) return false;
+    found.particles = read.particles;
+    found.unresolved.push(...read.unresolved);
+  },
+};

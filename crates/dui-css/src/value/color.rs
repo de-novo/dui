@@ -2,6 +2,7 @@
 
 use super::named_color::named_color_hex;
 use dui_core::source_model::StyleValue as V;
+use std::collections::BTreeMap;
 
 pub fn with_alpha(value: &str, fraction: f64) -> Option<V> {
     if !(0.0..=1.0).contains(&fraction) {
@@ -779,4 +780,57 @@ pub fn color(s: &str) -> Option<V> {
         value: hex_fallback(color),
         css: None,
     })
+}
+
+pub fn alpha_mix(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
+    let mut args = raw
+        .strip_prefix("color-mix(")?
+        .strip_suffix(')')?
+        .split(',')
+        .map(str::trim);
+    let space = args.next()?;
+    if !matches!(space, "in srgb" | "in oklab" | "in oklch") {
+        return None;
+    }
+    let (base, weight) = args.next()?.rsplit_once(' ')?;
+    if args.next()? != "transparent" || args.next().is_some() || !weight.ends_with('%') {
+        return None;
+    }
+    let base = if let Some(key) = base.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) {
+        vars.get(key)?.as_ref()?
+    } else {
+        base
+    };
+    color(&format!("color-mix({space}, {base} {weight}, transparent)"))
+}
+
+pub(crate) fn color_like(word: &str) -> bool {
+    let lower = word.trim().to_ascii_lowercase();
+    if lower == "currentcolor" || system_color_keyword(word).is_some() {
+        return true;
+    }
+    if color(word).is_some() {
+        return true;
+    }
+    for prefix in [
+        "rgb(",
+        "rgba(",
+        "hsl(",
+        "hsla(",
+        "hwb(",
+        "lab(",
+        "lch(",
+        "oklab(",
+        "oklch(",
+        "color(",
+        "color-mix(",
+        "contrast-color(",
+        "device-cmyk(",
+        "light-dark(",
+    ] {
+        if lower.starts_with(prefix) && lower.ends_with(')') && lower.len() > prefix.len() {
+            return true;
+        }
+    }
+    false
 }

@@ -5,6 +5,7 @@
 //! fill layer shape with mask initial values: the origin and clip are the border box, the
 //! mode follows the image and every layer adds to the layers below it. Mask layers are in
 //! painter order, like fill layers: the first layer is the bottom one.
+use crate::css_text;
 use crate::fill;
 use dui_core::source_model::{self as m, StyleValue as V};
 use std::borrow::Cow;
@@ -42,7 +43,7 @@ fn layer(paint: m::FillPaint) -> m::FillLayer {
 /// `mask-image`: one layer per reference, in painter order. A list of only `none` is no
 /// mask at all. A reference to an SVG `<mask>` element is outside this grammar.
 pub fn parse_images(raw: &str) -> Option<Vec<m::FillLayer>> {
-    let parts = fill::split_top(raw.trim(), ',')?;
+    let parts = css_text::split_top(raw.trim(), ',')?;
     let mut layers = Vec::new();
     let mut any_image = false;
     for part in parts {
@@ -221,7 +222,7 @@ struct ShorthandLayer {
 fn shorthand_layer(raw: &str) -> Option<ShorthandLayer> {
     let mut layer = ShorthandLayer::default();
     let mut in_size = false;
-    let words = fill::components(raw);
+    let words = css_text::components(raw);
     if words.is_empty() {
         return None;
     }
@@ -290,7 +291,7 @@ pub fn shorthand_longhands(raw: &str) -> Option<Vec<(&'static str, String)>> {
     if raw.is_empty() {
         return None;
     }
-    let layers = fill::split_top(raw, ',')?
+    let layers = css_text::split_top(raw, ',')?
         .into_iter()
         .map(shorthand_layer)
         .collect::<Option<Vec<_>>>()?;

@@ -9,7 +9,7 @@ use super::{
     placement,
     reasons::{INLINE_STATIC_POSITION_UNKNOWN, push_unresolved_once},
     static_position, table,
-    tree_build::{builder::Builder, record::Record},
+    tree_build::{builder::Builder, interactive_area, record::Record},
 };
 use std::collections::BTreeMap;
 use taffy::{
@@ -60,10 +60,12 @@ fn append_child_box(
     let Some(record) = records.get(&u64::from(child)).copied() else {
         return;
     };
-    if record.kind.starts_with("anonymous-table") {
+    // Anonymous table boxes and the frame of a minimum interactive size are not drawn: their
+    // children are placed in their place.
+    if record.kind.starts_with("anonymous-table") || record.kind == interactive_area::KIND {
         let layout = tree
             .layout(record.taffy)
-            .expect("layout anonymous table row");
+            .expect("layout a passed-through box");
         let at = (
             origins.parent.0 + f64::from(layout.location.x),
             origins.parent.1 + f64::from(layout.location.y),

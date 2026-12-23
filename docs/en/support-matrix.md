@@ -16,15 +16,15 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - GPUI viewer: `rules/render/gpui.json` (platform `gpui`) plus `dui-layout` geometry consumption (`affectsGeometry`, already queried by `crates/dui-layout/examples/support_facts.rs`). A Table 1 GPUI viewer cell is `layout <supported>/<total>` when the property affects geometry and that matrix has style cells for it, `layout` when it affects geometry and the matrix has no style cells, `<supported>/<total>` when it does not affect geometry and the matrix has style cells, and `—` when neither source records the property. The fraction counts `style.<property>=` cells. No cell in this column is handwritten. The machine-readable inputs are `affectsGeometry` and `renderers.gpui`.
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
-- Native input converter registry entries: `rules/input/content.v1.json`, `rules/input/drawing.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
+- Native input converter registry entries: `rules/input/calendar-formats.v1.json`, `rules/input/content.v1.json`, `rules/input/drawing.v1.json`, `rules/input/motion-inputs.v1.json`, `rules/input/motion.v1.json`, `rules/input/native.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
 
 ## Summary
 
-- Model properties: 447
+- Model properties: 457
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 253
-- Native input converter registry entries: 5
+- Model properties with zero supported renderer cells anywhere: 263
+- Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
@@ -38,7 +38,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 253
+- Consumed by dui-layout: 263
 - Paint only: 34
 - Unsupported gpui style cells and no geometry consumption: 98
 - Recorded by neither source: 62
@@ -383,6 +383,15 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `leadingDistribution` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
 | `minLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
 | `maxLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `lineHeightMultiple` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `lineStrutFontFamily` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `lineStrutFontSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `lineStrutFontWeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `lineStrutFontStyle` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `lineStrutLineHeight` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `lineStrutLeading` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `lineStrutLeadingDistribution` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `lineStrutMode` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
 | `fontExtentPadding` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
 | `truncationPosition` | — | — | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
 | `textWidthBasis` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
@@ -472,6 +481,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `selectionHighlightWidth` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 | `tickMarks` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 | `tickMarkSide` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
+| `minInteractiveSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
 | `pathData` | `all`, `d` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 | `vectorViewBox` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 | `strokeAlignment` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |

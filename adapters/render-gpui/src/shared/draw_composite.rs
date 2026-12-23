@@ -8,7 +8,7 @@
 //! - `destination-over` D over S, and `copy` S alone.
 //!
 //! The operators that add two weighted terms (`source-atop`, `destination-atop`, `xor`,
-//! `lighter`) are not a mask and stay reported. As the HTML Standard asks of Canvas 2D,
+//! `lighter`) are not a mask; `draw_sum` writes them. As the HTML Standard asks of Canvas 2D,
 //! compositing changes only the inside of the clip; outside it the layer keeps `D`. At the
 //! antialiased edge of a clip that mixes `D` with the result by coverage, which a mask
 //! writes exactly for the `destination-*` operators; `source-in`, `source-out` and `copy`

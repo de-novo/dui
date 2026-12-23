@@ -22,6 +22,7 @@ use super::{
     orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
+    percentage_tracks,
     percentages::resolution::{resolve_flow_heights, resolve_percentage_length_expressions},
     placement,
     reflow::{
@@ -312,6 +313,7 @@ fn solve_sizes(
         pass.viewport(),
         pass.root_sizing.percentage_bases,
     )?;
+    percentage_tracks::resolve(builder, root, available)?;
     intrinsic_limits::resolve(builder, root, available)
 }
 

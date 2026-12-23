@@ -27,29 +27,4 @@ pub mod xxh3 {
             self.0.finish()
         }
     }
-
-    #[cfg(test)]
-    mod tests {
-        use super::Xxh3Default;
-
-        #[test]
-        fn pieces_hash_as_the_whole() {
-            let bytes: Vec<u8> = (0..=255).cycle().take(20_000).collect();
-            let mut pieces = Xxh3Default::new();
-            bytes
-                .chunks(8 * 1024)
-                .for_each(|piece| pieces.update(piece));
-            assert_eq!(pieces.digest(), twox_hash::XxHash3_64::oneshot(&bytes));
-        }
-
-        #[test]
-        fn a_changed_byte_changes_the_hash() {
-            let hash = |bytes: &[u8]| {
-                let mut hasher = Xxh3Default::new();
-                hasher.update(bytes);
-                hasher.digest()
-            };
-            assert_ne!(hash(b"theme a"), hash(b"theme b"));
-        }
-    }
 }

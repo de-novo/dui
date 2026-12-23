@@ -417,7 +417,7 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
     match name {
         // A list has one divider per gap. Its commas and repeats never parse as one.
         "column-rule" | "row-rule" | "rule" => {
-            let parts = crate::cascade::parse_border_parts(value)?;
+            let parts = crate::border_parts::parse_border_parts(value)?;
             Some(
                 targets
                     .iter()
@@ -541,7 +541,7 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
         "text-emphasis" | "-webkit-text-stroke" => {
             let (color, rest): (Vec<&str>, Vec<&str>) = words
                 .into_iter()
-                .partition(|word| crate::cascade::color_like(word));
+                .partition(|word| crate::value::color_like(word));
             if color.len() > 1 || (color.is_empty() && rest.is_empty()) {
                 return None;
             }

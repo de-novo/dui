@@ -37,14 +37,14 @@ impl Comparison {
         })
     }
 
-    /// The same comparison with its operands exchanged. `length = width` is not read.
-    fn flipped(self) -> Option<Self> {
+    /// The same comparison with its operands exchanged.
+    fn flipped(self) -> Self {
         match self {
-            Self::Less => Some(Self::Greater),
-            Self::LessOrEqual => Some(Self::GreaterOrEqual),
-            Self::Greater => Some(Self::Less),
-            Self::GreaterOrEqual => Some(Self::LessOrEqual),
-            Self::Equal => None,
+            Self::Less => Self::Greater,
+            Self::LessOrEqual => Self::GreaterOrEqual,
+            Self::Greater => Self::Less,
+            Self::GreaterOrEqual => Self::LessOrEqual,
+            Self::Equal => Self::Equal,
         }
     }
 
@@ -150,7 +150,7 @@ impl WidthRange {
                 self.compare(Comparison::parse(comparison)?, container_length(length)?)
             }
             [length, comparison, name] if is_feature(name) => self.compare(
-                Comparison::parse(comparison)?.flipped()?,
+                Comparison::parse(comparison)?.flipped(),
                 container_length(length)?,
             ),
             [left, first, name, second, right] if is_feature(name) => {
@@ -164,7 +164,7 @@ impl WidthRange {
                     return None;
                 }
                 let (left, right) = (container_length(left)?, container_length(right)?);
-                self.compare(first.flipped()?, left) && self.compare(second, right)
+                self.compare(first.flipped(), left) && self.compare(second, right)
             }
             _ => return None,
         })

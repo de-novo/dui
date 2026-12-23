@@ -139,6 +139,21 @@ fn opaque(file: &File, n: Ast<'_>) -> m::Expr {
     }
 }
 
+/// Whether the call target makes a store, called directly or curried as `createStore()(…)`.
+fn creates_store(file: &File, target: Ast<'_>, env: &Bindings) -> Option<bool> {
+    let factory = if target.kind() == "call_expression" && arguments(target).is_empty() {
+        field(target, "function")?
+    } else {
+        target
+    };
+    Some(
+        !shadowed(file, factory, env)
+            && ["zustand", "zustand/vanilla"]
+                .iter()
+                .any(|module| package_call(file, factory, module, "createStore")),
+    )
+}
+
 struct Projection<'a> {
     files: &'a Files,
     remaining: usize,
@@ -155,160 +170,194 @@ impl Projection<'_> {
             return Some(m::Expr::Literal { value: v });
         }
         match n.kind() {
-            "identifier" | "shorthand_property_identifier" => {
-                let name = file.text(n);
-                if let Some(input) = env.get(name) {
-                    return match input {
-                        Input::Value(v) => Some(v.clone()),
-                        _ => None,
-                    };
-                }
-                let (target, d) = declaration(self.files, file, name)?;
-                if d.kind() != "variable_declarator"
-                    || !d
-                        .parent()
-                        .is_some_and(|p| target.text(p).starts_with("const "))
-                {
-                    return None;
-                }
-                self.value(target, field(d, "value")?, &Bindings::new(), depth + 1)
-            }
+            "identifier" | "shorthand_property_identifier" => match env.get(file.text(n)) {
+                Some(Input::Value(v)) => Some(v.clone()),
+                Some(Input::Selector(_)) => None,
+                None => self.constant(file, file.text(n), depth),
+            },
             "member_expression" => Some(derived_append_key(
                 self.value(file, field(n, "object")?, env, depth + 1)?,
                 file.name(n, "property")?.into(),
             )),
-            "object" => {
-                let mut fields = BTreeMap::new();
-                let mut base = None;
-                for item in children(n) {
-                    if item.kind() == "spread_element" {
-                        // Only a leading spread is supported. Subsequent spreads may override earlier facts.
-                        if base.is_some() || !fields.is_empty() {
-                            return None;
-                        }
-                        let value = first(item)?;
-                        base = Some(Box::new(
-                            self.value(file, value, env, depth + 1)
-                                .unwrap_or_else(|| opaque(file, value)),
-                        ));
-                        continue;
-                    }
-                    let (key, value) = match item.kind() {
-                        "pair" => (
-                            render::object_key(file, field(item, "key")?)?,
-                            field(item, "value")?,
-                        ),
-                        "shorthand_property_identifier" => (file.text(item).into(), item),
-                        _ => return None,
-                    };
-                    fields.insert(
-                        key,
-                        self.value(file, value, env, depth + 1)
-                            .unwrap_or_else(|| opaque(file, value)),
-                    );
-                }
-                Some(m::Expr::Record { base, fields })
-            }
+            "object" => self.record(file, n, env, depth),
             "array" => render::static_literal(file, n).map(|value| m::Expr::Literal { value }),
-            "call_expression" => {
-                let target = field(n, "function")?;
-                if shadowed(file, target, env) {
-                    return None;
-                }
-                let args = arguments(n);
-                if package_call(file, target, "react", "useContext") {
-                    let [arg] = args.as_slice() else { return None };
-                    if env.contains_key(file.text(*arg)) {
+            "call_expression" => self.call(file, n, env, depth),
+            _ => None,
+        }
+    }
+
+    fn constant(&mut self, file: &File, name: &str, depth: usize) -> Option<m::Expr> {
+        let (target, d) = declaration(self.files, file, name)?;
+        if d.kind() != "variable_declarator"
+            || !d
+                .parent()
+                .is_some_and(|p| target.text(p).starts_with("const "))
+        {
+            return None;
+        }
+        self.value(target, field(d, "value")?, &Bindings::new(), depth + 1)
+    }
+
+    fn value_or_opaque(
+        &mut self,
+        file: &File,
+        n: Ast<'_>,
+        env: &Bindings,
+        depth: usize,
+    ) -> m::Expr {
+        self.value(file, n, env, depth)
+            .unwrap_or_else(|| opaque(file, n))
+    }
+
+    fn record(
+        &mut self,
+        file: &File,
+        object: Ast<'_>,
+        env: &Bindings,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        let mut fields = BTreeMap::new();
+        let mut base = None;
+        for item in children(object) {
+            let (key, value) = match item.kind() {
+                "spread_element" => {
+                    // Only a leading spread is supported. Subsequent spreads may override earlier facts.
+                    if base.is_some() || !fields.is_empty() {
                         return None;
                     }
-                    return Some(m::Expr::Context {
-                        context: identity(self.files, file, file.text(*arg))?,
-                        path: vec![],
-                        default: None,
-                    });
+                    let spread = self.value_or_opaque(file, first(item)?, env, depth + 1);
+                    base = Some(Box::new(spread));
+                    continue;
                 }
-                if package_call(file, target, "zustand", "useStore") {
-                    let store = self.value(file, *args.first()?, env, depth + 1)?;
-                    if args.len() == 1 {
-                        return Some(store);
-                    }
-                    let [_, select] = args.as_slice() else {
-                        return None;
-                    };
-                    let path = match env.get(file.text(*select)) {
-                        Some(Input::Selector(path)) => path.clone(),
-                        _ => selector(file, *select)?,
-                    };
-                    return Some(append(store, &path));
-                }
-                let factory = if target.kind() == "call_expression" && arguments(target).is_empty()
-                {
-                    field(target, "function")?
-                } else {
-                    target
+                "pair" => (
+                    render::object_key(file, field(item, "key")?)?,
+                    field(item, "value")?,
+                ),
+                "shorthand_property_identifier" => (file.text(item).into(), item),
+                _ => return None,
+            };
+            fields.insert(key, self.value_or_opaque(file, value, env, depth + 1));
+        }
+        Some(m::Expr::Record { base, fields })
+    }
+
+    fn call(&mut self, file: &File, n: Ast<'_>, env: &Bindings, depth: usize) -> Option<m::Expr> {
+        let target = field(n, "function")?;
+        if shadowed(file, target, env) {
+            return None;
+        }
+        let args = arguments(n);
+        if package_call(file, target, "react", "useContext") {
+            let [arg] = args.as_slice() else { return None };
+            if env.contains_key(file.text(*arg)) {
+                return None;
+            }
+            return Some(m::Expr::Context {
+                context: identity(self.files, file, file.text(*arg))?,
+                path: vec![],
+                default: None,
+            });
+        }
+        if package_call(file, target, "zustand", "useStore") {
+            return self.store_read(file, &args, env, depth);
+        }
+        if creates_store(file, target, env)? {
+            let [initializer] = args.as_slice() else {
+                return None;
+            };
+            return self.initial_state(file, *initializer, env, depth);
+        }
+        self.project_call(file, target, args, env, depth)
+    }
+
+    /// `useStore(store)` or `useStore(store, selector)`.
+    fn store_read(
+        &mut self,
+        file: &File,
+        args: &[Ast<'_>],
+        env: &Bindings,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        let store = self.value(file, *args.first()?, env, depth + 1)?;
+        match args {
+            [_] => Some(store),
+            [_, select] => {
+                let path = match env.get(file.text(*select)) {
+                    Some(Input::Selector(path)) => path.clone(),
+                    _ => selector(file, *select)?,
                 };
-                if !shadowed(file, factory, env)
-                    && ["zustand", "zustand/vanilla"]
-                        .iter()
-                        .any(|module| package_call(file, factory, module, "createStore"))
-                {
-                    let [argument] = args.as_slice() else {
-                        return None;
-                    };
-                    let mut initializer = *argument;
-                    if initializer.kind() == "call_expression"
-                        && !shadowed(file, field(initializer, "function")?, env)
-                        && package_call(
-                            file,
-                            field(initializer, "function")?,
-                            "zustand/middleware",
-                            "persist",
-                        )
-                    {
-                        let middleware_args = arguments(initializer);
-                        let [state, options] = middleware_args.as_slice() else {
-                            return None;
-                        };
-                        if !defers_hydration(file, *options) {
-                            return None;
-                        }
-                        initializer = *state;
-                    }
-                    if initializer.kind() != "arrow_function" {
-                        return None;
-                    }
-                    let mut nested = env.clone();
-                    for p in parameters(file, initializer)? {
-                        nested.insert(p.into(), Input::Value(opaque(file, initializer)));
-                    }
-                    return self.value(file, field(initializer, "body")?, &nested, depth + 1);
-                }
-                if target.kind() != "identifier" || env.contains_key(file.text(target)) {
-                    return None;
-                }
-                let (callee, d) = declaration(self.files, file, file.text(target))?;
-                if d.kind() != "function_declaration" {
-                    return None;
-                }
-                let names = parameters(callee, d)?;
-                if names.len() != args.len() {
-                    return None;
-                }
-                let mut nested = Bindings::new();
-                for (name, arg) in names.into_iter().zip(args) {
-                    let v = if arg.kind() == "arrow_function" {
-                        Input::Selector(selector(file, arg)?)
-                    } else if let Some(v) = env.get(file.text(arg)) {
-                        v.clone()
-                    } else {
-                        Input::Value(self.value(file, arg, env, depth + 1)?)
-                    };
-                    nested.insert(name.into(), v);
-                }
-                self.body(callee, field(d, "body")?, nested, depth + 1)
+                Some(append(store, &path))
             }
             _ => None,
         }
+    }
+
+    /// The state a store starts with: what its initializer returns. The setters the store
+    /// passes in stay opaque.
+    fn initial_state(
+        &mut self,
+        file: &File,
+        argument: Ast<'_>,
+        env: &Bindings,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        let mut initializer = argument;
+        if argument.kind() == "call_expression" {
+            let wrapper = field(argument, "function")?;
+            if !shadowed(file, wrapper, env)
+                && package_call(file, wrapper, "zustand/middleware", "persist")
+            {
+                let middleware_args = arguments(argument);
+                let [state, options] = middleware_args.as_slice() else {
+                    return None;
+                };
+                if !defers_hydration(file, *options) {
+                    return None;
+                }
+                initializer = *state;
+            }
+        }
+        if initializer.kind() != "arrow_function" {
+            return None;
+        }
+        let mut nested = env.clone();
+        for p in parameters(file, initializer)? {
+            nested.insert(p.into(), Input::Value(opaque(file, initializer)));
+        }
+        self.value(file, field(initializer, "body")?, &nested, depth + 1)
+    }
+
+    fn project_call(
+        &mut self,
+        file: &File,
+        target: Ast<'_>,
+        args: Vec<Ast<'_>>,
+        env: &Bindings,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if target.kind() != "identifier" || env.contains_key(file.text(target)) {
+            return None;
+        }
+        let (callee, d) = declaration(self.files, file, file.text(target))?;
+        if d.kind() != "function_declaration" {
+            return None;
+        }
+        let names = parameters(callee, d)?;
+        if names.len() != args.len() {
+            return None;
+        }
+        let mut nested = Bindings::new();
+        for (name, arg) in names.into_iter().zip(args) {
+            let v = if arg.kind() == "arrow_function" {
+                Input::Selector(selector(file, arg)?)
+            } else if let Some(v) = env.get(file.text(arg)) {
+                v.clone()
+            } else {
+                Input::Value(self.value(file, arg, env, depth + 1)?)
+            };
+            nested.insert(name.into(), v);
+        }
+        self.body(callee, field(d, "body")?, nested, depth + 1)
     }
 
     fn body(

@@ -4,6 +4,7 @@
 //! controls. What each platform draws is data in `rules/controls`, with its source.
 //! See docs/en/source-model.md, "Platform controls".
 
+mod app_size;
 mod draw;
 mod table;
 mod value;
@@ -80,6 +81,8 @@ impl Looks {
                     include_str!("../../../rules/controls/qt-quick.v1.json"),
                     include_str!("../../../rules/controls/appkit.v1.json"),
                     include_str!("../../../rules/controls/uikit.v1.json"),
+                    include_str!("../../../rules/controls/flutter.v1.json"),
+                    include_str!("../../../rules/controls/compose.v1.json"),
                 ])
             })
             .as_ref()

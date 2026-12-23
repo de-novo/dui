@@ -176,7 +176,7 @@ impl Page {
                 .and_then(runtime_number)
         };
         let size = number("pageSize")
-            .filter(|v| *v > 0.0)
+            .filter(|v| *v >= 1.0)
             .map(|v| v.floor() as usize)
             .unwrap_or(rows.max(1));
         let count = rows.div_ceil(size).max(1);

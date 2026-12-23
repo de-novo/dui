@@ -83,6 +83,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(800, 600);
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+    // flutter_test draws a hairline in place of each shadow unless told otherwise; the
+    // pictures show the shadows an app draws.
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
     final cases = <String, Object>{};
     for (final spec in specs) {
       for (final states in spec.states) {
@@ -109,7 +113,17 @@ void main() {
               image.dispose();
             });
           }
-          scenes[dark ? 'dark' : 'light'] = {'measured': measured(tester, control, states.toSet())};
+          final facts = measured(tester, control, states.toSet());
+          if (spec.inks.isNotEmpty) {
+            final origin = box.localToGlobal(Offset.zero, ancestor: boundary);
+            await tester.runAsync(() async {
+              final image = await boundary.toImage(pixelRatio: 1);
+              final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+              facts['inks'] = inks(rgba!, image.width, origin, spec.inks);
+              image.dispose();
+            });
+          }
+          scenes[dark ? 'dark' : 'light'] = {'measured': facts};
         }
         cases[id] = {
           'kind': spec.kind,
@@ -134,6 +148,7 @@ void main() {
             'dark': hex(windowColor(look, true)),
           },
       },
+      'cupertinoColors': cupertinoColors(),
       'cases': cases,
     };
     File('$out/facts.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(facts));

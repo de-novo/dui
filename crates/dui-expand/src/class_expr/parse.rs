@@ -30,127 +30,131 @@ enum Tok {
     Unknown,
 }
 
+const OPERATORS: [&str; 12] = [
+    "===", "!==", "&&", "||", "??", ">=", "<=", "+", ">", "<", "!", ".",
+];
+
+struct Lexer {
+    chars: Vec<char>,
+    at: usize,
+    out: Vec<Tok>,
+}
+
 fn lex(text: &str) -> Option<Vec<Tok>> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut at = 0usize;
-    let mut out = Vec::new();
-    while at < chars.len() {
-        let c = chars[at];
+    let mut lexer = Lexer {
+        chars: text.chars().collect(),
+        at: 0,
+        out: Vec::new(),
+    };
+    while let Some(c) = lexer.next() {
         if c.is_whitespace() {
-            at += 1;
-            continue;
+            lexer.at += 1;
+        } else {
+            lexer.token(c)?;
         }
-        if c == '"' || c == '\'' || c == '`' {
-            let quote = c;
-            at += 1;
-            let mut value = String::new();
-            loop {
-                if at >= chars.len() {
-                    return None;
-                }
-                let ch = chars[at];
-                at += 1;
-                if ch == quote {
-                    break;
-                }
-                if ch == '\\' {
-                    if at >= chars.len() {
-                        return None;
-                    }
-                    let escaped = chars[at];
-                    at += 1;
-                    value.push(match escaped {
-                        'n' => '\n',
-                        'r' => '\r',
-                        't' => '\t',
-                        'b' => '\u{8}',
-                        'f' => '\u{c}',
-                        'v' => '\u{b}',
-                        '0' => '\0',
-                        other => other,
-                    });
-                } else {
-                    if quote == '`' && ch == '$' && at < chars.len() && chars[at] == '{' {
-                        // Interpolated templates are normally structured extractor data.
-                        // Treat one appearing inside an opaque concatenation as opaque.
-                        out.push(Tok::Unknown);
-                        let mut depth = 1usize;
-                        while at < chars.len() && depth > 0 {
-                            if chars[at] == '{' {
-                                depth += 1;
-                            }
-                            if chars[at] == '}' {
-                                depth -= 1;
-                            }
-                            at += 1;
-                        }
-                        // Skip to the closing backtick conservatively.
-                        while at < chars.len() && chars[at] != '`' {
-                            at += 1;
-                        }
-                        if at < chars.len() {
-                            at += 1;
-                        }
-                        break;
-                    }
-                    value.push(ch);
-                }
-            }
-            if !matches!(out.last(), Some(Tok::Unknown)) || !value.is_empty() {
-                if value.is_empty() && matches!(out.last(), Some(Tok::Unknown)) {
-                } else {
-                    out.push(Tok::Str(value));
-                }
-            }
-            continue;
+    }
+    Some(lexer.out)
+}
+
+impl Lexer {
+    fn next(&self) -> Option<char> {
+        self.chars.get(self.at).copied()
+    }
+
+    fn take(&mut self) -> Option<char> {
+        let c = self.next()?;
+        self.at += 1;
+        Some(c)
+    }
+
+    fn take_while(&mut self, accepts: impl Fn(char) -> bool) -> String {
+        let start = self.at;
+        while self.next().is_some_and(&accepts) {
+            self.at += 1;
+        }
+        self.chars[start..self.at].iter().collect()
+    }
+
+    fn token(&mut self, c: char) -> Option<()> {
+        if matches!(c, '"' | '\'' | '`') {
+            self.at += 1;
+            return self.string(c);
         }
         if c.is_ascii_digit() {
-            let start = at;
-            while at < chars.len() && (chars[at].is_ascii_digit() || chars[at] == '.') {
-                at += 1;
-            }
-            let text: String = chars[start..at].iter().collect();
-            out.push(Tok::Num(text.parse().ok()?));
-            continue;
+            let number = self.take_while(|c| c.is_ascii_digit() || c == '.');
+            self.out.push(Tok::Num(number.parse().ok()?));
+            return Some(());
         }
-        if c.is_alphabetic() || c == '_' || c == '$' {
-            let start = at;
-            while at < chars.len()
-                && (chars[at].is_alphanumeric() || matches!(chars[at], '_' | '$'))
-            {
-                at += 1;
-            }
-            out.push(Tok::Ident(chars[start..at].iter().collect()));
-            continue;
+        if c.is_alphabetic() || matches!(c, '_' | '$') {
+            let name = self.take_while(|c| c.is_alphanumeric() || matches!(c, '_' | '$'));
+            self.out.push(Tok::Ident(name));
+            return Some(());
         }
-        let rest: String = chars[at..].iter().take(3).collect();
-        let mut matched = None;
-        for op in [
-            "===", "!==", "&&", "||", "??", ">=", "<=", "+", ">", "<", "!", ".",
-        ] {
-            if rest.starts_with(op) {
-                matched = Some(op);
-                break;
-            }
+        let rest: String = self.chars[self.at..].iter().take(3).collect();
+        if let Some(operator) = OPERATORS.iter().find(|op| rest.starts_with(**op)) {
+            self.out.push(Tok::Op(operator));
+            self.at += operator.len();
+            return Some(());
         }
-        if let Some(op) = matched {
-            out.push(Tok::Op(op));
-            at += op.chars().count();
-            continue;
-        }
-        match c {
-            '(' => out.push(Tok::LP),
-            ')' => out.push(Tok::RP),
-            '[' => out.push(Tok::LB),
-            ']' => out.push(Tok::RB),
-            ',' => out.push(Tok::Comma),
-            '?' => out.push(Tok::Question),
-            ':' => out.push(Tok::Colon),
+        self.out.push(match c {
+            '(' => Tok::LP,
+            ')' => Tok::RP,
+            '[' => Tok::LB,
+            ']' => Tok::RB,
+            ',' => Tok::Comma,
+            '?' => Tok::Question,
+            ':' => Tok::Colon,
             _ => return None,
-        }
-        at += 1;
+        });
+        self.at += 1;
+        Some(())
     }
-    Some(out)
+
+    /// The rest of a string after its opening `quote`.
+    fn string(&mut self, quote: char) -> Option<()> {
+        let mut value = String::new();
+        loop {
+            match self.take()? {
+                c if c == quote => break,
+                '\\' => value.push(match self.take()? {
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    'b' => '\u{8}',
+                    'f' => '\u{c}',
+                    'v' => '\u{b}',
+                    '0' => '\0',
+                    other => other,
+                }),
+                '$' if quote == '`' && self.next() == Some('{') => {
+                    self.skip_interpolation();
+                    break;
+                }
+                c => value.push(c),
+            }
+        }
+        if !value.is_empty() || self.out.last() != Some(&Tok::Unknown) {
+            self.out.push(Tok::Str(value));
+        }
+        Some(())
+    }
+
+    /// Interpolated templates are normally structured extractor data. One that appears inside
+    /// an opaque concatenation is opaque up to its closing backtick.
+    fn skip_interpolation(&mut self) {
+        self.out.push(Tok::Unknown);
+        let mut depth = 1usize;
+        while depth > 0
+            && let Some(c) = self.take()
+        {
+            match c {
+                '{' => depth += 1,
+                '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        while self.take().is_some_and(|c| c != '`') {}
+    }
 }
 
 struct Parser {

@@ -92,7 +92,7 @@ fn operation(name: &str, argument: &str) -> Option<m::FilterOperation> {
             degrees: if argument.is_empty() {
                 0.0
             } else {
-                crate::gradient::angle(argument)?
+                crate::value::angle_or_zero(argument)?
             },
         },
         "blur" => F::Blur {
@@ -109,7 +109,7 @@ fn operation(name: &str, argument: &str) -> Option<m::FilterOperation> {
 
 /// `drop-shadow( [ <color>? && <length>{2,3} ] )`.
 fn drop_shadow(argument: &str) -> Option<m::FilterOperation> {
-    let words = crate::fill::components(argument);
+    let words = crate::css_text::components(argument);
     let mut lengths = Vec::new();
     let mut shadow_color = None;
     let mut color_seen = false;

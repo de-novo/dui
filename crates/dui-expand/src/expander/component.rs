@@ -11,6 +11,37 @@ use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+/// The object of a `...rest` parameter: every given prop the component does not name.
+fn rest_props(
+    component: &sm::Component,
+    props: &BTreeMap<String, RuntimeValue>,
+    open_props: bool,
+) -> RuntimeObject {
+    let named = |slot: &&sm::Slot| !slot.name.starts_with("...");
+    let ordinary: BTreeSet<&str> = component
+        .slots
+        .iter()
+        .filter(named)
+        .map(|slot| slot.name.as_str())
+        .collect();
+    let fields: BTreeMap<String, RuntimeValue> = props
+        .iter()
+        .filter(|(key, _)| !ordinary.contains(key.as_str()))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    RuntimeObject {
+        excluded_keys: component
+            .slots
+            .iter()
+            .filter(named)
+            .filter(|slot| slot.kind == sm::SlotKind::Prop)
+            .map(|slot| slot.name.clone())
+            .collect(),
+        closed: !open_props && !fields.keys().any(|key| key.starts_with("...")),
+        fields,
+    }
+}
+
 impl<'a> Expander<'a> {
     pub(crate) fn expand_content(
         &mut self,
@@ -76,17 +107,6 @@ impl<'a> Expander<'a> {
         stack: &[String],
         context: ComponentExpansionContext,
     ) -> Vec<sm::Node> {
-        let ComponentExpansionContext {
-            contexts,
-            open_props,
-            viewport,
-            route_outlet,
-        } = context;
-        let ComponentProps {
-            values: props,
-            unproven: prop_unproven,
-            class_values,
-        } = props;
         let Some(component) = self.components.get(id).copied() else {
             return vec![sm::Node::Placeholder(sm::Placeholder {
                 id: "dui-expand-missing-component".to_owned(),
@@ -108,33 +128,11 @@ impl<'a> Expander<'a> {
                 &component.location,
             )];
         }
-        let ordinary: BTreeSet<_> = component
-            .slots
-            .iter()
-            .filter(|slot| !slot.name.starts_with("..."))
-            .map(|slot| slot.name.clone())
-            .collect();
-        let rest: BTreeMap<String, RuntimeValue> = props
-            .iter()
-            .filter(|(key, _)| !ordinary.contains(*key))
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect();
-        let closed = !open_props && !rest.keys().any(|key| key.starts_with("..."));
-        let excluded_keys = component
-            .slots
-            .iter()
-            .filter(|slot| slot.kind == sm::SlotKind::Prop && !slot.name.starts_with("..."))
-            .map(|slot| slot.name.clone())
-            .collect();
-        let rest_props = RuntimeValue::Object(Rc::new(RuntimeObject {
-            excluded_keys,
-            fields: rest,
-            closed,
-        }));
+        let rest_props = Rc::new(rest_props(component, &props.values, context.open_props));
         let mut scope = Scope {
-            viewport,
-            contexts,
-            route_outlet,
+            viewport: context.viewport,
+            contexts: context.contexts,
+            route_outlet: context.route_outlet,
             slots: BTreeMap::new(),
             unproven_slots: BTreeMap::new(),
             items: BTreeMap::new(),
@@ -147,98 +145,22 @@ impl<'a> Expander<'a> {
             runtime_location: None,
         };
         for slot in &component.slots {
-            let initial = if slot.name.starts_with("...") {
-                Eval::known(rest_props.clone())
-            } else if let Some(value) = props.get(&slot.name) {
-                Eval::known(value.clone())
-            } else if let Some(value) = self.values.slots.get(&slot.id) {
-                Eval::known(input_json_runtime(
-                    value,
-                    self.values.exact_slots.get(&slot.id),
-                    false,
-                ))
-            } else if let Some(initial) = &slot.initial {
-                let mut budget = 262_144;
-                let evaluated = self.eval_expr(initial, &scope, None, &mut budget);
-                if evaluated.known
-                    && expr_has_viewport_read(initial)
-                    && let Some(value) = runtime_json(&evaluated.value)
-                {
-                    let size = scope.viewport.map(|viewport| {
-                        format!(
-                            "{}x{}",
-                            viewport.width,
-                            viewport
-                                .height
-                                .map(|height| height.to_string())
-                                .unwrap_or_else(|| "unproven-height".into())
-                        )
-                    });
-                    self.viewport_values.push(sm::MockValue {
-                        slot: Some(slot.id.clone()),
-                        expression: None,
-                        value,
-                        provenance: format!(
-                            "viewport: exact expansion viewport{} at {}:{}",
-                            size.map(|size| format!(" {size}")).unwrap_or_default(),
-                            slot.location.file,
-                            slot.location.line
-                        ),
-                    });
-                }
-                evaluated
-            } else {
-                Eval {
-                    known: !stack.is_empty()
-                        && closed
-                        && slot.kind == sm::SlotKind::Prop
-                        && (slot.optional || class_expr::is_class_prop(&slot.name)),
-                    value: RuntimeValue::Undefined,
-                }
-            };
-            let unproven = !initial.known || matches!(initial.value, RuntimeValue::Unknown);
-            if initial.known {
-                scope.slots.insert(slot.id.clone(), initial.value);
-            }
-            if unproven {
-                let detail = prop_unproven
+            let initial = self.initial_slot_value(slot, &props.values, &rest_props, &scope);
+            if !initial.known || matches!(initial.value, RuntimeValue::Unknown) {
+                let detail = props
+                    .unproven
                     .get(&slot.name)
                     .cloned()
                     .unwrap_or_else(|| Self::slot_declaration_detail(slot));
                 scope.unproven_slots.insert(slot.id.clone(), detail);
             }
-        }
-        // Additive first-visit overlays are evaluated only after every first-render
-        // slot is in scope. Input states and props remain exact overrides; an unknown
-        // asynchronous edge deliberately leaves the first-render value in place.
-        for _ in 0..4 {
-            let mut changed = false;
-            for slot in &component.slots {
-                if props.contains_key(&slot.name) || self.values.slots.contains_key(&slot.id) {
-                    continue;
-                }
-                let Some(first_visit) = &slot.first_visit else {
-                    continue;
-                };
-                let mut budget = 65_536;
-                let evaluated = self.eval_expr(first_visit, &scope, None, &mut budget);
-                if !evaluated.known || matches!(evaluated.value, RuntimeValue::Unknown) {
-                    continue;
-                }
-                let before = scope.slots.get(&slot.id).and_then(runtime_json);
-                let after = runtime_json(&evaluated.value);
-                if before != after {
-                    scope.slots.insert(slot.id.clone(), evaluated.value);
-                    scope.unproven_slots.remove(&slot.id);
-                    changed = true;
-                }
-            }
-            if !changed {
-                break;
+            if initial.known {
+                scope.slots.insert(slot.id.clone(), initial.value);
             }
         }
+        self.apply_first_visits(component, &props.values, &mut scope);
         for slot in &component.slots {
-            if let Some(class_value) = class_values.get(&slot.name) {
+            if let Some(class_value) = props.class_values.get(&slot.name) {
                 scope
                     .class_slots
                     .insert(slot.id.clone(), class_value.clone());
@@ -255,6 +177,95 @@ impl<'a> Expander<'a> {
         nested_stack.push(id.to_owned());
         scope.stack = nested_stack.clone();
         self.expand_nodes(std::slice::from_ref(&component.root), &scope, &nested_stack)
+    }
+
+    /// A slot's value at the first render: its prop, the selected state, or its initial value.
+    fn initial_slot_value(
+        &mut self,
+        slot: &sm::Slot,
+        props: &BTreeMap<String, RuntimeValue>,
+        rest_props: &Rc<RuntimeObject>,
+        scope: &Scope,
+    ) -> Eval {
+        if slot.name.starts_with("...") {
+            return Eval::known(RuntimeValue::Object(rest_props.clone()));
+        }
+        if let Some(value) = props.get(&slot.name) {
+            return Eval::known(value.clone());
+        }
+        if let Some(value) = self.values.slots.get(&slot.id) {
+            let exact = self.values.exact_slots.get(&slot.id);
+            return Eval::known(input_json_runtime(value, exact, false));
+        }
+        let Some(initial) = &slot.initial else {
+            return Eval {
+                known: !scope.stack.is_empty()
+                    && rest_props.closed
+                    && slot.kind == sm::SlotKind::Prop
+                    && (slot.optional || class_expr::is_class_prop(&slot.name)),
+                value: RuntimeValue::Undefined,
+            };
+        };
+        let mut budget = 262_144;
+        let evaluated = self.eval_expr(initial, scope, None, &mut budget);
+        if evaluated.known
+            && expr_has_viewport_read(initial)
+            && let Some(value) = runtime_json(&evaluated.value)
+        {
+            let size = scope.viewport.map_or(String::new(), |viewport| {
+                let height = viewport
+                    .height
+                    .map_or_else(|| "unproven-height".into(), |height| height.to_string());
+                format!(" {}x{height}", viewport.width)
+            });
+            self.viewport_values.push(sm::MockValue {
+                slot: Some(slot.id.clone()),
+                expression: None,
+                value,
+                provenance: format!(
+                    "viewport: exact expansion viewport{size} at {}:{}",
+                    slot.location.file, slot.location.line
+                ),
+            });
+        }
+        evaluated
+    }
+
+    /// Additive first-visit overlays are evaluated only after every first-render
+    /// slot is in scope. Input states and props remain exact overrides; an unknown
+    /// asynchronous edge deliberately leaves the first-render value in place.
+    fn apply_first_visits(
+        &mut self,
+        component: &sm::Component,
+        props: &BTreeMap<String, RuntimeValue>,
+        scope: &mut Scope,
+    ) {
+        for _ in 0..4 {
+            let mut changed = false;
+            for slot in &component.slots {
+                if props.contains_key(&slot.name) || self.values.slots.contains_key(&slot.id) {
+                    continue;
+                }
+                let Some(first_visit) = &slot.first_visit else {
+                    continue;
+                };
+                let mut budget = 65_536;
+                let evaluated = self.eval_expr(first_visit, scope, None, &mut budget);
+                if !evaluated.known || matches!(evaluated.value, RuntimeValue::Unknown) {
+                    continue;
+                }
+                let before = scope.slots.get(&slot.id).and_then(runtime_json);
+                let after = runtime_json(&evaluated.value);
+                if before != after {
+                    scope.slots.insert(slot.id.clone(), evaluated.value);
+                    scope.unproven_slots.remove(&slot.id);
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
     }
 
     pub(crate) fn expand_instance(
