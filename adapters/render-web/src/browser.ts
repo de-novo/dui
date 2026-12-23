@@ -1768,9 +1768,10 @@ function foregroundOverlay(
         ? "0px"
         : style.getPropertyValue(`border-${side.toLowerCase()}-width`) || "medium";
     overlay.style.setProperty(side.toLowerCase(), `calc(-1 * ${width})`);
+    // Not `inherit`: a computed border width keeps its length under `border-style: none`.
+    overlay.style.setProperty(`border-${side.toLowerCase()}-width`, width);
   }
   // `inherit` takes the box's computed edges, whichever properties set them.
-  overlay.style.borderWidth = "inherit";
   overlay.style.padding = "inherit";
   overlay.style.position = "absolute";
   overlay.style.borderStyle = "solid";
@@ -3225,6 +3226,11 @@ function applyLineSpacing(element: HTMLElement, base: string, spacing: string): 
   style.setProperty("--dui-half-line-spacing", `${-half}px`);
 }
 
+/** A model elevation of zero, or a keyword: nothing to draw. */
+function isSurfaceElevation(value: Json): boolean {
+  return value.kind === "keyword" || (value.kind === "length" && Number(value.value) === 0);
+}
+
 function applyResolvedStyle(
   element: HTMLElement,
   values: StyleValues,
@@ -3597,6 +3603,12 @@ function applyResolvedStyle(
   );
   const own = style.boxShadow && style.boxShadow !== "none" ? `${style.boxShadow}, ` : "";
   if (raised) style.boxShadow = `${own}${raised}`;
+  else if (values.elevation && !isSurfaceElevation(values.elevation))
+    unresolved.push({
+      property: "elevation",
+      text: `elevation: ${scalarCss(values.elevation, input) ?? values.elevation.kind}`,
+      reason: "only the published Material levels in px or dp are drawn",
+    });
 
   setKeyword("direction", "writingDirection");
   setKeyword("writing-mode", "writingMode");
