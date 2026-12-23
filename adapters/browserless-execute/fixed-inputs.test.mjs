@@ -37,6 +37,37 @@ test('every way to read the clock gives the fixed instant', () => {
   });
 });
 
+test('a frame runs on the virtual clock of the document, with the same names', () => {
+  const values = evaluateInDocument(`
+    const element = document.body.appendChild(document.createElement('iframe'));
+    const frame = element.contentWindow;
+    const order = [];
+    const after = (view, name, ms) => new Promise((resolve) => {
+      view.setTimeout((given) => resolve(order.push(given + '@' + performance.now())), ms, name);
+    });
+    frame.clearTimeout(frame.setTimeout(() => order.push('cancelled'), 1));
+    const interval = frame.setInterval(() => { order.push('interval'); frame.clearInterval(interval); }, 5);
+    await Promise.all([after(window, 'late', 3_600_000), after(frame, 'early', 60_000), new Promise((resolve) => {
+      frame.requestAnimationFrame((time) => resolve(order.push('frame@' + time)));
+    })]);
+    const later = document.body.appendChild(document.createElement('iframe')).contentWindow;
+    const gone = [];
+    later.setTimeout(() => gone.push('timer of a removed frame'), 1);
+    const start = later.performance.now();
+    later.frameElement.remove();
+    await after(window, 'end', 10);
+    const names = (view) => [view.Event.name, view.AbortSignal.name, view.setTimeout.name, view.EventTarget.prototype.addEventListener.name,
+      new view.URL('https://dui.local/').constructor.name];
+    return { order, gone, start, frame: names(frame), same: String(names(frame)) === String(names(window)) };`);
+  assert.deepEqual(values, {
+    order: ['interval', 'frame@16', 'early@60000', 'late@3600000', 'end@3600010'],
+    gone: [],
+    start: 0,
+    frame: ['Event', 'AbortSignal', 'setTimeout', 'addEventListener', 'URL'],
+    same: true,
+  });
+});
+
 test('Temporal.Now gives the fixed instant where the engine has it', () => {
   const values = evaluateInDocument(`
     if (typeof Temporal === 'undefined') return null;

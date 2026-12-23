@@ -13,6 +13,7 @@ import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './
 import { installCrypto, installPlatformGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
 import { installPlatformNames } from './host/platform-names.mjs';
+import { installFrames } from './host/frames.mjs';
 import { installTimers } from './time/virtual-tasks.mjs';
 import { installTimeObserver } from './time/time-mutations.mjs';
 import { installMessaging } from './time/messages.mjs';
@@ -121,6 +122,7 @@ installMountObserver();
 installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 installPlatformNames();
+installFrames();
 
 await runDocument(mappedDialog);
 const progress = settlingProgress();

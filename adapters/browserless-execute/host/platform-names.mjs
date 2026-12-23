@@ -22,19 +22,19 @@ export function nameInterface(constructor, name) {
 
 // The bundler renames some classes of the DOM engine, such as `Event2`, and the interfaces and
 // functions this runtime adds have names of its own. An application sees both, for example in `constructor.name`.
-export function installPlatformNames() {
-  for (const key of Object.getOwnPropertyNames(window)) {
+export function installPlatformNames(target = window) {
+  for (const key of Object.getOwnPropertyNames(target)) {
     // The language names its own functions: `String.prototype.trimLeft` is called `trimStart`.
     if (key.startsWith('_') || languageGlobals.has(key)) continue;
-    const { value } = Object.getOwnPropertyDescriptor(window, key);
+    const { value } = Object.getOwnPropertyDescriptor(target, key);
     if (typeof value === 'function') {
       // A second global for one interface, such as `webkitURL`, does not rename it.
-      if (window[value.name] !== value) nameFunction(value, key);
+      if (target[value.name] !== value) nameFunction(value, key);
       nameOperations(value);
       if (value.prototype) nameOperations(value.prototype);
-    } else if (value !== null && typeof value === 'object' && value !== window) {
+    } else if (value !== null && typeof value === 'object' && value !== target) {
       nameOperations(value);
     }
   }
-  nameOperations(window.document);
+  nameOperations(target.document);
 }

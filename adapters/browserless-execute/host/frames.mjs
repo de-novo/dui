@@ -1,0 +1,32 @@
+// The windows of frames. The DOM engine creates them as the document grows, with timers of its own.
+import windowFactory from 'jsdom/lib/jsdom/browser/Window.js';
+import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
+import { installPlatformNames } from './platform-names.mjs';
+import { window } from './sandbox.mjs';
+
+function prepareFrame(frame) {
+  installTimers(frame);
+  const { close } = frame;
+  frame.close = () => {
+    close();
+    dropTimers(frame);
+  };
+  installPlatformNames(frame);
+}
+function prepareFramesOf(parent) {
+  for (let index = 0; index < parent.length; index += 1) {
+    prepareFrame(parent[index]);
+    prepareFramesOf(parent[index]);
+  }
+}
+
+/** Gives every frame of the document, now and later, the timers and the names of its window. */
+export function installFrames() {
+  prepareFramesOf(window);
+  const { createWindow } = windowFactory;
+  windowFactory.createWindow = (options) => {
+    const created = createWindow(options);
+    prepareFrame(created._globalProxy);
+    return created;
+  };
+}
