@@ -138,7 +138,7 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
   facts["size"] = size.map(controlSizeName)
   facts["captureLimit"] = spec.limit(states)
   var scenes: Facts = [:]
-  for scene in Scene.all {
+  for scene in spec.scenes {
     guard let stage = staged(spec, size: size, states: states, scene: scene) else { return nil }
     if scenes.isEmpty { facts.merge(answers(spec, stage.frame)) { $1 } }
     var drawn = try draw(stage, spec, name: name, scene: scene)

@@ -34,6 +34,9 @@ struct Spec {
   /// How many of the texts it is given the control does not show, such as the steps of a path
   /// before the last one in a pop-up.
   var unshown = 0
+  /// The scenes in the order they are drawn. A panel of which AppKit has only one keeps the look of
+  /// the active window once it had it, so it is drawn inactive first.
+  var scenes = Scene.all
   /// Makes the control in a window that AppKit lays out itself, in place of `make`.
   var stage: ((Scene) -> Staged)? = nil
   let make: () -> NSView

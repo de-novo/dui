@@ -302,6 +302,11 @@
       "gives": {"tag":"AppKit.NSColorPanel","control":{"kind":"color-picker","look":"appkit","numbers":{"opaque":1}},"slots":{"accessory":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Fill"]}]},"style":{"accentColor":"#ff0000"}}
     },
     {
+      "widget": {"type":"AppKit.NSFontPanel","arguments":{"isEnabled":false,"accessoryView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Kerning"}}}},
+      "proves": {"arguments/accessoryView":["AppKit.NSFontPanel.accessoryView"]},
+      "gives": {"tag":"AppKit.NSFontPanel","control":{"kind":"font-picker","look":"appkit"},"slots":{"accessory":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Kerning"]}]}}
+    },
+    {
       "widget": {"type":"AppKit.NSColorWell","arguments":{"color":"#ff0000","colorWellStyle":"expanded","isEnabled":false}},
       "proves": {},
       "gives": {"tag":"AppKit.NSColorWell","control":{"kind":"color-button","look":"appkit","variant":"expanded","state":["disabled"]},"style":{"accentColor":"#ff0000"}}

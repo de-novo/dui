@@ -731,7 +731,8 @@
         "AppKit.NSPathControlItem": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"attributedTitle":{"slot":"label","over":true},"image":{"slot":"icon"}},
         "SwiftUI.ColorPicker": {"_":{"as":"label"},"selection":{"color":"accentColor"},"supportsOpacity":null},
         "AppKit.NSColorWell": {"color":{"color":"accentColor"},"supportsAlpha":null,"image":null},
-        "AppKit.NSColorPanel": {"color":{"color":"accentColor"},"accessoryView":{"slot":"accessory"},"showsAlpha":{"marks":{"true":null,"false":"number opaque"}}}
+        "AppKit.NSColorPanel": {"color":{"color":"accentColor"},"accessoryView":{"slot":"accessory"},"showsAlpha":{"marks":{"true":null,"false":"number opaque"}}},
+        "AppKit.NSFontPanel": {"accessoryView":{"slot":"accessory"},"isEnabled":null}
       },
       "calls": {
         "addButton(withTitle:)": {"list":"buttons","value":"withTitle"}
@@ -1164,6 +1165,7 @@
       {"verdict":"needs-control","where":"control swipe-action","inputs":["*NSTableViewRowAction*"]},
       {"verdict":"needs-control","where":"control menu","inputs":["*NSSuggestion*"]},
       {"verdict":"not-visual","note":"AppKit draws the picture at the end of a slider the same when nobody may press it","inputs":["*NSSliderAccessory.enabled"]},
+      {"verdict":"not-visual","note":"AppKit draws the font panel the same when it is disabled","inputs":["*NSFontPanel.enabled"]},
       {"verdict":"not-visual","note":"AppKit draws every style of a color well the same with a picture and without","inputs":["*NSColorWell.image"]},
       {"verdict":"needs-control","where":"control find-bar","inputs":["*NSTextFinder*"]},
       {"verdict":"needs-context","where":"child elements","note":"the rows come from calling the row content with each entry","inputs":["SwiftUI.List.init(*rowContent:)","SwiftUI.OutlineGroup.init(*"]},

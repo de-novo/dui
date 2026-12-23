@@ -3,6 +3,7 @@
 import { MIDDLE, percent, seeThrough } from "./colors.mjs";
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
+import { lightDisc, windowLights } from "./paint.mjs";
 
 const WHITE = "color-picker-white";
 const [ONE, OPAQUE] = ["has:single", "has:opaque"];
@@ -121,18 +122,20 @@ function kept(facts) {
   };
 }
 
-/// The close, minimize and zoom buttons of a window of tools: a rim half a point wide around each.
-function lights(facts) {
-  return ["close", "minimize", "zoom"].map((name, at) => ({
-    name,
-    source: "measured",
-    style: { position: "absolute", left: 8 + 17 * at, top: 8, square: 10, borderRadius: 5, background: facts.color(`${name}Tool`, WHITE, name), border: 0.5, borderColor: facts.color(`${name}ToolRim`, WHITE, `${name}Rim`) },
-  }));
-}
+/// The close, minimize and zoom buttons of a window of tools, from the place of the first one.
+export const toolLights = (facts, left, top) => ({
+  name: "window-buttons",
+  style: { position: "absolute", left, top, gap: 7 },
+  parts: windowLights(facts, { glyph: "tool-button", side: 10, token: "Tool", from: WHITE }),
+});
+
+/// The line over what stands at the foot of a panel.
+export const panelLine = (facts) => ({ name: "line", source: "measured", style: { height: 1, shrink: 0, background: facts.color("panelLine", WHITE, "line") } });
 
 export function colorPanel(facts) {
   const { width, height } = facts.frame(WHITE);
   const tall = facts.frame("color-picker-pickers").height;
+  facts.glyph("tool-button", lightDisc(10));
   return {
     source: "colorPanel",
     defaults: { saturation: 0, brightness: 1, "wheel-left": 0.5, "wheel-right": 0.5, "wheel-top": 0.5, "wheel-bottom": 0.5, opacity: 1 },
@@ -154,7 +157,7 @@ export function colorPanel(facts) {
           style: { position: "relative", height: 24 + tall - height, shrink: 0 },
           when: [{ if: [ONE], style: { height: 24 } }],
           parts: [
-            ...lights(facts),
+            toolLights(facts, 8, 8),
             { name: "title", source: "measured", style: { position: "absolute", left: 0, right: 0, top: 5, justifyContent: "center", fontSize: 11, lineHeight: 14, whiteSpace: "nowrap", color: facts.color("toolTitle", WHITE, "title", "color") }, text: "Colors" },
           ],
         },
@@ -167,7 +170,7 @@ export function colorPanel(facts) {
             brightness(facts),
             opacity(),
             { name: "accessory", only: ["slot:accessory"], style: { shrink: 0, justifyContent: "center" }, slot: "accessory" },
-            { name: "line", source: "measured", style: { height: 1, shrink: 0, background: facts.color("panelLine", WHITE, "line") } },
+            panelLine(facts),
           ],
         },
         kept(facts),
