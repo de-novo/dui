@@ -7,3 +7,54 @@ import { evaluateInDocument } from './test-support/run-worker.mjs';
 test('the time origin is the fixed instant that Date.now() starts from', () => {
   assert.deepEqual(evaluateInDocument('return [performance.timeOrigin, Date.now()];'), [defaultNow, defaultNow]);
 });
+
+test('every way to read the clock gives the fixed instant', () => {
+  const values = evaluateInDocument(`
+    const frame = document.body.appendChild(document.createElement('iframe')).contentWindow;
+    const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'UTC' });
+    return {
+      prototype: (Object.getPrototypeOf(Date).now ?? Date.now)(),
+      clone: structuredClone(new Date(0)).constructor.now(),
+      frame: [frame.Date.now(), new frame.Date().getTime(), frame.performance.timeOrigin, frame.performance.now()],
+      event: [new Event('x').timeStamp, document.createEvent('Event').timeStamp],
+      file: new File([], 'x').lastModified,
+      lastModified: document.lastModified,
+      performance: performance.toJSON().timeOrigin,
+      format: [date.format(), date.formatToParts().map((part) => part.value).join(''), date.format(0)]
+        .map((text) => text.replace(/\\s/g, ' ')),
+      frameFormat: new frame.Intl.DateTimeFormat('en-US', { timeZone: 'UTC' }).format(),
+    };`);
+  assert.deepEqual(values, {
+    prototype: defaultNow,
+    clone: defaultNow,
+    frame: [defaultNow, defaultNow, defaultNow, 0],
+    event: [defaultNow, defaultNow],
+    file: defaultNow,
+    lastModified: '01/01/2025 00:00:00',
+    performance: defaultNow,
+    format: ['1/1/25, 12:00:00 AM', '1/1/25, 12:00:00 AM', '1/1/70, 12:00:00 AM'],
+    frameFormat: '1/1/2025',
+  });
+});
+
+test('Temporal.Now gives the fixed instant where the engine has it', () => {
+  const values = evaluateInDocument(`
+    if (typeof Temporal === 'undefined') return null;
+    const { Now } = Temporal;
+    return [Now.instant(), Now.zonedDateTimeISO('Asia/Seoul'), Now.plainDateTimeISO(), Now.plainDateISO(), Now.plainTimeISO()].map(String);`);
+  if (values) {
+    assert.deepEqual(values, [
+      '2025-01-01T00:00:00Z', '2025-01-01T09:00:00+09:00[Asia/Seoul]', '2025-01-01T00:00:00', '2025-01-01', '00:00:00',
+    ]);
+  }
+});
+
+test('a replaced Date keeps the behavior of the native one', () => {
+  assert.deepEqual(evaluateInDocument(`
+    class Later extends Date { hour() { return this.getUTCHours(); } }
+    const later = new Later(3600000);
+    return [new Date() instanceof Date, new Date(0).constructor === Date, Date.name, Date.length, later.hour(),
+      later instanceof Later, new Later().getTime() === Date.now(), Date(0) === new Date().toString(),
+      Object.prototype.toString.call(new Date()), Date.UTC(1970, 0, 1), Date.parse('1970-01-01T00:00:00Z')];`),
+  [true, true, 'Date', 7, 1, true, true, true, '[object Date]', 0, 0]);
+});

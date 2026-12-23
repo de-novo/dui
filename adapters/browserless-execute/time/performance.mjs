@@ -9,7 +9,7 @@ import { virtualNow } from './clock.mjs';
 // Also implement the standard Performance Timeline / Navigation Timing / User
 // Timing methods that jsdom omits so browser code querying navigation entries
 // or recording marks works deterministically.
-const deterministicPerformance = Object.create(window.performance ?? null);
+const deterministicPerformance = Object.create(window.Performance.prototype);
 function performanceEntryToJSON() {
   const out = {};
   for (const [key, value] of Object.entries(this)) {
@@ -68,6 +68,7 @@ function resolvePerformanceMarkTime(markOrTime, fallback) {
 function installPerformanceClock() {
   Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
   Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: fixedNow, configurable: true });
+  Object.defineProperty(deterministicPerformance, 'toJSON', { value: () => ({ timeOrigin: fixedNow }), configurable: true });
 }
 function installPerformanceEntries() {
   Object.defineProperty(deterministicPerformance, 'getEntries', {

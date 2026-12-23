@@ -12,7 +12,7 @@ import { installHostErrorHandlers, installWindowErrorHandlers } from './host/err
 import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './host/missing-apis.mjs';
 import { installPlatformGlobals, installRequestGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
-import { installDeterministicGlobals } from './time/clock.mjs';
+import { installRandomness } from './time/randomness.mjs';
 import { installTimers } from './time/virtual-tasks.mjs';
 import { installTimeObserver } from './time/time-mutations.mjs';
 import { installMessaging } from './time/messages.mjs';
@@ -64,7 +64,7 @@ installHostErrorHandlers();
 installCssomWriteTracking();
 installControlStateTracking();
 captureInitialStyles();
-installDeterministicGlobals();
+installRandomness();
 installTimers();
 installDialogClose();
 const mappedDialog = mappedDialogActivation(state._duiDialog);
