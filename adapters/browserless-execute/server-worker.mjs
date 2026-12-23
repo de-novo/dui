@@ -7,8 +7,9 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module, { registerHooks } from 'node:module';
 import vm from 'node:vm';
-import { fixedDate } from './clock.mjs';
+import { wallClockNow } from './host/wall-clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
+import { fixServerInputs } from './server-inputs.mjs';
 import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {
@@ -27,7 +28,7 @@ if (!root || !entry || !statePath) {
 }
 const tempRoot = path.dirname(out);
 const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-const started = performance.now();
+const started = wallClockNow();
 const diagnostics = {
   unresolvedInputs: [],
   blocked: [],
@@ -84,7 +85,7 @@ function writeMemoryCapFailure(entry) {
     },
     memory: memoryEvidence(),
     metrics: {
-      wallMs: Math.round(performance.now() - started),
+      wallMs: Math.round(wallClockNow() - started),
       rssBytes: process.memoryUsage().rss,
     },
   };
@@ -367,7 +368,7 @@ function preparedRequest() {
   if (!officialMatch.matches) {
     const reason = officialMatch.reason ?? 'request URL does not match the official built route matcher for the emitted server entry';
     diagnostics.unresolvedInputs.push({ type: officialMatch.missing ? 'route-matcher-missing' : 'route-mismatch', route: officialMatch.route ?? routePattern, pathname: url.pathname, reason });
-    return { mismatch: true, result: { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } } };
+    return { mismatch: true, result: { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started) } } };
   }
   return { request, headers, url, target: `${url.pathname}${url.search}` };
 }
@@ -385,7 +386,7 @@ async function renderNodeStyle(handler) {
   }
   await Promise.allSettled(pending);
   const html = Buffer.concat(res.buffers).toString('utf8');
-  return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
+  return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss } };
 }
 function serverAsset(file) {
   const clean = String(file ?? '').replace(/^\/+/, '');
@@ -469,7 +470,7 @@ async function renderWebStyle(handler, owner) {
   }), { waitUntil(promise) { pending.push(Promise.resolve(promise)); }, read: serverAsset });
   if (!(response instanceof Response)) throw new Error('built server handler did not return a Response');
   await Promise.allSettled(pending);
-  return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
+  return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss } };
 }
 let result;
 try {
@@ -480,7 +481,7 @@ try {
   if (!contract || typeof contract !== 'object' || typeof contract.export !== 'string') {
     throw new Error('built server entry has no declared construction contract');
   }
-  globalThis.Date = fixedDate(globalThis.Date);
+  fixServerInputs();
   const mod = await loadServerEntryModule(entry);
   await memoryCheckpoint('entry-loaded');
   let manifest;
@@ -493,11 +494,11 @@ try {
       runtimeRouteMatcher = selectOfficialMatcher(matchers, pathname);
       if (!runtimeRouteMatcher) {
         diagnostics.unresolvedInputs.push({ type: 'route-matcher-missing', pathname, reason: 'the official built route table has no matcher for the request URL' });
-        result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } };
+        result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started) } };
       }
     } catch (error) {
       diagnostics.unresolvedInputs.push({ type: 'route-matcher-missing', reason: `official built route matcher module could not be executed: ${error instanceof Error ? error.message : String(error)}` });
-      result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } };
+      result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(wallClockNow() - started) } };
     }
   }
   if (!result) {
@@ -542,7 +543,7 @@ try {
       resource: error?.resource,
       stack: error instanceof Error ? error.stack?.split('\n').slice(0, 8) : undefined,
     },
-    metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss },
+    metrics: { wallMs: Math.round(wallClockNow() - started), rssBytes: process.memoryUsage().rss },
   };
 }
 result.input = { root, entry, url: requestUrlText };

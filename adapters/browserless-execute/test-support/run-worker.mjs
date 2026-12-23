@@ -1,33 +1,49 @@
 // Runs the worker on a small document, for tests of what an application sees and what is recorded.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const worker = fileURLToPath(new URL('../worker.mjs', import.meta.url));
+const serverWorker = fileURLToPath(new URL('../server-worker.mjs', import.meta.url));
 
-/** The report of one execution. `files` are served next to the document, by relative path. */
-export function runWorker(html, { state = {}, files = {} } = {}) {
-  const root = mkdtempSync(path.join(tmpdir(), 'dui-worker-test-'));
+function inFixture(files, state, commandLine) {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'dui-worker-test-')));
   try {
-    for (const [name, content] of Object.entries({ 'index.html': html, ...files })) {
+    for (const [name, content] of Object.entries({ ...files, 'state.json': JSON.stringify(state) })) {
       mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
       writeFileSync(path.join(root, name), content);
     }
-    const statePath = path.join(root, 'state.json');
     const out = path.join(root, 'out.json');
-    writeFileSync(statePath, JSON.stringify(state));
     const run = spawnSync(process.execPath, [
-      '--experimental-vm-modules', worker, '--html', path.join(root, 'index.html'), '--root', root,
-      '--state-json', statePath, '--document-scripts', '--out', out,
+      ...commandLine(root), '--root', root, '--state-json', path.join(root, 'state.json'), '--out', out,
     ], { encoding: 'utf8', env: { ...process.env, TZ: 'UTC', LC_ALL: 'en_US.UTF-8' } });
     assert.equal(run.status, 0, run.stderr + run.stdout);
     return JSON.parse(readFileSync(out, 'utf8'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+}
+
+/** The report of one execution. `files` are served next to the document, by relative path. */
+export function runWorker(html, { state = {}, files = {} } = {}) {
+  return inFixture({ 'index.html': html, ...files }, state, (root) => [
+    '--experimental-vm-modules', worker, '--html', path.join(root, 'index.html'), '--document-scripts',
+  ]);
+}
+
+/** The report of one request to a CommonJS server entry that exports `handler(request, response)`. */
+export function renderOnServer(entry) {
+  const state = {
+    serverContract: { export: 'handler', construct: 'direct', invoke: 'node' },
+    serverRoute: '/',
+    serverRouteMatcher: { page: '/', regex: '^/$', namedRegex: '^/$', routeKeys: {} },
+  };
+  return inFixture({ 'entry.cjs': entry }, state, (root) => [
+    serverWorker, '--entry', path.join(root, 'entry.cjs'), '--url', '/',
+  ]);
 }
 
 function bodyAttribute(node, name) {
