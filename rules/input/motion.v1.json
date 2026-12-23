@@ -607,6 +607,15 @@
         }
       },
       "widgets": {
+        "nonInteractiveScrollbar": {
+          "mark": "scrollIndicator",
+          "trigger": "gesture",
+          "thumb": "thumbColor",
+          "track": "trackColor",
+          "fade": {"type": "tween", "arguments": {"durationMillis": "$fadeDurationMillis", "delayMillis": "$fadeDelayMillis"}},
+          "defaults": {"trackColor": "#00000000", "fadeDurationMillis": 250, "fadeDelayMillis": 400}
+        },
+        "interactiveScrollbar": {"same": "nonInteractiveScrollbar"},
         "Crossfade": {
           "enter": {"type": "fadeIn", "arguments": {"animationSpec": "$animationSpec"}},
           "exit": {"type": "fadeOut", "arguments": {"animationSpec": "$animationSpec"}},
@@ -1574,6 +1583,17 @@
         "pathMotion": {"open": "custom"}
       },
       "widgets": {
+        "scrollbars": {
+          "mark": "scrollIndicator",
+          "trigger": "gesture",
+          "thumb": "scrollbarThumbVertical",
+          "track": "scrollbarTrackVertical",
+          "fade": {
+            "type": "animation",
+            "arguments": {"duration": "$scrollbarFadeDuration", "startOffset": "$scrollbarDefaultDelayBeforeFade", "interpolator": "linear", "fillAfter": true}
+          },
+          "defaults": {"scrollbarTrackVertical": "#00000000", "scrollbarFadeDuration": 250, "scrollbarDefaultDelayBeforeFade": 300}
+        },
         "fade": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
           "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
@@ -2152,6 +2172,45 @@
         }
       },
       "widgets": {
+        "RawScrollbar": {
+          "mark": "scrollIndicator",
+          "trigger": "gesture",
+          "thumb": "thumbColor",
+          "track": "trackColor",
+          "fade": {
+            "type": "$delayed",
+            "arguments": {
+              "animation": {"type": "AnimationController", "arguments": {"duration": "$fadeDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.fastOutSlowIn"}}}},
+              "delay": "$timeToFade"
+            }
+          },
+          "defaults": {"trackColor": "#00000000", "fadeDuration": 300, "timeToFade": 600}
+        },
+        "Scrollbar": {"same": "RawScrollbar"},
+        "CupertinoScrollbar": {
+          "same": "RawScrollbar",
+          "defaults": {"fadeDuration": 250, "timeToFade": 1200}
+        },
+        "EditableText": {
+          "mark": "cursor",
+          "color": "cursorColor",
+          "mode": "cursorOpacityAnimates",
+          "periodMs": 1000,
+          "blink": {
+            "false": [[0, 1], [0.5, 0]],
+            "true": [[0, 1], [0.539, 0.75], [0.576, 0.5], [0.614, 0.25], [0.651, 0], [0.889, 0.25], [0.926, 0.5], [0.964, 0.75]]
+          },
+          "defaults": {"cursorOpacityAnimates": false}
+        },
+        "TextField": {
+          "same": "EditableText",
+          "defaults": {"cursorOpacityAnimates": "unknown"}
+        },
+        "CupertinoTextField": {
+          "same": "EditableText",
+          "defaults": {"cursorOpacityAnimates": true}
+        },
+        "CupertinoSearchTextField": {"same": "CupertinoTextField"},
         "AnimatedSwitcher": {
           "open": {"transitionBuilder": "custom"},
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$switchInCurve"}}}},

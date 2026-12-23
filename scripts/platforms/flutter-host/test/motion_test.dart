@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +19,64 @@ List<Object> run(Simulation simulation, int tenths) => [
       for (var tenth = 0; tenth <= tenths; tenth++) [simulation.x(tenth / 10), simulation.dx(tenth / 10)],
     ];
 
+/// How much of a list's scroll indicator shows, every twentieth of a second after a drag ends.
+Future<List<double>> fading(WidgetTester tester, Widget Function(ScrollController controller, Widget child) bar) async {
+  final controller = ScrollController();
+  final list = ListView(controller: controller, children: [for (var row = 0; row < 40; row++) const SizedBox(height: 50)]);
+  await tester.pumpWidget(MaterialApp(theme: ThemeData(platform: TargetPlatform.android), home: bar(controller, list)));
+  final gesture = await tester.startGesture(const Offset(200, 400));
+  await gesture.moveBy(const Offset(0, -100));
+  await tester.pump(const Duration(seconds: 1));
+  // Held still before the end, so that nothing flings.
+  await gesture.moveBy(Offset.zero, timeStamp: const Duration(seconds: 2));
+  await gesture.up(timeStamp: const Duration(seconds: 3));
+  await tester.pump();
+  final painter = tester.widgetList<CustomPaint>(find.byType(CustomPaint)).map((paint) => paint.foregroundPainter).whereType<ScrollbarPainter>().first;
+  final shown = <double>[];
+  for (var step = 0; step <= 40; step++) {
+    shown.add(painter.fadeoutOpacityAnimation.value);
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  return shown;
+}
+
+/// When the cursor of a field changes how opaque it is, to the millisecond, and to what.
+Future<List<List<num>>> blinking(WidgetTester tester, bool fades) async {
+  final focus = FocusNode();
+  final controller = TextEditingController(text: 'a');
+  await tester.pumpWidget(MaterialApp(home: Material(child: EditableText(
+    key: ValueKey(fades), controller: controller, focusNode: focus, style: const TextStyle(), cursorColor: const Color(0xff000000), backgroundCursorColor: const Color(0xff888888), cursorOpacityAnimates: fades,
+  ))));
+  focus.requestFocus();
+  await tester.pump();
+  final state = tester.state<EditableTextState>(find.byType(EditableText));
+  final changes = <List<num>>[];
+  for (var time = 0; time <= 2100; time++) {
+    final shown = state.renderEditable.cursorColor!.a;
+    if (changes.isEmpty || changes.last[1] != shown) changes.add([time, shown]);
+    await tester.pump(const Duration(milliseconds: 1));
+  }
+  focus.unfocus();
+  await tester.pump();
+  return changes;
+}
+
 void main() {
+  final facts = <String, Object>{};
+  tearDownAll(() => File(Platform.environment['DUI_MOTION_OUT']!).writeAsStringSync(jsonEncode(facts)));
+
+  testWidgets('scroll indicators', (tester) async {
+    facts['fading'] = {
+      'RawScrollbar': await fading(tester, (controller, child) => RawScrollbar(controller: controller, child: child)),
+      'Scrollbar': await fading(tester, (controller, child) => Scrollbar(controller: controller, child: child)),
+      'CupertinoScrollbar': await fading(tester, (controller, child) => CupertinoScrollbar(controller: controller, child: child)),
+    };
+  });
+
+  testWidgets('cursors', (tester) async {
+    facts['blinking'] = {'jumps': await blinking(tester, false), 'fades': await blinking(tester, true)};
+  });
+
   test('motion', () {
     const ways = [Offset(200, 100), Offset(100, 200), Offset(-200, 100), Offset(200, -100), Offset(-200, -100), Offset(-100, 200), Offset(100, 100), Offset(150, 0), Offset(300, 1.5)];
     const from = Rect.fromLTRB(0, 0, 100, 50);
@@ -31,7 +89,7 @@ void main() {
           spring: SpringDescription.withDampingRatio(mass: 0.5, stiffness: 100, ratio: 1.1),
           constantDeceleration: friction,
         );
-    final facts = {
+    facts.addAll({
       'points': [
         for (final to in ways)
           {'to': [to.dx, to.dy], 'samples': way((t) => [MaterialPointArcTween(begin: Offset.zero, end: to).lerp(t)].expand((at) => [at.dx, at.dy]).toList())},
@@ -59,7 +117,6 @@ void main() {
         for (final (position, velocity) in [(500.0, 800.0), (500.0, 3000.0), (500.0, -3000.0), (-80.0, 0.0), (1100.0, 500.0)])
           {'position': position, 'velocity': velocity, 'samples': run(bounce(position, velocity, 0), 30)},
       ],
-    };
-    File(Platform.environment['DUI_MOTION_OUT']!).writeAsStringSync(jsonEncode(facts));
+    });
   });
 }

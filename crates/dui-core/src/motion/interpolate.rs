@@ -104,6 +104,15 @@ fn swapped<'a>(property: P, from: &'a V, to: &'a V, p: f64) -> &'a V {
     }
 }
 
+/// A color as `#rrggbb` and the text of its computed value.
+type Written<'a> = (&'a String, &'a Option<String>);
+
+fn between_colors(a: Written, b: Written, p: f64, how: Option<ColorBlend>) -> Option<String> {
+    let how = how.or_else(|| modern(a.1, b.1));
+    let (from, to) = color::read(a.0, a.1).zip(color::read(b.0, b.1))?;
+    color::blend(from, to, p, how).map(color::print)
+}
+
 fn between(property: P, from: &V, to: &V, p: f64, rules: Rules) -> Blend<V> {
     if rules.discrete {
         return Blend::Discrete;
@@ -126,17 +135,38 @@ fn between(property: P, from: &V, to: &V, p: f64, rules: Rules) -> Blend<V> {
                 value: b,
                 css: other,
             },
-        ) => {
-            let ends = color::read(a, css).zip(color::read(b, other));
-            let how = how.or_else(|| modern(css, other));
-            let blended = ends.and_then(|(a, b)| color::blend(a, b, p, how));
-            blended.map_or(Blend::Unsupported(SPACE), |color| {
-                Blend::Value(V::Color {
-                    value: color::print(color),
-                    css: None,
+        ) => between_colors((a, css), (b, other), p, how)
+            .map_or(Blend::Unsupported(SPACE), |value| {
+                Blend::Value(V::Color { value, css: None })
+            }),
+        (
+            V::ScrollbarColor {
+                thumb,
+                thumb_css,
+                track,
+                track_css,
+            },
+            V::ScrollbarColor {
+                thumb: to_thumb,
+                thumb_css: to_thumb_css,
+                track: to_track,
+                track_css: to_track_css,
+            },
+        ) => between_colors((thumb, thumb_css), (to_thumb, to_thumb_css), p, how)
+            .zip(between_colors(
+                (track, track_css),
+                (to_track, to_track_css),
+                p,
+                how,
+            ))
+            .map_or(Blend::Unsupported(SPACE), |(thumb, track)| {
+                Blend::Value(V::ScrollbarColor {
+                    thumb,
+                    thumb_css: None,
+                    track,
+                    track_css: None,
                 })
-            })
-        }
+            }),
         (V::Transforms { operations: a }, V::Transforms { operations: b }) => {
             transform::blend(a, b, p).map(|operations| V::Transforms { operations })
         }
@@ -384,6 +414,21 @@ mod tests {
             panic!("a value");
         };
         value
+    }
+
+    /// The computed values of Chrome 161 on the way from `#f00 #fff` to `#00f #0f00`.
+    #[test]
+    fn scroll_indicator_colors_blend() {
+        let bar = |thumb: &str, track: &str| V::ScrollbarColor {
+            thumb: thumb.into(),
+            thumb_css: None,
+            track: track.into(),
+            track_css: None,
+        };
+        let (from, to) = (bar("#ff0000", "#ffffff"), bar("#0000ff", "#00ff0000"));
+        let at = |p| value_at(P::ScrollbarColor, &from, &to, p);
+        assert_eq!(at(0.25), bar("#bf0040", "#ffffffbf"));
+        assert_eq!(at(0.5), bar("#800080", "#ffffff80"));
     }
 
     #[test]

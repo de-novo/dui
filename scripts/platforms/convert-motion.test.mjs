@@ -242,6 +242,36 @@ test("a simulation is where Flutter's own class is at each tenth of a second", (
   assert.match(reason({ platform: "Flutter", motion: "animate", input: "widgets.Positioned.top", unit: "dp", spec: call("BouncingScrollSimulation", steady) }), /steady loss/);
 });
 
+test("a scroll indicator fades and a cursor blinks as their platform lets them", () => {
+  const mark = (platform, type, given, more) => animations({ platform, motion: "widget", type, arguments: given, ...more })[0];
+  const bar = mark("Flutter", "CupertinoScrollbar", { thumbColor: "#00000080", trackColor: "#ff0000" });
+  assert.deepEqual([bar.trigger, bar.timing.delayMs, bar.timing.durationMs], [{ kind: "gesture" }, 1200, 250]);
+  assert.deepEqual(bar.tracks, [{ property: "scrollbarColor", keyframes: [
+    { offset: 0, value: { kind: "scrollbarColor", thumb: "#00000080", track: "#ff0000" } },
+    { offset: 1, value: { kind: "scrollbarColor", thumb: "#00000000", track: "#ff000000" } },
+  ] }]);
+  const compose = mark("Compose", "nonInteractiveScrollbar", { thumbColor: "#123456", fadeDelayMillis: 700 });
+  assert.deepEqual([compose.timing.delayMs, compose.timing.durationMs, compose.timing.fill], [700, 250, "both"]);
+  const android = mark("Android", "scrollbars", { scrollbarThumbVertical: "#123456" });
+  assert.deepEqual([android.timing.delayMs, android.timing.durationMs, android.timing.easing, android.timing.fill], [300, 250, undefined, "both"]);
+
+  // The share of the cursor's opacity just after each change that Flutter's own cursor made.
+  const { jumps, fades } = read("fixtures/native-motion/samples.json").flutter.blinking;
+  for (const [cursorOpacityAnimates, changes] of [[false, jumps], [true, fades]]) {
+    const cursor = mark("Flutter", "EditableText", { cursorColor: "#0088ff", cursorOpacityAnimates });
+    assert.deepEqual([cursor.trigger, cursor.timing.durationMs, cursor.timing.iterations], [undefined, 1000, "infinite"]);
+    const frames = cursor.tracks[0].keyframes;
+    for (const [time, opacity] of changes) {
+      // The second round of the measurement starts a frame of it late.
+      const within = ((time + 0.5) % 1000) / 1000;
+      const { value } = frames.findLast(({ offset }) => offset <= within);
+      assert.ok(Math.abs(parseInt(value.value.slice(7) || "ff", 16) / 255 - opacity) < 0.005, `${time} ms: ${value.value}, not ${opacity}`);
+    }
+  }
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "TextField", arguments: { cursorColor: "#0088ff" } }), /platform decides/);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "Scrollbar", arguments: {} }), /not known: thumbColor/);
+});
+
 test("the way back has its own length and reads its curve from the end", () => {
   const change = (spec, backwards) => ({ platform: "Flutter", motion: "change", box: "size", spec, backwards });
   assert.match(reason(change(call("ExpansionTile"))), /does not say which one runs/);
