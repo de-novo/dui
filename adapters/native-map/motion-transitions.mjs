@@ -89,6 +89,7 @@ function endOf(rule, values, phase) {
 function effectOf(rule, values, phase, context) {
   const { platform, rtl } = context;
   const end = endOf(rule, values, phase);
+  if (rule.holds) return { tracks: [constant("opacity", 1)] };
   if (rule.size) return sizeEffect(rule, values, phase, end, context);
   if (rule.property) return { tracks: [{ property: rule.property, keyframes: both(phase, { kind: "number", value: numberOf(platform, end, "end") }) }] };
   if (rule.part === "scale") return { tracks: scaleTracks(platform, both(phase, end), pointOf(values[rule.pivot] ?? CENTER, rtl), context.origin) };
@@ -100,7 +101,31 @@ function effectOf(rule, values, phase, context) {
   const turned = (rule.oppositeExit && phase === "exit") || rule.opposite;
   const tracks = [partTrack(platform, rule, both(phase, outside(turned ? OPPOSITE[side] : side, rtl)))];
   if (rule.fades) tracks.push({ property: "opacity", keyframes: both(phase, { kind: "number", value: 0 }) });
+  // What moves over the other content lies above it, whatever their order.
+  if (rule.raised) tracks.push(constant("zIndex", 1));
   return { tracks };
+}
+
+/** A track that keeps one value while the animation lasts. */
+const constant = (property, value) => ({ property, keyframes: [0, 1].map((offset) => ({ offset, value: { kind: "number", value } })) });
+
+/** The entry of a table whose name ends a name of the source: `slide-down` of
+ * `GTK_REVEALER_TRANSITION_TYPE_SLIDE_DOWN`. */
+function entryOf(table, value) {
+  const name = String(value).toLowerCase().replaceAll("_", "-");
+  const known = Object.keys(table).filter((entry) => `-${name.replaceAll(".", "-")}`.endsWith(`-${entry}`));
+  return table[known.sort((one, other) => other.length - one.length)[0]];
+}
+
+/** The transitions that one argument of a call names, each with one of the timings of the call.
+ * A name the rule does not have is one of the rule `else`. */
+function namedTransitions(rule, values) {
+  const name = values[rule.of];
+  const entry = entryOf(rule.named, name);
+  if (!entry && rule.else) return [{ type: rule.else, arguments: values }];
+  if (!entry) gap("The transition is not known", String(name));
+  if (entry.open) gap(entry.open, String(name));
+  return [entry].flat();
 }
 
 const PHASES = { enter: ["enter"], exit: ["exit"], both: ["enter", "exit"] };
@@ -115,6 +140,7 @@ export function transitionEffects(platform, value, context) {
   const values = argumentsOf(rule, value.arguments);
   const inner = (transition, changes) => transitionEffects(platform, transition, { ...context, ...changes });
   if (rule.all) return (Array.isArray(rule.all) ? rule.all : values[rule.all]).flatMap((transition) => inner(transition));
+  if (rule.named) return namedTransitions(rule, values).flatMap(({ timing, ...chosen }) => inner(chosen, { timing: values[timing] }));
   if (rule.timed) return inner(values[rule.of], { timing: values[rule.timed] });
   if (!rule.phase) return ["enter", "exit"].flatMap((phase) => inner(values[rule[phase]]).filter((effect) => effect.phase === phase));
   const timing = (rule.timing && values[rule.timing]) ?? context.timing;

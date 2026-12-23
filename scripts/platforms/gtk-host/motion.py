@@ -2,10 +2,11 @@
 
     motion.py OUT
 
-Two plain boxes, red and green, stand for the application's pages. After each frame the widget
-is drawn offscreen, and the runs of color along its middle row and column are recorded with the
-time of the frame clock, so a sample belongs to one exact moment. Only the public API and drawn
-pixels are used; motion-facts.mjs finds the curves.
+Two boxes stand for the application's pages. Each pixel of a box says where it lies in the box
+and in which box, so a picture shows how far each page moved, what is cut off and which page is
+on top. After each frame the widget is drawn offscreen, and the pieces along its middle row and
+column are recorded with the time of the frame clock, so a sample belongs to one exact moment.
+Only the public API and drawn pixels are used; gtk-motion.mjs finds the curves.
 """
 import json
 import math
@@ -25,15 +26,13 @@ from host import Stage  # noqa: E402
 SIZE = (120, 80)
 # Long enough for many frames. The default durations are recorded apart.
 DURATION = 1000
-RED, GREEN = "#ff0000", "#00ff00"
+FIRST, SECOND = 0, 255
 
 
-def paper(color, width=SIZE[0], height=SIZE[1]):
-    """A box of one color that asks for this size."""
-    fill = Gdk.RGBA()
-    fill.parse(color)
-    area = Gtk.Picture(paintable=Gdk.MemoryTexture.new(
-        1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([round(part * 255) for part in (fill.red, fill.green, fill.blue, 1)])), 4))
+def paper(page, width=SIZE[0], height=SIZE[1]):
+    """A box of this size. Red counts its columns, green its rows, and blue names the page."""
+    pixels = bytes(part for y in range(height) for x in range(width) for part in (x, y, page, 255))
+    area = Gtk.Picture(paintable=Gdk.MemoryTexture.new(width, height, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(pixels), 4 * width))
     area.set_content_fit(Gtk.ContentFit.FILL)
     area.set_size_request(width, height)
     return area
@@ -60,26 +59,43 @@ class Eye:
         return data.get_data(), stride
 
 
-def runs(colors):
-    """`[[color, count], ...]`"""
+def pieces(pixels, axis):
+    """`[[at, count, from, page, opacity], ...]`: `count` pixels from `at` on show the ones of
+    a page from `from` on. `axis` is the channel that counts along the line."""
     found = []
-    for color in colors:
-        if found and found[-1][0] == color:
-            found[-1][1] += 1
+    for at, pixel in enumerate(pixels):
+        if pixel[3] == 0:
+            continue
+        last = found[-1] if found else None
+        # A picture keeps color times opacity in whole bytes, so a faint pixel tells its place roughly.
+        rough = 255 // pixel[3]
+        if last and last[0] + last[1] == at and abs(last[2] + last[1] - pixel[axis]) < rough and last[3:] == [pixel[2], pixel[3]]:
+            last[1] += 1
         else:
-            found.append([color, 1])
+            found.append([at, 1, pixel[axis], pixel[2], pixel[3]])
     return found
 
 
-def cross(eye, widget, room):
-    """The colors along the middle row and the middle column of the room of a widget."""
+def cross(eye, widget, room, look=pieces):
+    """What lies along the middle row and the middle column of the room of a widget."""
     width, height = room
     read = eye.pixels(widget, width, height)
     if read is None:
         return {"row": [], "column": []}
     data, stride = read
-    pixel = lambda x, y: data[y * stride + 4 * x:y * stride + 4 * x + 4].hex()  # noqa: E731
-    return {"row": runs([pixel(x, height // 2) for x in range(width)]), "column": runs([pixel(width // 2, y) for y in range(height)])}
+    pixel = lambda x, y: data[y * stride + 4 * x:y * stride + 4 * x + 4]  # noqa: E731
+    return {"row": look([pixel(x, height // 2) for x in range(width)], 0), "column": look([pixel(width // 2, y) for y in range(height)], 1)}
+
+
+def plain(pixels, _):
+    """`[[color, count], ...]`"""
+    found = []
+    for pixel in pixels:
+        if found and found[-1][0] == pixel.hex():
+            found[-1][1] += 1
+        else:
+            found.append([pixel.hex(), 1])
+    return found
 
 
 def record(stage, widget, start, look, done, limit=4000):
@@ -109,7 +125,7 @@ def stand(stage, widget):
 
 
 def revealer(stage, eye, kind, reveal):
-    widget = Gtk.Revealer(child=paper(RED), transition_type=kind, transition_duration=DURATION, reveal_child=not reveal)
+    widget = Gtk.Revealer(child=paper(FIRST), transition_type=kind, transition_duration=DURATION, reveal_child=not reveal)
     stand(stage, widget)
     look = lambda: {"size": [widget.get_width(), widget.get_height()], **cross(eye, widget, SIZE)}  # noqa: E731
     return record(stage, widget, lambda: widget.set_reveal_child(reveal), look, lambda: widget.get_child_revealed() == reveal)
@@ -118,7 +134,7 @@ def revealer(stage, eye, kind, reveal):
 def stack(stage, eye, kind, forward, interpolate=False):
     widget = Gtk.Stack(transition_type=kind, transition_duration=DURATION, hhomogeneous=not interpolate, vhomogeneous=not interpolate,
                        interpolate_size=interpolate)
-    first, second = paper(RED), paper(GREEN, *((40, 40) if interpolate else SIZE))
+    first, second = paper(FIRST), paper(SECOND, *((40, 40) if interpolate else SIZE))
     for page in (first, second):
         widget.add_child(page)
     widget.set_visible_child(first if forward else second)
@@ -132,8 +148,9 @@ def switch(stage, eye, active):
     stand(stage, widget)
     settle(stage.window)
     room = (widget.get_width(), widget.get_height())
-    until = GLib.get_monotonic_time() / 1000 + 900
-    return record(stage, widget, lambda: widget.set_active(active), lambda: cross(eye, widget, room), lambda: GLib.get_monotonic_time() / 1000 > until)
+    until = GLib.get_monotonic_time() / 1000 + 1200
+    # The documented signal that animates a switch; `set_active` moves the knob at once.
+    return record(stage, widget, lambda: widget.emit("activate"), lambda: cross(eye, widget, room, plain), lambda: GLib.get_monotonic_time() / 1000 > until)
 
 
 def spinner(stage, eye):
@@ -178,7 +195,8 @@ def main():
                          for nick, kind in nicks(Gtk.RevealerTransitionType).items() for way in (True, False)}
     found["stack"] = {f"{nick}-{'forward' if way else 'back'}": measure(stage, stack, eye, kind, way)
                       for nick, kind in nicks(Gtk.StackTransitionType).items() for way in (True, False)}
-    found["stack"]["crossfade-size"] = measure(stage, stack, eye, Gtk.StackTransitionType.CROSSFADE, True, True)
+    for kind in ("none", "crossfade", "slide_left"):
+        found["stack"][f"{kind}-size"] = measure(stage, stack, eye, getattr(Gtk.StackTransitionType, kind.upper()), True, True)
     found["switch"] = {name: measure(stage, switch, eye, way) for name, way in (("on", True), ("off", False))}
     found["spinner"] = {"spinning": measure(stage, spinner, eye)}
     eye.renderer.unrealize()

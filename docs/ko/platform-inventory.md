@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-23: 영어판에 GTK `GtkRevealer`·`GtkStack` 전환의 측정된 곡선, 색 선택기 편집기, 슬라이더 표시, 달력의 앞뒤 달 날짜와 새 비교 수치가 추가되었다. 이 번역은 아직 반영하지 않았다.
 
 # 플랫폼 목록
 > 2026-12-23: 영어판에 GTK 4와 libadwaita를 Linux에서 그리는 GTK 측정 호스트, 그 측정에서 생성하는 `adwaita` 룩, 측정에 쓴 버전과 클린룸 범위, GTK 그림 비교 표가 추가되었다. 이 번역은 아직 반영하지 않았다.
