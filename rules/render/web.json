@@ -35379,6 +35379,24 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.elevationSpotColor=unresolved"
     },
     {
+      "cell": "style.elevationLight=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.elevationLight=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.elevationLight=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevationLight=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.elevationLight=unresolved"
+    },
+    {
       "cell": "style.contentTintColor=color",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"

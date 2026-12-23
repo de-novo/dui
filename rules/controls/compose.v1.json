@@ -324,9 +324,7 @@
               "variant:toggle-elevated",
               "!disabled"
             ],
-            "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
-            }
+            "style": {}
           },
           {
             "if": [
@@ -2711,7 +2709,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {
@@ -2875,7 +2873,7 @@
           "borderRadius": 16,
           "background": "$primaryContainer",
           "color": "$onPrimaryContainer",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "when": [
           {
@@ -3997,7 +3995,7 @@
           "borderRadius": 4,
           "background": "$surfaceContainer",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+          "elevation": 3
         },
         "parts": [
           {
@@ -4034,7 +4032,6 @@
           "width": "fill",
           "paddingY": 2,
           "overflow": "hidden",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026",
           "background": "$surfaceContainerLow",
           "color": "$onSurface",
           "borderTopLeftRadius": 16,
@@ -6401,7 +6398,7 @@
               "square": 40,
               "borderRadius": 9999,
               "background": "$surfaceContainerHigh",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "elevation": 3
             }
           },
           {
@@ -6475,7 +6472,8 @@
           "gap": 12,
           "borderRadius": 9999,
           "background": "$surfaceContainerHigh",
-          "color": "$onSurface"
+          "color": "$onSurface",
+          "elevation": 6
         },
         "parts": [
           {
@@ -8893,9 +8891,7 @@
               "variant:elevated",
               "!disabled"
             ],
-            "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
-            }
+            "style": {}
           },
           {
             "if": [
@@ -9190,9 +9186,7 @@
               "variant:elevated",
               "!disabled"
             ],
-            "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
-            }
+            "style": {}
           },
           {
             "if": [
@@ -14261,9 +14255,7 @@
                 "if": [
                   "slot:action"
                 ],
-                "style": {
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
-                }
+                "style": {}
               },
               {
                 "if": [
@@ -14341,9 +14333,7 @@
                 "if": [
                   "slot:action"
                 ],
-                "style": {
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
-                }
+                "style": {}
               },
               {
                 "if": [
@@ -14618,8 +14608,7 @@
               "paddingX": 16,
               "borderRadius": 12,
               "background": "$surfaceContainer",
-              "color": "$onSurfaceVariant",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "color": "$onSurfaceVariant"
             }
           }
         ]
