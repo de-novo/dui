@@ -511,3 +511,9 @@ pub(super) const BORDER_IMAGE_PARTS: [&str; 4] = [
 pub(super) fn is_border_image_part(css_property: &str) -> bool {
     BORDER_IMAGE_PARTS.contains(&css_property)
 }
+
+pub(super) fn canonical_animation_property(css_property: &str) -> &str {
+    css_property
+        .strip_prefix("-webkit-")
+        .unwrap_or(css_property)
+}

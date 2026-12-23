@@ -195,112 +195,126 @@ pub(super) fn own_geometry_unknowns(
     ignored_unmodeled: &std::collections::BTreeSet<String>,
     float_inapplicable: bool,
 ) -> Vec<(Option<sm::StyleProperty>, String)> {
+    let evidence = OwnEvidence {
+        element,
+        scroll_container,
+        ignored_unmodeled,
+        float_inapplicable,
+        empty_independent_grid: empty_size_independent_grid_container(element),
+    };
     let mut out = Vec::new();
     // Generated boxes are laid out like any other child. Only text without them is unmeasured.
     if element.generated_text.is_some() && element.generated_boxes.is_none() {
         out.push((None, "generated CSS text advance is not measured".into()));
     }
-    let empty_independent_grid = empty_size_independent_grid_container(element);
     if let Some(node) = node {
         for entry in &node.unresolved {
             let property = dui_layout::unresolved_entry_property(entry);
-            if property == Some(sm::StyleProperty::Display) && ignored_unmodeled.contains("display")
-            {
-                continue;
-            }
-            if property == Some(sm::StyleProperty::ContainerType)
-                && ignored_unmodeled.contains("container-type")
-            {
-                continue;
-            }
-            if empty_independent_grid && property.is_some_and(grid_template_model_property) {
-                continue;
-            }
-            // `geometry_evidence` reports these through the unmodeled entries below.
-            if property.is_some_and(sm::layout_pending) {
-                continue;
-            }
-            if property == Some(sm::StyleProperty::BorderWidth) && zero_border_edges(element, node)
-            {
-                continue;
-            }
-            // A filter only makes the box a containing block (Filter Effects 1 §5), which
-            // `containing_block_role_unknown` reports for its descendants. It never moves
-            // or sizes the box itself.
-            if property == Some(sm::StyleProperty::Filter) {
-                continue;
-            }
-            // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator
-            // thickness and gutter apply to scroll containers only, so their unproven
-            // values cannot change the geometry of any other element.
-            if !scroll_container
-                && matches!(
-                    property,
-                    Some(sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter)
-                )
-            {
-                continue;
-            }
-            if property.is_none_or(dui_layout::property_affects_geometry) {
+            if evidence.unresolved_entry_counts(property, node) {
                 out.push((property, entry.clone()));
             }
         }
     }
-    let affects_layout = |css_property: &str| {
-        table_layout_effect(css_property, scroll_container)
-            && !ignored_unmodeled.contains(css_property)
-    };
-    // `container-type` is modeled now, but size containment is still not a layout feature
-    // the solver applies. Give the same conservative evidence the unmodeled winner carried,
-    // except where the query-container proof has explicitly discounted it. Older artifacts
-    // can still carry the unmodeled entry; never report the same fact twice.
-    let node_container_type_unresolved = node.is_some_and(|node| {
-        node.unresolved.iter().any(|entry| {
-            dui_layout::unresolved_entry_property(entry) == Some(sm::StyleProperty::ContainerType)
-        })
-    });
-    let unmodeled_container_type = element
-        .unmodeled_style
-        .iter()
-        .any(|unmodeled| unmodeled.css_property == "container-type");
-    let modeled_container_type_unknown = !ignored_unmodeled.contains("container-type")
-        && !node_container_type_unresolved
-        && !unmodeled_container_type
-        && container_type_winner(element).is_some();
-    let mut modeled_container_type_inserted = false;
-    for unmodeled in &element.unmodeled_style {
-        if modeled_container_type_unknown
-            && !modeled_container_type_inserted
-            && unmodeled.css_property.as_str() > "container-type"
-        {
-            out.push((
-                None,
-                "unmodeled property container-type may affect layout".to_owned(),
-            ));
-            modeled_container_type_inserted = true;
-        }
-        let float_no_effect = unmodeled.css_property == "float"
-            && (float_inapplicable || float_value_is_none(&unmodeled.text));
-        let grid_no_effect =
-            empty_independent_grid && grid_template_css_property(&unmodeled.css_property);
-        if affects_layout(&unmodeled.css_property) && !float_no_effect && !grid_no_effect {
-            out.push((
-                None,
-                format!(
-                    "unmodeled property {} may affect layout",
-                    unmodeled.css_property
-                ),
-            ));
-        }
-    }
-    if modeled_container_type_unknown && !modeled_container_type_inserted {
-        out.push((
-            None,
-            "unmodeled property container-type may affect layout".to_owned(),
-        ));
-    }
+    let unmodeled = evidence.unmodeled_reasons(evidence.container_type_unknown(node));
+    out.extend(unmodeled.into_iter().map(|reason| (None, reason)));
     for unresolved in &element.unresolved_style {
-        let layout_inert_winner = element.unmodeled_style.iter().any(|unmodeled| {
+        if evidence.unresolved_declaration_counts(unresolved) {
+            out.push((None, unresolved.reason.clone()));
+        }
+    }
+    out
+}
+
+/// The element whose own style evidence is judged, and the properties already ruled out.
+struct OwnEvidence<'a> {
+    element: &'a sm::Element,
+    scroll_container: bool,
+    ignored_unmodeled: &'a std::collections::BTreeSet<String>,
+    float_inapplicable: bool,
+    empty_independent_grid: bool,
+}
+
+impl OwnEvidence<'_> {
+    /// Whether an entry that the layout bridge could not resolve can change the geometry.
+    fn unresolved_entry_counts(&self, property: Option<sm::StyleProperty>, node: &BoxNode) -> bool {
+        use sm::StyleProperty as P;
+        let Some(property) = property else {
+            return true;
+        };
+        let without_effect = property == P::Display && self.ignored_unmodeled.contains("display")
+            || property == P::ContainerType && self.ignored_unmodeled.contains("container-type")
+            || property == P::BorderWidth && zero_border_edges(self.element, node)
+            // A filter only makes the box a containing block (Filter Effects 1 §5), which
+            // `containing_block_role_unknown` reports for its descendants. It never moves
+            // or sizes the box itself.
+            || property == P::Filter
+            // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator
+            // thickness and gutter apply to scroll containers only, so their unproven
+            // values cannot change the geometry of any other element.
+            || !self.scroll_container
+                && matches!(property, P::ScrollbarWidth | P::ScrollbarGutter);
+        !without_effect
+            && !(self.empty_independent_grid && grid_template_model_property(property))
+            // `geometry_evidence` reports these through the unmodeled entries.
+            && !sm::layout_pending(property)
+            && dui_layout::property_affects_geometry(property)
+    }
+
+    fn affects_layout(&self, css_property: &str) -> bool {
+        table_layout_effect(css_property, self.scroll_container)
+            && !self.ignored_unmodeled.contains(css_property)
+    }
+
+    /// `container-type` is modeled now, but size containment is still not a layout feature
+    /// the solver applies. Give the same conservative evidence the unmodeled winner carried,
+    /// except where the query-container proof has explicitly discounted it. Older artifacts
+    /// can still carry the unmodeled entry; never report the same fact twice.
+    fn container_type_unknown(&self, node: Option<&BoxNode>) -> bool {
+        let unresolved_in_layout = node.is_some_and(|node| {
+            node.unresolved.iter().any(|entry| {
+                dui_layout::unresolved_entry_property(entry)
+                    == Some(sm::StyleProperty::ContainerType)
+            })
+        });
+        !self.ignored_unmodeled.contains("container-type")
+            && !unresolved_in_layout
+            && !self
+                .element
+                .unmodeled_style
+                .iter()
+                .any(|unmodeled| unmodeled.css_property == "container-type")
+            && container_type_winner(self.element).is_some()
+    }
+
+    /// The unmodeled winners that can change the geometry, with `container-type` at its place
+    /// in the order of the names when the modeled value is unknown to the solver.
+    fn unmodeled_reasons(&self, mut container_type_unknown: bool) -> Vec<String> {
+        let reason =
+            |css_property: &str| format!("unmodeled property {css_property} may affect layout");
+        let mut out = Vec::new();
+        for unmodeled in &self.element.unmodeled_style {
+            let css_property = unmodeled.css_property.as_str();
+            if container_type_unknown && css_property > "container-type" {
+                out.push(reason("container-type"));
+                container_type_unknown = false;
+            }
+            let float_no_effect = css_property == "float"
+                && (self.float_inapplicable || float_value_is_none(&unmodeled.text));
+            let grid_no_effect =
+                self.empty_independent_grid && grid_template_css_property(css_property);
+            if self.affects_layout(css_property) && !float_no_effect && !grid_no_effect {
+                out.push(reason(css_property));
+            }
+        }
+        if container_type_unknown {
+            out.push(reason("container-type"));
+        }
+        out
+    }
+
+    /// Whether a declaration without a proven winner can change the geometry.
+    fn unresolved_declaration_counts(&self, unresolved: &sm::UnresolvedStyle) -> bool {
+        let layout_inert_winner = self.element.unmodeled_style.iter().any(|unmodeled| {
             unresolved
                 .css_property
                 .as_ref()
@@ -308,15 +322,12 @@ pub(super) fn own_geometry_unknowns(
                 && unmodeled.syntax == unresolved.syntax
                 && unmodeled.text == unresolved.text
                 && unmodeled.location == unresolved.location
-                && !affects_layout(&unmodeled.css_property)
+                && !self.affects_layout(&unmodeled.css_property)
         });
-        let grid_no_effect = empty_independent_grid && grid_template_declaration(&unresolved.text);
-        let table_effect_inert = !unresolved_style_may_affect_layout(unresolved, scroll_container);
-        if !layout_inert_winner && !table_effect_inert && !grid_no_effect {
-            out.push((None, unresolved.reason.clone()));
-        }
+        !layout_inert_winner
+            && unresolved_style_may_affect_layout(unresolved, self.scroll_container)
+            && !(self.empty_independent_grid && grid_template_declaration(&unresolved.text))
     }
-    out
 }
 
 /// A content-sized, absolutely positioned run has no in-flow dependency,
@@ -366,6 +377,16 @@ pub(super) fn undecided_value_affects_geometry(
             ))
 }
 
+/// Which declarations of an element cannot change its layout.
+pub(super) struct WithoutEffect {
+    /// The unmodeled CSS properties proven to have no effect.
+    pub(super) unmodeled: std::collections::BTreeSet<String>,
+    /// `float` does not apply.
+    pub(super) float: bool,
+    /// A `vertical-align` length may have an effect that is not proven.
+    pub(super) vertical_align_unproven: bool,
+}
+
 /// An element `dui-layout` did not lay out as a box of its own although its parent is
 /// laid out: it is part of an ancestor's inline content (text with nested inline
 /// elements, or a form control's options), which the ancestor's box measures as a whole.
@@ -374,23 +395,21 @@ pub(super) fn undecided_value_affects_geometry(
 /// `dui-layout` drops them although their widths can size the table.
 pub(super) fn folded(
     element: &sm::Element,
-    proof: Proof,
-    ignored_unmodeled: &std::collections::BTreeSet<String>,
-    float_inapplicable: bool,
-    vertical_align_unproven: bool,
+    reason: &str,
+    without_effect: &WithoutEffect,
     scroll_container: bool,
 ) -> LocalProof {
     let column = ["col", "colgroup"]
         .iter()
         .any(|tag| element.tag.eq_ignore_ascii_case(tag));
-    let unknown = vertical_align_unproven
+    let unknown = without_effect.vertical_align_unproven
         || column
         || !own_geometry_unknowns(
             element,
             None,
             scroll_container,
-            ignored_unmodeled,
-            float_inapplicable,
+            &without_effect.unmodeled,
+            without_effect.float,
         )
         .is_empty()
         || element.style.iter().any(|declaration| {
@@ -398,7 +417,7 @@ pub(super) fn folded(
                 && undecided_value_affects_geometry(declaration.property, scroll_container)
         });
     LocalProof {
-        proof,
+        proof: Proof::Unproven(reason.to_owned()),
         taints: if unknown {
             Taint::LayoutScope
         } else {

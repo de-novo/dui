@@ -13,30 +13,51 @@ const isUIKit = (field) => field.startsWith("configuration.");
 const TYPED = {
   box: (field) =>
     isUIKit(field)
-      ? api("UIKit.UICornerConfiguration.corners(radius:)", { radius: api("UIKit.UICornerRadius.fixed(_:)", { radius: dp(6) }) })
+      ? api("UIKit.UICornerConfiguration.corners(radius:)", {
+          radius: api("UIKit.UICornerRadius.fixed(_:)", { radius: dp(6) }),
+        })
       : api("SwiftUICore.RoundedRectangle.init(cornerRadius:style:)", { cornerRadius: dp(6) }),
   inscribed: () => api("SwiftUICore.Circle.init()"),
   concentricShape: (field) =>
     isUIKit(field)
-      ? api("UIKit.UICornerConfiguration.corners(radius:)", { radius: api("UIKit.UICornerRadius.containerConcentric(minimum:)", { minimum: dp(4) }) })
+      ? api("UIKit.UICornerConfiguration.corners(radius:)", {
+          radius: api("UIKit.UICornerRadius.containerConcentric(minimum:)", { minimum: dp(4) }),
+        })
       : api("SwiftUICore.ConcentricRectangle.init(corners:isUniform:)", {
           corners: api("SwiftUICore.Edge.Corner.Style.concentric(minimum:)", { minimum: dp(4) }),
         }),
   radialGradient: () =>
-    api("SwiftUICore.RadialGradient.init(colors:center:startRadius:endRadius:)", { colors, center, startRadius: dp(0), endRadius: dp(20) }),
+    api("SwiftUICore.RadialGradient.init(colors:center:startRadius:endRadius:)", {
+      colors,
+      center,
+      startRadius: dp(0),
+      endRadius: dp(20),
+    }),
   ellipticalGradient: () =>
-    api("SwiftUICore.EllipticalGradient.init(colors:center:startRadiusFraction:endRadiusFraction:)", { colors, center }),
-  angularGradient: () => api("SwiftUICore.AngularGradient.init(colors:center:angle:)", { colors, center, angle: degrees(90) }),
+    api(
+      "SwiftUICore.EllipticalGradient.init(colors:center:startRadiusFraction:endRadiusFraction:)",
+      { colors, center },
+    ),
+  angularGradient: () =>
+    api("SwiftUICore.AngularGradient.init(colors:center:angle:)", {
+      colors,
+      center,
+      angle: degrees(90),
+    }),
 };
 
 /** The argument that supplies a structure to a write, as `[name, value]`. */
 export function structureFor(write) {
   const split = write.field?.lastIndexOf(".") ?? -1;
   const type = write.field?.slice(split + 1);
-  if (split > 0 && Object.hasOwn(TYPED, type)) return [write.field.slice(0, split), TYPED[type](write.field)];
+  if (split > 0 && Object.hasOwn(TYPED, type))
+    return [write.field.slice(0, split), TYPED[type](write.field)];
 }
 
-const item = (size) => ({ api: "SwiftUI.GridItem.init(_:spacing:alignment:)", args: { size, spacing: dp(8) } });
+const item = (size) => ({
+  api: "SwiftUI.GridItem.init(_:spacing:alignment:)",
+  args: { size, spacing: dp(8) },
+});
 const KINDS = {
   matrixTransform: { value: [2, 0, 0, 2, 5, 6] },
   // A move by (20, 0) and half the size from one copy to the next.
@@ -56,13 +77,24 @@ const KINDS = {
   strokeOnly: { value: 3 },
   underlineLine: { value: ["single", "patternDot"] },
   underlineStyle: { value: ["single", "patternDot"] },
-  gridItems: { value: [item(api("SwiftUI.GridItem.Size.fixed(_:)", { size: dp(40) })), item(api("SwiftUI.GridItem.Size.flexible(minimum:maximum:)"))] },
+  appleLineHeight: api("Foundation.AttributedString.LineHeight.multiple(factor:)", {
+    factor: { value: 1.5 },
+  }),
+  gridItems: {
+    value: [
+      item(api("SwiftUI.GridItem.Size.fixed(_:)", { size: dp(40) })),
+      item(api("SwiftUI.GridItem.Size.flexible(minimum:maximum:)")),
+    ],
+  },
 };
 KINDS.gridItemGap = KINDS.gridItems;
 
 /** The sample of one value kind, or nothing for a kind of another platform. */
-export const appleSample = (kind) => (Object.hasOwn(KINDS, kind) ? structuredClone(KINDS[kind]) : undefined);
+export const appleSample = (kind) =>
+  Object.hasOwn(KINDS, kind) ? structuredClone(KINDS[kind]) : undefined;
 
 /** Facts next to a sample that its entry reads. */
 export const appleCompanions = (entry) =>
-  entry.writes?.some((write) => write.kind === "maskedRadius") ? [[entry.writes[0].radius, dp(12)]] : [];
+  entry.writes?.some((write) => write.kind === "maskedRadius")
+    ? [[entry.writes[0].radius, dp(12)]]
+    : [];

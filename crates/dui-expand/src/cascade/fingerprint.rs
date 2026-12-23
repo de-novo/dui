@@ -2,6 +2,7 @@
 
 use super::element_tree::ElementTree;
 use super::evidence::{ClassEvidence, Tri};
+use super::inline_evidence::InlinePossible;
 use super::presentation::{HTML_ALIGN_ATTRIBUTE, svg_presentation_attribute_name};
 use crate::cascade::directionality;
 use dui_core::source_model as sm;
@@ -73,12 +74,7 @@ struct ElementCascadeFingerprint<'a> {
     pub(super) children_unknown: bool,
     pub(super) rendered: Tri,
     pub(super) inline_display: bool,
-    pub(super) inline_style_possible: bool,
-    pub(super) inline_axis_possible: bool,
-    pub(super) inline_animation_possible: bool,
-    pub(super) inline_logical_size_possible: bool,
-    pub(super) inline_container_type_possible: bool,
-    pub(super) inline_container_name_possible: bool,
+    inline_possible: InlinePossible,
     pub(super) inline_custom_properties: &'a BTreeMap<String, String>,
     pub(super) inline_animation_declarations: &'a [(String, String, bool)],
     pub(super) empty: Tri,
@@ -126,12 +122,7 @@ pub(super) fn tree_cascade_fingerprint(
             children_unknown: element.children_unknown,
             rendered: element.rendered,
             inline_display: element.inline_display,
-            inline_style_possible: element.inline_style_possible,
-            inline_axis_possible: element.inline_axis_possible,
-            inline_animation_possible: element.inline_animation_possible,
-            inline_logical_size_possible: element.inline_logical_size_possible,
-            inline_container_type_possible: element.inline_container_type_possible,
-            inline_container_name_possible: element.inline_container_name_possible,
+            inline_possible: element.inline_possible,
             inline_custom_properties: &element.inline_custom_properties,
             inline_animation_declarations: &element.inline_animation_declarations,
             empty: element.empty,

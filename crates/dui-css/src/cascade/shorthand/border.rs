@@ -1,8 +1,8 @@
 //! The parts of `border` and `outline`.
 
 use super::expansion::Expansion;
-use super::words::css_words;
 use crate::cascade::typed_value::typed_value;
+use crate::css_text::css_words;
 
 pub(crate) fn color_like(word: &str) -> bool {
     let lower = word.trim().to_ascii_lowercase();

@@ -7,7 +7,6 @@ use super::evidence::{ClassEvidence, Tri};
 use super::identity::rule_selector_identity;
 use super::media::media_state;
 use super::precedence::rule_is_user_agent;
-use crate::cascade::container::condition::container_condition_state;
 use crate::cascade::selectors::matching::match_complex;
 use crate::cascade::selectors::state::focus_state;
 use dui_core::source_model as sm;
@@ -91,7 +90,7 @@ pub(super) fn rule_state_uncached(
         reasons.extend(media_reasons);
     }
     for condition in &rule.containers {
-        let container = container_condition_state(condition, ctx);
+        let container = ctx.container_condition_state(condition);
         state = state.and(container.state);
         reasons.extend(container.reasons);
     }

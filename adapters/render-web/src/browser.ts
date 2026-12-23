@@ -3,6 +3,7 @@ type Json = Record<string, any>;
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
 declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
+declare const boxPathCss: typeof import("./box-path-css.js").boxPathCss;
 declare const symbolNode: typeof import("./symbols.js").symbolNode;
 declare const installSymbolFonts: typeof import("./symbols.js").installSymbolFonts;
 declare const nativeText: typeof import("./native-text.js").nativeText;
@@ -2027,7 +2028,8 @@ function pathDataCss(segments: Json[]): string {
         case "quadratic":
           return `Q${x1} ${y1} ${x} ${y}`;
         case "arc": {
-          const flags = [segment.large_arc ?? segment.largeArc, segment.sweep].map(Number);
+          // `largeArc` is the schema name; models written before 2026-12-23 say `large_arc`.
+          const flags = [segment.largeArc ?? segment.large_arc, segment.sweep].map(Number);
           return `A${segment.rx} ${segment.ry} ${segment.rotation} ${flags.join(" ")} ${x} ${y}`;
         }
         default:
@@ -2165,6 +2167,7 @@ function clipShapeCss(shape: Json, input: Required<RenderInput>): string | undef
     const rule = shape.path.fillRule ? `${shape.path.fillRule}, ` : "";
     return `path(${rule}"${pathDataCss(shape.path.segments ?? [])}")`;
   }
+  if (shape.boxPath) return boxPathCss(shape.boxPath, (length) => clipLengthCss(length, input));
   if (shape.ray) {
     const { angle, size, contain, center } = shape.ray;
     const parts = [`${angle}deg`];

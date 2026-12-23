@@ -1440,6 +1440,64 @@
   },
   {
    "platforms": [
+    "iOS",
+    "macOS"
+   ],
+   "source": "https://developer.apple.com/documentation/foundation/attributedstring/lineheight",
+   "cases": [
+    {
+     "type": "Foundation.AttributedString.LineHeight",
+     "names": [
+      "variable",
+      "loose",
+      "normal",
+      "tight"
+     ]
+    }
+   ],
+   "constants": [],
+   "same": {},
+   "makers": [
+    {
+     "make": "record",
+     "type": "lineHeight",
+     "args": {
+      "multiple": "factor"
+     },
+     "inputs": [
+      "Foundation.AttributedString.LineHeight.multiple(factor:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "lineHeight",
+     "args": {
+      "exact": "points"
+     },
+     "points": [
+      "exact"
+     ],
+     "inputs": [
+      "Foundation.AttributedString.LineHeight.exact(points:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "lineHeight",
+     "args": {
+      "increase": "increase"
+     },
+     "points": [
+      "increase"
+     ],
+     "inputs": [
+      "Foundation.AttributedString.LineHeight.leading(increase:)"
+     ]
+    }
+   ]
+  },
+  {
+   "platforms": [
     "iOS"
    ],
    "source": "https://developer.apple.com/documentation/uikit",

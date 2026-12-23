@@ -4,7 +4,8 @@ use super::{
     context::Context,
     elements::{contains_content, horizontal_axis},
     own_geometry::{
-        folded, may_transform_overflow, own_geometry_unknowns, undecided_value_affects_geometry,
+        WithoutEffect, folded, may_transform_overflow, own_geometry_unknowns,
+        undecided_value_affects_geometry,
     },
     proof::{BlockerGroup, LocalProof, Proof, Taint},
     rects::{EPSILON, finite},
@@ -18,7 +19,10 @@ use super::{
 use dui_core::source_model as sm;
 use dui_layout::BoxNode;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+};
 
 impl<'a> Context<'a> {
     /// The final proof: the local proof, unless a box whose geometry can affect this
@@ -295,18 +299,8 @@ impl<'a> Context<'a> {
         id: &str,
         flow: Option<scroll_flow::Contribution>,
     ) -> LocalProof {
-        let own = |proof: Proof| LocalProof {
-            proof,
-            taints: Taint::LayoutScope,
-        };
-        let inherited = |proof: Proof| LocalProof {
-            proof,
-            taints: Taint::None,
-        };
         let Some(entry) = self.elements.get(id) else {
-            return inherited(Proof::Unproven(
-                "element is not in the settled model".to_owned(),
-            ));
+            return LocalProof::untainted_unknown("element is not in the settled model");
         };
         let element = entry.element;
         let parent = entry.parent.clone();
@@ -318,144 +312,175 @@ impl<'a> Context<'a> {
                 .as_ref()
                 .is_some_and(|p| p.taints == Taint::ScrollContents)
         {
-            if self.display(id) == Some("none") && !display_unresolved(node) {
-                return inherited(Proof::Hidden);
-            }
-            return LocalProof {
-                proof: Proof::Unproven(
-                    "inside a contained scroll viewport with unverified contents".to_owned(),
-                ),
-                taints: Taint::ScrollContents,
-            };
+            return self.scrolled_content_proof(id, node);
         }
-        let mut ignored_unmodeled = self.unmodeled_no_effect_properties(id);
-        let float_inapplicable = self.float_inapplicable(id);
-        let vertical_align_unproven = self.vertical_align_length_unproven(id);
-        if let (Some(parent), Some(parent_proof)) = (parent, parent_proof) {
-            match parent_proof.proof {
-                Proof::Hidden => return inherited(Proof::Hidden),
-                Proof::NoBox => {
-                    if self.fact(&parent).is_some() || self.boxes.contains_key(&parent) {
-                        return inherited(Proof::Unproven(
-                            "an ancestor's children are not laid out (display: contents)"
-                                .to_owned(),
-                        ));
-                    }
-                }
-                Proof::Unproven(_) | Proof::Proven => {}
-            }
-            if let Some(issue) = box_resolution_issue(self.boxes.get(&parent).copied())
-                && !self
-                    .no_effect_cache
-                    .get(&parent)
-                    .is_some_and(|ignored| ignored.contains("display"))
-            {
-                return inherited(Proof::Unproven(format!("an ancestor's {issue}")));
-            }
-            // SVG shapes have no CSS box of their own. Requiring one here would mistake the
-            // shape tree for missing HTML layout; their measurements are proved separately
-            // through the outer SVG viewport below.
-            let flattened_contents_parent = self.display_value(&parent).as_deref()
-                == Some("contents")
-                && self.fact(&parent).is_none()
-                && !self.boxes.contains_key(&parent);
-            if !inside_svg
-                && !flattened_contents_parent
-                && self.split_inline_child(&parent).is_none()
-                && self.fact(&parent).is_none()
-                && !self.boxes.contains_key(&parent)
-            {
-                return folded(
-                    element,
-                    Proof::Unproven("an ancestor was not laid out".to_owned()),
-                    &ignored_unmodeled,
-                    float_inapplicable,
-                    vertical_align_unproven,
-                    self.scrollbar_geometry_applicable(id),
-                );
-            }
+        let without_effect = WithoutEffect {
+            unmodeled: self.unmodeled_no_effect_properties(id),
+            float: self.float_inapplicable(id),
+            vertical_align_unproven: self.vertical_align_length_unproven(id),
+        };
+        if let (Some(parent), Some(parent_proof)) = (parent, parent_proof)
+            && let Some(proof) = self
+                .blocked_by_parent(&parent, &parent_proof.proof)
+                .or_else(|| {
+                    (!inside_svg && self.has_no_layout(&parent)).then(|| {
+                        folded(
+                            element,
+                            "an ancestor was not laid out",
+                            &without_effect,
+                            self.scrollbar_geometry_applicable(id),
+                        )
+                    })
+                })
+        {
+            return proof;
         }
         if inside_svg {
-            return inherited(Proof::Unproven("SVG content has no CSS box".to_owned()));
+            return LocalProof::untainted_unknown("SVG content has no CSS box");
         }
         if let Some(issue) = box_resolution_issue(node)
-            && !ignored_unmodeled.contains("display")
+            && !without_effect.unmodeled.contains("display")
         {
-            return own(Proof::Unproven(issue.to_owned()));
+            return LocalProof::unproven_box(issue);
         }
         let display = self.display_value(id);
-        match display.as_deref() {
-            Some("none") => return inherited(Proof::Hidden),
+        if let Some(proof) = self.boxless_proof(id, display.as_deref(), node) {
+            return proof;
+        }
+        let (Some(display), Some(node)) = (display, node) else {
+            return folded(
+                element,
+                "element was not laid out",
+                &without_effect,
+                self.scrollbar_geometry_applicable(id),
+            );
+        };
+        if let Some(reason) = self.unproven_feature(id, element, node, &display, &without_effect) {
+            return LocalProof::unproven_box(reason);
+        }
+        self.own_geometry_proof(id, element, node, flow, without_effect)
+    }
+
+    /// The proof of an element inside a contained scroll viewport.
+    fn scrolled_content_proof(&self, id: &str, node: Option<&BoxNode>) -> LocalProof {
+        if self.display(id) == Some("none") && !display_unresolved(node) {
+            return LocalProof::untainted(Proof::Hidden);
+        }
+        LocalProof {
+            proof: Proof::Unproven(
+                "inside a contained scroll viewport with unverified contents".to_owned(),
+            ),
+            taints: Taint::ScrollContents,
+        }
+    }
+
+    /// What the parent alone decides about the box of its child.
+    fn blocked_by_parent(&self, parent: &str, proof: &Proof) -> Option<LocalProof> {
+        match proof {
+            Proof::Hidden => return Some(LocalProof::untainted(Proof::Hidden)),
+            Proof::NoBox if self.fact(parent).is_some() || self.boxes.contains_key(parent) => {
+                return Some(LocalProof::untainted_unknown(
+                    "an ancestor's children are not laid out (display: contents)",
+                ));
+            }
+            Proof::NoBox | Proof::Unproven(_) | Proof::Proven => {}
+        }
+        let issue = box_resolution_issue(self.boxes.get(parent).copied())?;
+        let display_ignored = self
+            .no_effect_cache
+            .get(parent)
+            .is_some_and(|ignored| ignored.contains("display"));
+        (!display_ignored).then(|| LocalProof::untainted_unknown(format!("an ancestor's {issue}")))
+    }
+
+    /// A parent that was not laid out although its children need its box. SVG shapes have no
+    /// CSS box of their own: requiring one would mistake the shape tree for missing HTML
+    /// layout, and their measurements are proved separately through the outer SVG viewport.
+    fn has_no_layout(&self, parent: &str) -> bool {
+        self.fact(parent).is_none()
+            && !self.boxes.contains_key(parent)
+            && self.display_value(parent).as_deref() != Some("contents")
+            && self.split_inline_child(parent).is_none()
+    }
+
+    /// The proof of an element whose display gives it no box, or one that is not laid out.
+    fn boxless_proof(
+        &self,
+        id: &str,
+        display: Option<&str>,
+        node: Option<&BoxNode>,
+    ) -> Option<LocalProof> {
+        match display? {
+            "none" => Some(LocalProof::untainted(Proof::Hidden)),
             // A flattened display-contents element has no box of its own, but its children
             // were hoisted into the parent's formatting context. If the element still has a
             // suppressed layout node, that hoisting was not representable and remains a
             // layout-scope unknown instead of pretending the children are proven.
-            Some("contents") => {
+            "contents" => {
                 let flattened = node.is_none() && self.fact(id).is_none();
-                return LocalProof {
+                Some(LocalProof {
                     proof: Proof::NoBox,
                     taints: if flattened {
                         Taint::None
                     } else {
                         Taint::LayoutScope
                     },
-                };
+                })
             }
-            Some("table-column" | "table-column-group") => {
-                return own(Proof::Unproven(
-                    "table column boxes are not laid out".to_owned(),
-                ));
-            }
-            Some(_) => {}
-            None => {
-                return folded(
-                    element,
-                    Proof::Unproven("element was not laid out".to_owned()),
-                    &ignored_unmodeled,
-                    float_inapplicable,
-                    vertical_align_unproven,
-                    self.scrollbar_geometry_applicable(id),
-                );
-            }
+            "table-column" | "table-column-group" => Some(LocalProof::unproven_box(
+                "table column boxes are not laid out",
+            )),
+            _ => None,
         }
-        let Some(node) = node else {
-            return folded(
-                element,
-                Proof::Unproven("element was not laid out".to_owned()),
-                &ignored_unmodeled,
-                float_inapplicable,
-                vertical_align_unproven,
-                self.scrollbar_geometry_applicable(id),
-            );
-        };
+    }
+
+    /// The first feature of the box whose layout is not proven.
+    fn unproven_feature(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        node: &BoxNode,
+        display: &str,
+        without_effect: &WithoutEffect,
+    ) -> Option<String> {
         if !finite(node) {
-            return own(Proof::Unproven("box is not finite".to_owned()));
+            return Some("box is not finite".to_owned());
         }
-        if display.as_deref() == Some("inline") && self.broken_around_a_block(element) {
-            return own(Proof::Unproven(
+        if display == "inline" && self.broken_around_a_block(element) {
+            return Some(
                 "the lines of an inline box broken around a block take their height from a font"
                     .to_owned(),
-            ));
+            );
         }
-        if vertical_align_unproven {
-            return own(Proof::Unproven(
+        if without_effect.vertical_align_unproven {
+            return Some(
                 "vertical-align length outside inline replaced elements is not proven".to_owned(),
-            ));
+            );
         }
-        if let Some(reason) = self.modeled_overflow_wrap_unknown(id) {
-            return own(Proof::Unproven(reason));
+        if let Some(reason) = self
+            .modeled_overflow_wrap_unknown(id)
+            .or_else(|| self.modeled_list_marker_unknown(id, node))
+        {
+            return Some(reason);
         }
-        if let Some(reason) = self.modeled_list_marker_unknown(id, node) {
-            return own(Proof::Unproven(reason));
-        }
-        if self.placeholder_may_size(element) && !self.content_sizing_clamped(id, element, node) {
-            return own(Proof::Unproven(
-                "the field is as large as its placeholder, whose own style is not proven"
-                    .to_owned(),
-            ));
-        }
+        (self.placeholder_may_size(element) && !self.content_sizing_clamped(id, element, node))
+            .then(|| {
+                "the field is as large as its placeholder, whose own style is not proven".to_owned()
+            })
+    }
+
+    /// The proof of a laid-out box from its own declarations.
+    fn own_geometry_proof(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        node: &BoxNode,
+        flow: Option<scroll_flow::Contribution>,
+        without_effect: WithoutEffect,
+    ) -> LocalProof {
+        let mut ignored = without_effect.unmodeled;
         if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {
-            ignored_unmodeled.insert("field-sizing".to_owned());
+            ignored.insert("field-sizing".to_owned());
             // CSS UI: none supplies no user-resize mechanism.
             if element
                 .unmodeled_style
@@ -463,80 +488,70 @@ impl<'a> Context<'a> {
                 .filter(|s| s.css_property == "resize")
                 .all(|s| simple_css_keyword(&s.text).as_deref() == Some("none"))
             {
-                ignored_unmodeled.insert("resize".to_owned());
+                ignored.insert("resize".to_owned());
             }
         }
-        let mut filtered_image_marker_node;
-        let geometry_node = if self.outside_image_marker_has_no_layout_effect(id, element, node) {
-            filtered_image_marker_node = node.clone();
-            filtered_image_marker_node
+        let mut geometry = Cow::Borrowed(node);
+        if self.outside_image_marker_has_no_layout_effect(id, element, node) {
+            geometry
+                .to_mut()
                 .unresolved
                 .retain(|reason| !reason.starts_with("listStyleImage: list marker geometry:"));
-            &filtered_image_marker_node
-        } else {
-            node
+        }
+        let unknowns_without = |ignored: &BTreeSet<String>| {
+            own_geometry_unknowns(
+                element,
+                Some(&geometry),
+                self.may_scroll(id),
+                ignored,
+                without_effect.float,
+            )
         };
-        let unknowns = own_geometry_unknowns(
-            element,
-            Some(geometry_node),
-            self.may_scroll(id),
-            &ignored_unmodeled,
-            float_inapplicable,
-        );
-        // The contents of a contained viewport change at any time without moving the box, so
-        // its scroll extent needs its own proof.
-        if unknowns.is_empty() && self.fixed_scroll_viewport(id, element, node) {
+        let unknowns = unknowns_without(&ignored);
+        let Some((_, reason)) = unknowns.first() else {
+            // The contents of a contained viewport change at any time without moving the
+            // box, so its scroll extent needs its own proof.
+            let taints = if self.fixed_scroll_viewport(id, element, node) {
+                Taint::ScrollContents
+            } else {
+                Taint::None
+            };
             return LocalProof {
                 proof: Proof::Proven,
-                taints: Taint::ScrollContents,
+                taints,
             };
+        };
+        // During the independent content check only, verify the one unsupported height against
+        // the actual contributions below.
+        if matches!(unknowns.as_slice(), [(Some(sm::StyleProperty::Height), _)])
+            && matches!(flow, Some(scroll_flow::Contribution::MaxContent))
+        {
+            return LocalProof::untainted(Proof::Proven);
         }
-        if let Some((_, reason)) = unknowns.first() {
-            // During the independent content check only, verify the one
-            // unsupported height against the actual contributions below.
-            if matches!(unknowns.as_slice(), [(Some(sm::StyleProperty::Height), _)])
-                && matches!(flow, Some(scroll_flow::Contribution::MaxContent))
-            {
-                return inherited(Proof::Proven);
-            }
-            if self.query_containers.contains(id) {
-                let mut ignored = ignored_unmodeled;
-                ignored.insert("container-type".to_owned());
-                if own_geometry_unknowns(
-                    element,
-                    Some(geometry_node),
-                    self.may_scroll(id),
-                    &ignored,
-                    float_inapplicable,
+        let only_containment = self.query_containers.contains(id) && {
+            ignored.insert("container-type".to_owned());
+            unknowns_without(&ignored).is_empty()
+        };
+        let visual_only = unknowns.iter().all(|(property, _)| {
+            matches!(
+                property,
+                Some(
+                    sm::StyleProperty::Transform
+                        | sm::StyleProperty::TransformOriginX
+                        | sm::StyleProperty::TransformOriginY
                 )
-                .is_empty()
-                {
-                    return LocalProof {
-                        proof: Proof::Unproven(reason.clone()),
-                        taints: Taint::InlineContainment,
-                    };
-                }
-            }
-            let visual_only = unknowns.iter().all(|(property, _)| {
-                matches!(
-                    property,
-                    Some(
-                        sm::StyleProperty::Transform
-                            | sm::StyleProperty::TransformOriginX
-                            | sm::StyleProperty::TransformOriginY
-                    )
-                )
-            });
-            return LocalProof {
-                proof: Proof::Unproven(reason.clone()),
-                taints: if visual_only {
-                    Taint::Subtree
-                } else {
-                    Taint::LayoutScope
-                },
-            };
+            )
+        });
+        LocalProof {
+            proof: Proof::Unproven(reason.clone()),
+            taints: if only_containment {
+                Taint::InlineContainment
+            } else if visual_only {
+                Taint::Subtree
+            } else {
+                Taint::LayoutScope
+            },
         }
-        inherited(Proof::Proven)
     }
 
     pub(super) fn proven_box(&mut self, id: &str) -> Option<&'a BoxNode> {

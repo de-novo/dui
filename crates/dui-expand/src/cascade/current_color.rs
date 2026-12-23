@@ -3,11 +3,9 @@
 use super::animation_override::{animation_uncertainty_decision, css_animation_may_override};
 use super::candidates::Candidates;
 use super::css_wide::css_initial_value;
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
-use super::substitution::resolve_custom_properties;
 use super::system_color::{system_color_value, used_color_scheme};
 use crate::cascade::inherit::user_agent::user_agent_inherited_uncertainty;
 use crate::cascade::settled_animation;
@@ -26,13 +24,12 @@ fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
             id: "current-color-candidates".into(),
             rule_ids: rule_ids.iter().cloned().collect(),
         };
-        let decision = decide_simple(
-            ctx.at(index),
-            Candidates::listed(&set.rule_ids, &singleton("color")),
-        );
+        let decision = ctx
+            .at(index)
+            .decide_simple(Candidates::listed(&set.rule_ids, &singleton("color")));
         let ctx = ctx.at(index);
         let decision =
-            resolve_custom_properties(decision, sm::StyleProperty::Color, &singleton("color"), ctx);
+            ctx.resolve_custom_properties(decision, sm::StyleProperty::Color, &singleton("color"));
         // An animated `color` is the color `currentcolor` uses: its settled keyframe value
         // when proven, otherwise unknown (CSS Color 4 §4.2 uses the computed value).
         let animated = (matches!(decision, Decision::Winner { .. })
@@ -135,8 +132,8 @@ pub(super) fn resolve_outline_color_auto(
         Decision::Absent
     } else {
         let properties = singleton(css_property);
-        let decided = decide_simple(ctx, Candidates::interned(&rule_ids, &properties));
-        resolve_custom_properties(decided, sm::StyleProperty::OutlineStyle, &properties, ctx)
+        let decided = ctx.decide_simple(Candidates::interned(&rule_ids, &properties));
+        ctx.resolve_custom_properties(decided, sm::StyleProperty::OutlineStyle, &properties)
     };
     let proven_style = match &style_decision {
         Decision::Winner {
@@ -208,10 +205,7 @@ fn bevelled_side(property: sm::StyleProperty, ctx: ElementCascadeCtx<'_>) -> boo
         return false;
     }
     let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
-    let decided = decide_simple(
-        ctx,
-        Candidates::interned(&rule_ids, &singleton(css_property)),
-    );
+    let decided = ctx.decide_simple(Candidates::interned(&rule_ids, &singleton(css_property)));
     matches!(
         decided,
         Decision::Winner {

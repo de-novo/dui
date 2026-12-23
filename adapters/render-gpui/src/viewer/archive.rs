@@ -1,9 +1,6 @@
 use super::evidence::{CommentList, DiffReport};
 use super::value_sets::{ListCount, SavedValueSet, slugify};
-use crate::{
-    RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
-    layout_shared, render_env_for_model,
-};
+use crate::RenderEnv;
 use dui_core::source_model::{
     EdgeKind, EdgeTarget, Expr, ItemSchema, Match, Node, Slot, SourceModel, TypeRef,
 };
@@ -878,166 +875,11 @@ fn placeholder_node(id: Value, reason: String, subject: String, location: Value)
 // placeholder nodes; never evaluate arbitrary app code or invent missing types.
 fn project_node(node: &mut Value, ctx: &ProjectionContext<'_>) {
     match node["kind"].as_str() {
-        Some("list") => {
-            let id = node["id"].clone();
-            let list_id = node["id"].as_str().unwrap_or_default().to_owned();
-            let location = node["location"].clone();
-            if let Some(items) = ctx.list_items.get(&list_id) {
-                let template = node
-                    .get("children")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-                let mut expanded = Vec::with_capacity(items.len() * template.len());
-                for (idx, item_val) in items.iter().enumerate() {
-                    let mut nested_env = ctx.item_env.clone();
-                    nested_env.insert(list_id.clone(), item_val.clone());
-                    let nested_ctx = ProjectionContext {
-                        bindings: ctx.bindings,
-                        slot_presence: ctx.slot_presence,
-                        slot_names: ctx.slot_names,
-                        list_items: ctx.list_items,
-                        item_env: nested_env,
-                    };
-                    let suffix = format!("#{idx}");
-                    for child_template in &template {
-                        let mut child = child_template.clone();
-                        project_node(&mut child, &nested_ctx);
-                        suffix_node_ids(&mut child, &suffix);
-                        expanded.push(child);
-                    }
-                }
-                *node = json!({
-                    "kind": "fragment",
-                    "id": id,
-                    "children": expanded,
-                    "location": location
-                });
-            } else {
-                let subject = node
-                    .get("item")
-                    .and_then(Value::as_str)
-                    .unwrap_or("list")
-                    .to_owned();
-                *node =
-                    placeholder_node(id, format!("unproven list: {subject}"), subject, location);
-            }
-            return;
-        }
-        Some("outlet") => {
-            let id = node["id"].clone();
-            let location = node["location"].clone();
-            let slot_id = node["slot"].as_str().unwrap_or_default();
-            if ctx.slot_presence.get(slot_id) == Some(&false) {
-                *node = json!({
-                    "kind": "fragment",
-                    "id": id,
-                    "children": [],
-                    "location": location
-                });
-            } else {
-                let label = ctx
-                    .slot_names
-                    .get(slot_id)
-                    .cloned()
-                    .unwrap_or_else(|| slot_id.to_owned());
-                *node = placeholder_node(id, format!("slot {label} (present)"), label, location);
-            }
-            return;
-        }
-        Some("branch") => {
-            let id = node["id"].clone();
-            let location = node["location"].clone();
-            if let Some(outcome) = eval_expr(&node["on"], ctx) {
-                let val = outcome.into_branch_value();
-                let matched = node
-                    .get("arms")
-                    .and_then(Value::as_array)
-                    .and_then(|arms| {
-                        arms.iter()
-                            .find(|arm| arm_matches(&arm["when"], &val))
-                            .and_then(|arm| arm.get("children"))
-                            .cloned()
-                    })
-                    .unwrap_or_else(|| json!([]));
-                *node = json!({
-                    "kind": "fragment",
-                    "id": id,
-                    "children": matched,
-                    "location": location
-                });
-            } else {
-                let subject = expr_subject(&node["on"], ctx);
-                *node =
-                    placeholder_node(id, format!("unproven branch: {subject}"), subject, location);
-                return;
-            }
-        }
-        Some("text") => {
-            let id = node["id"].clone();
-            let id_str = node["id"].as_str().unwrap_or("text").to_owned();
-            let location = node["location"].clone();
-            let parts = node
-                .get("parts")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            let mut resolved_parts: Vec<Value> = Vec::with_capacity(parts.len());
-            let mut segments: Vec<Value> = Vec::new();
-            let mut has_unresolved = false;
-
-            let flush_text = |segments: &mut Vec<Value>, resolved_parts: &mut Vec<Value>| {
-                if !resolved_parts.is_empty() {
-                    let seg_id = format!("{id_str}#t{}", segments.len());
-                    segments.push(json!({
-                        "kind": "text",
-                        "id": seg_id,
-                        "parts": std::mem::take(resolved_parts),
-                        "location": location
-                    }));
-                }
-            };
-
-            for part in parts {
-                if part["kind"] == "literal" {
-                    resolved_parts.push(part);
-                } else if let Some(val) = eval_expr(&part, ctx).and_then(EvalOutcome::into_scalar) {
-                    resolved_parts.push(json!({"kind": "literal", "value": val}));
-                } else if matches!(eval_expr(&part, ctx), Some(EvalOutcome::Presence(false))) {
-                    // Empty slot produces no text and no placeholder.
-                } else {
-                    has_unresolved = true;
-                    flush_text(&mut segments, &mut resolved_parts);
-                    let subject = expr_subject(&part, ctx);
-                    let seg_id = format!("{id_str}#p{}", segments.len());
-                    segments.push(placeholder_node(
-                        Value::String(seg_id),
-                        format!("unproven value: {subject}"),
-                        subject,
-                        location.clone(),
-                    ));
-                }
-            }
-
-            if !has_unresolved {
-                node["parts"] = Value::Array(resolved_parts);
-            } else {
-                flush_text(&mut segments, &mut resolved_parts);
-                if segments.len() == 1 {
-                    let mut only = segments.remove(0);
-                    only["id"] = id;
-                    *node = only;
-                } else {
-                    *node = json!({
-                        "kind": "fragment",
-                        "id": id,
-                        "children": segments,
-                        "location": location
-                    });
-                }
-            }
-            return;
-        }
+        Some("list") => return project_list(node, ctx),
+        Some("outlet") => return project_outlet(node, ctx),
+        Some("text") => return project_text(node, ctx),
+        // The children of the matching arm are projected with the other children below.
+        Some("branch") => project_branch(node, ctx),
         _ => {}
     }
     if let Some(styles) = node.get_mut("style").and_then(Value::as_array_mut) {
@@ -1059,6 +901,154 @@ fn project_node(node: &mut Value, ctx: &ProjectionContext<'_>) {
     }
     if let Some(child) = node.get_mut("child") {
         project_node(child, ctx);
+    }
+}
+
+fn fragment_node(id: Value, children: Value, location: Value) -> Value {
+    json!({
+        "kind": "fragment",
+        "id": id,
+        "children": children,
+        "location": location
+    })
+}
+
+/// A list becomes its template once per item, or a placeholder without items.
+fn project_list(node: &mut Value, ctx: &ProjectionContext<'_>) {
+    let id = node["id"].clone();
+    let list_id = node["id"].as_str().unwrap_or_default().to_owned();
+    let location = node["location"].clone();
+    let Some(items) = ctx.list_items.get(&list_id) else {
+        let subject = node
+            .get("item")
+            .and_then(Value::as_str)
+            .unwrap_or("list")
+            .to_owned();
+        *node = placeholder_node(id, format!("unproven list: {subject}"), subject, location);
+        return;
+    };
+    let template = node
+        .get("children")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut expanded = Vec::with_capacity(items.len() * template.len());
+    for (idx, item_val) in items.iter().enumerate() {
+        let mut nested_env = ctx.item_env.clone();
+        nested_env.insert(list_id.clone(), item_val.clone());
+        let nested_ctx = ProjectionContext {
+            item_env: nested_env,
+            ..*ctx
+        };
+        let suffix = format!("#{idx}");
+        for child_template in &template {
+            let mut child = child_template.clone();
+            project_node(&mut child, &nested_ctx);
+            suffix_node_ids(&mut child, &suffix);
+            expanded.push(child);
+        }
+    }
+    *node = fragment_node(id, Value::Array(expanded), location);
+}
+
+/// An outlet is nothing when its slot is empty, or else a placeholder of the slot.
+fn project_outlet(node: &mut Value, ctx: &ProjectionContext<'_>) {
+    let id = node["id"].clone();
+    let location = node["location"].clone();
+    let slot_id = node["slot"].as_str().unwrap_or_default();
+    *node = if ctx.slot_presence.get(slot_id) == Some(&false) {
+        fragment_node(id, json!([]), location)
+    } else {
+        let label = ctx
+            .slot_names
+            .get(slot_id)
+            .cloned()
+            .unwrap_or_else(|| slot_id.to_owned());
+        placeholder_node(id, format!("slot {label} (present)"), label, location)
+    };
+}
+
+/// A branch becomes the children of the arm its value selects, or a placeholder.
+fn project_branch(node: &mut Value, ctx: &ProjectionContext<'_>) {
+    let id = node["id"].clone();
+    let location = node["location"].clone();
+    let Some(outcome) = eval_expr(&node["on"], ctx) else {
+        let subject = expr_subject(&node["on"], ctx);
+        *node = placeholder_node(id, format!("unproven branch: {subject}"), subject, location);
+        return;
+    };
+    let val = outcome.into_branch_value();
+    let matched = node
+        .get("arms")
+        .and_then(Value::as_array)
+        .and_then(|arms| {
+            arms.iter()
+                .find(|arm| arm_matches(&arm["when"], &val))
+                .and_then(|arm| arm.get("children"))
+                .cloned()
+        })
+        .unwrap_or_else(|| json!([]));
+    *node = fragment_node(id, matched, location);
+}
+
+/// The parts of a text with a known value join; every unknown part becomes a placeholder.
+fn project_text(node: &mut Value, ctx: &ProjectionContext<'_>) {
+    let id = node["id"].clone();
+    let id_str = node["id"].as_str().unwrap_or("text").to_owned();
+    let location = node["location"].clone();
+    let parts = node
+        .get("parts")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut resolved_parts: Vec<Value> = Vec::with_capacity(parts.len());
+    let mut segments: Vec<Value> = Vec::new();
+    let mut has_unresolved = false;
+
+    let flush_text = |segments: &mut Vec<Value>, resolved_parts: &mut Vec<Value>| {
+        if !resolved_parts.is_empty() {
+            let seg_id = format!("{id_str}#t{}", segments.len());
+            segments.push(json!({
+                "kind": "text",
+                "id": seg_id,
+                "parts": std::mem::take(resolved_parts),
+                "location": location
+            }));
+        }
+    };
+
+    for part in parts {
+        if part["kind"] == "literal" {
+            resolved_parts.push(part);
+        } else if let Some(val) = eval_expr(&part, ctx).and_then(EvalOutcome::into_scalar) {
+            resolved_parts.push(json!({"kind": "literal", "value": val}));
+        } else if matches!(eval_expr(&part, ctx), Some(EvalOutcome::Presence(false))) {
+            // Empty slot produces no text and no placeholder.
+        } else {
+            has_unresolved = true;
+            flush_text(&mut segments, &mut resolved_parts);
+            let subject = expr_subject(&part, ctx);
+            let seg_id = format!("{id_str}#p{}", segments.len());
+            segments.push(placeholder_node(
+                Value::String(seg_id),
+                format!("unproven value: {subject}"),
+                subject,
+                location.clone(),
+            ));
+        }
+    }
+
+    if !has_unresolved {
+        node["parts"] = Value::Array(resolved_parts);
+    } else {
+        flush_text(&mut segments, &mut resolved_parts);
+        if segments.len() == 1 {
+            let mut only = segments.remove(0);
+            only["id"] = id;
+            *node = only;
+        } else {
+            *node = fragment_node(id, Value::Array(segments), location);
+        }
     }
 }
 
@@ -1114,13 +1104,8 @@ fn composite_overlay(screen_root: Value, overlay_root: Value, env: &RenderEnv) -
     })
 }
 
-pub struct Frame {
-    pub layout: SharedLayout,
-    pub context: SharedPaintContext,
-    pub background: u32,
-    pub env: RenderEnv,
-    pub report: RenderReport,
-}
+/// A card of the archive, laid out.
+pub type Frame = crate::Card;
 
 #[derive(Clone)]
 pub struct Card {
@@ -1410,32 +1395,11 @@ impl Card {
 
     fn layout(&self, env: &RenderEnv, window: &Window) -> Result<Rc<Frame>, String> {
         let model = self.model(env);
-        let env = render_env_for_model(&model, env);
-        let layout = layout_shared(&model, &env, None, window.text_system().clone())?;
-        let mut context = layout
-            .paint_context(&model, &env)
-            .ok_or("Missing paint context")?;
-        context.archive_only = true;
-        for (name, bytes) in &self
+        let files = &self
             .executed_state()
             .map_or(&self.images, |s| &s.images)
-            .assets
-        {
-            context.insert_image_asset(name.clone(), bytes.clone());
-        }
-        let mut report = analyze_model(&model, &env);
-        crate::report_layout(&mut report, &layout.tree);
-        crate::glyph_smoothing::report_in_shared_window(&model, &mut report);
-        context.report_unloaded_images(&env, &mut report);
-        layout.report_page_fonts(&mut report);
-        let background = canvas_background(&model, &env);
-        Ok(Rc::new(Frame {
-            layout,
-            context,
-            env,
-            background,
-            report,
-        }))
+            .assets;
+        crate::Card::lay_out(&model, env, Some(files), window.text_system().clone()).map(Rc::new)
     }
 }
 
@@ -2368,6 +2332,166 @@ mod tests {
         }
     }
 
+    /// A state, a prop of nodes, lists with and without a schema, and an unknown prop.
+    fn fixture_slots(loc: &Value) -> Value {
+        json!([
+            {
+                "id": "slot:isOpen",
+                "name": "isOpen",
+                "kind": "local",
+                "type": {"kind": "boolean"},
+                "initial": {"kind": "literal", "value": false},
+                "origin": "syntax",
+                "location": loc
+            },
+            {
+                "id": "slot:header",
+                "name": "header",
+                "kind": "prop",
+                "type": {"kind": "node"},
+                "origin": "syntax",
+                "location": loc
+            },
+            {
+                "id": "slot:orders",
+                "name": "orders",
+                "kind": "prop",
+                "type": {"kind": "array", "item": {"kind": "object", "schema": "schema:OrderRow"}},
+                "origin": "syntax",
+                "location": loc
+            },
+            {
+                "id": "slot:opaqueItems",
+                "name": "opaqueItems",
+                "kind": "prop",
+                "type": {"kind": "array", "item": {"kind": "unknown", "text": "UnknownRow"}},
+                "origin": "syntax",
+                "location": loc
+            },
+            {
+                "id": "slot:unproven",
+                "name": "unproven",
+                "kind": "prop",
+                "type": {"kind": "unknown", "text": "Mystery"},
+                "origin": "syntax",
+                "location": loc
+            }
+        ])
+    }
+
+    /// Text that shows only while the drawer is open.
+    fn drawer_branch(loc: &Value) -> Value {
+        json!({
+            "kind": "branch",
+            "id": "branch:drawer",
+            "on": {"kind": "slot", "slot": "slot:isOpen"},
+            "location": loc,
+            "arms": [
+                {
+                    "when": {"truthy": true},
+                    "children": [{
+                        "kind": "element",
+                        "id": "el:drawer",
+                        "tag": "div",
+                        "role": "container",
+                        "location": loc,
+                        "style": [
+                            {"property": "height", "value": {"kind": "length", "value": 64, "unit": "px"}, "from": {"syntax": "inline", "text": "t", "location": loc}}
+                        ],
+                        "children": [{
+                            "kind": "text",
+                            "id": "txt:drawer",
+                            "parts": [{"kind": "literal", "value": "Drawer open"}],
+                            "location": loc
+                        }]
+                    }]
+                },
+                {"when": "otherwise", "children": []}
+            ]
+        })
+    }
+
+    /// One row for each order.
+    fn orders_list(loc: &Value) -> Value {
+        json!([{
+            "kind": "list",
+            "id": "list:orders",
+            "source": {"kind": "slot", "slot": "slot:orders"},
+            "item": "order",
+            "itemType": {"kind": "object", "schema": "schema:OrderRow"},
+            "location": loc,
+            "children": [{
+                "kind": "element",
+                "id": "el:row",
+                "tag": "div",
+                "role": "container",
+                "location": loc,
+                "style": [
+                    {"property": "height", "value": {"kind": "length", "value": 40, "unit": "px"}, "from": {"syntax": "inline", "text": "t", "location": loc}}
+                ],
+                "children": [
+                    {
+                        "kind": "text",
+                        "id": "txt:title",
+                        "parts": [
+                            {"kind": "item", "list": "list:orders", "path": ["title"]},
+                            {"kind": "literal", "value": " · "},
+                            {"kind": "item", "list": "list:orders", "path": ["status"]}
+                        ],
+                        "location": loc
+                    },
+                    {
+                        "kind": "text",
+                        "id": "txt:secret",
+                        "parts": [{"kind": "item", "list": "list:orders", "path": ["secret"]}],
+                        "location": loc
+                    }
+                ]
+            }]
+        }])
+    }
+
+    /// The orders, or the text for none.
+    fn orders_or_empty(loc: &Value) -> Value {
+        json!({
+            "kind": "element",
+            "id": "el:known-list-wrap",
+            "tag": "div",
+            "role": "container",
+            "location": loc,
+            "style": [
+                {"property": "display", "value": {"kind": "keyword", "value": "flex"}, "from": {"syntax": "inline", "text": "t", "location": loc}},
+                {"property": "direction", "value": {"kind": "keyword", "value": "column"}, "from": {"syntax": "inline", "text": "t", "location": loc}}
+            ],
+            "children": [{
+                "kind": "branch",
+                "id": "branch:orders-empty",
+                "on": {
+                    "kind": "binary",
+                    "operator": "===",
+                    "left": {"kind": "slot", "slot": "slot:orders", "path": ["length"]},
+                    "right": {"kind": "literal", "value": 0}
+                },
+                "location": loc,
+                "arms": [
+                    {
+                        "when": {"truthy": true},
+                        "children": [{
+                            "kind": "text",
+                            "id": "txt:empty",
+                            "parts": [{"kind": "literal", "value": "No orders"}],
+                            "location": loc
+                        }]
+                    },
+                    {
+                        "when": "otherwise",
+                        "children": orders_list(loc)
+                    }
+                ]
+            }]
+        })
+    }
+
     fn interactive_fixture_json() -> String {
         let loc = json!({"file":"Orders.tsx","line":1,"column":1,"start":0,"end":1});
         json!({
@@ -2397,49 +2521,7 @@ mod tests {
                 "id": "comp:orders",
                 "name": "Orders",
                 "location": loc,
-                "slots": [
-                    {
-                        "id": "slot:isOpen",
-                        "name": "isOpen",
-                        "kind": "local",
-                        "type": {"kind": "boolean"},
-                        "initial": {"kind": "literal", "value": false},
-                        "origin": "syntax",
-                        "location": loc
-                    },
-                    {
-                        "id": "slot:header",
-                        "name": "header",
-                        "kind": "prop",
-                        "type": {"kind": "node"},
-                        "origin": "syntax",
-                        "location": loc
-                    },
-                    {
-                        "id": "slot:orders",
-                        "name": "orders",
-                        "kind": "prop",
-                        "type": {"kind": "array", "item": {"kind": "object", "schema": "schema:OrderRow"}},
-                        "origin": "syntax",
-                        "location": loc
-                    },
-                    {
-                        "id": "slot:opaqueItems",
-                        "name": "opaqueItems",
-                        "kind": "prop",
-                        "type": {"kind": "array", "item": {"kind": "unknown", "text": "UnknownRow"}},
-                        "origin": "syntax",
-                        "location": loc
-                    },
-                    {
-                        "id": "slot:unproven",
-                        "name": "unproven",
-                        "kind": "prop",
-                        "type": {"kind": "unknown", "text": "Mystery"},
-                        "origin": "syntax",
-                        "location": loc
-                    }
-                ],
+                "slots": fixture_slots(&loc),
                 "root": {
                     "kind": "element",
                     "id": "el:root",
@@ -2458,106 +2540,8 @@ mod tests {
                             "slot": "slot:header",
                             "location": loc
                         },
-                        {
-                            "kind": "branch",
-                            "id": "branch:drawer",
-                            "on": {"kind": "slot", "slot": "slot:isOpen"},
-                            "location": loc,
-                            "arms": [
-                                {
-                                    "when": {"truthy": true},
-                                    "children": [{
-                                        "kind": "element",
-                                        "id": "el:drawer",
-                                        "tag": "div",
-                                        "role": "container",
-                                        "location": loc,
-                                        "style": [
-                                            {"property": "height", "value": {"kind": "length", "value": 64, "unit": "px"}, "from": {"syntax": "inline", "text": "t", "location": loc}}
-                                        ],
-                                        "children": [{
-                                            "kind": "text",
-                                            "id": "txt:drawer",
-                                            "parts": [{"kind": "literal", "value": "Drawer open"}],
-                                            "location": loc
-                                        }]
-                                    }]
-                                },
-                                {"when": "otherwise", "children": []}
-                            ]
-                        },
-                        {
-                            "kind": "element",
-                            "id": "el:known-list-wrap",
-                            "tag": "div",
-                            "role": "container",
-                            "location": loc,
-                            "style": [
-                                {"property": "display", "value": {"kind": "keyword", "value": "flex"}, "from": {"syntax": "inline", "text": "t", "location": loc}},
-                                {"property": "direction", "value": {"kind": "keyword", "value": "column"}, "from": {"syntax": "inline", "text": "t", "location": loc}}
-                            ],
-                            "children": [{
-                                "kind": "branch",
-                                "id": "branch:orders-empty",
-                                "on": {
-                                    "kind": "binary",
-                                    "operator": "===",
-                                    "left": {"kind": "slot", "slot": "slot:orders", "path": ["length"]},
-                                    "right": {"kind": "literal", "value": 0}
-                                },
-                                "location": loc,
-                                "arms": [
-                                    {
-                                        "when": {"truthy": true},
-                                        "children": [{
-                                            "kind": "text",
-                                            "id": "txt:empty",
-                                            "parts": [{"kind": "literal", "value": "No orders"}],
-                                            "location": loc
-                                        }]
-                                    },
-                                    {
-                                        "when": "otherwise",
-                                        "children": [{
-                                            "kind": "list",
-                                            "id": "list:orders",
-                                            "source": {"kind": "slot", "slot": "slot:orders"},
-                                            "item": "order",
-                                            "itemType": {"kind": "object", "schema": "schema:OrderRow"},
-                                            "location": loc,
-                                            "children": [{
-                                                "kind": "element",
-                                                "id": "el:row",
-                                                "tag": "div",
-                                                "role": "container",
-                                                "location": loc,
-                                                "style": [
-                                                    {"property": "height", "value": {"kind": "length", "value": 40, "unit": "px"}, "from": {"syntax": "inline", "text": "t", "location": loc}}
-                                                ],
-                                                "children": [
-                                                    {
-                                                        "kind": "text",
-                                                        "id": "txt:title",
-                                                        "parts": [
-                                                            {"kind": "item", "list": "list:orders", "path": ["title"]},
-                                                            {"kind": "literal", "value": " · "},
-                                                            {"kind": "item", "list": "list:orders", "path": ["status"]}
-                                                        ],
-                                                        "location": loc
-                                                    },
-                                                    {
-                                                        "kind": "text",
-                                                        "id": "txt:secret",
-                                                        "parts": [{"kind": "item", "list": "list:orders", "path": ["secret"]}],
-                                                        "location": loc
-                                                    }
-                                                ]
-                                            }]
-                                        }]
-                                    }
-                                ]
-                            }]
-                        },
+                        drawer_branch(&loc),
+                        orders_or_empty(&loc),
                         {
                             "kind": "list",
                             "id": "list:opaque",

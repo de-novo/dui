@@ -127,6 +127,41 @@ impl FlexText {
     }
 }
 
+/// Where the lines of a leaf are in it.
+struct LinePlacement {
+    horizontal: Option<String>,
+    last: Option<String>,
+    vertical: Option<String>,
+}
+
+impl LinePlacement {
+    /// The place of the lines in a box of this `display`, whose text is aligned by `align`.
+    fn of(style: &ComputedStyle, display: &str, align: Option<String>) -> Self {
+        let flex_text = FlexText::of(style, display);
+        // `justify-content` places the whole text item, so the last line follows it.
+        let last = if flex_text.horizontal.is_some() {
+            None
+        } else {
+            keyword(&style.values, sm::StyleProperty::TextAlignLast)
+                .filter(|value| *value != "auto")
+                .map(str::to_owned)
+        };
+        Self {
+            horizontal: flex_text.horizontal.or(align),
+            last,
+            vertical: flex_text.vertical,
+        }
+    }
+}
+
+/// Whether the box has a greatest width and no width.
+fn only_limits_width(style: &ComputedStyle) -> bool {
+    !style.values.contains_key(&sm::StyleProperty::Width)
+        && style.values.get(&sm::StyleProperty::MaxWidth).is_some_and(
+            |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "none"),
+        )
+}
+
 /// The strut every line of a leaf starts with, and why its height is not proven.
 struct LeafStrut {
     strut: InlineStrut,
@@ -281,18 +316,7 @@ impl Builder<'_> {
             && matches!(display, "inline" | "inline-block" | "inline-flex");
         let text =
             collapse_leaf_white_space(&text, &text_style.white_space, preserve_boundary_space);
-        let flex_text = FlexText::of(style, display);
-        // `justify-content` places the whole text item, so the last line follows it.
-        let inline_align_last = if flex_text.horizontal.is_some() {
-            None
-        } else {
-            keyword(&style.values, sm::StyleProperty::TextAlignLast)
-                .filter(|value| *value != "auto")
-                .map(str::to_owned)
-        };
-        let inline_justify = glyph_space::Justify::of(style);
-        let inline_align = flex_text.horizontal.or(inline_align);
-        let inline_vertical_align = flex_text.vertical;
+        let placed = LinePlacement::of(style, display, inline_align);
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
         let max_lines = line_clamp_lines(style, own_display);
         let clamp_untokenized = max_lines.is_some() && inline_tokens.is_empty() && !text.is_empty();
@@ -314,11 +338,7 @@ impl Builder<'_> {
             container_strut: strut.strut,
             intrinsic,
             float_rects: Vec::new(),
-            replaced_shrink_to_available: intrinsic.is_some()
-                && !style.values.contains_key(&sm::StyleProperty::Width)
-                && style.values.get(&sm::StyleProperty::MaxWidth).is_some_and(
-                    |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "none"),
-                ),
+            replaced_shrink_to_available: intrinsic.is_some() && only_limits_width(style),
             no_wrap,
             longest_line: keyword(&style.values, sm::StyleProperty::TextWidthBasis)
                 == Some("longest-line"),
@@ -372,10 +392,10 @@ impl Builder<'_> {
             inline_items,
             inline_tokens,
             list_marker,
-            inline_align,
-            inline_align_last,
-            inline_justify,
-            inline_vertical_align,
+            inline_align: placed.horizontal,
+            inline_align_last: placed.last,
+            inline_justify: glyph_space::Justify::of(style),
+            inline_vertical_align: placed.vertical,
             inline_no_wrap: no_wrap,
             container_strut: strut.strut,
             max_lines,

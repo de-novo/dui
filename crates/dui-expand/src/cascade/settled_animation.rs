@@ -8,12 +8,11 @@
 //! cascade and leaves every other case to the existing animation uncertainty.
 
 use super::animation_override::{ANIMATION_UNCERTAINTY, shorthand_or_logical_overlap};
-use super::animation_values::{
-    animation_candidate_rule_ids, animation_rule_ranked_values, canonical_animation_property,
-};
+use super::animation_values::{animation_candidate_rule_ids, animation_rule_ranked_values};
 use super::custom_properties::{Substitution, substitute_vars};
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{Decision, Tri};
+use super::property_names::canonical_animation_property;
 use super::rule_lookup::rule_index_by_id;
 use super::rule_state::rule_state_uncached;
 use crate::motion::definitions::definition;
@@ -124,17 +123,6 @@ pub(super) fn settle_decision(
         None if animated => uncertain(),
         None => decision,
     }
-}
-
-/// Whether the inline style of `element` may declare an animation, which would change what
-/// a finished animation leaves on it. Other inline declarations leave the proof alone.
-pub(super) fn inline_animation_possible(element: &sm::Element) -> bool {
-    let (open, properties) = super::inline_evidence::inline_style_property_evidence(element);
-    open || properties.iter().any(|property| {
-        property == "all"
-            || property.starts_with("animation")
-            || property.starts_with("webkitanimation")
-    })
 }
 
 /// Settles the normal inline declarations of `property` on `element`, which an animation
@@ -459,7 +447,7 @@ fn individual_transforms_declared(table: &sm::BuiltCssCascade) -> bool {
 /// that outranks the shorthand, or property the shorthand does not reset leaves it unproven.
 fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<ListedAnimation>> {
     let record = ctx.tree.element(ctx.element);
-    if record.inline_animation_possible || !record.inline_animation_declarations.is_empty() {
+    if record.inline_possible.animation || !record.inline_animation_declarations.is_empty() {
         return None;
     }
     let mut entries = Vec::new();
