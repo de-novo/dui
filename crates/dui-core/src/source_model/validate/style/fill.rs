@@ -93,6 +93,7 @@ impl<'a> Check<'a> {
     pub(super) fn fill_layer(&mut self, pointer: &str, layer: &FillLayer) {
         use FillSize;
         self.fill_paint(&format!("{pointer}/paint"), &layer.paint);
+        self.layer_picture(pointer, layer);
         if let Some(size) = &layer.size
             && let FillSize::Explicit { width, height } = size
         {
@@ -110,6 +111,40 @@ impl<'a> Check<'a> {
         }
         if let Some(position) = &layer.position {
             self.fill_position(&format!("{pointer}/position"), position);
+        }
+    }
+
+    /// The members that only a picture has.
+    fn layer_picture(&mut self, pointer: &str, layer: &FillLayer) {
+        use FilterOperation as F;
+        let picture = matches!(layer.paint, FillPaint::Image { .. });
+        if let Some(resolution) = layer.resolution {
+            let pointer = format!("{pointer}/resolution");
+            if !picture {
+                self.error(pointer, "only an image layer has a resolution");
+            } else if !resolution.is_finite() || resolution <= 0.0 {
+                self.error(pointer, "must be a finite number above 0");
+            }
+        }
+        if !layer.filter.is_empty() && !picture {
+            self.error(
+                format!("{pointer}/filter"),
+                "only an image layer is filtered",
+            );
+        }
+        for (index, operation) in layer.filter.iter().enumerate() {
+            let pointer = format!("{pointer}/filter/{index}");
+            self.filter_operation(&pointer, operation);
+            if matches!(
+                operation,
+                F::Blur { .. }
+                    | F::DropShadow { .. }
+                    | F::AlphaThreshold { .. }
+                    | F::EdgeStretch { .. }
+                    | F::EdgeExtend { .. }
+            ) {
+                self.error(pointer, "must change each pixel by its own color");
+            }
         }
     }
 
@@ -185,9 +220,24 @@ impl<'a> Check<'a> {
                 self.fill_position(&format!("{paint_pointer}/center"), center);
                 self.color_stops(paint_pointer, stops);
             }
+            FillPaint::MeshGradient(mesh) => {
+                for (place, reason) in mesh.invalid() {
+                    self.error(format!("{paint_pointer}/{place}"), reason);
+                }
+            }
             FillPaint::Ripple(ripple) => self.ripple(paint_pointer, ripple),
-            FillPaint::Image { reference } => {
-                self.image_reference(&format!("{paint_pointer}/reference"), reference)
+            FillPaint::Image { reference, part } => {
+                self.image_reference(&format!("{paint_pointer}/reference"), reference);
+                if let Some(part) = part
+                    && !(part.iter().all(|share| share.is_finite())
+                        && part[2] > 0.0
+                        && part[3] > 0.0)
+                {
+                    self.error(
+                        format!("{paint_pointer}/part"),
+                        "the part of a picture has a positive width and height",
+                    );
+                }
             }
         }
     }
@@ -276,19 +326,52 @@ mod tests {
     use crate::source_model::SourceModel;
     use serde_json::json;
 
-    fn stretched(x: f64, y: f64) -> Result<SourceModel, String> {
+    fn styled(property: &str, value: serde_json::Value) -> Result<SourceModel, String> {
         let location = json!({ "file": "a", "line": 1, "column": 1, "start": 0, "end": 6 });
-        let filter = json!({ "kind": "filters",
-            "operations": [{ "kind": "edgeStretch", "x": x, "y": y }] });
         let from = json!({ "syntax": "modifier", "text": "a", "location": location });
         let root = json!({ "kind": "element", "id": "r", "tag": "div", "children": [],
-            "style": [{ "property": "filter", "value": filter, "from": from }],
+            "style": [{ "property": property, "value": value, "from": from }],
             "location": location });
         let model = json!({ "schemaVersion": 1,
             "extractor": { "name": "test", "version": "1" },
             "files": [{ "path": "a", "language": "css", "sha256": "0".repeat(64) }],
             "components": [{ "id": "c", "name": "C", "location": location, "root": root }] });
         SourceModel::from_json(&model.to_string()).map_err(|error| format!("{error:?}"))
+    }
+
+    fn stretched(x: f64, y: f64) -> Result<SourceModel, String> {
+        let stretch = json!({ "kind": "edgeStretch", "x": x, "y": y });
+        styled(
+            "filter",
+            json!({ "kind": "filters", "operations": [stretch] }),
+        )
+    }
+
+    #[test]
+    fn only_a_picture_has_a_resolution_and_a_filter() {
+        let layer = |paint, resolution: f64, step| {
+            let layer = json!({ "paint": paint, "size": { "kind": "scaleDown" },
+                "resolution": resolution, "filter": [step] });
+            styled(
+                "fillLayers",
+                json!({ "kind": "fillLayers", "layers": [layer] }),
+            )
+        };
+        let image = json!({ "kind": "image",
+            "reference": { "kind": "project", "path": "sea.png" } });
+        let solid = json!({ "kind": "solid", "color": "#112233" });
+        let invert = json!({ "kind": "invert", "amount": 1 });
+        let blur = json!({ "kind": "blur", "radius": { "value": 1, "unit": "px" } });
+        assert!(layer(image.clone(), 2.0, invert.clone()).is_ok());
+        for (paint, resolution, step, field) in [
+            (image.clone(), 0.0, invert.clone(), "resolution"),
+            (solid.clone(), 2.0, invert.clone(), "resolution"),
+            (solid, 2.0, invert, "filter"),
+            (image, 2.0, blur, "filter/0"),
+        ] {
+            let error = layer(paint, resolution, step).expect_err(field);
+            assert!(error.contains(&format!("layers/0/{field}")), "{error}");
+        }
     }
 
     #[test]
@@ -298,5 +381,22 @@ mod tests {
             let error = stretched(x, y).expect_err("out of range");
             assert!(error.contains(&format!("operations/0/{field}")), "{error}");
         }
+    }
+
+    #[test]
+    fn a_mesh_has_a_point_for_each_corner_of_its_patches() {
+        let point = |x: f64, y: f64| json!({ "x": x, "y": y, "color": "#ff0000" });
+        let mesh = |columns: u32, space: &str| {
+            let points = [point(0., 0.), point(1., 0.), point(0., 1.), point(1.2, 1.)];
+            styled(
+                "fillLayers",
+                json!({ "kind": "fillLayers", "layers": [{ "paint": { "kind": "meshGradient",
+                    "columns": columns, "rows": 1, "points": points,
+                    "interpolation": { "space": space } } }] }),
+            )
+        };
+        assert!(mesh(1, "oklab").is_ok());
+        assert!(mesh(2, "oklab").is_err_and(|error| error.contains("for each corner")));
+        assert!(mesh(1, "oklch").is_err_and(|error| error.contains("without a hue")));
     }
 }

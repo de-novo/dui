@@ -23,7 +23,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 538
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 176
+- Model properties with zero supported renderer cells anywhere: 175
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5645/8681 |
+| `web` | 5680/8681 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -161,7 +161,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `transformOriginX` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 0/33 |
 | `transformOriginY` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 0/33 |
 | `isolation` | `all`, `isolation` | conservative, paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 0/5 |
-| `fontOpticalSize` | — | — | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 0/34 |
+| `fontOpticalSize` | — | — | yes | yes | 0/22 | 0/34 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 0/34 |
 | `lineSpacing` | — | — | yes | no | 0/21 | 0/33 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 0/33 |
 | `colorScheme` | `all`, `color-scheme` | conservative | no | no | 0/6 | 0/6 | 0/6 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | 0/8 | 4/8 | 4/8 | 4/8 | 0/0 | 0/0 | 7/8 | layout 4/8 |
@@ -487,7 +487,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `selectionHighlightWidth` | — | — | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | — |
 | `tickMarks` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
 | `tickMarkSide` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | — |
-| `minInteractiveSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
+| `minInteractiveSize` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout |
 | `pathData` | `all`, `d` | conservative, paint | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
 | `vectorViewBox` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |
 | `strokeAlignment` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | — |

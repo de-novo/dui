@@ -101,9 +101,7 @@ impl<'a> SharedPainter<'a> {
         let unit = self.css_pixel(&node.id);
         if unit != 1.0 {
             for (name, value) in &mut values {
-                if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
-                    *length *= unit;
-                } else {
+                if !value.scale_pixels(unit) {
                     crate::fill_layers::scale_value(name, value, unit, self.env);
                 }
             }

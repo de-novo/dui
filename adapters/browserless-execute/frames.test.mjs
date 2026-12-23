@@ -50,3 +50,72 @@ test('the requests of a frame are resolved in the frame and recorded', () => {
     ['fetch', '/folder/data.json'], ['XMLHttpRequest', '/folder/data.json'],
   ]);
 });
+
+test('a message to a frame arrives on the virtual clock and tells its sender', () => {
+  assert.deepEqual(evaluateInDocument(`${frames}
+    const received = [];
+    for (const frame of all) frame.addEventListener('message', (event) => received.push([
+      event.data.text, event.origin === location.origin, event.source === window, event.ports.length, event.data === message, performance.now(),
+    ]));
+    const message = { text: 'hello' };
+    const sent = performance.now();
+    setTimeout(() => received.push('timer'), 0);
+    for (const frame of all) frame.postMessage(message, '*');
+    created.postMessage(message, 'https://another.example');
+    created.postMessage(message, location.origin);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return received.map((row) => Array.isArray(row) ? [...row.slice(0, 5), row[5] === sent] : row);
+  `), ['timer', ...Array(4).fill(['hello', true, true, 0, false, true])]);
+});
+
+test('the elements of a frame have the text and the popovers of the document', () => {
+  assert.deepEqual(evaluateInDocument(`${frames}
+    return all.map((frame) => {
+      const host = frame.document.createElement('p');
+      host.innerText = 'one\\ntwo';
+      const menu = frame.document.body.appendChild(frame.document.createElement('div'));
+      menu.popover = 'manual';
+      menu.showPopover();
+      const shown = menu.matches(':popover-open');
+      menu.hidePopover();
+      return [host.innerHTML, host.innerText, host.firstChild.ownerDocument === frame.document, shown, menu.matches(':popover-open'),
+        typeof host.animate, host.getAnimations().length, typeof host.scrollIntoView];
+    });
+  `), Array(3).fill(['one<br>two', 'onetwo', true, true, false, 'function', 0, 'function']));
+});
+
+test('a frame does not invent sizes and rendered text', () => {
+  const report = runWorker(`<!doctype html><body><iframe></iframe><script>
+    const { document: inner } = document.querySelector('iframe').contentWindow;
+    inner.body.innerHTML = '<p>text</p>';
+    const [paragraph, detached] = [inner.querySelector('p'), inner.createElement('p')];
+    document.body.dataset.result = JSON.stringify([
+      paragraph.innerText, String(paragraph.offsetWidth), String(paragraph.getBoundingClientRect().height),
+      detached.offsetWidth, detached.getBoundingClientRect().height, detached.getClientRects().length,
+    ]);
+  </script></body>`);
+  assert.deepEqual(JSON.parse(report.tree.children.find(({ tag }) => tag === 'body').attributes['data-result']), ['', 'NaN', 'NaN', 0, 0, 0]);
+  assert.deepEqual(report.measurementReads.nonFiniteAnswers.apis, {
+    'frame innerText': 1, 'frame offsetWidth': 1, 'frame getBoundingClientRect': 1,
+  });
+});
+
+test('the size of a frame is that of its element, once it is measured', () => {
+  const html = `<!doctype html><body><iframe></iframe><script>
+    const frame = document.querySelector('iframe').contentWindow;
+    const matches = (query) => frame.matchMedia(query).matches;
+    document.body.dataset.result = JSON.stringify([
+      String(frame.innerWidth), String(frame.innerHeight), frame.screen.width === screen.width,
+      matches('(min-width: 300px) and (max-height: 150px)'), matches('(min-width: 301px)'),
+      matches('(min-device-width: 301px)'), matches('(hover)'), matches('(prefers-color-scheme: dark)'),
+    ]);
+  </script></body>`;
+  const read = ({ tree, measurementReads }) => [
+    JSON.parse(tree.children.find(({ tag }) => tag === 'body').attributes['data-result']), measurementReads.nonFiniteAnswers.count > 0,
+  ];
+  assert.deepEqual(read(runWorker(html)), [['NaN', 'NaN', true, false, false, true, true, false], true]);
+  const box = { x: 0, y: 0, width: 304, height: 154, clientWidth: 300, clientHeight: 150 };
+  assert.deepEqual(read(runWorker(html, { boxes: { '/html[1]/body[1]/iframe[1]': box } })), [
+    ['300', '150', true, true, false, true, true, false], false,
+  ]);
+});

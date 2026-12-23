@@ -16,6 +16,7 @@ fn style_value(value: &RValue) -> String {
     match value {
         RValue::Length(LengthValue::Px(n)) => format!("{n}px"),
         RValue::Length(LengthValue::Fraction(n)) => format!("{}%", n * 100.),
+        RValue::Calculation(calculation) => format!("{calculation:?}"),
         RValue::Number(n) => n.to_string(),
         RValue::Color(n) => format!("#{n:08x}"),
         RValue::Keyword(s) => s.clone(),

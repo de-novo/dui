@@ -3,6 +3,7 @@
 // UITableView also has the ground and the line that its table gives it, by the table's style.
 import { round } from "../look-facts.mjs";
 import { sideChevron } from "../shapes.mjs";
+import { sectionedRow } from "./sections.mjs";
 import { label, text, tinted, type, unmeasured } from "./shared.mjs";
 import { editSign, rowEdges, rowGrounds, rowLine } from "./tables.mjs";
 
@@ -35,6 +36,7 @@ export function listRow(facts) {
       style: { alignItems: "center", width: "fill", minHeight: height, paddingStart: title.frame.x, paddingEnd: side, paddingY, ...type(facts, "listTitle", title) },
       when: [
         ...rowGrounds(facts),
+        sectionedRow(facts),
         { if: ["selected"], style: { background: facts.color("listSelected", "list-row-selected", "background", "color") } },
       ],
       parts: [

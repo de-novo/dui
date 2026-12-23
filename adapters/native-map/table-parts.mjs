@@ -77,17 +77,33 @@ function takenOut(node, names) {
   return [shown, { ...node, arguments: Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name))) }];
 }
 
+/** The rows of a list that stand in no section as sections of their own, for a platform that
+ * draws them so (`loose`). */
+function inSections(items, type, control) {
+  const output = [];
+  let open;
+  for (const one of items) {
+    if (one.control?.kind === "list-section") {
+      output.push(one);
+      open = undefined;
+    } else if (open) open.push(one);
+    else output.push({ type, control, slots: {}, content: (open = [one]) });
+  }
+  return output;
+}
+
 /** A list with a row around each child that is none. Only inside a list a section is a control: its
  * children are rows under its title. A group that says nothing else stands for its children. */
 function rowed(list, rule, kindOf) {
   const given = list.arguments ?? {};
   const chosen = [given[rule.chosen] ?? []].flat();
   const variant = rule.styles?.[lastName(given.listStyle)] ?? rule.usual;
+  const control = { kind: "list-section", ...(variant ? { variant } : {}) };
   const sectionOf = (one) => {
     const [title, untitled] = takenOut(one, ["_", "header"]);
     const [footer, rest] = takenOut(untitled, ["footer"]);
     const slots = Object.fromEntries(Object.entries({ title, footer }).filter(([, items]) => items.length));
-    return { ...withRows(rest), control: { kind: "list-section", ...(variant ? { variant } : {}) }, slots };
+    return { ...withRows(rest), control, slots };
   };
   const rowsOf = (one) => {
     if (rule.groups.includes(one.type) && isBare(one)) return childrenOf(one)[1].flatMap(rowsOf);
@@ -98,7 +114,9 @@ function rowed(list, rule, kindOf) {
     return [{ ...partOf(one, "list-row", states), ...(label ? { content: takenOut(one, label)[0] } : {}) }];
   };
   const withRows = (node) => withChildren(node, (items) => items.flatMap(rowsOf));
-  return withRows(list);
+  if (!rule.loose) return withRows(list);
+  const filled = withChildren(list, (items) => inSections(items.flatMap(rowsOf), rule.sections[0], control));
+  return { ...filled, gives: { variant, numbers: { sections: 1 } } };
 }
 
 /** What the widgets of the classes in `from` say of themselves that the container draws, such as

@@ -137,6 +137,8 @@ test("single values: glass unions, vertical text, grain, image scale and foregro
   const union = "iOS/SwiftUICore.View.glassEffectUnion(id:namespace:)";
   assert.equal(drawn([union, { id: v(1), namespace: v("bar") }]).materialUnion, '"bar 1"');
   assert.deepEqual(drawn([union, { id: v(null) }]), {});
+  const container = (spacing) => drawn(["iOS/SwiftUICore.GlassEffectContainer.init(spacing:content:)", { spacing }]).materialUnionDistance;
+  assert.deepEqual([container(dp(20)), container(v(null))], ["20dp", "8dp"]);
   const orientation = "macOS/AppKit.NSTextLayoutOrientationProvider.layoutOrientation";
   assert.equal(drawn([orientation, "vertical"]).writingMode, "vertical-rl");
   const backdrop = "Compose/androidx.compose.ui.draw.BackdropBlurScope.grainIntensity";

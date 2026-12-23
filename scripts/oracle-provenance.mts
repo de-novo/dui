@@ -1,7 +1,7 @@
 // Comparison evidence is independent of alignment, verification exclusions and scoring.
 import { createHash } from "node:crypto";
 import { compareDeterminismInputs } from "./chrome-reference-determinism.mts";
-import { NEVER_SETTLED_TIME_DEPENDENT, type Json } from "./oracle-alignment.mts";
+import { type Json } from "./oracle-alignment.mts";
 
 export type ProvenanceArgs = {
   "model-build-sha256"?: string;
@@ -36,7 +36,7 @@ function route(value: unknown, pathOnly = false) {
 
 function modelPhase(model: Json, component: string, screen?: Json) {
   const codes = new Set((model.diagnostics ?? []).map((item: Json) => item.code));
-  if (codes.has(NEVER_SETTLED_TIME_DEPENDENT)) return "unsettled";
+  if (codes.has("never-settled-time-dependent")) return "unsettled";
   const selection = model.executedDocument?.time?.selection;
   if (
     selection?.kind === "settle" &&

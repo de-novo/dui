@@ -113,12 +113,13 @@ fn translucent(
 /// opacity. `area` is where it is drawn, for the raster's resolution under a transform.
 /// The filter runs before the opacity, so its cache keys on the stable source image.
 pub(crate) fn sprite(
-    paint: &Value,
+    layer: &Value,
     (area, (width, height)): (Bounds<Pixels>, (f32, f32)),
     opacity: f32,
     (values, env): (&BTreeMap<String, RValue>, &RenderEnv),
     window: &mut Window,
 ) -> Option<Arc<RenderImage>> {
+    let paint = layer.get("paint")?;
     if is_computed(paint) {
         return gradient::image(paint, width, height, opacity, env, window)
             .map(crate::color_filter::image);
@@ -128,16 +129,14 @@ pub(crate) fn sprite(
     }
     let scale = window.scale_factor() * crate::transform::raster_stretch(area);
     let image = crate::raster::tile_image(paint, (width, height), scale, env, window)?;
-    let side = |length| crate::raster::svg_side(length, scale);
-    let image = crate::nearest::sampled(values, image, (side(width), side(height)), window);
+    let covered = crate::raster::svg_size((width, height), scale);
+    let image = crate::nearest::sampled(values, image, covered, window);
+    let image = crate::layer_picture::filtered(layer, image, window)?;
     translucent(crate::color_filter::image(image), opacity, window)
 }
 
 pub(crate) fn is_gradient(paint: &Value) -> bool {
-    matches!(
-        paint.get("kind").and_then(Value::as_str),
-        Some("linearGradient" | "radialGradient" | "conicGradient")
-    )
+    gradient::is_gradient(paint.get("kind").and_then(Value::as_str))
 }
 
 /// A paint with a color to compute at each point.
@@ -182,12 +181,17 @@ fn tile_size(
                 (None, None, _) => natural,
             }
         }
-        Some(fit @ ("cover" | "contain")) => {
+        Some(fit @ ("cover" | "contain" | "scaleDown")) => {
             let Some((width, height)) = proportions else {
                 return area;
             };
             let (x, y) = (area.0 / width, area.1 / height);
-            let scale = if fit == "cover" { x.max(y) } else { x.min(y) };
+            let scale = match fit {
+                "cover" => x.max(y),
+                // One time the intrinsic size at most.
+                "scaleDown" => x.min(y).min(natural.0 / width),
+                _ => x.min(y),
+            };
             (width * scale, height * scale)
         }
         _ => natural,
@@ -368,7 +372,7 @@ pub(crate) fn paint(
         }
         let is_image = paint.get("kind").and_then(Value::as_str) == Some("image");
         let intrinsic = is_image
-            .then(|| crate::raster::intrinsic(paint, env))
+            .then(|| crate::layer_picture::natural(layer, env))
             .flatten();
         let Some(Tiles {
             clip: clip_area,
@@ -390,17 +394,18 @@ pub(crate) fn paint(
         };
         // GPUI draws sprites on whole device pixels, which moves and resizes tiles that do
         // not fit them.
-        if is_computed(paint)
+        let uneven = is_computed(paint)
             && xs.len() * ys.len() > 1
+            && crate::raster::fractional((width, height), window.scale_factor());
+        if (uneven || crate::image_part::of(paint).is_some())
             && !crate::transform::active()
-            && crate::raster::fractional((width, height), window.scale_factor())
             && paint_exact(opacity, bounds, clip_area, layer, values, env, window).is_some()
         {
             continue;
         }
         // Rasterize each layer once, even for repeated tiles and rounded masks.
         let sprite = sprite(
-            paint,
+            layer,
             (clip_area, (width, height)),
             opacity,
             (values, env),
@@ -551,7 +556,7 @@ fn unsupported_reason(layer: &Value, env: &RenderEnv) -> Option<&'static str> {
     let Some(paint) = layer.get("paint") else {
         return Some("fill layer is missing paint");
     };
-    paint_reason(paint, env)
+    paint_reason(paint, env).or_else(|| crate::layer_picture::unsupported(layer))
 }
 
 /// Why the painter cannot draw a fill paint; `None` when it can.
@@ -563,9 +568,7 @@ pub(crate) fn paint_reason(paint: &Value, env: &RenderEnv) -> Option<&'static st
             .and_then(parse_color)
             .is_none()
             .then_some("solid fill has an invalid color"),
-        Some("linearGradient" | "radialGradient" | "conicGradient") => {
-            gradient::unsupported_reason(paint, env)
-        }
+        kind if gradient::is_gradient(kind) => gradient::unsupported_reason(paint, env),
         Some("ripple") => ripple::unsupported_reason(paint, env),
         Some("image") => None,
         _ => Some("unknown fill paint kind"),

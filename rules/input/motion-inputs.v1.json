@@ -62,6 +62,7 @@
       {"inputs": ["androidx.compose.animation.ContentTransform.targetContentZIndex"], "verdict": "needs-context", "note": "The stacking order of the two contents while both show; the model takes it from `zIndex` of the state"},
       {"inputs": ["androidx.compose.animation.AnimatedContentKt.*", "androidx.compose.animation.AnimatedContentDefaults.*", "androidx.compose.animation.ContentTransform.*", "androidx.compose.animation.AnimatedContentTransitionScope.using", "androidx.compose.animation.SizeTransform.*"], "verdict": "converted", "where": "`presence` animations of the two contents and a `geometry` that changes `size`"},
       {"inputs": ["androidx.compose.animation.AnimatedContentTransitionScope.slide*", "androidx.compose.animation.*SlideDirection*"], "verdict": "converted", "where": "`presence` animations that move the content", "note": "the sizes of the content and its container come with the fact"},
+      {"inputs": ["androidx.compose.animation.AnimatedContentTransitionScope.contentAlignment"], "verdict": "converted", "where": "`anchor` of the `geometry` that resizes the container", "note": "where the content stays while the size of its container changes"},
       {"inputs": ["androidx.compose.animation.*KeepUntilTransitionsFinished"], "verdict": "not-visual", "note": "It keeps the old content for as long as the new one arrives and moves nothing"},
       {"inputs": ["androidx.compose.animation.VeilConfig.*", "androidx.compose.animation.*.veil"], "verdict": "converted", "where": "a `background` that fades on a node over the content"},
       {"inputs": ["androidx.compose.animation.EnterExitTransitionConfig.*", "androidx.compose.animation.EnterTransition.config", "androidx.compose.animation.ExitTransition.config", "androidx.compose.animation.FadeConfig.*", "androidx.compose.animation.ScaleConfig.*", "androidx.compose.animation.SlideConfig.*", "androidx.compose.animation.ChangeSizeConfig.*"], "verdict": "converted", "where": "the tracks and timing of the `presence` animation"},
@@ -308,7 +309,7 @@
       {"inputs": ["AppKit.NSAnimation.*"], "verdict": "not-visual", "note": "reports"},
       {"inputs": ["AppKit.NSScrubber.floatsSelectionViews"], "verdict": "converted", "where": "`geometry` that changes `position`"},
       {"inputs": ["AppKit.NSPopover.animates"], "verdict": "converted", "where": "`opacity` and `transform` of an `enter` and an `exit` animation", "note": "`anchor` is the side with the tip of the arrow; without `animates` it is there and gone at once"},
-      {"inputs": ["AppKit.NSDragging*"], "verdict": "open", "note": "The documentation names no time or curve. The window server moves the dragged picture, and a drag takes the mouse of the person at the Mac"},
+      {"inputs": ["AppKit.NSDragging*"], "verdict": "open", "note": "The documentation names no time or curve. Tried on macOS 26.5 with events given only to the probe's own window: the drag begins, but the window server lays a window over the whole screen, draws the picture inside it and does not end the drag at the probe's mouse-up, so it cannot be measured without taking the screen of the person at the Mac"},
       {"inputs": ["AppKit.NSScrubber.*"], "verdict": "open", "note": "The reference names the animation without a number"},
       {"inputs": ["AppKit.NSSound.duration"], "verdict": "not-visual", "note": "sound"}
     ],

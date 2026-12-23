@@ -446,6 +446,16 @@ test("Compose modifiers convert in the order of the chain", () => {
     ).tracks,
     [dp(40), { fr: 1 }],
   );
+  // A percentage counts from the space the gaps leave: 0.25 × (size − 2 × 8dp).
+  const quarter = { api: "androidx.compose.foundation.layout.GridTrackSize.Companion.Percentage", args: { value: { value: 0.25 } } };
+  const share = { value: 25, unit: "percent" };
+  const columns = [[GRID + "column", quarter], [GRID + "column", { fr: 1 }], [GRID + "column", quarter]];
+  assert.deepEqual(winner(chain([...columns, [GRID + "columnGap", 8, "dp"]]), "gridTemplateColumns").tracks, [
+    { sum: [share, dp(-4)] },
+    { fr: 1 },
+    { sum: [share, dp(-4)] },
+  ]);
+  assert.deepEqual(winner(chain(columns), "gridTemplateColumns").tracks, [share, { fr: 1 }, share]);
 });
 
 test("Compose values follow the SDK: colors, shapes, tonal surfaces and text styles", () => {

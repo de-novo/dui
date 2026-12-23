@@ -130,6 +130,7 @@ impl SharedPainter<'_> {
 impl<'a> SharedPainter<'a> {
     pub(super) fn paint_tree(&self, root: &'a BoxNode, window: &mut Window, cx: &mut App) {
         self.find_light_anchors(root);
+        self.find_glass(root);
         let steps = crate::paint_order::order(self, root);
         collect_raised(&steps, &mut self.raised.borrow_mut());
         self.paint_steps(&steps, window, cx);
@@ -148,6 +149,7 @@ impl<'a> SharedPainter<'a> {
                     if self.decorates(of) {
                         self.within(clips, window, &mut |window| {
                             self.paint_decoration(of, window);
+                            self.paint_particles(of, window, cx);
                             self.paint_drawing_side(of, Part::Under, window, cx);
                         });
                     }

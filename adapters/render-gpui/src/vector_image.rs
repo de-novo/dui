@@ -165,19 +165,21 @@ impl Vector {
         self.natural
     }
 
-    /// An inline drawing on `columns` by `rows` pixels, `unit` of which are one CSS px. It is
-    /// a part of the page, so without a `viewBox` it keeps its size in a larger box.
+    /// The part `[left, top, columns, rows]` of an inline drawing on `whole` pixels, `unit` of
+    /// which are one CSS px. It is a part of the page, so without a `viewBox` it keeps its
+    /// size in a larger box.
     pub(crate) fn drawing(
         &self,
-        columns: u32,
-        rows: u32,
+        whole: (u32, u32),
+        [left, top, columns, rows]: [u32; 4],
         unit: f32,
     ) -> Option<Arc<gpui::RenderImage>> {
-        if self.view.is_some() {
-            return self.sprite(columns, rows);
-        }
-        let pixels = self.draw(columns, rows, Transform::from_scale(unit, unit))?;
-        sprite(columns, rows, pixels)
+        let transform = match self.view {
+            Some(_) => self.fitted(whole.0, whole.1),
+            None => Transform::from_scale(unit, unit),
+        };
+        let transform = transform.post_translate(-(left as f32), -(top as f32));
+        sprite(columns, rows, self.draw(columns, rows, transform)?)
     }
 
     /// The image at `columns` by `rows` pixels as an atlas sprite.
@@ -187,9 +189,14 @@ impl Vector {
 
     /// The image at `columns` by `rows` pixels, as straight-alpha BGRA bytes.
     pub(crate) fn pixels(&self, columns: u32, rows: u32) -> Option<Vec<u8>> {
+        self.draw(columns, rows, self.fitted(columns, rows))
+    }
+
+    /// Puts the image on `columns` by `rows` pixels.
+    fn fitted(&self, columns: u32, rows: u32) -> Transform {
         let own = (self.tree.size().width(), self.tree.size().height());
         let shown = (columns as f32, rows as f32);
-        let transform = match self.view {
+        match self.view {
             // The tree already maps the view box to the file's own size.
             Some(view) => {
                 let (from, to) = (view.place(own), view.place(shown));
@@ -197,8 +204,7 @@ impl Vector {
                 Transform::from_row(sx, 0.0, 0.0, sy, to[2] - from[2] * sx, to[3] - from[3] * sy)
             }
             None => Transform::from_scale(shown.0 / own.0, shown.1 / own.1),
-        };
-        self.draw(columns, rows, transform)
+        }
     }
 
     fn draw(&self, columns: u32, rows: u32, transform: Transform) -> Option<Vec<u8>> {

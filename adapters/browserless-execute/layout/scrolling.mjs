@@ -192,6 +192,16 @@ export function installElementScrolling() {
   }
 }
 
+/** Scrolling inside a frame. Its layout is unknown, so a request is counted and never answered. */
+export function installFrameScrolling(frame) {
+  for (const api of ['scroll', 'scrollTo', 'scrollBy', 'scrollIntoView']) {
+    define(api, () => {
+      unresolvedScrolls++;
+      return new window.Promise(() => {});
+    }, frame.Element.prototype);
+  }
+}
+
 export function installViewportScrolling() {
   define('scrollTo', (...args) => {
     const pair = args.length >= 2;

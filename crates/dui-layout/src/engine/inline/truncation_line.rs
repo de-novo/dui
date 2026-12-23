@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     engine::{
-        atomic_baseline, bidi,
+        atomic_baseline, bidi, glyph_space,
         output::{BlockEllipsisAnchor, LayoutError, TextLineFragment},
         percentages::bases::record_is_flex_or_grid_item,
         reasons::push_unresolved_once,
@@ -572,7 +572,7 @@ pub(in crate::engine) fn prepare_inline_truncations(
             .map_err(|error| LayoutError(error.to_string()))?;
         let context = builder.tree.get_node_context(record.taffy);
         let layout = InlineBlockLayout::in_solved_box(record, context, layout);
-        let ellipsis = measurer.measure("…", &record.inline_container_style, None);
+        let mut ellipsis = measurer.measure("…", &record.inline_container_style, None);
         if !ellipsis.width.is_finite() || ellipsis.width < 0.0 {
             push_unresolved_once(
                 &mut record.unresolved,
@@ -584,6 +584,14 @@ pub(in crate::engine) fn prepare_inline_truncations(
         let mut text = BrokenText::new(tokens, layout);
         if truncation.fit_text(&mut text, record, layout, ellipsis, measurer) {
             record.inline_tokens.clone_from(&text.tokens);
+        }
+        // At the end of its line it leaves its letter spacing out like a letter.
+        if text
+            .tokens
+            .iter()
+            .any(|token| glyph_space::trailing(token) != 0.0)
+        {
+            ellipsis.width -= record.inline_container_style.font.letter_spacing;
         }
         record.inline_truncations = truncation.lines(&text, record, layout, ellipsis, measurer);
     }

@@ -224,6 +224,10 @@ pub struct BoxNode {
     /// [`BoxNode::transform`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placed_transform: Option<crate::transform::Matrix4>,
+    /// On a box whose particles have depth: the map from its `x`, `y` and distance in front of
+    /// its plane to the painted page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub particle_view: Option<crate::transform::Matrix4>,
     /// On a copy that `repeatedCopies` adds: the factors its colors and opacity are
     /// multiplied by ([`crate::repeated_copies`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -284,6 +288,7 @@ impl BoxNode {
             scroll_indicators: None,
             scroll_edge_lines: Vec::new(),
             placed_transform: None,
+            particle_view: None,
             copy_tint: None,
             gaps: Vec::new(),
             children: Vec::new(),

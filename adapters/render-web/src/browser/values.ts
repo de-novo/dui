@@ -1,4 +1,5 @@
 import { pathDataCss } from "./fills.js";
+import { isUnverifiedExecution } from "./unverified-executions.js";
 
 export type Json = Record<string, any>;
 
@@ -30,6 +31,8 @@ export declare const raisePaintedTopLayers: typeof import("../top-layer-paint.js
 export declare const clearGlyphRounding: typeof import("../glyph-advance-rounding.js").clearGlyphRounding;
 export declare const roundGlyphAdvances: typeof import("../glyph-advance-rounding.js").roundGlyphAdvances;
 export declare const magnifyLensRows: typeof import("../lens-magnification.js").magnifyLensRows;
+export declare const clearInteractiveFrames: typeof import("../interactive-frame.js").clearInteractiveFrames;
+export declare const frameInteractiveAreas: typeof import("../interactive-frame.js").frameInteractiveAreas;
 export declare const clearDecorationLayers: typeof import("../decoration-area.js").clearDecorationLayers;
 export declare const paintOnDecorationAreas: typeof import("../decoration-area.js").paintOnDecorationAreas;
 
@@ -128,15 +131,6 @@ export const RENDERER_CSS = `
 .dui-unverified-screen-label{position:absolute;left:0;top:0;max-width:calc(100% - 8px);box-sizing:border-box;padding:1px 6px;border:0 dashed #737373;border-width:0 1px 1px 0;color:#262626;background-color:#f5f5f5;background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,rgba(0,0,0,.07) 5px,rgba(0,0,0,.07) 6px);font:11px/1.5 ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
 
-/** Diagnostic codes that make an executed screen unverified (#922 layout reads, #1001
- * never-settled combined output, #1173 script effects without interpolation). */
-export const UNVERIFIED_EXECUTION_DIAGNOSTICS = new Set([
-  "layout-read-unknown",
-  "never-settled-time-dependent",
-  "script-animation-unverified",
-  "random-values-unseeded",
-]);
-
 /**
  * One whole-screen marker for a screen the model labels unverified. The observed styles stay
  * drawn; the frame and label state that the drawing is not a fact. The marker sits outside the
@@ -144,7 +138,7 @@ export const UNVERIFIED_EXECUTION_DIAGNOSTICS = new Set([
  */
 export function unverifiedScreenMarker(model: Json): HTMLElement | undefined {
   const diagnostic = (model.diagnostics ?? []).find((entry: Json) =>
-    UNVERIFIED_EXECUTION_DIAGNOSTICS.has(entry?.code),
+    isUnverifiedExecution(entry?.code),
   );
   if (!diagnostic) return undefined;
   const reason = String(diagnostic.code);

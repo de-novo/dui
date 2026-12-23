@@ -150,14 +150,16 @@ function index(facts) {
   };
 }
 
-/// The table. A view the application puts behind the rows covers the ground.
+/// The table, or the List of SwiftUI, whose sections (`has:sections`) keep their own space. A view
+/// the application puts behind the rows covers the ground.
 export function list(facts) {
   const { height } = facts.frame(TABLE.grouped);
   const under = round(height - rowTop(facts, TABLE.grouped) - 2 * rowHeight(facts));
   return {
     source: "tableView",
+    hands: ["first", "last"],
     open: [
-      unmeasured("A List of SwiftUI", `!${STYLES}`),
+      unmeasured("A list that names no style of a UITableView or of a List", `!${STYLES}|inset`),
       { if: ["slot:index"], what: "An index longer than the table, which UIKit shortens with dots" },
       unmeasured("The index of a table with grounds under its sections", "slot:index", GROUPED),
     ],
@@ -166,12 +168,13 @@ export function list(facts) {
       source: "measured",
       style: { position: "relative", direction: "column", width: "fill", background: "$systemGroupedBackground" },
       when: [
-        { if: ["variant:plain"], style: { background: facts.color("tableGround", TABLE.plain, "ground") } },
-        { if: [GROUPED], style: { background: facts.color("groupedTableGround", TABLE.grouped, "ground"), paddingBottom: under } },
+        { if: ["variant:plain|inset"], style: { background: facts.color("tableGround", TABLE.plain, "ground") } },
+        { if: [GROUPED], style: { background: facts.color("groupedTableGround", TABLE.grouped, "ground") } },
+        { if: [GROUPED, "!has:sections"], style: { paddingBottom: under } },
       ],
       parts: [
         { name: "background", style: cover, slot: "background" },
-        { name: "items", style: { position: "relative", direction: "column", width: "fill" }, when: [{ if: ["variant:inset-grouped"], style: { paddingX: insetSide(facts) } }], slot: "content" },
+        { name: "items", style: { position: "relative", direction: "column", width: "fill" }, when: [{ if: ["variant:inset-grouped", "!has:sections"], style: { paddingX: insetSide(facts) } }], slot: "content" },
         index(facts),
       ],
     },

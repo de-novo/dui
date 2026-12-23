@@ -52,7 +52,7 @@ function probe(cases) {
 }
 
 function keywordCandidates() {
-  const validateSource = ["validate.rs", "simple.rs"]
+  const validateSource = ["validate.rs", "simple.rs", "simple/shapes.rs"]
     .map((file) =>
       fs.readFileSync(path.join(repoRoot, "crates/dui-core/src/source_model", file), "utf8"),
     )

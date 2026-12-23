@@ -293,7 +293,7 @@ fn marker_content_url_becomes_a_content_image_and_list_style_image_does_not() {
             from_content,
         } => match image.as_ref() {
             sm::StyleValue::Image {
-                paint: sm::FillPaint::Image { reference },
+                paint: sm::FillPaint::Image { reference, .. },
                 ..
             } => Some((format!("{reference:?}"), *from_content)),
             _ => None,

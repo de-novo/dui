@@ -1,10 +1,11 @@
 //! The CSS name of each model property and the model properties of each CSS name.
 
-use super::cache::{CSS_PROPERTY_IDS, CSS_PROPERTY_NEXT_ID};
+use super::cache::{COMPLETION_PROPERTIES_CACHE, CSS_PROPERTY_IDS, CSS_PROPERTY_NEXT_ID};
 use super::logical_competitors::writing_independent_competitors;
 use crate::cascade::writing_mode;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
     use sm::StyleProperty as P;
@@ -389,7 +390,20 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
     }
 }
 
-pub(super) fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StyleProperty> {
+pub(super) fn cascade_model_properties(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+) -> Rc<BTreeSet<sm::StyleProperty>> {
+    COMPLETION_PROPERTIES_CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .entry(table_id)
+            .or_insert_with(|| Rc::new(cascade_model_properties_uncached(table)))
+            .clone()
+    })
+}
+
+fn cascade_model_properties_uncached(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StyleProperty> {
     let mut out = BTreeSet::new();
     for rule in &table.rules {
         if dui_css::rule_targets_pseudo_element(rule) {

@@ -66,6 +66,8 @@ function atGravity(value, words, direction) {
   if (x === undefined || y === undefined) return;
   if (x === "fill" && y === "fill") return value;
   if (value.layers.some((layer) => layer.paint.kind !== "image")) return NONE;
+  // The natural size of an inset drawable is that of the picture and its insets.
+  if (value.layers.some((layer) => layer.position)) return;
   const full = { value: 100, unit: "percent" };
   const size = { kind: "explicit", ...(x === "fill" ? { width: full } : {}), ...(y === "fill" ? { height: full } : {}) };
   const position = { x: { alignment: x === "fill" ? 0 : x }, y: { alignment: y === "fill" ? 0 : y } };

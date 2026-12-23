@@ -1,17 +1,11 @@
 //! Loads each image once and keeps it for painting.
 
 use super::{context::SharedPaintContext, image_content, image_view_box};
-use crate::{RenderEnv, serialized_inline_svg_in_box, vector_image::Vector};
+use crate::{RenderEnv, vector_image::Vector};
 use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
 pub(super) type Image = Arc<gpui::RenderImage>;
-
-/// The columns and rows of a drawing, the bits of its unit and opacity, and the bits of
-/// the content box it was laid out in.
-type DrawnSize = (u32, u32, u32, u32, (u32, u32));
-/// Inline SVG drawings by node id, at the last zoom level each was drawn at.
-pub(super) type InlineSvgDrawings = BTreeMap<String, (DrawnSize, Option<Image>)>;
 
 #[derive(Default)]
 pub(crate) struct Images {
@@ -204,43 +198,6 @@ impl SharedPaintContext {
         images.decoded.insert(cache_key, loaded.clone());
         loaded
     }
-
-    /// The drawing rasterized into `columns` by `rows` pixels for a content box of `content`
-    /// CSS pixels.
-    pub(super) fn svg(
-        &self,
-        node: &Value,
-        env: &RenderEnv,
-        (columns, rows, unit): (u32, u32, f32),
-        content: (f32, f32),
-        (color, text): (Option<u32>, crate::inline_svg::RootText),
-        opacity: f32,
-    ) -> Option<Image> {
-        // Inline drawings are this model's own, so they stay out of the shared store.
-        let mut drawings = self.inline_svg.borrow_mut();
-        let id = node.get("id")?.as_str()?;
-        let size = (
-            columns,
-            rows,
-            unit.to_bits(),
-            opacity.to_bits(),
-            (content.0.to_bits(), content.1.to_bits()),
-        );
-        if let Some((drawn, image)) = drawings.get(id)
-            && *drawn == size
-        {
-            return image.clone();
-        }
-        let root_box = Some((f64::from(content.0), f64::from(content.1)));
-        let loaded = serialized_inline_svg_in_box(node, color, env, (root_box, text))
-            .ok()
-            .and_then(|svg| Vector::read(svg.as_bytes())?.drawing(columns, rows, unit))
-            .and_then(|image| crate::image_with_opacity(image, opacity));
-        if let Some((_, Some(old))) = drawings.insert(id.into(), (size, loaded.clone())) {
-            crate::raster::discard(old);
-        }
-        loaded
-    }
 }
 
 const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
@@ -335,7 +292,7 @@ mod tests {
                 r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32"><text x="1" y="22" font-family="Absent, serif">{label}</text></svg>"#
             );
             let image = Vector::read(svg.as_bytes())
-                .and_then(|svg| svg.drawing(64, 32, 1.))
+                .and_then(|svg| svg.drawing((64, 32), [0, 0, 64, 32], 1.))
                 .expect("visible SVG text");
             assert!(
                 image

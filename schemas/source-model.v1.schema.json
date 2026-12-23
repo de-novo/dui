@@ -2054,7 +2054,9 @@
             "point",
             "line",
             "rectangle",
-            "ellipse"
+            "ellipse",
+            "box",
+            "ball"
           ]
         },
         "outline": {
@@ -2068,103 +2070,186 @@
         "cells": {
           "type": "array",
           "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "rate",
-              "lifetime",
-              "width",
-              "height",
-              "color"
-            ],
-            "properties": {
-              "rate": {
-                "type": "number",
-                "minimum": 0
-              },
-              "lifetime": {
-                "type": "number",
-                "minimum": 0
-              },
-              "lifetimeRange": {
+            "$ref": "#/$defs/particleCell"
+          }
+        },
+        "on": {
+          "enum": [
+            "corners",
+            "sides"
+          ]
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "z": {
+          "type": "number"
+        },
+        "order": {
+          "enum": [
+            "oldest-first",
+            "newest-first",
+            "farthest-first"
+          ]
+        },
+        "additive": {
+          "type": "boolean"
+        },
+        "facesViewer": {
+          "type": "boolean"
+        }
+      }
+    },
+    "particleCell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rate",
+        "lifetime",
+        "width",
+        "height",
+        "color"
+      ],
+      "properties": {
+        "rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lifetimeRange": {
+          "type": "number"
+        },
+        "speed": {
+          "type": "number"
+        },
+        "speedRange": {
+          "type": "number"
+        },
+        "direction": {
+          "type": "number"
+        },
+        "directionRange": {
+          "type": "number"
+        },
+        "accelerationX": {
+          "type": "number"
+        },
+        "accelerationY": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "round": {
+          "type": "boolean"
+        },
+        "scale": {
+          "type": "number"
+        },
+        "scaleRange": {
+          "type": "number"
+        },
+        "scaleSpeed": {
+          "type": "number"
+        },
+        "spin": {
+          "type": "number"
+        },
+        "spinRange": {
+          "type": "number"
+        },
+        "color": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "colorRange": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "colorSpeed": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "cone": {
+          "type": "number",
+          "description": "Degrees: particles leave at any angle up to this one from the direction, all around it in space."
+        },
+        "accelerationZ": {
+          "type": "number"
+        },
+        "picture": {
+          "type": "object",
+          "description": "What a particle shows instead of a box of its color, which multiplies it.",
+          "additionalProperties": false,
+          "required": [
+            "image"
+          ],
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/drawImageSource"
+            },
+            "part": {
+              "type": "array",
+              "description": "The part that is drawn, x y width height in shares of the picture.",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
                 "type": "number"
-              },
-              "speed": {
-                "type": "number"
-              },
-              "speedRange": {
-                "type": "number"
-              },
-              "direction": {
-                "type": "number"
-              },
-              "directionRange": {
-                "type": "number"
-              },
-              "accelerationX": {
-                "type": "number"
-              },
-              "accelerationY": {
-                "type": "number"
-              },
-              "width": {
-                "type": "number",
-                "minimum": 0
-              },
-              "height": {
-                "type": "number",
-                "minimum": 0
-              },
-              "round": {
-                "type": "boolean"
-              },
-              "scale": {
-                "type": "number"
-              },
-              "scaleRange": {
-                "type": "number"
-              },
-              "scaleSpeed": {
-                "type": "number"
-              },
-              "spin": {
-                "type": "number"
-              },
-              "spinRange": {
-                "type": "number"
-              },
-              "color": {
-                "type": "array",
-                "minItems": 4,
-                "maxItems": 4,
-                "items": {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 1
-                }
-              },
-              "colorRange": {
-                "type": "array",
-                "minItems": 4,
-                "maxItems": 4,
-                "items": {
-                  "type": "number"
-                }
-              },
-              "colorSpeed": {
-                "type": "array",
-                "minItems": 4,
-                "maxItems": 4,
-                "items": {
-                  "type": "number"
-                }
-              },
-              "most": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
               }
+            },
+            "pixels": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "enlarged": {
+              "$ref": "#/$defs/drawInterpolation"
+            },
+            "reduced": {
+              "$ref": "#/$defs/drawInterpolation"
             }
+          }
+        },
+        "cells": {
+          "type": "array",
+          "description": "What each particle sets free on its way.",
+          "items": {
+            "$ref": "#/$defs/particleCell"
           }
         }
       }
@@ -8043,6 +8128,185 @@
         "inherited"
       ]
     },
+    "meshGrid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows",
+        "points"
+      ],
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "points": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4225,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "color"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+              },
+              "left": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              "top": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              "right": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              "bottom": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "curve": {
+          "enum": [
+            "linear",
+            "smooth",
+            "smoothLevel"
+          ]
+        },
+        "patch": {
+          "description": "What a patch makes of its four sides: a surface of the handles, or a mix of the sides, whose colors are premultiplied.",
+          "enum": [
+            "handles",
+            "sides"
+          ]
+        },
+        "interpolation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "space"
+          ],
+          "properties": {
+            "space": {
+              "enum": [
+                "srgb",
+                "srgbLinear",
+                "displayP3",
+                "a98Rgb",
+                "prophotoRgb",
+                "rec2020",
+                "lab",
+                "oklab"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "meshGradient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "columns",
+        "rows",
+        "points"
+      ],
+      "properties": {
+        "kind": {
+          "const": "meshGradient"
+        },
+        "columns": {
+          "$ref": "#/$defs/meshGrid/properties/columns"
+        },
+        "rows": {
+          "$ref": "#/$defs/meshGrid/properties/rows"
+        },
+        "points": {
+          "$ref": "#/$defs/meshGrid/properties/points"
+        },
+        "curve": {
+          "$ref": "#/$defs/meshGrid/properties/curve"
+        },
+        "patch": {
+          "$ref": "#/$defs/meshGrid/properties/patch"
+        },
+        "interpolation": {
+          "$ref": "#/$defs/meshGrid/properties/interpolation"
+        }
+      }
+    },
     "fillPaint": {
       "oneOf": [
         {
@@ -8417,6 +8681,7 @@
             }
           }
         },
+        { "$ref": "#/$defs/meshGradient" },
         {
           "type": "object",
           "additionalProperties": false,
@@ -8427,6 +8692,14 @@
           "properties": {
             "kind": {
               "const": "image"
+            },
+            "part": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
             },
             "reference": {
               "oneOf": [
@@ -8999,6 +9272,7 @@
                       }
                     }
                   },
+                  { "$ref": "#/$defs/meshGradient" },
                   {
                     "type": "object",
                     "additionalProperties": false,
@@ -9009,6 +9283,14 @@
                     "properties": {
                       "kind": {
                         "const": "image"
+                      },
+                      "part": {
+                        "type": "array",
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "number"
+                        }
                       },
                       "reference": {
                         "oneOf": [
@@ -9093,7 +9375,8 @@
                         "enum": [
                           "auto",
                           "cover",
-                          "contain"
+                          "contain",
+                          "scaleDown"
                         ]
                       }
                     }
@@ -9245,6 +9528,80 @@
                   "color",
                   "luminosity"
                 ]
+              },
+              "resolution": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "filter": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "amount"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "brightness",
+                            "contrast",
+                            "grayscale",
+                            "invert",
+                            "opacity",
+                            "saturate",
+                            "sepia"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "degrees"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "hueRotate"
+                        },
+                        "degrees": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "values"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "colorMatrix"
+                        },
+                        "values": {
+                          "type": "array",
+                          "minItems": 20,
+                          "maxItems": 20,
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
               }
             }
           }
@@ -12330,6 +12687,41 @@
                     "minItems": 3,
                     "maxItems": 3
                   }
+                }
+              }
+            },
+            {
+              "description": "The mesh gradient of a fill layer, whose shares count from a rectangle. It may paint outside of that.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x",
+                "y",
+                "width",
+                "height",
+                "gradient"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "meshGradient"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "gradient": {
+                  "$ref": "#/$defs/meshGrid"
                 }
               }
             },

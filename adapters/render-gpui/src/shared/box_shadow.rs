@@ -685,17 +685,59 @@ pub(super) fn paint_outer(window: &mut Window, caster: &Caster, shadows: &[gpui:
     }
 }
 
-/// Paint the inset shadows of a padding box, above the background.
+/// Whether a shadow is a band of one width along the inner edge of a box.
+pub(super) fn is_band(shadow: &gpui::BoxShadow) -> bool {
+    let still = shadow.offset == gpui::Point::default();
+    shadow.inset && still && shadow.blur_radius <= px(0.0) && shadow.spread_radius > px(0.0)
+}
+
+/// A band inside a round outline that no border covers, as one antialiased path: Chrome
+/// draws its outer edge as smooth as that of the background. `false` when it is another
+/// shadow, or the box does not stand on whole device pixels, whose sides Chrome keeps sharp.
+fn paint_band(
+    window: &mut Window,
+    (outline, radii): (Rect, EllipticalRadii),
+    shadow: &gpui::BoxShadow,
+) -> bool {
+    let whole = |edge: Pixels| {
+        let device = f32::from(edge) * window.scale_factor();
+        (device - device.round()).abs() < 1e-3
+    };
+    let sides = [
+        outline.left(),
+        outline.top(),
+        outline.right(),
+        outline.bottom(),
+    ];
+    if crate::transform::active()
+        || !is_band(shadow)
+        || !rounded(radii)
+        || !sides.into_iter().all(whole)
+    {
+        return false;
+    }
+    let area = super::clip_path::Area::Rounded(outline, radii);
+    let Some(band) = super::box_shape::band(&area, shadow.spread_radius) else {
+        return false;
+    };
+    window.paint_path(band, shadow.color);
+    true
+}
+
+/// Paint the inset shadows of a box's padding box, above the background.
 pub(super) fn paint_inset(
     window: &mut Window,
-    padding_box: Rect,
-    radii: EllipticalRadii,
+    border_box: Rect,
+    (padding_box, radii): (Rect, EllipticalRadii),
     shadows: &[gpui::BoxShadow],
 ) {
     if padding_box.is_empty() {
         return;
     }
     for shadow in shadows.iter().filter(|shadow| shadow.inset) {
+        if border_box == padding_box && paint_band(window, (padding_box, radii), shadow) {
+            continue;
+        }
         let hole = (padding_box + shadow.offset).dilate(-shadow.spread_radius);
         let spread = f32::from(shadow.spread_radius);
         let hole_radii = spread_radii(radii, -spread, padding_box, hole);

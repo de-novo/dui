@@ -221,3 +221,28 @@ fn font_size_adjust_scales_the_used_size_and_keeps_em() {
         "{child:?}"
     );
 }
+
+/// The `opsz` axis of the text of the child: its value and how many there are.
+fn optical_size_of(parent: Vec<(P, sm::StyleValue)>, child: Vec<(P, sm::StyleValue)>) -> Vec<f64> {
+    let tree = nested(parent, child);
+    let font = &box_by_id(&tree, "child").text_lines[0].style.font;
+    let axes = font.variation_axes.iter().filter(|axis| axis.tag == "opsz");
+    axes.map(|axis| axis.value).collect()
+}
+
+#[test]
+fn an_optical_size_is_the_axis_of_the_font_and_is_inherited() {
+    let size = (P::FontSize, px(20.0));
+    assert_eq!(
+        optical_size_of(vec![(P::FontOpticalSize, px(300.0)), size.clone()], vec![]),
+        [300.0]
+    );
+    let auto = (P::FontOpticalSize, keyword("auto"));
+    assert!(optical_size_of(vec![(P::FontOpticalSize, px(300.0))], vec![auto]).is_empty());
+    // A zoomed text keeps the optical size of its style.
+    let zoomed = vec![
+        (P::FontOpticalSize, px(300.0)),
+        (P::Zoom, sm::StyleValue::Number { value: 2.0 }),
+    ];
+    assert_eq!(optical_size_of(vec![size], zoomed), [300.0]);
+}
