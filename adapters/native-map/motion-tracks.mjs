@@ -86,7 +86,7 @@ export function tracksOf(fact, all, { convert, ownTransform, additive }) {
   const { platform, input, unit, place } = fact;
   const rule = ruleOf(platform, "properties", input);
   if (rule?.open) gap(rule.open, input);
-  const own = rule?.placed ? placed(all, { place: rule.axis && place ? place[rule.axis] : place, additive }) : all;
+  const own = rule?.placed ? placed(all, { place, axis: rule.axis, additive }) : all;
   const frames = additive ? added(own, rule) : own;
   if (rule?.part) {
     if (ownTransform) gap("mixedTransform", input);

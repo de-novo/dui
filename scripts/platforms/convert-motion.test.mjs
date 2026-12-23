@@ -45,8 +45,8 @@ test("each spec has the timing the sampler is checked with", () => {
 });
 
 test("each fact has the animations the sampler is checked with", () => {
-  for (const { name, platform, facts, animations: expected, parts: added = [] } of read("fixtures/native-motion/frames.json")) {
-    const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card" });
+  for (const { name, platform, facts, animations: expected, parts: added = [], options } of read("fixtures/native-motion/frames.json")) {
+    const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card", ...options });
     assert.deepEqual(unresolved, [], name);
     close(actual, expected, name);
     close(parts, added, name);
@@ -358,7 +358,9 @@ test("Android animation resources combine as sets", () => {
   const back = { translate: { x: percent(-50), y: percent(-50) } };
   assert.deepEqual(turn.tracks[0].keyframes[1].value.operations, [{ translate: { x: percent(50), y: percent(50) } }, { rotate: { degrees: 90 } }, back]);
   assert.equal(turn.tracks[0].keyframes[1].composition, "add");
-  assert.match(reason(effect("translate", { fromXDelta: "100%p", toXDelta: 0, interpolator: "@android:anim/linear_interpolator", duration: 100 })), /share of the parent/);
+  const [, across] = animations({ ...effect("translate", { fromXDelta: "25%p", toXDelta: 0, fromYDelta: "-100%p", toYDelta: 0, duration: 100 }), sizes: { container: { width: 400, height: 300 } } }).flatMap(({ tracks }) => [0, values(tracks[0])[0]]);
+  assert.deepEqual(across, [0, [{ translate: { x: px(100), y: px(-300) } }]]);
+  assert.match(reason(effect("translate", { fromXDelta: "100%p", toXDelta: 0, interpolator: "@android:anim/linear_interpolator", duration: 100 })), /size of the content and its container: container/);
   assert.deepEqual(animations(effect("alpha", { fromAlpha: 0, toAlpha: 1, duration: 100 }))[0].timing.easing, { kind: "halfCosine" });
 });
 
@@ -413,6 +415,88 @@ test("Android layouts and transitions have the framework's defaults", () => {
   assert.deepEqual(widget("Android", "fade.fade_in", { duration: 120 }).map(({ trigger, timing }) => [trigger.phase, timing.durationMs]), [["enter", 120]]);
   assert.deepEqual(widget("Android", "changeBounds.resizeClip")[0].geometry, { changes: "both", anchor: { x: 0, y: 0 }, clip: true });
   assert.equal(widget("Android", "exitFadeDuration", { duration: 80 })[0].timing.easing, undefined);
+});
+
+test("a slide crosses its container as the Compose host draws it", () => {
+  const { slides } = read("fixtures/native-motion/samples.json").compose;
+  assert.equal(slides.length, 16);
+  for (const { towards, contentAlignment, resizes, sizes: [first, next], comes, goes } of slides) {
+    const across = /Up|Down/.test(towards);
+    const [side, axis] = across ? ["height", "y"] : ["width", "x"];
+    const box = (length) => ({ [side]: length });
+    const moved = (type, arguments_, sizes) => {
+      const [{ tracks: [{ keyframes }] }] = animations({ platform: "Compose", motion: "transition", transition: call(type, { towards, contentAlignment, ...arguments_ }), sizes });
+      const { value, unit } = keyframes.find(({ value: found }) => found).value.operations[0].translate[axis];
+      return unit === "percent" ? (value / 100) * sizes.content[side] : value;
+    };
+    // The container of an enter still has the size of the content before it. It takes the new
+    // size at once or on the way, and its alignment moves the content too.
+    const share = contentAlignment === "Center" ? 0.5 : 0;
+    const [before, after] = [resizes ? first : next, next];
+    const enters = moved("slideIntoContainer", {}, { content: box(next), container: box(first) });
+    assert.deepEqual([comes[0], comes[5]].map((place, i) => place - ((before - next) * share * (i ? 0.5 : 1))), [enters, enters / 2], `${towards} ${contentAlignment} ${resizes}`);
+    const exits = moved("slideOutOfContainer", {}, { content: box(first), container: box(after) });
+    assert.equal((goes[9] - goes[0] - (after - before) * share * 0.9) / 0.9, exits, `${towards} ${contentAlignment} ${resizes}`);
+  }
+});
+
+test("a slide goes to the edge of its container", () => {
+  const sizes = { container: { width: 400, height: 300 } };
+  const slide = (given, options) => widget("Android", "slide", given, { sizes }, options);
+  const end = ({ tracks }) => tracks[0].keyframes.find(({ value }) => value).value.operations[0].translate;
+  const [enter, exit] = slide({});
+  assert.deepEqual([enter, exit].map(({ trigger, timing }) => [trigger.phase, timing.durationMs, timing.easing.kind]), [["enter", 300, enter.timing.easing.kind], ["exit", 300, exit.timing.easing.kind]]);
+  assert.deepEqual([end(enter), end(exit)], [{ x: px(0), y: px(300) }, { x: px(0), y: px(300) }]);
+  assert.notDeepEqual(enter.timing.easing, exit.timing.easing);
+  const both = slide({ slideEdge: "start", interpolator: "linear" });
+  assert.deepEqual(both.map((one) => [end(one).x, one.timing.easing]), [[px(-400), undefined], [px(-400), undefined]]);
+  assert.deepEqual(end(slide({ slideEdge: "start" }, { direction: "rtl" })[0]).x, px(400));
+  assert.deepEqual(["top", "right"].map((slideEdge) => end(slide({ slideEdge })[0])), [{ x: px(0), y: px(-300) }, { x: px(400), y: px(0) }]);
+});
+
+test("a place in the parent is a distance from where layout puts the node", () => {
+  const moved = (platform, input, from, to, place) => ({ platform, motion: "animate", input, values: { from, to }, unit: "dp", spec: call("animator", { duration: 100 }), place });
+  const [right] = animations(moved("Android", "x", 30, 130, { x: 30, y: 8 }));
+  assert.deepEqual(values(right.tracks[0]), [[0, [{ translate: { x: { value: 0, unit: "dp" }, y: px(0) } }]], [1, [{ translate: { x: { value: 100, unit: "dp" }, y: px(0) } }]]]);
+  assert.match(reason(moved("Android", "y", 0, 10)), /where layout puts the node is not known/);
+});
+
+test("two properties follow the coordinates of a path at one speed", () => {
+  const follow = (inputs, pathData, more) => ({ platform: "Android", motion: "animate", inputs, pathData, unit: "px", spec: call("animator", { duration: 300 }), ...more });
+  const amounts = ({ keyframes }, axis) => keyframes.map(({ offset, value }) => [offset, value.operations[0].translate[axis].value]);
+  // A corner, whose first side is three quarters of the way.
+  const [{ tracks }] = animations(follow(["translationX", "translationY"], "M0 0L90 0L90 30"));
+  close([amounts(tracks[0], "x"), amounts(tracks[1], "y")], [[[0, 0], [0.75, 90], [1, 90]], [[0, 0], [0.75, 0], [1, 30]]]);
+  // The points of a quarter circle are on it, and those between them half a pixel off at most.
+  const k = 100 * 0.5522847498;
+  const [{ tracks: [across, down] }] = animations(follow(["x", "y"], `M0 100C0 ${100 - k} ${100 - k} 0 100 0`, { place: { x: 0, y: 100 } }));
+  const [x, y] = [amounts(across, "x"), amounts(down, "y")];
+  assert.ok(x.length > 4);
+  const radius = (px_, py) => Math.hypot(px_ - 100, py);
+  x.forEach(([offset, value], index) => {
+    assert.ok(Math.abs(radius(value, y[index][1]) - 100) < 0.05);
+    assert.ok(Math.abs(Math.atan2(-y[index][1], 100 - value) / (Math.PI / 2) - offset) < 0.002, `${offset}`);
+    if (index) assert.ok(radius((value + x[index - 1][1]) / 2, (y[index][1] + y[index - 1][1]) / 2) > 99.45);
+  });
+  assert.match(reason(follow([undefined, undefined], "M0 0L1 1")), /not known/);
+  assert.match(reason(follow(["translationX"], "M0 0")), /starts at a point/);
+});
+
+test("a marquee runs its content and a copy past the box", () => {
+  const marquee = (platform, given, sizes, options) => widget(platform, platform === "Compose" ? "basicMarquee" : "marquee", given, { sizes }, options);
+  const shape = ([{ timing, tracks }]) => [timing, tracks[0].keyframes.map(({ offset, value }) => [offset, value.operations[0].translate.x.value]), tracks[2].keyframes[0].value.value];
+  const wide = (content, container) => ({ content: { width: content }, container: { width: container } });
+  const sizes = wide(150, 90);
+  // 150 and a third of 90 at 30 a second.
+  assert.deepEqual(shape(marquee("Compose", {}, sizes)), [{ durationMs: 7200, iterations: 3 }, [[0, 0], [1 / 6, 0], [1, -180]], 180]);
+  assert.deepEqual(shape(marquee("Android", {}, sizes)), [{ durationMs: 7200, iterations: 3 }, [[0, 0], [5 / 6, -180], [1, -180]], 180]);
+  const [focused, , space] = shape(marquee("Compose", { animationMode: "MarqueeAnimationMode.WhileFocused", iterations: "Int.MAX_VALUE", spacing: call("MarqueeSpacing", { spacing: 50 }) }, sizes));
+  assert.deepEqual([focused.delayMs, focused.iterations, space], [-1200, "infinite", 200]);
+  assert.equal(shape(marquee("Android", { marqueeRepeatLimit: -1 }, sizes))[0].iterations, "infinite");
+  assert.equal(shape(marquee("Compose", {}, sizes, { direction: "rtl" }))[2], -180);
+  assert.deepEqual(marquee("Compose", {}, wide(90, 90)), []);
+  assert.deepEqual(marquee("Compose", { iterations: 0 }, sizes), []);
+  assert.match(reason({ platform: "Compose", motion: "widget", type: "basicMarquee", arguments: {} }), /size of the content and its container: content/);
 });
 
 test("a smooth curve needs numbers and points that go forwards", () => {

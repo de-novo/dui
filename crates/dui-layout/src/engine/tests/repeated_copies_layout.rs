@@ -60,6 +60,28 @@ fn each_copy_takes_the_step_once_more() {
 }
 
 #[test]
+fn text_is_copied_with_the_element_that_holds_it() {
+    let copied = |content: sm::Node| {
+        let mut line = element("line", "div", vec![content]);
+        line.style = vec![
+            declaration(P::RepeatedCopies, number(2.0)),
+            declaration(P::RepeatedCopyOffsetX, px(50.0)),
+        ];
+        layout_test_tree(line)
+    };
+    let words = || text("words", "words");
+    let tree = copied(sm::Node::Element(element("label", "div", vec![words()])));
+    let line = box_by_id(&tree, "line");
+    let starts = |label: &BoxNode| (label.text_lines.len(), painted(label, 0.0, 0.0).0);
+    let found: Vec<_> = line.children.iter().map(starts).collect();
+    assert_eq!(found, [(1, 0.0), (1, 50.0)]);
+    assert!(line.unresolved.is_empty());
+    let tree = copied(words());
+    let named = &box_by_id(&tree, "line").unresolved;
+    assert_eq!(named, &[crate::repeated_copies::BARE_TEXT]);
+}
+
+#[test]
 fn the_step_turns_and_scales_around_the_center() {
     let tree = replicator(vec![
         (P::RepeatedCopies, number(2.0)),

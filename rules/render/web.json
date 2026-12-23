@@ -19118,6 +19118,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=fixed"
     },
     {
+      "cell": "style.tableLayout=grow",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.tableLayout=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
@@ -33617,6 +33622,13 @@
       "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=none",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=none"
+    },
+    {
+      "cell": "style.textFit=grow",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=grow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=grow"
     },
     {
       "cell": "style.textFit=inherit",

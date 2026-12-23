@@ -2167,6 +2167,243 @@
           [255, 255]
         ]
       }
-    ]
+    ],
+    "slides": [
+      {
+        "towards": "Left",
+        "contentAlignment": "TopStart",
+        "resizes": false,
+        "sizes": [40, 100],
+        "goes": [0, -4, -8, -12, -16, -20, -24, -28, -32, -36],
+        "comes": [40, 36, 32, 28, 24, 20, 16, 12, 8, 4]
+      },
+      {
+        "towards": "Left",
+        "contentAlignment": "TopStart",
+        "resizes": true,
+        "sizes": [40, 100],
+        "goes": [0, -4, -8, -12, -16, -20, -24, -28, -32, -36],
+        "comes": [40, 36, 32, 28, 24, 20, 16, 12, 8, 4]
+      },
+      {
+        "towards": "Left",
+        "contentAlignment": "Center",
+        "resizes": false,
+        "sizes": [40, 100],
+        "goes": [30, 23, 16, 9, 2, -5, -12, -19, -26, -33],
+        "comes": [70, 63, 56, 49, 42, 35, 28, 21, 14, 7]
+      },
+      {
+        "towards": "Left",
+        "contentAlignment": "Center",
+        "resizes": true,
+        "sizes": [40, 100],
+        "goes": [0, -4, -8, -12, -16, -20, -24, -28, -32, -36],
+        "comes": [40, 36, 32, 28, 24, 20, 16, 12, 8, 4]
+      },
+      {
+        "towards": "Right",
+        "contentAlignment": "TopStart",
+        "resizes": false,
+        "sizes": [40, 100],
+        "goes": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+        "comes": [-100, -90, -80, -70, -60, -50, -40, -30, -20, -10]
+      },
+      {
+        "towards": "Right",
+        "contentAlignment": "TopStart",
+        "resizes": true,
+        "sizes": [40, 100],
+        "goes": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+        "comes": [-100, -90, -80, -70, -60, -50, -40, -30, -20, -10]
+      },
+      {
+        "towards": "Right",
+        "contentAlignment": "Center",
+        "resizes": false,
+        "sizes": [40, 100],
+        "goes": [30, 37, 44, 51, 58, 65, 72, 79, 86, 93],
+        "comes": [-70, -63, -56, -49, -42, -35, -28, -21, -14, -7]
+      },
+      {
+        "towards": "Right",
+        "contentAlignment": "Center",
+        "resizes": true,
+        "sizes": [40, 100],
+        "goes": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+        "comes": [-100, -90, -80, -70, -60, -50, -40, -30, -20, -10]
+      },
+      {
+        "towards": "Up",
+        "contentAlignment": "TopStart",
+        "resizes": false,
+        "sizes": [40, 100],
+        "goes": [0, -4, -8, -12, -16, -20, -24, -28, -32, -36],
+        "comes": [40, 36, 32, 28, 24, 20, 16, 12, 8, 4]
+      },
+      {
+        "towards": "Up",
+        "contentAlignment": "TopStart",
+        "resizes": true,
+        "sizes": [40, 100],
+        "goes": [0, -4, -8, -12, -16, -20, -24, -28, -32, -36],
+        "comes": [40, 36, 32, 28, 24, 20, 16, 12, 8, 4]
+      },
+      {
+        "towards": "Up",
+        "contentAlignment": "Center",
+        "resizes": false,
+        "sizes": [40, 100],
+        "goes": [30, 23, 16, 9, 2, -5, -12, -19, -26, -33],
+        "comes": [70, 63, 56, 49, 42, 35, 28, 21, 14, 7]
+      },
+      {
+        "towards": "Up",
+        "contentAlignment": "Center",
+        "resizes": true,
+        "sizes": [40, 100],
+        "goes": [0, -4, -8, -12, -16, -20, -24, -28, -32, -36],
+        "comes": [40, 36, 32, 28, 24, 20, 16, 12, 8, 4]
+      },
+      {
+        "towards": "Down",
+        "contentAlignment": "TopStart",
+        "resizes": false,
+        "sizes": [40, 100],
+        "goes": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+        "comes": [-100, -90, -80, -70, -60, -50, -40, -30, -20, -10]
+      },
+      {
+        "towards": "Down",
+        "contentAlignment": "TopStart",
+        "resizes": true,
+        "sizes": [40, 100],
+        "goes": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+        "comes": [-100, -90, -80, -70, -60, -50, -40, -30, -20, -10]
+      },
+      {
+        "towards": "Down",
+        "contentAlignment": "Center",
+        "resizes": false,
+        "sizes": [40, 100],
+        "goes": [30, 37, 44, 51, 58, 65, 72, 79, 86, 93],
+        "comes": [-70, -63, -56, -49, -42, -35, -28, -21, -14, -7]
+      },
+      {
+        "towards": "Down",
+        "contentAlignment": "Center",
+        "resizes": true,
+        "sizes": [40, 100],
+        "goes": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+        "comes": [-100, -90, -80, -70, -60, -50, -40, -30, -20, -10]
+      }
+    ],
+    "marquees": {
+      "ltr": [
+        30,
+        30,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        null,
+        null,
+        0,
+        10,
+        20,
+        30,
+        30,
+        30,
+        30,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        null,
+        null,
+        0,
+        10
+      ],
+      "rtl": [
+        90,
+        90,
+        90,
+        80,
+        70,
+        60,
+        50,
+        40,
+        30,
+        20,
+        10,
+        0,
+        null,
+        null,
+        110,
+        100,
+        90,
+        90,
+        90,
+        90,
+        90,
+        80,
+        70,
+        60,
+        50,
+        40,
+        30,
+        20,
+        10,
+        0,
+        null,
+        null,
+        110
+      ],
+      "back": [
+        30,
+        30,
+        30,
+        20,
+        10,
+        0,
+        null,
+        null,
+        110,
+        100,
+        90,
+        80,
+        70,
+        60,
+        50,
+        40,
+        30,
+        30,
+        30,
+        30,
+        30,
+        20,
+        10,
+        0,
+        null,
+        null,
+        110,
+        100,
+        90,
+        80,
+        70,
+        60,
+        50
+      ]
+    }
   }
 }

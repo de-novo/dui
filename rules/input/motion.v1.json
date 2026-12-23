@@ -9,7 +9,8 @@
     "curl": "The page curls over a mesh of points, and the model moves and turns a node only as a flat sheet",
     "spline": "The reference names the spline, but not the tangents or the parametrization that decide the values between its points",
     "dampedDuration": "Neither the reference nor a measurement says which spring the damping ratio gives here",
-    "absolutePlace": "The value is a place in the parent; the model moves a node relative to its laid-out place",
+    "boundsSize": "The value gives the layer a size of its own; a `change` of its `size` says that its box moves",
+    "absolutePlace": "The value is a place in the parent; where layout puts the node is not known",
     "extend": "The effect repeats the edge pixels of a window, which the model has no item for",
     "custom": "The application builds the transition itself",
     "springLength": "The reference does not say how long one repetition of a spring lasts",
@@ -23,7 +24,8 @@
     "keyframeSpeed": "SwiftUI gives no usable speed for the end of the curve that meets this keyframe",
     "trackValues": "A cubic or spring keyframe needs numbers in its whole track, with the value at its start",
     "pastSpeed": "UIKit's spring for a positive start speed did not follow one rule in the measurements",
-    "parentShare": "The distance is a share of the parent, which the model's translation cannot name",
+    "parentShare": "The value is a share of the parent, which only a distance can be",
+    "containerSize": "The distance follows from the size of the content and its container",
     "pixelPivot": "The pivot is given in pixels, and the model scales around a share of the node's size",
     "pixelSize": "The size is given in pixels; the model gives it as a share of the laid-out size",
     "flippedSide": "The side depends on whether the layer's geometry is flipped",
@@ -80,7 +82,10 @@
         "Spring.StiffnessMediumLow": 400,
         "Spring.StiffnessVeryLow": 50,
         "Spring.StiffnessHigh": 10000,
-        "Int.MAX_VALUE": "infinite"
+        "Int.MAX_VALUE": "infinite",
+        "MarqueeDefaults.Iterations": 3,
+        "MarqueeDefaults.RepeatDelayMillis": 1200,
+        "MarqueeDefaults.Velocity": 30
       },
       "curves": {
         "LinearEasing": "linear",
@@ -488,6 +493,20 @@
           "pivot": "transformOrigin",
           "defaults": {"targetScale": 0, "transformOrigin": [0.5, 0.5], "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
         },
+        "slideIntoContainer": {
+          "phase": "enter",
+          "part": "translate",
+          "through": {"towards": "towards", "align": "contentAlignment", "share": "initialOffset"},
+          "timing": "animationSpec",
+          "defaults": {"animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "initialOffset": {"fraction": 1}}
+        },
+        "slideOutOfContainer": {
+          "phase": "exit",
+          "part": "translate",
+          "through": {"towards": "towards", "align": "contentAlignment", "share": "targetOffset"},
+          "timing": "animationSpec",
+          "defaults": {"animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "targetOffset": {"fraction": 1}}
+        },
         "slideIn": {
           "phase": "enter",
           "part": "translate",
@@ -629,6 +648,10 @@
         }
       },
       "widgets": {
+        "basicMarquee": {
+          "marquee": {"waits": "before", "whole": true, "rounds": "iterations", "speed": "velocity", "pause": "repeatDelayMillis", "start": "initialDelayMillis", "spacing": "spacing", "mode": "animationMode", "atOnce": "WhileFocused"},
+          "defaults": {"iterations": "MarqueeDefaults.Iterations", "velocity": "MarqueeDefaults.Velocity", "repeatDelayMillis": "MarqueeDefaults.RepeatDelayMillis", "spacing": {"type": "MarqueeSpacing.fractionOfContainer", "arguments": {"fraction": 0.3333333333333333}}, "animationMode": "MarqueeAnimationMode.Immediately"}
+        },
         "nonInteractiveScrollbar": {
           "mark": "scrollIndicator",
           "trigger": "gesture",
@@ -1270,7 +1293,7 @@
           "placed": true
         },
         "bounds": {
-          "open": "absolutePlace"
+          "open": "boundsSize"
         }
       },
       "transitions": {
@@ -1644,10 +1667,14 @@
           "axis": "y"
         },
         "x": {
-          "open": "absolutePlace"
+          "part": "translate",
+          "axis": "x",
+          "placed": true
         },
         "y": {
-          "open": "absolutePlace"
+          "part": "translate",
+          "axis": "y",
+          "placed": true
         }
       },
       "effects": {
@@ -1686,6 +1713,8 @@
         }
       },
       "transitions": {
+        "$slideFromEdge": {"phase": "enter", "part": "translate", "toEdge": {"edge": "edge"}, "timing": "timing"},
+        "$slideToEdge": {"phase": "exit", "part": "translate", "toEdge": {"edge": "edge"}, "timing": "timing"},
         "$fadeIn": {
           "phase": "enter",
           "property": "opacity",
@@ -1717,6 +1746,10 @@
         "pathMotion": {"open": "custom"}
       },
       "widgets": {
+        "marquee": {
+          "marquee": {"waits": "after", "rounds": "marqueeRepeatLimit", "speed": 30, "pause": 1200, "spacing": {"arguments": {"fraction": 0.3333333333333333}}},
+          "defaults": {"marqueeRepeatLimit": 3}
+        },
         "scrollbars": {
           "mark": "scrollIndicator",
           "trigger": "gesture",
@@ -1732,6 +1765,12 @@
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
           "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
           "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
+        },
+        "slide": {
+          "enter": {"type": "$slideFromEdge", "arguments": {"edge": "$slideEdge", "timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolatorIn"}}}},
+          "exit": {"type": "$slideToEdge", "arguments": {"edge": "$slideEdge", "timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolatorOut"}}}},
+          "forms": [{"when": ["interpolator"], "defaults": {"interpolatorIn": "$interpolator", "interpolatorOut": "$interpolator"}}],
+          "defaults": {"slideEdge": "bottom", "duration": 300, "startDelay": 0, "interpolatorIn": "decelerate_interpolator", "interpolatorOut": "accelerate_interpolator"}
         },
         "fade.fade_in": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},

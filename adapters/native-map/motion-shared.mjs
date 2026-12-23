@@ -3,7 +3,7 @@
 import { argumentsOf, gap, own, ruleOf } from "./motion-table.mjs";
 import { pathOf } from "./motion-path.mjs";
 import { changeTiming } from "./motion-timing.mjs";
-import { pointOf } from "./motion-transitions.mjs";
+import { pointOf } from "./motion-places.mjs";
 
 /** The timing and the box change along the way that the spec or the change itself names. A
  * box that only changes its size stays where it is. */

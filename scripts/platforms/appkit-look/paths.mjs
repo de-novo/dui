@@ -11,13 +11,23 @@ const id = (size, variant = "", part = "") => [`path-control${variant && `.${var
 const measured = (size) => (MEASURED.includes(size) ? size : "regular");
 const heights = (facts, name) => sized((size) => ({ height: facts.frame(id(measured(size), ...name)).height }));
 
+/// The whole points around a mark: a drawing of this box is never scaled to whole pixels.
+function room({ x, y, width, height }) {
+  const [left, top] = [Math.floor(x), Math.floor(y)];
+  return { x: left, y: top, width: Math.ceil(x + width) - left, height: Math.ceil(y + height) - top };
+}
+
 /// The arrows at the end of the pop-up style, in the sizes the host measured.
 function arrows(facts, color) {
   return MEASURED.flatMap((size) =>
     ["up", "down"].map((direction) => {
-      const mark = facts.probe(id(size, "pop-up"), `${direction}Arrow`);
+      const arrow = facts.probe(id(size, "pop-up"), `${direction}Arrow`);
+      const mark = room(arrow.reach);
       const glyph = `path-${direction}-${sizeName(size)}`;
-      facts.glyph(glyph, chevron(mark, direction, "drawn"));
+      facts.glyph(glyph, {
+        ...chevron({ ...arrow, ...arrow.reach }, direction, "drawn"),
+        viewBox: [mark.x - arrow.reach.x, mark.y - arrow.reach.y, mark.width, mark.height].map(round).join(" "),
+      });
       return {
         name: `${direction}-arrow`,
         source: "measured",

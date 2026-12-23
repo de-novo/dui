@@ -3,11 +3,11 @@
 import AppKit
 
 /// What one case shows in one scene: the window that holds it, the view whose bounds are the
-/// control's frame, and the views to draw with Core Animation, or none for `draw(_:)`.
+/// control's frame, and the views whose layers make the picture.
 struct Staged {
   let window: NSWindow
   let frame: NSView
-  var layers: [NSView] = []
+  let layers: [NSView]
 }
 
 /// A plain square, for content that the app gives, such as an icon: a flat color that both

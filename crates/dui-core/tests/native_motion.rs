@@ -83,6 +83,8 @@ struct Expected {
     /// `a b c d e f` of the box around its centre, in pixels.
     matrix: Option<[f64; 6]>,
     opacity: Option<f64>,
+    /// How far to the right the second drawing of the content is.
+    copy: Option<f64>,
     /// The share of its height that the box has.
     height: Option<f64>,
     /// How opaque the color of the added node is.
@@ -336,6 +338,18 @@ fn compare(rows: &[Animated]) {
                 );
                 let close = actual.iter().zip(expected).all(|(a, b)| near(*a, b));
                 assert!(close, "{place}: {actual:?}, not {expected:?}");
+            }
+            if let Some(expected) = expected.copy {
+                let style = |property| drawn(row, &model, *time, ("card", property));
+                let [.., x, _] = matrix(style(StyleProperty::Transform), SIZE);
+                let copies = style(StyleProperty::RepeatedCopies).expect("copies");
+                let step = style(StyleProperty::RepeatedCopyOffsetX).expect("a step");
+                let actual = x + pixels(&step, 0.0);
+                let two = near(number(&copies["value"]), 2.0);
+                assert!(
+                    two && near(actual, expected),
+                    "{place}: {actual}, not {expected}"
+                );
             }
             if let Some(expected) = expected.opacity {
                 let actual = drawn(row, &model, *time, ("card", StyleProperty::Opacity));

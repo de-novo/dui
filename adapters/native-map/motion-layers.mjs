@@ -14,12 +14,13 @@ const combined = (value, other, join) => {
 const sum = (value, other) => combined(value, other, (one, two) => one + two);
 const times = (value, count) => combined(value, value, (one) => one * count);
 
-/** The place of a layer as a distance from where it is laid out. An additive value is one. */
-export function placed(frames, { place, additive }) {
+/** Places in the parent as distances from `place`, where layout puts the node by itself. An
+ * additive value is a distance already. */
+export function placed(frames, { place, axis, additive }) {
   if (additive) return frames;
-  if (!place) gap("absolutePlace");
-  const back = (value) => (typeof value === "number" ? value - place : sum(value, { x: -place.x, y: -place.y }));
-  return frames.map((frame) => (frame.value === undefined ? frame : { ...frame, value: back(frame.value) }));
+  const less = (value, one) => (Number.isFinite(place?.[one]) ? value - place[one] : gap("absolutePlace"));
+  const distance = (value) => (isRecord(value) ? { x: less(value.x, "x"), y: less(value.y, "y") } : less(value, axis));
+  return frames.map((frame) => (frame.value === undefined ? frame : { ...frame, value: distance(frame.value) }));
 }
 
 /** Keyframes that write their values over those of the layer add to them instead. A scale of 1

@@ -2,7 +2,7 @@
 // AppKit answers where the texts and buttons stand; the pictures give every fill and ink.
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
-import { shadowOf } from "../soft-shadow.mjs";
+import { castShadow } from "./paint.mjs";
 import { chevron, cross, magnifier } from "../shapes.mjs";
 
 const PLAIN = "navigation-bar";
@@ -17,13 +17,7 @@ const GLASS = { what: "The glass of the items: the content behind the bar that s
 
 /// The shadow of the glass as the picture has it over and under a wide item, 8 to 44 points
 /// from the top. An inactive window has none.
-function shadow(facts) {
-  const { points, scenes } = facts.case(id("swiftui-wide"));
-  const profile = Object.entries(points).filter(([name]) => name.startsWith("shadow"));
-  const dark = (name) => 1 - parseInt(scenes.light.measured[name].slice(1, 3), 16) / 255;
-  const { down, blur, alpha } = shadowOf(profile.map(([name, { y }]) => ({ y, dark: dark(name) })), { top: 8, bottom: 44 });
-  return `0px ${down}px ${blur}px 0px #000000${Math.round(alpha * 255).toString(16).padStart(2, "0")}`;
-}
+const shadow = (facts) => castShadow(facts, id("swiftui-wide"), { top: 8, bottom: 44 });
 
 /// The glass under an item: its fill, and the light at its edge as a line half a point wide.
 const glass = (facts, name = "texts", token = "glass") => ({

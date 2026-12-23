@@ -1547,10 +1547,13 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   // The web adapter does not emit list-style-image yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
   const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
+  // Columns that share the room left over: CSS has no such table, and the adapter reports it.
+  const unimplementedCells = new Set(["style.tableLayout=grow"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
-    cell.group === "style" &&
-    cell.value?.kind !== "unresolved" &&
-    unimplementedProperties.has(cell.property ?? "");
+    unimplementedCells.has(cell.id) ||
+    (cell.group === "style" &&
+      cell.value?.kind !== "unresolved" &&
+      unimplementedProperties.has(cell.property ?? ""));
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   // Properties without a CSS counterpart or a visible drawing (src/cell-rows/without-proof.ts).
   const isWithoutProof = (cell: Cell): boolean =>
