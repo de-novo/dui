@@ -72,9 +72,7 @@ import { installDialogClose, mappedDialogActivation } from './dom/dialog.mjs';
 import {
   clipboard, installClipboard, installEditingCommandProbe, installSecureContext, secureContext,
 } from './dom/clipboard.mjs';
-import {
-  indexShippedElements, installCreationProvenance, provenanceFor, shippedPaths,
-} from './provenance/elements.mjs';
+import { indexShippedElements, installCreationProvenance, shippedPaths } from './provenance/elements.mjs';
 import { installFontLoading } from './fonts/font-faces.mjs';
 import {
   RecordingDOMMatrix, installGeometryInterfaces, multiply2D, normalizeMatrix2D,
@@ -105,7 +103,6 @@ import {
   indexInitialContent, installParsedMarkupOwnership, runtimeAccessibilityNode, runtimeDocumentOwner,
   runtimeOnlyLeaf, runtimeResourceHint,
 } from './document/runtime-additions.mjs';
-import { formControlState } from './document/form-controls.mjs';
 import { indexInitialChildren, sitePrefix } from './document/shell-content.mjs';
 import { documentRouting, installRoutingEvidence } from './document/routing.mjs';
 import {
@@ -125,25 +122,21 @@ import {
   capturingReadTime, countMeasurementRead, finiteMeasurement, measurementReadCount,
   measurementReads, measurementReadsTruncated, nonFiniteLayoutAnswers, noteNonFiniteLayoutAnswer,
   notePendingResize, pendingResizes, recordDeterministicMeasurement, rectMeasurementAnswer,
-  roundedMeasurement, sampleMeasurementRead, setCapturingReadTime, unresolvedMeasurementElements,
-  viewportScrollReads,
+  roundedMeasurement, sampleMeasurementRead, setCapturingReadTime, viewportScrollReads,
 } from './layout/reads.mjs';
 import {
-  dimensionWriteEvidence, dimensionWrites, dimensionWritesTruncated, writesByStyle,
+  dimensionWriteEvidence, dimensionWrites, dimensionWritesTruncated,
 } from './layout/dimension-writes.mjs';
 import {
   installControlStateTracking, installCssomWriteTracking, scrollStyleRevision,
 } from './style/cssom-writes.mjs';
 import { captureInitialStyles, collectStylesheets } from './style/stylesheets.mjs';
-import { installPopovers, popoverSupport } from './dom/popover-host.mjs';
-import {
-  installScriptAnimations, scriptAnimationCount, scriptEffectNames, scriptEffects,
-} from './time/script-animations.mjs';
-import { resetShadowNodeBudget, serializationTimeState, shadowBoundary } from './document/shadow-trees.mjs';
+import { installPopovers } from './dom/popover-host.mjs';
+import { installScriptAnimations, scriptAnimationCount, scriptEffects } from './time/script-animations.mjs';
 import {
   currentScrollEvidence, elementScrollOffset, hasElementScroll, localScrollBounds,
   noteElementScroll, queuedElementScrolls, rememberScroll, scrollEvidence, scrolledElements,
-  snapshotScroll, unsupportedScrollContext, viewportScroll,
+  unsupportedScrollContext, viewportScroll,
 } from './layout/scroll-state.mjs';
 import {
   checkingSweep, clearSiblingLayout, clearSweepLayout, equivalentLayout, isElementInvalidated,
@@ -151,6 +144,7 @@ import {
   saveSiblingLayout, saveSweepLayout, setCheckingSweep, siblingBatch, sweepBatch,
   validateEquivalentLayout,
 } from './layout/reused-layouts.mjs';
+import { countDocumentElements, serializeDocumentTree, serializeNode } from './document/document-tree.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -3334,15 +3328,6 @@ installClipboard();
 installFontLoading();
 installIndexedDb();
 
-function countDocumentElements() {
-  let count = 0;
-  const visit = (element) => {
-    count += 1;
-    for (const child of element.children) visit(child);
-  };
-  for (const child of window.document.documentElement.children) visit(child);
-  return count;
-}
 function serializeMediaEvidence() {
   const images = [];
   const seen = new Set();
@@ -3362,87 +3347,10 @@ function serializeMediaEvidence() {
   return { images };
 }
 
-function serializeNode(node, insertedByTimer = false, exactTimeState = false, nodePath = xpath(node)) {
-  if (node.nodeType === 3) {
-    return { kind: 'text', value: node.nodeValue ?? '' };
-  }
-  if (node.nodeType !== 1) return null;
-  const { inserted, timeDependent } = serializationTimeState(node, insertedByTimer, exactTimeState);
-  const attrs = {};
-  for (const attr of node.attributes) attrs[attr.name] = attr.value;
-  // The record of a missing answer is diagnostic, not part of the document.
-  // Keep it in settled reports without making the next identical DOM hash differ.
-  const measurementReadsForNode = capturingReadTime ? undefined : unresolvedMeasurementElements.get(node);
-  if (!capturingReadTime && dimensionWrites.length && attrs.style) {
-    const writes = writesByStyle.get(node.style);
-    if (writes) for (const row of writes) row.snapshotXpath = nodePath;
-  }
-  // Index each sibling list once. Rewalking all previous siblings for
-  // every child makes wide tables quadratic. Only elements consume ordinals.
-  const ordinals = new Map();
-  const boundary = shadowBoundary(node, inserted, exactTimeState);
-  let emitted = 0;
-  return {
-    kind: 'element',
-    tag: node.localName,
-    attributes: attrs,
-    control: formControlState(node),
-    popover: popoverSupport.serializableState(node),
-    scroll: snapshotScroll(node),
-    xpath: nodePath,
-    shadowBoundary: boundary,
-    shippedXpath: shippedPaths.get(node),
-    measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
-    provenance: documentElementProvenance(node),
-    timeDependent: timeDependent || undefined,
-    scriptEffects: scriptEffectNames(node),
-    children: [...node.childNodes].map((child, childIndex) => {
-      let serialized;
-      if (child.nodeType !== 1) {
-        serialized = serializeNode(child, inserted, exactTimeState, '');
-      } else {
-        const tag = child.localName;
-        const index = (ordinals.get(tag) ?? 0) + 1;
-        ordinals.set(tag, index);
-        serialized = serializeNode(child, inserted, exactTimeState, `${nodePath}/${tag}[${index}]`);
-      }
-      // Ordinary live layout already carries the child order in the array.
-      // Preserve gaps, all shadow projection indices and all published evidence.
-      if (serialized) {
-        if (!capturingReadTime || boundary || childIndex !== emitted) serialized.childIndex = childIndex;
-        emitted++;
-      }
-      return serialized;
-    }).filter(Boolean),
-  };
-}
-function serializeDocumentTree(exactTimeState = false) {
-  for (const row of dimensionWrites) delete row.snapshotXpath;
-  resetShadowNodeBudget();
-  return serializeNode(window.document.documentElement, false, exactTimeState);
-}
-
 installScriptObserver();
 installWindowErrorHandlers();
 indexInitialContent();
 installParsedMarkupOwnership();
-
-function documentElementProvenance(node) {
-  if (documentScriptsMode && !shippedPaths.has(node)) {
-    const replaced = vectorReplacement(node);
-    if (replaced) return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
-      mechanism: 'createElementNS', replaced };
-    const specific = runtimeOnlyLeaf(node) || runtimeResourceHint(node) || runtimeAccessibilityNode(node);
-    const addition = specific ? undefined : runtimeDocumentOwner(node);
-    if (addition || specific) {
-      return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
-        mechanism: addition?.mechanism ?? 'createElement', runtimeOwner: addition?.owner,
-        runtimeAnnotation: addition?.annotation };
-    }
-  }
-  return provenanceFor(node);
-}
-
 indexInitialChildren();
 installDocumentMutationObserver();
 installShadowRootObservation();
