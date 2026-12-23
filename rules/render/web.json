@@ -19119,10 +19119,8 @@
     },
     {
       "cell": "style.tableLayout=grow",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.table.json#style.tableLayout=grow",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=grow"
+      "status": "unsupported",
+      "reason": "not-implemented"
     },
     {
       "cell": "style.tableLayout=inherit",

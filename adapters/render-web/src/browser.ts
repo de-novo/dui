@@ -3589,7 +3589,7 @@ function applyResolvedStyle(
   setKeyword("text-underline-position", "textUnderlinePosition");
   setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
-  setKeyword("table-layout", "tableLayout");
+  applyTableLayout(style, values, unresolved);
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   setKeyword("vertical-align", "verticalAlign");
@@ -3931,6 +3931,25 @@ function applyResolvedStyle(
   applyPathTrim(element, values, unresolved);
   applyLineClamp(element, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
+}
+
+/** CSS has no table whose columns grow by a share of the room left over, so that is reported. */
+function applyTableLayout(
+  style: CSSStyleDeclaration,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
+  const layout = keywordCss(values.tableLayout);
+  if (layout === undefined) return;
+  if (layout !== "grow") {
+    style.setProperty("table-layout", layout);
+    return;
+  }
+  unresolved.push({
+    property: "tableLayout",
+    text: "tableLayout: grow",
+    reason: "render-web cannot share the room left over among table columns yet",
+  });
 }
 
 /**
