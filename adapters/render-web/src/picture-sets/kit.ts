@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 import { repoRoot, type Json } from "../cells.js";
-import { baseModel, type SceneDecl, type SceneNode } from "../fixturelib.js";
+import { baseModel, type CellFont, type SceneDecl, type SceneNode } from "../fixturelib.js";
 
 export type Style = Record<string, Json | string | number>;
 export type Content = string | SceneNode[] | undefined;
@@ -119,13 +119,15 @@ export function number(node: SceneNode, id: string): void {
   }
 }
 
-/** One model. The page is 240x160 with 20px text, so that every scene fits. */
+/** One model. The page is 240x160 with 20px text, so that every scene fits. `fonts` are the
+ * test fonts it draws with. */
 export function picture(
   property: string,
   name: string,
   children: SceneNode[],
   root: Style = {},
   state: Json = {},
+  fonts?: CellFont[],
 ): void {
   const scene = div(
     {
@@ -140,6 +142,7 @@ export function picture(
     children,
   );
   number(scene, "root");
+  scene.fonts = fonts;
   const file = `style.${property}--${name.replaceAll(" ", "-").replaceAll('"', "")}.json`;
   if (files.has(file)) throw new Error(`two pictures are called ${file}`);
   files.set(file, `${JSON.stringify({ ...baseModel(scene), ...state }, null, 1)}\n`);

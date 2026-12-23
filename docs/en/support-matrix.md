@@ -20,9 +20,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 537
+- Model properties: 538
 - Measured Chrome CSS properties: 733
-- Measured Chrome CSS properties with no model mapping: 135
+- Measured Chrome CSS properties with no model mapping: 134
 - Model properties with zero supported renderer cells anywhere: 180
 - Native input converter registry entries: 6
 
@@ -34,11 +34,11 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5618/8672 |
+| `web` | 5626/8681 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 296
+- Consumed by dui-layout: 297
 - Paint only: 34
 - Unsupported gpui style cells and no geometry consumption: 98
 - Recorded by neither source: 109
@@ -49,7 +49,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Model property | CSS input names | Effect class | Affects geometry | Inherited | android | gpui | gtk | ios | macos-appkit | macos-swiftui | web | GPUI viewer |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `display` | `all`, `display` | conservative | yes | no | 1/20 | 3/21 | 4/16 | 0/16 | 0/16 | 0/16 | 23/24 | layout 3/21 |
+| `display` | `all`, `display` | conservative | yes | no | 1/20 | 3/21 | 4/16 | 0/16 | 0/16 | 0/16 | 25/26 | layout 3/21 |
 | `float` | `all`, `float` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/8 |
 | `clear` | `all`, `clear` | conservative | yes | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 0/9 |
 | `gridColumnMinimum` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 0/22 | 0/34 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 0/34 |
@@ -90,7 +90,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `borderColor` | `-webkit-border-after`, `-webkit-border-after-color`, `-webkit-border-before`, `-webkit-border-before-color`, `-webkit-border-end`, `-webkit-border-end-color`, `-webkit-border-start`, `-webkit-border-start-color`, `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-block-start`, `border-block-start-color`, `border-bottom`, `border-bottom-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color`, `border-right`, `border-right-color`, `border-top`, `border-top-color` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
 | `opacity` | `-webkit-opacity`, `all`, `opacity` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
 | `fontFamily` | `all`, `font`, `font-family` | conservative | yes | yes | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
-| `fontSize` | `all`, `font`, `font-size` | conservative | yes | yes | 0/21 | 0/43 | 0/21 | 0/21 | 0/21 | 0/21 | 46/47 | layout 0/43 |
+| `fontSize` | `all`, `font`, `font-size` | conservative | yes | yes | 0/21 | 0/43 | 0/21 | 0/21 | 0/21 | 0/21 | 47/48 | layout 0/43 |
 | `fontWeight` | `all`, `font`, `font-weight` | conservative | yes | yes | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
 | `fontStyle` | `all`, `font`, `font-style` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `lineHeight` | `all`, `font`, `line-height` | conservative | yes | yes | 0/23 | 7/35 | 0/22 | 0/22 | 0/22 | 0/22 | 38/39 | layout 7/35 |
@@ -102,7 +102,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `borderCollapse` | `all`, `border-collapse` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `captionSide` | `all`, `caption-side` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | 0/11 | 0/41 | 0/11 | 0/11 | 0/11 | 0/11 | 47/48 | layout 0/41 |
-| `textTransform` | `all`, `text-transform` | conservative | yes | yes | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | layout 0/7 |
+| `textTransform` | `all`, `text-transform` | conservative | yes | yes | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 7/8 | layout 0/7 |
 | `whiteSpace` | `all`, `white-space` | conservative | yes | yes | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/9 |
 | `wordBreak` | `all`, `word-break` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/6 |
 | `overflowWrap` | `all`, `overflow-wrap`, `word-wrap` | conservative, text-layout | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
@@ -373,6 +373,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `minimumLinesAfterBreak` | `all`, `widows` | conservative | yes | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `mathStyle` | `all`, `math-style` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `mathShift` | `all`, `math-shift` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `mathDepth` | `all`, `math-depth` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
 | `elevation` | — | — | no | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 4/36 | 0/32 |
 | `elevationAmbientColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
 | `elevationSpotColor` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
@@ -662,7 +663,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `interest-delay-end` | interaction |
 | `interest-delay-start` | interaction |
 | `interpolate-size` | transition |
-| `math-depth` | conservative |
 | `offset-anchor` | conservative |
 | `offset-path` | conservative |
 | `offset-position` | conservative |

@@ -907,6 +907,7 @@ function differentValue(
   }
   if (test.kind === "number") {
     const integer = new Set([
+      "mathDepth",
       "order",
       "zIndex",
       "gridColumnStart",

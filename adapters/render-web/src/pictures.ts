@@ -31,6 +31,7 @@ import { layerPictures } from "./picture-sets/layers.js";
 import { textPaintPictures } from "./picture-sets/text-paint.js";
 import { columnPictures } from "./picture-sets/columns.js";
 import { imagePictures } from "./picture-sets/images.js";
+import { formulaPictures } from "./picture-sets/formulas.js";
 import { symbolPictures } from "./picture-sets/symbols.js";
 
 textLinePictures();
@@ -45,6 +46,7 @@ textPaintPictures();
 columnPictures();
 imagePictures();
 symbolPictures();
+formulaPictures();
 scrollAnchorPictures({ pictures, div });
 boxPathPictures({ pictures, div });
 verticalPictures({

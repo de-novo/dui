@@ -156,6 +156,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=list-item"
     },
     {
+      "cell": "style.display=math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=math"
+    },
+    {
+      "cell": "style.display=block math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=block math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=block math"
+    },
+    {
       "cell": "style.display=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for display",
@@ -6776,6 +6790,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=medium"
     },
     {
+      "cell": "style.fontSize=math",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fontSize",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSize=math",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=math"
+    },
+    {
       "cell": "style.fontSize=xx-small",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fontSize",
@@ -8305,6 +8326,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textTransform",
       "fixture": "adapters/render-web/fixtures/cells/style.textTransform--capitalize.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=capitalize"
+    },
+    {
+      "cell": "style.textTransform=math-auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textTransform",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textTransform=math-auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=math-auto"
     },
     {
       "cell": "style.textTransform=inherit",
@@ -37592,6 +37620,42 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=unresolved"
+    },
+    {
+      "cell": "style.mathDepth=number",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=number"
+    },
+    {
+      "cell": "style.mathDepth=auto-add",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=auto-add",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=auto-add"
+    },
+    {
+      "cell": "style.mathDepth=inherit",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=inherit"
+    },
+    {
+      "cell": "style.mathDepth=token",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=token"
+    },
+    {
+      "cell": "style.mathDepth=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathDepth=unresolved"
     },
     {
       "cell": "style.elevation=length:px",
