@@ -50,41 +50,44 @@ import webidlAccessorCatalog from '../../rules/webidl-accessors.v1.json' with { 
 // their normal priority. The hook is confined to this worker process.
 const { ceReactionsPreSteps, ceReactionsPostSteps } = customElementReactions;
 const resolvedProperty = cssResolver.getResolvedPropertyValue;
-cssResolver.getResolvedPropertyValue = function (property, element) {
-  const resolved = resolvedProperty(property, element);
-  if (property !== 'font-size' || !resolved || element?.namespaceURI !== 'http://www.w3.org/2000/svg') {
-    return resolved;
-  }
-  const states = getDocumentStyleState(element._ownerDocument).elements;
-  const pixels = value => Number.isFinite(value) ? `${value}px` : resolved;
-  const scaledPixels = (base, factor) => base?.endsWith('px')
-    ? pixels(Number(base.slice(0, -2)) * factor) : resolved;
-  let scale = 1;
-  for (let node = element; node?.namespaceURI === 'http://www.w3.org/2000/svg';
-    node = cssResolver.getInheritanceParent(node)) {
-    const declarations = states?.get(node)?.declared?.get('font-size');
-    if (!declarations) return resolved;
-    if (declarations.length) break;
-    const attribute = node.getAttributeNS(null, 'font-size');
-    if (attribute === null) continue;
-    // SVG user units and CSS pixels have the same computed magnitude.
-    // Relative attributes accumulate only through otherwise inherited sizes.
-    const match = /^([+]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|em|rem|%)?$/i.exec(attribute.trim());
-    if (!match) return resolved;
-    const value = Number(match[1]);
-    const unit = match[2]?.toLowerCase();
-    if (!unit || unit === 'px') return pixels(value * scale);
-    if (unit === 'rem') {
-      const root = element._ownerDocument.documentElement;
-      if (root?.namespaceURI !== 'http://www.w3.org/1999/xhtml') return resolved;
-      return scaledPixels(resolvedProperty('font-size', root), value * scale);
+function installSvgFontSizes() {
+  cssResolver.getResolvedPropertyValue = function (property, element) {
+    const resolved = resolvedProperty(property, element);
+    if (property !== 'font-size' || !resolved || element?.namespaceURI !== 'http://www.w3.org/2000/svg') {
+      return resolved;
     }
-    scale *= unit === '%' ? value / 100 : value;
-  }
-  // At a declaration or the SVG boundary, the engine has already
-  // computed the inherited base. Never parse a partial or non-pixel value.
-  return scale === 1 ? resolved : scaledPixels(resolved, scale);
-};
+    const states = getDocumentStyleState(element._ownerDocument).elements;
+    const pixels = value => Number.isFinite(value) ? `${value}px` : resolved;
+    const scaledPixels = (base, factor) => base?.endsWith('px')
+      ? pixels(Number(base.slice(0, -2)) * factor) : resolved;
+    let scale = 1;
+    for (let node = element; node?.namespaceURI === 'http://www.w3.org/2000/svg';
+      node = cssResolver.getInheritanceParent(node)) {
+      const declarations = states?.get(node)?.declared?.get('font-size');
+      if (!declarations) return resolved;
+      if (declarations.length) break;
+      const attribute = node.getAttributeNS(null, 'font-size');
+      if (attribute === null) continue;
+      // SVG user units and CSS pixels have the same computed magnitude.
+      // Relative attributes accumulate only through otherwise inherited sizes.
+      const match = /^([+]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|em|rem|%)?$/i.exec(attribute.trim());
+      if (!match) return resolved;
+      const value = Number(match[1]);
+      const unit = match[2]?.toLowerCase();
+      if (!unit || unit === 'px') return pixels(value * scale);
+      if (unit === 'rem') {
+        const root = element._ownerDocument.documentElement;
+        if (root?.namespaceURI !== 'http://www.w3.org/1999/xhtml') return resolved;
+        return scaledPixels(resolvedProperty('font-size', root), value * scale);
+      }
+      scale *= unit === '%' ? value / 100 : value;
+    }
+    // At a declaration or the SVG boundary, the engine has already
+    // computed the inherited base. Never parse a partial or non-pixel value.
+    return scale === 1 ? resolved : scaledPixels(resolved, scale);
+  };
+}
+installSvgFontSizes();
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -373,38 +376,41 @@ function compileEventHandlerTree(rootNode) {
     for (const element of rootNode.querySelectorAll('*')) compileEventHandlerAttributes(element);
   }
 }
-for (const element of window.document.querySelectorAll('*')) compileEventHandlerAttributes(element);
-if (window.Element?.prototype) {
-  const originalSetAttribute = window.Element.prototype.setAttribute;
-  window.Element.prototype.setAttribute = function setAttribute(name, value) {
-    const result = originalSetAttribute.call(this, name, value);
-    compileEventHandlerAttribute(this, name);
-    return result;
-  };
-  const originalRemoveAttribute = window.Element.prototype.removeAttribute;
-  window.Element.prototype.removeAttribute = function removeAttribute(name) {
-    const result = originalRemoveAttribute.call(this, name);
-    const key = String(name).toLowerCase();
-    if (key.startsWith('on')) {
-      eventHandlerRecord(this).delete(key);
-      try { this[key] = null; } catch { /* readonly platform objects keep their own behaviour */ }
-    }
-    return result;
-  };
-}
-if (window.EventTarget?.prototype?.dispatchEvent) {
-  const originalDispatchEvent = window.EventTarget.prototype.dispatchEvent;
-  window.EventTarget.prototype.dispatchEvent = function dispatchEvent(event) {
-    if (this?.nodeType === 1 && event?.type) compileEventHandlerAttribute(this, `on${event.type}`);
-    return originalDispatchEvent.call(this, event);
-  };
-}
-const eventHandlerObserver = new window.MutationObserver((records) => {
-  for (const record of records) {
-    for (const node of record.addedNodes) compileEventHandlerTree(node);
+function installEventHandlerAttributes() {
+  for (const element of window.document.querySelectorAll('*')) compileEventHandlerAttributes(element);
+  if (window.Element?.prototype) {
+    const originalSetAttribute = window.Element.prototype.setAttribute;
+    window.Element.prototype.setAttribute = function setAttribute(name, value) {
+      const result = originalSetAttribute.call(this, name, value);
+      compileEventHandlerAttribute(this, name);
+      return result;
+    };
+    const originalRemoveAttribute = window.Element.prototype.removeAttribute;
+    window.Element.prototype.removeAttribute = function removeAttribute(name) {
+      const result = originalRemoveAttribute.call(this, name);
+      const key = String(name).toLowerCase();
+      if (key.startsWith('on')) {
+        eventHandlerRecord(this).delete(key);
+        try { this[key] = null; } catch { /* readonly platform objects keep their own behaviour */ }
+      }
+      return result;
+    };
   }
-});
-eventHandlerObserver.observe(window.document, { childList: true, subtree: true });
+  if (window.EventTarget?.prototype?.dispatchEvent) {
+    const originalDispatchEvent = window.EventTarget.prototype.dispatchEvent;
+    window.EventTarget.prototype.dispatchEvent = function dispatchEvent(event) {
+      if (this?.nodeType === 1 && event?.type) compileEventHandlerAttribute(this, `on${event.type}`);
+      return originalDispatchEvent.call(this, event);
+    };
+  }
+  const eventHandlerObserver = new window.MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) compileEventHandlerTree(node);
+    }
+  });
+  eventHandlerObserver.observe(window.document, { childList: true, subtree: true });
+}
+installEventHandlerAttributes();
 
 const missingBrowserApis = [];
 function recordMissingBrowserApi(name) {
@@ -444,9 +450,6 @@ const sitePrefix = mappedDocument?.route ? assetPrefix : undefined;
 const mappedPath = mappedDocument?.path === window.location.pathname &&
   mappedDocument.sha256 === createHash('sha256').update(html).digest('hex');
 let observedFragmentChange = false;
-if (state.archivedRoute || mappedPath) {
-  window.addEventListener('hashchange', () => { observedFragmentChange = true; });
-}
 const routingEvidence = {
   hashchangeListeners: 0,
   popstateListeners: 0,
@@ -455,40 +458,46 @@ const routingEvidence = {
   initialHash: window.location?.hash ?? '',
   initialPathname: window.location?.pathname ?? '/',
 };
-if (window.EventTarget?.prototype?.addEventListener) {
-  const originalAddEventListener = window.EventTarget.prototype.addEventListener;
-  window.EventTarget.prototype.addEventListener = function addEventListener(type, listener, options) {
-    if (this === window && listener != null) {
-      const kind = String(type).toLowerCase();
-      if (kind === 'hashchange') routingEvidence.hashchangeListeners += 1;
-      else if (kind === 'popstate') routingEvidence.popstateListeners += 1;
-    }
-    return originalAddEventListener.call(this, type, listener, options);
-  };
-}
-if (window.History?.prototype) {
-  for (const method of ['pushState', 'replaceState']) {
-    const original = window.History.prototype[method];
-    if (typeof original !== 'function') continue;
-    window.History.prototype[method] = function wrappedHistoryState(stateObj, title, url) {
-      if (url !== undefined && url !== null && String(url) !== '') {
-        const raw = String(url);
-        let isHashRoute = raw.startsWith('#/');
-        if (!isHashRoute) {
-          try {
-            const parsed = new URL(raw, window.location.href);
-            isHashRoute = parsed.hash.startsWith('#/');
-          } catch {
-            // Invalid URLs are left to the underlying history call.
-          }
-        }
-        if (isHashRoute) routingEvidence.hashHistoryCalls += 1;
-        else routingEvidence.pathHistoryCalls += 1;
+function installRoutingEvidence() {
+  if (state.archivedRoute || mappedPath) {
+    window.addEventListener('hashchange', () => { observedFragmentChange = true; });
+  }
+  if (window.EventTarget?.prototype?.addEventListener) {
+    const originalAddEventListener = window.EventTarget.prototype.addEventListener;
+    window.EventTarget.prototype.addEventListener = function addEventListener(type, listener, options) {
+      if (this === window && listener != null) {
+        const kind = String(type).toLowerCase();
+        if (kind === 'hashchange') routingEvidence.hashchangeListeners += 1;
+        else if (kind === 'popstate') routingEvidence.popstateListeners += 1;
       }
-      return original.apply(this, arguments);
+      return originalAddEventListener.call(this, type, listener, options);
     };
   }
+  if (window.History?.prototype) {
+    for (const method of ['pushState', 'replaceState']) {
+      const original = window.History.prototype[method];
+      if (typeof original !== 'function') continue;
+      window.History.prototype[method] = function wrappedHistoryState(stateObj, title, url) {
+        if (url !== undefined && url !== null && String(url) !== '') {
+          const raw = String(url);
+          let isHashRoute = raw.startsWith('#/');
+          if (!isHashRoute) {
+            try {
+              const parsed = new URL(raw, window.location.href);
+              isHashRoute = parsed.hash.startsWith('#/');
+            } catch {
+              // Invalid URLs are left to the underlying history call.
+            }
+          }
+          if (isHashRoute) routingEvidence.hashHistoryCalls += 1;
+          else routingEvidence.pathHistoryCalls += 1;
+        }
+        return original.apply(this, arguments);
+      };
+    }
+  }
 }
+installRoutingEvidence();
 function serializeError(error, extra = {}) {
   // Only the loader can bind this evidence. Application errors and rethrows
   // can supply arbitrary messages, stacks and properties.
@@ -513,12 +522,15 @@ function recordUncaughtError(type, error) {
   errors.push(serialized);
   uncaughtErrors.push(serialized);
 }
-process.on('uncaughtException', (error) => {
-  recordUncaughtError('uncaughtException', error);
-});
-process.on('unhandledRejection', (reason) => {
-  recordUncaughtError('unhandledRejection', reason);
-});
+function installHostErrorHandlers() {
+  process.on('uncaughtException', (error) => {
+    recordUncaughtError('uncaughtException', error);
+  });
+  process.on('unhandledRejection', (reason) => {
+    recordUncaughtError('unhandledRejection', reason);
+  });
+}
+installHostErrorHandlers();
 const initialStylesheetOwners = new WeakMap(
   [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner)
     .map((node) => [node, Boolean(node.sheet?.disabled ?? node.disabled)]),
@@ -606,87 +618,96 @@ function patchCssomWrites(prototype, names, sheetOf) {
     }
   }
 }
-try {
-  patchCssomWrites(window.CSSStyleSheet?.prototype, ['insertRule', 'deleteRule', 'addRule', 'removeRule', 'replace', 'replaceSync'], (sheet) => sheet);
-  patchCssomWrites(window.CSSStyleRule?.prototype, ['selectorText'], sheetOfRule);
-  patchCssomWrites(window.CSSGroupingRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
-  patchCssomWrites(window.CSSMediaRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
-  // A rule's style shares its classes with element inline styles; writes to an inline
-  // style have no parent rule and mark nothing.
-  const styleSheetOf = (style) => sheetOfRule(style?.parentRule);
-  for (const prototype of [window.CSSStyleProperties?.prototype, window.CSSStyleDeclaration?.prototype]) {
-    if (!prototype) continue;
-    const setters = Object.getOwnPropertyNames(prototype)
-      .filter((name) => typeof Object.getOwnPropertyDescriptor(prototype, name)?.set === 'function');
-    patchCssomWrites(prototype, [...setters, 'setProperty', 'removeProperty'], styleSheetOf);
+function installCssomWriteTracking() {
+  try {
+    patchCssomWrites(window.CSSStyleSheet?.prototype, ['insertRule', 'deleteRule', 'addRule', 'removeRule', 'replace', 'replaceSync'], (sheet) => sheet);
+    patchCssomWrites(window.CSSStyleRule?.prototype, ['selectorText'], sheetOfRule);
+    patchCssomWrites(window.CSSGroupingRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
+    patchCssomWrites(window.CSSMediaRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
+    // A rule's style shares its classes with element inline styles; writes to an inline
+    // style have no parent rule and mark nothing.
+    const styleSheetOf = (style) => sheetOfRule(style?.parentRule);
+    for (const prototype of [window.CSSStyleProperties?.prototype, window.CSSStyleDeclaration?.prototype]) {
+      if (!prototype) continue;
+      const setters = Object.getOwnPropertyNames(prototype)
+        .filter((name) => typeof Object.getOwnPropertyDescriptor(prototype, name)?.set === 'function');
+      patchCssomWrites(prototype, [...setters, 'setProperty', 'removeProperty'], styleSheetOf);
+    }
+  } catch (error) {
+    missingBrowserApis.push(`CSSOM write tracking: ${error instanceof Error ? error.message : String(error)}`);
   }
-} catch (error) {
-  missingBrowserApis.push(`CSSOM write tracking: ${error instanceof Error ? error.message : String(error)}`);
 }
+installCssomWriteTracking();
 
 // Form-control IDL state changes selector matching without any mutation record:
 // property writes such as `input.checked = true` are not attribute writes. Patch the
 // setters whose settled state the runtime records. A write that leaves the state
 // unchanged cannot change matching, so it does not advance the clock.
-try {
-  const patchControlSetter = (prototype, name) => {
-    if (!prototype) return;
-    const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
-    if (!descriptor || typeof descriptor.set !== 'function' || typeof descriptor.get !== 'function') return;
-    const originalSet = descriptor.set;
-    const originalGet = descriptor.get;
-    Object.defineProperty(prototype, name, {
-      ...descriptor,
-      set(value) {
-        const before = originalGet.call(this);
-        originalSet.call(this, value);
-        if (!Object.is(originalGet.call(this), before)) {
-          noteControlStateChange();
-        }
-      },
-    });
-  };
-  const input = window.HTMLInputElement?.prototype;
-  for (const name of ['checked', 'indeterminate', 'value']) {
-    patchControlSetter(input, name);
+function installControlStateTracking() {
+  try {
+    const patchControlSetter = (prototype, name) => {
+      if (!prototype) return;
+      const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+      if (!descriptor || typeof descriptor.set !== 'function' || typeof descriptor.get !== 'function') return;
+      const originalSet = descriptor.set;
+      const originalGet = descriptor.get;
+      Object.defineProperty(prototype, name, {
+        ...descriptor,
+        set(value) {
+          const before = originalGet.call(this);
+          originalSet.call(this, value);
+          if (!Object.is(originalGet.call(this), before)) {
+            noteControlStateChange();
+          }
+        },
+      });
+    };
+    const input = window.HTMLInputElement?.prototype;
+    for (const name of ['checked', 'indeterminate', 'value']) {
+      patchControlSetter(input, name);
+    }
+    patchControlSetter(window.HTMLTextAreaElement?.prototype, 'value');
+    patchControlSetter(window.HTMLSelectElement?.prototype, 'selectedIndex');
+    patchControlSetter(window.HTMLOptionElement?.prototype, 'selected');
+  } catch (error) {
+    missingBrowserApis.push(`control-state write tracking: ${error instanceof Error ? error.message : String(error)}`);
   }
-  patchControlSetter(window.HTMLTextAreaElement?.prototype, 'value');
-  patchControlSetter(window.HTMLSelectElement?.prototype, 'selectedIndex');
-  patchControlSetter(window.HTMLOptionElement?.prototype, 'selected');
-} catch (error) {
-  missingBrowserApis.push(`control-state write tracking: ${error instanceof Error ? error.message : String(error)}`);
 }
+installControlStateTracking();
 
 // Initial inline-sheet evidence is captured before application code runs. CSSOM
 // serialization is compared with the settled serialization so runtime mutations are
 // evidence rather than guesses. The raw source range is best-effort provenance used
 // only to replace the corresponding map-time rules when the sheet changed.
 const initialStyleEvidence = new WeakMap();
-let initialStyleSearchIndex = 0;
-for (const node of window.document.querySelectorAll('style')) {
-  if (!stylesheetOwner(node)) continue;
-  const textContent = node.textContent ?? '';
-  let sourceStartByte;
-  let sourceEndByte;
-  if (textContent) {
-    const start = html.indexOf(textContent, initialStyleSearchIndex);
-    if (start >= 0) {
-      const end = start + textContent.length;
-      initialStyleSearchIndex = end;
-      sourceStartByte = Buffer.byteLength(html.slice(0, start), 'utf8');
-      sourceEndByte = Buffer.byteLength(html.slice(0, end), 'utf8');
+function captureInitialStyles() {
+  let initialStyleSearchIndex = 0;
+  for (const node of window.document.querySelectorAll('style')) {
+    if (!stylesheetOwner(node)) continue;
+    const textContent = node.textContent ?? '';
+    let sourceStartByte;
+    let sourceEndByte;
+    if (textContent) {
+      const start = html.indexOf(textContent, initialStyleSearchIndex);
+      if (start >= 0) {
+        const end = start + textContent.length;
+        initialStyleSearchIndex = end;
+        sourceStartByte = Buffer.byteLength(html.slice(0, start), 'utf8');
+        sourceEndByte = Buffer.byteLength(html.slice(0, end), 'utf8');
+      }
     }
+    const initialSheet = node.sheet ?? null;
+    const evidence = styleElementEvidence(node, initialSheet);
+    initialStyleEvidence.set(node, {
+      cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
+      textContent,
+      baseURI: node.baseURI,
+      sourceStartByte,
+      sourceEndByte,
+    });
   }
-  const initialSheet = node.sheet ?? null;
-  const evidence = styleElementEvidence(node, initialSheet);
-  initialStyleEvidence.set(node, {
-    cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
-    textContent,
-    baseURI: node.baseURI,
-    sourceStartByte,
-    sourceEndByte,
-  });
 }
+captureInitialStyles();
 
 function define(name, value) {
   try {
@@ -808,7 +829,6 @@ const readClockInstant = () => {
   clockReads += 1;
   return state.virtualClock === true ? fixedNow + virtualNow : fixedNow;
 };
-define('Date', fixedDate(window.Date, readClockInstant));
 const onRandomRead = () => {
   randomReads += 1;
 };
@@ -816,8 +836,6 @@ const { nextUint32: seededUint32, random: seededRandom } = createSeededPrng(seed
   onRandom: onRandomRead,
 });
 const deterministicMath = Object.create(Math);
-deterministicMath.random = seededRandom;
-define('Math', deterministicMath);
 
 const baseCrypto = globalThis.crypto ?? window.crypto ?? null;
 const deterministicCrypto = createDeterministicCrypto(baseCrypto, seededUint32, {
@@ -825,7 +843,13 @@ const deterministicCrypto = createDeterministicCrypto(baseCrypto, seededUint32, 
   DOMExceptionCtor: window.DOMException,
   onRandom: onRandomRead,
 });
-define('crypto', deterministicCrypto);
+function installDeterministicGlobals() {
+  define('Date', fixedDate(window.Date, readClockInstant));
+  deterministicMath.random = seededRandom;
+  define('Math', deterministicMath);
+  define('crypto', deterministicCrypto);
+}
+installDeterministicGlobals();
 
 // Virtual timers inside the application context. The host event loop stays real;
 // application-visible callbacks are queued and drained in increasing virtual time.
@@ -1177,64 +1201,70 @@ function cancelVirtualTask(id, kinds) {
 function timerLong(value) {
   return value | 0;
 }
-define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, false));
-define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, true));
-define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]));
-define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]));
-define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true));
-define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]));
+function installTimers() {
+  define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, false));
+  define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, true));
+  define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]));
+  define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]));
+  define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true));
+  define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]));
+}
+installTimers();
 
 // The DOM reflects dialog.open but lacks the non-modal close algorithm.
 // Closing an already closed dialog is common during initial rendering.
 const dialogPrototype = window.HTMLDialogElement?.prototype;
-if (dialogPrototype && typeof dialogPrototype.close !== 'function') {
-  const open = Object.getOwnPropertyDescriptor(dialogPrototype, 'open').get;
-  const values = new WeakMap();
-  const pendingToggle = new WeakMap();
-  const dialogTask = { kind: 'dialog' };
-  function closingToggle(type) {
-    const init = { oldState: 'open', newState: 'closed', source: null };
-    return typeof window.ToggleEvent === 'function'
-      ? new window.ToggleEvent(type, init)
-      : Object.assign(new window.Event(type), init);
-  }
-  if (!('returnValue' in dialogPrototype)) {
-    Object.defineProperty(dialogPrototype, 'returnValue', {
+function installDialogClose() {
+  if (dialogPrototype && typeof dialogPrototype.close !== 'function') {
+    const open = Object.getOwnPropertyDescriptor(dialogPrototype, 'open').get;
+    const values = new WeakMap();
+    const pendingToggle = new WeakMap();
+    const dialogTask = { kind: 'dialog' };
+    function closingToggle(type) {
+      const init = { oldState: 'open', newState: 'closed', source: null };
+      return typeof window.ToggleEvent === 'function'
+        ? new window.ToggleEvent(type, init)
+        : Object.assign(new window.Event(type), init);
+    }
+    if (!('returnValue' in dialogPrototype)) {
+      Object.defineProperty(dialogPrototype, 'returnValue', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          open.call(this);
+          return values.get(this) ?? '';
+        },
+        set(value) {
+          open.call(this);
+          values.set(this, `${value}`);
+        },
+      });
+    }
+    Object.defineProperty(dialogPrototype, 'close', {
       configurable: true,
       enumerable: true,
-      get() {
-        open.call(this);
-        return values.get(this) ?? '';
-      },
-      set(value) {
-        open.call(this);
-        values.set(this, `${value}`);
+      writable: true,
+      value: function close(result = undefined) {
+        const value = result === undefined ? undefined : `${result}`;
+        if (!open.call(this)) return;
+        this.dispatchEvent(closingToggle('beforetoggle'));
+        if (!open.call(this)) return;
+        // Coalesce only the pending toggle for this dialog. Each completed
+        // close still dispatches its own event on the virtual task queue.
+        const previous = pendingToggle.get(this);
+        if (previous !== undefined) virtualTimers.delete(previous);
+        pendingToggle.set(this, enqueueVirtualTask(() => {
+          pendingToggle.delete(this);
+          this.dispatchEvent(closingToggle('toggle'));
+        }, dialogTask));
+        this.removeAttribute('open');
+        if (value !== undefined) this.returnValue = value;
+        enqueueVirtualTask(() => this.dispatchEvent(new window.Event('close')), dialogTask);
       },
     });
   }
-  Object.defineProperty(dialogPrototype, 'close', {
-    configurable: true,
-    enumerable: true,
-    writable: true,
-    value: function close(result = undefined) {
-      const value = result === undefined ? undefined : `${result}`;
-      if (!open.call(this)) return;
-      this.dispatchEvent(closingToggle('beforetoggle'));
-      if (!open.call(this)) return;
-      // Coalesce only the pending toggle for this dialog. Each completed
-      // close still dispatches its own event on the virtual task queue.
-      const previous = pendingToggle.get(this);
-      if (previous !== undefined) virtualTimers.delete(previous);
-      pendingToggle.set(this, enqueueVirtualTask(() => {
-        pendingToggle.delete(this);
-        this.dispatchEvent(closingToggle('toggle'));
-      }, dialogTask));
-      this.removeAttribute('open');
-      if (value !== undefined) this.returnValue = value;
-      enqueueVirtualTask(() => this.dispatchEvent(new window.Event('close')), dialogTask);
-    },
-  });
 }
+installDialogClose();
 
 // Only an explicit, source-bound presentation edge can request activation.
 // Dispatch the real control, never interpret its handler or infer an open state.
@@ -1307,12 +1337,16 @@ function mappedDialogActivation(binding) {
 }
 const mappedDialog = mappedDialogActivation(state._duiDialog);
 
-const popoverSupport = installPopoverSupport(window, {
-  enqueueTask: (callback) => enqueueVirtualTask(callback, { kind: 'popover-toggle' }),
-  cancelTask: (id) => virtualTimers.delete(id),
-  markVisibilityChanged: noteControlStateChange,
-  defineGlobal: define,
-});
+let popoverSupport;
+function installPopovers() {
+  popoverSupport = installPopoverSupport(window, {
+    enqueueTask: (callback) => enqueueVirtualTask(callback, { kind: 'popover-toggle' }),
+    cancelTask: (id) => virtualTimers.delete(id),
+    markVisibilityChanged: noteControlStateChange,
+    defineGlobal: define,
+  });
+}
+installPopovers();
 
 // Posted messages are tasks on the same virtual event loop as timers. They are
 // deliberately implemented here rather than bridged to Node's MessageChannel:
@@ -1434,8 +1468,6 @@ class SandboxMessageChannel {
     Object.defineProperty(this, 'port2', { value: port2, enumerable: true });
   }
 }
-define('MessagePort', SandboxMessagePort);
-define('MessageChannel', SandboxMessageChannel);
 
 function windowPostMessageSyntaxError() {
   return new window.DOMException(
@@ -1475,7 +1507,12 @@ function sandboxWindowPostMessage(message, targetOriginOrOptions, transfer) {
   });
   enqueuePostedMessage(window, event);
 }
-define('postMessage', sandboxWindowPostMessage);
+function installMessaging() {
+  define('MessagePort', SandboxMessagePort);
+  define('MessageChannel', SandboxMessageChannel);
+  define('postMessage', sandboxWindowPostMessage);
+}
+installMessaging();
 
 // Idle callbacks use the same virtual clock. The deterministic idle-period
 // policy above is deliberately conservative: short gaps before already queued
@@ -1494,7 +1531,6 @@ class SandboxIdleDeadline {
     return this._didTimeout;
   }
 }
-Object.defineProperty(SandboxIdleDeadline.prototype, Symbol.toStringTag, { value: 'IdleDeadline', configurable: true });
 function finishIdleHandle(handle) {
   handle.finished = true;
   idleCallbackHandles.delete(handle.idleId);
@@ -1562,9 +1598,13 @@ function sandboxCancelIdleCallback(id) {
   virtualTimers.delete(handle.idleId);
   if (handle.timeoutId !== null) virtualTimers.delete(handle.timeoutId);
 }
-define('requestIdleCallback', sandboxRequestIdleCallback);
-define('cancelIdleCallback', sandboxCancelIdleCallback);
-define('IdleDeadline', SandboxIdleDeadline);
+function installIdleCallbacks() {
+  Object.defineProperty(SandboxIdleDeadline.prototype, Symbol.toStringTag, { value: 'IdleDeadline', configurable: true });
+  define('requestIdleCallback', sandboxRequestIdleCallback);
+  define('cancelIdleCallback', sandboxCancelIdleCallback);
+  define('IdleDeadline', SandboxIdleDeadline);
+}
+installIdleCallbacks();
 function earliestIdleDeadlineTaskTime() {
   let earliest = Infinity;
   for (const task of virtualTimers.values()) {
@@ -1855,12 +1895,15 @@ class SandboxScheduler {
     return sandboxSchedulerYield();
   }
 }
-Object.defineProperty(SandboxScheduler.prototype, Symbol.toStringTag, { value: 'Scheduler', configurable: true });
-define('Scheduler', SandboxScheduler);
-define('scheduler', new SandboxScheduler(schedulerConstructionToken));
-define('TaskController', SandboxTaskController);
-define('TaskSignal', SandboxTaskSignal);
-define('TaskPriorityChangeEvent', SandboxTaskPriorityChangeEvent);
+function installScheduler() {
+  Object.defineProperty(SandboxScheduler.prototype, Symbol.toStringTag, { value: 'Scheduler', configurable: true });
+  define('Scheduler', SandboxScheduler);
+  define('scheduler', new SandboxScheduler(schedulerConstructionToken));
+  define('TaskController', SandboxTaskController);
+  define('TaskSignal', SandboxTaskSignal);
+  define('TaskPriorityChangeEvent', SandboxTaskPriorityChangeEvent);
+}
+installScheduler();
 
 // Animation libraries rightly use `performance.now()` as their clock. Expose
 // the same virtual clock that schedules their frames; otherwise a fast
@@ -1924,108 +1967,111 @@ function resolvePerformanceMarkTime(markOrTime, fallback) {
   }
   return fallback;
 }
-Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
-if (window.performance?.timeOrigin !== undefined) {
-  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: state.virtualClock === true ? fixedNow : window.performance.timeOrigin, configurable: true });
+function installPerformance() {
+  Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
+  if (window.performance?.timeOrigin !== undefined) {
+    Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: state.virtualClock === true ? fixedNow : window.performance.timeOrigin, configurable: true });
+  }
+  Object.defineProperty(deterministicPerformance, 'getEntries', {
+    configurable: true,
+    value: () => [...performanceEntries],
+  });
+  Object.defineProperty(deterministicPerformance, 'getEntriesByType', {
+    configurable: true,
+    value: (type) => performanceEntries.filter((entry) => entry.entryType === String(type)),
+  });
+  Object.defineProperty(deterministicPerformance, 'getEntriesByName', {
+    configurable: true,
+    value: (name, type) => performanceEntries.filter(
+      (entry) => entry.name === String(name) && (type === undefined || entry.entryType === String(type)),
+    ),
+  });
+  Object.defineProperty(deterministicPerformance, 'mark', {
+    configurable: true,
+    value: (name, options = {}) => {
+      const startTime = typeof options?.startTime === 'number' && Number.isFinite(options.startTime)
+        ? options.startTime
+        : virtualNow;
+      const entry = {
+        name: String(name),
+        entryType: 'mark',
+        startTime,
+        duration: 0,
+        detail: options?.detail ?? null,
+        toJSON: performanceEntryToJSON,
+      };
+      performanceEntries.push(entry);
+      return entry;
+    },
+  });
+  Object.defineProperty(deterministicPerformance, 'measure', {
+    configurable: true,
+    value: (name, startOrOptions, endMark) => {
+      let startTime = 0;
+      let endTime = virtualNow;
+      let detail = null;
+      if (startOrOptions && typeof startOrOptions === 'object') {
+        detail = startOrOptions.detail ?? null;
+        const hasStart = startOrOptions.start !== undefined;
+        const hasEnd = startOrOptions.end !== undefined;
+        const hasDuration = typeof startOrOptions.duration === 'number' && Number.isFinite(startOrOptions.duration);
+        if (hasStart) startTime = resolvePerformanceMarkTime(startOrOptions.start, 0);
+        if (hasEnd) endTime = resolvePerformanceMarkTime(startOrOptions.end, virtualNow);
+        if (hasDuration && hasStart && !hasEnd) endTime = startTime + startOrOptions.duration;
+        else if (hasDuration && hasEnd && !hasStart) startTime = endTime - startOrOptions.duration;
+      } else {
+        if (startOrOptions !== undefined) startTime = resolvePerformanceMarkTime(startOrOptions, 0);
+        if (endMark !== undefined) endTime = resolvePerformanceMarkTime(endMark, virtualNow);
+      }
+      const entry = {
+        name: String(name),
+        entryType: 'measure',
+        startTime,
+        duration: endTime - startTime,
+        detail,
+        toJSON: performanceEntryToJSON,
+      };
+      performanceEntries.push(entry);
+      return entry;
+    },
+  });
+  Object.defineProperty(deterministicPerformance, 'clearMarks', {
+    configurable: true,
+    value: (name) => {
+      for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
+        const entry = performanceEntries[index];
+        if (entry.entryType === 'mark' && (name === undefined || entry.name === String(name))) {
+          performanceEntries.splice(index, 1);
+        }
+      }
+    },
+  });
+  Object.defineProperty(deterministicPerformance, 'clearMeasures', {
+    configurable: true,
+    value: (name) => {
+      for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
+        const entry = performanceEntries[index];
+        if (entry.entryType === 'measure' && (name === undefined || entry.name === String(name))) {
+          performanceEntries.splice(index, 1);
+        }
+      }
+    },
+  });
+  Object.defineProperty(deterministicPerformance, 'clearResourceTimings', {
+    configurable: true,
+    value: () => {
+      for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
+        if (performanceEntries[index].entryType === 'resource') performanceEntries.splice(index, 1);
+      }
+    },
+  });
+  Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
+    configurable: true,
+    value: () => {},
+  });
+  define('performance', deterministicPerformance);
 }
-Object.defineProperty(deterministicPerformance, 'getEntries', {
-  configurable: true,
-  value: () => [...performanceEntries],
-});
-Object.defineProperty(deterministicPerformance, 'getEntriesByType', {
-  configurable: true,
-  value: (type) => performanceEntries.filter((entry) => entry.entryType === String(type)),
-});
-Object.defineProperty(deterministicPerformance, 'getEntriesByName', {
-  configurable: true,
-  value: (name, type) => performanceEntries.filter(
-    (entry) => entry.name === String(name) && (type === undefined || entry.entryType === String(type)),
-  ),
-});
-Object.defineProperty(deterministicPerformance, 'mark', {
-  configurable: true,
-  value: (name, options = {}) => {
-    const startTime = typeof options?.startTime === 'number' && Number.isFinite(options.startTime)
-      ? options.startTime
-      : virtualNow;
-    const entry = {
-      name: String(name),
-      entryType: 'mark',
-      startTime,
-      duration: 0,
-      detail: options?.detail ?? null,
-      toJSON: performanceEntryToJSON,
-    };
-    performanceEntries.push(entry);
-    return entry;
-  },
-});
-Object.defineProperty(deterministicPerformance, 'measure', {
-  configurable: true,
-  value: (name, startOrOptions, endMark) => {
-    let startTime = 0;
-    let endTime = virtualNow;
-    let detail = null;
-    if (startOrOptions && typeof startOrOptions === 'object') {
-      detail = startOrOptions.detail ?? null;
-      const hasStart = startOrOptions.start !== undefined;
-      const hasEnd = startOrOptions.end !== undefined;
-      const hasDuration = typeof startOrOptions.duration === 'number' && Number.isFinite(startOrOptions.duration);
-      if (hasStart) startTime = resolvePerformanceMarkTime(startOrOptions.start, 0);
-      if (hasEnd) endTime = resolvePerformanceMarkTime(startOrOptions.end, virtualNow);
-      if (hasDuration && hasStart && !hasEnd) endTime = startTime + startOrOptions.duration;
-      else if (hasDuration && hasEnd && !hasStart) startTime = endTime - startOrOptions.duration;
-    } else {
-      if (startOrOptions !== undefined) startTime = resolvePerformanceMarkTime(startOrOptions, 0);
-      if (endMark !== undefined) endTime = resolvePerformanceMarkTime(endMark, virtualNow);
-    }
-    const entry = {
-      name: String(name),
-      entryType: 'measure',
-      startTime,
-      duration: endTime - startTime,
-      detail,
-      toJSON: performanceEntryToJSON,
-    };
-    performanceEntries.push(entry);
-    return entry;
-  },
-});
-Object.defineProperty(deterministicPerformance, 'clearMarks', {
-  configurable: true,
-  value: (name) => {
-    for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
-      const entry = performanceEntries[index];
-      if (entry.entryType === 'mark' && (name === undefined || entry.name === String(name))) {
-        performanceEntries.splice(index, 1);
-      }
-    }
-  },
-});
-Object.defineProperty(deterministicPerformance, 'clearMeasures', {
-  configurable: true,
-  value: (name) => {
-    for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
-      const entry = performanceEntries[index];
-      if (entry.entryType === 'measure' && (name === undefined || entry.name === String(name))) {
-        performanceEntries.splice(index, 1);
-      }
-    }
-  },
-});
-Object.defineProperty(deterministicPerformance, 'clearResourceTimings', {
-  configurable: true,
-  value: () => {
-    for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
-      if (performanceEntries[index].entryType === 'resource') performanceEntries.splice(index, 1);
-    }
-  },
-});
-Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
-  configurable: true,
-  value: () => {},
-});
-define('performance', deterministicPerformance);
+installPerformance();
 // Time-dependent DOM state: elements that a callback pending at settle (see
 // SETTLE_QUIET_MS) mutates or inserts (with the inserted subtrees) are recorded, so their values
 // are reported as time-dependent instead of as a fact about the screen. Every timer or
@@ -2059,7 +2105,11 @@ function attributeTimeMutations(records) {
   }
 }
 // Observed only while a timer callback and its microtask run, so boot work pays nothing.
-const timeObserver = new window.MutationObserver(attributeTimeMutations);
+let timeObserver;
+function installTimeObserver() {
+  timeObserver = new window.MutationObserver(attributeTimeMutations);
+}
+installTimeObserver();
 const timeObserverOptions = { childList: true, subtree: true, attributes: true, characterData: true };
 async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 8192) {
   let fired = 0;
@@ -2134,84 +2184,91 @@ const REFERENCE_REL_TOKENS = new Map([
   ['a', new Set(['noopener', 'noreferrer', 'opener'])],
   ['area', new Set(['noopener', 'noreferrer', 'opener'])],
 ]);
-{
-  const tokenListImpl = Object.getPrototypeOf(idlUtils.implForWrapper(window.document.createElement('link').relList));
-  const validationSteps = tokenListImpl._validationSteps;
-  tokenListImpl._validationSteps = function (token) {
-    const owner = this._element;
-    const tokens = this._attributeLocalName === 'rel' && owner?._namespaceURI === 'http://www.w3.org/1999/xhtml'
-      ? REFERENCE_REL_TOKENS.get(owner._localName) : undefined;
-    if (!tokens) return validationSteps.call(this, token);
-    return tokens.has(token.replace(/[A-Z]/g, (letter) => letter.toLowerCase()));
-  };
+function installReferenceRelTokens() {
+  {
+    const tokenListImpl = Object.getPrototypeOf(idlUtils.implForWrapper(window.document.createElement('link').relList));
+    const validationSteps = tokenListImpl._validationSteps;
+    tokenListImpl._validationSteps = function (token) {
+      const owner = this._element;
+      const tokens = this._attributeLocalName === 'rel' && owner?._namespaceURI === 'http://www.w3.org/1999/xhtml'
+        ? REFERENCE_REL_TOKENS.get(owner._localName) : undefined;
+      if (!tokens) return validationSteps.call(this, token);
+      return tokens.has(token.replace(/[A-Z]/g, (letter) => letter.toLowerCase()));
+    };
+  }
 }
-
+installReferenceRelTokens();
 // Preload and prefetch links that name a file in the served build load from it. The
 // load event is asynchronous, as in a browser, so listeners attached immediately after
 // append still observe it. Any other target fires neither event and stays pending in the
 // network ledger with its reason: its outcome depends on a server dui does not run.
 // Stylesheet links are not handled here: jsdom fetches them through
 // `localResourceInterceptor` and fires `load` or `error` from that fetch's outcome.
-const resourceObserver = new window.MutationObserver((records) => {
-  for (const record of records) {
-    for (const node of record.addedNodes) {
-      if (node?.nodeType !== 1 || node.localName !== "link") continue;
-      const rel = (node.getAttribute("rel") ?? "").replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-        .split(/[\t\n\f\r ]+/).filter(Boolean);
-      if (rel.includes("stylesheet")) continue;
-      const kind = ["modulepreload", "preload", "prefetch"].find((token) => rel.includes(token));
-      if (!kind) continue;
-      const href = node.getAttribute("href");
-      if (!href) continue;
-      const file = resolveLocal(href);
-      let isFile = false;
-      try { isFile = Boolean(file) && statSync(file).isFile(); } catch { isFile = false; }
-      let url = href;
-      try { url = new URL(href, window.document.baseURI).href; } catch { url = href; }
-      if (isFile) {
-        network.answered.push({ url, type: kind, source: "local-file", file });
-        setTimeout(() => node.dispatchEvent(new window.Event("load")), 0);
-        continue;
+function installLinkResources() {
+  const resourceObserver = new window.MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node?.nodeType !== 1 || node.localName !== "link") continue;
+        const rel = (node.getAttribute("rel") ?? "").replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+          .split(/[\t\n\f\r ]+/).filter(Boolean);
+        if (rel.includes("stylesheet")) continue;
+        const kind = ["modulepreload", "preload", "prefetch"].find((token) => rel.includes(token));
+        if (!kind) continue;
+        const href = node.getAttribute("href");
+        if (!href) continue;
+        const file = resolveLocal(href);
+        let isFile = false;
+        try { isFile = Boolean(file) && statSync(file).isFile(); } catch { isFile = false; }
+        let url = href;
+        try { url = new URL(href, window.document.baseURI).href; } catch { url = href; }
+        if (isFile) {
+          network.answered.push({ url, type: kind, source: "local-file", file });
+          setTimeout(() => node.dispatchEvent(new window.Event("load")), 0);
+          continue;
+        }
+        network.pending.push({
+          url,
+          type: kind,
+          source: "unavailable",
+          reason: crossOriginUrl(url)
+            ? "no recorded remote response"
+            : "no file in the served build answers this path",
+        });
       }
-      network.pending.push({
-        url,
-        type: kind,
-        source: "unavailable",
-        reason: crossOriginUrl(url)
-          ? "no recorded remote response"
-          : "no file in the served build answers this path",
-      });
     }
-  }
-});
-resourceObserver.observe(window.document, { childList: true, subtree: true });
+  });
+  resourceObserver.observe(window.document, { childList: true, subtree: true });
+}
+installLinkResources();
 
 // jsdom does not implement the SVG anchor subclass used by framework runtime checks.
 // Elements still come from jsdom; this only supplies the missing standard interface identity.
-if (typeof window.SVGAElement === 'undefined' && typeof window.SVGElement === 'function') {
-  define('SVGAElement', class SVGAElement extends window.SVGElement {});
+function installPlatformGlobals() {
+  if (typeof window.SVGAElement === 'undefined' && typeof window.SVGElement === 'function') {
+    define('SVGAElement', class SVGAElement extends window.SVGElement {});
+  }
+  // Standard web platform objects present in Node but absent from jsdom's window.
+  for (const name of [
+    "ByteLengthQueuingStrategy",
+    "CountQueuingStrategy",
+    "ReadableStream",
+    "WritableStream",
+    "TransformStream",
+    "CompressionStream",
+    "DecompressionStream",
+    "TextEncoder",
+    "TextDecoder",
+    "structuredClone",
+    "queueMicrotask",
+    "AbortController",
+    "AbortSignal",
+    "EventTarget",
+    "performance",
+  ]) {
+    if (typeof window[name] === "undefined" && typeof globalThis[name] !== "undefined") define(name, globalThis[name]);
+  }
 }
-
-// Standard web platform objects present in Node but absent from jsdom's window.
-for (const name of [
-  "ByteLengthQueuingStrategy",
-  "CountQueuingStrategy",
-  "ReadableStream",
-  "WritableStream",
-  "TransformStream",
-  "CompressionStream",
-  "DecompressionStream",
-  "TextEncoder",
-  "TextDecoder",
-  "structuredClone",
-  "queueMicrotask",
-  "AbortController",
-  "AbortSignal",
-  "EventTarget",
-  "performance",
-]) {
-  if (typeof window[name] === "undefined" && typeof globalThis[name] !== "undefined") define(name, globalThis[name]);
-}
+installPlatformGlobals();
 function bridgeAbortSignal(signal) {
   const controller = new globalThis.AbortController();
   if (signal.aborted) {
@@ -2253,57 +2310,62 @@ function sandboxRequestConstructor() {
   });
   return SandboxRequest;
 }
-if (typeof globalThis.Headers !== "undefined") define("Headers", globalThis.Headers);
-if (typeof globalThis.Response !== "undefined") define("Response", globalThis.Response);
-if (typeof globalThis.Request !== "undefined") define("Request", sandboxRequestConstructor());
-
+function installRequestGlobals() {
+  if (typeof globalThis.Headers !== "undefined") define("Headers", globalThis.Headers);
+  if (typeof globalThis.Response !== "undefined") define("Response", globalThis.Response);
+  if (typeof globalThis.Request !== "undefined") define("Request", sandboxRequestConstructor());
+}
+installRequestGlobals();
+const preferredColorScheme = state.media?.['prefers-color-scheme'] === 'dark' ? 'dark' : 'light';
 // Browser APIs jsdom deliberately does not implement. These are stubs, not answers:
 // observers never fire unless application code explicitly invokes its own callback.
-define('innerWidth', width);
-define('innerHeight', height);
-// The render-web verification profile emulates one screen of the requested
-// dimensions. jsdom's zero-size Screen would disagree with the CSS cascade.
-Object.defineProperties(window.screen, {
-  width: { value: width, configurable: true },
-  height: { value: height, configurable: true },
-});
-const preferredColorScheme = state.media?.['prefers-color-scheme'] === 'dark' ? 'dark' : 'light';
-if (!window.matchMedia) {
-  // Standalone probes use the same baseline as MediaEnvironment::default.
-  const selectedMedia = {
-    'prefers-color-scheme': preferredColorScheme,
-    'forced-colors': state.media?.['forced-colors'] ?? 'none',
-    'prefers-contrast': state.media?.['prefers-contrast'] ?? 'no-preference',
-    hover: state.media?.hover ?? 'hover',
-    pointer: state.media?.pointer ?? 'fine',
-    'prefers-reduced-motion': state.media?.['prefers-reduced-motion'] ?? 'no-preference',
-  };
-  function mediaArmMatches(arm) {
-    const negate = /^not\s+/.test(arm);
-    const q = arm.replace(/^(?:only|not)\s+/, '');
-    let matches = !/^print(?:\s|$)/.test(q);
-    for (const [, bound, axis, raw] of q.matchAll(/\(\s*(?:(min|max)-)?(?:device-)?(width|height)\s*:\s*(\d*\.?\d+)px\s*\)/g)) {
-      const actual = axis === 'width' ? width : height;
-      const px = Number(raw);
-      matches &&= bound === 'min' ? actual >= px : bound === 'max' ? actual <= px : actual === px;
-    }
-    for (const [, feature, expected] of q.matchAll(/\(\s*(hover|pointer|prefers-reduced-motion|prefers-color-scheme|prefers-contrast|forced-colors)\s*(?::\s*([^()]*?))?\s*\)/g)) {
-      const selected = selectedMedia[feature];
-      matches &&= expected === undefined
-        ? selected !== 'none' && selected !== 'no-preference'
-        : selected === expected;
-    }
-    return negate ? !matches : matches;
-  }
-  define('matchMedia', (query) => {
-    const matches = String(query).toLowerCase().split(',').some((arm) => mediaArmMatches(arm.trim()));
-    return {
-      media: query, matches, onchange: null,
-      addEventListener() {}, removeEventListener() {},
-      addListener() {}, removeListener() {}, dispatchEvent() { return false; },
-    };
+function installViewportGlobals() {
+  define('innerWidth', width);
+  define('innerHeight', height);
+  // The render-web verification profile emulates one screen of the requested
+  // dimensions. jsdom's zero-size Screen would disagree with the CSS cascade.
+  Object.defineProperties(window.screen, {
+    width: { value: width, configurable: true },
+    height: { value: height, configurable: true },
   });
+  if (!window.matchMedia) {
+    // Standalone probes use the same baseline as MediaEnvironment::default.
+    const selectedMedia = {
+      'prefers-color-scheme': preferredColorScheme,
+      'forced-colors': state.media?.['forced-colors'] ?? 'none',
+      'prefers-contrast': state.media?.['prefers-contrast'] ?? 'no-preference',
+      hover: state.media?.hover ?? 'hover',
+      pointer: state.media?.pointer ?? 'fine',
+      'prefers-reduced-motion': state.media?.['prefers-reduced-motion'] ?? 'no-preference',
+    };
+    function mediaArmMatches(arm) {
+      const negate = /^not\s+/.test(arm);
+      const q = arm.replace(/^(?:only|not)\s+/, '');
+      let matches = !/^print(?:\s|$)/.test(q);
+      for (const [, bound, axis, raw] of q.matchAll(/\(\s*(?:(min|max)-)?(?:device-)?(width|height)\s*:\s*(\d*\.?\d+)px\s*\)/g)) {
+        const actual = axis === 'width' ? width : height;
+        const px = Number(raw);
+        matches &&= bound === 'min' ? actual >= px : bound === 'max' ? actual <= px : actual === px;
+      }
+      for (const [, feature, expected] of q.matchAll(/\(\s*(hover|pointer|prefers-reduced-motion|prefers-color-scheme|prefers-contrast|forced-colors)\s*(?::\s*([^()]*?))?\s*\)/g)) {
+        const selected = selectedMedia[feature];
+        matches &&= expected === undefined
+          ? selected !== 'none' && selected !== 'no-preference'
+          : selected === expected;
+      }
+      return negate ? !matches : matches;
+    }
+    define('matchMedia', (query) => {
+      const matches = String(query).toLowerCase().split(',').some((arm) => mediaArmMatches(arm.trim()));
+      return {
+        media: query, matches, onchange: null,
+        addEventListener() {}, removeEventListener() {},
+        addListener() {}, removeListener() {}, dispatchEvent() { return false; },
+      };
+    });
+  }
 }
+installViewportGlobals();
 // Drive script effects on the existing virtual clock.
 // Keyframes never write inline styles. The missing interpolation can affect
 // application reads, so even completed effects mark this execution unverified.
@@ -2385,45 +2447,48 @@ class ScriptAnimation extends window.EventTarget {
     if (this.#state !== 'idle') this.#complete(true);
   }
 }
-Object.defineProperty(window.Element.prototype, 'animate', {
-  configurable: true, writable: true,
-  value: function animate(keyframes, options = {}) {
-    if (!(this instanceof window.Element)) throw new window.TypeError('Illegal invocation');
-    const timing = typeof options === 'number' ? { duration: options } : options ?? {};
-    const duration = timing.duration === 'auto' ? 0 : Number(timing.duration ?? 0);
-    const iterations = Number(timing.iterations ?? 1);
-    const end = Math.max(0, Number(timing.delay ?? 0) + duration * iterations + Number(timing.endDelay ?? 0));
-    if (!Number.isFinite(duration) || duration < 0 || Number.isNaN(iterations) || iterations < 0) {
-      throw new window.TypeError('Invalid animation duration or iteration count');
-    }
-    const fill = timing.fill ?? 'auto';
-    if ((end !== Infinity && !(end <= TIME_STATE_HORIZON_MS)) ||
-        !['none', 'auto', 'forwards', 'backwards', 'both'].includes(fill) || timing.timeline !== undefined ||
-        timing.pseudoElement != null || scriptAnimationCount >= maxScriptAnimations) {
-      throw new window.DOMException('Unsupported script animation timing or budget', 'NotSupportedError');
-    }
-    const fail = (message) => { throw new window.TypeError(message); };
-    const name = `dui-script-${scriptAnimationCount}`;
-    const frames = keyframesOf(keyframes, fail);
-    const effect = { name, ...timingOf(timing, fail), rule: frames.length ? keyframesRule(name, frames) : undefined };
-    scriptAnimationCount++;
-    return new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
-  },
-});
-for (const prototype of [window.Element.prototype, window.Document.prototype]) {
-  Object.defineProperty(prototype, 'getAnimations', {
+function installScriptAnimations() {
+  Object.defineProperty(window.Element.prototype, 'animate', {
     configurable: true, writable: true,
-    value: function getAnimations(options) {
-      const result = [];
-      for (const [animation, target] of activeEffects) {
-        if (target === this || ((this.nodeType === 9 || options?.subtree) && this.contains(target))) {
-          result.push(animation);
-        }
+    value: function animate(keyframes, options = {}) {
+      if (!(this instanceof window.Element)) throw new window.TypeError('Illegal invocation');
+      const timing = typeof options === 'number' ? { duration: options } : options ?? {};
+      const duration = timing.duration === 'auto' ? 0 : Number(timing.duration ?? 0);
+      const iterations = Number(timing.iterations ?? 1);
+      const end = Math.max(0, Number(timing.delay ?? 0) + duration * iterations + Number(timing.endDelay ?? 0));
+      if (!Number.isFinite(duration) || duration < 0 || Number.isNaN(iterations) || iterations < 0) {
+        throw new window.TypeError('Invalid animation duration or iteration count');
       }
-      return result;
+      const fill = timing.fill ?? 'auto';
+      if ((end !== Infinity && !(end <= TIME_STATE_HORIZON_MS)) ||
+          !['none', 'auto', 'forwards', 'backwards', 'both'].includes(fill) || timing.timeline !== undefined ||
+          timing.pseudoElement != null || scriptAnimationCount >= maxScriptAnimations) {
+        throw new window.DOMException('Unsupported script animation timing or budget', 'NotSupportedError');
+      }
+      const fail = (message) => { throw new window.TypeError(message); };
+      const name = `dui-script-${scriptAnimationCount}`;
+      const frames = keyframesOf(keyframes, fail);
+      const effect = { name, ...timingOf(timing, fail), rule: frames.length ? keyframesRule(name, frames) : undefined };
+      scriptAnimationCount++;
+      return new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
     },
   });
+  for (const prototype of [window.Element.prototype, window.Document.prototype]) {
+    Object.defineProperty(prototype, 'getAnimations', {
+      configurable: true, writable: true,
+      value: function getAnimations(options) {
+        const result = [];
+        for (const [animation, target] of activeEffects) {
+          if (target === this || ((this.nodeType === 9 || options?.subtree) && this.contains(target))) {
+            result.push(animation);
+          }
+        }
+        return result;
+      },
+    });
+  }
 }
+installScriptAnimations();
 const layoutMeasurements = (() => {
   if (!measurementsPath) return { round: 0, boxes: {}, lookups: [] };
   try {
@@ -4620,7 +4685,10 @@ class LayoutIntersectionObserver {
     };
   }
 }
-define('IntersectionObserver', LayoutIntersectionObserver);
+function installIntersectionObserver() {
+  define('IntersectionObserver', LayoutIntersectionObserver);
+}
+installIntersectionObserver();
 if (!window.MutationObserver) missingBrowserApis.push('MutationObserver');
 
 const imageStates = new WeakMap();
@@ -5331,86 +5399,89 @@ function processInsertedImage(element) {
   }
   processImage(element);
 }
-if (window.HTMLImageElement) {
-  for (const [name, pick] of Object.entries({
-    complete(element, state) { return imageComplete(state); },
-    naturalWidth(element, state) { return state.status === 'loaded' ? state.width : 0; },
-    naturalHeight(element, state) { return state.status === 'loaded' ? state.height : 0; },
-    currentSrc(element, state) { return state.currentSrc ?? ''; },
-  })) {
-    Object.defineProperty(window.HTMLImageElement.prototype, name, {
-      configurable: true,
-      get() { return pick(this, imageEvidenceState(this)); },
-    });
-  }
-  if (!Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'decode')) {
-    Object.defineProperty(window.HTMLImageElement.prototype, 'decode', {
-      configurable: true,
-      enumerable: true,
-      writable: true,
-      value: decodeImage,
-    });
-  }
-  try {
-    const imagePrototype = window.HTMLImageElement.prototype;
-    const patchImageSourceSetter = (name) => {
-      const descriptor = Object.getOwnPropertyDescriptor(imagePrototype, name);
-      if (!descriptor || typeof descriptor.set !== 'function') return;
-      const originalSet = descriptor.set;
-      Object.defineProperty(imagePrototype, name, {
-        ...descriptor,
-        set(value) {
-          const attributeName = name === 'crossOrigin' ? 'crossorigin' : name.toLowerCase();
-          const before = this.getAttribute(attributeName);
-          originalSet.call(this, value);
-          if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
-          processImage(this);
-        },
+function installImages() {
+  if (window.HTMLImageElement) {
+    for (const [name, pick] of Object.entries({
+      complete(element, state) { return imageComplete(state); },
+      naturalWidth(element, state) { return state.status === 'loaded' ? state.width : 0; },
+      naturalHeight(element, state) { return state.status === 'loaded' ? state.height : 0; },
+      currentSrc(element, state) { return state.currentSrc ?? ''; },
+    })) {
+      Object.defineProperty(window.HTMLImageElement.prototype, name, {
+        configurable: true,
+        get() { return pick(this, imageEvidenceState(this)); },
       });
-    };
-    for (const name of ['src', 'srcset', 'sizes', 'crossOrigin']) patchImageSourceSetter(name);
-    const imageAttributeNames = new Set(['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading']);
-    const patchImageAttributeMethod = (name) => {
-      const descriptor = Object.getOwnPropertyDescriptor(window.Element.prototype, name);
-      if (!descriptor || typeof descriptor.value !== 'function') return;
-      const original = descriptor.value;
-      Object.defineProperty(window.Element.prototype, name, {
-        ...descriptor,
-        value(...args) {
-          const attributeName = String(args[0] ?? '').toLowerCase();
-          const tracked = this.localName === 'img' && imageAttributeNames.has(attributeName);
-          const before = tracked ? this.getAttribute(attributeName) : null;
-          const result = original.apply(this, args);
-          if (tracked) {
+    }
+    if (!Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'decode')) {
+      Object.defineProperty(window.HTMLImageElement.prototype, 'decode', {
+        configurable: true,
+        enumerable: true,
+        writable: true,
+        value: decodeImage,
+      });
+    }
+    try {
+      const imagePrototype = window.HTMLImageElement.prototype;
+      const patchImageSourceSetter = (name) => {
+        const descriptor = Object.getOwnPropertyDescriptor(imagePrototype, name);
+        if (!descriptor || typeof descriptor.set !== 'function') return;
+        const originalSet = descriptor.set;
+        Object.defineProperty(imagePrototype, name, {
+          ...descriptor,
+          set(value) {
+            const attributeName = name === 'crossOrigin' ? 'crossorigin' : name.toLowerCase();
+            const before = this.getAttribute(attributeName);
+            originalSet.call(this, value);
             if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
             processImage(this);
-          }
-          return result;
-        },
-      });
-    };
-    for (const name of ['setAttribute', 'removeAttribute', 'toggleAttribute']) patchImageAttributeMethod(name);
-  } catch (error) {
-    missingBrowserApis.push(`image write tracking: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  const imageObserver = new window.MutationObserver((records) => {
-    for (const record of records) {
-      if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
-      for (const node of record.addedNodes ?? []) {
-        if (node?.nodeType !== 1) continue;
-        if (node.localName === 'img') processInsertedImage(node);
-        if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
-      }
+          },
+        });
+      };
+      for (const name of ['src', 'srcset', 'sizes', 'crossOrigin']) patchImageSourceSetter(name);
+      const imageAttributeNames = new Set(['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading']);
+      const patchImageAttributeMethod = (name) => {
+        const descriptor = Object.getOwnPropertyDescriptor(window.Element.prototype, name);
+        if (!descriptor || typeof descriptor.value !== 'function') return;
+        const original = descriptor.value;
+        Object.defineProperty(window.Element.prototype, name, {
+          ...descriptor,
+          value(...args) {
+            const attributeName = String(args[0] ?? '').toLowerCase();
+            const tracked = this.localName === 'img' && imageAttributeNames.has(attributeName);
+            const before = tracked ? this.getAttribute(attributeName) : null;
+            const result = original.apply(this, args);
+            if (tracked) {
+              if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
+              processImage(this);
+            }
+            return result;
+          },
+        });
+      };
+      for (const name of ['setAttribute', 'removeAttribute', 'toggleAttribute']) patchImageAttributeMethod(name);
+    } catch (error) {
+      missingBrowserApis.push(`image write tracking: ${error instanceof Error ? error.message : String(error)}`);
     }
-  });
-  imageObserver.observe(window.document, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading'],
-  });
-  for (const image of window.document.querySelectorAll('img')) processImage(image);
+    const imageObserver = new window.MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
+        for (const node of record.addedNodes ?? []) {
+          if (node?.nodeType !== 1) continue;
+          if (node.localName === 'img') processInsertedImage(node);
+          if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
+        }
+      }
+    });
+    imageObserver.observe(window.document, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading'],
+    });
+    for (const image of window.document.querySelectorAll('img')) processImage(image);
+  }
 }
+installImages();
 const externalResourceStates = new WeakMap();
 const externalResourceLedger = new Set();
 // A link with the icon keyword is not a document resource (#1484). The HTML Standard gives it
@@ -5524,19 +5595,22 @@ function scanExternalResources(rootNode) {
   if (rootNode.nodeType === 1) processExternalResource(rootNode);
   if (rootNode.querySelectorAll) for (const element of rootNode.querySelectorAll('image,use')) processExternalResource(element);
 }
-const externalResourceObserver = new window.MutationObserver((records) => {
-  for (const record of records) {
-    if (record.type === 'attributes') processExternalResource(record.target);
-    for (const node of record.addedNodes ?? []) scanExternalResources(node);
-  }
-});
-externalResourceObserver.observe(window.document, {
-  childList: true,
-  subtree: true,
-  attributes: true,
-  attributeFilter: ['href', 'xlink:href'],
-});
-scanExternalResources(window.document);
+function installExternalResources() {
+  const externalResourceObserver = new window.MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === 'attributes') processExternalResource(record.target);
+      for (const node of record.addedNodes ?? []) scanExternalResources(node);
+    }
+  });
+  externalResourceObserver.observe(window.document, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['href', 'xlink:href'],
+  });
+  scanExternalResources(window.document);
+}
+installExternalResources();
 
 // SVG and canvas text measurement are deterministic host measurements. They use the
 // same public-shape approximation as the model layout measurer, and every use is
@@ -6076,9 +6150,6 @@ class RecordingDOMMatrix extends RecordingDOMMatrixReadOnly {
   static fromMatrix(other) { return new RecordingDOMMatrix(other); }
 }
 
-if (!window.DOMMatrixReadOnly) define('DOMMatrixReadOnly', RecordingDOMMatrixReadOnly);
-if (!window.DOMMatrix) define('DOMMatrix', RecordingDOMMatrix);
-
 // SVG factories create detached values. They require no layout and share
 // the same affine arithmetic as canvas transforms.
 class RecordingDOMPointReadOnly {
@@ -6106,15 +6177,20 @@ class RecordingDOMPoint extends RecordingDOMPointReadOnly {
   get w() { return super.w; }
   set w(value) { pointStorage.get(this)[3] = Number(value); }
 }
-if (!window.DOMPointReadOnly) define('DOMPointReadOnly', RecordingDOMPointReadOnly);
-if (!window.DOMPoint) define('DOMPoint', RecordingDOMPoint);
-const svgRoot = window.SVGSVGElement?.prototype;
-if (svgRoot && !svgRoot.createSVGMatrix) {
-  svgRoot.createSVGMatrix = function createSVGMatrix() { return new window.DOMMatrix(); };
+function installGeometryInterfaces() {
+  if (!window.DOMMatrixReadOnly) define('DOMMatrixReadOnly', RecordingDOMMatrixReadOnly);
+  if (!window.DOMMatrix) define('DOMMatrix', RecordingDOMMatrix);
+  if (!window.DOMPointReadOnly) define('DOMPointReadOnly', RecordingDOMPointReadOnly);
+  if (!window.DOMPoint) define('DOMPoint', RecordingDOMPoint);
+  const svgRoot = window.SVGSVGElement?.prototype;
+  if (svgRoot && !svgRoot.createSVGMatrix) {
+    svgRoot.createSVGMatrix = function createSVGMatrix() { return new window.DOMMatrix(); };
+  }
+  if (svgRoot && !svgRoot.createSVGPoint) {
+    svgRoot.createSVGPoint = function createSVGPoint() { return new window.DOMPoint(); };
+  }
 }
-if (svgRoot && !svgRoot.createSVGPoint) {
-  svgRoot.createSVGPoint = function createSVGPoint() { return new window.DOMPoint(); };
-}
+installGeometryInterfaces();
 
 class RecordingImageData {
   constructor(first, second, third, fourth) {
@@ -6155,7 +6231,6 @@ class RecordingImageData {
   }
   get [Symbol.toStringTag]() { return 'ImageData'; }
 }
-if (!window.ImageData) define('ImageData', RecordingImageData);
 
 class RecordingTextMetrics {
   constructor(token, widthValue, fontSize) {
@@ -6176,7 +6251,6 @@ class RecordingTextMetrics {
   }
   get [Symbol.toStringTag]() { return 'TextMetrics'; }
 }
-if (!window.TextMetrics) define('TextMetrics', RecordingTextMetrics);
 
 const gradientStops = new WeakMap();
 class RecordingCanvasGradient {
@@ -6193,7 +6267,6 @@ class RecordingCanvasGradient {
     gradientStops.get(this).stops.push({ offset: n, color: String(color) });
   }
 }
-if (!window.CanvasGradient) define('CanvasGradient', RecordingCanvasGradient);
 
 const patternTransforms = new WeakMap();
 class RecordingCanvasPattern {
@@ -6206,7 +6279,6 @@ class RecordingCanvasPattern {
     patternTransforms.set(this, normalizeMatrix2D(matrix));
   }
 }
-if (!window.CanvasPattern) define('CanvasPattern', RecordingCanvasPattern);
 
 class RecordingPath2D {
   constructor() {}
@@ -6223,7 +6295,14 @@ class RecordingPath2D {
   rect() {}
   roundRect() {}
 }
-if (!window.Path2D) define('Path2D', state.canvasFrame === true ? observePaths(RecordingPath2D) : RecordingPath2D);
+function installCanvasInterfaces() {
+  if (!window.ImageData) define('ImageData', RecordingImageData);
+  if (!window.TextMetrics) define('TextMetrics', RecordingTextMetrics);
+  if (!window.CanvasGradient) define('CanvasGradient', RecordingCanvasGradient);
+  if (!window.CanvasPattern) define('CanvasPattern', RecordingCanvasPattern);
+  if (!window.Path2D) define('Path2D', state.canvasFrame === true ? observePaths(RecordingPath2D) : RecordingPath2D);
+}
+installCanvasInterfaces();
 
 const canvasRecords = new WeakMap();
 const trackedCanvases = [];
@@ -6768,12 +6847,15 @@ function createRecordingContext2DClass(tagName) {
 
 const CanvasRenderingContext2D = createRecordingContext2DClass('CanvasRenderingContext2D');
 const OffscreenCanvasRenderingContext2D = createRecordingContext2DClass('OffscreenCanvasRenderingContext2D');
-if (state.canvasFrame === true) {
-  observeCanvasCalls(CanvasRenderingContext2D.prototype, contextInternals);
-  observeCanvasCalls(OffscreenCanvasRenderingContext2D.prototype, contextInternals);
+function installCanvasContexts() {
+  if (state.canvasFrame === true) {
+    observeCanvasCalls(CanvasRenderingContext2D.prototype, contextInternals);
+    observeCanvasCalls(OffscreenCanvasRenderingContext2D.prototype, contextInternals);
+  }
+  define('CanvasRenderingContext2D', CanvasRenderingContext2D);
+  define('OffscreenCanvasRenderingContext2D', OffscreenCanvasRenderingContext2D);
 }
-define('CanvasRenderingContext2D', CanvasRenderingContext2D);
-define('OffscreenCanvasRenderingContext2D', OffscreenCanvasRenderingContext2D);
+installCanvasContexts();
 
 function acquireCanvasContext(canvas, contextId, options, kind, ContextCtor) {
   const record = ensureCanvasRecord(canvas, kind);
@@ -6822,120 +6904,122 @@ function emptyCanvasBlob(canvas, type, record, method) {
   return new BlobCtor([EMPTY_PNG_BYTES], { type: normalizedType });
 }
 
-if (window.HTMLCanvasElement) {
-  const canvasProto = window.HTMLCanvasElement.prototype;
-  Object.defineProperty(canvasProto, 'getContext', {
-    configurable: true,
-    writable: true,
-    value(kind, options) {
-      return acquireCanvasContext(this, kind, options, 'html-canvas', CanvasRenderingContext2D);
-    },
-  });
-  Object.defineProperty(canvasProto, 'toDataURL', {
-    configurable: true,
-    writable: true,
-    value(type) {
-      const record = ensureCanvasRecord(this, 'html-canvas');
-      return emptyCanvasDataUrl(this, type, record);
-    },
-  });
-  Object.defineProperty(canvasProto, 'toBlob', {
-    configurable: true,
-    writable: true,
-    value(callback, type) {
-      if (typeof callback !== 'function') {
-        throw new window.TypeError("Failed to execute 'toBlob': callback must be a function.");
+const offscreenSizes = new WeakMap();
+function installCanvasElements() {
+  if (window.HTMLCanvasElement) {
+    const canvasProto = window.HTMLCanvasElement.prototype;
+    Object.defineProperty(canvasProto, 'getContext', {
+      configurable: true,
+      writable: true,
+      value(kind, options) {
+        return acquireCanvasContext(this, kind, options, 'html-canvas', CanvasRenderingContext2D);
+      },
+    });
+    Object.defineProperty(canvasProto, 'toDataURL', {
+      configurable: true,
+      writable: true,
+      value(type) {
+        const record = ensureCanvasRecord(this, 'html-canvas');
+        return emptyCanvasDataUrl(this, type, record);
+      },
+    });
+    Object.defineProperty(canvasProto, 'toBlob', {
+      configurable: true,
+      writable: true,
+      value(callback, type) {
+        if (typeof callback !== 'function') {
+          throw new window.TypeError("Failed to execute 'toBlob': callback must be a function.");
+        }
+        const record = ensureCanvasRecord(this, 'html-canvas');
+        const blob = emptyCanvasBlob(this, type, record, 'toBlob');
+        scheduleVirtual(() => callback(blob), 0, [], false);
+      },
+    });
+    Object.defineProperty(canvasProto, 'transferControlToOffscreen', {
+      configurable: true,
+      writable: true,
+      value() {
+        const record = ensureCanvasRecord(this, 'html-canvas');
+        if (record.contextType !== null || record.controlTransferred) {
+          throw new window.DOMException(
+            'Cannot transfer control from a canvas that has a rendering context or transferred control.',
+            'InvalidStateError',
+          );
+        }
+        const width = normalizeCanvasLength(this.width, 300);
+        const height = normalizeCanvasLength(this.height, 150);
+        const offscreen = new window.OffscreenCanvas(width, height);
+        record.controlTransferred = true;
+        return offscreen;
+      },
+    });
+    for (const dim of ['width', 'height']) {
+      const desc = Object.getOwnPropertyDescriptor(canvasProto, dim);
+      if (desc?.get && desc?.set) {
+        canvasSizeGetters[dim] = desc.get;
+        Object.defineProperty(canvasProto, dim, {
+          configurable: true,
+          enumerable: desc.enumerable ?? true,
+          get() { return desc.get.call(this); },
+          set(value) {
+            const record = canvasRecords.get(this);
+            if (record?.controlTransferred) {
+              throw new window.DOMException(
+                'Cannot resize a canvas that has transferred its control to offscreen.',
+                'InvalidStateError',
+              );
+            }
+            desc.set.call(this, value);
+            if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+          },
+        });
       }
-      const record = ensureCanvasRecord(this, 'html-canvas');
-      const blob = emptyCanvasBlob(this, type, record, 'toBlob');
-      scheduleVirtual(() => callback(blob), 0, [], false);
-    },
-  });
-  Object.defineProperty(canvasProto, 'transferControlToOffscreen', {
-    configurable: true,
-    writable: true,
-    value() {
-      const record = ensureCanvasRecord(this, 'html-canvas');
-      if (record.contextType !== null || record.controlTransferred) {
-        throw new window.DOMException(
-          'Cannot transfer control from a canvas that has a rendering context or transferred control.',
-          'InvalidStateError',
-        );
-      }
-      const width = normalizeCanvasLength(this.width, 300);
-      const height = normalizeCanvasLength(this.height, 150);
-      const offscreen = new window.OffscreenCanvas(width, height);
-      record.controlTransferred = true;
-      return offscreen;
-    },
-  });
-  for (const dim of ['width', 'height']) {
-    const desc = Object.getOwnPropertyDescriptor(canvasProto, dim);
-    if (desc?.get && desc?.set) {
-      canvasSizeGetters[dim] = desc.get;
-      Object.defineProperty(canvasProto, dim, {
-        configurable: true,
-        enumerable: desc.enumerable ?? true,
-        get() { return desc.get.call(this); },
-        set(value) {
-          const record = canvasRecords.get(this);
-          if (record?.controlTransferred) {
-            throw new window.DOMException(
-              'Cannot resize a canvas that has transferred its control to offscreen.',
-              'InvalidStateError',
-            );
-          }
-          desc.set.call(this, value);
-          if (record?.context2d) resetCanvasContextBitmap(record.context2d);
-        },
-      });
     }
   }
-}
-
-const offscreenSizes = new WeakMap();
-if (!window.OffscreenCanvas) {
-  define('OffscreenCanvas', class OffscreenCanvas {
-    constructor(w, h) {
-      offscreenSizes.set(this, {
-        width: normalizeCanvasLength(w, 0),
-        height: normalizeCanvasLength(h, 0),
-      });
-    }
-    get [Symbol.toStringTag]() { return 'OffscreenCanvas'; }
-    get width() { return offscreenSizes.get(this).width; }
-    set width(value) {
-      offscreenSizes.get(this).width = normalizeCanvasLength(value, 0);
-      const record = canvasRecords.get(this);
-      if (record?.context2d) resetCanvasContextBitmap(record.context2d);
-    }
-    get height() { return offscreenSizes.get(this).height; }
-    set height(value) {
-      offscreenSizes.get(this).height = normalizeCanvasLength(value, 0);
-      const record = canvasRecords.get(this);
-      if (record?.context2d) resetCanvasContextBitmap(record.context2d);
-    }
-    getContext(kind, options) {
-      return acquireCanvasContext(this, kind, options, 'offscreen-canvas', OffscreenCanvasRenderingContext2D);
-    }
-    convertToBlob(options = {}) {
-      const record = ensureCanvasRecord(this, 'offscreen-canvas');
-      const blob = emptyCanvasBlob(this, options?.type, record, 'convertToBlob');
-      if (!blob) {
-        return window.Promise.reject(
-          new window.DOMException('The canvas width or height is 0.', 'IndexSizeError'),
-        );
+  if (!window.OffscreenCanvas) {
+    define('OffscreenCanvas', class OffscreenCanvas {
+      constructor(w, h) {
+        offscreenSizes.set(this, {
+          width: normalizeCanvasLength(w, 0),
+          height: normalizeCanvasLength(h, 0),
+        });
       }
-      return window.Promise.resolve(blob);
-    }
-    transferToImageBitmap() {
-      const record = ensureCanvasRecord(this, 'offscreen-canvas');
-      recordCanvasCall(record, 'image', 'transferToImageBitmap');
-      contextInternals.get(record.context2d)?.frame?.reject('bitmap-transfer');
-      return { width: this.width, height: this.height, close() {} };
-    }
-  });
+      get [Symbol.toStringTag]() { return 'OffscreenCanvas'; }
+      get width() { return offscreenSizes.get(this).width; }
+      set width(value) {
+        offscreenSizes.get(this).width = normalizeCanvasLength(value, 0);
+        const record = canvasRecords.get(this);
+        if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+      }
+      get height() { return offscreenSizes.get(this).height; }
+      set height(value) {
+        offscreenSizes.get(this).height = normalizeCanvasLength(value, 0);
+        const record = canvasRecords.get(this);
+        if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+      }
+      getContext(kind, options) {
+        return acquireCanvasContext(this, kind, options, 'offscreen-canvas', OffscreenCanvasRenderingContext2D);
+      }
+      convertToBlob(options = {}) {
+        const record = ensureCanvasRecord(this, 'offscreen-canvas');
+        const blob = emptyCanvasBlob(this, options?.type, record, 'convertToBlob');
+        if (!blob) {
+          return window.Promise.reject(
+            new window.DOMException('The canvas width or height is 0.', 'IndexSizeError'),
+          );
+        }
+        return window.Promise.resolve(blob);
+      }
+      transferToImageBitmap() {
+        const record = ensureCanvasRecord(this, 'offscreen-canvas');
+        recordCanvasCall(record, 'image', 'transferToImageBitmap');
+        contextInternals.get(record.context2d)?.frame?.reject('bitmap-transfer');
+        return { width: this.width, height: this.height, close() {} };
+      }
+    });
+  }
 }
+installCanvasElements();
 
 function serializedCanvasEvidence(element) {
   const record = canvasRecords.get(element);
@@ -7175,130 +7259,136 @@ function localScrollBounds(element, box) {
       scrollWidth < clientWidth || scrollHeight < clientHeight) return null;
   return { left: scrollWidth - clientWidth, top: scrollHeight - clientHeight };
 }
-for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
-  if (api in window.Element.prototype) continue;
-  Object.defineProperty(window.Element.prototype, api, {
-    configurable: true, enumerable: true, writable: true,
-    value: function (...args) {
-      return new window.Promise(resolve => {
-        if (!(this instanceof window.Element)) throw new window.TypeError('Illegal invocation');
-        const options = args.length >= 2 ? { left: args[0], top: args[1] } : args[0] ?? {};
-        if (typeof options !== 'object' && typeof options !== 'function') {
-          throw new window.TypeError('Invalid scroll options');
-        }
-        const rawBehavior = options.behavior;
-        const behavior = rawBehavior === undefined ? 'auto' : String(rawBehavior);
-        if (!['auto', 'instant', 'smooth'].includes(behavior)) {
-          throw new window.TypeError('Invalid scroll behavior');
-        }
-        let needsOffset = api === 'scrollBy';
-        const coordinate = (value, current) => {
-          if (value === undefined && args.length < 2) {
-            needsOffset = true;
-            return current;
+function installElementScrolling() {
+  for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
+    if (api in window.Element.prototype) continue;
+    Object.defineProperty(window.Element.prototype, api, {
+      configurable: true, enumerable: true, writable: true,
+      value: function (...args) {
+        return new window.Promise(resolve => {
+          if (!(this instanceof window.Element)) throw new window.TypeError('Illegal invocation');
+          const options = args.length >= 2 ? { left: args[0], top: args[1] } : args[0] ?? {};
+          if (typeof options !== 'object' && typeof options !== 'function') {
+            throw new window.TypeError('Invalid scroll options');
           }
-          return (api === 'scrollBy' ? current : 0) + (+value);
-        };
-        const left = coordinate(options.left, this.scrollLeft);
-        const top = coordinate(options.top, this.scrollTop);
-        const found = measurementBoxFor(this);
-        // Current bounds cannot reconstruct a prior offset after a resize.
-        const staleOffset = found.flowRead && needsOffset && (this.scrollLeft || this.scrollTop) &&
-          !currentScrollEvidence(this);
-        const bounds = staleOffset ? null : localScrollBounds(this, found.box);
-        // A non-finite input can itself be an unproven metric from the bridge.
-        if (!bounds || behavior === 'smooth' || !Number.isFinite(left) || !Number.isFinite(top)) {
-          scrollEvidence.delete(this);
-          unresolvedScrolls++;
-          recordMeasurementRead(this, api, { ...found, box: null });
-          return;
-        }
-        const x = Math.max(0, Math.min(left, bounds.left));
-        const y = Math.max(0, Math.min(top, bounds.top));
-        recordMeasurementRead(this, api, found, { left: x, top: y });
-        if (x !== this.scrollLeft || y !== this.scrollTop) {
-          this.scrollLeft = x;
-          this.scrollTop = y;
-          noteElementScroll(this);
-          rememberScroll(this, found, x, y, bounds);
-          queueElementScroll(this);
-          notifyViewportScroll();
-        }
-        resolve(Object.assign(new window.Object(), { interrupted: false }));
-      });
-    },
-  });
-}
-if (!('scrollIntoView' in window.Element.prototype)) {
-  Object.defineProperty(window.Element.prototype, 'scrollIntoView', {
-    configurable: true, enumerable: true, writable: true,
-    value: function scrollIntoView(options = true) {
-      return new window.Promise((resolve, reject) => {
-        if (!(this instanceof window.Element)) {
-          reject(new window.TypeError('Illegal invocation'));
-          return;
-        }
-        const dict = options !== null && (typeof options === 'object' || typeof options === 'function');
-        const values = dict ? options : { block: options || options === null ? 'start' : 'end' };
-        const option = (key, fallback) => {
-          const value = values[key];
-          if (value === undefined) return fallback;
-          if (typeof value === 'symbol') throw new window.TypeError('Invalid scrollIntoView option');
-          return String(value);
-        };
-        const behavior = option('behavior', 'auto');
-        const block = option('block', 'start');
-        const container = option('container', 'all');
-        const inline = option('inline', 'nearest');
-        const alignments = ['start', 'center', 'end', 'nearest'];
-        if (!alignments.includes(block) || !alignments.includes(inline) ||
-            !['all', 'nearest'].includes(container) || !['instant', 'auto', 'smooth'].includes(behavior)) {
-          reject(new window.TypeError('Invalid scrollIntoView option'));
-          return;
-        }
-        const done = () => resolve(Object.assign(new window.Object(), { interrupted: false }));
-        if (!this.isConnected || this.ownerDocument !== window.document) return done();
-        const found = measurementBoxFor(this);
-        const box = found.box;
-        if (box?.hidden) return done();
-        if (!box || behavior === 'smooth' || unsupportedScrollContext(this)) {
-          for (let parent = this.parentElement; parent; parent = parent.parentElement) {
-            scrollEvidence.delete(parent);
+          const rawBehavior = options.behavior;
+          const behavior = rawBehavior === undefined ? 'auto' : String(rawBehavior);
+          if (!['auto', 'instant', 'smooth'].includes(behavior)) {
+            throw new window.TypeError('Invalid scroll behavior');
           }
-          unresolvedScrolls++;
-          recordMeasurementRead(this, 'scrollIntoView', { ...found, box: null });
-          // Like an unanswered request, do not signal completion of an unproven operation.
-          return;
-        }
-        const x = scrollDestination(box.x, box.width, viewportScroll.x, width, inline);
-        const y = scrollDestination(box.y, box.height, viewportScroll.y, height, block);
-        const left = Math.max(0, Math.min(x, pageScrollExtent('x', 'width') - width));
-        const top = Math.max(0, Math.min(y, pageScrollExtent('y', 'height') - height));
-        recordMeasurementRead(this, 'scrollIntoView', found, { left, top });
-        if (left !== viewportScroll.x || top !== viewportScroll.y) setViewportScroll(left, top);
-        done();
-      });
-    },
-  });
-}
-define('scrollTo', (...args) => {
-  const pair = args.length >= 2;
-  const options = pair ? { left: args[0], top: args[1] } : args[0] ?? {};
-  if (typeof options !== 'object' && typeof options !== 'function') {
-    throw new window.TypeError('Invalid scroll options');
+          let needsOffset = api === 'scrollBy';
+          const coordinate = (value, current) => {
+            if (value === undefined && args.length < 2) {
+              needsOffset = true;
+              return current;
+            }
+            return (api === 'scrollBy' ? current : 0) + (+value);
+          };
+          const left = coordinate(options.left, this.scrollLeft);
+          const top = coordinate(options.top, this.scrollTop);
+          const found = measurementBoxFor(this);
+          // Current bounds cannot reconstruct a prior offset after a resize.
+          const staleOffset = found.flowRead && needsOffset && (this.scrollLeft || this.scrollTop) &&
+            !currentScrollEvidence(this);
+          const bounds = staleOffset ? null : localScrollBounds(this, found.box);
+          // A non-finite input can itself be an unproven metric from the bridge.
+          if (!bounds || behavior === 'smooth' || !Number.isFinite(left) || !Number.isFinite(top)) {
+            scrollEvidence.delete(this);
+            unresolvedScrolls++;
+            recordMeasurementRead(this, api, { ...found, box: null });
+            return;
+          }
+          const x = Math.max(0, Math.min(left, bounds.left));
+          const y = Math.max(0, Math.min(top, bounds.top));
+          recordMeasurementRead(this, api, found, { left: x, top: y });
+          if (x !== this.scrollLeft || y !== this.scrollTop) {
+            this.scrollLeft = x;
+            this.scrollTop = y;
+            noteElementScroll(this);
+            rememberScroll(this, found, x, y, bounds);
+            queueElementScroll(this);
+            notifyViewportScroll();
+          }
+          resolve(Object.assign(new window.Object(), { interrupted: false }));
+        });
+      },
+    });
   }
-  const behavior = options.behavior;
-  const mode = behavior === undefined ? 'auto' : String(behavior);
-  if (!['auto', 'instant', 'smooth'].includes(mode)) throw new window.TypeError('Invalid scroll behavior');
-  const coordinate = value => !pair && value === undefined ? undefined : +value;
-  const left = coordinate(options.left) ?? viewportScroll.x;
-  const top = coordinate(options.top) ?? viewportScroll.y;
-  setViewportScroll(left, top, mode);
-});
-Object.defineProperty(window, 'scrollX', { configurable: true, get: () => viewportScroll.x });
-Object.defineProperty(window, 'scrollY', { configurable: true, get: () => viewportScroll.y });
-Object.defineProperty(window, 'pageXOffset', { configurable: true, get: () => viewportScroll.x });
-Object.defineProperty(window, 'pageYOffset', { configurable: true, get: () => viewportScroll.y });
+  if (!('scrollIntoView' in window.Element.prototype)) {
+    Object.defineProperty(window.Element.prototype, 'scrollIntoView', {
+      configurable: true, enumerable: true, writable: true,
+      value: function scrollIntoView(options = true) {
+        return new window.Promise((resolve, reject) => {
+          if (!(this instanceof window.Element)) {
+            reject(new window.TypeError('Illegal invocation'));
+            return;
+          }
+          const dict = options !== null && (typeof options === 'object' || typeof options === 'function');
+          const values = dict ? options : { block: options || options === null ? 'start' : 'end' };
+          const option = (key, fallback) => {
+            const value = values[key];
+            if (value === undefined) return fallback;
+            if (typeof value === 'symbol') throw new window.TypeError('Invalid scrollIntoView option');
+            return String(value);
+          };
+          const behavior = option('behavior', 'auto');
+          const block = option('block', 'start');
+          const container = option('container', 'all');
+          const inline = option('inline', 'nearest');
+          const alignments = ['start', 'center', 'end', 'nearest'];
+          if (!alignments.includes(block) || !alignments.includes(inline) ||
+              !['all', 'nearest'].includes(container) || !['instant', 'auto', 'smooth'].includes(behavior)) {
+            reject(new window.TypeError('Invalid scrollIntoView option'));
+            return;
+          }
+          const done = () => resolve(Object.assign(new window.Object(), { interrupted: false }));
+          if (!this.isConnected || this.ownerDocument !== window.document) return done();
+          const found = measurementBoxFor(this);
+          const box = found.box;
+          if (box?.hidden) return done();
+          if (!box || behavior === 'smooth' || unsupportedScrollContext(this)) {
+            for (let parent = this.parentElement; parent; parent = parent.parentElement) {
+              scrollEvidence.delete(parent);
+            }
+            unresolvedScrolls++;
+            recordMeasurementRead(this, 'scrollIntoView', { ...found, box: null });
+            // Like an unanswered request, do not signal completion of an unproven operation.
+            return;
+          }
+          const x = scrollDestination(box.x, box.width, viewportScroll.x, width, inline);
+          const y = scrollDestination(box.y, box.height, viewportScroll.y, height, block);
+          const left = Math.max(0, Math.min(x, pageScrollExtent('x', 'width') - width));
+          const top = Math.max(0, Math.min(y, pageScrollExtent('y', 'height') - height));
+          recordMeasurementRead(this, 'scrollIntoView', found, { left, top });
+          if (left !== viewportScroll.x || top !== viewportScroll.y) setViewportScroll(left, top);
+          done();
+        });
+      },
+    });
+  }
+}
+installElementScrolling();
+function installViewportScrolling() {
+  define('scrollTo', (...args) => {
+    const pair = args.length >= 2;
+    const options = pair ? { left: args[0], top: args[1] } : args[0] ?? {};
+    if (typeof options !== 'object' && typeof options !== 'function') {
+      throw new window.TypeError('Invalid scroll options');
+    }
+    const behavior = options.behavior;
+    const mode = behavior === undefined ? 'auto' : String(behavior);
+    if (!['auto', 'instant', 'smooth'].includes(mode)) throw new window.TypeError('Invalid scroll behavior');
+    const coordinate = value => !pair && value === undefined ? undefined : +value;
+    const left = coordinate(options.left) ?? viewportScroll.x;
+    const top = coordinate(options.top) ?? viewportScroll.y;
+    setViewportScroll(left, top, mode);
+  });
+  Object.defineProperty(window, 'scrollX', { configurable: true, get: () => viewportScroll.x });
+  Object.defineProperty(window, 'scrollY', { configurable: true, get: () => viewportScroll.y });
+  Object.defineProperty(window, 'pageXOffset', { configurable: true, get: () => viewportScroll.x });
+  Object.defineProperty(window, 'pageYOffset', { configurable: true, get: () => viewportScroll.y });
+}
+installViewportScrolling();
 function sweepViewportTo(y) {
   setSweepScrollDispatch(true);
   try {
@@ -7339,15 +7429,18 @@ if (!window.getComputedStyle) missingBrowserApis.push('getComputedStyle');
 function storageValues(area) {
   return state.environment?.[area] ?? state[area] ?? (area === 'storage' ? state.environment?.storage ?? {} : {});
 }
-for (const [key, value] of Object.entries(storageValues('storage'))) {
-  window.localStorage.setItem(key, String(value));
+function seedStorage() {
+  for (const [key, value] of Object.entries(storageValues('storage'))) {
+    window.localStorage.setItem(key, String(value));
+  }
+  for (const [key, value] of Object.entries(storageValues('sessionStorage'))) {
+    window.sessionStorage.setItem(key, String(value));
+  }
+  for (const [name, value] of Object.entries(state.environment?.cookies ?? state.cookies ?? {})) {
+    window.document.cookie = `${name}=${String(value)}; path=/`;
+  }
 }
-for (const [key, value] of Object.entries(storageValues('sessionStorage'))) {
-  window.sessionStorage.setItem(key, String(value));
-}
-for (const [name, value] of Object.entries(state.environment?.cookies ?? state.cookies ?? {})) {
-  window.document.cookie = `${name}=${String(value)}; path=/`;
-}
+seedStorage();
 
 function instrumentedStorageArea(area, backing) {
   const standardProperties = new Set(['constructor', 'key', 'getItem', 'setItem', 'removeItem', 'clear', 'length']);
@@ -7383,37 +7476,43 @@ function instrumentedStorageArea(area, backing) {
     },
   });
 }
-for (const [property, area] of [['localStorage', 'localStorage'], ['sessionStorage', 'sessionStorage']]) {
-  const descriptor = Object.getOwnPropertyDescriptor(window, property);
-  if (!descriptor?.configurable || typeof descriptor.get !== 'function') continue;
-  const backing = descriptor.get.call(window);
-  const instrumented = instrumentedStorageArea(area, backing);
-  Object.defineProperty(window, property, {
-    configurable: true,
-    enumerable: descriptor.enumerable,
-    get() {
-      return instrumented;
-    },
-  });
+function installStorageReads() {
+  for (const [property, area] of [['localStorage', 'localStorage'], ['sessionStorage', 'sessionStorage']]) {
+    const descriptor = Object.getOwnPropertyDescriptor(window, property);
+    if (!descriptor?.configurable || typeof descriptor.get !== 'function') continue;
+    const backing = descriptor.get.call(window);
+    const instrumented = instrumentedStorageArea(area, backing);
+    Object.defineProperty(window, property, {
+      configurable: true,
+      enumerable: descriptor.enumerable,
+      get() {
+        return instrumented;
+      },
+    });
+  }
+  const cookieDescriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window.document), 'cookie');
+  if (cookieDescriptor?.configurable && typeof cookieDescriptor.get === 'function') {
+    Object.defineProperty(Object.getPrototypeOf(window.document), 'cookie', {
+      ...cookieDescriptor,
+      get() {
+        const value = cookieDescriptor.get.call(this);
+        recordRuntimeStorageRead('cookie', null, value);
+        return value;
+      },
+    });
+  }
 }
-const cookieDescriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window.document), 'cookie');
-if (cookieDescriptor?.configurable && typeof cookieDescriptor.get === 'function') {
-  Object.defineProperty(Object.getPrototypeOf(window.document), 'cookie', {
-    ...cookieDescriptor,
-    get() {
-      const value = cookieDescriptor.get.call(this);
-      recordRuntimeStorageRead('cookie', null, value);
-      return value;
-    },
-  });
+installStorageReads();
+function installNavigatorState() {
+  if (typeof state.environment?.navigatorOnLine === "boolean") {
+    Object.defineProperty(window.navigator, "onLine", { value: state.environment.navigatorOnLine, configurable: true });
+  }
+  if (state.environment?.language) {
+    Object.defineProperty(window.navigator, 'language', { value: state.environment.language, configurable: true });
+    Object.defineProperty(window.navigator, 'languages', { value: [state.environment.language], configurable: true });
+  }
 }
-if (typeof state.environment?.navigatorOnLine === "boolean") {
-  Object.defineProperty(window.navigator, "onLine", { value: state.environment.navigatorOnLine, configurable: true });
-}
-if (state.environment?.language) {
-  Object.defineProperty(window.navigator, 'language', { value: state.environment.language, configurable: true });
-  Object.defineProperty(window.navigator, 'languages', { value: [state.environment.language], configurable: true });
-}
+installNavigatorState();
 
 
 // Runtime provenance evidence. Only the first artifact frame is retained; full creation
@@ -7423,20 +7522,23 @@ const shellElements = new WeakSet();
 // DOM object identity survives moves and sibling removals. A clone with the
 // same markup has no entry. Index each sibling list once, before app code runs.
 const shippedPaths = new WeakMap();
-{
-  const siblingCounts = new WeakMap();
-  for (const element of window.document.querySelectorAll('*')) {
-    shellElements.add(element);
-    if (!documentScriptsMode) continue;
-    const parent = element.parentNode;
-    let counts = siblingCounts.get(parent);
-    if (!counts) siblingCounts.set(parent, counts = new Map());
-    const tag = element.localName;
-    const index = (counts.get(tag) ?? 0) + 1;
-    counts.set(tag, index);
-    shippedPaths.set(element, (shippedPaths.get(parent) ?? '') + '/' + tag + '[' + index + ']');
+function indexShippedElements() {
+  {
+    const siblingCounts = new WeakMap();
+    for (const element of window.document.querySelectorAll('*')) {
+      shellElements.add(element);
+      if (!documentScriptsMode) continue;
+      const parent = element.parentNode;
+      let counts = siblingCounts.get(parent);
+      if (!counts) siblingCounts.set(parent, counts = new Map());
+      const tag = element.localName;
+      const index = (counts.get(tag) ?? 0) + 1;
+      counts.set(tag, index);
+      shippedPaths.set(element, (shippedPaths.get(parent) ?? '') + '/' + tag + '[' + index + ']');
+    }
   }
 }
+indexShippedElements();
 function captureGeneratedFrame() {
   const previousPrepareStackTrace = Error.prepareStackTrace;
   const holder = {};
@@ -7461,32 +7563,35 @@ function captureGeneratedFrame() {
   }
   return firstArtifactFrame(holder.stack);
 }
-for (const name of ['createElement', 'createElementNS']) {
-  const original = window.document[name].bind(window.document);
-  window.document[name] = function createWithProvenance(...args) {
-    const element = original(...args);
-    elementProvenance.set(element, { mechanism: name, generated: captureGeneratedFrame() });
-    return element;
-  };
+function installCreationProvenance() {
+  for (const name of ['createElement', 'createElementNS']) {
+    const original = window.document[name].bind(window.document);
+    window.document[name] = function createWithProvenance(...args) {
+      const element = original(...args);
+      elementProvenance.set(element, { mechanism: name, generated: captureGeneratedFrame() });
+      return element;
+    };
+  }
+  if (window.Node?.prototype?.cloneNode) {
+    const originalClone = window.Node.prototype.cloneNode;
+    Object.defineProperty(window.Node.prototype, 'cloneNode', {
+      configurable: true,
+      writable: true,
+      value(deep = false) {
+        const clone = originalClone.call(this, deep);
+        if (clone?.nodeType === 1) {
+          elementProvenance.set(clone, {
+            mechanism: 'cloneNode',
+            inheritedFrom: xpath(this),
+            generated: captureGeneratedFrame(),
+          });
+        }
+        return clone;
+      },
+    });
+  }
 }
-if (window.Node?.prototype?.cloneNode) {
-  const originalClone = window.Node.prototype.cloneNode;
-  Object.defineProperty(window.Node.prototype, 'cloneNode', {
-    configurable: true,
-    writable: true,
-    value(deep = false) {
-      const clone = originalClone.call(this, deep);
-      if (clone?.nodeType === 1) {
-        elementProvenance.set(clone, {
-          mechanism: 'cloneNode',
-          inheritedFrom: xpath(this),
-          generated: captureGeneratedFrame(),
-        });
-      }
-      return clone;
-    },
-  });
-}
+installCreationProvenance();
 
 const sourceMapCache = new Map();
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -8260,147 +8365,153 @@ async function controlledFetch(input, init = {}) {
   pendingRemoteRequest('fetch', absolute, fact, 'no recorded remote response');
   return new Promise(() => {});
 }
-define('fetch', controlledFetch);
-if (typeof window.EventTarget !== 'undefined') {
-  const { Blob: XhrBlob, Uint8Array: XhrBytes, DOMException: XhrError } = window;
-  const parseResponseJson = window.JSON.parse;
-  class ControlledXHR extends window.EventTarget {
-    #text = '';
-    #hasAuthorHeaders = false;
-    get responseText() {
-      if (this.responseType !== '' && this.responseType !== 'text') {
-        throw new XhrError('The response is not text.', 'InvalidStateError');
+function installFetch() {
+  define('fetch', controlledFetch);
+}
+installFetch();
+function installXhr() {
+  if (typeof window.EventTarget !== 'undefined') {
+    const { Blob: XhrBlob, Uint8Array: XhrBytes, DOMException: XhrError } = window;
+    const parseResponseJson = window.JSON.parse;
+    class ControlledXHR extends window.EventTarget {
+      #text = '';
+      #hasAuthorHeaders = false;
+      get responseText() {
+        if (this.responseType !== '' && this.responseType !== 'text') {
+          throw new XhrError('The response is not text.', 'InvalidStateError');
+        }
+        return this.#text;
       }
-      return this.#text;
-    }
-    constructor() {
-      super();
-      this.readyState = 0;
-      this.status = 0;
-      this.statusText = '';
-      this.response = null;
-      this.responseType = '';
-      this.timeout = 0;
-      this.withCredentials = false;
-      this.onload = null;
-      this.onerror = null;
-      this.onreadystatechange = null;
-      this.upload = new window.EventTarget();
-    }
-    open(method, url) {
-      this.response = null;
-      this.#text = '';
-      this.#hasAuthorHeaders = false;
-      this.__duiMethod = String(method ?? 'GET');
-      this.__duiUrl = String(url);
-      this.readyState = 1;
-    }
-    setRequestHeader(name, value) {
-      String(name);
-      String(value);
-      this.#hasAuthorHeaders = true;
-    }
-    getAllResponseHeaders() { return this.__duiContentType ? `content-type: ${this.__duiContentType}\r\n` : ''; }
-    getResponseHeader(name) { return String(name).toLowerCase() === 'content-type' ? (this.__duiContentType ?? null) : null; }
-    __dispatch(type) {
-      const event = new window.Event(type);
-      this.dispatchEvent(event);
-      const handler = this[`on${type}`];
-      if (typeof handler === 'function') handler.call(this, event);
-    }
-    #complete(bytes, contentType) {
-      this.readyState = 4;
-      this.status = 200;
-      // Copy only the visible bytes into the document realm. A file or
-      // cached response can be a short view over a larger Node buffer.
-      if (this.responseType === 'arraybuffer') {
-        this.response = new XhrBytes(bytes).buffer;
-      } else if (this.responseType === 'blob') {
-        this.response = new XhrBlob([new XhrBytes(bytes)], { type: contentType ?? '' });
-      } else {
-        const text = new TextDecoder().decode(bytes);
-        if (this.responseType === 'json') {
-          try {
-            this.response = parseResponseJson(text);
-          } catch {
-            this.response = null;
-          }
+      constructor() {
+        super();
+        this.readyState = 0;
+        this.status = 0;
+        this.statusText = '';
+        this.response = null;
+        this.responseType = '';
+        this.timeout = 0;
+        this.withCredentials = false;
+        this.onload = null;
+        this.onerror = null;
+        this.onreadystatechange = null;
+        this.upload = new window.EventTarget();
+      }
+      open(method, url) {
+        this.response = null;
+        this.#text = '';
+        this.#hasAuthorHeaders = false;
+        this.__duiMethod = String(method ?? 'GET');
+        this.__duiUrl = String(url);
+        this.readyState = 1;
+      }
+      setRequestHeader(name, value) {
+        String(name);
+        String(value);
+        this.#hasAuthorHeaders = true;
+      }
+      getAllResponseHeaders() { return this.__duiContentType ? `content-type: ${this.__duiContentType}\r\n` : ''; }
+      getResponseHeader(name) { return String(name).toLowerCase() === 'content-type' ? (this.__duiContentType ?? null) : null; }
+      __dispatch(type) {
+        const event = new window.Event(type);
+        this.dispatchEvent(event);
+        const handler = this[`on${type}`];
+        if (typeof handler === 'function') handler.call(this, event);
+      }
+      #complete(bytes, contentType) {
+        this.readyState = 4;
+        this.status = 200;
+        // Copy only the visible bytes into the document realm. A file or
+        // cached response can be a short view over a larger Node buffer.
+        if (this.responseType === 'arraybuffer') {
+          this.response = new XhrBytes(bytes).buffer;
+        } else if (this.responseType === 'blob') {
+          this.response = new XhrBlob([new XhrBytes(bytes)], { type: contentType ?? '' });
         } else {
-          this.#text = text;
-          this.response = text;
+          const text = new TextDecoder().decode(bytes);
+          if (this.responseType === 'json') {
+            try {
+              this.response = parseResponseJson(text);
+            } catch {
+              this.response = null;
+            }
+          } else {
+            this.#text = text;
+            this.response = text;
+          }
         }
+        this.__duiContentType = contentType;
+        this.__dispatch('readystatechange');
+        this.__dispatch('load');
       }
-      this.__duiContentType = contentType;
-      this.__dispatch('readystatechange');
-      this.__dispatch('load');
-    }
-    send(body = null) {
-      const urlText = this.__duiUrl ?? '';
-      const absolute = absoluteRequestUrl(urlText);
-      if (!absolute || credentialedRequest('XMLHttpRequest', absolute)) {
-        queueMicrotask(() => this.__dispatch('error'));
-        return;
-      }
-      const fact = {
-        method: String(this.__duiMethod ?? 'GET').toUpperCase(),
-        mode: 'cors',
-        credentials: this.withCredentials ? 'include' : 'same-origin',
-        hasAuthorHeaders: this.#hasAuthorHeaders,
-        hasBody: body !== null && body !== undefined,
-        explicitCredentials: this.withCredentials === true,
-        ...graphqlEvidenceFor(String(this.__duiMethod ?? 'GET').toUpperCase(), absolute, requestBodyText(body)),
-      };
-      const declared = answerDeclaredResource(absolute, fact);
-      if (declared.response) {
-        network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared', provenance: declared.provenance });
-        queueMicrotask(async () => this.#complete(new Uint8Array(await declared.response.arrayBuffer()), declared.response.headers.get('content-type')));
-        return;
-      }
-      const local = localRequestFile(absolute, fact);
-      if (local) {
-        const bytes = readArtifact(local);
-        network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'local-file', file: local });
-        queueMicrotask(() => this.#complete(bytes, servedContentType(local)));
-        return;
-      }
-      if (declared.failed) {
-        network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared' });
-        queueMicrotask(() => this.__dispatch('error'));
-        return;
-      }
-      const ineligible = ineligibleRemoteRequestReason(fact, absolute);
-      if (ineligible) {
-        pendingRemoteRequest('XMLHttpRequest', absolute, fact, ineligible);
-        return;
-      }
-      const remote = remoteResourceEntry(absolute);
-      if (remote) {
-        const decision = corsDecision(remote, absolute, {
-          initiator: 'XMLHttpRequest',
-          mode: 'cors',
-          credentialsMode: fact.credentials,
-          origin: executedOrigin(),
-        });
-        if (decision.outcome === 'accepted') {
-          const bytes = remoteBodyBytes(remote) ?? Buffer.alloc(0);
-          network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
-          queueMicrotask(() => this.#complete(bytes, remote.contentType));
-          return;
-        }
-        if (decision.outcome === 'refused') {
-          network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
+      send(body = null) {
+        const urlText = this.__duiUrl ?? '';
+        const absolute = absoluteRequestUrl(urlText);
+        if (!absolute || credentialedRequest('XMLHttpRequest', absolute)) {
           queueMicrotask(() => this.__dispatch('error'));
           return;
         }
-        pendingRemoteRequest('XMLHttpRequest', absolute, fact, decision.reason);
-        return;
+        const fact = {
+          method: String(this.__duiMethod ?? 'GET').toUpperCase(),
+          mode: 'cors',
+          credentials: this.withCredentials ? 'include' : 'same-origin',
+          hasAuthorHeaders: this.#hasAuthorHeaders,
+          hasBody: body !== null && body !== undefined,
+          explicitCredentials: this.withCredentials === true,
+          ...graphqlEvidenceFor(String(this.__duiMethod ?? 'GET').toUpperCase(), absolute, requestBodyText(body)),
+        };
+        const declared = answerDeclaredResource(absolute, fact);
+        if (declared.response) {
+          network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared', provenance: declared.provenance });
+          queueMicrotask(async () => this.#complete(new Uint8Array(await declared.response.arrayBuffer()), declared.response.headers.get('content-type')));
+          return;
+        }
+        const local = localRequestFile(absolute, fact);
+        if (local) {
+          const bytes = readArtifact(local);
+          network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'local-file', file: local });
+          queueMicrotask(() => this.#complete(bytes, servedContentType(local)));
+          return;
+        }
+        if (declared.failed) {
+          network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared' });
+          queueMicrotask(() => this.__dispatch('error'));
+          return;
+        }
+        const ineligible = ineligibleRemoteRequestReason(fact, absolute);
+        if (ineligible) {
+          pendingRemoteRequest('XMLHttpRequest', absolute, fact, ineligible);
+          return;
+        }
+        const remote = remoteResourceEntry(absolute);
+        if (remote) {
+          const decision = corsDecision(remote, absolute, {
+            initiator: 'XMLHttpRequest',
+            mode: 'cors',
+            credentialsMode: fact.credentials,
+            origin: executedOrigin(),
+          });
+          if (decision.outcome === 'accepted') {
+            const bytes = remoteBodyBytes(remote) ?? Buffer.alloc(0);
+            network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
+            queueMicrotask(() => this.#complete(bytes, remote.contentType));
+            return;
+          }
+          if (decision.outcome === 'refused') {
+            network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
+            queueMicrotask(() => this.__dispatch('error'));
+            return;
+          }
+          pendingRemoteRequest('XMLHttpRequest', absolute, fact, decision.reason);
+          return;
+        }
+        pendingRemoteRequest('XMLHttpRequest', absolute, fact, 'no recorded remote response');
       }
-      pendingRemoteRequest('XMLHttpRequest', absolute, fact, 'no recorded remote response');
+      abort() {}
     }
-    abort() {}
+    define('XMLHttpRequest', ControlledXHR);
   }
-  define('XMLHttpRequest', ControlledXHR);
 }
+installXhr();
 
 class PendingWebSocket extends window.EventTarget {
   constructor(url) {
@@ -8412,11 +8523,6 @@ class PendingWebSocket extends window.EventTarget {
   send() {}
   close() { this.readyState = 3; }
 }
-PendingWebSocket.CONNECTING = 0;
-PendingWebSocket.OPEN = 1;
-PendingWebSocket.CLOSING = 2;
-PendingWebSocket.CLOSED = 3;
-define('WebSocket', PendingWebSocket);
 class PendingEventSource extends window.EventTarget {
   constructor(url) {
     super();
@@ -8426,25 +8532,33 @@ class PendingEventSource extends window.EventTarget {
   }
   close() { this.readyState = 2; }
 }
-define('EventSource', PendingEventSource);
-if (!window.Worker) {
-  define('Worker', class InertWorker {
-    constructor(url) { network.pending.push({ url: String(url), type: 'Worker' }); }
-    postMessage() {}
-    terminate() {}
-    addEventListener() {}
-    removeEventListener() {}
-  });
+function installConnections() {
+  PendingWebSocket.CONNECTING = 0;
+  PendingWebSocket.OPEN = 1;
+  PendingWebSocket.CLOSING = 2;
+  PendingWebSocket.CLOSED = 3;
+  define('WebSocket', PendingWebSocket);
+  define('EventSource', PendingEventSource);
+  if (!window.Worker) {
+    define('Worker', class InertWorker {
+      constructor(url) { network.pending.push({ url: String(url), type: 'Worker' }); }
+      postMessage() {}
+      terminate() {}
+      addEventListener() {}
+      removeEventListener() {}
+    });
+  }
+  try {
+    Object.defineProperty(window.navigator, 'sendBeacon', {
+      configurable: true,
+      value(url) {
+        network.pending.push({ url: String(url), type: 'sendBeacon' });
+        return false;
+      },
+    });
+  } catch { /* navigator remains unknown rather than fabricated */ }
 }
-try {
-  Object.defineProperty(window.navigator, 'sendBeacon', {
-    configurable: true,
-    value(url) {
-      network.pending.push({ url: String(url), type: 'sendBeacon' });
-      return false;
-    },
-  });
-} catch { /* navigator remains unknown rather than fabricated */ }
+installConnections();
 function isPotentiallyTrustworthyUrl(urlText) {
   let url;
   try {
@@ -8475,141 +8589,150 @@ function isPotentiallyTrustworthyUrl(urlText) {
 // Legacy editing commands and the asynchronous Clipboard API are distinct.
 // This DOM has no editing backend. A capability check must not advertise a
 // command that cannot run, or turn the query into a host clipboard operation.
-const documentPrototype = window.Document.prototype;
-if (!('queryCommandSupported' in documentPrototype) && !('execCommand' in documentPrototype)) {
-  const documentElement = Object.getOwnPropertyDescriptor(documentPrototype, 'documentElement').get;
-  Object.defineProperty(documentPrototype, 'queryCommandSupported', {
-    configurable: true,
-    enumerable: true,
-    writable: true,
-    value: function queryCommandSupported(command) {
-      documentElement.call(this); // Use the DOM binding's receiver check.
-      if (!arguments.length || typeof command === 'symbol') {
-        throw new window.TypeError('queryCommandSupported requires a command string');
-      }
-      String(command); // DOMString conversion can have observable side effects.
-      recordMissingBrowserApi('Document.execCommand');
-      return false;
-    },
-  });
-}
-const secureContext = isPotentiallyTrustworthyUrl(window.location?.href ?? baseUrl);
-try {
-  Object.defineProperty(window, 'isSecureContext', {
-    value: secureContext,
-    enumerable: true,
-    configurable: true,
-  });
-} catch {
-  define('isSecureContext', secureContext);
-}
-if (secureContext) {
-  const clipboardToken = Symbol('dui.clipboard');
-  const ClipboardBase = window.EventTarget ?? class {};
-  class Clipboard extends ClipboardBase {
-    constructor(token) {
-      if (token !== clipboardToken) {
-        throw new window.TypeError('Illegal constructor');
-      }
-      super();
-    }
-    get [Symbol.toStringTag]() {
-      return 'Clipboard';
-    }
-    writeText(data) {
-      if (arguments.length < 1) {
-        return window.Promise.reject(
-          new window.TypeError("Failed to execute 'writeText' on 'Clipboard': 1 argument required, but only 0 present."),
-        );
-      }
-      try {
-        const text = String(data);
-        clipboard.writes.push({ method: 'writeText', text });
-        return window.Promise.resolve(undefined);
-      } catch (error) {
-        return window.Promise.reject(error);
-      }
-    }
-    write(data) {
-      if (arguments.length < 1) {
-        return window.Promise.reject(
-          new window.TypeError("Failed to execute 'write' on 'Clipboard': 1 argument required, but only 0 present."),
-        );
-      }
-      if (data == null || typeof data[Symbol.iterator] !== 'function') {
-        return window.Promise.reject(
-          new window.TypeError("Failed to execute 'write' on 'Clipboard': The provided value cannot be converted to a sequence."),
-        );
-      }
-      try {
-        const items = [];
-        for (const item of data) {
-          const types = Array.isArray(item?.types) ? item.types.map(String) : [];
-          items.push({ types });
-        }
-        clipboard.writes.push({ method: 'write', items });
-        return window.Promise.resolve(undefined);
-      } catch (error) {
-        return window.Promise.reject(error);
-      }
-    }
-    readText() {
-      clipboard.reads.push({ method: 'readText', status: 'denied', error: 'NotAllowedError' });
-      return window.Promise.reject(
-        new window.DOMException('Read permission denied.', 'NotAllowedError'),
-      );
-    }
-    read() {
-      clipboard.reads.push({ method: 'read', status: 'denied', error: 'NotAllowedError' });
-      return window.Promise.reject(
-        new window.DOMException('Read permission denied.', 'NotAllowedError'),
-      );
-    }
-  }
-  class ClipboardItem {
-    constructor(items, options = {}) {
-      if (!items || typeof items !== 'object') {
-        throw new window.TypeError('ClipboardItem requires an items record');
-      }
-      const entries = Object.entries(items);
-      if (entries.length === 0) {
-        throw new window.TypeError('ClipboardItem requires at least one entry');
-      }
-      this.__duiItems = new Map(entries);
-      this.presentationStyle = options?.presentationStyle ?? 'unspecified';
-    }
-    get [Symbol.toStringTag]() {
-      return 'ClipboardItem';
-    }
-    get types() {
-      return Object.freeze([...this.__duiItems.keys()]);
-    }
-    getType(type) {
-      if (!this.__duiItems.has(type)) {
-        return window.Promise.reject(
-          new window.DOMException(`The type '${type}' was not found`, 'NotFoundError'),
-        );
-      }
-      return window.Promise.resolve(this.__duiItems.get(type));
-    }
-    static supports(type) {
-      return ['text/plain', 'text/html', 'image/png'].includes(String(type));
-    }
-  }
-  define('Clipboard', Clipboard);
-  define('ClipboardItem', ClipboardItem);
-  const clipboardInstance = new Clipboard(clipboardToken);
-  try {
-    const navigatorTarget = window.Navigator?.prototype ?? window.navigator;
-    Object.defineProperty(navigatorTarget, 'clipboard', {
+function installEditingCommandProbe() {
+  const documentPrototype = window.Document.prototype;
+  if (!('queryCommandSupported' in documentPrototype) && !('execCommand' in documentPrototype)) {
+    const documentElement = Object.getOwnPropertyDescriptor(documentPrototype, 'documentElement').get;
+    Object.defineProperty(documentPrototype, 'queryCommandSupported', {
       configurable: true,
       enumerable: true,
-      get() {
-        return clipboardInstance;
+      writable: true,
+      value: function queryCommandSupported(command) {
+        documentElement.call(this); // Use the DOM binding's receiver check.
+        if (!arguments.length || typeof command === 'symbol') {
+          throw new window.TypeError('queryCommandSupported requires a command string');
+        }
+        String(command); // DOMString conversion can have observable side effects.
+        recordMissingBrowserApi('Document.execCommand');
+        return false;
       },
     });
-  } catch { /* navigator remains unknown rather than fabricated */ }
+  }
 }
+installEditingCommandProbe();
+const secureContext = isPotentiallyTrustworthyUrl(window.location?.href ?? baseUrl);
+function installSecureContext() {
+  try {
+    Object.defineProperty(window, 'isSecureContext', {
+      value: secureContext,
+      enumerable: true,
+      configurable: true,
+    });
+  } catch {
+    define('isSecureContext', secureContext);
+  }
+}
+installSecureContext();
+function installClipboard() {
+  if (secureContext) {
+    const clipboardToken = Symbol('dui.clipboard');
+    const ClipboardBase = window.EventTarget ?? class {};
+    class Clipboard extends ClipboardBase {
+      constructor(token) {
+        if (token !== clipboardToken) {
+          throw new window.TypeError('Illegal constructor');
+        }
+        super();
+      }
+      get [Symbol.toStringTag]() {
+        return 'Clipboard';
+      }
+      writeText(data) {
+        if (arguments.length < 1) {
+          return window.Promise.reject(
+            new window.TypeError("Failed to execute 'writeText' on 'Clipboard': 1 argument required, but only 0 present."),
+          );
+        }
+        try {
+          const text = String(data);
+          clipboard.writes.push({ method: 'writeText', text });
+          return window.Promise.resolve(undefined);
+        } catch (error) {
+          return window.Promise.reject(error);
+        }
+      }
+      write(data) {
+        if (arguments.length < 1) {
+          return window.Promise.reject(
+            new window.TypeError("Failed to execute 'write' on 'Clipboard': 1 argument required, but only 0 present."),
+          );
+        }
+        if (data == null || typeof data[Symbol.iterator] !== 'function') {
+          return window.Promise.reject(
+            new window.TypeError("Failed to execute 'write' on 'Clipboard': The provided value cannot be converted to a sequence."),
+          );
+        }
+        try {
+          const items = [];
+          for (const item of data) {
+            const types = Array.isArray(item?.types) ? item.types.map(String) : [];
+            items.push({ types });
+          }
+          clipboard.writes.push({ method: 'write', items });
+          return window.Promise.resolve(undefined);
+        } catch (error) {
+          return window.Promise.reject(error);
+        }
+      }
+      readText() {
+        clipboard.reads.push({ method: 'readText', status: 'denied', error: 'NotAllowedError' });
+        return window.Promise.reject(
+          new window.DOMException('Read permission denied.', 'NotAllowedError'),
+        );
+      }
+      read() {
+        clipboard.reads.push({ method: 'read', status: 'denied', error: 'NotAllowedError' });
+        return window.Promise.reject(
+          new window.DOMException('Read permission denied.', 'NotAllowedError'),
+        );
+      }
+    }
+    class ClipboardItem {
+      constructor(items, options = {}) {
+        if (!items || typeof items !== 'object') {
+          throw new window.TypeError('ClipboardItem requires an items record');
+        }
+        const entries = Object.entries(items);
+        if (entries.length === 0) {
+          throw new window.TypeError('ClipboardItem requires at least one entry');
+        }
+        this.__duiItems = new Map(entries);
+        this.presentationStyle = options?.presentationStyle ?? 'unspecified';
+      }
+      get [Symbol.toStringTag]() {
+        return 'ClipboardItem';
+      }
+      get types() {
+        return Object.freeze([...this.__duiItems.keys()]);
+      }
+      getType(type) {
+        if (!this.__duiItems.has(type)) {
+          return window.Promise.reject(
+            new window.DOMException(`The type '${type}' was not found`, 'NotFoundError'),
+          );
+        }
+        return window.Promise.resolve(this.__duiItems.get(type));
+      }
+      static supports(type) {
+        return ['text/plain', 'text/html', 'image/png'].includes(String(type));
+      }
+    }
+    define('Clipboard', Clipboard);
+    define('ClipboardItem', ClipboardItem);
+    const clipboardInstance = new Clipboard(clipboardToken);
+    try {
+      const navigatorTarget = window.Navigator?.prototype ?? window.navigator;
+      Object.defineProperty(navigatorTarget, 'clipboard', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return clipboardInstance;
+        },
+      });
+    } catch { /* navigator remains unknown rather than fabricated */ }
+  }
+}
+installClipboard();
 
 // Standard CSS Font Loading API (FontFace / document.fonts FontFaceSet).
 // The executor has no live network and no platform font catalog. URL-backed
@@ -9860,448 +9983,454 @@ class SandboxFontFaceSet extends FontFaceSetBase {
     });
   }
 }
-define('FontFace', SandboxFontFace);
-define('FontFaceSet', SandboxFontFaceSet);
-const documentFontFaceSet = new SandboxFontFaceSet();
-fontFaceSetInternals.get(documentFontFaceSet).documentSet = true;
-try {
-  Object.defineProperty(window.document, 'fonts', {
-    configurable: true,
-    enumerable: true,
-    get() {
-      return documentFontFaceSet;
-    },
-  });
-} catch { /* document.fonts remains unavailable rather than fabricated */ }
-window.addEventListener('load', () => enqueueFontLoadingTask(completeFontEnvironment), { once: true });
-if (window.document.readyState !== 'loading') enqueueFontLoadingTask(completeFontEnvironment);
+function installFontLoading() {
+  define('FontFace', SandboxFontFace);
+  define('FontFaceSet', SandboxFontFaceSet);
+  const documentFontFaceSet = new SandboxFontFaceSet();
+  fontFaceSetInternals.get(documentFontFaceSet).documentSet = true;
+  try {
+    Object.defineProperty(window.document, 'fonts', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return documentFontFaceSet;
+      },
+    });
+  } catch { /* document.fonts remains unavailable rather than fabricated */ }
+  window.addEventListener('load', () => enqueueFontLoadingTask(completeFontEnvironment), { once: true });
+  if (window.document.readyState !== 'loading') enqueueFontLoadingTask(completeFontEnvironment);
+}
+installFontLoading();
 
 // Standard ephemeral in-memory IndexedDB API (IDBFactory / IDBKeyRange),
 // parallel to jsdom's ephemeral localStorage and sessionStorage.
-if (!window.indexedDB) {
-  function idbKeyRank(key) {
-    if (typeof key === 'number') return 0;
-    if (key instanceof Date || key instanceof window.Date) return 1;
-    if (typeof key === 'string') return 2;
-    if (ArrayBuffer.isView(key) || key instanceof ArrayBuffer) return 3;
-    if (Array.isArray(key)) return 4;
-    return 5;
-  }
-  function idbCompareKeys(left, right) {
-    const leftRank = idbKeyRank(left);
-    const rightRank = idbKeyRank(right);
-    if (leftRank !== rightRank) return leftRank < rightRank ? -1 : 1;
-    if (leftRank === 0) return left === right ? 0 : (left < right ? -1 : 1);
-    if (leftRank === 1) {
-      const a = left.getTime();
-      const b = right.getTime();
+function installIndexedDb() {
+  if (!window.indexedDB) {
+    function idbKeyRank(key) {
+      if (typeof key === 'number') return 0;
+      if (key instanceof Date || key instanceof window.Date) return 1;
+      if (typeof key === 'string') return 2;
+      if (ArrayBuffer.isView(key) || key instanceof ArrayBuffer) return 3;
+      if (Array.isArray(key)) return 4;
+      return 5;
+    }
+    function idbCompareKeys(left, right) {
+      const leftRank = idbKeyRank(left);
+      const rightRank = idbKeyRank(right);
+      if (leftRank !== rightRank) return leftRank < rightRank ? -1 : 1;
+      if (leftRank === 0) return left === right ? 0 : (left < right ? -1 : 1);
+      if (leftRank === 1) {
+        const a = left.getTime();
+        const b = right.getTime();
+        return a === b ? 0 : (a < b ? -1 : 1);
+      }
+      if (leftRank === 2) return left === right ? 0 : (left < right ? -1 : 1);
+      if (leftRank === 3) {
+        const a = left instanceof ArrayBuffer ? new Uint8Array(left) : new Uint8Array(left.buffer, left.byteOffset, left.byteLength);
+        const b = right instanceof ArrayBuffer ? new Uint8Array(right) : new Uint8Array(right.buffer, right.byteOffset, right.byteLength);
+        const len = Math.min(a.length, b.length);
+        for (let i = 0; i < len; i += 1) {
+          if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+        }
+        return a.length === b.length ? 0 : (a.length < b.length ? -1 : 1);
+      }
+      if (leftRank === 4) {
+        const len = Math.min(left.length, right.length);
+        for (let i = 0; i < len; i += 1) {
+          const cmp = idbCompareKeys(left[i], right[i]);
+          if (cmp !== 0) return cmp;
+        }
+        return left.length === right.length ? 0 : (left.length < right.length ? -1 : 1);
+      }
+      const a = String(left);
+      const b = String(right);
       return a === b ? 0 : (a < b ? -1 : 1);
     }
-    if (leftRank === 2) return left === right ? 0 : (left < right ? -1 : 1);
-    if (leftRank === 3) {
-      const a = left instanceof ArrayBuffer ? new Uint8Array(left) : new Uint8Array(left.buffer, left.byteOffset, left.byteLength);
-      const b = right instanceof ArrayBuffer ? new Uint8Array(right) : new Uint8Array(right.buffer, right.byteOffset, right.byteLength);
-      const len = Math.min(a.length, b.length);
-      for (let i = 0; i < len; i += 1) {
-        if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+    class SandboxIDBKeyRange {
+      constructor(lower, upper, lowerOpen, upperOpen) {
+        this.lower = lower;
+        this.upper = upper;
+        this.lowerOpen = Boolean(lowerOpen);
+        this.upperOpen = Boolean(upperOpen);
       }
-      return a.length === b.length ? 0 : (a.length < b.length ? -1 : 1);
-    }
-    if (leftRank === 4) {
-      const len = Math.min(left.length, right.length);
-      for (let i = 0; i < len; i += 1) {
-        const cmp = idbCompareKeys(left[i], right[i]);
-        if (cmp !== 0) return cmp;
+      includes(key) {
+        if (this.lower !== undefined) {
+          const cmp = idbCompareKeys(key, this.lower);
+          if (cmp < 0 || (cmp === 0 && this.lowerOpen)) return false;
+        }
+        if (this.upper !== undefined) {
+          const cmp = idbCompareKeys(key, this.upper);
+          if (cmp > 0 || (cmp === 0 && this.upperOpen)) return false;
+        }
+        return true;
       }
-      return left.length === right.length ? 0 : (left.length < right.length ? -1 : 1);
-    }
-    const a = String(left);
-    const b = String(right);
-    return a === b ? 0 : (a < b ? -1 : 1);
-  }
-  class SandboxIDBKeyRange {
-    constructor(lower, upper, lowerOpen, upperOpen) {
-      this.lower = lower;
-      this.upper = upper;
-      this.lowerOpen = Boolean(lowerOpen);
-      this.upperOpen = Boolean(upperOpen);
-    }
-    includes(key) {
-      if (this.lower !== undefined) {
-        const cmp = idbCompareKeys(key, this.lower);
-        if (cmp < 0 || (cmp === 0 && this.lowerOpen)) return false;
+      static only(value) {
+        return new SandboxIDBKeyRange(value, value, false, false);
       }
-      if (this.upper !== undefined) {
-        const cmp = idbCompareKeys(key, this.upper);
-        if (cmp > 0 || (cmp === 0 && this.upperOpen)) return false;
+      static lowerBound(lower, open = false) {
+        return new SandboxIDBKeyRange(lower, undefined, open, true);
       }
-      return true;
+      static upperBound(upper, open = false) {
+        return new SandboxIDBKeyRange(undefined, upper, true, open);
+      }
+      static bound(lower, upper, lowerOpen = false, upperOpen = false) {
+        return new SandboxIDBKeyRange(lower, upper, lowerOpen, upperOpen);
+      }
     }
-    static only(value) {
-      return new SandboxIDBKeyRange(value, value, false, false);
-    }
-    static lowerBound(lower, open = false) {
-      return new SandboxIDBKeyRange(lower, undefined, open, true);
-    }
-    static upperBound(upper, open = false) {
-      return new SandboxIDBKeyRange(undefined, upper, true, open);
-    }
-    static bound(lower, upper, lowerOpen = false, upperOpen = false) {
-      return new SandboxIDBKeyRange(lower, upper, lowerOpen, upperOpen);
-    }
-  }
-  if (!window.IDBKeyRange) define('IDBKeyRange', SandboxIDBKeyRange);
+    if (!window.IDBKeyRange) define('IDBKeyRange', SandboxIDBKeyRange);
 
-  const idbDatabases = new Map();
-  const EventTargetBase = window.EventTarget ?? class {};
-  function idbStringList(names) {
-    const list = [...names];
-    list.contains = (name) => list.includes(name);
-    list.item = (index) => (index >= 0 && index < list.length ? list[index] : null);
-    return list;
-  }
-  function idbClone(value) {
-    try {
-      return structuredClone(value);
-    } catch {
-      return value;
+    const idbDatabases = new Map();
+    const EventTargetBase = window.EventTarget ?? class {};
+    function idbStringList(names) {
+      const list = [...names];
+      list.contains = (name) => list.includes(name);
+      list.item = (index) => (index >= 0 && index < list.length ? list[index] : null);
+      return list;
     }
-  }
-  function idbKeyFromPath(value, keyPath) {
-    if (!keyPath || value === null || typeof value !== 'object') return undefined;
-    if (Array.isArray(keyPath)) return keyPath.map((part) => idbKeyFromPath(value, part));
-    let current = value;
-    for (const segment of String(keyPath).split('.')) {
-      if (current === null || typeof current !== 'object' || !(segment in current)) return undefined;
-      current = current[segment];
+    function idbClone(value) {
+      try {
+        return structuredClone(value);
+      } catch {
+        return value;
+      }
     }
-    return current;
-  }
-  function dispatchIdbEvent(target, type, properties = {}) {
-    const event = new window.Event(type);
-    for (const [prop, val] of Object.entries(properties)) {
-      Object.defineProperty(event, prop, { value: val, enumerable: true, configurable: true });
+    function idbKeyFromPath(value, keyPath) {
+      if (!keyPath || value === null || typeof value !== 'object') return undefined;
+      if (Array.isArray(keyPath)) return keyPath.map((part) => idbKeyFromPath(value, part));
+      let current = value;
+      for (const segment of String(keyPath).split('.')) {
+        if (current === null || typeof current !== 'object' || !(segment in current)) return undefined;
+        current = current[segment];
+      }
+      return current;
     }
-    const handler = target[`on${type}`];
-    if (typeof handler === 'function') {
-      const wrapper = (ev) => handler.call(target, ev);
-      target.addEventListener(type, wrapper, { once: true });
+    function dispatchIdbEvent(target, type, properties = {}) {
+      const event = new window.Event(type);
+      for (const [prop, val] of Object.entries(properties)) {
+        Object.defineProperty(event, prop, { value: val, enumerable: true, configurable: true });
+      }
+      const handler = target[`on${type}`];
+      if (typeof handler === 'function') {
+        const wrapper = (ev) => handler.call(target, ev);
+        target.addEventListener(type, wrapper, { once: true });
+      }
+      target.dispatchEvent(event);
     }
-    target.dispatchEvent(event);
-  }
-  function makeIdbRequest(source = null, transaction = null) {
-    const request = new EventTargetBase();
-    request.result = undefined;
-    request.error = null;
-    request.source = source;
-    request.transaction = transaction;
-    request.readyState = 'pending';
-    request.onsuccess = null;
-    request.onerror = null;
-    request.onupgradeneeded = null;
-    request.onblocked = null;
-    return request;
-  }
-  function idbMatchQuery(key, query) {
-    if (query === undefined || query === null) return true;
-    if (typeof query.includes === 'function') return query.includes(key);
-    return idbCompareKeys(key, query) === 0;
-  }
-  class SandboxIDBObjectStore {
-    constructor(storeData, transaction) {
-      this._store = storeData;
-      this.name = storeData.name;
-      this.keyPath = storeData.keyPath;
-      this.autoIncrement = storeData.autoIncrement;
-      this.transaction = transaction;
-    }
-    get indexNames() {
-      return idbStringList(this._store.indexes.keys());
-    }
-    _enqueue(fn) {
-      const request = makeIdbRequest(this, this.transaction);
-      this.transaction._pending += 1;
-      queueMicrotask(() => {
-        if (this.transaction._aborted) return;
-        try {
-          request.result = fn();
-          request.readyState = 'done';
-          dispatchIdbEvent(request, 'success');
-        } catch (error) {
-          request.error = error;
-          request.readyState = 'done';
-          dispatchIdbEvent(request, 'error');
-        } finally {
-          this.transaction._settleOne();
-        }
-      });
+    function makeIdbRequest(source = null, transaction = null) {
+      const request = new EventTargetBase();
+      request.result = undefined;
+      request.error = null;
+      request.source = source;
+      request.transaction = transaction;
+      request.readyState = 'pending';
+      request.onsuccess = null;
+      request.onerror = null;
+      request.onupgradeneeded = null;
+      request.onblocked = null;
       return request;
     }
-    _sortedEntries(query) {
-      const entries = [...this._store.records.entries()]
-        .filter(([key]) => idbMatchQuery(key, query))
-        .sort(([a], [b]) => idbCompareKeys(a, b));
-      return entries;
+    function idbMatchQuery(key, query) {
+      if (query === undefined || query === null) return true;
+      if (typeof query.includes === 'function') return query.includes(key);
+      return idbCompareKeys(key, query) === 0;
     }
-    _resolveKey(value, explicitKey) {
-      if (explicitKey !== undefined) return explicitKey;
-      if (this.keyPath !== null && this.keyPath !== undefined) {
-        const extracted = idbKeyFromPath(value, this.keyPath);
-        if (extracted !== undefined) return extracted;
+    class SandboxIDBObjectStore {
+      constructor(storeData, transaction) {
+        this._store = storeData;
+        this.name = storeData.name;
+        this.keyPath = storeData.keyPath;
+        this.autoIncrement = storeData.autoIncrement;
+        this.transaction = transaction;
       }
-      if (this.autoIncrement) {
-        const next = this._store.nextKey;
-        this._store.nextKey += 1;
-        return next;
+      get indexNames() {
+        return idbStringList(this._store.indexes.keys());
       }
-      throw new window.DOMException('Key is required for object store without keyPath or autoIncrement', 'DataError');
-    }
-    get(query) {
-      return this._enqueue(() => {
-        const found = this._sortedEntries(query)[0];
-        return found ? idbClone(found[1]) : undefined;
-      });
-    }
-    getKey(query) {
-      return this._enqueue(() => {
-        const found = this._sortedEntries(query)[0];
-        return found ? idbClone(found[0]) : undefined;
-      });
-    }
-    getAll(query, count) {
-      return this._enqueue(() => {
-        const entries = this._sortedEntries(query);
-        const sliced = count !== undefined ? entries.slice(0, count) : entries;
-        return sliced.map(([, value]) => idbClone(value));
-      });
-    }
-    getAllKeys(query, count) {
-      return this._enqueue(() => {
-        const entries = this._sortedEntries(query);
-        const sliced = count !== undefined ? entries.slice(0, count) : entries;
-        return sliced.map(([key]) => idbClone(key));
-      });
-    }
-    count(query) {
-      return this._enqueue(() => this._sortedEntries(query).length);
-    }
-    put(value, key) {
-      return this._enqueue(() => {
-        const resolvedKey = this._resolveKey(value, key);
-        this._store.records.set(resolvedKey, idbClone(value));
-        return resolvedKey;
-      });
-    }
-    add(value, key) {
-      return this._enqueue(() => {
-        const resolvedKey = this._resolveKey(value, key);
-        if (this._store.records.has(resolvedKey)) {
-          throw new window.DOMException('Key already exists in the object store', 'ConstraintError');
-        }
-        this._store.records.set(resolvedKey, idbClone(value));
-        return resolvedKey;
-      });
-    }
-    delete(query) {
-      return this._enqueue(() => {
-        for (const [key] of this._sortedEntries(query)) {
-          this._store.records.delete(key);
-        }
-        return undefined;
-      });
-    }
-    clear() {
-      return this._enqueue(() => {
-        this._store.records.clear();
-        return undefined;
-      });
-    }
-    openCursor(query, direction = 'next') {
-      const request = makeIdbRequest(this, this.transaction);
-      this.transaction._pending += 1;
-      const entries = this._sortedEntries(query);
-      if (direction === 'prev' || direction === 'prevunique') entries.reverse();
-      let index = 0;
-      const step = () => {
-        if (this.transaction._aborted) return;
-        if (index < entries.length) {
-          const [key, value] = entries[index];
-          index += 1;
-          request.result = {
-            source: this,
-            direction,
-            key: idbClone(key),
-            primaryKey: idbClone(key),
-            value: idbClone(value),
-            continue() { queueMicrotask(step); },
-            advance(count) {
-              index += Math.max(0, Number(count) - 1);
-              queueMicrotask(step);
-            },
-          };
-          request.readyState = 'done';
-          dispatchIdbEvent(request, 'success');
-        } else {
-          request.result = null;
-          request.readyState = 'done';
-          dispatchIdbEvent(request, 'success');
-          this.transaction._settleOne();
-        }
-      };
-      queueMicrotask(step);
-      return request;
-    }
-    openKeyCursor(query, direction = 'next') {
-      return this.openCursor(query, direction);
-    }
-    createIndex(name, keyPath, options = {}) {
-      const indexData = { name: String(name), keyPath, unique: Boolean(options?.unique), multiEntry: Boolean(options?.multiEntry) };
-      this._store.indexes.set(indexData.name, indexData);
-      return indexData;
-    }
-    deleteIndex(name) {
-      this._store.indexes.delete(String(name));
-    }
-    index(name) {
-      const found = this._store.indexes.get(String(name));
-      if (!found) throw new window.DOMException(`Index '${name}' not found`, 'NotFoundError');
-      return found;
-    }
-  }
-  class SandboxIDBTransaction extends EventTargetBase {
-    constructor(db, storeNames, mode) {
-      super();
-      this.db = db;
-      this.mode = mode;
-      this.objectStoreNames = idbStringList(storeNames);
-      this.error = null;
-      this.oncomplete = null;
-      this.onerror = null;
-      this.onabort = null;
-      this._pending = 0;
-      this._completed = false;
-      this._aborted = false;
-      queueMicrotask(() => {
-        if (this._pending === 0) this._complete();
-      });
-    }
-    objectStore(name) {
-      const storeData = this.db._stores.get(String(name));
-      if (!storeData) throw new window.DOMException(`Object store '${name}' not found`, 'NotFoundError');
-      return new SandboxIDBObjectStore(storeData, this);
-    }
-    _settleOne() {
-      this._pending -= 1;
-      if (this._pending <= 0) {
+      _enqueue(fn) {
+        const request = makeIdbRequest(this, this.transaction);
+        this.transaction._pending += 1;
         queueMicrotask(() => {
-          if (this._pending <= 0) this._complete();
+          if (this.transaction._aborted) return;
+          try {
+            request.result = fn();
+            request.readyState = 'done';
+            dispatchIdbEvent(request, 'success');
+          } catch (error) {
+            request.error = error;
+            request.readyState = 'done';
+            dispatchIdbEvent(request, 'error');
+          } finally {
+            this.transaction._settleOne();
+          }
+        });
+        return request;
+      }
+      _sortedEntries(query) {
+        const entries = [...this._store.records.entries()]
+          .filter(([key]) => idbMatchQuery(key, query))
+          .sort(([a], [b]) => idbCompareKeys(a, b));
+        return entries;
+      }
+      _resolveKey(value, explicitKey) {
+        if (explicitKey !== undefined) return explicitKey;
+        if (this.keyPath !== null && this.keyPath !== undefined) {
+          const extracted = idbKeyFromPath(value, this.keyPath);
+          if (extracted !== undefined) return extracted;
+        }
+        if (this.autoIncrement) {
+          const next = this._store.nextKey;
+          this._store.nextKey += 1;
+          return next;
+        }
+        throw new window.DOMException('Key is required for object store without keyPath or autoIncrement', 'DataError');
+      }
+      get(query) {
+        return this._enqueue(() => {
+          const found = this._sortedEntries(query)[0];
+          return found ? idbClone(found[1]) : undefined;
         });
       }
-    }
-    _complete() {
-      if (this._completed || this._aborted) return;
-      this._completed = true;
-      dispatchIdbEvent(this, 'complete');
-    }
-    commit() {
-      this._complete();
-    }
-    abort() {
-      if (this._completed || this._aborted) return;
-      this._aborted = true;
-      dispatchIdbEvent(this, 'abort');
-    }
-  }
-  class SandboxIDBDatabase extends EventTargetBase {
-    constructor(name, version) {
-      super();
-      this.name = String(name);
-      this.version = version;
-      this._stores = new Map();
-      this.onabort = null;
-      this.onclose = null;
-      this.onerror = null;
-      this.onversionchange = null;
-    }
-    get objectStoreNames() {
-      return idbStringList(this._stores.keys());
-    }
-    createObjectStore(name, options = {}) {
-      const storeName = String(name);
-      if (this._stores.has(storeName)) {
-        throw new window.DOMException(`Object store '${storeName}' already exists`, 'ConstraintError');
+      getKey(query) {
+        return this._enqueue(() => {
+          const found = this._sortedEntries(query)[0];
+          return found ? idbClone(found[0]) : undefined;
+        });
       }
-      const storeData = {
-        name: storeName,
-        keyPath: options?.keyPath ?? null,
-        autoIncrement: Boolean(options?.autoIncrement),
-        nextKey: 1,
-        records: new Map(),
-        indexes: new Map(),
-      };
-      this._stores.set(storeName, storeData);
-      return new SandboxIDBObjectStore(storeData, new SandboxIDBTransaction(this, [storeName], 'versionchange'));
+      getAll(query, count) {
+        return this._enqueue(() => {
+          const entries = this._sortedEntries(query);
+          const sliced = count !== undefined ? entries.slice(0, count) : entries;
+          return sliced.map(([, value]) => idbClone(value));
+        });
+      }
+      getAllKeys(query, count) {
+        return this._enqueue(() => {
+          const entries = this._sortedEntries(query);
+          const sliced = count !== undefined ? entries.slice(0, count) : entries;
+          return sliced.map(([key]) => idbClone(key));
+        });
+      }
+      count(query) {
+        return this._enqueue(() => this._sortedEntries(query).length);
+      }
+      put(value, key) {
+        return this._enqueue(() => {
+          const resolvedKey = this._resolveKey(value, key);
+          this._store.records.set(resolvedKey, idbClone(value));
+          return resolvedKey;
+        });
+      }
+      add(value, key) {
+        return this._enqueue(() => {
+          const resolvedKey = this._resolveKey(value, key);
+          if (this._store.records.has(resolvedKey)) {
+            throw new window.DOMException('Key already exists in the object store', 'ConstraintError');
+          }
+          this._store.records.set(resolvedKey, idbClone(value));
+          return resolvedKey;
+        });
+      }
+      delete(query) {
+        return this._enqueue(() => {
+          for (const [key] of this._sortedEntries(query)) {
+            this._store.records.delete(key);
+          }
+          return undefined;
+        });
+      }
+      clear() {
+        return this._enqueue(() => {
+          this._store.records.clear();
+          return undefined;
+        });
+      }
+      openCursor(query, direction = 'next') {
+        const request = makeIdbRequest(this, this.transaction);
+        this.transaction._pending += 1;
+        const entries = this._sortedEntries(query);
+        if (direction === 'prev' || direction === 'prevunique') entries.reverse();
+        let index = 0;
+        const step = () => {
+          if (this.transaction._aborted) return;
+          if (index < entries.length) {
+            const [key, value] = entries[index];
+            index += 1;
+            request.result = {
+              source: this,
+              direction,
+              key: idbClone(key),
+              primaryKey: idbClone(key),
+              value: idbClone(value),
+              continue() { queueMicrotask(step); },
+              advance(count) {
+                index += Math.max(0, Number(count) - 1);
+                queueMicrotask(step);
+              },
+            };
+            request.readyState = 'done';
+            dispatchIdbEvent(request, 'success');
+          } else {
+            request.result = null;
+            request.readyState = 'done';
+            dispatchIdbEvent(request, 'success');
+            this.transaction._settleOne();
+          }
+        };
+        queueMicrotask(step);
+        return request;
+      }
+      openKeyCursor(query, direction = 'next') {
+        return this.openCursor(query, direction);
+      }
+      createIndex(name, keyPath, options = {}) {
+        const indexData = { name: String(name), keyPath, unique: Boolean(options?.unique), multiEntry: Boolean(options?.multiEntry) };
+        this._store.indexes.set(indexData.name, indexData);
+        return indexData;
+      }
+      deleteIndex(name) {
+        this._store.indexes.delete(String(name));
+      }
+      index(name) {
+        const found = this._store.indexes.get(String(name));
+        if (!found) throw new window.DOMException(`Index '${name}' not found`, 'NotFoundError');
+        return found;
+      }
     }
-    deleteObjectStore(name) {
-      this._stores.delete(String(name));
+    class SandboxIDBTransaction extends EventTargetBase {
+      constructor(db, storeNames, mode) {
+        super();
+        this.db = db;
+        this.mode = mode;
+        this.objectStoreNames = idbStringList(storeNames);
+        this.error = null;
+        this.oncomplete = null;
+        this.onerror = null;
+        this.onabort = null;
+        this._pending = 0;
+        this._completed = false;
+        this._aborted = false;
+        queueMicrotask(() => {
+          if (this._pending === 0) this._complete();
+        });
+      }
+      objectStore(name) {
+        const storeData = this.db._stores.get(String(name));
+        if (!storeData) throw new window.DOMException(`Object store '${name}' not found`, 'NotFoundError');
+        return new SandboxIDBObjectStore(storeData, this);
+      }
+      _settleOne() {
+        this._pending -= 1;
+        if (this._pending <= 0) {
+          queueMicrotask(() => {
+            if (this._pending <= 0) this._complete();
+          });
+        }
+      }
+      _complete() {
+        if (this._completed || this._aborted) return;
+        this._completed = true;
+        dispatchIdbEvent(this, 'complete');
+      }
+      commit() {
+        this._complete();
+      }
+      abort() {
+        if (this._completed || this._aborted) return;
+        this._aborted = true;
+        dispatchIdbEvent(this, 'abort');
+      }
     }
-    transaction(storeNames, mode = 'readonly') {
-      const names = Array.isArray(storeNames) ? storeNames.map(String) : [String(storeNames)];
-      return new SandboxIDBTransaction(this, names, mode);
+    class SandboxIDBDatabase extends EventTargetBase {
+      constructor(name, version) {
+        super();
+        this.name = String(name);
+        this.version = version;
+        this._stores = new Map();
+        this.onabort = null;
+        this.onclose = null;
+        this.onerror = null;
+        this.onversionchange = null;
+      }
+      get objectStoreNames() {
+        return idbStringList(this._stores.keys());
+      }
+      createObjectStore(name, options = {}) {
+        const storeName = String(name);
+        if (this._stores.has(storeName)) {
+          throw new window.DOMException(`Object store '${storeName}' already exists`, 'ConstraintError');
+        }
+        const storeData = {
+          name: storeName,
+          keyPath: options?.keyPath ?? null,
+          autoIncrement: Boolean(options?.autoIncrement),
+          nextKey: 1,
+          records: new Map(),
+          indexes: new Map(),
+        };
+        this._stores.set(storeName, storeData);
+        return new SandboxIDBObjectStore(storeData, new SandboxIDBTransaction(this, [storeName], 'versionchange'));
+      }
+      deleteObjectStore(name) {
+        this._stores.delete(String(name));
+      }
+      transaction(storeNames, mode = 'readonly') {
+        const names = Array.isArray(storeNames) ? storeNames.map(String) : [String(storeNames)];
+        return new SandboxIDBTransaction(this, names, mode);
+      }
+      close() {}
     }
-    close() {}
+    const sandboxIndexedDB = {
+      open(name, version) {
+        const dbName = String(name);
+        const request = makeIdbRequest();
+        queueMicrotask(() => {
+          const existing = idbDatabases.get(dbName);
+          const oldVersion = existing ? existing.version : 0;
+          const targetVersion = version === undefined ? (existing ? existing.version : 1) : Number(version);
+          const needsUpgrade = !existing || targetVersion > existing.version;
+          let db = existing;
+          if (!db) {
+            db = new SandboxIDBDatabase(dbName, targetVersion);
+            idbDatabases.set(dbName, db);
+          } else if (needsUpgrade) {
+            db.version = targetVersion;
+          }
+          request.result = db;
+          if (needsUpgrade) {
+            request.transaction = new SandboxIDBTransaction(db, db.objectStoreNames, 'versionchange');
+            dispatchIdbEvent(request, 'upgradeneeded', { oldVersion, newVersion: targetVersion });
+            request.transaction = null;
+          }
+          request.readyState = 'done';
+          dispatchIdbEvent(request, 'success');
+        });
+        return request;
+      },
+      deleteDatabase(name) {
+        const dbName = String(name);
+        const request = makeIdbRequest();
+        queueMicrotask(() => {
+          const existing = idbDatabases.get(dbName);
+          const oldVersion = existing ? existing.version : 0;
+          idbDatabases.delete(dbName);
+          request.result = undefined;
+          request.readyState = 'done';
+          dispatchIdbEvent(request, 'success', { oldVersion, newVersion: null });
+        });
+        return request;
+      },
+      databases() {
+        return window.Promise.resolve(
+          [...idbDatabases.values()].map((db) => ({ name: db.name, version: db.version })),
+        );
+      },
+      cmp(first, second) {
+        return idbCompareKeys(first, second);
+      },
+    };
+    define('indexedDB', sandboxIndexedDB);
   }
-  const sandboxIndexedDB = {
-    open(name, version) {
-      const dbName = String(name);
-      const request = makeIdbRequest();
-      queueMicrotask(() => {
-        const existing = idbDatabases.get(dbName);
-        const oldVersion = existing ? existing.version : 0;
-        const targetVersion = version === undefined ? (existing ? existing.version : 1) : Number(version);
-        const needsUpgrade = !existing || targetVersion > existing.version;
-        let db = existing;
-        if (!db) {
-          db = new SandboxIDBDatabase(dbName, targetVersion);
-          idbDatabases.set(dbName, db);
-        } else if (needsUpgrade) {
-          db.version = targetVersion;
-        }
-        request.result = db;
-        if (needsUpgrade) {
-          request.transaction = new SandboxIDBTransaction(db, db.objectStoreNames, 'versionchange');
-          dispatchIdbEvent(request, 'upgradeneeded', { oldVersion, newVersion: targetVersion });
-          request.transaction = null;
-        }
-        request.readyState = 'done';
-        dispatchIdbEvent(request, 'success');
-      });
-      return request;
-    },
-    deleteDatabase(name) {
-      const dbName = String(name);
-      const request = makeIdbRequest();
-      queueMicrotask(() => {
-        const existing = idbDatabases.get(dbName);
-        const oldVersion = existing ? existing.version : 0;
-        idbDatabases.delete(dbName);
-        request.result = undefined;
-        request.readyState = 'done';
-        dispatchIdbEvent(request, 'success', { oldVersion, newVersion: null });
-      });
-      return request;
-    },
-    databases() {
-      return window.Promise.resolve(
-        [...idbDatabases.values()].map((db) => ({ name: db.name, version: db.version })),
-      );
-    },
-    cmp(first, second) {
-      return idbCompareKeys(first, second);
-    },
-  };
-  define('indexedDB', sandboxIndexedDB);
 }
+installIndexedDb();
 function xpath(element) {
   const parts = [];
   let current = element;
@@ -11190,32 +11319,37 @@ async function executeDocumentLifecycle(plan) {
     else delete doc.readyState;
   }
 }
-const scriptObserver = new window.MutationObserver((records) => {
-  const added = [];
-  for (const record of records) {
-    for (const node of record.addedNodes) {
-      if (node?.nodeType !== 1) continue;
-      if (node.localName === 'script') added.push(node);
-      if (node.querySelectorAll) added.push(...node.querySelectorAll('script'));
+function installScriptObserver() {
+  const scriptObserver = new window.MutationObserver((records) => {
+    const added = [];
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node?.nodeType !== 1) continue;
+        if (node.localName === 'script') added.push(node);
+        if (node.querySelectorAll) added.push(...node.querySelectorAll('script'));
+      }
     }
-  }
-  for (const script of added) {
-    if (script.src) {
-      if (shellClassicScriptsMode) executeExternalClassicScript(script);
-      else network.pending.push({ url: script.src, type: 'script' });
-    } else executeInlineScript(script);
-  }
-});
-scriptObserver.observe(window.document, { childList: true, subtree: true });
-
-window.addEventListener('error', (event) => {
-  event.preventDefault();
-  recordUncaughtError('error', event.error ?? event.message);
-});
-window.addEventListener('unhandledrejection', (event) => {
-  event.preventDefault();
-  recordUncaughtError('unhandledrejection', event.reason);
-});
+    for (const script of added) {
+      if (script.src) {
+        if (shellClassicScriptsMode) executeExternalClassicScript(script);
+        else network.pending.push({ url: script.src, type: 'script' });
+      } else executeInlineScript(script);
+    }
+  });
+  scriptObserver.observe(window.document, { childList: true, subtree: true });
+}
+installScriptObserver();
+function installWindowErrorHandlers() {
+  window.addEventListener('error', (event) => {
+    event.preventDefault();
+    recordUncaughtError('error', event.error ?? event.message);
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    event.preventDefault();
+    recordUncaughtError('unhandledrejection', event.reason);
+  });
+}
+installWindowErrorHandlers();
 
 // A text annotation may extend an existing caption. Preserve references to
 // the original children, not markup or an application-supplied identifier.
@@ -11278,26 +11412,29 @@ function vectorReplacement(node) {
   return shippedPaths.get(w.slot.old);
 }
 const initialContentEmpty = new WeakMap();
-for (const element of window.document.querySelectorAll('*')) {
-  if (documentScriptsMode && emptyIconSlot(element)) {
-    const parent = element.parentElement;
-    if (parent instanceof window.HTMLElement && shippedPaths.get(parent)?.startsWith('/html[1]/body[1]/') &&
-        parent.childNodes.length <= 256 && !parent.hasAttribute('is') && !hasShadowTree(parent) &&
-        idlUtils.implForWrapper(parent)?._isValue == null) {
-      let before = iconSiblings.get(parent);
-      if (!before) {
-        before = [...parent.childNodes].filter(n => n.nodeType !== 8).map(n => [n, n.nodeValue]);
-        iconSiblings.set(parent, before);
+function indexInitialContent() {
+  for (const element of window.document.querySelectorAll('*')) {
+    if (documentScriptsMode && emptyIconSlot(element)) {
+      const parent = element.parentElement;
+      if (parent instanceof window.HTMLElement && shippedPaths.get(parent)?.startsWith('/html[1]/body[1]/') &&
+          parent.childNodes.length <= 256 && !parent.hasAttribute('is') && !hasShadowTree(parent) &&
+          idlUtils.implForWrapper(parent)?._isValue == null) {
+        let before = iconSiblings.get(parent);
+        if (!before) {
+          before = [...parent.childNodes].filter(n => n.nodeType !== 8).map(n => [n, n.nodeValue]);
+          iconSiblings.set(parent, before);
+        }
+        iconSlots.set(element, { parent, old: element, before });
       }
-      iconSlots.set(element, { parent, old: element, before });
     }
+    if (documentScriptsMode && annotationHosts.has(element.localName) &&
+        [...element.childNodes].some(n => n.nodeType === 3 && n.data.trim())) {
+      annotationContent.set(element, [...element.childNodes].map(node => [node, node.nodeValue]));
+    }
+    initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
   }
-  if (documentScriptsMode && annotationHosts.has(element.localName) &&
-      [...element.childNodes].some(n => n.nodeType === 3 && n.data.trim())) {
-    annotationContent.set(element, [...element.childNodes].map(node => [node, node.nodeValue]));
-  }
-  initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
 }
+indexInitialContent();
 // Preserve ownership of parsed markup without assigning the container's
 // source location to its children. The native setter runs exactly once.
 // Only an initially empty, still empty shipped container can qualify.
@@ -11309,32 +11446,35 @@ function documentContainer(node) {
     ['main', 'div', 'span', 'section', 'article', 'aside', 'header', 'footer', 'output'].includes(node.localName) &&
     !node.hasAttribute('is') && idlUtils.implForWrapper(node)?._isValue == null;
 }
-if (documentScriptsMode) {
-  const proto = window.Element.prototype;
-  const descriptor = Object.getOwnPropertyDescriptor(proto, 'innerHTML');
-  if (descriptor?.configurable && descriptor.set) {
-    Object.defineProperty(proto, 'innerHTML', {
-      ...descriptor,
-      set(value) {
-        const eligible = initialContentEmpty.get(this) && documentContainer(this) &&
-          this.isConnected && !this.firstChild && typeof value === 'string';
-        descriptor.set.call(this, value);
-        if (!eligible) return;
-        // Record actual references and their direct owners. Never transfer
-        // proof to clones, nodes adopted from another tree or later moves.
-        const pending = [this];
-        while (pending.length) {
-          const parent = pending.pop();
-          for (const child of parent.children) {
-            if (shippedPaths.has(child) || elementProvenance.has(child)) continue;
-            parsedDocumentNodes.set(child, { parent, owner: this });
-            pending.push(child);
+function installParsedMarkupOwnership() {
+  if (documentScriptsMode) {
+    const proto = window.Element.prototype;
+    const descriptor = Object.getOwnPropertyDescriptor(proto, 'innerHTML');
+    if (descriptor?.configurable && descriptor.set) {
+      Object.defineProperty(proto, 'innerHTML', {
+        ...descriptor,
+        set(value) {
+          const eligible = initialContentEmpty.get(this) && documentContainer(this) &&
+            this.isConnected && !this.firstChild && typeof value === 'string';
+          descriptor.set.call(this, value);
+          if (!eligible) return;
+          // Record actual references and their direct owners. Never transfer
+          // proof to clones, nodes adopted from another tree or later moves.
+          const pending = [this];
+          while (pending.length) {
+            const parent = pending.pop();
+            for (const child of parent.children) {
+              if (shippedPaths.has(child) || elementProvenance.has(child)) continue;
+              parsedDocumentNodes.set(child, { parent, owner: this });
+              pending.push(child);
+            }
           }
-        }
-      },
-    });
+        },
+      });
+    }
   }
 }
+installParsedMarkupOwnership();
 function annotationOwner(element) {
   const parent = element.parentElement;
   const original = annotationContent.get(parent);
@@ -11458,20 +11598,23 @@ const archivedClassicBoot = Boolean(state.archivedRoute) && !entryOverride &&
   !documentScriptsMode && !window.document.querySelector('script[type="module" i]');
 const scriptOnlyContainers = new WeakSet();
 const initialMeaningfulChildSet = new WeakSet();
-for (const element of window.document.querySelectorAll('*')) {
-  const children = [...element.childNodes].filter(
-    (child) =>
-      (child.nodeType === 1 && !NON_MARKUP_BODY_TAGS.has(child.localName))
-      || (child.nodeType === 3 && (child.textContent ?? '').trim() !== ''),
-  );
-  initialMeaningfulChildren.set(element, children);
-  if (archivedClassicBoot && !children.length && element.children.length &&
-      [...element.children].every(child => child.localName === 'script' &&
-        executableDataScript(child) && inlineScriptData(child))) {
-    scriptOnlyContainers.add(element);
+function indexInitialChildren() {
+  for (const element of window.document.querySelectorAll('*')) {
+    const children = [...element.childNodes].filter(
+      (child) =>
+        (child.nodeType === 1 && !NON_MARKUP_BODY_TAGS.has(child.localName))
+        || (child.nodeType === 3 && (child.textContent ?? '').trim() !== ''),
+    );
+    initialMeaningfulChildren.set(element, children);
+    if (archivedClassicBoot && !children.length && element.children.length &&
+        [...element.children].every(child => child.localName === 'script' &&
+          executableDataScript(child) && inlineScriptData(child))) {
+      scriptOnlyContainers.add(element);
+    }
+    for (const child of children) initialMeaningfulChildSet.add(child);
   }
-  for (const child of children) initialMeaningfulChildSet.add(child);
 }
+indexInitialChildren();
 const removedInitialMeaningfulChildren = new WeakSet();
 function bodyElementCount() {
   return window.document.body?.querySelectorAll('*').length ?? 0;
@@ -11802,50 +11945,54 @@ function recordDocumentInsertionTree(element, addedRoots) {
     recordDocumentInsertionDescendant(child, addedRoots, shippedRoot);
   }
 }
-const documentScriptObserver = documentScriptsMode
-  ? new window.MutationObserver((records) => {
-      witnessVectors(records);
-      const addedRoots = new Set();
-      for (const record of records) {
-        for (const node of record.addedNodes) {
-          if (node.nodeType === 1) addedRoots.add(node);
-        }
-      }
-      for (const record of records) {
-        // Shadow-tree mutations are not light-DOM shipped-markup mutations. The
-        // shadow boundary evidence is serialized and validated separately, so
-        // counting them here would both reject a valid shadow proof and mix two
-        // independent mutation scopes.
-        if (mutationTargetInObservedShadowTree(record.target)) continue;
-        if (!mutationTargetIsShell(record.target)) {
-          documentScriptMutations.nonShellMutationCount += 1;
-          const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-          if (!target || !accountedHelper(target, record)) documentScriptMutations.unprovenMutationCount += 1;
-        }
-        if (record.type === 'attributes') {
-          documentScriptMutations.attributeMutationCount += 1;
-        } else if (record.type === 'characterData') {
-          documentScriptMutations.characterDataMutationCount += 1;
-        } else if (record.type === 'childList') {
-          documentScriptMutations.childListMutationCount += 1;
-          for (const node of record.addedNodes) {
-            if (node.nodeType !== 1) continue;
-            recordDocumentInsertionTree(node, addedRoots);
-          }
-          for (const node of record.removedNodes) documentScriptMutations.removedElementCount += countElements(node);
-        }
-      }
-    })
-  : null;
 const documentMutationObserverOptions = {
   childList: true,
   subtree: true,
   characterData: true,
   attributes: true,
 };
-if (documentScriptObserver) {
-  documentScriptObserver.observe(window.document.documentElement, documentMutationObserverOptions);
+let documentScriptObserver;
+function installDocumentMutationObserver() {
+  documentScriptObserver = documentScriptsMode
+    ? new window.MutationObserver((records) => {
+        witnessVectors(records);
+        const addedRoots = new Set();
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node.nodeType === 1) addedRoots.add(node);
+          }
+        }
+        for (const record of records) {
+          // Shadow-tree mutations are not light-DOM shipped-markup mutations. The
+          // shadow boundary evidence is serialized and validated separately, so
+          // counting them here would both reject a valid shadow proof and mix two
+          // independent mutation scopes.
+          if (mutationTargetInObservedShadowTree(record.target)) continue;
+          if (!mutationTargetIsShell(record.target)) {
+            documentScriptMutations.nonShellMutationCount += 1;
+            const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+            if (!target || !accountedHelper(target, record)) documentScriptMutations.unprovenMutationCount += 1;
+          }
+          if (record.type === 'attributes') {
+            documentScriptMutations.attributeMutationCount += 1;
+          } else if (record.type === 'characterData') {
+            documentScriptMutations.characterDataMutationCount += 1;
+          } else if (record.type === 'childList') {
+            documentScriptMutations.childListMutationCount += 1;
+            for (const node of record.addedNodes) {
+              if (node.nodeType !== 1) continue;
+              recordDocumentInsertionTree(node, addedRoots);
+            }
+            for (const node of record.removedNodes) documentScriptMutations.removedElementCount += countElements(node);
+          }
+        }
+      })
+    : null;
+  if (documentScriptObserver) {
+    documentScriptObserver.observe(window.document.documentElement, documentMutationObserverOptions);
+  }
 }
+installDocumentMutationObserver();
 // Mutation observers do not follow a shadow boundary by themselves. Register each
 // root when it is created so timer mutations inside the tree carry the same
 // time-dependent evidence as light-DOM mutations and static documents cannot
@@ -11863,18 +12010,21 @@ function mutationTargetInObservedShadowTree(target) {
   const root = typeof target.getRootNode === 'function' ? target.getRootNode() : null;
   return !!root && observedShadowRoots.has(root);
 }
-const originalAttachShadow = window.Element.prototype.attachShadow;
-if (originalAttachShadow) {
-  window.Element.prototype.attachShadow = function attachShadow(init) {
-    const root = originalAttachShadow.call(this, init);
-    observeShadowRootEvidence(root);
-    return root;
-  };
-  for (const element of window.document.querySelectorAll('*')) {
-    const impl = idlUtils.implForWrapper(element)?._shadowRoot;
-    if (impl) observeShadowRootEvidence(idlUtils.wrapperForImpl(impl));
+function installShadowRootObservation() {
+  const originalAttachShadow = window.Element.prototype.attachShadow;
+  if (originalAttachShadow) {
+    window.Element.prototype.attachShadow = function attachShadow(init) {
+      const root = originalAttachShadow.call(this, init);
+      observeShadowRootEvidence(root);
+      return root;
+    };
+    for (const element of window.document.querySelectorAll('*')) {
+      const impl = idlUtils.implForWrapper(element)?._shadowRoot;
+      if (impl) observeShadowRootEvidence(idlUtils.wrapperForImpl(impl));
+    }
   }
 }
+installShadowRootObservation();
 function recordMountMutations(records) {
   for (const record of records) {
     if (record.type === 'characterData') {
@@ -11920,7 +12070,11 @@ function recordMountMutations(records) {
     }
   }
 }
-const mountObserver = new window.MutationObserver(recordMountMutations);
+let mountObserver;
+function installMountObserver() {
+  mountObserver = new window.MutationObserver(recordMountMutations);
+}
+installMountObserver();
 let mountObserving = false;
 function observeMount() {
   if (mountObserving) return;
