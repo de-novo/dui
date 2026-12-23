@@ -926,6 +926,16 @@ A `CAEmitterLayer` becomes [`particles`](source-model.md#icons-and-particles). W
 
 `entries` of a platform lists what its own names show, such as `UITabBarItem.SystemItem.search`. `node scripts/platforms/uikit-names.mjs` compares these lists with UIKit under Mac Catalyst; it needs macOS with Xcode. The labels "Share…" and "Rename" of `ShareLink` and `RenameButton` were read from pictures of the same SDK in English. GTK texts with markup are read by [`pango-markup.mjs`](../../adapters/native-map/pango-markup.mjs), which leaves a text with an unknown tag or attribute unresolved.
 
+Rules of one concept that touch several classes stand in a file of their own in [`rules/input/content`](../../rules/input/content), in the same form as `content.v1.json`. [`content-tables.mjs`](../../adapters/native-map/content-tables.mjs) puts them together, and no two files may say something about the same argument.
+
+Some arguments are code that the converter does not run. The producer runs it and gives the result:
+
+- The argument of a closure holds the views that it returned: `content` of `ForEach`, `rowContent` of `List`, one entry for each row on screen. The data of the closure is a `through` rule: it shows nothing of its own, and it stays open when the result is missing.
+- A format, a formatter, a date style or a span of time is an object with the text that it wrote in `output`. A value without that text stays open.
+- The `runs` of an attributed string are its parts in order. Each is an attributed string with its own style facts, a text, a picture or a view.
+
+A widget that is no control shows its `content` as children. Something for another place of a control is then reported.
+
 The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.
 
 ```sh

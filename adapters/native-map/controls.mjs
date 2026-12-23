@@ -166,13 +166,19 @@ function withCalendar(control, { platform, type }, filled, ...found) {
 /** The kind of control that a widget is. */
 const kindIn = (platform, { control, type }) => control?.kind ?? contentRules(platform, type).exact?.$control?.kind ?? bindingFor(platform, type)?.kind;
 
-/** The control of a widget with all its facts, and what goes into each of its slots. */
-function filledControl(node, read, own, rest) {
-  let filled = {};
-  for (const { slots, replaced = new Set() } of [read, own, rest]) {
+/** What goes into each slot, from everything that was read of a widget. */
+function slotsOf(...found) {
+  const filled = {};
+  for (const { slots, replaced = new Set() } of found) {
     for (const slot of replaced) delete filled[slot];
     for (const [slot, items] of Object.entries(slots)) (filled[slot] ??= []).push(...items);
   }
+  return filled;
+}
+
+/** The control of a widget with all its facts, and what goes into each of its slots. */
+function filledControl(node, read, own, rest) {
+  let filled = slotsOf(read, own, rest);
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
   const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
@@ -240,11 +246,14 @@ export function controlTree(root, convert) {
       }
       element.control = Object.keys(slotted).length ? { ...control, slots: slotted } : control;
     }
+    // A widget that is no control shows its content as children, and has no other place.
+    const { content: held = [], ...places } = read ? {} : slotsOf(own, rest);
+    for (const slot of Object.keys(places)) unresolvedStyle.push({ ...from, reason: `The ${slot} of ${node.type} has no control to show it` });
     const what = read ? "a known part of the control" : "converted";
     for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: `The argument ${name} of ${node.type} is not ${what}` });
-    const inside = [...withBetween(node, own.children), ...rest.children, ...(node.content ?? []), ...(node.children ?? [])];
+    const inside = [...withBetween(node, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])];
     // A group outside a control can still say which of its members is on.
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select));
     for (const child of inside.length || read ? inside : (defaultContent(node).content ?? [])) add(child);

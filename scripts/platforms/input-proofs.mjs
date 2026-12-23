@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "../../adapters/native-map/content-rules.mjs";
 import { bindingFor, controlTree } from "../../adapters/native-map/controls.mjs";
+import { holds } from "../../adapters/native-map/rule-conditions.mjs";
 import { placesOf } from "./look-places.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { labelsOf, SILENT } from "./swift-labels.mjs";
@@ -80,7 +81,7 @@ function isQuiet({ platform, widget }, path, label) {
   const change = path === "" ? widget : path.split("/").reduce((inner, key) => inner?.[key], widget);
   if (change.type) {
     const { rule } = contentRule(platform, change.type, label, bindingFor(platform, change.type)?.kind);
-    return rule === null || (SILENT.test(label) && !rule);
+    return rule === null || Boolean(rule?.through) || (rule ? !holds(rule, change.arguments) : SILENT.test(label));
   }
   const { modifiers, calls } = changeRules(platform);
   const said = path.includes("modifiers/") ? modifiers?.[change.name] : calls?.[change.name];

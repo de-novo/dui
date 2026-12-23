@@ -1,6 +1,7 @@
 // The arguments of a widget under the names that the tables read. SwiftUI titles have no
 // label, an icon is given by its name, and some arguments are an object that holds others.
 import { contentRules } from "./content-rules.mjs";
+import { holds } from "./rule-conditions.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -22,6 +23,8 @@ export function namedArguments({ platform, type, arguments: given = {}, kind }) 
   // What the class itself says, such as the text of a page that is loading.
   for (const [name, value] of Object.entries({ ...exact?.$given, ...given })) {
     const rule = own(exact, name) ?? own(any, name);
+    // An argument that another one stands for, such as the title of a field with a prompt.
+    if (isNaming(rule) && !holds(rule, given)) continue;
     // An object that holds arguments of the widget itself, such as an input decoration. The
     // class of the object may have names of its own for them.
     if (rule?.spread && isNode(value) && (!rule.of || rule.of.includes(value.type))) {

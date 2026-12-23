@@ -12,11 +12,14 @@ import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
+import { evenTicks } from "./slider-ticks.mjs";
 import { panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
 import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
+import { runs } from "./text-runs.mjs";
+import { output, pieces } from "./written-values.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -100,6 +103,10 @@ export const ACTIONS = {
   formatFacts,
   formatWord,
   sharedItems,
+  evenTicks,
+  output,
+  pieces,
+  runs,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);
@@ -249,6 +256,11 @@ export const ACTIONS = {
   // An argument the model has no place for, which changes nothing at these values.
   only(found, value, { rule }) {
     if (!rule.only.includes(value)) return false;
+  },
+  // An argument that code reads. What the code made of it is in another argument, and without
+  // that the value stays open.
+  through(found, value, { rule, given }) {
+    if (![rule.through].flat().some((name) => own(given, name) !== undefined)) return false;
   },
   // Something the control draws itself while the value is true, such as a busy ring.
   shows(found, value, { rule }) {

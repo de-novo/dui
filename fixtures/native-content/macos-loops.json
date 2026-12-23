@@ -1,0 +1,10 @@
+{
+  "schemaVersion":1,"platform":"macos","inventory":"macOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUICore.ForEach","arguments":{"_":[{"id":0,"name":"One","color":"Red"},{"id":1,"name":"Two","color":"Blue"}],"content":[{"type":"SwiftUICore.Text","arguments":{"_":"One"}},{"type":"SwiftUICore.Text","arguments":{"_":"Two"}}]}},
+      "proves": {"":["SwiftUICore.ForEach.init(_:content:)"],"arguments/content":["SwiftUICore.ForEach.content"]},
+      "gives": {"tag":"SwiftUICore.ForEach","content":[{"tag":"SwiftUICore.Text","content":["One"]},{"tag":"SwiftUICore.Text","content":["Two"]}]}
+    }
+  ]
+}

@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contentRule, contentRules } from "../../adapters/native-map/content-rules.mjs";
+import { inputs } from "../../adapters/native-map/content-tables.mjs";
 import { bindingFor } from "../../adapters/native-map/controls.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { provenInputs } from "./input-proofs.mjs";
@@ -15,7 +16,6 @@ import { SILENT } from "./swift-labels.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
-const { inputs } = read("rules/input/content.v1.json");
 const { platforms } = read("rules/controls/bindings.v1.json");
 const tables = lookTables();
 const isDrawn = ({ look, kind }) => Boolean(controlOf(tables, look, kind));

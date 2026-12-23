@@ -1,0 +1,115 @@
+{
+  "schemaVersion":1,"platform":"ios","inventory":"iOS",
+  "cases": [
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":1234.5,"format":{"type":"Foundation.Decimal.FormatStyle","arguments":{"output":"1,234.5"}}}},
+      "proves": {"":["SwiftUICore.Text.init(_:format:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["1,234.5"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","formatter":{"type":"Foundation.DateFormatter","arguments":{"dateStyle":"medium","output":"Jan 5, 2026"}}}},
+      "proves": {"":["SwiftUICore.Text.init(_:formatter:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["Jan 5, 2026"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"timerInterval":{"type":"ClosedRange","arguments":{"lowerBound":"2026-01-05T09:41:00Z","upperBound":"2026-01-05T09:46:00Z","output":"4:32"}},"pauseTime":null,"countsDown":true,"showsHours":false}},
+      "proves": {"":["SwiftUICore.Text.init(timerInterval:pauseTime:countsDown:showsHours:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4:32"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.SystemFormatStyle.DateOffset","arguments":{"to":"2026-01-05T09:41:00Z","allowedFields":["minute","second"],"maxFieldCount":2,"sign":"automatic","output":"4 minutes"}}}},
+      "proves": {"arguments/format":["SwiftUICore.SystemFormatStyle.DateOffset.init(to:allowedFields:maxFieldCount:sign:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4 minutes"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.SystemFormatStyle.DateReference","arguments":{"to":"2026-01-05T09:41:00Z","allowedFields":["minute","second"],"maxFieldCount":2,"thresholdField":"hour","output":"4 minutes"}}}},
+      "proves": {"arguments/format":["SwiftUICore.SystemFormatStyle.DateReference.init(to:allowedFields:maxFieldCount:thresholdField:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4 minutes"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.SystemFormatStyle.Stopwatch","arguments":{"startingAt":"2026-01-05T09:41:00Z","showsHours":true,"maxFieldCount":2,"maxPrecision":"seconds","output":"4 minutes"}}}},
+      "proves": {"arguments/format":["SwiftUICore.SystemFormatStyle.Stopwatch.init(startingAt:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4 minutes"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.SystemFormatStyle.Timer","arguments":{"countingDownIn":["2026-01-05T09:41:00Z","2026-01-05T09:41:00Z"],"showsHours":true,"maxFieldCount":2,"maxPrecision":"seconds","output":"4 minutes"}}}},
+      "proves": {"arguments/format":["SwiftUICore.SystemFormatStyle.Timer.init(countingDownIn:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4 minutes"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.SystemFormatStyle.Timer","arguments":{"countingUpIn":["2026-01-05T09:41:00Z","2026-01-05T09:41:00Z"],"showsHours":true,"maxFieldCount":2,"maxPrecision":"seconds","output":"4 minutes"}}}},
+      "proves": {"arguments/format":["SwiftUICore.SystemFormatStyle.Timer.init(countingUpIn:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4 minutes"]}
+    },
+    {
+      "widget": {"type":"SwiftUI.TimelineView","arguments":{"_":"everyMinute","content":{"type":"SwiftUICore.Text","arguments":{"_":"9:41"}}}},
+      "proves": {"":["SwiftUI.TimelineView.init(_:content:)"]},
+      "gives": {"tag":"SwiftUI.TimelineView","content":[{"tag":"SwiftUICore.Text","content":["9:41"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.LabeledContent","arguments":{"_":"Price","value":12.5,"format":{"type":"Foundation.Decimal.FormatStyle.Currency","arguments":{"output":"$12.50"}}}},
+      "proves": {"":["SwiftUI.LabeledContent.init(_:value:format:)"]},
+      "gives": {"tag":"SwiftUI.LabeledContent","control":{"kind":"labeled-value","look":"uikit"},"slots":{"label":["Price"]},"content":["$12.50"]}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextField","arguments":{"_":"Price","value":12.5,"format":{"type":"Foundation.Decimal.FormatStyle.Currency","arguments":{"output":"$12.50"}},"prompt":{"type":"SwiftUICore.Text","arguments":{"_":"0"}}}},
+      "proves": {"":["SwiftUI.TextField.init(_:value:format:prompt:)"]},
+      "gives": {"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless"},"slots":{"placeholder":[{"tag":"SwiftUICore.Text","content":["0"]}],"text":["$12.50"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextField","arguments":{"_":"Price","value":12.5,"formatter":{"type":"Foundation.NumberFormatter","arguments":{"output":"$12.50"}}}},
+      "proves": {"":["SwiftUI.TextField.init(_:value:formatter:)","SwiftUI.TextField.init(_:value:formatter:onCommit:)","SwiftUI.TextField.init(_:value:formatter:onEditingChanged:)","SwiftUI.TextField.init(_:value:formatter:onEditingChanged:onCommit:)"]},
+      "gives": {"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless"},"slots":{"placeholder":["Price"],"text":["$12.50"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextField","arguments":{"_":"Price","value":12.5,"formatter":{"type":"Foundation.NumberFormatter","arguments":{"output":"$12.50"}},"prompt":{"type":"SwiftUICore.Text","arguments":{"_":"0"}}}},
+      "proves": {"":["SwiftUI.TextField.init(_:value:formatter:prompt:)"]},
+      "gives": {"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless"},"slots":{"placeholder":[{"tag":"SwiftUICore.Text","content":["0"]}],"text":["$12.50"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextField","arguments":{"value":12.5,"format":{"type":"Foundation.Decimal.FormatStyle.Currency","arguments":{"output":"$12.50"}},"prompt":{"type":"SwiftUICore.Text","arguments":{"_":"0"}},"label":{"type":"SwiftUICore.Text","arguments":{"_":"Price"}}}},
+      "proves": {"":["SwiftUI.TextField.init(value:format:prompt:label:)"]},
+      "gives": {"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless"},"slots":{"placeholder":[{"tag":"SwiftUICore.Text","content":["0"]}],"text":["$12.50"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.TextField","arguments":{"value":12.5,"formatter":{"type":"Foundation.NumberFormatter","arguments":{"output":"$12.50"}},"prompt":{"type":"SwiftUICore.Text","arguments":{"_":"0"}},"label":{"type":"SwiftUICore.Text","arguments":{"_":"Price"}}}},
+      "proves": {"":["SwiftUI.TextField.init(value:formatter:prompt:label:)"]},
+      "gives": {"tag":"SwiftUI.TextField","control":{"kind":"text-field","look":"uikit","variant":"borderless"},"slots":{"placeholder":[{"tag":"SwiftUICore.Text","content":["0"]}],"text":["$12.50"]}}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.FormatStyle.stopwatch","arguments":{"startingAt":"2026-01-05T09:41:00Z","showsHours":true,"maxFieldCount":4,"maxPrecision":"milliseconds","output":"0:04.20"}}}},
+      "proves": {"arguments/format":["SwiftUICore.FormatStyle.stopwatch(startingAt:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["0:04.20"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.FormatStyle.timer","arguments":{"countingDownIn":["2026-01-05T09:41:00Z","2026-01-05T09:41:00Z"],"showsHours":true,"maxFieldCount":3,"maxPrecision":"seconds","output":"4:32"}}}},
+      "proves": {"arguments/format":["SwiftUICore.FormatStyle.timer(countingDownIn:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4:32"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","format":{"type":"SwiftUICore.FormatStyle.timer","arguments":{"countingUpIn":["2026-01-05T09:41:00Z","2026-01-05T09:41:00Z"],"showsHours":true,"maxFieldCount":3,"maxPrecision":"seconds","output":"4:32"}}}},
+      "proves": {"arguments/format":["SwiftUICore.FormatStyle.timer(countingUpIn:showsHours:maxFieldCount:maxPrecision:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4:32"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","style":{"type":"SwiftUICore.Text.DateStyle.date","arguments":{"output":"January 5, 2026"}}}},
+      "proves": {"":["SwiftUICore.Text.init(_:style:)"],"arguments/style":["SwiftUICore.Text.DateStyle.date"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["January 5, 2026"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","style":{"type":"SwiftUICore.Text.DateStyle.relative","arguments":{"output":"4 min, 32 sec"}}}},
+      "proves": {"arguments/style":["SwiftUICore.Text.DateStyle.relative"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4 min, 32 sec"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":"2026-01-05T09:41:00Z","style":{"type":"SwiftUICore.Text.DateStyle.timer","arguments":{"output":"4:32"}}}},
+      "proves": {"arguments/style":["SwiftUICore.Text.DateStyle.timer"]},
+      "gives": {"tag":"SwiftUICore.Text","content":["4:32"]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Text","arguments":{"_":{"type":"SwiftUICore.LocalizedStringKey","arguments":{"stringInterpolation":{"type":"SwiftUICore.LocalizedStringKey.StringInterpolation","calls":[{"name":"appendLiteral(_:)","arguments":{"_":"Order "}},{"name":"appendInterpolation(_:)","arguments":{"_":"A7"}},{"name":"appendInterpolation(_:format:)","arguments":{"_":2,"format":{"type":"Foundation.IntegerFormatStyle","arguments":{"output":"2"}}}},{"name":"appendInterpolation(_:formatter:)","arguments":{"_":3.5,"formatter":{"type":"Foundation.NumberFormatter","arguments":{"output":"3.5"}}}},{"name":"appendInterpolation(_:specifier:)","arguments":{"_":0.25,"specifier":{"type":"Swift.String","arguments":{"format":"%.1f","output":"0.3"}}}},{"name":"appendInterpolation(_:style:)","arguments":{"_":"2026-01-05T09:41:00Z","style":{"type":"SwiftUICore.Text.DateStyle.time","arguments":{"output":"9:41 AM"}}}},{"name":"appendInterpolation(timerInterval:pauseTime:countsDown:showsHours:)","arguments":{"timerInterval":{"type":"ClosedRange","arguments":{"lowerBound":"2026-01-05T09:41:00Z","upperBound":"2026-01-05T09:46:00Z","output":"4:32"}},"pauseTime":null,"countsDown":true,"showsHours":false}}]}}}}},
+      "proves": {"arguments/_/arguments/stringInterpolation/calls/0":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendLiteral(_:)"],"arguments/_/arguments/stringInterpolation/calls/1":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(_:)"],"arguments/_/arguments/stringInterpolation/calls/2":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(_:format:)"],"arguments/_/arguments/stringInterpolation/calls/3":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(_:formatter:)"],"arguments/_/arguments/stringInterpolation/calls/4":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(_:specifier:)"],"arguments/_/arguments/stringInterpolation/calls/5":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(_:style:)"],"arguments/_/arguments/stringInterpolation/calls/6":["SwiftUICore.LocalizedStringKey.StringInterpolation.appendInterpolation(timerInterval:pauseTime:countsDown:showsHours:)"]},
+      "gives": {"tag":"SwiftUICore.Text","content":[{"tag":"SwiftUICore.LocalizedStringKey","content":[{"tag":"SwiftUICore.LocalizedStringKey.StringInterpolation","content":["Order A723.50.39:41 AM4:32"]}]}]}
+    }
+  ]
+}

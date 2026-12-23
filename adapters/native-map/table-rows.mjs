@@ -3,6 +3,7 @@
 // SwiftUI has, a table names its data once and its columns apart from it.
 import { isDeepStrictEqual } from "node:util";
 import { contentRules } from "./content-rules.mjs";
+import { ungrouped } from "./entry-groups.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -97,11 +98,11 @@ function entriesOf(given, rule) {
   }
   const visit = (row, depth) => {
     const { [rule.data]: entry, content, isExpanded } = row.arguments ?? {};
-    const inner = [content ?? []].flat();
+    const inner = ungrouped(content, rule.groups);
     const open = isExpanded === true;
     return [{ entry, depth, holds: content !== undefined, open }, ...(open ? inner.flatMap((one) => visit(one, depth + 1)) : [])];
   };
-  return [written].flat().flatMap((row) => visit(row, 0));
+  return ungrouped(written, rule.groups).flatMap((row) => visit(row, 0));
 }
 
 function rowControl({ entry, depth, holds, open }, chosen) {
@@ -119,8 +120,9 @@ function firstOrder(columns, order) {
 }
 
 /** The header and the rows of a table, from its columns and what the rule names for its data. */
-export function table(found, columns, { platform, rule: { table: rule }, given }) {
-  if (!Array.isArray(columns) || !columns.every(isNode)) return false;
+export function table(found, value, { platform, rule: { table: rule }, given }) {
+  const columns = ungrouped(value, rule.groups);
+  if (!columns.every(isNode)) return false;
   const titles = columns.map((column) => column.arguments?._);
   const rows = entriesOf(given, rule);
   const cellOf = ({ entry }, index) => ({ arguments: { content, value } = {} }) => (content === undefined ? at(entry, pathOf(value)) : [content].flat()[index]);

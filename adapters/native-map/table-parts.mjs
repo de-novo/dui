@@ -68,7 +68,17 @@ function withChildren(node, change) {
   return field === "arguments" ? { ...node, arguments: { ...node.arguments, content: changed } } : { ...node, [field]: changed };
 }
 
-const isBare = ({ arguments: given = {}, facts, declares }) => !facts && !declares && Object.keys(given).every((name) => name === "content");
+// A group says nothing of its own when its other arguments show nothing, such as the data of a loop.
+function isBare({ type, arguments: given = {}, facts, declares }, platform) {
+  const { exact = {} } = contentRules(platform, type);
+  return !facts && !declares && Object.keys(given).every((name) => name === "content" || exact[name] === null || exact[name]?.through);
+}
+
+/** The list with the rows that its closure made as its content. */
+function filledBy({ arguments: given = {}, ...list }, made) {
+  const { [made]: rows, ...others } = given;
+  return { ...list, arguments: rows === undefined ? given : { ...others, content: rows } };
+}
 
 /** What some arguments of a widget show, and the widget without them. */
 function takenOut(node, names) {
@@ -106,7 +116,7 @@ function rowed(list, rule, kindOf) {
     return { ...withRows(rest), control, slots };
   };
   const rowsOf = (one) => {
-    if (rule.groups.includes(one.type) && isBare(one)) return childrenOf(one)[1].flatMap(rowsOf);
+    if (rule.groups.includes(one.type) && isBare(one, list.platform)) return childrenOf(one)[1].flatMap(rowsOf);
     if (rule.sections.includes(one.type)) return [sectionOf(one)];
     const states = chosen.includes(one.arguments?.tag) ? ["selected"] : [];
     if (isEntry(one) && kindOf(one) === "list-row") return [{ ...one, gives: { ...one.gives, states } }];
@@ -132,6 +142,6 @@ export function withParts(widget, kindOf) {
   const { $passes: passes, $sections: sections, $gathers: gathers, $rows: rows } = contentRules(widget.platform, widget.type).exact ?? {};
   const node = gathers ? gathered(widget, gathers) : widget;
   const told = passes ? passed(node, passes, kindOf) : node;
-  const filled = rows ? rowed(told, rows, kindOf) : told;
+  const filled = rows ? rowed(filledBy(told, rows.made), rows, kindOf) : told;
   return sections ? sectioned(filled, sections, kindOf) : filled;
 }

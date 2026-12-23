@@ -1,0 +1,10 @@
+// Lists whose entries can stand in loops and tuples, such as the columns of a SwiftUI table.
+const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
+
+/** The entries without what stands around them: `groups` names, for each class of that sort,
+ * the argument that holds its entries. */
+export const ungrouped = (entries, groups = {}) =>
+  [entries ?? []].flat().flatMap((entry) => {
+    const holds = own(groups, entry?.type);
+    return holds ? ungrouped(own(entry.arguments, holds), groups) : [entry];
+  });
