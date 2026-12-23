@@ -1,11 +1,13 @@
 package dui.host;
 
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.Switch;
@@ -58,7 +60,7 @@ final class Facts {
     int y = at[1] - origin[1];
     Map<String, Object> node = new LinkedHashMap<>();
     node.put("name", view.getClass().getSimpleName());
-    if (view.getId() != View.NO_ID) node.put("id", idOf(view));
+    if (view.getId() > 0) node.put("id", idOf(view));
     node.put("frame", rect(x, y, view.getWidth(), view.getHeight()));
     // The height with what a pressed view rises.
     if (view.getZ() != 0) node.put("elevation", dp(view.getZ()));
@@ -81,6 +83,11 @@ final class Facts {
       place(found, "track", one.getTrackDrawable(), x, y);
       place(found, "thumb", one.getThumbDrawable(), x, y);
     } else if (view instanceof CompoundButton one) place(found, "button", one.getButtonDrawable(), x, y);
+    if (view instanceof ImageView one && one.getDrawable() != null) {
+      RectF at = new RectF(one.getDrawable().getBounds());
+      one.getImageMatrix().mapRect(at);
+      if (!at.isEmpty()) found.put("image", rect(x + one.getPaddingLeft() + at.left, y + one.getPaddingTop() + at.top, at.width(), at.height()));
+    }
     if (view instanceof ProgressBar one) {
       int left = x + one.getPaddingLeft();
       int top = y + one.getPaddingTop();

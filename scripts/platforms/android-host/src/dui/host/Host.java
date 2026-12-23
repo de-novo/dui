@@ -37,7 +37,7 @@ public final class Host {
   }
 
   private static List<Case> cases() {
-    return Stream.of(ButtonCases.all(), ChoiceCases.all(), RangeCases.all(), FieldCases.all(), ListCases.all(), PickerCases.all(), PaneCases.all(), WindowCases.all())
+    return Stream.of(ButtonCases.all(), ChoiceCases.all(), RangeCases.all(), FieldCases.all(), ListCases.all(), PickerCases.all(), PaneCases.all(), WindowCases.all(), ActionCases.all(), SurfaceCases.all(), PanelCases.all())
         .flatMap(List::stream)
         .flatMap(spec -> spec.states.stream().map(states -> new Case(spec, states)))
         .toList();

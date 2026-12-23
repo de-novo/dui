@@ -1,7 +1,22 @@
 // The marks of the views as plain geometry at the places the pictures of the host show.
 const drawn = (size, d, stroke) => ({ viewBox: `0 0 ${size} ${size}`, d, source: "drawn", ...(stroke ? { stroke } : {}) });
 
+/// The marks of a player, as they are and as the line around them.
+const PLAYER = {
+  previous: "M20 17.2H24V46.8H20ZM44 17V47L20.4 32Z",
+  rewind: "M32 18.6V45.4L10.6 32ZM52 18.6V45.4L30.6 32Z",
+  play: "M16 13.8V50.2L48.1 32Z",
+  pause: "M16 16H28V48H16ZM36 16H48V48H36Z",
+  forward: "M12 18.6V45.4L33.4 32ZM32 18.6V45.4L53.4 32Z",
+  next: "M40 17.2H44V46.8H40ZM20 17L43.6 32L20 47Z",
+};
+const player = Object.fromEntries(Object.entries(PLAYER).flatMap(([name, d]) => [[name, drawn(64, d)], [`${name}Edge`, drawn(64, d, 6.6)]]));
+
 export const GLYPHS = {
+  ...player,
+  /// The turned corner of a badge: a line across it, and what lies behind.
+  badgeEdge: drawn(16, "M16 2V4.2L4.2 16H2Z"),
+  badgeCorner: drawn(16, "M16 4.2V16H4.2Z"),
   /// The mark of a checked box is a hole.
   checkedBox: drawn(18, "M2 0H16A2 2 0 0 1 18 2V16A2 2 0 0 1 16 18H2A2 2 0 0 1 0 16V2A2 2 0 0 1 2 0ZM16 5L14.6 3.6L7 11.2L3.4 7.6L2 9L7 14Z"),
   // Bars with straight ends, two units wide.
