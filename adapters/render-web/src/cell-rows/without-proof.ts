@@ -144,6 +144,11 @@ export const WITHOUT_PROOF: Group[] = [
   },
   {
     reason:
+      "CSS has no line height relative to the font's normal line height (NSParagraphStyle.lineHeightMultiple)",
+    properties: ["lineHeightMultiple"],
+  },
+  {
+    reason:
       "-webkit-font-smoothing changes the glyphs only in macOS Chrome, so the Linux capture cannot show it",
     properties: ["glyphSmoothing"],
   },

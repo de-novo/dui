@@ -110,6 +110,19 @@ const PENDING: { group: string; properties: string[] }[] = [
     ],
   },
   {
+    group: "Line strut (the adapter writes it as the block's font and line height)",
+    properties: [
+      "lineStrutFontFamily",
+      "lineStrutFontSize",
+      "lineStrutFontWeight",
+      "lineStrutFontStyle",
+      "lineStrutLineHeight",
+      "lineStrutLeading",
+      "lineStrutLeadingDistribution",
+      "lineStrutMode",
+    ],
+  },
+  {
     group: "Strokes and edge cutouts",
     properties: [
       "pathTrimStart",
