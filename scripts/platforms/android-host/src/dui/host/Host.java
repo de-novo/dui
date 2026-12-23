@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.stream.Stream;
@@ -17,12 +18,14 @@ import java.util.stream.Stream;
  * Draws every case in the device's own theme, light and dark, at 1x and 2x, and writes the
  * pictures and what the views answer to a folder. Arguments: the folder with layoutlib's runtime
  * and resources, the folder to write, {@code i/n} for every n-th case from the i-th on, and
- * optionally the kinds to draw, separated by commas.
+ * optionally the kinds to draw, separated by commas. With {@code dui.library}, the folder of
+ * material.mjs, it draws the views of Material Components in that library's theme instead.
  */
 public final class Host {
-  private static final Map<Boolean, String> THEMES = Map.of(
-      false, "Theme.DeviceDefault.Light.NoActionBar",
-      true, "Theme.DeviceDefault.NoActionBar");
+  private static final String LIBRARY = System.getProperty("dui.library");
+  private static final Map<Boolean, String> THEMES = LIBRARY == null
+      ? Map.of(false, "Theme.DeviceDefault.Light.NoActionBar", true, "Theme.DeviceDefault.NoActionBar")
+      : Map.of(false, "Theme.Material3.Light.NoActionBar", true, "Theme.Material3.Dark.NoActionBar");
   /** The scale whose facts are recorded, first: no device of today has one pixel for a dp. */
   private static final int RECORDED = 2;
   private static final int[] SCALES = {RECORDED, 1};
@@ -36,11 +39,15 @@ public final class Host {
     this.pictures = pictures;
   }
 
-  private static List<Case> cases() {
-    return Stream.of(ButtonCases.all(), ChoiceCases.all(), RangeCases.all(), FieldCases.all(), ListCases.all(), PickerCases.all(), PaneCases.all(), WindowCases.all())
-        .flatMap(List::stream)
-        .flatMap(spec -> spec.states.stream().map(states -> new Case(spec, states)))
-        .toList();
+  private static List<Case> cases() throws ReflectiveOperationException {
+    return specs().flatMap(spec -> spec.states.stream().map(states -> new Case(spec, states))).toList();
+  }
+
+  /** The library's cases are compiled only where the library is. */
+  private static Stream<Spec> specs() throws ReflectiveOperationException {
+    if (LIBRARY != null) return ((List<Spec>) Class.forName("dui.host.MaterialCases").getDeclaredMethod("all").invoke(null)).stream();
+    return Stream.of(ButtonCases.all(), ChoiceCases.all(), RangeCases.all(), FieldCases.all(), ListCases.all(), PickerCases.all(), PaneCases.all(), WindowCases.all(), ActionCases.all(), SurfaceCases.all(), PanelCases.all())
+        .flatMap(List::stream);
   }
 
   /** Draws the cases on one page, one after the other. */
@@ -92,8 +99,8 @@ public final class Host {
     if (spec.width != null) given.put("width", spec.width);
     if (spec.height != null) given.put("height", spec.height);
     if (!given.isEmpty()) described.put("given", given);
-    described.put("geometry", new LinkedHashMap<>(Map.of("frame", found.frame())));
-    described.put("parts", new LinkedHashMap<>(Map.of("labels", found.labels, "nodes", found.nodes)));
+    described.put("geometry", new TreeMap<>(Map.of("frame", found.frame())));
+    described.put("parts", new TreeMap<>(Map.of("labels", found.labels, "nodes", found.nodes)));
     return described;
   }
 
@@ -121,7 +128,7 @@ public final class Host {
       if (!kinds.isEmpty() && !kinds.contains(one.spec.kind)) continue;
       if (at++ % Integer.parseInt(share[1]) == Integer.parseInt(share[0])) mine.add(one);
     }
-    Studio studio = new Studio(new File(arguments[0]));
+    Studio studio = new Studio(new File(arguments[0]), LIBRARY == null ? null : new Library(new File(LIBRARY)));
     Host host = new Host(studio, pictures);
     for (int scale : SCALES) for (boolean dark : new boolean[] {false, true}) host.draw(mine, new Screen(dark, scale));
     Files.writeString(new File(out, "facts-" + share[0] + ".json").toPath(), Json.write(host.document()));

@@ -1,9 +1,8 @@
 package dui.host;
 
-import static com.android.ide.common.rendering.api.ResourceNamespace.ANDROID;
-
 import com.android.ide.common.rendering.api.AttrResourceValue;
 import com.android.ide.common.rendering.api.DensityBasedResourceValueImpl;
+import com.android.ide.common.rendering.api.ResourceNamespace;
 import com.android.ide.common.rendering.api.ResourceReference;
 import com.android.ide.common.rendering.api.ResourceValue;
 import com.android.ide.common.rendering.api.ResourceValueImpl;
@@ -20,21 +19,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** The framework's resources for one screen, read from the folders of layoutlib-resources. */
+/** The resources of the framework, or of an application's libraries, for one screen. */
 final class Resources {
+  private final ResourceNamespace space;
   private final Map<ResourceType, ResourceValueMap> values = new EnumMap<>(ResourceType.class);
 
   /** A folder that fits the screen, with its rank among those of its type. */
   private record Fitting(File file, Folder folder, int[] rank) {}
 
-  Resources(File root, Screen screen) throws Exception {
+  Resources(ResourceNamespace space, List<File> roots, Screen screen) throws Exception {
+    this.space = space;
     // The best folder is read last, so that its values replace those of the others.
-    List<Fitting> folders = Arrays.stream(Objects.requireNonNull(root.listFiles(File::isDirectory)))
+    List<Fitting> folders = roots.stream()
+        .flatMap(root -> Arrays.stream(Objects.requireNonNull(root.listFiles(File::isDirectory))))
         .map(file -> new Fitting(file, Folder.of(file.getName()), Folder.of(file.getName()).rank(screen)))
         .filter(one -> one.rank() != null)
         .sorted(Comparator.comparing(Fitting::rank, Arrays::compare).thenComparing(Fitting::file))
         .toList();
-    Values reader = new Values(this::add);
+    Values reader = new Values(space, this::add);
     for (Fitting one : folders) {
       File[] files = one.file().listFiles((dir, name) -> !name.startsWith("."));
       Arrays.sort(Objects.requireNonNull(files));
@@ -53,8 +55,8 @@ final class Resources {
     String name = file.getName().substring(0, file.getName().indexOf('.'));
     Density density = folder.density();
     add(density == null
-        ? new ResourceValueImpl(ANDROID, type, name, file.getPath())
-        : new DensityBasedResourceValueImpl(ANDROID, type, name, file.getPath(), density, null));
+        ? new ResourceValueImpl(space, type, name, file.getPath())
+        : new DensityBasedResourceValueImpl(space, type, name, file.getPath(), density, null));
   }
 
   /** The numbers behind the words of each attribute, as the bridge asks for them at its start. */
@@ -67,8 +69,15 @@ final class Resources {
     return words;
   }
 
-  /** The resources seen through a theme. */
-  ResourceResolver under(String theme) {
-    return ResourceResolver.create(Map.of(ANDROID, values), ResourceReference.style(ANDROID, theme));
+  /** Every resource by its type and its name. */
+  Map<ResourceType, ResourceValueMap> values() {
+    return values;
+  }
+
+  /** The resources of these places seen through a theme of the last one. */
+  static ResourceResolver under(String theme, Resources... places) {
+    Map<ResourceNamespace, Map<ResourceType, ResourceValueMap>> all = new HashMap<>();
+    for (Resources one : places) all.put(one.space, one.values);
+    return ResourceResolver.create(all, ResourceReference.style(places[places.length - 1].space, theme));
   }
 }

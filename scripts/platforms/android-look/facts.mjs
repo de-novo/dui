@@ -34,6 +34,11 @@ export class ViewFacts extends Facts {
     return { start: found[0][0], length: last[0] + last[1] - found[0][0], parts: found };
   }
 
+  /// How opaque an opaque piece is drawn at a place.
+  opacity(id, name) {
+    return Number.parseInt(this.probe(id, name).slice(7) || "ff", 16) / 255;
+  }
+
   /// The color of the `at`th text, as the view answers it.
   textColor(id, color, at = 0) {
     for (const scheme of ["light", "dark"]) {
