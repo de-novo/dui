@@ -32,7 +32,8 @@ fn in_flow(values: &Values) -> bool {
 }
 
 fn opaque(values: &Values, rect: Rect) -> bool {
-    let color = color_value(values, "backgroundColor").or_else(|| color_value(values, "background"));
+    let color =
+        color_value(values, "backgroundColor").or_else(|| color_value(values, "background"));
     color.is_some_and(|color| color & 0xff == 0xff)
         && keyword(values, "backgroundClip").unwrap_or("border-box") == "border-box"
         && elliptical_radii(values, rect) == EllipticalRadii::default()
@@ -41,7 +42,8 @@ fn opaque(values: &Values, rect: Rect) -> bool {
 impl<'a> SharedPainter<'a> {
     pub(super) fn background_is_covered(&self, node: &'a BoxNode, values: &Values) -> bool {
         let rect = frame(node);
-        let shows = overflow_clip(node, values, rect).is_some_and(|(clip, _)| !contains(clip, rect));
+        let shows =
+            overflow_clip(node, values, rect).is_some_and(|(clip, _)| !contains(clip, rect));
         shows && !box_shadow::casts(values) && self.hides(node, rect)
     }
 

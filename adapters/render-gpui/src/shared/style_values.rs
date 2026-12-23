@@ -34,19 +34,29 @@ pub(super) fn color_value(values: &BTreeMap<String, crate::RValue>, name: &str) 
 
 /// The border box of a laid-out box. Chrome keeps lengths in whole 1/64 px, rounded down,
 /// and an edge halfway between two device pixels goes to the farther one; GPUI rounds such
-/// an edge toward zero. A box between pixels lies a hair further along, so that both choose
+/// an edge toward zero. An edge between pixels lies a hair further along, so that both choose
 /// the same.
 pub(super) fn frame(node: &BoxNode) -> Bounds<Pixels> {
     const HAIR: f64 = 1.0 / 1024.0;
     // The noise of sums and of `f32` lengths must not take a whole unit away.
     let units = |length: f64| ((length + HAIR / 4.0) * 64.0).floor() / 64.0;
-    let start = |at: f64| {
-        let at = units(at);
-        px((if at == at.floor() { at } else { at + HAIR }) as f32)
+    let placed = |at: f64| if at == at.floor() { at } else { at + HAIR };
+    let side = |at: f64, length: f64| {
+        let (at, length) = (units(at), units(length));
+        let moved = placed(at);
+        // The far edge of a box that starts on a whole pixel may lie between two.
+        let length = if moved == at && length > 0.0 {
+            placed(at + length) - at
+        } else {
+            length
+        };
+        (px(moved as f32), px(length as f32))
     };
+    let (left, width) = side(node.x, node.width);
+    let (top, height) = side(node.y, node.height);
     Bounds {
-        origin: point(start(node.x), start(node.y)),
-        size: size(px(units(node.width) as f32), px(units(node.height) as f32)),
+        origin: point(left, top),
+        size: size(width, height),
     }
 }
 
