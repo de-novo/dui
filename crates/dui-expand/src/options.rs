@@ -88,6 +88,8 @@ pub struct InputEnvironment {
     pub scrollbar: Option<sm::ScrollbarEnvironment>,
     /// The safe-area insets of the screen. Absent means zero, a rectangular screen.
     pub safe_area: Option<sm::SafeAreaInsets>,
+    /// The selected text of the state ([`crate::text_selection`]).
+    pub text_selection: Option<sm::TextSelection>,
 }
 
 impl Default for InputEnvironment {
@@ -99,6 +101,7 @@ impl Default for InputEnvironment {
             font_minimums: None,
             scrollbar: None,
             safe_area: None,
+            text_selection: None,
         }
     }
 }

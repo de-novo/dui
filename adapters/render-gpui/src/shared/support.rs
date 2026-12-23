@@ -113,7 +113,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
                 .is_some_and(|s| matches!(s, "none" | "auto") || line_style::draws(s))
         }
         "caretColor" | "caretShape" | "caretWidth" | "caretHeight" | "caretCornerRadius" => true,
-        // No text is selected in the picture of a page.
+        // Layout places the highlight of the selected text by these ([`text_selection`]).
         "selectionHighlightHeight" | "selectionHighlightWidth" => true,
         "tickMarks" | "tickMarkSide" => true,
         "boxShadow" => box_shadow::paints(values),

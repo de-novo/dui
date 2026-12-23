@@ -15,6 +15,7 @@ import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mj
 import { resolveNamedValues } from "../../adapters/native-map/named-values.mjs";
 import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
 import { factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
+import { foldSelection } from "./selection-highlight.mjs";
 
 const schema = JSON.parse(
   readFileSync(new URL("../../schemas/source-model.v1.schema.json", import.meta.url), "utf8"),
@@ -270,7 +271,7 @@ export function convertElement(facts, sourceForGroup, options = {}) {
       ...convertTarget(group, sourceForGroup, options, enclosing(all, on, state)),
     };
   });
-  return parts.length ? { ...output, parts } : output;
+  return foldSelection(parts.length ? { ...output, parts } : output);
 }
 
 // An input set on the element replaces the same input of its style resource.

@@ -245,6 +245,7 @@ impl<'s> InputLayers<'s> {
 
     fn apply(&mut self, entry: &StateEntry) -> Result<(), ExpandError> {
         layer_environment(entry, self.state, &mut self.environment)?;
+        crate::text_selection::layer(entry, self.state, &mut self.environment.text_selection)?;
         self.slots.read_values(entry, self.state)?;
         self.expressions.read_values(entry, self.state)?;
         self.slots.read_provenance(entry, self.state)?;

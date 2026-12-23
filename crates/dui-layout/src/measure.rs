@@ -183,6 +183,16 @@ pub trait TextMeasurer {
         None
     }
 
+    /// Whether the lines this measurer sets are vertical lines whose boxes align on the
+    /// central baseline: in a vertical writing mode whose glyphs are not all sideways the
+    /// dominant baseline is `central` (CSS Inline 3 §4.1, `dominant-baseline: auto`).
+    fn central_baseline(&mut self) -> bool {
+        match self.inner() {
+            Some(inner) => inner.central_baseline(),
+            None => false,
+        }
+    }
+
     /// Whether the font draws a character in another way with an OpenType feature.
     fn has_glyph_for(&mut self, feature: &str, ch: char, style: &TextStyle) -> bool {
         match self.inner() {

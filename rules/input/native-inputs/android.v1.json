@@ -1620,7 +1620,7 @@
     },
     {
      "as": "androidx.compose.ui.text.SpanStyle.background",
-     "on": "selection",
+     "on": "selectedText",
      "inputs": [
       "androidx.compose.foundation.text.selection.TextSelectionColors.backgroundColor"
      ]
@@ -4719,7 +4719,7 @@
     },
     {
      "as": "R.attr.background",
-     "on": "selection",
+     "on": "selectedText",
      "inputs": [
       "R.attr.textColorHighlight"
      ]

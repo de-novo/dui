@@ -302,6 +302,9 @@ impl SharedPainter<'_> {
             let shadows = box_shadow::layers(values, self.scale, opacity);
             let style = super::blur_style::BlurStyle::of(values);
             box_shadow::paint_outer(window, (*rect, *radii), &shadows, style);
+        } else if let Some(outline) = super::edge_cutout::outline(node, values) {
+            let shadows = box_shadow::layers(values, self.scale, opacity);
+            super::outline_shadow::paint_outer(window, &outline, &shadows);
         }
         clip_path::with_all(window, std::slice::from_ref(&shapes.fill), &mut |window| {
             paint_fill(node, values, self.env, opacity, window);

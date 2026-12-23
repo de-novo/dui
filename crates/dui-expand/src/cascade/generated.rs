@@ -107,12 +107,7 @@ pub(super) fn insert_candidates(
     viewport: Option<Viewport>,
     scheme: Option<sm::ColorScheme>,
 ) -> bool {
-    let mut index = [
-        Index::default(),
-        Index::default(),
-        Index::default(),
-        Index::default(),
-    ];
+    let mut index: [Index<'_>; TAGS.len()] = std::array::from_fn(|_| Index::default());
     for (rule_index, rule) in table.rules.iter().enumerate() {
         let Some(slot) = rule
             .selector_ast
@@ -187,7 +182,7 @@ pub(super) fn insert_candidates(
             && let Some(&element) = tree.by_id.get(&host.id)
             && can_generate(tree.element(element))
         {
-            for slot in [0, 1, 2, 3] {
+            for slot in 0..TAGS.len() {
                 if !possible(element, slot) {
                     continue;
                 }
@@ -690,7 +685,15 @@ fn detach_boxes_in(node: &mut sm::Node, parent: Result<Option<&str>, ()>) {
         let mut boxes = sm::GeneratedBoxes::default();
         let host_block = block_container(host, parent);
         let mut unproven = Vec::new();
-        for mut child in std::mem::take(&mut host.children) {
+        let mut highlights = Vec::new();
+        for child in std::mem::take(&mut host.children) {
+            let mut child = match child {
+                sm::Node::Element(generated) if generated.tag == super::selection_box::TAG => {
+                    highlights.push(generated);
+                    continue;
+                }
+                other => other,
+            };
             let slot = match &mut child {
                 sm::Node::Element(generated) if is_generated(&generated.tag) => {
                     // The computed content is the box's child text now.
@@ -760,6 +763,9 @@ fn detach_boxes_in(node: &mut sm::Node, parent: Result<Option<&str>, ()>) {
             host.generated_boxes = Some(Box::new(boxes));
         }
         host.unresolved_style.extend(unproven);
+        for highlight in highlights {
+            super::selection_box::fold(host, highlight);
+        }
     }
     let display = match node {
         sm::Node::Element(element) => declared_keyword(element, sm::StyleProperty::Display)
@@ -802,6 +808,7 @@ fn side(name: &str) -> Option<usize> {
         "after" => Some(1),
         "first-letter" => Some(2),
         "first-line" => Some(3),
+        "selection" => Some(4),
         _ => None,
     }
 }

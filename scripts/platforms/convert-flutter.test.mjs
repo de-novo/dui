@@ -63,7 +63,19 @@ test("an input that repeats another one gives the same style", () => {
         const defining = entry.on ? expected.parts?.[0] : expected;
         for (const path of inputs) {
           const actual = run(path);
-          const part = target || state ? actual.parts?.[0] : actual;
+          // The `selection` part is the element's highlight style ([`foldSelection`]).
+          const part =
+            target === "selectedText"
+              ? {
+                  on: target,
+                  state,
+                  style: actual.style.map(({ when: { highlight, ...when } = {}, ...item }) =>
+                    Object.keys(when).length ? { ...item, when } : item,
+                  ),
+                }
+              : target || state
+                ? actual.parts?.[0]
+                : actual;
           assert.equal(part?.on, target, platform + "/" + path);
           assert.equal(part?.state, state, platform + "/" + path);
           assert.deepEqual(part.style, defining.style, platform + "/" + path);
@@ -379,6 +391,17 @@ test("the text cursor and the highlight of selected text convert", () => {
   const [error] = convert("Flutter", [["material.TextField.cursorErrorColor", RED]]).parts;
   assert.equal(error.state, "error");
   assert.equal(styles(error).caretColor.value, "#ff0000ff");
+});
+
+test("the colour of selected text is a highlight style of the element's own text", () => {
+  // `Text.selectionColor` and `TextSelectionThemeData.selectionColor`: the highlight of
+  // selected text, `::selection { background }` in the model.
+  const result = convert("Flutter", [["widgets.Text.selectionColor", RED]]);
+  assert.equal(result.parts, undefined);
+  assert.deepEqual(
+    result.style.map(({ property, value, when }) => [property, value, when]),
+    [["background", { kind: "color", value: "#ff0000ff" }, { highlight: "selection" }]],
+  );
 });
 
 test("the tick marks of a macOS slider convert with their side", () => {

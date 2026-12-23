@@ -108,6 +108,7 @@ pub(in crate::engine) fn inline_subtree_model(
         viewport_values: Vec::new(),
         environment: None,
         executed_document: None,
+        text_selection: None,
     }
 }
 
