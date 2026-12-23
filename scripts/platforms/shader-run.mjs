@@ -71,12 +71,13 @@ function record(host, given) {
     tools: host.tools,
     appPlatform,
     ...(elsewhere ? { unverified: `run on macOS; nobody compared the picture with ${appPlatform}` } : {}),
-    programs: programs.map(({ effect, function: name, arguments: args, maxSampleOffset }) => ({
+    programs: programs.map(({ effect, function: name, arguments: args, maxSampleOffset, dithersColor }) => ({
       effect,
       function: name,
       librarySha256: sha256(readFileSync(library)),
       ...(args?.length ? { arguments: args.map(recorded) } : {}),
       ...(maxSampleOffset ? { maxSampleOffset } : {}),
+      ...(dithersColor ? { dithersColor } : {}),
     })),
     ...(content?.length ? { contentSha256: content.map((path) => sha256(readFileSync(path))) } : {}),
     width,
@@ -149,6 +150,29 @@ export function runShaders(host, given, earlier) {
   } finally {
     rmSync(folder, { recursive: true });
   }
+}
+
+/**
+ * The programs of a shader inside a `GraphicsContext`, for a run of the canvas's size. There
+ * SwiftUI gives a filter an empty bounding rectangle, and a shading the `bounds` of its call,
+ * which are empty when the app names none.
+ */
+export function canvasPrograms(programs, bounds = [0, 0, 0, 0]) {
+  const rectangle = (effect) => ({ kind: "float", values: effect === "paint" ? bounds : [0, 0, 0, 0] });
+  return programs.map((program) => ({
+    ...program,
+    arguments: program.arguments?.map((one) => (one.kind === "boundingRect" ? rectangle(program.effect) : one)),
+  }));
+}
+
+/**
+ * The commands of a drawing that paint the picture of a shader inside a `GraphicsContext`: of
+ * a filter, whose content is one operation or one `drawLayer`, or of a shading in `path`.
+ */
+export function canvasCommands(execution, path) {
+  const { commands, replacesElement } = drawing(execution);
+  const image = { ...commands[0], x: replacesElement.x, y: replacesElement.y };
+  return path ? [{ op: "save" }, { op: "clip", path, fillRule: "nonzero" }, image, { op: "restore" }] : [image];
 }
 
 /** The drawing of a picture that stands in place of all its element paints. */

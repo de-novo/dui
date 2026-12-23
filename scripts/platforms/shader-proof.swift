@@ -30,6 +30,33 @@ struct Card: View {
   }
 }
 
+/// The things of `Card`, each one operation of a canvas.
+struct Drawn: View {
+  var filter: GraphicsContext.Filter
+  var together = false
+
+  func paint(_ context: GraphicsContext) {
+    let whole = CGRect(x: 0, y: 0, width: 84, height: 40)
+    context.fill(
+      Path(roundedRect: whole, cornerRadius: 12, style: .continuous),
+      with: .color(Color(.sRGB, red: 0.12, green: 0.45, blue: 0.85, opacity: 1)))
+    context.fill(
+      Path(ellipseIn: CGRect(x: 10, y: 8, width: 24, height: 24)),
+      with: .color(Color(.sRGB, red: 0.95, green: 0.7, blue: 0.1, opacity: 1)))
+    context.fill(
+      Path(CGRect(x: 40, y: 17, width: 34, height: 6)),
+      with: .color(Color(.sRGB, red: 1, green: 1, blue: 1, opacity: 0.6)))
+  }
+
+  var body: some View {
+    Canvas { context, _ in
+      context.addFilter(filter)
+      if together { context.drawLayer { paint($0) } } else { paint(context) }
+    }
+    .frame(width: 84, height: 40)
+  }
+}
+
 func pixels(_ image: CGImage) -> [UInt8] {
   var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
   let context = CGContext(
@@ -90,6 +117,26 @@ func compare(_ paths: ArraySlice<String>) {
       "app-chain",
       Card().colorEffect(color).distortionEffect(wave, maxSampleOffset: CGSize(width: 6, height: 0))
         .padding(.horizontal, 6))
+    try save("app-canvas-color", Drawn(filter: .colorShader(color)))
+    try save("app-canvas-color-layer", Drawn(filter: .colorShader(color), together: true))
+    let reach = CGSize(width: 3, height: 0)
+    try save("app-canvas-layer", Drawn(filter: .layerShader(split, maxSampleOffset: reach)).padding(.horizontal, 3))
+    let far = CGSize(width: 6, height: 0)
+    try save("app-canvas-distortion", Drawn(filter: .distortionShader(wave, maxSampleOffset: far)).padding(.horizontal, 6))
+    let item = CGImageSourceCreateImageAtIndex(
+      CGImageSourceCreateWithURL(folder.appendingPathComponent("item-1.png") as CFURL, nil)!, 0, nil)!
+    let stamp = library.stamp(.boundingRect, .image(Image(decorative: item, scale: 1)))
+    try save(
+      "app-canvas-paint",
+      Canvas { context, size in
+        context.fill(
+          Path(CGRect(origin: .zero, size: size)),
+          with: .shader(stamp, bounds: CGRect(x: 20, y: 10, width: 42, height: 20)))
+      }.frame(width: 84, height: 40))
+    try save("app-image", Rectangle().fill(stamp).frame(width: 84, height: 40))
+    var slope = library.slope(.boundingRect)
+    slope.dithersColor = true
+    try save("app-dithered", Rectangle().fill(slope).frame(width: 84, height: 40))
     try save("app-paint", Rectangle().fill(library.checks(.float(7))).frame(width: 84, height: 40))
   }
 }

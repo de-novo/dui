@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { confined, drawing, runShaders, sameRun, sha256 } from "./shader-run.mjs";
+import { canvasCommands, canvasPrograms, confined, drawing, runShaders, sameRun, sha256 } from "./shader-run.mjs";
 
 const recorded = JSON.parse(readFileSync(new URL("../../fixtures/native-shaders/drawings.json", import.meta.url), "utf8"));
 const record = (name) => recorded.cases[name].commands[0].image.execution;
@@ -26,6 +26,24 @@ test("SwiftUI runs a shader on each thing the content paints", () => {
   assert.equal(record("paint").contentSha256, undefined);
 });
 
+test("a shader in a canvas gets the bounds SwiftUI gives it there", () => {
+  const values = (name) => record(name).programs[0].arguments.map((one) => one.values);
+  assert.deepEqual(values("canvas-layer"), [[3], [0, 0, 0, 0]]);
+  assert.deepEqual(values("canvas-paint")[0], [20, 10, 42, 20]);
+  const paint = [{ effect: "paint", function: "f", arguments: [{ kind: "boundingRect" }] }, { effect: "paint", function: "g" }];
+  assert.deepEqual(canvasPrograms(paint)[0].arguments, [{ kind: "float", values: [0, 0, 0, 0] }]);
+  assert.equal(canvasPrograms(paint)[1].arguments, undefined);
+});
+
+test("a shader in a canvas is one picture among its commands, cut by the path it fills", () => {
+  const [image, ...rest] = canvasCommands(record("canvas-distortion"));
+  assert.deepEqual([image.op, image.x, image.y, image.width, image.height, rest.length], ["image", -6, 0, 96, 40, 0]);
+  const path = { segments: [{ type: "move", x: 0, y: 0 }] };
+  const commands = canvasCommands(record("canvas-paint"), path);
+  assert.deepEqual(commands.map(({ op }) => op), ["save", "clip", "image", "restore"]);
+  assert.equal(commands[1].path, path);
+});
+
 test("a picture is used again only when nothing that decides it changed", () => {
   const { sha256: _, ...planned } = record("distortion");
   assert(sameRun(record("distortion"), planned));
@@ -36,6 +54,7 @@ test("a picture is used again only when nothing that decides it changed", () => 
     { contentSha256: [] },
     { tools: [] },
     { programs: [{ ...planned.programs[0], arguments: [{ kind: "float", values: [0.5] }] }] },
+    { programs: [{ ...planned.programs[0], dithersColor: true }] },
     { programs: [{ ...planned.programs[0], librarySha256: "0".repeat(64) }] },
   ])
     assert(!sameRun(record("distortion"), { ...planned, ...change }), JSON.stringify(change));

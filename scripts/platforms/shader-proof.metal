@@ -19,6 +19,15 @@ using namespace metal;
   return half4(left.r, here.g, right.b, max(here.a, max(left.a, right.a)));
 }
 
+[[stitchable]] half4 stamp(float2 place, float4 bounds, texture2d<half> picture) {
+  constexpr sampler near(address::repeat, filter::nearest);
+  return picture.sample(near, (place - bounds.xy) / bounds.zw);
+}
+
+[[stitchable]] half4 slope(float2 place, float4 bounds) {
+  return half4(half3(0.3 + 0.02 * (place.x - bounds.x) / bounds.z), 1);
+}
+
 [[stitchable]] half4 checks(float2 place, float side) {
   float2 cell = floor(place / side);
   bool odd = fmod(cell.x + cell.y, 2) != 0;

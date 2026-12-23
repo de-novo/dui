@@ -25,6 +25,7 @@ struct Program: Decodable {
   let function: String
   let arguments: [Argument]?
   let maxSampleOffset: [Double]?
+  let dithersColor: Bool?
 }
 
 struct Run: Decodable {
@@ -126,9 +127,10 @@ func usage(_ effect: String) -> Shader.UsageType {
     guard names.contains(program.function) else {
       throw Refusal(reason: "the shader library has no function \(program.function)")
     }
-    let shader = Shader(
+    var shader = Shader(
       function: ShaderFunction(library: library, name: program.function),
       arguments: try (program.arguments ?? []).map(argument))
+    shader.dithersColor = program.dithersColor ?? false
     // SwiftUI draws the content without a shader that does not compile, so this has to say it.
     do { try await shader.compile(as: usage(program.effect)) } catch {
       throw Refusal(reason: "the shader \(program.function) does not compile: \(error)")

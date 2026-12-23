@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openShaderHost, runShaders } from "./shader-run.mjs";
+import { canvasPrograms, openShaderHost, runShaders } from "./shader-run.mjs";
 
 const path = (name) => fileURLToPath(new URL(`../../${name}`, import.meta.url));
 const source = path("scripts/platforms/shader-proof.metal");
@@ -37,9 +37,31 @@ const split = {
   maxSampleOffset: [3, 0],
 };
 const checks = { effect: "paint", function: "checks", arguments: [{ kind: "float", values: [7] }] };
-const CASES = { color: [duotone], grouped: [duotone], distortion: [wave], layer: [split], chain: [duotone, wave], paint: [checks] };
+const slope = { effect: "paint", function: "slope", arguments: [{ kind: "boundingRect" }], dithersColor: true };
 
 const folder = realpathSync(mkdtempSync(join(tmpdir(), "shader-proof-")));
+const stamp = {
+  effect: "paint",
+  function: "stamp",
+  arguments: [{ kind: "boundingRect" }, { kind: "image", path: join(folder, "item-1.png") }],
+};
+const CASES = {
+  color: [duotone],
+  grouped: [duotone],
+  distortion: [wave],
+  layer: [split],
+  chain: [duotone, wave],
+  paint: [checks],
+  image: [stamp],
+  dithered: [slope],
+  "canvas-color": [duotone],
+  "canvas-color-layer": [duotone],
+  "canvas-distortion": [wave],
+  "canvas-layer": canvasPrograms([split]),
+  "canvas-paint": canvasPrograms([stamp], [20, 10, 42, 20]),
+};
+/** The cases whose content SwiftUI composites before the shader. */
+const TOGETHER = ["grouped", "canvas-color-layer"];
 const host = openShaderHost();
 try {
   const [library, binary] = [join(folder, "proof.metallib"), join(folder, "proof")];
@@ -50,7 +72,7 @@ try {
   const out = { width: 84, height: 40, cases: {} };
   const files = {};
   for (const [name, programs] of Object.entries(CASES)) {
-    const whole = name === "grouped" ? [join(folder, "whole.png")] : items;
+    const whole = TOGETHER.includes(name) ? [join(folder, "whole.png")] : items;
     const input = programs[0].effect === "paint" ? {} : { content: whole };
     const timed = programs.includes(wave) ? { timeMs: 250 } : {};
     const given = { appPlatform: "macOS", library: source, programs, width: 84, height: 40, scale: 2, ...input, ...timed };

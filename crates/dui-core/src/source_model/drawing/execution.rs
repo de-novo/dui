@@ -61,6 +61,10 @@ pub struct ExecutedProgram {
     /// How far from its own place the program may read, in points across and down.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_sample_offset: Option<[f64; 2]>,
+    /// Whether the platform spreads the rounding of the colors over the pixels (SwiftUI
+    /// `Shader.dithersColor`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dithers_color: bool,
 }
 
 /// What a program gives for each point: a color from the one there (`color`), the place to
@@ -249,7 +253,7 @@ mod tests {
         let text = include_str!("../../../../../fixtures/native-shaders/drawings.json");
         let recorded: Value = serde_json::from_str(text).expect("fixture");
         let cases = recorded["cases"].as_object().expect("cases");
-        assert_eq!(cases.len(), 6);
+        assert_eq!(cases.len(), 13);
         for (name, case) in cases {
             assert_eq!(problem(case.clone()), None, "{name}");
         }

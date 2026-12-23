@@ -13102,6 +13102,9 @@
             "$ref": "#/$defs/programArgument"
           }
         },
+        "dithersColor": {
+          "type": "boolean"
+        },
         "maxSampleOffset": {
           "type": "array",
           "items": {
