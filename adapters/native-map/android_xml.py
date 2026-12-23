@@ -17,6 +17,8 @@ THEME = re.compile(r"\?(?:android:|[\w.]+:)?(?:attr/)?(\w+)")
 # Kinds that read flag names, tags or feature strings as they are written.
 TEXT_KINDS = {"family", "viewGravity", "layoutGravity", "inputType", "anyFlag", "orientation",
               "fontSettings", "composeLocale"}
+# The attributes that give a view its text. Only a `TextView` has them.
+WORDS = {"text", "hint"}
 # Kinds for which `@null` means that nothing is drawn.
 EMPTY_KINDS = {"androidDrawable", "divider"}
 
@@ -86,8 +88,12 @@ def parse(data, file):
     def begin(tag, attrs):
         index = parser.CurrentByteIndex
         cursor = re.compile(rb"<[^\s/>]+").match(data, index).end()
+        location = dict(file=file, line=parser.CurrentLineNumber,
+                        column=parser.CurrentColumnNumber + 1, start=index, end=cursor)
+        # What the class itself says comes from the name of the element.
+        opening = dict(syntax="inline", text=data[index:cursor].decode(), location=location)
         item = {"tag": tag, "parent": stack[-1] if stack else None, "facts": [], "attributes": {},
-                "literals": {}}
+                "literals": {}, "opening": opening}
         stack.append(len(elements))
         elements.append(item)
         # Expat expands namespaces and entities but reports only the tag offset.
@@ -106,7 +112,7 @@ def parse(data, file):
                 item["literals"][key] = raw
             if namespace != ANDROID or key not in fields or key in kept:
                 item["attributes"][name] = raw
-            if namespace != ANDROID or key not in fields:
+            if namespace != ANDROID or not (key in fields or key in WORDS):
                 continue
             prefix = data[index:attr.start()].decode().replace("\r\n", "\n").replace("\r", "\n")
             line = parser.CurrentLineNumber + prefix.count("\n")
@@ -115,6 +121,10 @@ def parse(data, file):
                 column += parser.CurrentColumnNumber
             location = dict(file=file, line=line, column=column, start=attr.start(), end=cursor)
             origin = dict(syntax="inline", text=attr[0].decode(), location=location)
+            if key in WORDS:
+                item["words"] = origin
+            if key not in fields:
+                continue
             value = literal(raw)
             # A registry entry, or each property it writes, lists its named constants.
             # An assessed gap has neither writes nor a kind; the converter reports its reason.

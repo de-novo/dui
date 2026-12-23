@@ -18,6 +18,7 @@ import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.view.menu.MenuItemImpl;
 import com.google.android.material.R;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.progressindicator.BaseProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +54,9 @@ final class MaterialWindows {
     ListMenuItemView view = (ListMenuItemView) LayoutInflater.from(context).inflate(androidx.appcompat.R.layout.abc_popup_menu_item_layout, new FrameLayout(context), false);
     view.initialize(item, 0);
     view.setGroupDividerEnabled(false);
+    // The list of the menu shows the highlight of the row that has the pointer or the focus.
+    if (states.contains("pressed") || states.contains("hovered") || states.contains("focused"))
+      view.setBackground(context.obtainStyledAttributes(null, new int[] {android.R.attr.listSelector}, android.R.attr.dropDownListViewStyle, 0).getDrawable(0));
     return view;
   }
 
@@ -110,6 +114,27 @@ final class MaterialWindows {
     return Markup.spec(kind, PLACE + "progressindicator." + type, "android:progress=\"40\"").number("value", 0.4).number("minimum", 0).number("maximum", 1).given(width, null);
   }
 
+  /**
+   * An indicator whose line has the shape of a wave. The wave rises only after the value has moved, so
+   * the view gets its value once it is on the page.
+   */
+  private static Spec wavy(String kind, String type, Integer width) {
+    String attributes = "style=\"@style/Widget.Material3Expressive." + type + ".Wavy\"";
+    return new Spec(kind, PLACE + "progressindicator." + type + " " + attributes.replace('"', '\''), (context, states) -> {
+      BaseProgressIndicator<?> view = (BaseProgressIndicator<?>) Markup.view(context, PLACE + "progressindicator." + type, attributes);
+      view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+        @Override
+        public void onViewAttachedToWindow(View attached) {
+          view.setProgressCompat(40, true);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View detached) {}
+      });
+      return view;
+    }).variant("wavy").number("value", 0.4).number("minimum", 0).number("maximum", 1).given(width, null).followed();
+  }
+
   /** The shape that turns into others; it has no known part. */
   private static Spec loading(String variant, String name) {
     return Markup.spec("progress-ring", PLACE + "loadingindicator.LoadingIndicator", style(name)).variant(variant).states("indeterminate").starting();
@@ -117,7 +142,7 @@ final class MaterialWindows {
 
   static Stream<Spec> all() {
     return Stream.of(
-        snackBar(null), snackBar("Action"), item("", "disabled"), menu(), alert(),
+        snackBar(null), snackBar("Action"), item("", "disabled", "hovered", "pressed", "focused"), menu(), wavy("progress-bar", "LinearProgressIndicator", 160), wavy("progress-ring", "CircularProgressIndicator", null), alert(),
         progress("progress-bar", "LinearProgressIndicator", 160), progress("progress-ring", "CircularProgressIndicator", null),
         loading("morphing", "LoadingIndicator"), loading("morphing-contained", "LoadingIndicator.Contained"));
   }

@@ -44,7 +44,7 @@ final class OlderCases {
         MaterialInputs.choice("switch", "switchmaterial.SwitchMaterial", null).states(marks), MaterialInputs.choice("switch", "switchmaterial.SwitchMaterial", "Switch").states("", "checked"),
         MaterialInputs.chip("assist", "Action", "", "disabled", "pressed", "focused"), MaterialInputs.chip("filter", "Filter", "", "selected", "disabled", "selected,disabled"),
         MaterialInputs.chip("choice", "Choice", "", "selected", "disabled", "selected,disabled"), MaterialInputs.chip("input", "Entry", "", "selected", "disabled"),
-        MaterialInputs.slider("slider", "Slider", "android:value=\"40\"").number("value", 40).states("", "disabled", "focused"), MaterialInputs.range());
+        MaterialInputs.slider("slider", "Slider", "android:value=\"40\"").number("value", 40).states("", "disabled", "focused"), MaterialInputs.range(), MaterialInputs.stepped());
   }
 
   private static Stream<Spec> fields(String variant, String size, String name) {
@@ -68,11 +68,22 @@ final class OlderCases {
 
   private static Stream<Spec> windows() {
     return Stream.of(
-        MaterialWindows.snackBar(null), MaterialWindows.snackBar("Action"), MaterialWindows.item("", "disabled"), MaterialWindows.menu(), MaterialWindows.alert(),
+        MaterialWindows.snackBar(null), MaterialWindows.snackBar("Action"), MaterialWindows.item("", "disabled", "hovered", "pressed", "focused"), MaterialWindows.menu(), MaterialWindows.alert(),
         MaterialWindows.progress("progress-bar", "LinearProgressIndicator", 160), MaterialWindows.progress("progress-ring", "CircularProgressIndicator", null));
   }
 
+  /** Styles with the accent color in light mode and that of a surface in the dark. */
+  private static Stream<Spec> primarySurface() {
+    String variant = "primary-surface";
+    return Stream.of(
+        MaterialPanes.tabs(variant, "PrimarySurface", false),
+        MaterialPanes.places("tab-bar", "tab-bar-item", "bottomnavigation.BottomNavigationView", variant, style("BottomNavigationView.PrimarySurface"), WIDTH, null),
+        MaterialPanes.places("navigation-rail", "navigation-rail-item", "navigationrail.NavigationRailView", variant, style("NavigationRailView.PrimarySurface"), null, 280),
+        MaterialPanes.toolbar(variant, style("Toolbar.PrimarySurface"), "Subtitle", false), MaterialPanes.toolbar("surface", style("Toolbar.Surface"), "Subtitle", false),
+        MaterialBars.bottom("bottom", "", false), MaterialBars.bottom("bottom-primary", style("BottomAppBar.Colored"), false), MaterialBars.bottom("bottom-primary-surface", style("BottomAppBar.PrimarySurface"), false));
+  }
+
   static Stream<Spec> all() {
-    return Stream.of(buttons(), choices(), fields(null, null, "FilledBox"), fields("outlined", null, "OutlinedBox"), fields(null, "dense", "FilledBox.Dense"), fields("outlined", "dense", "OutlinedBox.Dense"), panes(), windows(), MaterialPickers.all()).flatMap(one -> one);
+    return Stream.of(buttons(), choices(), fields(null, null, "FilledBox"), fields("outlined", null, "OutlinedBox"), fields(null, "dense", "FilledBox.Dense"), fields("outlined", "dense", "OutlinedBox.Dense"), panes(), windows(), MaterialPickers.all(), primarySurface(), MaterialInputs.dropDowns(), MaterialInputs.hovered("switchmaterial.SwitchMaterial")).flatMap(one -> one);
   }
 }

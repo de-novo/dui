@@ -81,6 +81,8 @@ const dates = (shot, one) => {
         ...surface(shot, one),
         row: row(shot, one, y),
         column: column(shot, one, 276),
+        // The chosen year stands in the last column of the first row.
+        ...(one.variant === "years" && { chosen: row(shot, one, 202) }),
       };
 };
 
@@ -114,9 +116,11 @@ export const PROBES = {
     column: column(shot, one, 10),
   }),
   "date-picker": dates,
+  "drop-down-list": field,
   "floating-action-button": surface,
   "icon-button": across,
   "list-row": surface,
+  "menu-item": (shot, one) => ({ fill: shot.paint(middle(one)) }),
   "navigation-drawer": drawer,
   "progress-bar": across,
   "progress-ring": (shot, one) =>

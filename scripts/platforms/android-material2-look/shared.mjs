@@ -26,7 +26,7 @@ export const ON_SURFACE = { hovered: 0.04, pressed: 0.1, focused: 0.12 };
 export const recolored = (parts, variants, ink, shares) => {
   const names = { hover: shares.hovered, press: shares.pressed, focus: shares.focused };
   for (const one of parts.filter(({ name }) => name in names))
-    (one.when ??= []).push(rule([variants], { background: `${ink}/${names[one.name]}` }));
+    (one.when ??= []).push(rule([variants].flat(), { background: `${ink}/${names[one.name]}` }));
 };
 
 /// A text that stays on one line.
