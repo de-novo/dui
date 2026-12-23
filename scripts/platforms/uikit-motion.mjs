@@ -25,6 +25,13 @@ function animationsOf({ name, platform, facts }) {
   return animations;
 }
 
+/** The row with what an animation of the application gave in the fact for it. */
+function withSamples(row, { at, samples }) {
+  const given = ({ type, arguments: values }) => ({ type, arguments: type === "CustomAnimation" ? { samples } : { ...values, animation: given(values.animation) } });
+  const sampled = { ...row, facts: row.facts.map((fact) => ({ ...fact, spec: given(fact.spec) })), at };
+  return { ...sampled, animations: animationsOf(sampled) };
+}
+
 const FIXTURES = {
   bodies: { file: "fixtures/native-motion/uikit-bodies.json", cases: ({ facts }) => facts, row: ({ facts }, found) => ({ facts, rows: rowsOf(found) }) },
   layers: { file: "fixtures/native-motion/uikit-layers.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at, animations: animationsOf(row) }) },
@@ -32,6 +39,7 @@ const FIXTURES = {
   transitions: { file: "fixtures/native-motion/uikit-transitions.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   screens: { file: "fixtures/native-motion/uikit-screens.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   contents: { file: "fixtures/native-motion/swiftui-contents.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  customs: { file: "fixtures/native-motion/swiftui-customs.json", cases: (row) => row, row: withSamples },
   scrolls: { file: "fixtures/native-motion/swiftui-scrolls.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   symbols: { file: "fixtures/native-motion/uikit-symbols.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },

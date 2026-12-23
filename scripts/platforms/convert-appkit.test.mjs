@@ -18,7 +18,7 @@ function converted({ name, phase, facts }, platform = "macOS", target = "card") 
   return phase && target === "card" ? animations.filter(({ trigger }) => trigger?.phase === phase) : animations;
 }
 
-const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", scrolls: "swiftui-scrolls" };
+const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", customs: "swiftui-customs", scrolls: "swiftui-scrolls" };
 
 test("what the Mac shows as UIKit does converts alike", () => {
   for (const [group, file] of Object.entries(ALIKE)) {

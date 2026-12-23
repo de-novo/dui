@@ -1037,6 +1037,12 @@
           "defaults": {"duration": 0.5, "bounce": 0},
           "forms": [{"when": ["stiffness"], "defaults": {"mass": 1}}]
         },
+        "CustomAnimation": {
+          "kind": "samples",
+          "mirrored": true,
+          "unit": "s",
+          "samples": "samples"
+        },
         "repeatCount": {
           "kind": "repeat",
           "unit": "s",

@@ -7,7 +7,7 @@ import { convertMotion } from "./convert-motion.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const { gaps } = read("rules/input/motion.v1.json");
-const recorded = ["uikit-layers", "swiftui-tracks"].flatMap((name) => read(`fixtures/native-motion/${name}.json`).rows);
+const recorded = ["uikit-layers", "swiftui-tracks", "swiftui-customs"].flatMap((name) => read(`fixtures/native-motion/${name}.json`).rows);
 const from = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 const convert = (facts) => convertMotion(facts.map((fact) => ({ from, platform: "iOS", ...fact })), { target: "card" });
 const call = (type, given = {}) => ({ type, arguments: given });
@@ -22,6 +22,15 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test("the recorded layers and tracks are compared with the animations that the converter writes", () => {
   for (const { name, facts, animations } of recorded) assert.deepEqual(plain(convert(facts).animations), animations, name);
+});
+
+test("samples of an animation begin at 0 and go on in time", () => {
+  const sampled = (samples) => convert([{ motion: "animate", input: "opacity", values: { from: 0, to: 1 }, spec: call("CustomAnimation", { samples }) }]);
+  const [{ timing }] = sampled([[0, 0], [0.1, 0.7], [0.2, 0.9]]).animations;
+  assert.equal(timing.durationMs, 200);
+  assert.deepEqual(timing.easing.points, [[0, 0], [0.5, 0.7], [1, 0.9], [1, 1]].map(([input, output]) => ({ input, output })));
+  for (const samples of [[[0.1, 0], [0.2, 1]], [[0, 0], [0.2, 0.5], [0.1, 1]]]) assert.match(reason(sampled(samples)), /order of time/);
+  assert.equal(reason(sampled([[0, 1]])), gaps.noDuration);
 });
 
 test("a page that curls is a gap", () => {
