@@ -76,14 +76,14 @@ impl Drawer<'_, '_> {
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
-        for fragment in &container.text_lines {
+        for (index, fragment) in container.text_lines.iter().enumerate() {
             if self
                 .painter
                 .raised_box(container, fragment.node_id.as_deref())
                 .as_deref()
                 == raised
             {
-                self.fragment(out, container, fragment, base, glyphs)?;
+                self.fragment(out, container, (index, fragment), base, glyphs)?;
             }
         }
         Some(())
@@ -265,7 +265,7 @@ impl Drawer<'_, '_> {
         &self,
         out: &mut Raster,
         node: &BoxNode,
-        fragment: &dui_layout::TextLineFragment,
+        (index, fragment): (usize, &dui_layout::TextLineFragment),
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
@@ -304,11 +304,52 @@ impl Drawer<'_, '_> {
         let column = (f32::from(origin.x) * out.scale).round() as i32 + left - out.left;
         let row = (f32::from(origin.y) * out.scale).round() as i32 + top - out.top;
         let ink = raster::color_pixel(color).map(|value| value * alpha);
+        let highlight = context.highlight(node, (index, fragment));
+        // The selected glyphs, between these device columns, take the `::selection` colour
+        // over the highlight; the CPU draws no style of selected text beyond these two.
+        let mut selected = None;
+        if let Some(highlight) = &highlight {
+            let found = highlight.found;
+            let page = |x: f64| f32::from(self.shift.x) + (node.x + x) as f32;
+            let device = |x: f64| (page(x) * out.scale).round() as i32 - out.left;
+            selected = Some((
+                (device(found.glyphs.0), device(found.glyphs.1)),
+                highlight
+                    .style
+                    .and_then(|style| color_value(style, "color"))
+                    .map_or(ink, |color| {
+                        raster::color_pixel(color).map(|value| value * alpha)
+                    }),
+            ));
+            if let Some(background) = highlight.background {
+                let area = self.at(gpui::Bounds {
+                    origin: point(
+                        px((node.x + found.left) as f32),
+                        px((node.y + found.top) as f32),
+                    ),
+                    size: gpui::size(
+                        px((found.right - found.left).max(0.0) as f32),
+                        px((found.bottom - found.top).max(0.0) as f32),
+                    ),
+                });
+                let fill = raster::color_pixel(background).map(|value| value * alpha);
+                fill_ring(
+                    out,
+                    (area, EllipticalRadii::default()),
+                    None,
+                    |pixel, share| raster::over(pixel, fill.map(|value| value * share)),
+                );
+            }
+        }
         for (x, y, coverage) in mask.enumerate_pixels() {
             let (x, y) = (column + x as i32, row + y as i32);
             if x < 0 || y < 0 || x >= out.width || y >= out.height {
                 continue;
             }
+            let ink = match selected {
+                Some(((start, end), chosen)) if x >= start && x < end => chosen,
+                Some(_) | None => ink,
+            };
             let coverage = f32::from(coverage.0[0]) / 255.0;
             let index = (y * out.width + x) as usize;
             raster::over(&mut out.pixels[index], ink.map(|value| value * coverage));

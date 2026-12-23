@@ -75,6 +75,71 @@ pub(crate) struct Selection {
     styles: BTreeMap<String, Values>,
 }
 
+/// The highlight of one text fragment: where layout placed it, the `::selection` style of
+/// its text and the colour that fills it.
+pub(super) struct Highlight<'a> {
+    pub(super) found: &'a SelectionBox,
+    pub(super) style: Option<&'a Values>,
+    pub(super) background: Option<u32>,
+}
+
+/// Why the CPU raster of an effect group cannot draw a highlight.
+const CPU_STYLE: &str =
+    "only the colour and background of selected text inside an effect group are drawn on the CPU";
+
+impl SharedPaintContext {
+    /// The highlight of the fragment `index` of `container`, if its text is selected.
+    pub(super) fn highlight(
+        &self,
+        container: &BoxNode,
+        (index, fragment): (usize, &TextLineFragment),
+    ) -> Option<Highlight<'_>> {
+        let selection = &self.selection;
+        let found = selection
+            .boxes
+            .boxes
+            .get(&container.id)?
+            .iter()
+            .find(|found| found.fragment == index)?;
+        let style = fragment
+            .node_id
+            .as_ref()
+            .and_then(|text| self.parents.get(text))
+            .and_then(|element| selection.styles.get(element));
+        let replaces = style.is_some_and(|style| {
+            ["color", "background"]
+                .iter()
+                .any(|property| style.contains_key(*property))
+        });
+        let background = match style {
+            Some(style) if replaces => color_value(style, "background"),
+            Some(_) | None => Some(DEFAULT_BACKGROUND),
+        };
+        Some(Highlight {
+            found,
+            style,
+            background,
+        })
+    }
+
+    /// Why the CPU raster cannot draw the selected text of `container`: it draws the
+    /// highlight and the colour of the glyphs, not the shadows or decorations of the style.
+    pub(super) fn cpu_selection_refusal(&self, container: &BoxNode) -> Option<&'static str> {
+        container
+            .text_lines
+            .iter()
+            .enumerate()
+            .filter_map(|line| self.highlight(container, line))
+            .filter_map(|highlight| highlight.style)
+            .any(|style| {
+                style
+                    .keys()
+                    .any(|property| property != "color" && property != "background")
+            })
+            .then_some(CPU_STYLE)
+    }
+}
+
 /// Gives the paint context the highlights layout placed and the `::selection` styles.
 pub(super) fn prepare(
     context: &mut SharedPaintContext,
@@ -190,13 +255,12 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let selection = &self.context.selection;
-        let found = selection
-            .boxes
-            .boxes
-            .get(&container.id)
-            .and_then(|boxes| boxes.iter().find(|found| found.fragment == index));
-        let Some(found) = found else {
+        let Some(Highlight {
+            found,
+            style,
+            background,
+        }) = self.context.highlight(container, (index, fragment))
+        else {
             return self.paint_fragment(
                 container,
                 fragment,
@@ -207,20 +271,7 @@ impl SharedPainter<'_> {
             );
         };
         let empty = Values::new();
-        let style = fragment
-            .node_id
-            .as_ref()
-            .and_then(|text| self.context.parents.get(text))
-            .and_then(|element| selection.styles.get(element))
-            .unwrap_or(&empty);
-        let replaces = ["color", "background"]
-            .iter()
-            .any(|property| style.contains_key(*property));
-        let background = if replaces {
-            color_value(style, "background")
-        } else {
-            Some(DEFAULT_BACKGROUND)
-        };
+        let style = style.unwrap_or(&empty);
         let owner = fragment.node_id.as_deref().unwrap_or(&container.id);
         let shown = self
             .context

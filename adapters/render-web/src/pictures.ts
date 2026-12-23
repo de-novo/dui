@@ -2955,6 +2955,14 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ],
   ] as [string, Style, Style][])
     picture("textSelection", name, [selectionStyle(word(own), highlight)], {}, middle);
+  // Under group opacity the highlight and the selected glyphs fade with the group.
+  picture(
+    "textSelection",
+    "in-opacity-group",
+    [div({ opacity: 0.5 }, [selectionStyle(word(), { background: "#ff0000", color: "#ffffff" })])],
+    {},
+    selecting("root.0.0/text", 6, "root.0.0/text", 11),
+  );
   // A baseline that `scale(2.5)` puts exactly halfway between two device rows.
   picture("transform", "scale-half-row", [
     div(
