@@ -65,7 +65,8 @@ function effectOf(rule, kind) {
   const state = rule.state ?? rule.present;
   if (state) return "state " + state;
   if (rule.states) return "state " + [...new Set(Object.values(rule.states))].join("/");
-  const number = rule.number ?? rule.numberWhen?.[0] ?? rule.range?.join("/");
+  const named = Array.isArray(rule.numberWhen) ? rule.numberWhen[0] : rule.numberWhen && [...new Set(Object.values(rule.numberWhen).filter(Boolean))].join("/");
+  const number = rule.number ?? named ?? rule.range?.join("/");
   if (number) return "number " + number;
   if (rule.variant || rule.variantWhen || rule.kindWhen || rule.kind || rule.size) return "variant";
   if (Object.hasOwn(rule, "action")) return "slot actions";

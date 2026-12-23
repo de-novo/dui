@@ -40,7 +40,10 @@ export function bindingFor(platform, type) {
   const name = names.find((candidate) => Object.hasOwn(table.classes, candidate));
   // A second look of a platform reads the arguments that every class has as the first does.
   const shared = table.arguments ?? own(platforms, table.extends)?.arguments ?? {};
-  return name && { look: table.look, ...table.classes[name], shared };
+  if (!name) return;
+  // `like`: a class that is made as another one is.
+  const { like, ...said } = table.classes[name];
+  return { look: table.look, ...own(table.classes, like), ...said, shared };
 }
 
 /** The arguments of a widget. Those that decide its kind come first, in the order of the table, since
@@ -89,8 +92,12 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
     } else if (rule.number) {
       if (!Number.isFinite(value)) return false;
       numbers[rule.number] = value;
-    } else if (rule.numberWhen) {
+    } else if (Array.isArray(rule.numberWhen)) {
       if (value === rule.numberWhen[1]) numbers[rule.numberWhen[0]] = 1;
+    } else if (rule.numberWhen) {
+      const number = wordOf(rule.numberWhen, value);
+      if (number === undefined) return false;
+      if (number) numbers[number] = 1;
     } else if (rule.range) {
       if (!Array.isArray(value) || value.length !== 2 || !value.every(Number.isFinite)) return false;
       rule.range.forEach((name, index) => (numbers[name] = value[index]));
